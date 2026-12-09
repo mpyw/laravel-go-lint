@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Seeds known bugs one at a time and requires a check to catch each one.
+# A check that still passes with its bug seeded proves nothing, so this
+# fails when one does, or when a bug no longer applies to the code.
+#
+# It runs the framework's code, through the tests. Run it where that is
+# allowed. It needs the Lean model built: cd proof && lake build.
+
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+export LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel"
+export LGL_ORACLE_SEEDS=3
+failed=0
+
+# control <name> <file> <perl substitution> <command that must fail>
+control() {
+    local name="$1" file="$2" subst="$3"
+    shift 3
+    local backup
+    backup=$(mktemp)
+    cp "$file" "$backup"
+    perl -0pi -e "$subst" "$file"
+    if cmp -s "$file" "$backup"; then
+        echo "INCONCLUSIVE $name: the bug no longer applies to $file"
+        failed=1
+    elif "$@" >/dev/null 2>&1; then
+        echo "MISSED $name: the check passed with the bug seeded"
+        failed=1
+    else
+        echo "caught $name"
+    fi
+    cp "$backup" "$file"
+    rm -f "$backup"
+}
+
+rebuild_lean() { (cd proof && lake build lglmodel >/dev/null 2>&1); }
+
+control "dedupe keeps the deeper column" internal/schema/column.go \
+    's/case c\.depth < kept\[i\]\.depth:/case c.depth > kept[i].depth:/' \
+    go test -tags schemaoracle -count=1 -run TestReaderAgreesWithTheFramework ./internal/schema
+control "embed columns lose their prefix" internal/schema/column.go \
+    's/column\{name \+ "_" \+ c\.name, c\.index, depth\}/column{c.name, c.index, depth}/' \
+    go test -tags schemaoracle -count=1 -run TestReaderAgreesWithTheFramework ./internal/schema
+control "a struct reached twice keeps its key" internal/schema/column.go \
+    's/if count\[at\] > 1 \|\| ok \{/if ok {/' \
+    go test -count=1 ./modelcolumn
+control "a transposition costs 2" internal/check/check.go \
+    's/d\[i-2\]\[j-2\]\+1\)/d[i-2][j-2]+2)/' \
+    go test -tags leanmodel -count=1 -run Lean ./internal/check
+control "ties pick the first name" internal/check/check.go \
+    's/case d == bestDistance:\n\t\t\ttie = true/case d == bestDistance:\n\t\t\ttie = false/' \
+    go test -tags leanmodel -count=1 -run Lean ./internal/check
+control "the Lean model's transposition costs 2" proof/LaravelGoLint/Name.lean \
+    's/min base \(osa xs\x27 ys\x27 \+ 1\)/min base (osa xs\x27 ys\x27 + 2)/' \
+    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags leanmodel -count=1 -run Lean ./internal/check'
+rebuild_lean
+
+exit $failed
