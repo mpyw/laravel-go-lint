@@ -221,6 +221,10 @@ func (ch *checker) modelProblem(m *schema.Model) bool {
 	switch {
 	case m.Problem != "":
 		problem = m.Problem
+	case !m.Usable():
+		// The framework panics reading the schema, on a tag that modeltag
+		// reports where it is declared, or in a way that isn't mirrored.
+		return true
 	case !m.JoinRow:
 		return false
 	case c.Name == "Unique" || c.Name == "Exists":
@@ -660,10 +664,13 @@ func (ch *checker) embedOperator(m *schema.Model, embed string) {
 		return
 	}
 	ss := ch.strings(calls.Arg{Index: c.Spec.Operator, Role: calls.Column, Shape: calls.One})
-	if len(ss) == 0 || ss[0].value == "=" {
+	first := m.EmbedFirst(embed)
+	if len(ss) == 0 || ss[0].value == "=" || first == "" {
+		// With no columns in the embed, the framework's message indexes
+		// past their end and panics with a runtime error instead.
 		return
 	}
-	ch.report(ss[0].expr, "%s's %s spans several columns, so a condition on it compares with =, not %s: compare one of its columns, such as %s", m.Name, embed, ss[0].value, m.EmbedFirst(embed))
+	ch.report(ss[0].expr, "%s's %s spans several columns, so a condition on it compares with =, not %s: compare one of its columns, such as %s", m.Name, embed, ss[0].value, first)
 }
 
 // keys checks the keys of the db.Values literal that a call passes for

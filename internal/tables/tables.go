@@ -49,8 +49,7 @@ func run(pass *analysis.Pass) (any, error) {
 	for _, f := range pass.Files {
 		for _, decl := range f.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
-			named := fn.Name.Name == "TableName" || fn.Name.Name == "RouteKeyName"
-			if !ok || fn.Recv == nil || !named || fn.Body == nil || len(fn.Body.List) != 1 {
+			if !ok || fn.Recv == nil || fn.Name.Name != "TableName" && fn.Name.Name != "RouteKeyName" || fn.Body == nil || len(fn.Body.List) != 1 {
 				continue
 			}
 			ret, ok := fn.Body.List[0].(*ast.ReturnStmt)
