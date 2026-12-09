@@ -327,11 +327,15 @@ func Of(info *types.Info, call *ast.CallExpr) (Call, bool) {
 	var table map[string]Spec
 	if recv := sig.Recv(); recv != nil {
 		c.Method = true
-		switch receiverName(recv.Type()) {
-		case "Builder":
-			table = builder
-		case "UniqueRule", "ExistsRule":
-			table = rule
+		// The method of an interface literal has an unnamed receiver, and
+		// checks no strings.
+		if n, ok := types.Unalias(deref(recv.Type())).(*types.Named); ok {
+			switch n.Obj().Name() {
+			case "Builder":
+				table = builder
+			case "UniqueRule", "ExistsRule":
+				table = rule
+			}
 		}
 	} else {
 		table = functions
@@ -369,9 +373,6 @@ func typeArgs(info *types.Info, call *ast.CallExpr, fn *types.Func) map[string]t
 			}
 		}
 	}
-	if id == nil {
-		return args
-	}
 	if inst, ok := info.Instances[id]; ok {
 		params := fn.Signature().TypeParams()
 		for i := range min(params.Len(), inst.TypeArgs.Len()) {
@@ -380,14 +381,6 @@ func typeArgs(info *types.Info, call *ast.CallExpr, fn *types.Func) map[string]t
 	}
 
 	return args
-}
-
-func receiverName(t types.Type) string {
-	if n, ok := types.Unalias(deref(t)).(*types.Named); ok {
-		return n.Obj().Name()
-	}
-
-	return ""
 }
 
 func deref(t types.Type) types.Type {

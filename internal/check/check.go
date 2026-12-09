@@ -157,10 +157,8 @@ func (ch *checker) run() {
 			if first == nil || !firstKnown || first.Kind == schema.MorphTo {
 				continue
 			}
+			// firstKnown says relation read this model, and it was usable.
 			related := ch.reader.Read(first.Related)
-			if related == nil || !related.Usable() {
-				continue
-			}
 			role := calls.WhereColumn
 			if arg.Role == calls.AggregateColumn {
 				role = calls.Column
@@ -328,6 +326,8 @@ func (ch *checker) relation(m *schema.Model, s str, dotted bool) (r *schema.Rela
 		cur = next
 	}
 
+	// Unreachable: segments is never empty, and the loop returns at its
+	// last segment.
 	return nil, nil, false
 }
 
@@ -396,11 +396,9 @@ func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
 			problem = fmt.Sprintf("Relate sets a foreign key that refers to the %s, but %s's %s is the %s's own foreign key: use Associate", m.Name, m.Name, name, m.Name)
 		case r.Kind.Through():
 			// A through relationship only reads, which the framework
-			// checks before R, naming the model it goes through.
+			// checks before R, naming the model it goes through. The
+			// reader keeps a through relationship only with two hops.
 			hops := r.Through()
-			if len(hops) != 2 {
-				return false
-			}
 			hop := m.Relation(hops[0])
 			if hop == nil {
 				return false
@@ -460,15 +458,12 @@ func (ch *checker) aggregate(m *schema.Model, r *schema.Relation, name string) b
 	return false
 }
 
-// wrongModel reports whether R isn't the model of r, for ExactModel.
+// wrongModel reports whether R isn't the model of r, for a function that
+// checks ExactModel, called with a usable R.
 func (ch *checker) wrongModel(r *schema.Relation) bool {
-	c := ch.call
-	if c.Spec.Related != calls.ExactModel || !calls.Usable(c.Related) {
-		return false
-	}
 	model := ch.reader.ModelOf(r.Related)
 
-	return model != nil && !types.Identical(c.Related, model)
+	return model != nil && !types.Identical(ch.call.Related, model)
 }
 
 // related reports an R that the relationship doesn't read. It reports
@@ -518,11 +513,12 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 // parentPointer reports a parent argument of WhereBelongsTo that isn't a
 // pointer to a struct, which it checks before the relationship's kind. It
 // reports whether the argument is known to be one.
+//
+// The call passes the relationship's name as a constant, so it passes each
+// argument on its own, not as the results of one call, and the parent is
+// there.
 func (ch *checker) parentPointer(m *schema.Model, name string) bool {
 	c := ch.call
-	if c.Spec.Parent >= len(c.Expr.Args) {
-		return false
-	}
 	arg := c.Expr.Args[c.Spec.Parent]
 	t := ch.pass.TypesInfo.TypeOf(arg)
 	if t == nil || !isNil(ch.pass.TypesInfo, arg) && (types.IsInterface(t) || schema.HasTypeParam(t)) {
@@ -537,14 +533,13 @@ func (ch *checker) parentPointer(m *schema.Model, name string) bool {
 }
 
 // parent reports a parent argument that the relationship doesn't refer to.
-// It reports whether the argument is known to pass.
+// It reports whether the argument is known to pass. As in parentPointer,
+// the parent is there, and kind has passed, so r is belongs_to or
+// morph_to.
 func (ch *checker) parent(m *schema.Model, r *schema.Relation, name string) bool {
 	c := ch.call
 	if c.Spec.Parent == 0 {
 		return true
-	}
-	if c.Spec.Parent >= len(c.Expr.Args) {
-		return false
 	}
 	arg := c.Expr.Args[c.Spec.Parent]
 	t := ch.pass.TypesInfo.TypeOf(arg)
@@ -579,9 +574,6 @@ func (ch *checker) parent(m *schema.Model, r *schema.Relation, name string) bool
 			return false
 		}
 		return ok
-	}
-	if r.Kind != schema.BelongsTo {
-		return true
 	}
 	if model := ch.reader.ModelOf(r.Related); model != nil && !types.Identical(value, model) {
 		ch.reportRelations(arg, "%s's %s is a %s, but Associate was given a %s", m.Name, name, typeString(model), typeString(t))
@@ -626,8 +618,6 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 			return
 		}
 	case calls.Field:
-	default:
-		return
 	}
 	if m.HasColumn(name) {
 		return
@@ -693,10 +683,8 @@ func (ch *checker) keys(m *schema.Model, arg calls.Arg) bool {
 	}
 	var entries []entry
 	for _, e := range lit.Elts {
-		kv, ok := e.(*ast.KeyValueExpr)
-		if !ok {
-			continue
-		}
+		// Each element of a map literal has a key.
+		kv := e.(*ast.KeyValueExpr)
 		tv, ok := ch.pass.TypesInfo.Types[kv.Key]
 		if ok && tv.Value != nil && tv.Value.Kind() == constant.String {
 			entries = append(entries, entry{str{constant.StringVal(tv.Value), kv.Key}, kv.Value})
@@ -740,11 +728,10 @@ func (ch *checker) embedValue(m *schema.Model, column string, value ast.Expr) bo
 	if !m.HasEmbed(column) {
 		return false
 	}
+	// embedType walks the fields that the reader found the embed in, and
+	// the type checker records every expression's type.
 	typ := embedType(m.Type, column, map[types.Type]bool{})
-	tv, ok := ch.pass.TypesInfo.Types[value]
-	if typ == nil || !ok {
-		return false
-	}
+	tv := ch.pass.TypesInfo.Types[value]
 	given := "<nil>"
 	if !tv.IsNil() {
 		t := types.Default(tv.Type)
@@ -756,10 +743,11 @@ func (ch *checker) embedValue(m *schema.Model, column string, value ast.Expr) bo
 		if p, ok := t.Underlying().(*types.Pointer); ok && types.Identical(p.Elem(), typ) {
 			return false
 		}
-		given, ok = plainTypeString(t)
+		spelled, ok := plainTypeString(t)
 		if !ok {
 			return true
 		}
+		given = spelled
 	}
 	want, ok := plainTypeString(typ)
 	if ok && ch.cat&Columns != 0 {
