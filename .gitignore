@@ -28,3 +28,6 @@ TASKS.md
 
 # Lean build output
 proof/.lake/
+
+# Session checklists and decision logs
+.audit/

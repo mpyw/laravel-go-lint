@@ -1,5 +1,10 @@
 name = "LaravelGoLint"
-defaultTargets = ["LaravelGoLint"]
+defaultTargets = ["LaravelGoLint", "lglmodel"]
 
 [[lean_lib]]
 name = "LaravelGoLint"
+
+# The model as a program, which the Go differential tests run.
+[[lean_exe]]
+name = "lglmodel"
+root = "Main"
