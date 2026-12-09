@@ -81,6 +81,9 @@ control "the README names another framework version" README.md \
 control "testdata requires another framework version" testdata/go.mod \
     's/go\.laravel\.com v0\.3\.0/go.laravel.com v0.2.0/' \
     go test -count=1 -run Version ./internal/readme
+control "a second want has no case of its own" testdata/column/column.go \
+    's/"name", "nme"\) \}, (\s*\/\/ want `User has no column "emal"[^`]*`) `User has no column "nme"/"name", "nmz") }, $1 `User has no column "nmz"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 rebuild_lean
 
 exit $failed

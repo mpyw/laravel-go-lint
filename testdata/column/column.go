@@ -63,7 +63,7 @@ var Writes = []func(){
 		_, _, _ = model.FirstOrCreate[User](ctx, db.Values{"email": "x", "address": a}, db.Values{"nam": "y"}) // want `User has no column "nam": its columns are id, name, email, country_id, address_street, address_city`
 	},
 	func() { _, _, _ = model.UpdateOrCreate[User](ctx, db.Values{"emai": "x"}, nil) },        // want `User has no column "emai": its columns are id, name, email, country_id, address_street, address_city`
-	func() { _, _ = model.Upsert(ctx, []User{u}, []string{"email", "emal"}, "name", "nme") }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city` `User has no column "nme"`
+	func() { _, _ = model.Upsert(ctx, []User{u}, []string{"email", "emal"}, "name", "nme") }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city` `User has no column "nme": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
 	func() { _, _ = model.Upsert(ctx, []User{u}, []string{" email"}) },                       // want `User has no column " email": its columns are id, name, email, country_id, address_street, address_city`
 }
 

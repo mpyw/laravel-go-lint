@@ -48,6 +48,14 @@ func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 	column.Use(ctx)
 
 	wants := map[string]map[int][]*regexp.Regexp{}
+	// A case with several wants makes the framework panic with only one of
+	// them. Each of the others must be a panic of some other case.
+	attested := map[string]bool{}
+	type pending struct {
+		at   string
+		want *regexp.Regexp
+	}
+	var all []pending
 	for name, cases := range groups {
 		for _, run := range cases {
 			fn := runtime.FuncForPC(reflect.ValueOf(run).Pointer())
@@ -58,6 +66,12 @@ func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 			t.Run(fmt.Sprintf("%s:%d", name, line), func(t *testing.T) {
 				got := panicOf(run)
 				want := wants[file][line]
+				for _, w := range want {
+					all = append(all, pending{fmt.Sprintf("%s:%d", file, line), w})
+				}
+				if p := matching(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")); p != nil {
+					attested[p.String()] = true
+				}
 				own := strings.HasPrefix(got, "model: ") || strings.HasPrefix(got, "db: ")
 				switch {
 				case len(want) == 0 && own:
@@ -66,10 +80,15 @@ func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 					t.Logf("panics for a reason the analyzers don't cover: %s", got)
 				case len(want) > 0 && got == "":
 					t.Errorf("an analyzer reports the call, but the framework doesn't panic on it")
-				case len(want) > 0 && !matchesAny(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")):
+				case len(want) > 0 && matching(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")) == nil:
 					t.Errorf("the framework panics with %q, which isn't what the analyzer says, %v", got, want)
 				}
 			})
+		}
+	}
+	for _, p := range all {
+		if !attested[p.want.String()] {
+			t.Errorf("%s: no case makes the framework panic with %q; give it a case of its own", p.at, p.want)
 		}
 	}
 }
@@ -85,17 +104,17 @@ func panicOf(run func()) (message string) {
 	return ""
 }
 
-// matchesAny reports whether one of patterns matches all of s. A want
-// that matched only a part of the framework's message would let the
+// matching returns the one of patterns that matches all of s, or nil. A
+// want that matched only a part of the framework's message would let the
 // analyzer's message differ from it in the rest.
-func matchesAny(patterns []*regexp.Regexp, s string) bool {
+func matching(patterns []*regexp.Regexp, s string) *regexp.Regexp {
 	for _, p := range patterns {
 		if regexp.MustCompile(`^(?:` + p.String() + `)$`).MatchString(s) {
-			return true
+			return p
 		}
 	}
 
-	return false
+	return nil
 }
 
 var wantComment = regexp.MustCompile("// want (.*)$")

@@ -22,12 +22,21 @@ func TestFrameworkPanicsOnExactlyTheTagsReported(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A type with several wants makes the framework panic with only one of
+	// them. Each of the others must be the panic of some other type.
+	attested := map[string]bool{}
+	var all []string
 	for _, file := range files {
-		runTagCases(t, file)
+		all = append(all, runTagCases(t, file, attested)...)
+	}
+	for _, w := range all {
+		if !attested[w] {
+			t.Errorf("no type makes the framework panic with %q; give it a type of its own", w)
+		}
 	}
 }
 
-func runTagCases(t *testing.T, file string) {
+func runTagCases(t *testing.T, file string, attested map[string]bool) (wants []string) {
 	t.Helper()
 	file, err := filepath.Abs(file)
 	if err != nil {
@@ -52,6 +61,9 @@ func runTagCases(t *testing.T, file string) {
 		for line := fset.Position(spec.Pos()).Line; line <= fset.Position(spec.End()).Line; line++ {
 			want = append(want, byLine[line]...)
 		}
+		for _, w := range want {
+			wants = append(wants, w.String())
+		}
 		name := spec.Name.Name
 		t.Run(name, func(t *testing.T) {
 			trigger, ok := tag.Triggers[name]
@@ -59,15 +71,20 @@ func runTagCases(t *testing.T, file string) {
 				t.Fatalf("tag.Triggers has no trigger for %s", name)
 			}
 			got := panicOf(func() { trigger(context.Background()) })
+			if p := matching(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")); p != nil {
+				attested[p.String()] = true
+			}
 			own := strings.HasPrefix(got, "model: ") || strings.HasPrefix(got, "db: ")
 			switch {
 			case len(want) == 0 && own:
 				t.Errorf("the framework panics with %q, but no analyzer reports the type", got)
 			case len(want) > 0 && got == "":
 				t.Errorf("an analyzer reports the type, but the framework doesn't panic on it")
-			case len(want) > 0 && !matchesAny(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")):
+			case len(want) > 0 && matching(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")) == nil:
 				t.Errorf("the framework panics with %q, which isn't what the analyzer says, %v", got, want)
 			}
 		})
 	}
+
+	return wants
 }
