@@ -14,10 +14,22 @@ import (
 )
 
 // TestFrameworkPanicsOnExactlyTheTagsReported runs each type's trigger in
-// package tag. A type with a want comment must make the framework panic
-// with a message one of its comments matches, and one without must not.
+// each file of package tag. A type with a want comment must make the
+// framework panic with a message one of its comments matches, and one
+// without must not.
 func TestFrameworkPanicsOnExactlyTheTagsReported(t *testing.T) {
-	file, err := filepath.Abs("../tag/tag.go")
+	files, err := filepath.Glob("../tag/*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range files {
+		runTagCases(t, file)
+	}
+}
+
+func runTagCases(t *testing.T, file string) {
+	t.Helper()
+	file, err := filepath.Abs(file)
 	if err != nil {
 		t.Fatal(err)
 	}
