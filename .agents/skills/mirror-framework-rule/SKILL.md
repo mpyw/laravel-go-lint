@@ -12,7 +12,7 @@ The analyzers promise one thing: a report is a panic that go.laravel.com/model r
 Open the framework function that panics, in the module cache at the version `go.mod` pins, before you write anything. Copy three things from it:
 
 - **The order of its checks.** The framework panics at the first that fails. The analyzer may report several, but only as [Dependent checks](#dependent-checks) allows.
-- **The message, as a format string.** Copy it. Don't retype it. `%T` of a nil interface prints `<nil>`, `any` prints `interface {}`, and a type prints as `pkg.Name` with the package name, not its path.
+- **The message, as a format string.** Copy it with its arguments, and trust the oracle over your reading: an explicit index such as `%[1]s` moves the later verbs too, so `Ignore`'s `%T` prints `string` for any value. Don't retype it. `%T` of a nil interface prints `<nil>`, `any` prints `interface {}`, and a type prints as `pkg.Name` with the package name, not its path.
 - **What it reads the value from.** The framework reads reflect types, and the analyzer reads go/types. Where the two differ, reflect wins.
 
 ## Where reflect and go/types differ
@@ -29,6 +29,8 @@ Each of these has caused a wrong report here. A fixture now holds each one, but 
 | A method expression's receiver is an argument | `Args[0]` is the receiver | `calls.Of` shifts the arguments |
 | A repeated tag option keeps its last value | | Read options from the end |
 | A map keyed by name keeps the last relationship of a snake-case name | A loop that returns the first match finds the other | Look a name up the way the framework fills its map. Then judge anything you offer by what that lookup finds, as `fixable` does |
+| Has no generic methods, so `MethodByName` doesn't find one | Lists a generic method like any other | Treat a generic method as absent |
+| | Parses an embed with two or more type arguments as `IndexListExpr`, one as `IndexExpr` | Handle both |
 | Recurses through an embed that reaches itself until the stack overflows | A walk without a path set loops forever | Track the path, and leave the model unknown on a cycle |
 
 ## Report, or stay silent

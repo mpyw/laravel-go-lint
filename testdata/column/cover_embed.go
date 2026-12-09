@@ -38,6 +38,7 @@ func init() {
 		func() { model.Query[User]().OrWhere("address", "=", "x") }, // want `User's address is a models.Address, which spans the columns address_\*, but it was given a string`
 		func() { model.Query[User]().WhereEq("address", money) },    // want `User's address is a models.Address, which spans the columns address_\*, but it was given a models.Money`
 		func() { model.Query[User]().OrWhereEq("address", nil) },    // want `User's address is a models.Address, which spans the columns address_\*, but it was given a <nil>`
+		func() { model.Query[User]().Where("address", "", a) },      // want `User's address spans several columns, so a condition on it compares with =, not : compare one of its columns, such as address_street`
 		func() { model.Query[User]().Where("address", "!=", 5) },    // want `User's address spans several columns, so a condition on it compares with =, not !=: compare one of its columns, such as address_street`
 		func() { model.Query[User]().WhereNe("address", 5) },        // want `User's address spans several columns, so a condition on it compares with =, not !=: compare one of its columns, such as address_street`
 		func() { model.Query[Bare]().WhereEq("extra", 5) },          // want `Bare's extra is a models.Empty, which spans the columns extra_\*, but it was given a int`

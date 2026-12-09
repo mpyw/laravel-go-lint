@@ -175,7 +175,7 @@ on an embedded struct. -/
 theorem completeWhere (parse : String → Name) (plural : String → String) (t : Model)
     (hk : read plural t ≠ none)
     (m : Column.Model) (hm : m.table = runtime plural t) (c : Cond)
-    (hop : ∃ o, c.operator.read = some o ∧ o ≠ "") (hv : c.valueKnown = true)
+    (hop : ∃ o, c.operator.read = some o) (hv : c.valueKnown = true)
     (hs : ∀ e ∈ m.embeds, e.spans = true ∧ e.spelled = true) :
     runtimeWhere parse m c = .panic → analyzeWhere parse m (read plural t) c = .report := by
   rcases sound plural t with h | h

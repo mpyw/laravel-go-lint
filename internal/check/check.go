@@ -729,27 +729,30 @@ var countOperators = map[string]bool{"=": true, "<>": true, "!=": true, "<": tru
 func (ch *checker) embedCondition(m *schema.Model, s str) {
 	c := ch.call
 	operator, at := c.Spec.Compares, ast.Node(s.expr)
-	if c.Spec.Operator != 0 {
+	switch {
+	case c.Spec.Operator != 0:
 		ss := ch.strings(calls.Arg{Index: c.Spec.Operator, Role: calls.Column, Shape: calls.One})
 		if len(ss) == 0 {
 			return
 		}
+		// A constant "" is an operator too, and not "=".
 		operator, at = ss[0].value, ss[0].expr
+	case operator == "":
+		return
 	}
-	switch {
-	case operator == "=":
+	if operator == "=" {
 		if c.Spec.Value != 0 && c.Spec.Value < len(c.Expr.Args) {
 			ch.embedValue(m, s.value, c.Expr.Args[c.Spec.Value])
 		}
-	case operator != "":
-		first := m.EmbedFirst(s.value)
-		if first == "" {
-			// With no columns in the embed, the framework's message indexes
-			// past their end and panics with a runtime error instead.
-			return
-		}
-		ch.report(at, "%s's %s spans several columns, so a condition on it compares with =, not %s: compare one of its columns, such as %s", m.Name, s.value, operator, first)
+		return
 	}
+	first := m.EmbedFirst(s.value)
+	if first == "" {
+		// With no columns in the embed, the framework's message indexes
+		// past their end and panics with a runtime error instead.
+		return
+	}
+	ch.report(at, "%s's %s spans several columns, so a condition on it compares with =, not %s: compare one of its columns, such as %s", m.Name, s.value, operator, first)
 }
 
 // keys checks the keys of the db.Values literal that a call passes for

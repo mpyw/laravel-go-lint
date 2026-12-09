@@ -29,7 +29,7 @@ than `=` (`embed.go:100-101`), and on a value that isn't of the embed's
 type or a pointer to one (`embed.columns`, `embed.go:63-64`). The analyzer's
 `embedCondition` takes the operator from the call's operator argument, or
 from `Spec.Compares` for the `WhereEq` family, which fixes it. It reports
-a constant operator other than `=` and `""`, unless the embed spans no
+a constant operator other than `=`, `""` included, unless the embed spans no
 columns: the framework's message then indexes past their end and raises a
 runtime error instead. On `=` it checks the value with `embedValue`,
 which reports a value only when it knows the value's type and reflect's
@@ -148,7 +148,7 @@ def analyzeWhere (parse : String → Name) (m : Model) (table : Option String) (
     | some o =>
       if o = "=" then
         (if c.valueKnown = true ∧ c.valueFits = false ∧ e.spelled = true then .report else .silent)
-      else if o ≠ "" ∧ e.spans = true then .report
+      else if e.spans = true then .report
       else .silent
   | none => analyzeName m.columns table (parse c.column)
 
@@ -245,20 +245,20 @@ theorem soundWhere (parse : String → Name) (m : Model) (table : Option String)
   | none => exact soundName m table (parse c.column) h
 
 /-- Completeness of `Where`, knowing the table. On an embedded struct it
-needs what `embedCondition` must see: a constant operator other than `""`
-(`where_operator_unknown`, `where_empty_operator`), a value whose type it
+needs what `embedCondition` must see: a constant operator
+(`where_operator_unknown`), a value whose type it
 knows (`where_value_unknown`), and an embed that spans a column, for an
 operator other than `=` (with none, the framework's panic is a runtime
 error, which it leaves alone), and whose type it can spell, for a value. -/
 theorem completeWhere (parse : String → Name) (m : Model) (c : Cond)
-    (hk : ∃ o, c.operator.read = some o ∧ o ≠ "") (hv : c.valueKnown = true)
+    (hk : ∃ o, c.operator.read = some o) (hv : c.valueKnown = true)
     (hs : ∀ e ∈ m.embeds, e.spans = true ∧ e.spelled = true) :
     runtimeWhere parse m c = .panic → analyzeWhere parse m (some m.table) c = .report := by
   unfold analyzeWhere runtimeWhere
   cases he : m.embed c.column with
   | some e =>
     have hsp := hs e (List.mem_of_find?_eq_some he)
-    obtain ⟨o, hr, hne⟩ := hk
+    obtain ⟨o, hr⟩ := hk
     have ho := Operator.read_runtime c.operator o hr
     simp only [hr, ho]
     by_cases heq : o = "=" <;> cases hf : c.valueFits <;> simp_all
@@ -294,13 +294,13 @@ theorem where_operator_unknown :
       analyzeWhere (fun s => ⟨none, s⟩) orders (some orders.table) fixed = .report := by
   decide
 
-/-- Why `completeWhere` excludes `""`: `embedCondition` reads `""` as no
-operator, which is what a rule's spec gives, so `Where("total", "", m)`
-panics and the analyzer is silent. -/
+/-- `Where("total", "", m)` panics, and the analyzer reports it. Before
+this model, `embedCondition` read a constant `""` as no operator and
+stayed silent; this case found that. -/
 theorem where_empty_operator :
     let c : Cond := ⟨"total", .arg "" true, true, true⟩
     runtimeWhere (fun s => ⟨none, s⟩) orders c = .panic ∧
-      analyzeWhere (fun s => ⟨none, s⟩) orders (some orders.table) c = .silent := by
+      analyzeWhere (fun s => ⟨none, s⟩) orders (some orders.table) c = .report := by
   decide
 
 /-- Soundness of a rule's `Where`. -/

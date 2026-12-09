@@ -10,7 +10,7 @@ They are updated to the code on `main`, and grouped by family.
 | --- | --- |
 | Lean | A theorem in `proof/LaravelGoLint` states it. The model is a port, tied to Go by reading only. |
 | Lean + diff | A theorem states it, and a `leanmodel` test compares the port with the Go code. The model program is `proof/Main.lean`. |
-| Oracle | The real framework checks it. Either `testdata/oracle` matches every want comment in full against the framework's panic, or `TestReaderAgreesWithTheFramework` (build tag `schemaoracle`) compares the Reader with the framework on random struct types. |
+| Oracle | The real framework checks it. Either `testdata/oracle` runs each case and requires the framework's panic to match one of its want comments in full, and every want to be the panic of some case (for a tag, the panic of some type under that type's name), or `TestReaderAgreesWithTheFramework` (build tag `schemaoracle`) compares the Reader with the framework on random struct types. |
 | Test | Only an `analysistest` fixture checks it. |
 | Out of scope | Not checkable here, for the reason given. |
 | Open | Nothing checks it. The row says what would. |
@@ -29,11 +29,11 @@ Fixture paths are under `testdata/`.
 | --- | --- |
 | Lean | 15 |
 | Lean + diff | 10 |
-| Oracle | 56 |
-| Test | 13 |
+| Oracle | 62 |
+| Test | 14 |
 | Out of scope | 1 |
 | Open | 23 |
-| Total | 118 |
+| Total | 125 |
 
 This command recounts them. It skips the violations table.
 
@@ -47,19 +47,20 @@ Each link checks one step from the framework to a report.
 
 1. **Lean proves the model.** A theorem shows that a port of the analyzer agrees with a port of the framework. Some prove a property instead, such as strict progress. `proof/verify.sh` builds every file and fails when a theorem in `proof/Axioms.lean` rests on an axiom beyond Lean's standard three.
 2. **Diff tests tie the model to Go.** `internal/check/lean_test.go` and `internal/schema/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
-3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with a want comment must panic with a message the comment matches in full. A case without one must not panic with the framework's own message. `internal/schema/oracle_test.go` does the same for schema reading on random types.
+3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with want comments must panic with a message one of them matches in full, and each want must be the panic of some case, since a call with several mistakes panics at only one. A case without one must not panic with the framework's own message. `internal/schema/oracle_test.go` does the same for schema reading on random types.
 4. **Controls show each check can fail.** `scripts/controls.sh` seeds a known bug, runs the check, and fails if the check still passes.
 
 > [!IMPORTANT]
 > A Lean row without a diff test is tied to Go by reading.
 > Path, Column, Table, Check, Call, Monotone, the aggregate half of Tag, and the walk in Fix have no diff test.
+> No diff test runs Lean's model of the framework either: every framework-side definition is tied to go.laravel.com by reading.
 > For those, the oracle fixtures named in the row are the only run-time link to the framework.
 
 ## Global contract
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
-| S0 | Each diagnostic is the framework's first panic for some run of the call, or for some use of the type, in the framework's words. When unsure, the analyzer stays silent. | Oracle | `TestFrameworkPanicsExactlyWhereTheAnalyzersReport`, `TestFrameworkPanicsOnExactlyTheTagsReported`, `TestReaderAgreesWithTheFramework` |
+| S0 | Each diagnostic names a check that fails: with the call's other mistakes fixed, every order the framework may take panics with it, in the framework's words. The first diagnostic of a call is the first panic of some run. A later one need not be (`With("a", "b")` with both wrong). When unsure, the analyzer stays silent. | Oracle | `Check.genuine_run`, `Check.head_reports_run`, `Check.stopped_genuine`; `Check.s0_too_strong` refutes "every diagnostic is a first panic". `TestFrameworkPanicsExactlyWhereTheAnalyzersReport`, `TestFrameworkPanicsOnExactlyTheTagsReported`, `TestReaderAgreesWithTheFramework`. |
 
 ## A. Columns
 
@@ -117,7 +118,7 @@ Each link checks one step from the framework to a report.
 | C1 | `relationTagOptions` lists the framework's options per kind, in order. | Lean + diff | `Tag.takes`. `TestRelationTagOptionTablesAgreeWithLean`. Control "has_one loses of_many". `tag.go:84` lists has_many's options. |
 | C2 | `aggregateKinds` equals the framework's table. | Open | Equal by reading (`aggregate.go:22`, framework `relation.go:64`). `Tag.aggregateKinds` is a third copy, and no test compares the three. |
 | C3 | `count` is an aggregate. `fn=target`, with `fn` another `aggregateKinds` key, is an aggregate split at the first dot. Anything else is a relationship. | Lean | `Tag.tagged_same`. `tag.go:122`, `:135`, `:141`, `:147`. |
-| C4 | A relationship's first problem is the framework's. The order is related type, each option, a missing name, then through's two parts. | Lean + diff | `Tag.same_problem`. `TestRelationTagOptionsAgreeWithLean`. Control "an option may have an empty value". `tag.go:84-111`. |
+| C4 | A relationship's first problem is the framework's. The order is related type, each option, a missing name, then through's two parts. | Lean + diff | `Tag.relation_same`, `Tag.relatedType_same`, `Tag.same_problem`. `TestRelationTagOptionsAgreeWithLean` compares the options only; the related type is tied to Go by reading and by `tag.go:64-79`. Control "an option may have an empty value". `tag.go:84-111`. |
 | C5 | The related type fits the kind. morph_to takes an interface, one kinds a pointer to a struct, many kinds a slice of structs. Kinds without a join table reject a join row. | Oracle | `tag.go:69`, `:74`, `:79`, `:116`, `:322-346`. |
 | C6 | A repeated option keeps its last value. | Lean + diff | `Tag.option_final`, `Tag.option_untaken`. `TestRelationTagOptionsAgreeWithLean`. `tag.go:248`. |
 | C7 | A relationship's name is `str.Snake` of the field name. | Oracle | `relation.go:39`, `relation.go:109-110`. |
@@ -135,7 +136,7 @@ Each link checks one step from the framework to a report.
 | D1 | Each `Arg.Index` is the parameter's index in the framework's signature. | Open | Fixtures exercise some functions only. A test that type-checks `go.laravel.com/model` and checks each Spec against its signature would verify it. |
 | D2 | Each role checks a name as the framework's function does. | Oracle | `relation.go:38-55`, `column.go:28-67`, `column.go:150-155`. |
 | D3 | `Shape` matches the parameter type: Variadic on `...string`, List on `[]string`, Keys on `db.Values`. | Open | The test D1 names would verify it. |
-| D4 | `NotMorphTo` marks the functions that panic on morph_to, HasCount and WhereHasCount included. | Oracle | `relation.go:72`, `:106`, `:132`, `:164`, `:168`, `:170`. |
+| D4 | `NotMorphTo` marks the functions that panic on a morph_to relationship. HasCount and WhereHasCount check it after the count operator (`check.go:161`), and `kind` checks it for the WhereRelation family and CreateRelated (`check.go:407-417`). | Oracle | `relation.go:72`, `:106`, `:132`, `:164`, `:168`, `:170`. |
 | D5 | `JoinTable` marks the join table writes, and the message names the function. | Oracle | `relation.go:86`, `:87`, `:109`. Only Attach and Sync have fixtures. |
 | D6 | WhereBelongsTo and OrWhereBelongsTo use the method message. Associate and Associated use the function message. | Oracle | `relation.go:91-105`, `:110`, `:159-160`. |
 | D7 | `SameModel` marks the functions that call `checkRelated`, with `said(name)` in the message. | Oracle | `relation.go:62`, `:66-68`, `:71`, `:131`, `:171`. |
@@ -162,11 +163,11 @@ Each link checks one step from the framework to a report.
 | E11 | The function form of `parent()` peels one pointer. morph_to needs Implements, belongs_to needs identity. | Oracle | `relation.go:89-95`. |
 | E12 | The method form of `parent()` checks the pointer before the kind. | Oracle | `relation.go:98-105`, `:159-161`. |
 | E13 | A column is cut at `->`, trimmed, and split at the first `.`. A qualified name is checked only against the known model table. | Lean | `Column.soundName`, `Column.completeName`, `Column.soundWhere`, `Column.completeWhere`, `Column.soundRuleWhere`, `Column.completeRuleWhere`, `Column.soundWrite`, `Column.completeWrite`, `Column.agreeField`, `Table.soundWhere`, `Table.completeWhere`. `column.go:33-41`. |
-| E14 | WhereColumn checks the embed. The operator comes from the operator argument, or from `Spec.Compares` for the WhereEq family. A constant operator other than `=` and `""` is reported, except on an embed with no columns. On `=`, a value whose static type is known, spellable, not an interface, and not the embed's type or a pointer to it is reported. | Oracle, Lean | `Column.soundWhere`, `Column.completeWhere`, `Column.where_value_unknown`, `Column.where_operator_unknown`, `Column.where_empty_operator`. `column.go:31`, `:87`, `:103`. `cover_embed.go:20-57`. `EmbUnsure` is analysistest only. |
-| E15 | Write and create columns accept an exact embed. A value of the wrong type for an embed is reported first and stops the call. Increment and Decrement on an embed are reported, since they write a `db.Expr`. | Oracle, Lean | `Column.soundWrite`, `Column.completeWrite`, `Column.increment_embed`. `column.go:57-67`, `:133-142`. `cover_embed.go:62-67`. |
+| E14 | WhereColumn checks the embed. The operator comes from the operator argument, or from `Spec.Compares` for the WhereEq family. A constant operator other than `=`, `""` included, is reported, except on an embed with no columns. On `=`, a value whose static type is known, spellable, not an interface, and not the embed's type or a pointer to it is reported. | Oracle | `Column.soundWhere`, `Column.completeWhere`, `Column.where_value_unknown`, `Column.where_operator_unknown`, `Column.where_empty_operator`. `column.go:31`, `:87`, `:103`. `cover_embed.go:20-57`. `EmbUnsure` is analysistest only. |
+| E15 | Write and create columns accept an exact embed. A value of the wrong type for an embed is reported first and stops the call. Increment and Decrement on an embed are reported, since they write a `db.Expr`. | Oracle | `Column.soundWrite`, `Column.completeWrite`, `Column.increment_embed`. `column.go:57-67`, `:133-142`. `cover_embed.go:62-67`. |
 | E16 | The column message is the framework's, with the name it looked up. | Oracle | Every column want, matched in full. |
 | E17 | A related or aggregate column is checked only on a found, known relationship that isn't morph_to, with a Usable model. An aggregate column also needs the field. | Oracle | `column.go:49-52`, `:154-155`. `relation.go:129`, `:134-135`. |
-| E18 | `countOperators` equals the keys of the framework's `counts`. | Open | Equal by reading (`check.go:659`, framework `relation.go:948`). Fixtures cover `>=`, `!=`, `like`, and `=>` only. |
+| E18 | `countOperators` equals the keys of the framework's `counts`. | Open | Equal by reading (`check.go:721`, framework `relation.go:948`). Fixtures cover `>=`, `!=`, `like`, and `=>` only. |
 | E19 | Every reported check fails in the framework. The first report is the framework's panic when the analyzer decides each earlier check. | Lean | `Call.sound`, `Call.each_reported_fails`, `Check.sound`, `Check.genuine`, `Check.first_report`, `Check.head_reports`. The oracle requires each case's panic to match one of its wants. |
 | E20 | modelcolumn and modelrelation report disjoint diagnostics. | Test | Each analysistest package runs one analyzer, and an extra diagnostic fails it. |
 | E21 | Knowing more never takes a report back. | Lean | `Monotone.analyze_mono`, `Monotone.analyzeWhere_mono`, `Monotone.analyzeWhere_mono_table`. `relation.go:199`. |
@@ -227,6 +228,13 @@ Each link checks one step from the framework to a report.
 | N2b | Two wrong hooks, which the framework checks in map order, and a non-constant `RouteKeyName` leave the model Opaque. | Open | No fixture. Cases in `models.go` would verify it. |
 | N3 | The analyzer's table is unknown or the framework's. | Lean | `Table.sound`, `Table.generic_none`. `column.go:81-83` covers the join row of `Box[int]` that `Table.sound` assumes away. |
 | N4 | Silence is not evidence that the framework accepts a call. | Lean | `Monotone.silent_not_evidence`, `Monotone.silent_not_evidence_column`. |
+| N5 | The WhereEq family, WhereNe, WhereGt and the rest, on an embed, report an operator other than `=`; on `=` a value of another type; Increment and Decrement report an embed column. | Oracle | `column/cover_embed.go`. `Column.completeWhere`, `Column.completeWrite`, `Column.where_empty_operator`, `Column.increment_embed`. |
+| N6 | WhereFullText and OrderByRelevance check each constant column of a `db.FullText` literal. | Oracle | `column/cover_calls.go`. |
+| N7 | `Unique[T].Ignore` reports a struct other than T and its key type, in the framework's words, which end in "not string" whatever the type, since its `%T` follows an explicit `%[1]s`. | Oracle | `column/cover_calls.go` Rules. |
+| N8 | FindMorph reports a type argument that isn't an interface. | Oracle | `relation/cover_calls.go`. |
+| N9 | modeltag reports a morph_to without its `_type` or `_id` field, and a has_one or has_many `foreign_key=` the related model has no field for. | Oracle | `tag/cover_keys.go`. |
+| N10 | modeltag reports a tag on an embed with several type arguments, and a scope that names a generic method, which reflect doesn't see. | Oracle | `tag/cover_tag.go` CoverPairEmbed, CoverGenericScope. |
+| N11 | Each example in the README reports what the README shows, and the README names the framework version both modules require. | Test | `internal/readme`. Controls "the README shows a report the analyzer doesn't give", "the README lists a silent example that reports", "the README's Overview shows another column", "the README names another framework version", "testdata requires another framework version". |
 
 ## Violations found
 
@@ -265,37 +273,35 @@ Commits are on `main`.
 
 ## Controls
 
-`scripts/controls.sh` seeds each bug in turn and requires the named check to fail.
-All 11 substitutions still apply to the current files (measured with perl on a copy).
-This session did not run the checks, since they run the framework.
+`scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
+All 17 were caught when last run in the sandbox. The script names the check for each.
 
-| control | seeded bug | check that must fail | rows |
-| --- | --- | --- | --- |
-| dedupe keeps the deeper column | `c.depth < kept[i].depth` becomes `>` | `TestReaderAgreesWithTheFramework` | A1, A9 |
-| embed columns lose their prefix | the `name + "_"` prefix is dropped | `TestReaderAgreesWithTheFramework` | A7 |
-| a struct reached twice keeps its key | the count check in the key search is dropped | modelcolumn analysistest | A14, V2 |
-| a transposition costs 2 | `distance` charges 2 for a swap | `leanmodel` tests in `internal/check` | F1 |
-| ties pick the first name | `nearest` ignores ties | `leanmodel` tests in `internal/check` | F2 |
-| the Lean model's transposition costs 2 | `Name.osa` charges 2 for a swap | `leanmodel` tests in `internal/check` | F1, the link from Lean to Go |
-| an option may have an empty value | `key=` is accepted | `leanmodel` tests in `internal/schema` | C4 |
-| has_one loses of_many | `of_many` is dropped from has_one | `leanmodel` tests in `internal/schema` | C1 |
-| a struct queued twice at one depth still counts once | `nextCount[k] = 2` becomes `1` | `TestFieldByNameAgreesWithLean` | A14 |
-| dedupe keeps a later column as deep | `<` becomes `<=` | `TestDedupeColumnsAgreesWithLean` | A9 |
-| a fix candidate is judged by its own kind | `fixable` uses `r`, not `m.Relation(r.Name)` | `TestFixableAgreesWithLean` | F5b, L2 |
+| control |
+| --- |
+| dedupe keeps the deeper column |
+| embed columns lose their prefix |
+| a struct reached twice keeps its key |
+| a transposition costs 2 |
+| ties pick the first name |
+| the Lean model's transposition costs 2 |
+| an option may have an empty value |
+| has_one loses of_many |
+| a struct queued twice at one depth still counts once |
+| dedupe keeps a later column as deep |
+| a fix candidate is judged by its own kind |
+| the README shows a report the analyzer doesn't give |
+| the README lists a silent example that reports |
+| the README names another framework version |
+| testdata requires another framework version |
+| a second want has no case of its own |
+| the README's Overview shows another column |
 
 ## Missed reports still open
 
 These break no report, since each is a mistake the analyzers don't report.
 
-- modeltag doesn't check a morph_to's `_type` and `_id` fields.
-- modeltag doesn't check the has_one and has_many foreign key that Relate and CreateRelated read on the related model.
 - A rule's `Where(embed, nil)` panics in the framework, and isn't reported (`Column.ruleWhere_nil_embed`).
-- `Where(embed, "", v)` panics in `embed.equals`, and isn't reported: `embedCondition` reads `""` as no operator (`Column.where_empty_operator`).
-
-## Stale
-
-These texts no longer match the code. Table.lean's text and the Axioms.lean list were fixed in c706d40; verify.sh now fails when Axioms.lean misses a theorem.
-
-| where | what is stale |
-| --- | --- |
-| `internal/schema/read.go:32-33` | This Go comment says an instance's table isn't known because reflect writes its type arguments. `nameOf` writes them now, so that reason no longer holds. `Read` still returns nil. |
+- A rule's column inferred from the validated field's path (`model/rule.go:330`) is computed at Validate time from the form, so it can't be told from the source.
+- A has_one or has_many default foreign key that the related model lacks is read only by Relate and CreateRelated, so modeltag reports only a `foreign_key=` the tag names.
+- FindMorph with an interface panics when no morph map is registered (`morph.go:92-97`), which is run-time configuration.
+- A non-pointer destination (`db/read.go:688`, `db/scan.go:613`) is reached only through direct calls into `db`, which the analyzers don't check.
