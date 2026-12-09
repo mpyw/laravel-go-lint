@@ -159,12 +159,14 @@ def runtimeRuleWhere (parse : String → Name) (m : Model) (s : String) (isNil v
   | some _ => if isNil then runtimeName m (parse s) else if valueFits then .ok else .panic
   | none => runtimeName m (parse s)
 
-/-- The analyzer's `Where` of a rule: with no operator in its spec,
-`embedCondition` reads `""` and returns. -/
-def analyzeRuleWhere (parse : String → Name) (m : Model) (table : Option String) (s : String) :
-    Verdict :=
+/-- The analyzer's `Where` of a rule. `nilKnown` is whether the value is
+the constant nil (`Spec.NilValue`): then the framework checks the
+embedded struct's name as a column, and so does the analyzer. Any other
+value on an embed is left alone. -/
+def analyzeRuleWhere (parse : String → Name) (m : Model) (table : Option String) (s : String)
+    (nilKnown : Bool) : Verdict :=
   match m.embed s with
-  | some _ => .silent
+  | some _ => if nilKnown then analyzeName m.columns table (parse s) else .silent
   | none => analyzeName m.columns table (parse s)
 
 /-- The framework's check of a written column: `json` is `jsonColumn` for
@@ -305,31 +307,45 @@ theorem where_empty_operator :
 
 /-- Soundness of a rule's `Where`. -/
 theorem soundRuleWhere (parse : String → Name) (m : Model) (table : Option String) (s : String)
-    (isNil valueFits : Bool) (h : table = none ∨ table = some m.table) :
-    analyzeRuleWhere parse m table s = .report → runtimeRuleWhere parse m s isNil valueFits = .panic := by
+    (nilKnown isNil valueFits : Bool) (h : table = none ∨ table = some m.table)
+    (hn : nilKnown = true → isNil = true) :
+    analyzeRuleWhere parse m table s nilKnown = .report →
+      runtimeRuleWhere parse m s isNil valueFits = .panic := by
   unfold analyzeRuleWhere runtimeRuleWhere
   cases m.embed s with
-  | some _ => simp
+  | some _ =>
+    cases nilKnown with
+    | false => simp
+    | true => simp only [hn rfl, if_true]; exact soundName m table (parse s) h
   | none => exact soundName m table (parse s) h
 
 /-- Completeness of a rule's `Where`, knowing the table, for a value that
-isn't nil and fits. A nil value on an embedded struct's name is a panic
-the analyzer misses (`ruleWhere_nil_embed`). -/
-theorem completeRuleWhere (parse : String → Name) (m : Model) (s : String) (valueFits : Bool)
-    (hv : valueFits = true) :
-    runtimeRuleWhere parse m s false valueFits = .panic →
-      analyzeRuleWhere parse m (some m.table) s = .report := by
+fits, or is nil and known to be. A nil held in a variable is a panic the
+analyzer misses (`ruleWhere_nil_variable`). -/
+theorem completeRuleWhere (parse : String → Name) (m : Model) (s : String)
+    (nilKnown isNil valueFits : Bool) (hv : valueFits = true) (hn : isNil = true → nilKnown = true) :
+    runtimeRuleWhere parse m s isNil valueFits = .panic →
+      analyzeRuleWhere parse m (some m.table) s nilKnown = .report := by
   unfold analyzeRuleWhere runtimeRuleWhere
   cases m.embed s with
-  | some _ => simp [hv]
+  | some _ =>
+    cases isNil with
+    | false => simp [hv]
+    | true => simp only [hn rfl, if_true]; exact completeName m (parse s)
   | none => exact completeName m (parse s)
 
 /-- `UniqueRule[Order]().Where("total", nil)` on an embed `total` panics
-in `schema.column`, since `total` isn't a column, and the analyzer is
-silent. -/
+in `schema.column`, since `total` isn't a column, and is reported. -/
 theorem ruleWhere_nil_embed :
     runtimeRuleWhere (fun s => ⟨none, s⟩) orders "total" true true = .panic ∧
-      analyzeRuleWhere (fun s => ⟨none, s⟩) orders (some orders.table) "total" = .silent := by
+      analyzeRuleWhere (fun s => ⟨none, s⟩) orders (some orders.table) "total" true = .report := by
+  decide
+
+/-- The same `Where` with a nil pointer held in a variable panics too, and
+the analyzer, which can't tell the value is nil, is silent. -/
+theorem ruleWhere_nil_variable :
+    runtimeRuleWhere (fun s => ⟨none, s⟩) orders "total" true true = .panic ∧
+      analyzeRuleWhere (fun s => ⟨none, s⟩) orders (some orders.table) "total" false = .silent := by
   decide
 
 /-- Soundness of `WriteColumn` and `CreateColumn`: a report on an embed,

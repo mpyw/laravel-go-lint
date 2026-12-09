@@ -48,6 +48,7 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Column.increment_embed
 #print axioms LaravelGoLint.Column.Operator.read_runtime
 #print axioms LaravelGoLint.Column.ruleWhere_nil_embed
+#print axioms LaravelGoLint.Column.ruleWhere_nil_variable
 #print axioms LaravelGoLint.Column.soundName
 #print axioms LaravelGoLint.Column.soundRuleWhere
 #print axioms LaravelGoLint.Column.soundWhere

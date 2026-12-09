@@ -657,8 +657,12 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 	switch role {
 	case calls.WhereColumn, calls.Column:
 		if role == calls.WhereColumn && m.HasEmbed(v) {
-			ch.embedCondition(m, s)
-			return
+			if !ch.givenNil() {
+				ch.embedCondition(m, s)
+				return
+			}
+			// The framework checks the embed's name as a column, which it
+			// isn't, so the check below reports it.
 		}
 		var read bool
 		if name, read = m.ReadColumn(v); !read {
@@ -688,6 +692,14 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 		fix = func(near string) string { return near }
 	}
 	ch.reportName(s, name, m.Columns, fix, "%s has no column %q: its columns are %s", m.Name, name, strings.Join(m.Columns, ", "))
+}
+
+// givenNil reports whether the call passes a constant nil for its spec's
+// NilValue. A nil pointer in a variable is nil to the framework too, but
+// the analyzer can't tell.
+func (ch *checker) givenNil() bool {
+	c := ch.call
+	return c.Spec.NilValue != 0 && c.Spec.NilValue < len(c.Expr.Args) && isNil(ch.pass.TypesInfo, c.Expr.Args[c.Spec.NilValue])
 }
 
 // said returns the name of the function whose check the framework's

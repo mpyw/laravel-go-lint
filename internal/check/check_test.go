@@ -4,8 +4,11 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"slices"
 	"testing"
+
+	"github.com/mpyw/laravel-go-lint/internal/framework"
 )
 
 // TestEveryRoleIsKnown lists calls.Role's constants. column checks a role
@@ -40,5 +43,21 @@ func TestEveryRoleIsKnown(t *testing.T) {
 	}
 	if !slices.Equal(roles, want) {
 		t.Errorf("calls.Role is %v, want %v: give a new role its case in check.column", roles, want)
+	}
+}
+
+// The operators a count may compare with are the keys of the framework's
+// counts, which maps each to its negation.
+func TestCountOperatorsAreTheFrameworks(t *testing.T) {
+	want := slices.Sorted(maps.Keys(framework.StringMap(t, "counts")))
+	var got []string
+	for op, ok := range countOperators {
+		if ok {
+			got = append(got, op)
+		}
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("countOperators holds %q, but the framework's counts holds %q", got, want)
 	}
 }

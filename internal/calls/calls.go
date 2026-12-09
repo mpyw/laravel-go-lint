@@ -117,6 +117,10 @@ type Spec struct {
 	// Adds reports that the function writes column + by, a db.Expr, to
 	// its WriteColumn, as Increment and Decrement do.
 	Adds bool
+	// NilValue is the index of a value that, when nil, makes the framework
+	// check the WhereColumn as one of T's columns even when it names an
+	// embedded struct, or 0 for none.
+	NilValue int
 }
 
 // RelatedCheck is how a function checks R.
@@ -258,7 +262,9 @@ var builder = map[string]Spec{
 
 // rule are the methods of UniqueRule[T] and ExistsRule[T], by name.
 var rule = map[string]Spec{
-	"Where": {Args: []Arg{where(0)}},
+	// A nil value makes Where check its column as one of T's, even one
+	// that names an embedded struct.
+	"Where": {Args: []Arg{where(0)}, NilValue: 1},
 	// UniqueRule's Ignore takes a T, a *T, or an ID, and checks no strings.
 	"Ignore": {},
 }
@@ -341,10 +347,17 @@ func Of(info *types.Info, call *ast.CallExpr) (Call, bool) {
 	args := typeArgs(info, call, fn)
 	c.Model, c.Related, c.Interface = args["T"], args["R"], args["I"]
 
-	sig := fn.Signature()
+	c.Method = fn.Signature().Recv() != nil
+	c.Spec = specOf(fn)
+
+	return c, true
+}
+
+// specOf returns what fn, a function or method of the model package, checks,
+// or nil.
+func specOf(fn *types.Func) *Spec {
 	var table map[string]Spec
-	if recv := sig.Recv(); recv != nil {
-		c.Method = true
+	if recv := fn.Signature().Recv(); recv != nil {
 		// The method of an interface literal has an unnamed receiver, and
 		// checks no strings.
 		if n, ok := types.Unalias(deref(recv.Type())).(*types.Named); ok {
@@ -358,11 +371,11 @@ func Of(info *types.Info, call *ast.CallExpr) (Call, bool) {
 	} else {
 		table = functions
 	}
-	if spec, ok := table[c.Name]; ok {
-		c.Spec = &spec
+	if spec, ok := table[fn.Name()]; ok {
+		return &spec
 	}
 
-	return c, true
+	return nil
 }
 
 // typeArgs maps the names of fn's type parameters, and of its receiver's,

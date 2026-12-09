@@ -7,6 +7,7 @@ laravel-go-lint holds Go analyzers that report, before a program runs, the names
 | `internal/schema` | A model's schema read from its Go type, mirroring the framework's reflection |
 | `internal/calls` | Which argument of each `model` function and `Builder` method is a name, and what it names |
 | `internal/check` | The checks of calls, shared by `modelrelation` and `modelcolumn` |
+| `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/calls`, `internal/schema`, and `internal/check` with the framework |
 | `modeltag` | The checks of struct tags |
 | `testdata/oracle` | Runs every test case against the framework |
 | `proof` | Lean proofs that the checks are sound and complete, over a model of them |

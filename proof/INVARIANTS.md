@@ -11,7 +11,7 @@ They are updated to the code on `main`, and grouped by family.
 | Lean | A theorem in `proof/LaravelGoLint` states it. The model is a port, tied to Go by reading only. |
 | Lean + diff | A theorem states it, and a `leanmodel` test compares the port with the Go code. The model program is `proof/Main.lean`. |
 | Oracle | The real framework checks it. Either `testdata/oracle` runs each case and requires the framework's panic to match one of its want comments in full, and every want to be the panic of some case (for a tag, the panic of some type under that type's name), or `TestReaderAgreesWithTheFramework` (build tag `schemaoracle`) compares the Reader with the framework on random struct types. |
-| Test | Only an `analysistest` fixture or a Go unit test checks it. |
+| Test | Only a Go test that doesn't run the framework checks it: an `analysistest` fixture, or a test that type-checks or parses the framework's source through `internal/framework`. |
 | Out of scope | Not checkable here, for the reason given. |
 | Open | Nothing checks it. The row says what would. |
 
@@ -29,11 +29,11 @@ Fixture paths are under `testdata/`.
 | --- | --- |
 | Lean | 16 |
 | Lean + diff | 11 |
-| Oracle | 69 |
-| Test | 21 |
+| Oracle | 70 |
+| Test | 28 |
 | Out of scope | 1 |
-| Open | 7 |
-| Total | 125 |
+| Open | 0 |
+| Total | 126 |
 
 This command recounts them. It skips the violations table.
 
@@ -116,7 +116,7 @@ Each link checks one step from the framework to a report.
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | C1 | `relationTagOptions` lists the framework's options per kind, in order. | Lean + diff | `Tag.takes`. `TestRelationTagOptionTablesAgreeWithLean`. Control "has_one loses of_many". `tag.go:84` lists has_many's options. |
-| C2 | `aggregateKinds` equals the framework's table. | Open | Equal by reading (`aggregate.go:22`, framework `relation.go:64`). `Tag.aggregateKinds` is a third copy, and no test compares the three. |
+| C2 | `aggregateKinds` equals the framework's table. | Test | `TestAggregateKindsAreTheFrameworks` parses the framework's `aggregateKinds` (`relation.go:64`) and requires the same keys and values as `aggregate.go:22`. `Tag.aggregateKinds` in the Lean model is a third copy, which no test compares. |
 | C3 | `count` is an aggregate. `fn=target`, with `fn` another `aggregateKinds` key, is an aggregate split at the first dot. Anything else is a relationship. | Lean | `Tag.tagged_same`. `tag.go:122`, `:135`, `:141`, `:147`. |
 | C4 | A relationship's first problem is the framework's. The order is related type, each option, a missing name, then through's two parts. | Lean + diff | `Tag.relation_same`, `Tag.relatedType_same`, `Tag.same_problem`. `TestRelationTagOptionsAgreeWithLean` compares the options only; the related type is tied to Go by reading and by `tag.go:64-79`. Control "an option may have an empty value". `tag.go:84-111`. |
 | C5 | The related type fits the kind. morph_to takes an interface, one kinds a pointer to a struct, many kinds a slice of structs. Kinds without a join table reject a join row. | Oracle | `tag.go:69`, `:74`, `:79`, `:116`, `:322-346`. |
@@ -133,18 +133,18 @@ Each link checks one step from the framework to a report.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
-| D1 | Each `Arg.Index` is the parameter's index in the framework's signature. | Open | Fixtures exercise some functions only. A test that type-checks `go.laravel.com/model` and checks each Spec against its signature would verify it. |
+| D1 | Each `Arg.Index` is the parameter's index in the framework's signature. | Test | `TestSpecsFitTheFrameworksSignatures` type-checks `go.laravel.com/model` and requires each spec to be of a function the framework has, found through `specOf`, with each Arg a parameter named as its role says (relation, column, operator, and so on), and Operator, Value, NilValue, and Parent parameters of the types the checks read. `TestEveryNameParameterHasASpec` requires every string parameter named like a column or a relationship to have an Arg, or a reason in its `unchecked` list. It found no missing spec. |
 | D2 | Each role checks a name as the framework's function does. | Oracle | `relation.go:38-55`, `column.go:28-67`, `column.go:150-155`. |
-| D3 | `Shape` matches the parameter type: Variadic on `...string`, List on `[]string`, Keys on `db.Values`. | Open | The test D1 names would verify it. |
+| D3 | `Shape` matches the parameter type: One on `string`, Variadic on `...string`, List on `[]string`, Keys on `db.Values`, FullText on `db.FullText`. | Test | `TestSpecsFitTheFrameworksSignatures`. |
 | D4 | `NotMorphTo` marks the functions that panic on a morph_to relationship. HasCount and WhereHasCount check it after the count operator (`check.go:161`), and `kind` checks it for the WhereRelation family and CreateRelated (`check.go:407-417`). | Oracle | `relation.go:72`, `:106`, `:132`, `:164`, `:168`, `:170`. |
 | D5 | `JoinTable` marks the join table writes, and the message names the function. | Oracle | `relation.go:86`, `:87`, `:109`. Only Attach and Sync have fixtures. |
 | D6 | WhereBelongsTo and OrWhereBelongsTo use the method message. Associate and Associated use the function message. | Oracle | `relation.go:91-105`, `:110`, `:159-160`. |
 | D7 | `SameModel` marks the functions that call `checkRelated`, with `said(name)` in the message. | Oracle | `relation.go:62`, `:66-68`, `:71`, `:131`, `:171`. |
 | D8 | `ExactModel` marks Relate, CreateRelated, and CreateManyRelated. | Oracle | `relation.go:76`. Only CreateRelated has a fixture. |
-| D9 | `Parent > 0` implies `Want == Parent`. `Operator > 0` points at a WhereColumn argument. | Open | No test asserts it. A unit test over the tables would verify it. |
-| D10 | A spec with RelatedColumn or AggregateColumn has one relation argument. AggregateColumn appears iff `Aggregate` is sum, avg, min, or max. | Open | The unit test D9 names would verify it. |
+| D9 | `Parent > 0` implies `Want == Parent`. `Operator > 0` is the argument after a WhereColumn or RelatedColumn, and excludes `Compares`. `NilValue > 0` needs a WhereColumn. | Test | `TestParentAndOperatorFitTheirSpecs`. |
+| D10 | A spec with RelatedColumn or AggregateColumn has one relation argument, a single string. AggregateColumn appears iff `Aggregate` is sum, avg, min, or max. | Test | `TestRelatedColumnsHaveOneRelationship`. |
 | D11 | `calls.Of` finds the origin function, shifts arguments for a method expression, and reads T and R. | Oracle | `column.go:88-89` (method expressions). go/types is outside the Lean model. |
-| D12 | Method specs come only from Builder, UniqueRule, and ExistsRule. | Open | The unit test D9 names would verify it. |
+| D12 | Method specs come only from Builder, UniqueRule, and ExistsRule. | Test | `TestMethodSpecsAreOfBuilderAndRules`: `specOf` gives no other type's method a spec, every `builder` key is a method of Builder, and every `rule` key one of UniqueRule or ExistsRule. |
 
 ## E. The call checks
 
@@ -167,7 +167,7 @@ Each link checks one step from the framework to a report.
 | E15 | Write and create columns accept an exact embed. A value of the wrong type for an embed is reported first and stops the call. Increment and Decrement on an embed are reported, since they write a `db.Expr`. | Oracle | `Column.soundWrite`, `Column.completeWrite`, `Column.increment_embed`. `column.go:57-67`, `:133-142`. `cover_embed.go:62-67`. |
 | E16 | The column message is the framework's, with the name it looked up. | Oracle | Every column want, matched in full. |
 | E17 | A related or aggregate column is checked only on a found, known relationship that isn't morph_to, with a Usable model. An aggregate column also needs the field. | Oracle | `column.go:49-52`, `:154-155`. `relation.go:129`, `:134-135`. |
-| E18 | `countOperators` equals the keys of the framework's `counts`. | Open | Equal by reading (`check.go:715`, framework `relation.go:948`). Fixtures cover `>=`, `!=`, `like`, and `=>` only. |
+| E18 | `countOperators` equals the keys of the framework's `counts`. | Test | `TestCountOperatorsAreTheFrameworks` parses the framework's `counts` (`relation.go:948`) and compares its keys with `countOperators`. Fixtures cover `>=`, `!=`, `like`, and `=>` only. |
 | E19 | Every reported check fails in the framework. The first report is the framework's panic when the analyzer decides each earlier check. | Lean | `Call.sound`, `Call.each_reported_fails`, `Check.sound`, `Check.genuine`, `Check.first_report`, `Check.head_reports`. The oracle requires each case's panic to match one of its wants. |
 | E20 | modelcolumn and modelrelation report disjoint diagnostics. | Test | Each analysistest package runs one analyzer, and an extra diagnostic fails it. |
 | E21 | Knowing more never takes a report back. | Lean | `Monotone.analyze_mono`, `Monotone.analyzeWhere_mono`, `Monotone.analyzeWhere_mono_table`. `relation.go:199`. |
@@ -235,6 +235,7 @@ Each link checks one step from the framework to a report.
 | N9 | modeltag reports a morph_to without its `_type` or `_id` field, and a has_one or has_many `foreign_key=` the related model has no field for. | Oracle | `tag/cover_keys.go`. |
 | N10 | modeltag reports a tag on an embed with several type arguments, and a scope that names a generic method, which reflect doesn't see. | Oracle | `tag/cover_tag.go` CoverPairEmbed, CoverGenericScope. |
 | N11 | Each example in the README reports what the README shows, and the README names the framework version both modules require. | Test | `internal/readme`. Controls "the README shows a report the analyzer doesn't give", "the README lists a silent example that reports", "the README's Overview shows another column", "the README names another framework version", "testdata requires another framework version". |
+| N12 | A rule's `Where` with a constant nil value on an embedded struct's name gets the column message, since the framework checks the name as a column (`model/rule.go:242-247`). A nil in a variable is silent. | Oracle | `column/cover_rule.go`, through `Spec.NilValue`. `Column.soundRuleWhere`, `Column.completeRuleWhere`, `Column.ruleWhere_nil_embed`, `Column.ruleWhere_nil_variable`. |
 
 ## Violations found
 
@@ -300,7 +301,7 @@ All 17 were caught when last run in the sandbox. The script names the check for 
 
 These break no report, since each is a mistake the analyzers don't report.
 
-- A rule's `Where(embed, nil)` panics in the framework, and isn't reported (`Column.ruleWhere_nil_embed`).
+- A rule's `Where(embed, v)` with a nil pointer in a variable panics in the framework, as a constant nil does (N12), and isn't reported (`Column.ruleWhere_nil_variable`).
 - A rule's column inferred from the validated field's path (`model/rule.go:330`) is computed at Validate time from the form, so it can't be told from the source.
 - A has_one or has_many default foreign key that the related model lacks is read only by Relate and CreateRelated, so modeltag reports only a `foreign_key=` the tag names.
 - FindMorph with an interface panics when no morph map is registered (`morph.go:92-97`), which is run-time configuration.

@@ -1,0 +1,116 @@
+// Package framework loads go.laravel.com/model, at the version go.mod pins,
+// for the tests that compare the analyzers' tables with the framework's. It
+// parses and type-checks the framework's source, and runs none of it.
+package framework
+
+import (
+	"go/ast"
+	"go/token"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"sync"
+	"testing"
+
+	"golang.org/x/tools/go/packages"
+)
+
+// load type-checks every package from source, so that nothing of the
+// framework is compiled either. It loads from the testdata module, whose
+// go.sum holds the framework's dependencies, which the root module's
+// doesn't.
+var load = sync.OnceValues(func() ([]*packages.Package, error) {
+	_, file, _, _ := runtime.Caller(0)
+
+	return loadFrom(filepath.Join(filepath.Dir(file), "..", "..", "testdata"))
+})
+
+func loadFrom(dir string) ([]*packages.Package, error) {
+	mode := packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedTypes | packages.NeedImports | packages.NeedDeps
+
+	return packages.Load(&packages.Config{Mode: mode, Dir: dir}, "go.laravel.com/model")
+}
+
+// Model returns the model package, parsed and type-checked.
+func Model(t testing.TB) *packages.Package {
+	t.Helper()
+
+	return model(t, load)
+}
+
+func model(t testing.TB, load func() ([]*packages.Package, error)) *packages.Package {
+	t.Helper()
+	pkgs, err := load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pkgs[0].Errors) > 0 {
+		t.Fatalf("loading %s: %v", pkgs[0].PkgPath, pkgs[0].Errors)
+	}
+
+	return pkgs[0]
+}
+
+// StringMap returns the entries of the model package's variable name, a
+// map literal whose keys and values are string literals.
+func StringMap(t testing.TB, name string) map[string]string {
+	t.Helper()
+
+	return stringMap(t, Model(t).Syntax, name)
+}
+
+func stringMap(t testing.TB, files []*ast.File, name string) map[string]string {
+	t.Helper()
+	var value ast.Expr
+	for _, f := range files {
+		for _, decl := range f.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || gen.Tok != token.VAR {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				vs := spec.(*ast.ValueSpec)
+				for i, id := range vs.Names {
+					if id.Name == name && i < len(vs.Values) {
+						value = vs.Values[i]
+					}
+				}
+			}
+		}
+	}
+	if value == nil {
+		t.Fatalf("the model package declares no variable %s", name)
+	}
+
+	return entries(t, name, value)
+}
+
+func entries(t testing.TB, name string, e ast.Expr) map[string]string {
+	t.Helper()
+	lit, ok := e.(*ast.CompositeLit)
+	if !ok {
+		t.Fatalf("%s isn't a map literal", name)
+	}
+	m := map[string]string{}
+	for _, elt := range lit.Elts {
+		kv, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			t.Fatalf("%s has an element without a key", name)
+		}
+		m[unquote(t, name, kv.Key)] = unquote(t, name, kv.Value)
+	}
+
+	return m
+}
+
+func unquote(t testing.TB, name string, e ast.Expr) string {
+	t.Helper()
+	lit, ok := e.(*ast.BasicLit)
+	if !ok || lit.Kind != token.STRING {
+		t.Fatalf("%s holds a key or a value that isn't a string literal", name)
+	}
+	// The parser gives a string literal only in a form Unquote reads.
+	s, _ := strconv.Unquote(lit.Value)
+
+	return s
+}
