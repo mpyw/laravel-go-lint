@@ -237,6 +237,38 @@ type MissingOfManyColumn struct {
 	Top *Post `model:"has_one,of_many=max:score"` // want `Post has no column "score": its columns are id, owner_id, title, votes`
 }
 
+type BrokenWithCount struct {
+	ID         int64
+	Posts      []Post `model:"has_many,foreign_key"` // want `BrokenWithCount\.Posts's tag has the option "foreign_key", but a has_many relationship takes foreign_key, local_key, scope, each with a value`
+	PostsCount *int   `model:"count"`
+}
+
+type RepeatedOption struct {
+	ID    int64
+	Posts []Post `model:"has_many,foreign_key=bad,foreign_key=owner_id"`
+}
+
+type UnknownKindOptions struct {
+	ID    int64
+	Posts []Post `model:"has_mny,foreign_key=owner_id"` // want `UnknownKindOptions\.Posts's tag is model:"has_mny", but a model tag is belongs_to, has_one, has_many, belongs_to_many, morph_to, morph_one, morph_many, morph_to_many, morphed_by_many, has_one_through, has_many_through, count, or an aggregate such as sum=posts\.votes`
+}
+
+type AnyEmbed struct {
+	ID    int64
+	Extra any `db:",embed"` // want `AnyEmbed\.Extra is tagged db:",embed", so it's a struct whose fields are columns, but it's a interface \{\}`
+}
+
+// GenericLocal declares a model whose field depends on T, which the
+// framework reads as whatever T is.
+func GenericLocal[T any]() {
+	type row struct {
+		ID    int64
+		Owner *T `model:"belongs_to"`
+		Extra T  `db:",embed"`
+	}
+	model.Query[row]().With("owner")
+}
+
 // Triggers make the framework read each type's tags, by the type's name.
 var Triggers = map[string]func(ctx context.Context){
 	"Post":       func(context.Context) { model.Query[Post]().With("owner", "comments.image", "latest") },
@@ -282,4 +314,8 @@ var Triggers = map[string]func(ctx context.Context){
 	"WrongScope":             func(context.Context) { model.Query[WrongScope]().Has("posts") },
 	"GoodScope":              func(context.Context) { model.Query[GoodScope]().Has("posts") },
 	"MissingOfManyColumn":    func(context.Context) { model.Related[Post](&MissingOfManyColumn{ID: 1}, "top") },
+	"BrokenWithCount":        func(context.Context) { model.Query[BrokenWithCount]().WithCount("posts") },
+	"RepeatedOption":         func(context.Context) { model.Related[Post](&RepeatedOption{ID: 1}, "posts") },
+	"UnknownKindOptions":     func(context.Context) { model.Query[UnknownKindOptions]() },
+	"AnyEmbed":               func(context.Context) { model.Query[AnyEmbed]() },
 }

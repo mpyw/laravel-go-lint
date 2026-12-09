@@ -31,7 +31,8 @@ type relationOption struct {
 
 // Option returns the value of the tag option key, or "".
 func (r *Relation) Option(key string) string {
-	for _, o := range r.options {
+	// The framework keeps the last of a repeated option.
+	for _, o := range slices.Backward(r.options) {
 		if o.key == key {
 			return o.value
 		}
@@ -90,6 +91,7 @@ func relationsOf(owner string, st *types.Struct) ([]*Relation, []Issue) {
 	var relations []*Relation
 	var issues []Issue
 	var aggregates []aggregateTag
+	var broken []string
 	for i := range st.NumFields() {
 		f := st.Field(i)
 		tag, ok := reflect.StructTag(st.Tag(i)).Lookup("model")
@@ -104,7 +106,7 @@ func relationsOf(owner string, st *types.Struct) ([]*Relation, []Issue) {
 		kind, opts, _ := strings.Cut(tag, ",")
 		r := &Relation{Name: str.Snake(f.Name()), Field: f, Kind: Kind(kind)}
 		problem := ""
-		r.Related, problem = relatedTypeOfRelation(f, r.Kind, tag)
+		r.Related, problem = relatedTypeOfRelation(f, r.Kind)
 		if problem == "" {
 			problem = readRelationOptions(r, opts)
 		}
@@ -114,12 +116,18 @@ func relationsOf(owner string, st *types.Struct) ([]*Relation, []Issue) {
 				problem = " " + problem
 			}
 			issues = append(issues, Issue{f, owner + "." + f.Name() + problem})
+			broken = append(broken, r.Name)
 			continue
 		}
 		relations = append(relations, r)
 	}
 
 	for _, a := range aggregates {
+		// The framework panics on the broken relationship first, and
+		// once it's fixed, an aggregate of it may be right.
+		if aggregateOfAny(a, broken) {
+			continue
+		}
 		if issue, ok := attachAggregate(owner, a, relations); ok {
 			issues = append(issues, issue)
 		}
@@ -161,7 +169,7 @@ func readRelationOptions(r *Relation, opts string) string {
 
 // relatedTypeOfRelation mirrors the framework's relatedType: the field's
 // model type for its kind, or the problem the framework panics with.
-func relatedTypeOfRelation(f *types.Var, kind Kind, tag string) (types.Type, string) {
+func relatedTypeOfRelation(f *types.Var, kind Kind) (types.Type, string) {
 	var related types.Type
 	t := f.Type()
 	switch kind {
@@ -183,7 +191,7 @@ func relatedTypeOfRelation(f *types.Var, kind Kind, tag string) (types.Type, str
 		}
 		related = s.Elem()
 	default:
-		return nil, fmt.Sprintf("'s tag is model:%q, but a model tag is belongs_to, has_one, has_many, belongs_to_many, morph_to, morph_one, morph_many, morph_to_many, morphed_by_many, has_one_through, has_many_through, count, or an aggregate such as sum=posts.votes", tag)
+		return nil, fmt.Sprintf("'s tag is model:%q, but a model tag is belongs_to, has_one, has_many, belongs_to_many, morph_to, morph_one, morph_many, morph_to_many, morphed_by_many, has_one_through, has_many_through, count, or an aggregate such as sum=posts.votes", kind)
 	}
 	if !kind.Joined() && holdsJoinRow(related) {
 		return nil, fmt.Sprintf("is a %s relationship, but %s holds a join row, which only a belongs_to_many relationship has", kind, typeString(related))

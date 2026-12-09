@@ -341,5 +341,5 @@ func (t *tags) report(v *types.Var, format string, args ...any) {
 }
 
 func typeString(t types.Type) string {
-	return types.TypeString(t, func(p *types.Package) string { return p.Name() })
+	return schema.TypeString(t)
 }

@@ -19,6 +19,7 @@ var (
 	a      Address
 	ur     UserRole
 	column = "name"
+	money  Money
 )
 
 var Columns = []func(){
@@ -76,9 +77,16 @@ var Rules = []func(){
 
 // Models are the cases that each run one call.
 var Models = []func(){
-	func() { model.Query[*User]() },                            // want `a model is a struct value with an ID field, not a pointer: use models.User instead of \*models.User`
-	func() { model.Query[NoID]() },                             // want `a model's key is its ID field, but models.NoID has no ID column`
-	func() { model.Query[int]() },                              // want `a model is a struct with an ID field, but int is a int`
-	func() { _ = model.Create(ctx, &ur) },                      // want `Create takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
-	func() { model.Query[UserRole]().Where("name", "=", "x") }, // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
+	func() { model.Query[Box[int]]().Where("boxes.nme", "=", 1) },
+	func() { model.Query[Shadow]().Where("name", "=", "x") },
+	func() { model.Query[Widget]().Where("gizmos.nme", "=", "x") },
+	func() { model.Query[Widget]().Where("widgets.nme", "=", "x") }, // want `Widget has no column "nme": its columns are id, name`
+	func() { model.Query[Order]().Where("total", "!=", money) },     // want `Order's total spans several columns, so a condition on it compares with =, not !=: compare one of its columns, such as total_amount`
+	func() { (*model.Builder[User]).Join(model.Query[User](), "posts", "id", "=", "posts.user_id") },
+	func() { (*model.Builder[User]).Where(model.Query[User](), "nmae", "=", 1) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
+	func() { model.Query[*User]() },                                              // want `a model is a struct value with an ID field, not a pointer: use models.User instead of \*models.User`
+	func() { model.Query[NoID]() },                                               // want `a model's key is its ID field, but models.NoID has no ID column`
+	func() { model.Query[int]() },                                                // want `a model is a struct with an ID field, but int is a int`
+	func() { _ = model.Create(ctx, &ur) },                                        // want `Create takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
+	func() { model.Query[UserRole]().Where("name", "=", "x") },                   // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
 }

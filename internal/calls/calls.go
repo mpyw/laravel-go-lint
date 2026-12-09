@@ -291,6 +291,15 @@ func Of(info *types.Info, call *ast.CallExpr) (Call, bool) {
 	}
 	fn = fn.Origin()
 	c := Call{Expr: call, Name: fn.Name()}
+	if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok {
+		// A method expression takes its receiver first, so the arguments
+		// the table counts start after it.
+		if s, ok := info.Selections[sel]; ok && s.Kind() == types.MethodExpr && len(call.Args) > 0 {
+			shifted := *call
+			shifted.Args = call.Args[1:]
+			c.Expr = &shifted
+		}
+	}
 	args := typeArgs(info, call, fn)
 	c.Model, c.Related = args["T"], args["R"]
 

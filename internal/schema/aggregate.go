@@ -58,6 +58,19 @@ func aggregateTagOf(f *types.Var, tag string) (aggregateTag, bool) {
 	return aggregateTag{}, false
 }
 
+// aggregateOfAny reports whether a aggregates one of the relationships
+// called names.
+//
+//declscope:shared // relation.go skips the aggregates of broken relationships
+func aggregateOfAny(a aggregateTag, names []string) bool {
+	relation := a.relation
+	if a.fn == "count" {
+		relation, _ = strings.CutSuffix(str.Snake(a.field.Name()), "_count")
+	}
+
+	return slices.Contains(names, relation)
+}
+
 // attachAggregate mirrors the second half of the framework's relationsOf,
 // which gives each aggregate field to its relationship, and reports the
 // field the framework panics on, if it does.

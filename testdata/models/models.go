@@ -89,3 +89,47 @@ func (Land) TableName() string { return "lands" }
 type NoID struct {
 	Name string
 }
+
+// Box is a generic model, whose reflect name is Box[int].
+type Box[V any] struct {
+	ID    int64
+	Name  string
+	Value V
+}
+
+// Base holds the key that Shadow's ID method hides from go/types, but not
+// from reflect's FieldByName.
+type Base struct {
+	ID int64
+}
+
+type Shadow struct {
+	Base
+	Name string
+}
+
+func (Shadow) ID() int64 { return 0 }
+
+// Widget has a TableName that isn't func() string, which the framework
+// doesn't call.
+type Widget struct {
+	ID   int64
+	Name string
+}
+
+type tableName string
+
+func (Widget) TableName() tableName { return "gizmos" }
+
+// Money is the struct that Order embeds as its total.
+type Money struct {
+	Amount   int64
+	Currency string
+}
+
+// Order has a column that starts with total_ before the embed's.
+type Order struct {
+	ID         int64
+	TotalCount int64
+	Total      Money `db:",embed"`
+}

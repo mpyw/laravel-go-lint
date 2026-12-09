@@ -32,6 +32,19 @@ func columnsOf(t types.Type, st *types.Struct) ([]string, bool, []Issue) {
 	return names, hasIDColumn(t, kept), issues
 }
 
+// firstColumnOf returns the first of t's columns, as db.Fields gives
+// them, or "".
+//
+//declscope:shared // embed.go suggests an embed's first column
+func firstColumnOf(t types.Type, st *types.Struct) string {
+	columns, _ := fieldColumns(nameOf(t), st, nil, 0)
+	if kept := dedupeColumns(columns); len(kept) > 0 {
+		return kept[0].name
+	}
+
+	return ""
+}
+
 // fieldColumns mirrors db.Fields: a field's column is its db tag's name or
 // its name in snake case, an embedded struct's fields are the model's own,
 // and a db:",embed" field spans its struct's columns, each prefixed.
@@ -102,36 +115,61 @@ func dedupeColumns(columns []column) []column {
 // hasIDColumn mirrors the framework's key: the field that reflect's
 // FieldByName finds for ID, which must also be a column.
 func hasIDColumn(t types.Type, columns []column) bool {
-	obj, index, _ := types.LookupFieldOrMethod(t, false, nil, "ID")
-	if _, ok := obj.(*types.Var); !ok {
+	st, ok := t.Underlying().(*types.Struct)
+	if !ok {
 		return false
 	}
+	index, ok := columnFieldByName(st, "ID")
 
-	return slices.ContainsFunc(columns, func(c column) bool { return slices.Equal(c.index, index) })
+	return ok && slices.ContainsFunc(columns, func(c column) bool { return slices.Equal(c.index, index) })
 }
 
-// embedColumns mirrors the framework's embedsOf: a db:",embed" field's
-// column, and those of embedded structs.
-//
-//declscope:shared // read.go reads a model's embeds with it
-func embedColumns(st *types.Struct) []string {
-	var embeds []string
-	for i := range st.NumFields() {
-		f := st.Field(i)
-		tag, options, _ := strings.Cut(reflect.StructTag(st.Tag(i)).Get("db"), ",")
-		switch {
-		case slices.Contains(strings.Split(options, ","), "embed"):
-			embeds = append(embeds, cmp.Or(tag, str.Snake(f.Name())))
-		case f.Embedded() && tag == "":
-			inner := f.Type()
-			if p, ok := inner.Underlying().(*types.Pointer); ok {
-				inner = p.Elem()
+// columnFieldByName mirrors reflect's FieldByName: the shallowest field called
+// name, through embedded structs and pointers to them, unless two are as
+// shallow. Methods don't count, as they do for types.LookupFieldOrMethod.
+func columnFieldByName(st *types.Struct, name string) ([]int, bool) {
+	type candidate struct {
+		st    *types.Struct
+		index []int
+	}
+	level := []candidate{{st, nil}}
+	seen := map[*types.Struct]bool{}
+	for len(level) > 0 {
+		var found [][]int
+		var next []candidate
+		for _, c := range level {
+			if seen[c.st] {
+				continue
 			}
-			if s, ok := inner.Underlying().(*types.Struct); ok && !isTime(inner) {
-				embeds = append(embeds, embedColumns(s)...)
+			seen[c.st] = true
+			for i := range c.st.NumFields() {
+				f := c.st.Field(i)
+				at := append(slices.Clone(c.index), i)
+				if f.Name() == name {
+					found = append(found, at)
+					continue
+				}
+				if !f.Embedded() {
+					continue
+				}
+				inner := f.Type()
+				if p, ok := inner.Underlying().(*types.Pointer); ok {
+					inner = p.Elem()
+				}
+				if s, ok := inner.Underlying().(*types.Struct); ok {
+					next = append(next, candidate{s, at})
+				}
 			}
+		}
+		switch len(found) {
+		case 0:
+			level = next
+		case 1:
+			return found[0], true
+		default:
+			return nil, false
 		}
 	}
 
-	return embeds
+	return nil, false
 }

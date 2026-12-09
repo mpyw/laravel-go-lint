@@ -377,6 +377,17 @@ func Load[T any]() {
 <td>
 
 ```go
+model.Query[Box[int]]().
+	Where("boxes.nme", "=", 1)
+```
+
+</td>
+<td>The model is an instance of a generic type. reflect names it <code>Box[int]</code>, so its table and messages aren't mirrored</td>
+</tr>
+<tr>
+<td>
+
+```go
 model.Query[User]().
 	Where("posts.whatever", "=", 1)
 ```

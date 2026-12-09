@@ -14,6 +14,8 @@ package schema
 import (
 	"go/types"
 	"slices"
+	"strings"
+	"unicode"
 )
 
 // A Model is the schema the framework reads for a Go type.
@@ -41,7 +43,7 @@ type Model struct {
 	Columns []string
 	// embeds are the columns that db:",embed" fields and embedded structs
 	// name, which some writes and Where accept for every column they span.
-	embeds    []string
+	embeds    []embed
 	Relations []*Relation
 }
 
@@ -65,7 +67,19 @@ func (m *Model) HasColumn(column string) bool {
 
 // HasEmbed reports whether column names an embedded struct's columns.
 func (m *Model) HasEmbed(column string) bool {
-	return slices.Contains(m.embeds, column)
+	return slices.ContainsFunc(m.embeds, func(e embed) bool { return e.column == column })
+}
+
+// EmbedFirst returns the first column that the embed called column spans,
+// or "" when column names none.
+func (m *Model) EmbedFirst(column string) string {
+	for _, e := range m.embeds {
+		if e.column == column {
+			return e.first
+		}
+	}
+
+	return ""
 }
 
 // Relation returns the relationship called name, or nil.
@@ -120,23 +134,42 @@ func (k Kind) Through() bool {
 // HasTypeParam reports whether t mentions a type parameter, so that what
 // it is depends on an instantiation the analysis doesn't see.
 func HasTypeParam(t types.Type) bool {
+	return hasTypeParamIn(t, map[types.Type]bool{})
+}
+
+// hasTypeParamIn is HasTypeParam, which looks into the fields of a type
+// declared inside a generic function, as in type row struct{ Owner *T }.
+//
+//declscope:private // HasTypeParam's recursion
+func hasTypeParamIn(t types.Type, seen map[types.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+	seen[t] = true
 	switch t := types.Unalias(t).(type) {
 	case *types.TypeParam:
 		return true
 	case *types.Named:
 		for a := range t.TypeArgs().Types() {
-			if HasTypeParam(a) {
+			if hasTypeParamIn(a, seen) {
+				return true
+			}
+		}
+		return hasTypeParamIn(t.Underlying(), seen)
+	case *types.Struct:
+		for f := range t.Fields() {
+			if hasTypeParamIn(f.Type(), seen) {
 				return true
 			}
 		}
 	case *types.Pointer:
-		return HasTypeParam(t.Elem())
+		return hasTypeParamIn(t.Elem(), seen)
 	case *types.Slice:
-		return HasTypeParam(t.Elem())
+		return hasTypeParamIn(t.Elem(), seen)
 	case *types.Array:
-		return HasTypeParam(t.Elem())
+		return hasTypeParamIn(t.Elem(), seen)
 	case *types.Map:
-		return HasTypeParam(t.Key()) || HasTypeParam(t.Elem())
+		return hasTypeParamIn(t.Key(), seen) || hasTypeParamIn(t.Elem(), seen)
 	}
 
 	return false
@@ -163,5 +196,25 @@ func nameOf(t types.Type) string {
 
 // typeString writes t as reflect does, qualified by package name.
 func typeString(t types.Type) string {
-	return types.TypeString(t, func(p *types.Package) string { return p.Name() })
+	return TypeString(t)
+}
+
+// TypeString writes t as reflect's String does: qualified by package
+// name, and with any written interface {}.
+func TypeString(t types.Type) string {
+	s := types.TypeString(t, func(p *types.Package) string { return p.Name() })
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		word := func(c byte) bool {
+			return c == '_' || c == '.' || unicode.IsLetter(rune(c)) || unicode.IsDigit(rune(c))
+		}
+		if strings.HasPrefix(s[i:], "any") && (i == 0 || !word(s[i-1])) && (i+3 == len(s) || !word(s[i+3])) {
+			b.WriteString("interface {}")
+			i += 2
+			continue
+		}
+		b.WriteByte(s[i])
+	}
+
+	return b.String()
 }

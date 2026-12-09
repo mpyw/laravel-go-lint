@@ -24,7 +24,10 @@ func NewReader(tableName func(*types.Func) (string, bool)) *Reader {
 // read the same way every time, such as a type parameter.
 func (r *Reader) Read(t types.Type) *Model {
 	t = types.Unalias(t)
-	if HasTypeParam(t) {
+	// reflect names an instance such as Box[int] with its type arguments,
+	// spelled in a way this package doesn't mirror, so its table and its
+	// messages aren't known.
+	if n, ok := t.(*types.Named); ok && n.TypeArgs().Len() > 0 || HasTypeParam(t) {
 		return nil
 	}
 	if m, ok := r.read[t]; ok {
@@ -51,7 +54,13 @@ func (r *Reader) ModelOf(t types.Type) types.Type {
 func (r *Reader) table(t types.Type, name string) string {
 	obj, _, _ := types.LookupFieldOrMethod(types.NewPointer(t), false, nil, "TableName")
 	fn, ok := obj.(*types.Func)
+	// The framework asks for interface{ TableName() string }, so a
+	// TableName of another signature leaves the table alone.
 	if !ok {
+		return str.Plural(str.Snake(name))
+	}
+	sig := fn.Signature()
+	if sig.Params().Len() != 0 || sig.Results().Len() != 1 || types.Unalias(sig.Results().At(0).Type()) != types.Typ[types.String] {
 		return str.Plural(str.Snake(name))
 	}
 	if r.tableName != nil {
@@ -92,7 +101,7 @@ func readModel(t types.Type) *Model {
 	if !hasID {
 		m.Problem = fmt.Sprintf("a model's key is its ID field, but %s has no ID column", typeString(t))
 	}
-	m.embeds = embedColumns(st)
+	m.embeds = embedsOf(st)
 	relations, issues := relationsOf(m.Name, relationsFrom)
 	m.Relations = relations
 	m.Issues = append(m.Issues, issues...)

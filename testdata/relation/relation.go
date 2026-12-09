@@ -101,7 +101,8 @@ var Kinds = []func(){
 	func() { model.Query[Image]().WhereBelongsTo("imageable", &u) },
 	func() { model.Query[Image]().WhereBelongsTo("imageable", &c) }, // want `Image's imageable refers to a models.Imageable, which \*models.Comment doesn't implement`
 	func() { model.Query[Post]().WhereBelongsTo("user", parent) },
-	func() { model.Query[Image]().OrderByCount("imageable") }, // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count to order by`
+	func() { model.Query[Post]().WhereBelongsTo("user", nil) }, // want `WhereBelongsTo takes a pointer to the model that Post's user refers to, not <nil>`
+	func() { model.Query[Image]().OrderByCount("imageable") },  // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count to order by`
 }
 
 // Aggregates are the cases that each run one call.
@@ -117,6 +118,18 @@ var Aggregates = []func(){
 	func() { model.Query[Image]().WithCount("imageable") },           // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead`
 	func() { _ = model.LoadCount(ctx, &u, "posts", "roles") },        // want "User's roles has no count field: add RolesCount \\*int `json:\"roles_count,omitzero\" model:\"count\"`"
 	func() { _ = model.LoadSum(ctx, &u, "posts", "votes") },
+	func() { model.Query[User]().WithSum("posts", "nosuch") }, // want `User has no field for the sum of its posts: add a field tagged model:"sum=posts.nosuch"`
+	func() { localRow[User]() },
+}
+
+// localRow reads a model declared inside a generic function, whose fields
+// depend on T.
+func localRow[T any]() {
+	type row struct {
+		ID    int64
+		Owner *T `model:"belongs_to"`
+	}
+	model.Query[row]().With("owner")
 }
 
 func Generic[T any](ctx context.Context, m *T) {

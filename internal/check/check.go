@@ -75,6 +75,9 @@ func (ch *checker) run() {
 		return
 	}
 	m := ch.reader.Read(c.Model)
+	if m == nil {
+		return
+	}
 	if !c.Method && (c.Spec != nil || readsModel[c.Name]) && ch.modelProblem(m) {
 		return
 	}
@@ -131,6 +134,11 @@ func (ch *checker) run() {
 				role = calls.Column
 			}
 			for _, s := range ch.strings(arg) {
+				// Without the aggregate's field, the framework panics
+				// before it reads the column.
+				if arg.Role == calls.AggregateColumn && !first.Has(c.Spec.Aggregate, s.value) {
+					continue
+				}
 				ch.column(related, role, s)
 			}
 		default:
@@ -294,11 +302,13 @@ func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
 		case r.Kind == schema.MorphTo && c.Name != "Relate":
 			problem = fmt.Sprintf("%s creates a model whose row refers to the %s, but %s's %s is the %s's own type and key columns: create the parent with model.Create, then set it with model.Associate", c.Name, m.Name, m.Name, name, m.Name)
 		case r.Kind == schema.BelongsTo && c.Name != "Relate":
-			if ch.wrongModel(r) {
-				// The framework checks R first and panics on it.
+			related := ch.reader.Read(r.Related)
+			if ch.wrongModel(r) || related == nil {
+				// The framework checks R first and panics on it, or the
+				// related model's name isn't known.
 				return true
 			}
-			problem = fmt.Sprintf("%s creates a model whose row refers to the %s, but %s's %s is the %s's foreign key: create the %s with model.Create, then set the key", c.Name, m.Name, m.Name, name, m.Name, ch.reader.Read(r.Related).Name)
+			problem = fmt.Sprintf("%s creates a model whose row refers to the %s, but %s's %s is the %s's foreign key: create the %s with model.Create, then set the key", c.Name, m.Name, m.Name, name, m.Name, related.Name)
 		case r.Kind == schema.BelongsTo || r.Kind == schema.MorphTo:
 			problem = fmt.Sprintf("Relate sets a foreign key that refers to the %s, but %s's %s is the %s's own foreign key: use Associate", m.Name, m.Name, name, m.Name)
 		default:
@@ -522,14 +532,7 @@ func (ch *checker) embedOperator(m *schema.Model, embed string) {
 	if len(ss) == 0 || ss[0].value == "=" {
 		return
 	}
-	first := ""
-	for _, column := range m.Columns {
-		if strings.HasPrefix(column, embed+"_") {
-			first = column
-			break
-		}
-	}
-	ch.report(ss[0].expr, "%s's %s spans several columns, so a condition on it compares with =, not %s: compare one of its columns, such as %s", m.Name, embed, ss[0].value, first)
+	ch.report(ss[0].expr, "%s's %s spans several columns, so a condition on it compares with =, not %s: compare one of its columns, such as %s", m.Name, embed, ss[0].value, m.EmbedFirst(embed))
 }
 
 func listRelations(m *schema.Model) string {
@@ -571,8 +574,14 @@ func isStruct(t types.Type) bool {
 	return ok
 }
 
+// typeString writes t as the framework's %s and %T of a reflect type do.
+// The framework's %T of a nil interface is <nil>.
 func typeString(t types.Type) string {
-	return types.TypeString(t, func(p *types.Package) string { return p.Name() })
+	if b, ok := t.(*types.Basic); ok && b.Kind() == types.UntypedNil {
+		return "<nil>"
+	}
+
+	return schema.TypeString(t)
 }
 
 // nearest returns the one name in names closest to name by edit distance,
