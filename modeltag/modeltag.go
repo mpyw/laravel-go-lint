@@ -40,6 +40,10 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 		obj, ok := pass.TypesInfo.Defs[spec.Name].(*types.TypeName)
 		if !ok {
+			// Unreachable: go/types records a TypeName for every type it
+			// declares, a blank one's too, except one declared twice. That
+			// is a type error, and the analysis doesn't run on a package
+			// with one.
 			continue
 		}
 		m := reader.Read(obj.Type())

@@ -12,5 +12,7 @@ import (
 )
 
 func main() {
+	// Unreachable: the driver ends the process, so no test runs it. The
+	// tests run each analyzer instead.
 	multichecker.Main(modelrelation.Analyzer, modelcolumn.Analyzer, modeltag.Analyzer)
 }
