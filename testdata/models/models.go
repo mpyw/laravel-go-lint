@@ -220,3 +220,15 @@ type Dup struct {
 	OwnerId []Post    `model:"has_many"`
 	OwnerID Imageable `model:"morph_to"`
 }
+
+// BoxRole holds a join row whose model is an instance, whose table the
+// framework names after Box[int], not Box.
+type BoxRole struct {
+	Box[int]
+	Join Membership `model:"join"`
+}
+
+type Shelf struct {
+	ID    int64
+	Boxes []BoxRole `model:"belongs_to_many"`
+}

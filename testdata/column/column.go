@@ -79,6 +79,8 @@ var Rules = []func(){
 // Models are the cases that each run one call.
 var Models = []func(){
 	func() { model.Query[Box[int]]().Where("boxes.nme", "=", 1) },
+	func() { model.Related[BoxRole](&Shelf{ID: 1}, "boxes").Where("boxes.nme", "=", 1) },
+	func() { model.Related[BoxRole](&Shelf{ID: 1}, "boxes").Where("box_ints.nme", "=", 1) }, // want `Box\[int\] has no column "nme": its columns are id, name, value \(did you mean "name"\?\)`
 	func() { model.Query[Shadow]().Where("name", "=", "x") },
 	func() { model.Query[Widget]().Where("gizmos.nme", "=", "x") },
 	func() { model.Query[Widget]().Where("widgets.nme", "=", "x") }, // want `Widget has no column "nme": its columns are id, name`
