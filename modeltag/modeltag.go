@@ -38,14 +38,10 @@ func run(pass *analysis.Pass) (any, error) {
 		if !ok || spec.TypeParams != nil || !hasTags(st) {
 			continue
 		}
-		obj, ok := pass.TypesInfo.Defs[spec.Name].(*types.TypeName)
-		if !ok {
-			// Unreachable: go/types records a TypeName for every type it
-			// declares, a blank one's too, except one declared twice. That
-			// is a type error, and the analysis doesn't run on a package
-			// with one.
-			continue
-		}
+		// go/types records a TypeName for every type it declares, a blank
+		// one's too. Only a type declared twice lacks one, and the analysis
+		// doesn't run on a package with that type error.
+		obj := pass.TypesInfo.Defs[spec.Name].(*types.TypeName)
 		m := reader.Read(obj.Type())
 		if m == nil {
 			continue

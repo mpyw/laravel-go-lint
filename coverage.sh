@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Fails when a statement is not covered, unless the code says why no input
-# can reach it.
+# Fails unless every statement is covered. With an argument, writes the
+# merged profile there too.
 #
 # Every package is measured against every test, so a branch the analyzer's
-# fixtures reach counts for the package that holds it. A block may stay
-# uncovered only when the comment right above its first statement starts
-# with "Unreachable:" and says why. Anything else needs a test, or is
-# deleted.
+# fixtures reach counts for the package that holds it. The command itself
+# is built with coverage and run over testdata, since its driver ends the
+# process.
 set -o pipefail
 
-profile=$(mktemp)
-trap 'rm -f "$profile"' EXIT
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+profile=$work/profile
 
 # -count=1: analysistest reads the fixtures through go list, which the test
 # cache does not see, so a cached result can miss a fixture change.
@@ -20,6 +20,19 @@ module=$(go list -m)
 packages=$(go list ./... | grep -v -x "$module/internal/leanmodel" | paste -sd, -)
 go test -count=1 -coverpkg="$packages" -coverprofile="$profile" ./... > /dev/null || exit 1
 
+# The command exits 3 when it reports, as it must on the column fixtures.
+deps=$(go list -deps ./cmd/laravelgolint | grep "^$module" | paste -sd, -)
+go build -cover -coverpkg="$deps" -o "$work/laravelgolint" ./cmd/laravelgolint || exit 1
+mkdir "$work/counters"
+(cd testdata && GOCOVERDIR="$work/counters" "$work/laravelgolint" ./column > /dev/null 2>&1)
+status=$?
+if [ "$status" -ne 3 ]; then
+	echo "laravelgolint ./column exited $status, want 3"
+	exit 1
+fi
+go tool covdata textfmt -i="$work/counters" -o "$work/command" || exit 1
+tail -n +2 "$work/command" >> "$profile"
+
 # The profile lists a block once for each test binary. A block is covered
 # when any of them ran it.
 uncovered=$(awk 'NR > 1 {
@@ -27,28 +40,11 @@ uncovered=$(awk 'NR > 1 {
 } END {
 	for (b in count) if (count[b] == 0) print b
 }' "$profile" | sort)
-
-failed=0
-while read -r block; do
-	[ -z "$block" ] && continue
-	file=${block%%:*}
-	file=${file#"$module"/}
-	line=${block#*:}
-	line=${line%%.*}
-	# The comment above the block's first statement, read upward to its
-	# first line.
-	reason=$(awk -v l="$line" 'NR < l { lines[NR] = $0 } END {
-		for (i = l - 1; i > 0 && lines[i] ~ /^[ \t]*\/\//; i--) first = lines[i]
-		print first
-	}' "$file")
-	if [[ "$reason" =~ //[[:space:]]Unreachable: ]]; then
-		echo "unreachable  $file:$line"
-	else
-		echo "UNCOVERED    $file:$line"
-		failed=1
-	fi
-done <<< "$uncovered"
+for block in $uncovered; do
+	echo "UNCOVERED    ${block#"$module"/}"
+done
 
 total=$(go tool cover -func="$profile" | awk '/^total:/ {print $3}')
 echo "statement coverage $total"
-exit $failed
+[ -n "$1" ] && cp "$profile" "$1"
+[ -z "$uncovered" ]

@@ -3,9 +3,9 @@ codecov:
 
 coverage:
   status:
-    # coverage.sh is the gate: it fails on any uncovered statement, except a
-    # block whose comment says "Unreachable:" and why. Codecov counts those
-    # blocks too, so its figures are only for reading.
+    # coverage.sh is the gate: it fails on any uncovered statement, and
+    # Codecov gets the profile it merged, so the figures here are for
+    # reading.
     project:
       default:
         informational: true

@@ -87,6 +87,12 @@ control "a second want has no case of its own" testdata/column/column.go \
 control "the README's Overview shows another column" README.md \
     's/app\/app\.go:27:8:/app\/app.go:27:9:/' \
     go test -count=1 -run Overview ./internal/readme
+control "a role is added without a case in column" internal/calls/calls.go \
+    's/\tCountOperator\n\)/\tCountOperator\n\tLaterRole\n)/' \
+    go test -count=1 -run TestEveryRoleIsKnown ./internal/check
+control "a statement no test runs" internal/check/check.go \
+    's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
+    ./coverage.sh
 rebuild_lean
 
 exit $failed

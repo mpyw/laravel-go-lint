@@ -322,8 +322,9 @@ func (ch *checker) relation(m *schema.Model, s str, dotted bool) (r *schema.Rela
 		segments = strings.Split(s.value, ".")
 	}
 	cur := m
-	for i, segment := range segments {
-		last := i == len(segments)-1
+	// segments is never empty, and the walk returns at its last one.
+	for i := 0; ; i++ {
+		segment, last := segments[i], i == len(segments)-1
 		r = cur.Relation(segment)
 		if r == nil {
 			if ch.cat&Relations != 0 {
@@ -357,10 +358,6 @@ func (ch *checker) relation(m *schema.Model, s str, dotted bool) (r *schema.Rela
 		}
 		cur = next
 	}
-
-	// Unreachable: segments is never empty, and the loop returns at its
-	// last segment.
-	return nil, nil, false
 }
 
 // fixable returns the names of m's relationships that a fix may put in a
@@ -687,11 +684,9 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 		if m.HasEmbed(v) {
 			return
 		}
-	case calls.Field:
 	default:
-		// Unreachable: every role that calls.go gives a column has a case
-		// above. A role added later stays silent until it gets one.
-		return
+		// calls.Field: exactly one of T's columns. TestEveryRoleIsKnown
+		// fails when a role is added, so that it gets a case above.
 	}
 	if m.HasColumn(name) {
 		return
