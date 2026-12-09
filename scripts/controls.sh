@@ -84,6 +84,9 @@ control "testdata requires another framework version" testdata/go.mod \
 control "a second want has no case of its own" testdata/column/column.go \
     's/"name", "nme"\) \}, (\s*\/\/ want `User has no column "emal"[^`]*`) `User has no column "nme"/"name", "nmz") }, $1 `User has no column "nmz"/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the README's Overview shows another column" README.md \
+    's/app\/app\.go:27:8:/app\/app.go:27:9:/' \
+    go test -count=1 -run Overview ./internal/readme
 rebuild_lean
 
 exit $failed

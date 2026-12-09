@@ -239,3 +239,75 @@ func TestREADMENamesTheFrameworkVersionTheModulesRequire(t *testing.T) {
 		}
 	}
 }
+
+var (
+	overviewPattern = regexp.MustCompile("(?s)## Overview.*?```go\n(.*?)```\\s*```console\n\\$ laravelgolint \\./\\.\\.\\.\n(.*?)```")
+	outputPattern   = regexp.MustCompile(`^app/app\.go:(\d+:\d+): (.*)$`)
+)
+
+// TestREADMEOverviewIsTheOutput runs the analyzers on the Overview's
+// program, which the README shows as app/app.go, and wants each line of
+// the output it shows, at its line and column.
+func TestREADMEOverviewIsTheOutput(t *testing.T) {
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := overviewPattern.FindSubmatch(readme)
+	if m == nil {
+		t.Fatal("the README's Overview has no program and output")
+	}
+	var want []string
+	for _, line := range strings.Split(strings.TrimSpace(string(m[2])), "\n") {
+		o := outputPattern.FindStringSubmatch(line)
+		if o == nil {
+			t.Fatalf("the Overview's output has a line that isn't a report on app/app.go: %s", line)
+		}
+		want = append(want, o[1]+": "+o[2])
+	}
+	testdata, err := filepath.Abs("../../testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err := os.MkdirTemp(testdata, "overview")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := os.MkdirAll(filepath.Join(dir, "app"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "app", "app.go"), m[1], 0o644); err != nil {
+		t.Fatal(err)
+	}
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: testdata}, "./"+filepath.Base(dir)+"/app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if packages.PrintErrors(pkgs) > 0 {
+		t.Fatal("the Overview's program doesn't build")
+	}
+	graph, err := checker.Analyze([]*analysis.Analyzer{modelrelation.Analyzer, modelcolumn.Analyzer, modeltag.Analyzer}, pkgs, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for act := range graph.All() {
+		if !act.IsRoot {
+			continue
+		}
+		for _, d := range act.Diagnostics {
+			pos := act.Package.Fset.Position(d.Pos)
+			got = append(got, fmt.Sprintf("%d:%d: %s", pos.Line, pos.Column, d.Message))
+		}
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("the analyzers report\n%s\non the Overview's program, but the README shows\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
