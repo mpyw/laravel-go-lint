@@ -42,21 +42,22 @@ theorem analyze_mono (w : World) (known known' : Nat → Bool)
 
 /-- (M2) Knowing a model's table never takes back a report on a column:
 what the analyzer reports without the table it reports with any table. -/
-theorem analyzeWhere_mono (parse : String → Column.Name) (m : Model) (s : String) (t : String) :
-    analyzeWhere parse m none s = .report → analyzeWhere parse m (some t) s = .report := by
+theorem analyzeWhere_mono (parse : String → Column.Name) (m : Model) (c : Column.Cond) (t : String) :
+    analyzeWhere parse m none c = .report → analyzeWhere parse m (some t) c = .report := by
   unfold analyzeWhere Column.analyzeName
-  by_cases he : s ∈ m.embeds
-  · simp [he]
-  · simp only [he, ite_false]
-    cases (parse s).table with
+  cases m.embed c.column with
+  | some _ => exact id
+  | none =>
+    simp only
+    cases (parse c.column).table with
     | none => exact id
     | some _ => simp
 
 /-- (M2) with the model's own table, which is the one the analyzer
 learns. -/
-theorem analyzeWhere_mono_table (parse : String → Column.Name) (m : Model) (s : String) :
-    analyzeWhere parse m none s = .report → analyzeWhere parse m (some m.table) s = .report :=
-  analyzeWhere_mono parse m s m.table
+theorem analyzeWhere_mono_table (parse : String → Column.Name) (m : Model) (c : Column.Cond) :
+    analyzeWhere parse m none c = .report → analyzeWhere parse m (some m.table) c = .report :=
+  analyzeWhere_mono parse m c m.table
 
 /-- A user model whose `user` relationship reads a model with no
 relationships. -/
@@ -67,7 +68,7 @@ model, it is silent on `With("user.posts")`, which the framework panics on
 and which the analyzer reports once it can read every model. -/
 theorem silent_not_evidence :
     analyze userWorld (fun _ => false) 0 ["user", "posts"] = .silent ∧
-      runtime userWorld 0 ["user", "posts"] = .panic ∧
+      runtime userWorld (fun _ => true) 0 ["user", "posts"] = .panic ∧
       analyze userWorld (fun _ => true) 0 ["user", "posts"] = .report := by
   refine ⟨rfl, rfl, rfl⟩
 
@@ -79,9 +80,10 @@ def users : Model := ⟨"users", ["name"], []⟩
 reports once it knows the table. -/
 theorem silent_not_evidence_column :
     let parse : String → Column.Name := fun _ => ⟨some "users", "nmae"⟩
-    analyzeWhere parse users none "users.nmae" = .silent ∧
-      runtimeWhere parse users "users.nmae" = .panic ∧
-      analyzeWhere parse users (some users.table) "users.nmae" = .report := by
+    let c : Column.Cond := ⟨"users.nmae", "=", true, true⟩
+    analyzeWhere parse users none c = .silent ∧
+      runtimeWhere parse users c = .panic ∧
+      analyzeWhere parse users (some users.table) c = .report := by
   refine ⟨?_, ?_, ?_⟩ <;> decide
 
 end LaravelGoLint.Monotone

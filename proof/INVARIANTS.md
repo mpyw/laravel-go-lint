@@ -152,7 +152,7 @@ Each link checks one step from the framework to a report.
 | E1 | The analyzer is silent on an unknown or generic T, a non-constant string, a variadic call with `...`, and a list that isn't a literal. | Test | `relation.go:46-47`, `:129`, `:136-152`. `column.go:35`. |
 | E2 | Names are checked only on a Usable T. A function that reads T stops at T's problem. | Oracle | `column.go:90-97`, `:105-108`, `:117-131`. |
 | E3 | `modelProblem` gives the framework's words for a join row in Unique and Exists, the Query family, and the writes. | Oracle | `column.go:76`, `:94-95`, `:117-131`. |
-| E4 | A dotted path is reported iff the framework panics on it, when every model on the path is readable. | Lean | `Path.sound`, `Path.complete`, `Path.agree`, `Fix.walkFrom_silent_iff`. `relation.go:39-45`, `:49`, `:172-173`. |
+| E4 | A dotted path is reported iff the framework panics on it, when every model on the path is readable. | Lean | `Path.sound`, `Path.sound_check`, `Path.complete`, `Path.agree`, `Path.empty_panics`, `Fix.walkFrom_silent_iff`. Completeness also needs the framework to read every model the analyzer finds Usable, which the schema oracle covers. `relation.go:39-45`, `:49`, `:172-173`. |
 | E5 | `relation()` returns nil iff it reported, or a hop model is unknown or not Usable. | Test | `relation.go:38-49`. |
 | E6 | `kind` and `aggregate` run only for a relationship that was found, so each report names a mistake of its own. | Lean | `Check.genuine`, `Check.guard_needed`, `Check.reportedStrict_reported`. `relation.go:125-135`. |
 | E7 | `kind()` gives the framework's words for NotMorphTo, JoinTable, Parent, and Child. | Oracle | `relation.go:72`, `:77-79`, `:86-87`, `:91`, `:96`, `:101`, `:106`, `:110`. |
@@ -161,8 +161,8 @@ Each link checks one step from the framework to a report.
 | E10 | For SameModel, a morph_to needs `*R` to implement the interface. Otherwise R's model must equal the relation's. An R with Issues is silent. | Oracle | `relation.go:62-71`. `relation.go:201` is analysistest only. Implements is outside the Lean model. |
 | E11 | The function form of `parent()` peels one pointer. morph_to needs Implements, belongs_to needs identity. | Oracle | `relation.go:89-95`. |
 | E12 | The method form of `parent()` checks the pointer before the kind. | Oracle | `relation.go:98-105`, `:159-161`. |
-| E13 | A column is cut at `->`, trimmed, and split at the first `.`. A qualified name is checked only against the known model table. | Lean | `Column.soundName`, `Column.completeName`, `Column.soundWhere`, `Column.completeWhere`, `Table.soundWhere`, `Table.completeWhere`. `column.go:33-41`. |
-| E14 | WhereColumn checks the embed, then a constant operator other than `=`. An embed with no columns is silent. | Oracle | `column.go:31`, `:87`, `:103`. |
+| E13 | A column is cut at `->`, trimmed, and split at the first `.`. A qualified name is checked only against the known model table. | Lean | `Column.soundName`, `Column.completeName`, `Column.soundWhere`, `Column.completeWhere`, `Column.soundRuleWhere`, `Column.completeRuleWhere`, `Column.soundWrite`, `Column.completeWrite`, `Column.agreeField`, `Table.soundWhere`, `Table.completeWhere`. `column.go:33-41`. |
+| E14 | WhereColumn checks the embed, then a constant operator other than `=`. An embed with no columns is silent. | Oracle, Lean | `Column.soundWhere`, `Column.completeWhere`, `Column.where_value_unchecked`. `column.go:31`, `:87`, `:103`. |
 | E15 | Write and create columns accept an exact embed. A value of the wrong type for an embed is reported first and stops the call. | Oracle | `column.go:57-67`, `:133-142`. |
 | E16 | The column message is the framework's, with the name it looked up. | Oracle | Every column want, matched in full. |
 | E17 | A related or aggregate column is checked only on a found, known relationship that isn't morph_to, with a Usable model. An aggregate column also needs the field. | Oracle | `column.go:49-52`, `:154-155`. `relation.go:129`, `:134-135`. |
@@ -289,7 +289,9 @@ These break no report, since each is a mistake the analyzers don't report.
 
 - modeltag doesn't check a morph_to's `_type` and `_id` fields.
 - modeltag doesn't check the has_one and has_many foreign key that Relate and CreateRelated read on the related model.
-- A rule's `Where(embed, nil)` panics in the framework, and isn't reported.
+- A rule's `Where(embed, nil)` panics in the framework, and isn't reported (`Column.ruleWhere_nil_embed`).
+- `Where(embed, "=", v)` with a `v` of the wrong type panics in `embed.columns`, and isn't reported (`Column.where_value_unchecked`).
+- `Increment` and `Decrement` on an embed's name write a `db.Expr`, which `embed.columns` panics on, and aren't reported (`Column.completeWrite`).
 
 ## Stale
 
@@ -297,7 +299,5 @@ These texts no longer match the code. Table.lean's text and the Axioms.lean list
 
 | where | what is stale |
 | --- | --- |
-| `Path.lean:7-9`, `:64-65` | They say the walk stops at a model it can't read. `check.go`'s `relation` also stops at a model it reads that isn't Usable: one with a Problem, Issues, or Opaque set. |
 | `Call.lean:3-12` | It says the analyzer reports every check it can tell fails. Since 02618ed, a call stops after a join-row T, a wrong embed value, and Unique's or Exists's arity. |
-| `Fields.lean:9`, `:16`, `:58`, `:68`, `:135`, `:499-568` | The `column.go` line numbers are old. `dedupeColumns` is at 129-142, and `columnFieldByName` at 183-243. |
 | `internal/schema/read.go:32-33` | This Go comment says an instance's table isn't known because reflect writes its type arguments. `nameOf` writes them now, so that reason no longer holds. `Read` still returns nil. |

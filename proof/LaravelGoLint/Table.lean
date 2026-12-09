@@ -8,38 +8,39 @@ unknown or right. This file takes that assumption away: it ports how the
 framework picks a model's table and how the analyzer reads it, and proves
 the analyzer's table is unknown or the framework's.
 
-The framework (`model/model.go:215-234`, `readSchema`) starts from
+The framework (`model/model.go:214-234`, `readSchema`) starts from
 `db.TableName` of the reflect name: the model's, or for a type that holds a
-join row, the embedded model's. It then calls `TableName` when `*T`
-implements `interface{ TableName() string }`.
+join row, the embedded model's (`model.go:222-226`). It then calls
+`TableName` when `*T` implements `interface{ TableName() string }`
+(`model.go:232-234`).
 
 The analyzer (`internal/schema/read.go`, `Reader.Read` and `Reader.table`)
 gives up on a generic instance or a type that holds a type parameter. It
-names the model by `nameOf`, which writes reflect's name, `Box[int]` for
-an instance, and leaves the model unknown where it can't. For a `TableName` method of the
-`func() string` signature it knows the table only when
+names the model, or for a join row the embedded model, by `nameOf`
+(`internal/schema/schema.go`), which writes reflect's name, `Box[int]` for
+an instance. For a `TableName` method of the `func() string` signature
+(`readStringMethod`) it knows the table only when
 `internal/tables/tables.go` read a constant: a body that is one
 `return <constant string>`. `check.go` treats the table `""` as unknown.
 
 `db.TableName` is `str.Plural(str.Snake(name))` on both sides
-(`db/schema_blueprint.go:1192`, `read.go`'s `table`), the same Go code, so
-it is the parameter `plural` here.
+(`db/schema_blueprint.go:1192-1194`, `read.go`'s `table`), the same Go
+code, so it is the parameter `plural` here.
 
-One case falls outside the analyzer's generic check: a type that holds a
-join row and embeds a generic instance, as in
-`struct { Box[int]; Join Pivot `model:"join"` }`. The type itself has no
-type arguments, so `Read` goes on and names the table from the embedded
-model. `joinRow_generic_wrong` proves that a name dropping the type
-arguments gives a wrong table, so `sound` takes `JoinRowNamed`: the name
-is reflect's. The Go code meets it since `nameOf` writes reflect's names,
-and the fixture `Related[BoxRole]` in `testdata/column/column.go`, which
-the oracle runs, pins the table `box_ints`.
+Both sides take the name from the same `Named`, its `reflectName`, so the
+name agrees by construction. That `nameOf` writes what reflect's `Name`
+does is the link this file can't reach: the fixture `Related[BoxRole]` in
+`testdata/column/column.go`, which the oracle runs, pins the table
+`box_ints`, and `TestTypeStringIsReflects` in
+`internal/schema/type_test.go` holds `TypeString`, which `nameOf` cuts the
+package off, to what reflect writes.
+`joinRow_generic_wrong` shows what goes wrong without it.
 -/
 
 namespace LaravelGoLint.Table
 
 open LaravelGoLint.Path (Outcome Verdict)
-open LaravelGoLint.Column (Name runtimeWhere analyzeWhere)
+open LaravelGoLint.Column (Name Cond runtimeWhere analyzeWhere)
 
 /-- A named type as both sides see it. -/
 structure Named where
@@ -48,10 +49,9 @@ structure Named where
   /-- Whether the type is an instance such as `Box[int]`, or holds a type
   parameter. -/
   generic : Bool
-  /-- `reflect.Type.Name()`, which is `Box[int]` for `Box[int]`. -/
+  /-- `reflect.Type.Name()`, which is `Box[int]` for `Box[int]`, and what
+  `nameOf` writes. -/
   reflectName : String
-  /-- reflect names a type with no type arguments as Go source does. -/
-  reflects : generic = false → reflectName = name
 
 /-- The `TableName` method that `*T`'s method set has, found as
 `types.LookupFieldOrMethod(types.NewPointer(t), ...)` finds it. -/
@@ -73,101 +73,93 @@ structure Model where
   joinRowOf : Option Named
   method : Option Method
 
+/-- The type both sides name the model after: the embedded model for a
+join row, else the type itself. -/
+def Model.named (t : Model) : Named := t.joinRowOf.getD t.self
+
 /-- The framework's table, `model.go:222-234`. -/
 def runtime (plural : String → String) (t : Model) : String :=
-  let table := match t.joinRowOf with
-    | none => plural t.self.reflectName
-    | some e => plural e.reflectName
   match t.method with
-  | some m => if m.funcString then m.value else table
-  | none => table
+  | some m => if m.funcString then m.value else plural t.named.reflectName
+  | none => plural t.named.reflectName
 
-/-- The name `readModel` gives the model: the embedded model's for a join
-row, by `nameOf`. -/
-def schemaName (t : Model) : String :=
-  match t.joinRowOf with
-  | none => t.self.name
-  | some e => e.name
-
-/-- `Reader.table`: `""` when the method's result isn't known. -/
-def table (plural : String → String) (t : Model) : String :=
+/-- `Reader.table` for a model named `name`: `""` when the method's result
+isn't known. -/
+def table (plural : String → String) (name : String) (t : Model) : String :=
   match t.method with
-  | none => plural (schemaName t)
-  | some m => if m.funcString then m.constant.getD "" else plural (schemaName t)
+  | none => plural name
+  | some m => if m.funcString then m.constant.getD "" else plural name
 
-/-- `Reader.Read`'s table, as `check.go` reads `m.Table`: none for a
-generic type, which `Read` returns nil for, and none for `""`. -/
-def read (plural : String → String) (t : Model) : Option String :=
+/-- `Reader.Read`'s table for a model named `name`, as `check.go` reads
+`m.Table`: none for a generic type, which `Read` returns nil for, and none
+for `""`. -/
+def readNamed (plural : String → String) (name : String) (t : Model) : Option String :=
   if t.self.generic then none
   else
-    let s := table plural t
+    let s := table plural name t
     if s = "" then none else some s
 
-/-- A type that holds a join row embeds a model with no type arguments. -/
-def JoinRowNamed (t : Model) : Prop := ∀ e, t.joinRowOf = some e → e.generic = false
+/-- `Reader.Read`'s table, with the name `nameOf` writes. -/
+def read (plural : String → String) (t : Model) : Option String :=
+  readNamed plural t.named.reflectName t
 
 /-- (T4) A generic type's table isn't known. -/
 theorem generic_none (plural : String → String) (t : Model) (h : t.self.generic = true) :
     read plural t = none := by
-  simp [read, h]
+  simp [read, readNamed, h]
 
 /-- (T1) The analyzer's table is unknown or the framework's. -/
-theorem sound (plural : String → String) (t : Model) (hj : JoinRowNamed t) :
+theorem sound (plural : String → String) (t : Model) :
     read plural t = none ∨ read plural t = some (runtime plural t) := by
-  unfold read
-  cases hg : t.self.generic
+  unfold read readNamed
+  cases t.self.generic
   · simp only [Bool.false_eq_true, ite_false]
-    have hname : plural (schemaName t) = (match t.joinRowOf with
-        | none => plural t.self.reflectName
-        | some e => plural e.reflectName) := by
-      unfold schemaName
-      cases he : t.joinRowOf with
-      | none => simp [t.self.reflects hg]
-      | some e => simp [e.reflects (hj e he)]
-    by_cases hs : table plural t = ""
+    by_cases hs : table plural t.named.reflectName t = ""
     · simp [hs]
     · simp only [hs, ite_false]
       right
       unfold table at hs ⊢
       unfold runtime
       cases hm : t.method with
-      | none => simp [hm] at hs ⊢; exact hname
+      | none => rfl
       | some m =>
         simp only [hm] at hs ⊢
         cases hf : m.funcString
-        · simp [hname]
+        · rfl
         · cases hc : m.constant with
           | none => simp [hf, hc] at hs
           | some c => simp [m.returns c hc]
   · simp
 
-/-- Without `JoinRowNamed` the analyzer can know a wrong table: a join row
-that embeds `Box[int]`, with no `TableName`, named `Box`, gets the table
-of `Box`. This is the analyzer before `nameOf` wrote reflect's names. -/
+/-- The historical counterexample: before `nameOf` wrote reflect's names,
+the analyzer named a join row that embeds `Box[int]` by `Obj().Name()`,
+`Box`, and with no `TableName` knew the table of `Box`, not `Box[int]`'s.
+`Read`'s generic check doesn't catch it, since the join row type itself has
+no type arguments. -/
 theorem joinRow_generic_wrong :
     ∃ (plural : String → String) (t : Model),
-      ¬(read plural t = none ∨ read plural t = some (runtime plural t)) := by
-  refine ⟨id, ⟨⟨"BoxPivot", false, "BoxPivot", fun _ => rfl⟩,
-    some ⟨"Box", true, "Box[int]", fun h => nomatch h⟩, none⟩, ?_⟩
+      ¬(readNamed plural t.named.name t = none ∨
+        readNamed plural t.named.name t = some (runtime plural t)) := by
+  refine ⟨id, ⟨⟨"BoxPivot", false, "BoxPivot"⟩, some ⟨"Box", true, "Box[int]"⟩, none⟩, ?_⟩
   decide
 
 /-- (T2) `Where` is sound with no assumption on the table: the analyzer
 reads it from the type, and the framework uses its own. -/
 theorem soundWhere (parse : String → Name) (plural : String → String) (t : Model)
-    (hj : JoinRowNamed t) (m : Column.Model) (hm : m.table = runtime plural t) (s : String) :
-    analyzeWhere parse m (read plural t) s = .report → runtimeWhere parse m s = .panic := by
+    (m : Column.Model) (hm : m.table = runtime plural t) (c : Cond) :
+    analyzeWhere parse m (read plural t) c = .report → runtimeWhere parse m c = .panic := by
   apply Column.soundWhere
   rw [hm]
-  exact sound plural t hj
+  exact sound plural t
 
 /-- When the analyzer knows the table: the type isn't generic, and either
 the framework takes `db.TableName`'s, or `TableName` returns a constant. -/
 theorem known_iff (plural : String → String) (t : Model) :
     read plural t ≠ none ↔
       t.self.generic = false ∧
-        ((∀ m, t.method = some m → m.funcString = false) ∧ plural (schemaName t) ≠ "" ∨
+        ((∀ m, t.method = some m → m.funcString = false) ∧ plural t.named.reflectName ≠ "" ∨
           ∃ m c, t.method = some m ∧ m.funcString = true ∧ m.constant = some c ∧ c ≠ "") := by
-  unfold read table
+  unfold read readNamed table
   cases hg : t.self.generic
   · cases hm : t.method with
     | none => simp
@@ -178,14 +170,17 @@ theorem known_iff (plural : String → String) (t : Model) :
   · simp
 
 /-- (T3) Completeness: when the analyzer knows the table, it reports every
-`Where` the framework panics on. -/
+`Where` the framework panics on, under `Column.completeWhere`'s conditions
+on an embedded struct. -/
 theorem completeWhere (parse : String → Name) (plural : String → String) (t : Model)
-    (hj : JoinRowNamed t) (hk : read plural t ≠ none)
-    (m : Column.Model) (hm : m.table = runtime plural t) (s : String) :
-    runtimeWhere parse m s = .panic → analyzeWhere parse m (read plural t) s = .report := by
-  rcases sound plural t hj with h | h
+    (hk : read plural t ≠ none)
+    (m : Column.Model) (hm : m.table = runtime plural t) (c : Cond)
+    (hop : c.operatorKnown = true) (hv : c.valueFits = true)
+    (hs : ∀ e ∈ m.embeds, e.spans = true) :
+    runtimeWhere parse m c = .panic → analyzeWhere parse m (read plural t) c = .report := by
+  rcases sound plural t with h | h
   · exact absurd h hk
   · rw [h, ← hm]
-    exact Column.completeWhere parse m s
+    exact Column.completeWhere parse m c hop hv hs
 
 end LaravelGoLint.Table

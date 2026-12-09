@@ -6,14 +6,14 @@ Two algorithms that the analyzer mirrors from the framework.
 * **Duplicate columns.** The framework's `db.fieldsOf`
   (`go.laravel.com@v0.3.0/db/scan.go:59-78`) keeps one field per column
   name: the shallowest, or the first of those as shallow. The analyzer's
-  `dedupeColumns` (`internal/schema/column.go:100-113`) does the same with
+  `dedupeColumns` (`internal/schema/column.go:129-142`) does the same with
   a linear search. Both are ported here, proved equal, and the result is
   characterized (F0-F6).
 * **The key field.** The framework finds a model's key with reflect's
   `FieldByName("ID")`, which is `(*structType).FieldByNameFunc` in
   `$GOROOT/src/reflect/type.go:1239` (Go 1.27.3; every `type.go` line
   below is from that file). The analyzer's `columnFieldByName`
-  (`internal/schema/column.go:132-196`) ports it. It is ported here over a
+  (`internal/schema/column.go:183-243`) ports it. It is ported here over a
   finite type graph and proved to return the unique path, counted with
   multiplicity, to a field of the name at the shallowest depth that has one.
 -/
@@ -55,7 +55,7 @@ where
         else go at_ kept depths rs
       | none => go ((n, kept.length) :: at_) (kept ++ [(n, ix)]) (depths ++ [d]) rs
 
-/-- One step of the analyzer's `dedupeColumns` (`column.go:102-109`):
+/-- One step of the analyzer's `dedupeColumns` (`column.go:131-138`):
 `slices.IndexFunc` finds the kept column of `c`'s name, and `c` replaces
 it only when strictly shallower; with none, `c` is appended. The search
 and the assignment `kept[i] = c` are one walk down the list here. -/
@@ -65,7 +65,7 @@ def upsert : List Column → Column → List Column
     if k.1 = c.1 then (if c.2.1 < k.2.1 then c :: ks else k :: ks)
     else k :: upsert ks c
 
-/-- The analyzer's `dedupeColumns` (`column.go:100-113`). -/
+/-- The analyzer's `dedupeColumns` (`column.go:129-142`). -/
 def dedupeColumns (cs : List Column) : List Column := cs.foldl upsert []
 
 /-- The names of a list in the order they first occur in it, each once:
@@ -132,7 +132,7 @@ theorem upsert_some {ks : List Column} {c : Column} {i : Nat}
       simp [upsert, hk, this]
       split <;> simp
 
-/-- `upsert` appends a column whose name is not kept (`column.go:105-106`). -/
+/-- `upsert` appends a column whose name is not kept (`column.go:134-135`). -/
 theorem upsert_none {ks : List Column} {c : Column} (h : posOf (names ks) c.1 = none) :
     upsert ks c = ks ++ [c] := by
   induction ks with
@@ -496,7 +496,7 @@ abbrev Graph := List (List Field)
 def fieldsOfType (G : Graph) (t : Nat) : List Field := G.getD t []
 
 /-- An entry of the search queue (`fieldScan` in reflect, `scan` in
-`column.go:133-137`). `count` is reflect's `nextCount[t]` and the
+`column.go:184-188`). `count` is reflect's `nextCount[t]` and the
 analyzer's `nextCount[k]`: 1 if the type was reached once at this depth,
 2 if more often. The Go maps are keyed by the type or the queue position;
 each type is queued once per depth, so the count can live in the entry.
@@ -509,7 +509,7 @@ structure Scan where
   deriving DecidableEq, Repr
 
 /-- Queue the embedded struct `u` reached from an entry of count `count`
-(`type.go:1315-1333`, `column.go:176-187`): if `u` is queued already, it
+(`type.go:1315-1333`, `column.go:223-234`): if `u` is queued already, it
 is now reached more than once; otherwise append it, reached more than
 once if its parent was. -/
 def enqueue (next : List Scan) (u : Nat) (index : List Nat) (count : Nat) : List Scan :=
@@ -517,7 +517,7 @@ def enqueue (next : List Scan) (u : Nat) (index : List Nat) (count : Nat) : List
   else next ++ [⟨u, index, if count > 1 then 2 else 1⟩]
 
 /-- The loop over one struct's fields (`type.go:1284-1334`,
-`column.go:156-188`). `none` is the early `return StructField{}, false`:
+`column.go:203-235`). `none` is the early `return StructField{}, false`:
 a second field called `n` at this depth, or one in a struct reached more
 than once. Otherwise the state is what was found at this depth and the
 next queue; once a field is found, nothing more is queued. -/
@@ -534,7 +534,7 @@ def scanFields (n : String) (c : Scan) :
       | _, _ => scanFields n c (i + 1) fs (found, next)
 
 /-- The loop over one depth's queue (`type.go:1275-1335`,
-`column.go:151-189`): skip a type visited before, else mark it visited
+`column.go:198-236`): skip a type visited before, else mark it visited
 and scan its fields. The state is visited types, found, next queue. -/
 def scanLevel (G : Graph) (n : String) :
     List Scan → List Nat × Option (List Nat) × List Scan →
@@ -548,7 +548,7 @@ def scanLevel (G : Graph) (n : String) :
       | some (found', next') => scanLevel G n cs (visited ++ [c.typ], found', next')
 
 /-- The search, one depth per step (`type.go:1266-1339`,
-`column.go:145-195`): stop at the first depth that finds a field, or when
+`column.go:192-240`): stop at the first depth that finds a field, or when
 the queue is empty. `fuel` bounds the depths; `fieldByName` gives enough
 (`fieldByName_spec`). -/
 def search (G : Graph) (n : String) : Nat → List Nat → List Scan → Option (List Nat)
@@ -565,7 +565,7 @@ def search (G : Graph) (n : String) : Nat → List Nat → List Scan → Option 
 target in the graph. -/
 def typesOf (G : Graph) (t0 : Nat) : List Nat := t0 :: G.flatMap (fun fs => fs.filterMap (·.2))
 
-/-- The analyzer's `columnFieldByName(t, n)` (`column.go:132-196`) and
+/-- The analyzer's `columnFieldByName(t, n)` (`column.go:183-243`) and
 reflect's `FieldByNameFunc` (`type.go:1239-1341`) on the struct type
 `t0`: the index of the field called `n`, if exactly one is at the
 shallowest depth that has any. The fuel is one more than the number of

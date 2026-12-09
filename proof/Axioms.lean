@@ -23,10 +23,17 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Check.reportedStrict_reported
 #print axioms LaravelGoLint.Check.sound
 #print axioms LaravelGoLint.Check.sound_runtime
+#print axioms LaravelGoLint.Column.agreeField
 #print axioms LaravelGoLint.Column.completeName
+#print axioms LaravelGoLint.Column.completeRuleWhere
 #print axioms LaravelGoLint.Column.completeWhere
+#print axioms LaravelGoLint.Column.completeWrite
+#print axioms LaravelGoLint.Column.ruleWhere_nil_embed
 #print axioms LaravelGoLint.Column.soundName
+#print axioms LaravelGoLint.Column.soundRuleWhere
 #print axioms LaravelGoLint.Column.soundWhere
+#print axioms LaravelGoLint.Column.soundWrite
+#print axioms LaravelGoLint.Column.where_value_unchecked
 #print axioms LaravelGoLint.Fields.A_nil
 #print axioms LaravelGoLint.Fields.A_succ
 #print axioms LaravelGoLint.Fields.child_visited
@@ -126,6 +133,7 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Fix.round_done
 #print axioms LaravelGoLint.Fix.round_length
 #print axioms LaravelGoLint.Fix.round_progress
+#print axioms LaravelGoLint.Fix.rounds_not_literal
 #print axioms LaravelGoLint.Fix.rounds_progress
 #print axioms LaravelGoLint.Fix.walkFrom_fix_past
 #print axioms LaravelGoLint.Fix.walkFrom_index_ge
@@ -165,7 +173,9 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Name.osa_transpose
 #print axioms LaravelGoLint.Path.agree
 #print axioms LaravelGoLint.Path.complete
+#print axioms LaravelGoLint.Path.empty_panics
 #print axioms LaravelGoLint.Path.sound
+#print axioms LaravelGoLint.Path.sound_check
 #print axioms LaravelGoLint.Table.completeWhere
 #print axioms LaravelGoLint.Table.generic_none
 #print axioms LaravelGoLint.Table.joinRow_generic_wrong

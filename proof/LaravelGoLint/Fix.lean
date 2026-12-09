@@ -10,9 +10,16 @@ one of the names `fixable` gives: every relationship name of that model for
 the last segment, and before it only the names whose lookup finds a
 relationship that isn't `morph_to`. The message
 still lists every relationship; this file models only the candidates. The
-fix puts the chosen name in place of the segment. When a `morph_to`
+message suggests the chosen name, and when the string argument is a string
+literal (an `ast.BasicLit` once `ast.Unparen` has gone through it), the fix
+replaces the literal with the path that has the chosen name in place of the
+segment. A constant or an expression of constants gets the suggestion but
+no edit. When a `morph_to`
 relationship isn't the last segment, `relation` reports that instead, with
 no fix.
+
+`run` reaches `relation` only when the call's model is `Usable`
+(`Path.check`); the walk here starts from such a model.
 
 This file ports the walk, with the index of the segment each report is at,
 and proves what the fix promises: the walk gets strictly past the fixed
@@ -32,7 +39,7 @@ open LaravelGoLint.Path
 /-- What `relation` does with a path. -/
 inductive Walk where
   /-- No report: the path is fine, or the walk reached a model it can't
-  read. -/
+  read or that isn't `Usable`. -/
   | silent
   /-- No relationship by segment `i`, with the names a fix may put in, of
   the relationships of the model the segment is looked up in
@@ -88,21 +95,27 @@ def walk (w : World) (known : Nat → Bool) (m : Nat) (p : List String) : Walk :
 def fix (p : List String) (i : Nat) (n : String) : List String := p.set i n
 
 /-- One round of `-fix`: put the chosen name in place of the missing
-segment, when the chooser has one. `choose` stands for `nearest`. -/
+segment, when the chooser has one and the argument is a string literal.
+`choose` stands for `nearest`. The fix writes a string literal back, so
+`literal` stays what it was from round to round. -/
 def round (w : World) (known : Nat → Bool) (m : Nat)
-    (choose : String → List String → Option String) (p : List String) : List String :=
-  match walk w known m p with
-  | .missing i s names =>
-    match choose s names with
-    | some n => fix p i n
-    | none => p
-  | _ => p
+    (choose : String → List String → Option String) (literal : Bool) (p : List String) :
+    List String :=
+  if literal then
+    match walk w known m p with
+    | .missing i s names =>
+      match choose s names with
+      | some n => fix p i n
+      | none => p
+    | _ => p
+  else p
 
 /-- `k` rounds of `-fix`. -/
 def rounds (w : World) (known : Nat → Bool) (m : Nat)
-    (choose : String → List String → Option String) : Nat → List String → List String
+    (choose : String → List String → Option String) (literal : Bool) :
+    Nat → List String → List String
   | 0, p => p
-  | k + 1, p => round w known m choose (rounds w known m choose k p)
+  | k + 1, p => round w known m choose literal (rounds w known m choose literal k p)
 
 /-- The walk is past segment `i`: no missing segment at or before `i`, and
 no `morph_to` report before `i`. -/
@@ -398,28 +411,33 @@ def progress (w : World) (known : Nat → Bool) (m : Nat) (p : List String) : Na
   | .missing i _ _ => i
   | _ => p.length
 
-/-- The chooser had nothing to put in: no missing segment, or none of the
-model's names is near it. -/
+/-- `-fix` has no edit left: the argument isn't a string literal, or no
+segment is missing, or none of the model's names is near it. -/
 def Done (w : World) (known : Nat → Bool) (m : Nat)
-    (choose : String → List String → Option String) (p : List String) : Prop :=
-  ∀ i s names, walk w known m p = .missing i s names → choose s names = none
+    (choose : String → List String → Option String) (literal : Bool) (p : List String) : Prop :=
+  literal = true → ∀ i s names, walk w known m p = .missing i s names → choose s names = none
 
 theorem round_length (w : World) (known : Nat → Bool) (m : Nat)
-    (choose : String → List String → Option String) (p : List String) :
-    (round w known m choose p).length = p.length := by
+    (choose : String → List String → Option String) (literal : Bool) (p : List String) :
+    (round w known m choose literal p).length = p.length := by
   unfold round
   split
   · split
-    · simp [fix]
+    · split
+      · simp [fix]
+      · rfl
     · rfl
   · rfl
 
 theorem round_done (w : World) (known : Nat → Bool) (m : Nat)
-    (choose : String → List String → Option String) (p : List String)
-    (h : Done w known m choose p) : round w known m choose p = p := by
+    (choose : String → List String → Option String) (literal : Bool) (p : List String)
+    (h : Done w known m choose literal p) : round w known m choose literal p = p := by
   unfold round
   split
-  · next i s names hw => rw [h i s names hw]
+  · next hl =>
+    split
+    · next i s names hw => rw [h hl i s names hw]
+    · rfl
   · rfl
 
 /-- A round that puts a name in makes progress. -/
@@ -428,7 +446,7 @@ theorem round_progress (w : World) (known : Nat → Bool) (m : Nat)
     (hchoose : ∀ s names n, choose s names = some n → n ∈ names) (p : List String)
     (i : Nat) (s : String) (names : List String) (n : String)
     (hw : walk w known m p = .missing i s names) (hc : choose s names = some n) :
-    round w known m choose p = fix p i n ∧ i < progress w known m (fix p i n) := by
+    round w known m choose true p = fix p i n ∧ i < progress w known m (fix p i n) := by
   refine ⟨by simp [round, hw, hc], ?_⟩
   have hpast := fix_past w known m p i s names n hw (hchoose s names n hc)
   have hlt : i < p.length := by
@@ -439,26 +457,28 @@ theorem round_progress (w : World) (known : Nat → Bool) (m : Nat)
   · next j _ _ hj => rw [hj] at hpast; exact hpast
   · simp [fix]; exact hlt
 
-/-- After `k` rounds, the chooser is done, or the walk got to segment `k`
-or past it. -/
+/-- After `k` rounds, `-fix` is done, or the walk got to segment `k` or
+past it. -/
 theorem rounds_progress (w : World) (known : Nat → Bool) (m : Nat)
     (choose : String → List String → Option String)
-    (hchoose : ∀ s names n, choose s names = some n → n ∈ names) (p : List String) :
-    ∀ k, Done w known m choose (rounds w known m choose k p) ∨
-      k ≤ progress w known m (rounds w known m choose k p) := by
+    (hchoose : ∀ s names n, choose s names = some n → n ∈ names) (literal : Bool)
+    (p : List String) :
+    ∀ k, Done w known m choose literal (rounds w known m choose literal k p) ∨
+      k ≤ progress w known m (rounds w known m choose literal k p) := by
   intro k
   induction k with
   | zero => right; exact Nat.zero_le _
   | succ k ih =>
     simp only [rounds]
-    generalize hq : rounds w known m choose k p = q at ih
-    by_cases hd : Done w known m choose q
-    · left; rw [round_done w known m choose q hd]; exact hd
+    generalize hq : rounds w known m choose literal k p = q at ih
+    by_cases hd : Done w known m choose literal q
+    · left; rw [round_done w known m choose literal q hd]; exact hd
     · right
       rcases ih with ih | ih
       · exact absurd ih hd
-      · simp only [Done, Classical.not_forall] at hd
-        obtain ⟨i, s, names, hw, hc⟩ := hd
+      · simp only [Done, Classical.not_imp, Classical.not_forall] at hd
+        obtain ⟨hl, i, s, names, hw, hc⟩ := hd
+        subst hl
         cases hcs : choose s names with
         | none => exact absurd hcs hc
         | some n =>
@@ -468,29 +488,40 @@ theorem rounds_progress (w : World) (known : Nat → Bool) (m : Nat)
 
 /-- (X3) Fixing until done ends within as many rounds as the path has
 segments: then a round changes nothing, and no missing segment is left
-that the chooser has a name for. -/
+that the chooser has a name for. When the argument isn't a string literal,
+no round edits it at all. -/
 theorem converges (w : World) (known : Nat → Bool) (m : Nat)
     (choose : String → List String → Option String)
-    (hchoose : ∀ s names n, choose s names = some n → n ∈ names) (p : List String) :
-    Done w known m choose (rounds w known m choose p.length p) ∧
-      round w known m choose (rounds w known m choose p.length p) =
-        rounds w known m choose p.length p := by
-  have hlen : ∀ k, (rounds w known m choose k p).length = p.length := by
+    (hchoose : ∀ s names n, choose s names = some n → n ∈ names) (literal : Bool)
+    (p : List String) :
+    Done w known m choose literal (rounds w known m choose literal p.length p) ∧
+      round w known m choose literal (rounds w known m choose literal p.length p) =
+        rounds w known m choose literal p.length p := by
+  have hlen : ∀ k, (rounds w known m choose literal k p).length = p.length := by
     intro k
     induction k with
     | zero => rfl
     | succ k ih => simp only [rounds]; rw [round_length, ih]
-  have hdone : Done w known m choose (rounds w known m choose p.length p) := by
-    rcases rounds_progress w known m choose hchoose p p.length with h | h
+  have hdone : Done w known m choose literal (rounds w known m choose literal p.length p) := by
+    rcases rounds_progress w known m choose hchoose literal p p.length with h | h
     · exact h
-    · intro i s names hw
-      have hi : progress w known m (rounds w known m choose p.length p) = i := by
+    · intro _ i s names hw
+      have hi : progress w known m (rounds w known m choose literal p.length p) = i := by
         simp [progress, hw]
-      have := walkFrom_index_lt w known 0 m (rounds w known m choose p.length p) i
+      have := walkFrom_index_lt w known 0 m (rounds w known m choose literal p.length p) i
         (by simp [walk] at hw; simp [hw, Walk.index])
       rw [hlen] at this
       omega
-  exact ⟨hdone, round_done w known m choose _ hdone⟩
+  exact ⟨hdone, round_done w known m choose literal _ hdone⟩
+
+/-- A string that isn't a literal gets no edit: every round leaves it. -/
+theorem rounds_not_literal (w : World) (known : Nat → Bool) (m : Nat)
+    (choose : String → List String → Option String) (p : List String) :
+    ∀ k, rounds w known m choose false k p = p := by
+  intro k
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [rounds, round, ih]
 
 /-- Every name `nearest`'s loop keeps is the start's or one of the names. -/
 theorem foldl_step_best (name : String) :
@@ -531,9 +562,10 @@ theorem nearest_mem (name : String) (names : List String) (n : String)
     · exact h
 
 /-- (X3) for `-fix` as `check.go` makes it, with `nearest` choosing. -/
-theorem converges_nearest (w : World) (known : Nat → Bool) (m : Nat) (p : List String) :
-    Done w known m Name.nearest (rounds w known m Name.nearest p.length p) :=
-  (converges w known m Name.nearest nearest_mem p).1
+theorem converges_nearest (w : World) (known : Nat → Bool) (m : Nat) (literal : Bool)
+    (p : List String) :
+    Done w known m Name.nearest literal (rounds w known m Name.nearest literal p.length p) :=
+  (converges w known m Name.nearest nearest_mem literal p).1
 
 /-- `morph_to`-past, from segment `k` on. -/
 theorem walkFrom_morphPast (w : World) (known : Nat → Bool) :
@@ -580,16 +612,16 @@ a round leaves the path as it is, and no change to the segments after the
 `morph_to` one takes the report away, since the framework panics on every
 such path. Only a change to the path up to that segment, or cutting it
 there, does. -/
-theorem morphPast_no_fix (w : World) (known : Nat → Bool) (m : Nat)
-    (choose : String → List String → Option String) (p : List String) (i : Nat)
+theorem morphPast_no_fix (w : World) (known reads : Nat → Bool) (m : Nat)
+    (choose : String → List String → Option String) (literal : Bool) (p : List String) (i : Nat)
     (h : walk w known m p = .morphPast i) :
-    round w known m choose p = p ∧
+    round w known m choose literal p = p ∧
       ∀ q : List String, q.take (i + 1) = p.take (i + 1) → i + 1 < q.length →
-        walk w known m q = .morphPast i ∧ runtime w m q = .panic := by
+        walk w known m q = .morphPast i ∧ runtime w reads m q = .panic := by
   refine ⟨by simp [round, h], fun q hq hlen => ?_⟩
   have hw : walk w known m q = .morphPast i := by
     simpa [walk] using walkFrom_morphPast w known 0 m p q i (by simpa [walk] using h) hq hlen
-  refine ⟨hw, sound w known m q ?_⟩
+  refine ⟨hw, sound w known reads m q ?_⟩
   cases ha : analyze w known m q
   · rfl
   · have := (walkFrom_silent_iff w known 0 m q).mpr ha
