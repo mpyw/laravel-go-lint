@@ -14,6 +14,7 @@ package schema
 import (
 	"go/types"
 	"slices"
+	"strings"
 )
 
 // A Model is the schema the framework reads for a Go type.
@@ -73,6 +74,24 @@ func (m *Model) Usable() bool {
 // HasColumn reports whether column is one of the model's columns.
 func (m *Model) HasColumn(column string) bool {
 	return slices.Contains(m.Columns, column)
+}
+
+// ReadColumn mirrors the framework's schema.column, which checks the
+// column a read names. It returns the column the framework looks up, after
+// it cuts a JSON path, spaces and the model's table. It returns false for
+// another table's column, which the framework leaves alone, and for a
+// qualified column when the model's table isn't known.
+func (m *Model) ReadColumn(column string) (string, bool) {
+	before, _, _ := strings.Cut(column, "->")
+	table, name, qualified := strings.Cut(strings.TrimSpace(before), ".")
+	switch {
+	case !qualified:
+		return table, true
+	case m.Table != "" && table == m.Table:
+		return name, true
+	}
+
+	return "", false
 }
 
 // HasEmbed reports whether column names an embedded struct's columns.

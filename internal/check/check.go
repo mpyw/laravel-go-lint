@@ -660,16 +660,8 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 			ch.embedCondition(m, s)
 			return
 		}
-		before, _, _ := strings.Cut(v, "->")
-		table, column, qualified := strings.Cut(strings.TrimSpace(before), ".")
-		switch {
-		case !qualified:
-			name = table
-		case m.Table != "" && table == m.Table:
-			name = column
-		default:
-			// The framework leaves another table's column alone, and
-			// the model's table isn't known.
+		var read bool
+		if name, read = m.ReadColumn(v); !read {
 			return
 		}
 	case calls.WriteColumn:

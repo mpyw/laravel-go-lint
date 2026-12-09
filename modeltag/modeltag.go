@@ -270,24 +270,14 @@ func (t *tags) relatedColumns(r *schema.Relation) {
 	}
 }
 
-// columnOf mirrors schema.column: it returns the column that the framework
-// looks up for column, after it cuts a JSON path, spaces and the model's
-// table. It returns false for no column, and for another table's column,
-// which the framework leaves alone.
+// columnOf returns the column that the framework looks up for column, as
+// ReadColumn gives it. It returns false for a tag that names no column.
 func columnOf(m *schema.Model, column string) (string, bool) {
 	if column == "" {
 		return "", false
 	}
-	before, _, _ := strings.Cut(column, "->")
-	table, name, qualified := strings.Cut(strings.TrimSpace(before), ".")
-	switch {
-	case !qualified:
-		return table, true
-	case m.Table != "" && table == m.Table:
-		return name, true
-	}
 
-	return "", false
+	return m.ReadColumn(column)
 }
 
 // scope reports a scope option that names no method of the related model

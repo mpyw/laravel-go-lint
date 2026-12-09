@@ -16,3 +16,13 @@ func TestAnalyzer(t *testing.T) {
 	}
 	analysistest.Run(t, dir, modelrelation.Analyzer, "example.com/app/relation")
 }
+
+// TestSuggestedFixes applies the fixes to fix/relation and compares the
+// result with fix.go.golden.
+func TestSuggestedFixes(t *testing.T) {
+	dir, err := filepath.Abs("../testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	analysistest.RunWithSuggestedFixes(t, dir, modelrelation.Analyzer, "example.com/app/fix/relation")
+}

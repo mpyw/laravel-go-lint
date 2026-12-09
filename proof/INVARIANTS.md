@@ -21,7 +21,7 @@ Fixture paths are under `testdata/`.
 > [!NOTE]
 > `relation.go:190-205` is `OrderUnsure`.
 > The oracle doesn't run it, so its cases are checked by `analysistest` only.
-> The tag triggers for `Cyclic`, `cyclicEmbeds`, `Loop`, `LoopPart`, `EmbedMemberRole`, `NoKeyRow`, and `UnnamedScope` are empty, for the same reason.
+> The tag triggers for `Cyclic`, `cyclicEmbeds`, `Loop`, `LoopPart`, `EmbedMemberRole`, `PromotedRow`, `NoKeyRow`, and `UnnamedScope` are empty, for the same reason.
 
 ## Counts
 
@@ -30,9 +30,9 @@ Fixture paths are under `testdata/`.
 | Lean | 16 |
 | Lean + diff | 11 |
 | Oracle | 62 |
-| Test | 14 |
+| Test | 18 |
 | Out of scope | 1 |
-| Open | 21 |
+| Open | 17 |
 | Total | 125 |
 
 This command recounts them. It skips the violations table.
@@ -167,7 +167,7 @@ Each link checks one step from the framework to a report.
 | E15 | Write and create columns accept an exact embed. A value of the wrong type for an embed is reported first and stops the call. Increment and Decrement on an embed are reported, since they write a `db.Expr`. | Oracle | `Column.soundWrite`, `Column.completeWrite`, `Column.increment_embed`. `column.go:57-67`, `:133-142`. `cover_embed.go:62-67`. |
 | E16 | The column message is the framework's, with the name it looked up. | Oracle | Every column want, matched in full. |
 | E17 | A related or aggregate column is checked only on a found, known relationship that isn't morph_to, with a Usable model. An aggregate column also needs the field. | Oracle | `column.go:49-52`, `:154-155`. `relation.go:129`, `:134-135`. |
-| E18 | `countOperators` equals the keys of the framework's `counts`. | Open | Equal by reading (`check.go:721`, framework `relation.go:948`). Fixtures cover `>=`, `!=`, `like`, and `=>` only. |
+| E18 | `countOperators` equals the keys of the framework's `counts`. | Open | Equal by reading (`check.go:715`, framework `relation.go:948`). Fixtures cover `>=`, `!=`, `like`, and `=>` only. |
 | E19 | Every reported check fails in the framework. The first report is the framework's panic when the analyzer decides each earlier check. | Lean | `Call.sound`, `Call.each_reported_fails`, `Check.sound`, `Check.genuine`, `Check.first_report`, `Check.head_reports`. The oracle requires each case's panic to match one of its wants. |
 | E20 | modelcolumn and modelrelation report disjoint diagnostics. | Test | Each analysistest package runs one analyzer, and an extra diagnostic fails it. |
 | E21 | Knowing more never takes a report back. | Lean | `Monotone.analyze_mono`, `Monotone.analyzeWhere_mono`, `Monotone.analyzeWhere_mono_table`. `relation.go:199`. |
@@ -181,11 +181,11 @@ Each link checks one step from the framework to a report.
 | F1 | `distance` is the OSA distance by rune. It is 0 iff the names are equal, symmetric, bounded by the length difference and the longer length, and a swap costs 1. | Lean + diff | `Name.distance_eq_zero_iff`, `Name.distance_comm`, `Name.distance_ge_diff`, `Name.distance_le_max`, `Name.distance_transpose`. `TestDistanceAgreesWithLean`. Controls "a transposition costs 2" and "the Lean model's transposition costs 2". |
 | F2 | `nearest` gives `""` or a name strictly closer than every other, within `max(1, runes/3)`. | Lean + diff | `Name.nearest_mem`, `Name.nearest_ne_empty`, `Name.nearest_close`, `Name.nearest_unique_best`, `Name.nearest_complete`. `TestNearestAgreesWithLean`. Control "ties pick the first name". |
 | F3 | The suggestion is never the missing name. | Lean | `Name.nearest_not_missing`. |
-| F4 | A fix replaces exactly the string literal with the quoted fixed name. | Open | No test checks `SuggestedFixes`. `analysistest.RunWithSuggestedFixes` with golden files would verify it. |
+| F4 | A fix replaces exactly the string literal with the quoted fixed name. | Test | `TestSuggestedFixes` in modelrelation and modelcolumn apply the fixes and compare the files with `fix.go.golden`. They fix a name (`fix/relation/fix.go:16`), a path's segment (`fix/relation/fix.go:18`), and a column (`fix/column/fix.go:16`). The oracle runs these cases too, for their messages, but not their edits. |
 | F5 | A path fix changes only the missing segment. The walk then gets past it, and `-fix` ends within as many rounds as the path has segments. | Lean | `Fix.fix_past`, `Fix.fix_prefix`, `Fix.fix_strict`, `Fix.fix_not_morph_to`, `Fix.fix_no_earlier_morphPast`, `Fix.converges`, `Fix.converges_nearest`, `Fix.morphPast_no_fix`. |
 | F5b | The fix candidates give each name once, and before the last segment leave out a name whose lookup finds a morph_to. | Lean + diff | `Fix.mem_fixable`, `Fix.fixable_nodup`, `Fix.fixable_morph_to_last_only`. `TestFixableAgreesWithLean`. Control "a fix candidate is judged by its own kind". `relation.go:44`, `:172-173`. |
 | F6 | After a column fix, the model has the column. | Lean | `Name.nearest_mem`: the suggestion is one of the columns. |
-| F6b | A column fix is offered only when the literal is the name that was checked. | Open | No fix test. The golden test F4 names would verify it. |
+| F6b | A column fix is offered only when the literal is the name that was checked. | Test | modelcolumn's `TestSuggestedFixes`: a qualified column (`fix/column/fix.go:19`), a JSON path (`:20`), and a named constant (`:22`) get a suggestion but no edit, and `fix.go.golden` keeps them. `fix/relation/fix.go:20` does the same for a constant relationship name. |
 | F7 | No candidate reaches `nearest` twice. Columns are deduplicated, and `fixable` gives each name once. | Lean + diff | `Fields.dedupe_nodup`, `Fix.fixable_nodup`. `TestDedupeColumnsAgreesWithLean`, `TestFixableAgreesWithLean`. This replaces the audit's tie quirk. |
 | F8 | The suggestion follows the framework's message, so the message stays the framework's. | Oracle | `readWants` drops "did you mean" and matches the rest in full. |
 
@@ -202,14 +202,14 @@ Each link checks one step from the framework to a report.
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | H1 | modeltag checks a non-generic struct with a model or db tag. It reports each Issue once, at the tag, in the declaring type. | Test | modeltag's analysistest over `tag.go` and `models.go`. |
-| H2 | Relationship checks run only for relationships the type declares, not promoted ones. | Open | No fixture embeds a model with a broken relationship. One in `tag.go` would verify it. |
+| H2 | Relationship checks run only for relationships the type declares, not promoted ones. | Test | modeltag's analysistest: `cover_promoted.go:11` reports PromotedBase's owner once, at PromotedBase, and PromotedRow, the join row it is promoted to, gets no report. Only a join row has promoted relationships: the framework's `relationsOf` reads a type's own fields, and copies the embedded model's for a join row (`model.go:286-297` of go.laravel.com v0.3.0). By reading, the framework's panic for PromotedRow is PromotedBase's word for word, since it names a join row by its model (`model.go:225`, `relation.go:1074-1083`). PromotedRow's trigger is empty, because the oracle fails on a panic at a type without a want. |
 | H3 | Relationship checks run only on a Usable model. | Test | `tag.go:431` NoKeyRow. |
 | H4 | A belongs_to foreign key, an owner key, and a local key must be columns. | Oracle | `tag.go:163`, `:169`, `:174`. |
 | H5 | A through relationship's hops, intermediate model, hop kinds, and final model follow the framework. | Oracle | `tag.go:180`, `:186`, `:192`. `tag.go:34` passes. |
 | H6 | An inverse `name` must be a morph_to of the related model that `*Owner` implements. | Oracle | `tag.go:197`, `:202`, `:207`. Implements is outside the Lean model. |
 | H7 | Aggregate and of_many columns are checked as `schema.column` does, and the message names the column it looked up. | Oracle | `tag.go:213`, `:237`, `:439`, `:445`, `:450`. |
 | H8 | A scope is a method of the related model with one parameter identical to its result, a `*model.Builder` of that model. Unreadable cases are silent. | Oracle | `tag.go:218`, `:223`, `:228`, `:463`, `:468`. `tag.go:476` is analysistest only. |
-| H9 | modeltag's `columnOf` and check.go's `column()` decide the same predicate. | Open | No test compares them. A table test over both would verify it. |
+| H9 | modeltag's `columnOf` and check.go's `column()` decide the same predicate. | Test | One function decides it. Both call `Model.ReadColumn` (`schema.go:84`): `column()` at `check.go:667` and `columnOf` at `modeltag.go:284`, which adds only that an empty tag option names no column. `TestReadColumn` pins its cases to the framework's `schema.column` (`model.go:464`). |
 
 ## I. Cross-cutting
 

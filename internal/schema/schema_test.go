@@ -107,3 +107,30 @@ func checkR(t *testing.T) checked {
 
 	return check(t, "example.com/p/r", rSource, importer{"example.com/p/q": q.pkg, "example.com/p/x.v2": x.pkg})
 }
+
+// TestReadColumn pins the column that the framework's schema.column looks
+// up, which modeltag and the call checks both read through ReadColumn.
+func TestReadColumn(t *testing.T) {
+	users, unknown := &Model{Table: "users"}, &Model{}
+	for _, c := range []struct {
+		m      *Model
+		column string
+		want   string
+		ok     bool
+	}{
+		{users, "name", "name", true},
+		{users, " name ", "name", true},
+		{users, "users.name", "name", true},
+		{users, "options->lang", "options", true},
+		{users, "users.options->a.b", "options", true},
+		{users, "", "", true},
+		{users, "posts.title", "", false},
+		{unknown, "name", "name", true},
+		{unknown, "users.name", "", false},
+	} {
+		got, ok := c.m.ReadColumn(c.column)
+		if got != c.want || ok != c.ok {
+			t.Errorf("ReadColumn(%q) on table %q = %q, %v, want %q, %v", c.column, c.m.Table, got, ok, c.want, c.ok)
+		}
+	}
+}

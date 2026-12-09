@@ -24,6 +24,8 @@ import (
 	"go.laravel.com/db/sqlite"
 
 	"example.com/app/column"
+	fixcolumn "example.com/app/fix/column"
+	fixrelation "example.com/app/fix/relation"
 	"example.com/app/relation"
 )
 
@@ -37,6 +39,8 @@ func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 		"column.Writes":       column.Writes,
 		"column.Rules":        column.Rules,
 		"column.Models":       column.Models,
+		"fix/relation.Names":  fixrelation.Names,
+		"fix/column.Columns":  fixcolumn.Columns,
 	}
 	conn, err := db.Open(db.Config{URL: "sqlite::memory:"}, sqlite.Driver)
 	if err != nil {
