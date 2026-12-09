@@ -625,7 +625,7 @@ func (ch *checker) ignore(m *schema.Model) {
 	}
 	arg := c.Expr.Args[0]
 	t := ch.pass.TypesInfo.TypeOf(arg)
-	if t == nil || types.IsInterface(t) || schema.HasTypeParam(t) || !schema.TypeSpellable(t) {
+	if t == nil || types.IsInterface(t) || schema.HasTypeParam(t) {
 		return
 	}
 	elem := t
@@ -635,7 +635,9 @@ func (ch *checker) ignore(m *schema.Model) {
 	if types.Identical(t, m.Type) || types.Identical(t, types.NewPointer(m.Type)) || !isStruct(elem) || types.Identical(elem, m.Key) {
 		return
 	}
-	ch.report(arg, "Unique[%s].Ignore takes a %[1]s, *%[1]s, or an ID, not %s", m.Name, typeString(t))
+	// The framework's format is "... or an ID, not %T" after an explicit
+	// %[1]s, so its %T prints the type of the model's name: always string.
+	ch.report(arg, "Unique[%s].Ignore takes a %[1]s, *%[1]s, or an ID, not string", m.Name)
 }
 
 // findMorph reports a type argument of FindMorph that isn't an interface,
@@ -645,7 +647,7 @@ func (ch *checker) findMorph() {
 	if ch.cat&Relations == 0 || !calls.Usable(t) || types.IsInterface(t) || !schema.TypeSpellable(t) {
 		return
 	}
-	ch.report(ch.call.Expr.Fun, "FindMorph's type argument is a morph_to relationship's interface, such as Commentable, but %s is a %s", typeString(t), schema.KindString(t))
+	ch.report(ch.call.Expr.Fun, "FindMorph's type argument is a morph_to relationship's interface, such as Commentable, but %s is a %s", typeString(t), schema.ReadKind(t))
 }
 
 // column reports a column that the framework would panic on for role.

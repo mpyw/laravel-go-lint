@@ -42,8 +42,8 @@ func TestEmbedFirst(t *testing.T) {
 	}
 }
 
-// kindStringCases hold, for each type, the name of its reflect.Kind.
-var kindStringCases = []struct{ expr, want string }{
+// readKindCases hold, for each type, the name of its reflect.Kind.
+var readKindCases = []struct{ expr, want string }{
 	{"*int", "ptr"},
 	{"[]int", "slice"},
 	{"[1]int", "array"},
@@ -54,11 +54,11 @@ var kindStringCases = []struct{ expr, want string }{
 	{"struct{}", "struct"},
 }
 
-func TestKindStringIsReflects(t *testing.T) {
+func TestReadKindIsReflects(t *testing.T) {
 	r := checkR(t)
-	for _, c := range kindStringCases {
-		if got := KindString(r.typeOf(t, "", c.expr)); got != c.want {
-			t.Errorf("KindString(%s) = %q, but its reflect.Kind is %q", c.expr, got, c.want)
+	for _, c := range readKindCases {
+		if got := ReadKind(r.typeOf(t, "", c.expr)); got != c.want {
+			t.Errorf("ReadKind(%s) = %q, but its reflect.Kind is %q", c.expr, got, c.want)
 		}
 	}
 }
