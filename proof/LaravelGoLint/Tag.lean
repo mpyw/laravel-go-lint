@@ -2,18 +2,22 @@
 # Relationship tags
 
 The framework's `relationsOf` (`model/relation.go:127-214`) reads each
-field's `model` tag. For a relationship it reads the options one by one,
-assigning each to a field of the relation, so the last of a repeated
-option wins. For an aggregate it checks, once every relationship is read,
-that the field names a relationship and fits the function.
+field's `model` tag. For a relationship it first reads the field's type
+with `relatedType` (`relation.go:152`, `:271-297`), then the options one
+by one, assigning each to a field of the relation, so the last of a
+repeated option wins. For an aggregate it checks, once every relationship
+is read, that the field names a relationship and fits the function.
 
-The analyzer's `relationsOf` (`internal/schema/relation.go`,
+The analyzer's `relationsOf` (`internal/schema/relation.go:90-137`,
 `internal/schema/aggregate.go`) mirrors both. It keeps a relationship's
 options as a list in order, and `Relation.Option` searches it backward.
-It reports every problem, where the framework panics at the first.
+It lists every problem, where the framework panics at the first.
+`readModel` (`internal/schema/read.go:136-197`) reads the relationships
+last, and keeps their issues only up to the first it can't spell.
 
 This file ports both sides and proves they agree: on which tags they
-accept, on the first problem, and on the value of each option.
+accept, on the first problem, on the value of each option, and, over a
+whole model's read, on the first panic.
 
 The Go helpers both sides share (`strings.Cut`, `strings.Split`,
 `strings.CutSuffix`) are written once here. `str.Snake`, which the
@@ -137,7 +141,7 @@ def runtimeOption (kind : Kind) (r : Fields) (opt : String) : Except Problem Fie
     else if key ∉ takes kind ∨ value = "" then .error (.badOption opt)
     else assign r key value
 
-/-- The framework's reading of a tag's options, `relation.go:153-193`. -/
+/-- The framework's reading of a tag's options, `relation.go:153-192`. -/
 def runtime (kind : Kind) (opts : String) : Except Problem Fields := do
   let r ← (opts.splitOn ",").foldlM (runtimeOption kind) {}
   if r.morph = "" ∧ "name" ∈ takes kind then throw .needsName
@@ -385,6 +389,148 @@ theorem option_untaken (kind : Kind) (opts : String) (os : List (String × Strin
     intro o hmem e
     exact hk (e ▸ ht o hmem)
 
+/-! ## A relationship's type
+
+Before it reads the options, the framework's `relationsOf` calls
+`relatedType` (`relation.go:152`, `:271-297`), which panics on a field
+whose type the kind can't hold, and on a kind it doesn't know. The
+analyzer's `relatedTypeOfRelation` (`internal/schema/relation.go:172-201`)
+mirrors it, before `readRelationOptions`
+(`internal/schema/relation.go:109-112`).
+
+Both are the same switch over the kind. They differ in how they read a Go
+type: `reflect.Kind` in the framework, `go/types` in the analyzer. `RelType`
+is what both read from it. Which `RelType` a field's type is, on each side,
+is not ported: the tag oracle (`TestFrameworkPanicsOnExactlyTheTagsReported`)
+runs the framework on the fixtures in `testdata/tag`, which give a field of
+each wrong shape. -/
+
+/-- `relationKind(kind)` for the kinds `relatedType`'s switch names, or
+none for its `default` (`relation.go:289-290`). -/
+def parseKind : String → Option Kind
+  | "belongs_to" => some .belongsTo
+  | "has_one" => some .hasOne
+  | "has_many" => some .hasMany
+  | "belongs_to_many" => some .belongsToMany
+  | "morph_to" => some .morphTo
+  | "morph_one" => some .morphOne
+  | "morph_many" => some .morphMany
+  | "morph_to_many" => some .morphToMany
+  | "morphed_by_many" => some .morphedByMany
+  | "has_one_through" => some .hasOneThrough
+  | "has_many_through" => some .hasManyThrough
+  | _ => none
+
+/-- A relationship field's type, as `relatedType` reads it: an interface,
+a pointer to a struct, a slice of structs, or anything else. `joinRow`
+says the struct holds a join row (`holdsJoinRow`, `model.go:380`). -/
+inductive RelType where
+  | iface
+  | ptrStruct (joinRow : Bool)
+  | sliceStruct (joinRow : Bool)
+  | other
+  deriving DecidableEq, Repr
+
+/-- `relationKind.joined`, `relation.go:115-117`. -/
+def Kind.joined : Kind → Bool
+  | .belongsToMany | .morphToMany | .morphedByMany => true
+  | _ => false
+
+/-- The kinds whose field points to one model, `relation.go:279`. -/
+def Kind.single : Kind → Bool
+  | .belongsTo | .hasOne | .morphOne | .hasOneThrough => true
+  | _ => false
+
+/-- What `relatedType` panics on. -/
+inductive TypeProblem where
+  /-- `relation.go:276`: a morph_to field that isn't an interface. -/
+  | notInterface
+  /-- `relation.go:281`: a field of a kind of one model that isn't a
+  pointer to a struct. -/
+  | notPointer (kind : Kind)
+  /-- `relation.go:286`: a field of a kind of many models that isn't a
+  slice of structs. -/
+  | notSlice (kind : Kind)
+  /-- `relation.go:290`: a kind the framework doesn't know. -/
+  | unknownKind (kind : String)
+  /-- `relation.go:293`: a related model with a join row, for a kind
+  without a join table. -/
+  | joinRow (kind : Kind)
+  deriving DecidableEq, Repr
+
+/-- The framework's `relatedType`, `relation.go:271-297`, with the kind it
+reads. -/
+def runtimeRelatedType (kind : String) (t : RelType) : Except TypeProblem Kind :=
+  match parseKind kind with
+  | none => .error (.unknownKind kind)
+  | some .morphTo => if t = .iface then .ok .morphTo else .error .notInterface
+  | some k =>
+    let elem : Option Bool :=
+      if k.single then (match t with | .ptrStruct j => some j | _ => none)
+      else (match t with | .sliceStruct j => some j | _ => none)
+    match elem with
+    | none => .error (if k.single then .notPointer k else .notSlice k)
+    | some j => if !k.joined && j then .error (.joinRow k) else .ok k
+
+/-- The analyzer's `relatedTypeOfRelation`, `internal/schema/relation.go:172-201`. -/
+def analyzeRelatedType (kind : String) (t : RelType) : Except TypeProblem Kind :=
+  match parseKind kind with
+  | none => .error (.unknownKind kind)
+  | some .morphTo => if t = .iface then .ok .morphTo else .error .notInterface
+  | some k =>
+    let elem : Option Bool :=
+      if k.single then (match t with | .ptrStruct j => some j | _ => none)
+      else (match t with | .sliceStruct j => some j | _ => none)
+    match elem with
+    | none => .error (if k.single then .notPointer k else .notSlice k)
+    | some j => if !k.joined && j then .error (.joinRow k) else .ok k
+
+/-- The framework and the analyzer read a relationship's type the same
+way. The two are the same switch, so this holds by definition. -/
+theorem relatedType_same (kind : String) (t : RelType) :
+    runtimeRelatedType kind t = analyzeRelatedType kind t := rfl
+
+/-- What the framework panics on while it reads a relationship field: its
+type, then its options. -/
+inductive FieldProblem where
+  | type (p : TypeProblem)
+  | options (p : Problem)
+  deriving DecidableEq, Repr
+
+/-- The framework's reading of one relationship field, `relation.go:151-192`:
+`relatedType`, then the options. -/
+def runtimeRelation (kind : String) (t : RelType) (opts : String) :
+    Except FieldProblem (Kind × Fields) := do
+  let k ← (runtimeRelatedType kind t).mapError .type
+  let r ← (runtime k opts).mapError .options
+  return (k, r)
+
+/-- The analyzer's reading of one relationship field,
+`internal/schema/relation.go:106-121`: `relatedTypeOfRelation`, then
+`readRelationOptions`. -/
+def analyzeRelation (kind : String) (t : RelType) (opts : String) :
+    Except FieldProblem (Kind × List (String × String)) := do
+  let k ← (analyzeRelatedType kind t).mapError .type
+  let os ← (analyze k opts).mapError .options
+  return (k, os)
+
+/-- (G2) for a whole relationship field: the framework and the analyzer
+reject the same fields with the same first problem, and read the same
+kind from the rest. -/
+theorem relation_same (kind : String) (t : RelType) (opts : String) :
+    (runtimeRelation kind t opts).map Prod.fst = (analyzeRelation kind t opts).map Prod.fst := by
+  unfold runtimeRelation analyzeRelation
+  rw [relatedType_same]
+  cases analyzeRelatedType kind t with
+  | error p => rfl
+  | ok k =>
+    have h := runtime_analyze k opts
+    simp only [bind, Except.bind, Except.mapError, Except.map, pure, Except.pure]
+    generalize runtime k opts = a at h ⊢
+    generalize analyze k opts = b at h ⊢
+    cases a <;> cases b <;>
+      simp_all [Sim]
+
 /-! ## Aggregates -/
 
 /-- The aggregate functions, with the kind of field each fills,
@@ -495,7 +641,7 @@ structure Tagged where
   tag : String
   deriving DecidableEq, Repr
 
-/-- The framework's test for an aggregate tag, `relation.go:141-150`. -/
+/-- The framework's test for an aggregate tag, `relation.go:140-149`. -/
 def runtimeTagged (field : String) (type : FieldType) (tag : String) : Option Tagged :=
   let (kind, _, _) := cut tag ","
   if kind = "count" then some ⟨"count", "", "", field, type, tag⟩
@@ -680,23 +826,52 @@ turn a `badTarget` into an aggregate that's right. So the analyzer skips
 it: reporting it could name a mistake that isn't one.
 -/
 
-/-- A field with a `model` tag, as `relationsOf` reads it: a relationship,
-which is read or broken, or an aggregate. -/
+/-- A field tagged with a relationship: its name in snake case, its kind
+as the tag spells it, its type, and the tag's options. -/
+structure RelField where
+  name : String
+  kind : String
+  type : RelType
+  opts : String
+  deriving DecidableEq, Repr
+
+/-- A field with a `model` tag, as `relationsOf` reads it: a relationship
+or an aggregate. `tagged_same` shows both sides tell them apart the same
+way. -/
 inductive Field where
-  | rel (r : Rel) (problem : Option String)
+  | rel (f : RelField)
   | agg (a : Tagged)
 
-/-- The relationships read without a problem. -/
-def readRels : List Field → List Rel
+/-- What the framework reads from a relationship field: its kind, or the
+problem it panics on. -/
+def runtimeKind (f : RelField) : Except FieldProblem Kind :=
+  (runtimeRelation f.kind f.type f.opts).map Prod.fst
+
+/-- What the analyzer reads from a relationship field. -/
+def analyzeKind (f : RelField) : Except FieldProblem Kind :=
+  (analyzeRelation f.kind f.type f.opts).map Prod.fst
+
+theorem kind_same : runtimeKind = analyzeKind := by
+  funext f
+  exact relation_same f.kind f.type f.opts
+
+/-- The relationships read without a problem, by `read`. -/
+def readRels (read : RelField → Except FieldProblem Kind) : List Field → List Rel
   | [] => []
-  | .rel r none :: fs => r :: readRels fs
-  | _ :: fs => readRels fs
+  | .rel f :: fs =>
+    match read f with
+    | .ok k => ⟨f.name, k == .morphTo⟩ :: readRels read fs
+    | .error _ => readRels read fs
+  | .agg _ :: fs => readRels read fs
 
 /-- The names of the broken relationships. -/
-def brokenNames : List Field → List String
+def brokenNames (read : RelField → Except FieldProblem Kind) : List Field → List String
   | [] => []
-  | .rel r (some _) :: fs => r.name :: brokenNames fs
-  | _ :: fs => brokenNames fs
+  | .rel f :: fs =>
+    match read f with
+    | .ok _ => brokenNames read fs
+    | .error _ => f.name :: brokenNames read fs
+  | .agg _ :: fs => brokenNames read fs
 
 /-- The aggregates, in field order. -/
 def aggregates : List Field → List Tagged
@@ -705,56 +880,67 @@ def aggregates : List Field → List Tagged
   | _ :: fs => aggregates fs
 
 /-- The broken relationships' problems, in field order. -/
-def relProblems : List Field → List String
+def relProblems (read : RelField → Except FieldProblem Kind) : List Field → List FieldProblem
   | [] => []
-  | .rel _ (some p) :: fs => p :: relProblems fs
-  | _ :: fs => relProblems fs
+  | .rel f :: fs =>
+    match read f with
+    | .ok _ => relProblems read fs
+    | .error p => p :: relProblems read fs
+  | .agg _ :: fs => relProblems read fs
 
 /-- A problem of either kind. -/
 inductive Issue where
-  | rel (problem : String)
+  | rel (problem : FieldProblem)
   | agg (problem : AggProblem)
   deriving DecidableEq, Repr
 
-/-- The framework's `relationsOf`: the first broken relationship, or else
-the first aggregate it panics on. -/
+/-- The framework's `relationsOf`, `relation.go:127-214`: the first broken
+relationship, or else the first aggregate it panics on. -/
 def runtimeRelationsOf (snake : String → String) (fs : List Field) : Option Issue :=
-  match relProblems fs with
+  match relProblems runtimeKind fs with
   | p :: _ => some (.rel p)
-  | [] => (runtimeAggregates snake (readRels fs) (aggregates fs)).map .agg
+  | [] => (runtimeAggregates snake (readRels runtimeKind fs) (aggregates fs)).map .agg
 
-/-- The analyzer's `relationsOf`: every broken relationship, then every
-aggregate's problem, skipping the aggregates of broken relationships. -/
+/-- The analyzer's `relationsOf`, `internal/schema/relation.go:90-137`:
+every broken relationship, then every aggregate's problem, skipping the
+aggregates of broken relationships. -/
 def analyzeRelationsOf (snake : String → String) (fs : List Field) : List Issue :=
-  (relProblems fs).map .rel ++
-    (analyzeAggregates snake (readRels fs) (brokenNames fs) (aggregates fs)).map .agg
+  (relProblems analyzeKind fs).map .rel ++
+    (analyzeAggregates snake (readRels analyzeKind fs) (brokenNames analyzeKind fs)
+      (aggregates fs)).map .agg
 
-theorem relProblems_nil (fs : List Field) (h : relProblems fs = []) : brokenNames fs = [] := by
+theorem relProblems_nil (read : RelField → Except FieldProblem Kind) (fs : List Field)
+    (h : relProblems read fs = []) : brokenNames read fs = [] := by
   induction fs with
   | nil => rfl
   | cons f fs ih =>
-    rcases f with ⟨r, _ | p⟩ | a <;> simp_all [relProblems, brokenNames]
+    rcases f with f | a
+    · cases hr : read f <;> simp_all [relProblems, brokenNames]
+    · simp_all [relProblems, brokenNames]
 
 /-- The analyzer's first issue is the framework's panic, over a whole
-model's tags. -/
+model's tags: relationship types and options first, in field order, then
+aggregates. -/
 theorem relationsOf_first (snake : String → String) (fs : List Field) :
     (analyzeRelationsOf snake fs).head? = runtimeRelationsOf snake fs := by
   unfold analyzeRelationsOf runtimeRelationsOf
-  cases h : relProblems fs with
+  rw [← kind_same]
+  cases h : relProblems runtimeKind fs with
   | cons p ps => simp
   | nil =>
-    rw [relProblems_nil fs h, ← aggregates_same]
+    rw [relProblems_nil runtimeKind fs h, ← aggregates_same]
     simp [List.head?_map]
 
 /-- (G5) The analyzer reports no aggregate of a broken relationship. -/
 theorem broken_skipped (snake : String → String) (fs : List Field) (p : AggProblem)
-    (hp : p ∈ analyzeAggregates snake (readRels fs) (brokenNames fs) (aggregates fs)) :
-    ∃ a ∈ aggregates fs, target snake a ∉ brokenNames fs ∧
-      analyzeAggregate snake (readRels fs) a = some p := by
+    (hp : p ∈ analyzeAggregates snake (readRels analyzeKind fs) (brokenNames analyzeKind fs)
+      (aggregates fs)) :
+    ∃ a ∈ aggregates fs, target snake a ∉ brokenNames analyzeKind fs ∧
+      analyzeAggregate snake (readRels analyzeKind fs) a = some p := by
   unfold analyzeAggregates at hp
   rw [List.mem_filterMap] at hp
   obtain ⟨a, ha, h⟩ := hp
-  by_cases hb : target snake a ∈ brokenNames fs
+  by_cases hb : target snake a ∈ brokenNames analyzeKind fs
   · simp [hb] at h
   · exact ⟨a, ha, hb, by simpa [hb] using h⟩
 
@@ -821,5 +1007,279 @@ theorem broken_would_be_wrong :
       runtimeAggregate id [⟨"posts", false⟩]
         ⟨"sum", "posts", "votes", "Votes", .kind .int, "sum=posts.votes"⟩ = .ok () :=
   ⟨by rfl, by rfl⟩
+
+/-! ## A model's whole read
+
+`relationsOf_first` is about the relationships alone. The framework's
+`readSchema` (`model/model.go:214-306`) reads them last, so its panic for
+a model is the relationships' only when every step before passes. The
+analyzer's `readModel` (`internal/schema/read.go:136-197`) makes the same
+steps in the same order:
+
+1. a pointer, or a type that isn't a struct, stops the read;
+2. a join row: a wrapper of the wrong shape stops it, and the join row's
+   columns add issues;
+3. `checkHooks` may stop it;
+4. `embedsOf` may stop it;
+5. `columnsOf` adds issues, and may stop it;
+6. the key adds an issue, or no ID column stops it;
+7. `routeColumn` may stop it;
+8. `relationsOf` adds the issues `analyzeRelationsOf` lists.
+
+A `reading` (`read.go:98-133`) keeps the issues in order. `stop` ends the
+read: with no issue before, it keeps the problem, or marks the model
+opaque when the analyzer can't spell the framework's words. `add` stops at
+the first issue it can't spell (`unspelled`), so the issues it keeps are
+the ones before it.
+
+This section ports `reading` over abstract steps, and proves that the
+model's first issue, or its problem, is the framework's panic, and that
+the model is usable just when the framework reads it without one. -/
+
+/-- One step of `readModel`: the issues it adds, each with whether the
+analyzer can spell it, then the panic it stops the read at, if any, with
+the same. -/
+structure Step (P : Type) where
+  issues : List (P × Bool)
+  stop : Option (P × Bool)
+
+/-- The framework panics at a step's first issue, or else at its stop. -/
+def Step.panic {P : Type} (s : Step P) : Option P :=
+  (s.issues.head?.map (·.1)).or (s.stop.map (·.1))
+
+/-- The framework's read: the panic of the first step that has one. -/
+def runtimeRead {P : Type} (steps : List (Step P)) : Option P := steps.findSome? Step.panic
+
+/-- `reading`, `read.go:98-101`, with the fields of `Model` it sets. -/
+structure Reading (P : Type) where
+  issues : List P := []
+  problem : Option P := none
+  hidden : Bool := false
+  stopped : Bool := false
+
+/-- `reading.stop`, `read.go:106-118`. -/
+def Reading.stop {P : Type} (r : Reading P) (p : P) (spelled : Bool) : Reading P :=
+  if r.stopped then r
+  else if !r.issues.isEmpty then { r with stopped := true }
+  else if spelled then { r with stopped := true, problem := some p }
+  else { r with stopped := true, hidden := true }
+
+/-- `reading.add`, `read.go:122-133`. -/
+def Reading.add {P : Type} (r : Reading P) : List (P × Bool) → Reading P
+  | [] => r
+  | (p, spelled) :: is =>
+    if r.stopped then r
+    else if !spelled then r.stop p false
+    else ({ r with issues := r.issues ++ [p] } : Reading P).add is
+
+/-- One step of `readModel`. -/
+def Reading.step {P : Type} (r : Reading P) (s : Step P) : Reading P :=
+  let r := r.add s.issues
+  match s.stop with
+  | none => r
+  | some (p, spelled) => r.stop p spelled
+
+/-- The analyzer's `readModel`. -/
+def analyzeRead {P : Type} (steps : List (Step P)) : Reading P := steps.foldl Reading.step {}
+
+/-- A reading that has settled on the framework's panic `p`: its first
+issue is `p`, or it stopped with no issue, at `p` or opaque. -/
+def Settled {P : Type} (r : Reading P) (p : P) : Prop :=
+  (r.issues.head? = some p ∧ r.problem = none) ∨
+    (r.stopped = true ∧ r.issues = [] ∧ r.problem = some p) ∨
+    (r.stopped = true ∧ r.issues = [] ∧ r.problem = none ∧ r.hidden = true)
+
+theorem settled_stop {P : Type} (r : Reading P) (p q : P) (sp : Bool) (h : Settled r p) :
+    Settled (r.stop q sp) p := by
+  unfold Reading.stop
+  rcases h with ⟨hh, hp⟩ | h2 | h3
+  · by_cases hs : r.stopped = true
+    · simp only [hs, ite_true]; exact Or.inl ⟨hh, hp⟩
+    · have : r.issues.isEmpty = false := by
+        cases hi : r.issues with
+        | nil => rw [hi] at hh; cases hh
+        | cons => rfl
+      simp only [hs, this, Bool.not_false, ite_true, Bool.false_eq_true, ite_false]
+      exact Or.inl ⟨hh, hp⟩
+  · simp only [h2.1, ite_true]; exact Or.inr (Or.inl h2)
+  · simp only [h3.1, ite_true]; exact Or.inr (Or.inr h3)
+
+theorem settled_add {P : Type} (is : List (P × Bool)) (r : Reading P) (p : P) (h : Settled r p) :
+    Settled (r.add is) p := by
+  induction is generalizing r with
+  | nil => exact h
+  | cons x is ih =>
+    obtain ⟨q, sp⟩ := x
+    unfold Reading.add
+    by_cases hs : r.stopped = true
+    · simp only [hs, ite_true]; exact h
+    · simp only [hs, Bool.false_eq_true, ite_false]
+      cases sp
+      · exact settled_stop r p q false h
+      · simp only [Bool.not_true, Bool.false_eq_true, ite_false]
+        apply ih
+        rcases h with ⟨hh, hp⟩ | ⟨hs', _⟩ | ⟨hs', _⟩
+        · refine Or.inl ⟨?_, hp⟩
+          cases hi : r.issues with
+          | nil => rw [hi] at hh; cases hh
+          | cons a l => rw [hi] at hh; simpa using hh
+        · exact absurd hs' hs
+        · exact absurd hs' hs
+
+theorem settled_step {P : Type} (r : Reading P) (s : Step P) (p : P) (h : Settled r p) :
+    Settled (r.step s) p := by
+  unfold Reading.step
+  have := settled_add s.issues r p h
+  cases s.stop with
+  | none => exact this
+  | some x => exact settled_stop _ p x.1 x.2 this
+
+theorem settled_foldl {P : Type} (steps : List (Step P)) (r : Reading P) (p : P) (h : Settled r p) :
+    Settled (steps.foldl Reading.step r) p := by
+  induction steps generalizing r with
+  | nil => exact h
+  | cons s steps ih => exact ih _ (settled_step r s p h)
+
+/-- A step with no panic leaves a fresh reading fresh, and a step with
+one settles it on that panic. -/
+theorem fresh_step {P : Type} (s : Step P) :
+    (s.panic = none → ({} : Reading P).step s = {}) ∧
+      (∀ p, s.panic = some p → Settled (({} : Reading P).step s) p) := by
+  obtain ⟨issues, stop⟩ := s
+  constructor
+  · intro h
+    cases issues with
+    | cons => simp [Step.panic] at h
+    | nil =>
+      cases stop with
+      | some => simp [Step.panic] at h
+      | none => rfl
+  · intro p h
+    unfold Reading.step
+    simp only
+    cases issues with
+    | cons x is =>
+      obtain ⟨q, sp⟩ := x
+      simp only [Step.panic, List.head?_cons, Option.map_some, Option.some_or,
+        Option.some.injEq] at h
+      subst h
+      have hset : Settled (({} : Reading P).add ((q, sp) :: is)) q := by
+        unfold Reading.add
+        cases sp
+        · simp only [Bool.false_eq_true, ite_false, Bool.not_false, ite_true]
+          unfold Reading.stop
+          simp only [Bool.false_eq_true, ite_false, List.isEmpty_nil, Bool.not_true]
+          exact Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl⟩)
+        · simp only [Bool.false_eq_true, ite_false, Bool.not_true]
+          apply settled_add
+          exact Or.inl ⟨rfl, rfl⟩
+      cases stop with
+      | none => exact hset
+      | some y => exact settled_stop _ q y.1 y.2 hset
+    | nil =>
+      cases stop with
+      | none => simp [Step.panic] at h
+      | some y =>
+        obtain ⟨q, sp⟩ := y
+        simp only [Step.panic, List.head?_nil, Option.map_none, Option.none_or, Option.map_some,
+          Option.some.injEq] at h
+        subst h
+        simp only [Reading.add]
+        unfold Reading.stop
+        cases sp
+        · exact Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl⟩)
+        · exact Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)
+
+/-- What the analyzer's read says, by the framework's panic. -/
+theorem analyzeRead_spec {P : Type} (steps : List (Step P)) :
+    match runtimeRead steps with
+    | none => analyzeRead steps = {}
+    | some p => Settled (analyzeRead steps) p := by
+  unfold analyzeRead runtimeRead
+  induction steps with
+  | nil => rfl
+  | cons s steps ih =>
+    rw [List.findSome?_cons, List.foldl_cons]
+    cases h : s.panic with
+    | none =>
+      simp only
+      rw [(fresh_step s).1 h]
+      exact ih
+    | some p =>
+      simp only
+      exact settled_foldl steps _ p ((fresh_step s).2 p h)
+
+/-- (G6) The model's first issue is the framework's panic. -/
+theorem read_first {P : Type} (steps : List (Step P)) (p : P)
+    (h : (analyzeRead steps).issues.head? = some p) : runtimeRead steps = some p := by
+  have hs := analyzeRead_spec steps
+  revert hs
+  cases runtimeRead steps with
+  | none => intro hs; rw [hs] at h; cases h
+  | some q =>
+    intro hs
+    rcases hs with ⟨hh, _⟩ | ⟨_, hi, _⟩ | ⟨_, hi, _⟩
+    · rw [h] at hh; exact hh.symm ▸ rfl
+    · rw [hi] at h; cases h
+    · rw [hi] at h; cases h
+
+/-- (G6) A model's problem is the framework's panic, and comes with no
+issue. -/
+theorem read_problem {P : Type} (steps : List (Step P)) (p : P)
+    (h : (analyzeRead steps).problem = some p) :
+    (analyzeRead steps).issues = [] ∧ runtimeRead steps = some p := by
+  have hs := analyzeRead_spec steps
+  revert hs
+  cases runtimeRead steps with
+  | none => intro hs; rw [hs] at h; cases h
+  | some q =>
+    intro hs
+    rcases hs with ⟨_, hp⟩ | ⟨_, hi, hp⟩ | ⟨_, _, hp, _⟩
+    · rw [h] at hp; cases hp
+    · rw [h] at hp; cases hp; exact ⟨hi, rfl⟩
+    · rw [h] at hp; cases hp
+
+/-- (G6) A model is usable, with no issue, problem, or opacity, just when
+the framework reads it without a panic. -/
+theorem read_usable {P : Type} (steps : List (Step P)) :
+    ((analyzeRead steps).issues = [] ∧ (analyzeRead steps).problem = none ∧
+      (analyzeRead steps).hidden = false) ↔ runtimeRead steps = none := by
+  have hs := analyzeRead_spec steps
+  revert hs
+  cases runtimeRead steps with
+  | none => intro hs; rw [hs]; simp
+  | some q =>
+    intro hs
+    simp only [reduceCtorEq, iff_false, not_and]
+    intro hi hp ho
+    rcases hs with ⟨hh, _⟩ | ⟨_, _, hp'⟩ | ⟨_, _, _, ho'⟩
+    · rw [hi] at hh; cases hh
+    · rw [hp] at hp'; cases hp'
+    · rw [ho] at ho'; cases ho'
+
+/-- `relationsOf`'s step, the last of `readModel`: the issues
+`analyzeRelationsOf` lists, as the model's issues by `emb`, each spelled
+or not. -/
+def relationsStep {P : Type} (snake : String → String) (fs : List Field) (emb : Issue → P)
+    (spelled : Issue → Bool) : Step P :=
+  ⟨(analyzeRelationsOf snake fs).map fun i => (emb i, spelled i), none⟩
+
+/-- (G6) The relationships' step panics where the framework's
+`relationsOf` does, and a model's read panics there when every step
+before it passes. -/
+theorem read_relations {P : Type} (snake : String → String) (fs : List Field) (emb : Issue → P)
+    (spelled : Issue → Bool) (pre : List (Step P)) :
+    runtimeRead (pre ++ [relationsStep snake fs emb spelled]) =
+      (runtimeRead pre).or ((runtimeRelationsOf snake fs).map emb) := by
+  unfold runtimeRead
+  rw [List.findSome?_append]
+  congr 1
+  simp only [List.findSome?_cons, List.findSome?_nil]
+  have : (relationsStep snake fs emb spelled).panic = (runtimeRelationsOf snake fs).map emb := by
+    unfold relationsStep Step.panic
+    rw [← relationsOf_first]
+    simp [List.head?_map, Option.map_map, Function.comp_def]
+  rw [this]
+  cases (runtimeRelationsOf snake fs).map emb <;> rfl
 
 end LaravelGoLint.Tag

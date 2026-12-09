@@ -299,5 +299,4 @@ These texts no longer match the code. Table.lean's text and the Axioms.lean list
 
 | where | what is stale |
 | --- | --- |
-| `Call.lean:3-12` | It says the analyzer reports every check it can tell fails. Since 02618ed, a call stops after a join-row T, a wrong embed value, and Unique's or Exists's arity. |
 | `internal/schema/read.go:32-33` | This Go comment says an instance's table isn't known because reflect writes its type arguments. `nameOf` writes them now, so that reason no longer holds. `Read` still returns nil. |

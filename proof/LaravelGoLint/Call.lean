@@ -3,14 +3,27 @@ import LaravelGoLint.Path
 /-!
 # Whole calls
 
-A call makes several checks, in order, and the framework panics at the
-first that fails: `With("a", "b")` checks a, then b. The analyzer reports
-every check that it can tell fails, not only the first, so that one run
-finds every mistake. A check that depends on an earlier one, such as a
-column of a relationship's model, is one the analyzer tells only once the
-earlier one passes.
+A call makes several checks, and the framework panics at the first that
+fails: `With("a", "b")` checks a, then b. `reports` here is every check
+that the analyzer can tell fails, not only the first, so that one run
+finds every mistake.
 
-This file proves that reporting every failing check is still sound: if the
+The analyzer reports at most that. It doesn't report a check that depends
+on an earlier one, such as a column of a relationship's model, until the
+earlier one passes. And it stops a whole call at some checks: a T that
+isn't Usable, `Unique` or `Exists` with more than one column, and a
+`db.Values` value of the wrong type for an embedded struct. `Check.lean`
+models both, and proves its `stoppedReports` a sublist of what it
+reports without the stops (`Check.stopped_sublist`). So `sound` and
+`each_reported_fails` hold for what the analyzer reports. `complete`
+holds when it stops only at a check that fails (`Check.stopped_complete`).
+
+The framework doesn't fix the order of every check either: it walks a
+`db.Values` literal in map order. `runtime` takes one order, but
+whether it panics doesn't depend on which (`panics_iff`). `Check.Run`
+takes every order.
+
+This file proves that reporting every failing check is sound: if the
 analyzer reports anything for a call, the framework panics on the call.
 -/
 
@@ -51,7 +64,8 @@ theorem sound (cs : List Check) : reports cs ≠ [] → runtime cs = .panic := b
   exact ⟨c, hc.1, hc.2.2⟩
 
 /-- Completeness: when the analyzer can tell every check, it reports some
-check of every call the framework panics on. -/
+check of every call the framework panics on. With the analyzer's stops,
+this needs each stop to be at a failing check (`Check.stopped_complete`). -/
 theorem complete (cs : List Check) (all : ∀ c ∈ cs, c.decided = true) :
     runtime cs = .panic → reports cs ≠ [] := by
   rw [panics_iff]
