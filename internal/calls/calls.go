@@ -105,6 +105,15 @@ type Spec struct {
 	// RelatedColumn naming an embedded struct is compared with, which must
 	// be =, or 0 for none.
 	Operator int
+	// Compares is the operator that a method of the WhereEq family passes
+	// in place of an Operator argument, or "".
+	Compares string
+	// Value is the index of the value that the comparison gives an
+	// embedded struct, which must be of its type, or 0 for none.
+	Value int
+	// Adds reports that the function writes column + by, a db.Expr, to
+	// its WriteColumn, as Increment and Decrement do.
+	Adds bool
 }
 
 // RelatedCheck is how a function checks R.
@@ -149,14 +158,14 @@ var builder = map[string]Spec{
 	"WhereDoesntHave":             {Args: []Arg{path(0)}, Related: SameModel},
 	"OrWhereDoesntHave":           {Args: []Arg{path(0)}, Related: SameModel},
 	"WhereHasCount":               {Args: []Arg{path(0), {1, CountOperator, One}}, Related: SameModel},
-	"WhereRelation":               {Args: []Arg{path(0), related(1)}, Operator: 2},
-	"OrWhereRelation":             {Args: []Arg{path(0), related(1)}, Operator: 2},
-	"WhereDoesntHaveRelation":     {Args: []Arg{path(0), related(1)}, Operator: 2},
-	"OrWhereDoesntHaveRelation":   {Args: []Arg{path(0), related(1)}, Operator: 2},
-	"WhereRelationEq":             {Args: []Arg{path(0), related(1)}},
-	"OrWhereRelationEq":           {Args: []Arg{path(0), related(1)}},
-	"WhereDoesntHaveRelationEq":   {Args: []Arg{path(0), related(1)}},
-	"OrWhereDoesntHaveRelationEq": {Args: []Arg{path(0), related(1)}},
+	"WhereRelation":               {Args: []Arg{path(0), related(1)}, Operator: 2, Value: 3},
+	"OrWhereRelation":             {Args: []Arg{path(0), related(1)}, Operator: 2, Value: 3},
+	"WhereDoesntHaveRelation":     {Args: []Arg{path(0), related(1)}, Operator: 2, Value: 3},
+	"OrWhereDoesntHaveRelation":   {Args: []Arg{path(0), related(1)}, Operator: 2, Value: 3},
+	"WhereRelationEq":             {Args: []Arg{path(0), related(1)}, Compares: "=", Value: 2},
+	"OrWhereRelationEq":           {Args: []Arg{path(0), related(1)}, Compares: "=", Value: 2},
+	"WhereDoesntHaveRelationEq":   {Args: []Arg{path(0), related(1)}, Compares: "=", Value: 2},
+	"OrWhereDoesntHaveRelationEq": {Args: []Arg{path(0), related(1)}, Compares: "=", Value: 2},
 	"WithCount":                   {Args: []Arg{names(0)}, Want: NotMorphTo, Aggregate: "count"},
 	"WithCountQuery":              {Args: []Arg{name(0)}, Want: NotMorphTo, Aggregate: "count", Related: SameModel},
 	"WithSum":                     {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo, Aggregate: "sum"},
@@ -169,22 +178,21 @@ var builder = map[string]Spec{
 	"WhereBelongsTo":              {Args: []Arg{name(0)}, Want: Parent, Parent: 1},
 	"OrWhereBelongsTo":            {Args: []Arg{name(0)}, Want: Parent, Parent: 1},
 
-	"Where":   {Args: []Arg{where(0)}, Operator: 1},
-	"OrWhere": {Args: []Arg{where(0)}, Operator: 1},
-	// The WhereEq family calls Where with an operator of its own, so an
-	// embed's column is left alone: only WhereEq's = takes one.
-	"WhereEq":                   {Args: []Arg{where(0)}},
-	"WhereNe":                   {Args: []Arg{where(0)}},
-	"WhereGt":                   {Args: []Arg{where(0)}},
-	"WhereGe":                   {Args: []Arg{where(0)}},
-	"WhereLt":                   {Args: []Arg{where(0)}},
-	"WhereLe":                   {Args: []Arg{where(0)}},
-	"OrWhereEq":                 {Args: []Arg{where(0)}},
-	"OrWhereNe":                 {Args: []Arg{where(0)}},
-	"OrWhereGt":                 {Args: []Arg{where(0)}},
-	"OrWhereGe":                 {Args: []Arg{where(0)}},
-	"OrWhereLt":                 {Args: []Arg{where(0)}},
-	"OrWhereLe":                 {Args: []Arg{where(0)}},
+	"Where":   {Args: []Arg{where(0)}, Operator: 1, Value: 2},
+	"OrWhere": {Args: []Arg{where(0)}, Operator: 1, Value: 2},
+	// The WhereEq family calls Where with an operator of its own.
+	"WhereEq":                   {Args: []Arg{where(0)}, Compares: "=", Value: 1},
+	"WhereNe":                   {Args: []Arg{where(0)}, Compares: "!=", Value: 1},
+	"WhereGt":                   {Args: []Arg{where(0)}, Compares: ">", Value: 1},
+	"WhereGe":                   {Args: []Arg{where(0)}, Compares: ">=", Value: 1},
+	"WhereLt":                   {Args: []Arg{where(0)}, Compares: "<", Value: 1},
+	"WhereLe":                   {Args: []Arg{where(0)}, Compares: "<=", Value: 1},
+	"OrWhereEq":                 {Args: []Arg{where(0)}, Compares: "=", Value: 1},
+	"OrWhereNe":                 {Args: []Arg{where(0)}, Compares: "!=", Value: 1},
+	"OrWhereGt":                 {Args: []Arg{where(0)}, Compares: ">", Value: 1},
+	"OrWhereGe":                 {Args: []Arg{where(0)}, Compares: ">=", Value: 1},
+	"OrWhereLt":                 {Args: []Arg{where(0)}, Compares: "<", Value: 1},
+	"OrWhereLe":                 {Args: []Arg{where(0)}, Compares: "<=", Value: 1},
 	"FromRouteBy":               {Args: []Arg{field(2)}},
 	"WhereColumn":               {Args: []Arg{column(0), column(2)}},
 	"Join":                      {Args: []Arg{column(1), column(3)}},
@@ -199,8 +207,8 @@ var builder = map[string]Spec{
 	"Sum":                       {Args: []Arg{column(1)}},
 	"Value":                     {Args: []Arg{column(1)}},
 	"Pluck":                     {Args: []Arg{column(1)}},
-	"Increment":                 {Args: []Arg{write(1)}},
-	"Decrement":                 {Args: []Arg{write(1)}},
+	"Increment":                 {Args: []Arg{write(1)}, Adds: true},
+	"Decrement":                 {Args: []Arg{write(1)}, Adds: true},
 	"Update":                    {Args: []Arg{writes(1)}},
 	"WhereBetween":              {Args: []Arg{column(0)}},
 	"WhereDate":                 {Args: []Arg{column(0)}},
@@ -277,8 +285,8 @@ var functions = map[string]Spec{
 	"Toggle":            {Args: []Arg{name(2)}, Want: JoinTable},
 
 	"Update":         {Args: []Arg{writes(2)}},
-	"Increment":      {Args: []Arg{write(2)}},
-	"Decrement":      {Args: []Arg{write(2)}},
+	"Increment":      {Args: []Arg{write(2)}, Adds: true},
+	"Decrement":      {Args: []Arg{write(2)}, Adds: true},
 	"FirstOrCreate":  {Args: []Arg{{1, WhereColumn, Keys}, {2, CreateColumn, Keys}}},
 	"UpdateOrCreate": {Args: []Arg{{1, WhereColumn, Keys}, {2, CreateColumn, Keys}}},
 	"Upsert":         {Args: []Arg{{2, Field, List}, {3, Field, Variadic}}},

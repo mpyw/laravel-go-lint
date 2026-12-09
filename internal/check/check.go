@@ -593,7 +593,7 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 	switch role {
 	case calls.WhereColumn, calls.Column:
 		if role == calls.WhereColumn && m.HasEmbed(v) {
-			ch.embedOperator(m, v)
+			ch.embedCondition(m, s)
 			return
 		}
 		before, _, _ := strings.Cut(v, "->")
@@ -610,6 +610,9 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 		}
 	case calls.WriteColumn:
 		if m.HasEmbed(v) {
+			if ch.call.Spec.Adds {
+				ch.embedGiven(m, v, s.expr, "db.Expr")
+			}
 			return
 		}
 		name, _, _ = strings.Cut(v, "->")
@@ -652,21 +655,34 @@ func said(name string) string {
 // models.
 var countOperators = map[string]bool{"=": true, "<>": true, "!=": true, "<": true, "<=": true, ">": true, ">=": true}
 
-// embedOperator reports a Where on an embedded struct's columns whose
-// operator isn't =, which can't compare several columns at once.
-func (ch *checker) embedOperator(m *schema.Model, embed string) {
+// embedCondition reports a Where on the embedded struct that s names, as
+// the framework's embed.equals checks it: an operator other than =, which
+// can't compare several columns at once, and then a value that isn't of
+// the embed's type.
+func (ch *checker) embedCondition(m *schema.Model, s str) {
 	c := ch.call
-	if c.Spec.Operator == 0 || c.Spec.Operator >= len(c.Expr.Args) {
-		return
+	operator, at := c.Spec.Compares, ast.Node(s.expr)
+	if c.Spec.Operator != 0 {
+		ss := ch.strings(calls.Arg{Index: c.Spec.Operator, Role: calls.Column, Shape: calls.One})
+		if len(ss) == 0 {
+			return
+		}
+		operator, at = ss[0].value, ss[0].expr
 	}
-	ss := ch.strings(calls.Arg{Index: c.Spec.Operator, Role: calls.Column, Shape: calls.One})
-	first := m.EmbedFirst(embed)
-	if len(ss) == 0 || ss[0].value == "=" || first == "" {
-		// With no columns in the embed, the framework's message indexes
-		// past their end and panics with a runtime error instead.
-		return
+	switch {
+	case operator == "=":
+		if c.Spec.Value != 0 && c.Spec.Value < len(c.Expr.Args) {
+			ch.embedValue(m, s.value, c.Expr.Args[c.Spec.Value])
+		}
+	case operator != "":
+		first := m.EmbedFirst(s.value)
+		if first == "" {
+			// With no columns in the embed, the framework's message indexes
+			// past their end and panics with a runtime error instead.
+			return
+		}
+		ch.report(at, "%s's %s spans several columns, so a condition on it compares with =, not %s: compare one of its columns, such as %s", m.Name, s.value, operator, first)
 	}
-	ch.report(ss[0].expr, "%s's %s spans several columns, so a condition on it compares with =, not %s: compare one of its columns, such as %s", m.Name, embed, ss[0].value, first)
 }
 
 // keys checks the keys of the db.Values literal that a call passes for
@@ -753,12 +769,19 @@ func (ch *checker) embedValue(m *schema.Model, column string, value ast.Expr) bo
 		}
 		given = spelled
 	}
-	want, ok := plainTypeString(typ)
-	if ok && ch.cat&Columns != 0 {
-		ch.report(value, "%s's %s is a %s, which spans the columns %s_*, but it was given a %s", m.Name, column, want, column, given)
-	}
+	ch.embedGiven(m, column, value, given)
 
 	return true
+}
+
+// embedGiven reports at at that the embedded struct called column was
+// given a value whose type reflect spells given, unless reflect's spelling
+// of the embed's own type isn't known.
+func (ch *checker) embedGiven(m *schema.Model, column string, at ast.Node, given string) {
+	want, ok := plainTypeString(embedType(m.Type, column, map[types.Type]bool{}))
+	if ok && ch.cat&Columns != 0 {
+		ch.report(at, "%s's %s is a %s, which spans the columns %s_*, but it was given a %s", m.Name, column, want, column, given)
+	}
 }
 
 // embedType returns the type of t's db:",embed" field called column, as
