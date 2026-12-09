@@ -34,7 +34,7 @@ var typeStringCases = []struct {
 }
 
 func TestTypeStringIsReflects(t *testing.T) {
-	r := typecheckR(t)
+	r := checkR(t)
 	for _, c := range typeStringCases {
 		got, spelled := typeSpell(r.typeOf(t, c.at, c.expr))
 		switch {
@@ -57,14 +57,14 @@ func TestNameOfError(t *testing.T) {
 }
 
 func TestHasTypeParamInTypeArgument(t *testing.T) {
-	r := typecheckR(t)
+	r := checkR(t)
 	if !HasTypeParam(r.typeOf(t, "// in generic", "[]Box[T]")) {
 		t.Errorf("HasTypeParam([]Box[T]) = false")
 	}
 }
 
 func TestHasTypeParamInMapValue(t *testing.T) {
-	r := typecheckR(t)
+	r := checkR(t)
 	if !HasTypeParam(r.typeOf(t, "// in generic", "map[int]T")) {
 		t.Errorf("HasTypeParam(map[int]T) = false")
 	}
@@ -75,7 +75,7 @@ func TestHasTypeParamInMapValue(t *testing.T) {
 // exported name puts the unexported method first, and reflect still
 // writes the exported one first.
 func TestTypeStringPutsExportedMethodsFirst(t *testing.T) {
-	a := typecheck(t, "A", "package A\n\ntype I interface{ Z(); a() }\n", nil)
+	a := check(t, "A", "package A\n\ntype I interface{ Z(); a() }\n", nil)
 	if got := TypeString(a.typeOf(t, "", "I").Underlying()); got != "interface { Z(); A.a() }" {
 		t.Errorf("TypeString = %q, but reflect writes interface { Z(); A.a() }", got)
 	}

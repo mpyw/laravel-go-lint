@@ -19,7 +19,7 @@ type Box[T any] struct{ ID int64 } // in file
 `
 
 func TestReaderWithoutConstants(t *testing.T) {
-	m := typecheck(t, "example.com/m", readSource, nil)
+	m := check(t, "example.com/m", readSource, nil)
 	r := NewReader(nil)
 	if got := r.Read(m.typeOf(t, "", "Tabled")).Table; got != "" {
 		t.Errorf("Tabled's table is %q, but a Reader without constants can't tell what TableName returns", got)
@@ -32,7 +32,7 @@ func TestReaderWithoutConstants(t *testing.T) {
 }
 
 func TestEmbedFirst(t *testing.T) {
-	m := typecheck(t, "example.com/m", readSource, nil)
+	m := check(t, "example.com/m", readSource, nil)
 	model := NewReader(nil).Read(m.typeOf(t, "", "Addressed"))
 	if got := model.EmbedFirst("address"); got != "address_street" {
 		t.Errorf(`EmbedFirst("address") = %q, want "address_street"`, got)
@@ -55,7 +55,7 @@ var readKindCases = []struct{ expr, want string }{
 }
 
 func TestReadKindIsReflects(t *testing.T) {
-	r := typecheckR(t)
+	r := checkR(t)
 	for _, c := range readKindCases {
 		if got := readKind(r.typeOf(t, "", c.expr)); got != c.want {
 			t.Errorf("readKind(%s) = %q, but its reflect.Kind is %q", c.expr, got, c.want)
