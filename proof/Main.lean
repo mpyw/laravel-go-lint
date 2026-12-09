@@ -10,6 +10,27 @@ Each line on stdout is that function's result, as JSON.
 open Lean (Json ToJson toJson)
 open LaravelGoLint
 
+def kindOf : String → Except String Tag.Kind
+  | "belongs_to" => .ok .belongsTo
+  | "has_one" => .ok .hasOne
+  | "has_many" => .ok .hasMany
+  | "belongs_to_many" => .ok .belongsToMany
+  | "morph_to" => .ok .morphTo
+  | "morph_one" => .ok .morphOne
+  | "morph_many" => .ok .morphMany
+  | "morph_to_many" => .ok .morphToMany
+  | "morphed_by_many" => .ok .morphedByMany
+  | "has_one_through" => .ok .hasOneThrough
+  | "has_many_through" => .ok .hasManyThrough
+  | other => .error s!"unknown kind {other}"
+
+def problemName : Tag.Problem → String
+  | .takesNoOptions _ => "takesNoOptions"
+  | .badOption _ => "badOption"
+  | .badOfMany _ => "badOfMany"
+  | .needsName => "needsName"
+  | .needsThrough => "needsThrough"
+
 def call (j : Json) : Except String Json := do
   let fn ← j.getObjValAs? String "fn"
   match fn with
@@ -18,6 +39,13 @@ def call (j : Json) : Except String Json := do
   | "nearest" =>
     let r := Name.nearest (← j.getObjValAs? String "name") (← j.getObjValAs? (List String) "names")
     return toJson (r.getD "")
+  | "tagOptions" =>
+    let kind ← kindOf (← j.getObjValAs? String "kind")
+    return match Tag.analyze kind (← j.getObjValAs? String "opts") with
+      | .error p => Json.mkObj [("problem", problemName p)]
+      | .ok os => Json.mkObj [("options", toJson (os.map fun (k, v) => [k, v]))]
+  | "takes" =>
+    return toJson (Tag.takes (← kindOf (← j.getObjValAs? String "kind")))
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do

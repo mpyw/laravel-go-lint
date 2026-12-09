@@ -54,6 +54,12 @@ control "ties pick the first name" internal/check/check.go \
 control "the Lean model's transposition costs 2" proof/LaravelGoLint/Name.lean \
     's/min base \(osa xs\x27 ys\x27 \+ 1\)/min base (osa xs\x27 ys\x27 + 2)/' \
     bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags leanmodel -count=1 -run Lean ./internal/check'
+control "an option may have an empty value" internal/schema/relation.go \
+    's/if !slices\.Contains\(takes, key\) \|\| value == "" \{/if !slices.Contains(takes, key) {/' \
+    go test -tags leanmodel -count=1 -run Lean ./internal/schema
+control "has_one loses of_many" internal/schema/relation.go \
+    's/HasOne:         \{"foreign_key", "local_key", "of_many", "scope"\}/HasOne:         {"foreign_key", "local_key", "scope"}/' \
+    go test -tags leanmodel -count=1 -run Lean ./internal/schema
 rebuild_lean
 
 exit $failed
