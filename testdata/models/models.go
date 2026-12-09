@@ -1,6 +1,12 @@
 // Package models holds the models that the tests' calls use.
 package models
 
+import (
+	"context"
+
+	"go.laravel.com/db"
+)
+
 type User struct {
 	ID          int64
 	Name        string
@@ -149,3 +155,60 @@ type Diamond struct {
 	Right
 	Name string
 }
+
+// Node embeds a pointer to itself, so the framework's embedsOf and
+// db.Fields recurse until the stack overflows.
+type Node struct {
+	ID int64
+	*Node
+}
+
+type Empty struct{}
+
+// Bare embeds a struct with no columns, so the framework's message for a
+// condition on it indexes past the end of them.
+type Bare struct {
+	ID    int64
+	Extra Empty `db:",embed"`
+}
+
+// Hooked has a Creating method that isn't the framework's hook.
+type Hooked struct {
+	ID   int64
+	Name string
+}
+
+func (*Hooked) Creating() {}
+
+// Deleter has a Deleting method that isn't the framework's hook.
+type Deleter struct {
+	ID int64
+}
+
+func (Deleter) Deleting(context.Context, []byte) (int, error) { return 0, nil }
+
+// GoodHooks has each of the framework's hooks.
+type GoodHooks struct {
+	ID   int64
+	Name string
+}
+
+func (*GoodHooks) Creating(context.Context) error            { return nil }
+func (*GoodHooks) Updating(context.Context, db.Values) error { return nil }
+func (*GoodHooks) Deleting(context.Context) error            { return nil }
+
+// Routed is found by its slug in a route.
+type Routed struct {
+	ID   int64
+	Slug string
+}
+
+func (Routed) RouteKeyName() string { return "slug" }
+
+// Misrouted names a route column it doesn't have.
+type Misrouted struct {
+	ID   int64
+	Name string
+}
+
+func (Misrouted) RouteKeyName() string { return "slug" }

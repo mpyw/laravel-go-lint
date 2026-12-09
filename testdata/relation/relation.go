@@ -103,7 +103,20 @@ var Kinds = []func(){
 	func() { model.Query[Post]().WhereBelongsTo("user", parent) },
 	func() { model.Query[Post]().WhereBelongsTo("user", nil) }, // want `WhereBelongsTo takes a pointer to the model that Post's user refers to, not <nil>`
 	func() { model.Query[Image]().OrderByCount("imageable") },  // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count to order by`
+	// Both of Twin's relationships are user_id, and the framework finds
+	// the last, a belongs_to_many.
+	func() { _ = model.Attach(ctx, &twin, "user_id", 1) },
+	func() { model.Associate(&twin, "user_id", &u) }, // want `Associate reads a foreign key of the Twin, but Twin's user_id is a belongs_to_many relationship, not belongs_to or morph_to`
 }
+
+// Twin has two relationships whose names are user_id in snake case.
+type Twin struct {
+	ID     int64
+	UserID *User  `model:"belongs_to"`
+	UserId []User `model:"belongs_to_many"`
+}
+
+var twin = Twin{ID: 1}
 
 // Aggregates are the cases that each run one call.
 var Aggregates = []func(){

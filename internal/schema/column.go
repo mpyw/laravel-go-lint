@@ -17,28 +17,33 @@ type column struct {
 	depth int
 }
 
-// columnsOf returns t's columns as db.Fields gives them, whether one of
-// them is the model's key, and the db tags that db.Fields panics on.
+// columnsOf returns t's columns as db.Fields gives them, the index of the
+// one that is the model's key, or nil, and the db tags that db.Fields
+// panics on. It reports false when db.Fields would recurse until the
+// stack overflows, after the tags it panics on before that.
 //
 //declscope:shared // read.go reads a model's columns with it
-func columnsOf(t types.Type, st *types.Struct) ([]string, bool, []Issue) {
-	columns, issues := fieldColumns(nameOf(t), st, nil, 0)
+func columnsOf(t types.Type) ([]string, []int, []Issue, bool) {
+	columns, issues, ok := fieldColumns(t, nil, 0, nil)
+	if !ok {
+		return nil, nil, issues, false
+	}
 	kept := dedupeColumns(columns)
 	names := make([]string, len(kept))
 	for i, c := range kept {
 		names[i] = c.name
 	}
 
-	return names, hasIDColumn(t, kept), issues
+	return names, keyIndex(t, kept), issues, true
 }
 
 // firstColumnOf returns the first of t's columns, as db.Fields gives
-// them, or "".
+// them, or "" when it has none or db.Fields would recurse forever on it.
 //
 //declscope:shared // embed.go suggests an embed's first column
-func firstColumnOf(t types.Type, st *types.Struct) string {
-	columns, _ := fieldColumns(nameOf(t), st, nil, 0)
-	if kept := dedupeColumns(columns); len(kept) > 0 {
+func firstColumnOf(t types.Type) string {
+	columns, _, ok := fieldColumns(t, nil, 0, nil)
+	if kept := dedupeColumns(columns); ok && len(kept) > 0 {
 		return kept[0].name
 	}
 
@@ -48,7 +53,17 @@ func firstColumnOf(t types.Type, st *types.Struct) string {
 // fieldColumns mirrors db.Fields: a field's column is its db tag's name or
 // its name in snake case, an embedded struct's fields are the model's own,
 // and a db:",embed" field spans its struct's columns, each prefixed.
-func fieldColumns(owner string, st *types.Struct, index []int, depth int) ([]column, []Issue) {
+//
+// path holds the structs that db.Fields is in the middle of reading, which
+// it hasn't cached yet. A struct that reaches one of them, as one that
+// embeds a pointer to itself does, makes it recurse until the stack
+// overflows, and fieldColumns then reports false.
+func fieldColumns(t types.Type, index []int, depth int, path []types.Type) ([]column, []Issue, bool) {
+	st := t.Underlying().(*types.Struct)
+	path = append(slices.Clip(path), t)
+	reaches := func(inner types.Type) bool {
+		return slices.ContainsFunc(path, func(p types.Type) bool { return types.Identical(p, inner) })
+	}
 	var out []column
 	var issues []Issue
 	for i := range st.NumFields() {
@@ -66,9 +81,15 @@ func fieldColumns(owner string, st *types.Struct, index []int, depth int) ([]col
 				embedded = p.Elem()
 			}
 			allocatable := f.Exported() || !pointer
-			if inner, ok := embedded.Underlying().(*types.Struct); ok && !isTime(embedded) && allocatable {
-				cs, is := fieldColumns(nameOf(embedded), inner, at, depth+1)
+			if isStruct(embedded) && !isTime(embedded) && allocatable {
+				if reaches(embedded) {
+					return out, issues, false
+				}
+				cs, is, ok := fieldColumns(embedded, at, depth+1, path)
 				out, issues = append(out, cs...), append(issues, is...)
+				if !ok {
+					return out, issues, false
+				}
 				continue
 			}
 		}
@@ -77,13 +98,19 @@ func fieldColumns(owner string, st *types.Struct, index []int, depth int) ([]col
 		}
 		name := cmp.Or(tag, str.Snake(f.Name()))
 		if slices.Contains(strings.Split(options, ","), "embed") {
-			inner, ok := f.Type().Underlying().(*types.Struct)
-			if !ok || isTime(f.Type()) {
-				issues = append(issues, Issue{f, fmt.Sprintf(`%s.%s is tagged db:",embed", so it's a struct whose fields are columns, but it's a %s`, owner, f.Name(), typeString(f.Type()))})
+			if !isStruct(f.Type()) || isTime(f.Type()) {
+				message := fmt.Sprintf(`%s.%s is tagged db:",embed", so it's a struct whose fields are columns, but it's a %s`, nameOf(t), f.Name(), typeString(f.Type()))
+				issues = append(issues, Issue{f, message, !spellable(t) || !spellable(f.Type())})
 				continue
 			}
-			cs, is := fieldColumns(nameOf(f.Type()), inner, at, 0)
+			if reaches(f.Type()) {
+				return out, issues, false
+			}
+			cs, is, ok := fieldColumns(f.Type(), at, 0, path)
 			issues = append(issues, is...)
+			if !ok {
+				return out, issues, false
+			}
 			for _, c := range dedupeColumns(cs) {
 				out = append(out, column{name + "_" + c.name, c.index, depth})
 			}
@@ -92,7 +119,7 @@ func fieldColumns(owner string, st *types.Struct, index []int, depth int) ([]col
 		out = append(out, column{name, at, depth})
 	}
 
-	return out, issues
+	return out, issues, true
 }
 
 // dedupeColumns keeps one column of each name, the shallowest, or the
@@ -112,12 +139,32 @@ func dedupeColumns(columns []column) []column {
 	return kept
 }
 
-// hasIDColumn mirrors the framework's key: the field that reflect's
-// FieldByName finds for ID, which must also be a column.
-func hasIDColumn(t types.Type, columns []column) bool {
+// keyIndex mirrors the framework's key: the field that reflect's
+// FieldByName finds for ID, which must also be a column. It returns the
+// field's index, or nil.
+func keyIndex(t types.Type, columns []column) []int {
 	index, ok := columnFieldByName(t, "ID")
+	if !ok || !slices.ContainsFunc(columns, func(c column) bool { return slices.Equal(c.index, index) }) {
+		return nil
+	}
 
-	return ok && slices.ContainsFunc(columns, func(c column) bool { return slices.Equal(c.index, index) })
+	return index
+}
+
+// fieldByIndex mirrors reflect's FieldByIndex: the field at index, through
+// embedded structs and pointers to them, with its tag.
+func fieldByIndex(st *types.Struct, index []int) (*types.Var, string) {
+	for {
+		f, tag := st.Field(index[0]), st.Tag(index[0])
+		if index = index[1:]; len(index) == 0 {
+			return f, tag
+		}
+		inner := f.Type()
+		if p, ok := inner.Underlying().(*types.Pointer); ok {
+			inner = p.Elem()
+		}
+		st = inner.Underlying().(*types.Struct)
+	}
 }
 
 // columnFieldByName mirrors reflect's FieldByName, which the framework

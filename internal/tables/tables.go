@@ -1,5 +1,6 @@
 // Package tables defines an analyzer that finds the tables that models'
-// TableName methods return, across packages, for the other analyzers.
+// TableName methods return, and the columns their RouteKeyName methods
+// return, across packages, for the other analyzers.
 package tables
 
 import (
@@ -11,8 +12,9 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// Fact is the table that a TableName method returns, recorded where the
-// method is declared so that packages that use the model can read it.
+// Fact is the table that a TableName method returns, or the column that a
+// RouteKeyName method returns, recorded where the method is declared so
+// that packages that use the model can read it.
 type Fact struct {
 	Table string
 }
@@ -22,21 +24,22 @@ func (*Fact) AFact() {}
 
 func (f *Fact) String() string { return "table " + f.Table }
 
-// Tables maps TableName methods, of this package and those it imports, to
-// the tables they return.
+// Tables maps TableName and RouteKeyName methods, of this package and
+// those it imports, to the strings they return.
 type Tables map[*types.Func]string
 
-// Lookup returns the table that fn returns, if it's known.
+// Lookup returns the string that fn returns, if it's known.
 func (t Tables) Lookup(fn *types.Func) (string, bool) {
 	table, ok := t[fn.Origin()]
 	return table, ok
 }
 
-// Analyzer records a Fact for each TableName method whose body returns one
-// constant string, and gives the Tables it and imported packages declare.
+// Analyzer records a Fact for each TableName or RouteKeyName method whose
+// body returns one constant string, and gives the Tables it and imported
+// packages declare.
 var Analyzer = &analysis.Analyzer{
 	Name:       "laraveltables",
-	Doc:        "find the tables that models' TableName methods return",
+	Doc:        "find the strings that models' TableName and RouteKeyName methods return",
 	Run:        run,
 	FactTypes:  []analysis.Fact{new(Fact)},
 	ResultType: reflect.TypeFor[Tables](),
@@ -46,7 +49,8 @@ func run(pass *analysis.Pass) (any, error) {
 	for _, f := range pass.Files {
 		for _, decl := range f.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Recv == nil || fn.Name.Name != "TableName" || fn.Body == nil || len(fn.Body.List) != 1 {
+			named := fn.Name.Name == "TableName" || fn.Name.Name == "RouteKeyName"
+			if !ok || fn.Recv == nil || !named || fn.Body == nil || len(fn.Body.List) != 1 {
 				continue
 			}
 			ret, ok := fn.Body.List[0].(*ast.ReturnStmt)

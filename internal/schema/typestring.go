@@ -1,0 +1,273 @@
+package schema
+
+import (
+	"cmp"
+	"go/types"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// TypeString writes t as reflect's String does: qualified by package name,
+// with byte as uint8, any as interface {}, and the spacing of struct and
+// interface literals that reflect gives. Where spell can't tell how reflect
+// writes t, it returns its best guess.
+func TypeString(t types.Type) string {
+	s, _ := spell(t)
+	return s
+}
+
+// typeString is TypeString, for this package's messages.
+func typeString(t types.Type) string {
+	return TypeString(t)
+}
+
+// spellable reports whether spell knows how reflect writes t.
+func spellable(t types.Type) bool {
+	_, ok := spell(t)
+	return ok
+}
+
+// spell writes t as reflect's String does, and reports whether it knows
+// that reflect writes it so. The compiler writes the string, as its
+// NameString, and writes an instance's type arguments as link names, with
+// each package's path. A struct or interface literal, or a type declared
+// in a function, is written there in a way spell doesn't follow.
+func spell(t types.Type) (string, bool) {
+	var w typeWriter
+	w.typ(t)
+
+	return w.String(), !w.unknown
+}
+
+// A typeWriter writes types as the compiler does for reflect. Inside an
+// instance's type arguments, it writes link names.
+type typeWriter struct {
+	strings.Builder
+	link    bool
+	unknown bool
+}
+
+func (w *typeWriter) typ(t types.Type) {
+	switch t := types.Unalias(t).(type) {
+	case *types.Basic:
+		switch t.Kind() {
+		case types.UnsafePointer:
+			w.WriteString("unsafe.Pointer")
+		case types.Invalid:
+			w.unknown = true
+		default:
+			// byte and rune are uint8 and int32 to reflect.
+			w.WriteString(types.Typ[t.Kind()].Name())
+		}
+	case *types.Named:
+		w.named(t)
+	case *types.Pointer:
+		w.WriteByte('*')
+		w.typ(t.Elem())
+	case *types.Slice:
+		w.WriteString("[]")
+		w.typ(t.Elem())
+	case *types.Array:
+		w.WriteString("[" + strconv.FormatInt(t.Len(), 10) + "]")
+		w.typ(t.Elem())
+	case *types.Map:
+		w.WriteString("map[")
+		w.typ(t.Key())
+		w.WriteByte(']')
+		w.typ(t.Elem())
+	case *types.Chan:
+		w.chanType(t)
+	case *types.Signature:
+		w.WriteString("func")
+		w.signature(t)
+	case *types.Struct:
+		w.structType(t)
+	case *types.Interface:
+		w.interfaceType(t)
+	default:
+		// A type parameter, or a type that no value has.
+		w.unknown = true
+		w.WriteString(types.TypeString(t, func(p *types.Package) string { return p.Name() }))
+	}
+}
+
+// named writes a named type as its package's name and its own, or, in a
+// link name, its package's path and its own. An instance's type arguments
+// follow in brackets, as link names.
+func (w *typeWriter) named(t *types.Named) {
+	obj := t.Obj()
+	if obj.Pkg() == nil {
+		// error and comparable.
+		w.WriteString(obj.Name())
+		return
+	}
+	if w.link {
+		// The link name of a type declared in a function ends in a
+		// number that the compiler gives it.
+		if obj.Parent() != obj.Pkg().Scope() {
+			w.unknown = true
+		}
+		w.WriteString(pathToPrefix(obj.Pkg().Path()))
+	} else {
+		w.WriteString(obj.Pkg().Name())
+	}
+	w.WriteByte('.')
+	w.WriteString(obj.Name())
+	if t.TypeArgs().Len() == 0 {
+		return
+	}
+	link := w.link
+	w.link = true
+	w.WriteByte('[')
+	for i := range t.TypeArgs().Len() {
+		if i > 0 {
+			w.WriteByte(',')
+		}
+		w.typ(t.TypeArgs().At(i))
+	}
+	w.WriteByte(']')
+	w.link = link
+}
+
+func (w *typeWriter) chanType(t *types.Chan) {
+	switch t.Dir() {
+	case types.RecvOnly:
+		w.WriteString("<-chan ")
+		w.typ(t.Elem())
+	case types.SendOnly:
+		w.WriteString("chan<- ")
+		w.typ(t.Elem())
+	default:
+		w.WriteString("chan ")
+		if e, ok := types.Unalias(t.Elem()).(*types.Chan); ok && e.Dir() == types.RecvOnly {
+			w.WriteByte('(')
+			w.typ(e)
+			w.WriteByte(')')
+			return
+		}
+		w.typ(t.Elem())
+	}
+}
+
+// signature writes a function's parameters and results, without names.
+func (w *typeWriter) signature(sig *types.Signature) {
+	w.WriteByte('(')
+	for i := range sig.Params().Len() {
+		if i > 0 {
+			w.WriteString(", ")
+		}
+		p := sig.Params().At(i).Type()
+		if s, ok := p.(*types.Slice); ok && sig.Variadic() && i == sig.Params().Len()-1 {
+			w.WriteString("...")
+			p = s.Elem()
+		}
+		w.typ(p)
+	}
+	w.WriteByte(')')
+	switch n := sig.Results().Len(); n {
+	case 0:
+	case 1:
+		w.WriteByte(' ')
+		w.typ(sig.Results().At(0).Type())
+	default:
+		w.WriteString(" (")
+		for i := range n {
+			if i > 0 {
+				w.WriteString(", ")
+			}
+			w.typ(sig.Results().At(i).Type())
+		}
+		w.WriteByte(')')
+	}
+}
+
+func (w *typeWriter) structType(t *types.Struct) {
+	// A link name writes field names and embedded fields its own way.
+	if w.link {
+		w.unknown = true
+	}
+	w.WriteString("struct {")
+	for i := range t.NumFields() {
+		if i > 0 {
+			w.WriteByte(';')
+		}
+		w.WriteByte(' ')
+		f := t.Field(i)
+		if !f.Embedded() {
+			w.WriteString(f.Name() + " ")
+		}
+		w.typ(f.Type())
+		if tag := t.Tag(i); tag != "" {
+			w.WriteString(" " + strconv.Quote(tag))
+		}
+	}
+	if t.NumFields() > 0 {
+		w.WriteByte(' ')
+	}
+	w.WriteByte('}')
+}
+
+// interfaceType writes an interface's methods in the compiler's order:
+// exported ones first, each group by name, and unexported ones of the same
+// name by package path.
+func (w *typeWriter) interfaceType(t *types.Interface) {
+	if t.NumMethods() == 0 {
+		w.WriteString("interface {}")
+		return
+	}
+	// A link name qualifies unexported methods by path.
+	if w.link {
+		w.unknown = true
+	}
+	methods := make([]*types.Func, t.NumMethods())
+	for i := range methods {
+		methods[i] = t.Method(i)
+	}
+	slices.SortFunc(methods, func(a, b *types.Func) int {
+		if a.Exported() != b.Exported() {
+			if a.Exported() {
+				return -1
+			}
+			return 1
+		}
+		if c := strings.Compare(a.Name(), b.Name()); c != 0 || a.Exported() {
+			return c
+		}
+		return cmp.Compare(a.Pkg().Path(), b.Pkg().Path())
+	})
+	w.WriteString("interface {")
+	for i, m := range methods {
+		if i > 0 {
+			w.WriteByte(';')
+		}
+		w.WriteByte(' ')
+		if !m.Exported() {
+			w.WriteString(m.Pkg().Name() + ".")
+		}
+		w.WriteString(m.Name())
+		w.signature(m.Signature())
+	}
+	w.WriteString(" }")
+}
+
+// pathToPrefix mirrors the linker's PathToPrefix, which escapes a package
+// path for link names: control characters, spaces, %, ", non-ASCII bytes,
+// and dots after the last slash.
+func pathToPrefix(path string) string {
+	slash := strings.LastIndex(path, "/")
+	var b strings.Builder
+	for i := range len(path) {
+		c := path[i]
+		if c <= ' ' || (c == '.' && i > slash) || c == '%' || c == '"' || c >= 0x7F {
+			const hex = "0123456789abcdef"
+			b.WriteByte('%')
+			b.WriteByte(hex[c>>4])
+			b.WriteByte(hex[c&0xF])
+			continue
+		}
+		b.WriteByte(c)
+	}
+
+	return b.String()
+}

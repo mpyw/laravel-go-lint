@@ -14,8 +14,6 @@ package schema
 import (
 	"go/types"
 	"slices"
-	"strings"
-	"unicode"
 )
 
 // A Model is the schema the framework reads for a Go type.
@@ -34,8 +32,15 @@ type Model struct {
 	// struct { Role; Join Membership `model:"join"` }.
 	JoinRow bool
 	// Problem says why the framework panics reading Type as a model, or is
-	// empty.
+	// empty. It is set only when that panic comes before any of Issues.
 	Problem string
+	// Opaque reports that the framework panics, or overflows its stack,
+	// reading Type, in words this package can't tell: with two wrong
+	// hooks, on a RouteKeyName whose result isn't known, on embedded
+	// structs that reach themselves, or on a type that reflect may write
+	// otherwise. It is set only when that comes before any of Issues.
+	// Problem is then empty, and the model isn't Usable.
+	Opaque bool
 	// Issues are the mistakes in Type's model and db tags, each of which
 	// makes the framework panic when it reads the schema.
 	Issues []Issue
@@ -52,12 +57,15 @@ type Model struct {
 type Issue struct {
 	Field   *types.Var
 	Message string
+	// unspelled reports that Message names a type that reflect may write
+	// otherwise, so the read stops there without the Issue.
+	unspelled bool
 }
 
 // Usable reports whether the schema reads without a panic, so that the
 // framework gets as far as checking the names a call passes.
 func (m *Model) Usable() bool {
-	return m.Problem == "" && len(m.Issues) == 0
+	return m.Problem == "" && !m.Opaque && len(m.Issues) == 0
 }
 
 // HasColumn reports whether column is one of the model's columns.
@@ -71,7 +79,9 @@ func (m *Model) HasEmbed(column string) bool {
 }
 
 // EmbedFirst returns the first column that the embed called column spans,
-// or "" when column names none.
+// or "" when column names none, or when the embed spans no columns. The
+// framework's message names that column, so with none it raises an index
+// out of range instead, which isn't a report.
 func (m *Model) EmbedFirst(column string) string {
 	for _, e := range m.embeds {
 		if e.column == column {
@@ -82,14 +92,17 @@ func (m *Model) EmbedFirst(column string) string {
 	return ""
 }
 
-// Relation returns the relationship called name, or nil.
+// Relation returns the relationship called name, or nil. When two fields
+// have that name in snake case, as UserID and UserId do, the framework
+// finds the last.
 func (m *Model) Relation(name string) *Relation {
-	i := slices.IndexFunc(m.Relations, func(r *Relation) bool { return r.Name == name })
-	if i < 0 {
-		return nil
+	for _, r := range slices.Backward(m.Relations) {
+		if r.Name == name {
+			return r
+		}
 	}
 
-	return m.Relations[i]
+	return nil
 }
 
 // RelationNames returns the names of the model's relationships.
@@ -185,36 +198,17 @@ func isTime(t types.Type) bool {
 	return ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "time" && n.Obj().Name() == "Time"
 }
 
-// nameOf mirrors reflect's Type.Name: a named type's name, or "".
+// nameOf mirrors reflect's Type.Name: a named type's name, with an
+// instance's type arguments, or "".
 func nameOf(t types.Type) string {
-	if n, ok := types.Unalias(t).(*types.Named); ok {
+	n, ok := types.Unalias(t).(*types.Named)
+	if !ok {
+		return ""
+	}
+	if n.Obj().Pkg() == nil {
 		return n.Obj().Name()
 	}
 
-	return ""
-}
-
-// typeString writes t as reflect does, qualified by package name.
-func typeString(t types.Type) string {
-	return TypeString(t)
-}
-
-// TypeString writes t as reflect's String does: qualified by package
-// name, and with any written interface {}.
-func TypeString(t types.Type) string {
-	s := types.TypeString(t, func(p *types.Package) string { return p.Name() })
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		word := func(c byte) bool {
-			return c == '_' || c == '.' || unicode.IsLetter(rune(c)) || unicode.IsDigit(rune(c))
-		}
-		if strings.HasPrefix(s[i:], "any") && (i == 0 || !word(s[i-1])) && (i+3 == len(s) || !word(s[i+3])) {
-			b.WriteString("interface {}")
-			i += 2
-			continue
-		}
-		b.WriteByte(s[i])
-	}
-
-	return b.String()
+	// TypeString writes the package's name, a dot, and the type's name.
+	return TypeString(n)[len(n.Obj().Pkg().Name())+1:]
 }

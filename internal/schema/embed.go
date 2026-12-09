@@ -19,10 +19,15 @@ type embed struct {
 }
 
 // embedsOf mirrors the framework's embedsOf: a db:",embed" field's
-// column, and those of embedded structs.
+// column, and those of embedded structs. It reports false when the
+// framework would recurse until the stack overflows, as on a struct that
+// embeds a pointer to itself. Unlike db.Fields, it follows unexported
+// pointers too. path holds the structs it is in the middle of reading.
 //
 //declscope:shared // read.go reads a model's embeds with it
-func embedsOf(st *types.Struct) []embed {
+func embedsOf(t types.Type, path []types.Type) ([]embed, bool) {
+	st := t.Underlying().(*types.Struct)
+	path = append(slices.Clip(path), t)
 	var embeds []embed
 	for i := range st.NumFields() {
 		f := st.Field(i)
@@ -30,8 +35,8 @@ func embedsOf(st *types.Struct) []embed {
 		switch {
 		case slices.Contains(strings.Split(options, ","), "embed"):
 			e := embed{column: cmp.Or(tag, str.Snake(f.Name()))}
-			if inner, ok := f.Type().Underlying().(*types.Struct); ok {
-				if first := firstColumnOf(f.Type(), inner); first != "" {
+			if isStruct(f.Type()) {
+				if first := firstColumnOf(f.Type()); first != "" {
 					e.first = e.column + "_" + first
 				}
 			}
@@ -41,11 +46,19 @@ func embedsOf(st *types.Struct) []embed {
 			if p, ok := inner.Underlying().(*types.Pointer); ok {
 				inner = p.Elem()
 			}
-			if s, ok := inner.Underlying().(*types.Struct); ok && !isTime(inner) {
-				embeds = append(embeds, embedsOf(s)...)
+			if !isStruct(inner) || isTime(inner) {
+				continue
 			}
+			if slices.ContainsFunc(path, func(p types.Type) bool { return types.Identical(p, inner) }) {
+				return nil, false
+			}
+			nested, ok := embedsOf(inner, path)
+			if !ok {
+				return nil, false
+			}
+			embeds = append(embeds, nested...)
 		}
 	}
 
-	return embeds
+	return embeds, true
 }

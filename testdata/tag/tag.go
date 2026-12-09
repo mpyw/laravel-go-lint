@@ -258,6 +258,94 @@ type AnyEmbed struct {
 	Extra any `db:",embed"` // want `AnyEmbed\.Extra is tagged db:",embed", so it's a struct whose fields are columns, but it's a interface \{\}`
 }
 
+// Cyclic embeds a pointer to itself, so the framework's db.Fields recurses
+// until the stack overflows. Its trigger doesn't run it.
+type Cyclic struct {
+	ID   int64
+	Name string `db:"name"`
+	*Cyclic
+}
+
+// cyclicEmbeds embeds an unexported pointer to itself, which db.Fields
+// skips but the framework's embedsOf follows forever.
+type cyclicEmbeds struct {
+	ID int64 `db:"id"`
+	*cyclicEmbeds
+}
+
+// Loop spans LoopPart's columns, and LoopPart embeds a pointer to Loop, so
+// db.Fields reads the two in turn forever.
+type Loop struct {
+	ID   int64
+	Part LoopPart `db:",embed"`
+}
+
+type LoopPart struct {
+	*Loop
+}
+
+// NoKeyEmbed has no ID, but db.Fields panics on its embed first.
+type NoKeyEmbed struct {
+	Name  string
+	Extra int `db:",embed"` // want `NoKeyEmbed\.Extra is tagged db:",embed", so it's a struct whose fields are columns, but it's a int`
+}
+
+type BothKeys struct {
+	ID string `db:",uuid,ulid"` // want `BothKeys\.ID can't be tagged with both uuid and ulid`
+}
+
+type ULIDInt struct {
+	ID int64 `db:",ulid"` // want `ULIDInt\.ID is tagged db:",ulid", so its type must be string \(or a defined string type\), not int64`
+}
+
+type UUIDBytes struct {
+	ID [16]byte `db:",uuid"` // want `UUIDBytes\.ID is tagged db:",uuid", so its type must be uuid\.UUID or string, not \[16\]uint8`
+}
+
+type ULIDKey struct {
+	ID string `db:",ulid"`
+}
+
+type EmbedMembership struct {
+	Level int `db:",embed"` // want `EmbedMembership\.Level is tagged db:",embed", so it's a struct whose fields are columns, but it's a int`
+}
+
+// EmbedMemberRole's join row has a tag db.Fields panics on, which is
+// EmbedMembership's to report. Its trigger doesn't run it.
+type EmbedMemberRole struct {
+	Role
+	Join EmbedMembership `model:"join"`
+}
+
+type BytesForMany struct {
+	ID   int64
+	Tags []byte `model:"has_many"` // want `BytesForMany\.Tags is a has_many relationship, so it's a slice of models, but it's a \[\]uint8`
+}
+
+type LiteralForOne struct {
+	ID    int64
+	Owner struct{ Name string } `model:"belongs_to"` // want `LiteralForOne\.Owner is a belongs_to relationship, so it's a pointer to a model, but it's a struct \{ Name string \}`
+}
+
+type MethodsForOne struct {
+	ID    int64
+	Owner interface{ Name() string } `model:"belongs_to"` // want `MethodsForOne\.Owner is a belongs_to relationship, so it's a pointer to a model, but it's a interface \{ Name\(\) string \}`
+}
+
+type FuncForOne struct {
+	ID    int64
+	Owner func(rune) `model:"has_one"` // want `FuncForOne\.Owner is a has_one relationship, so it's a pointer to a model, but it's a func\(int32\)`
+}
+
+type Pair[K, V any] struct {
+	ID int64
+}
+
+type InstanceForMany struct {
+	ID    int64
+	Pairs Pair[int, Post] `model:"has_many"` // want `InstanceForMany\.Pairs is a has_many relationship, so it's a slice of models, but it's a tag\.Pair\[int,example\.com/app/tag\.Post\]`
+}
+
 // GenericLocal declares a model whose field depends on T, which the
 // framework reads as whatever T is.
 func GenericLocal[T any]() {
@@ -318,6 +406,24 @@ var Triggers = map[string]func(ctx context.Context){
 	"RepeatedOption":         func(context.Context) { model.Related[Post](&RepeatedOption{ID: 1}, "posts") },
 	"UnknownKindOptions":     func(context.Context) { model.Query[UnknownKindOptions]() },
 	"AnyEmbed":               func(context.Context) { model.Query[AnyEmbed]() },
+
+	"Cyclic":          func(context.Context) {},
+	"cyclicEmbeds":    func(context.Context) {},
+	"Loop":            func(context.Context) {},
+	"LoopPart":        func(context.Context) {},
+	"NoKeyEmbed":      func(context.Context) { model.Query[NoKeyEmbed]() },
+	"BothKeys":        func(context.Context) { model.Query[BothKeys]() },
+	"ULIDInt":         func(context.Context) { model.Query[ULIDInt]() },
+	"UUIDBytes":       func(context.Context) { model.Query[UUIDBytes]() },
+	"ULIDKey":         func(context.Context) { model.Query[ULIDKey]() },
+	"EmbedMembership": func(context.Context) { model.Query[EmbedMembership]() },
+	"EmbedMemberRole": func(context.Context) {},
+	"BytesForMany":    func(context.Context) { model.Query[BytesForMany]() },
+	"LiteralForOne":   func(context.Context) { model.Query[LiteralForOne]() },
+	"MethodsForOne":   func(context.Context) { model.Query[MethodsForOne]() },
+	"FuncForOne":      func(context.Context) { model.Query[FuncForOne]() },
+	"Pair":            func(context.Context) {},
+	"InstanceForMany": func(context.Context) { model.Query[InstanceForMany]() },
 }
 
 // NoKeyRow has no ID, so the framework never reads it as a model, nor

@@ -2,6 +2,7 @@ package column
 
 import (
 	"context"
+	"unsafe"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -90,6 +91,20 @@ var Models = []func(){
 	func() { model.Query[int]() },                                                // want `a model is a struct with an ID field, but int is a int`
 	func() { _ = model.Create(ctx, &ur) },                                        // want `Create takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
 	func() { model.Query[UserRole]().Where("name", "=", "x") },                   // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
+	func() { model.Query[byte]() },                                               // want `a model is a struct with an ID field, but uint8 is a uint8`
+	func() { model.Query[unsafe.Pointer]() },                                     // want `a model is a struct with an ID field, but unsafe.Pointer is a unsafe.Pointer`
+	// The framework overflows its stack reading Node, which would end
+	// the oracle, so the case only builds the call.
+	func() { _ = func() { model.Query[Node]().Where("nope", "=", 1) } },
+	// Bare's extra spans no columns, so the framework's message indexes
+	// past their end and panics with a runtime error instead.
+	func() { model.Query[Bare]().Where("extra", ">", 1) },
+	func() { model.Query[Bare]().Where("nope", "=", 1) },     // want `Bare has no column "nope": its columns are id`
+	func() { model.Query[Hooked]().Where("name", "=", "x") }, // want `models.Hooked's Creating method is func\(\*models.Hooked\), but a hook is func\(context.Context\) error, so it would never run`
+	func() { model.Query[Deleter]() },                        // want `models.Deleter's Deleting method is func\(\*models.Deleter, context.Context, \[\]uint8\) \(int, error\), but a hook is func\(context.Context\) error, so it would never run`
+	func() { model.Query[GoodHooks]().Where("name", "=", "x") },
+	func() { model.Query[Misrouted]().Where("name", "=", "x") }, // want `Misrouted's RouteKeyName names "slug", which isn't one of its columns`
+	func() { model.Query[Routed]().Where("slug", "=", "x") },
 }
 
 // Cases for the order of the call checks: a join row before any name, an

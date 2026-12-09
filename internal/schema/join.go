@@ -23,12 +23,12 @@ func holdsJoinRow(t types.Type) bool {
 	return false
 }
 
-// joinRowModel returns the model that st embeds, when st holds a join row
-// and has the shape the framework's elementOf asks of one.
+// joinRowModel returns the model that st embeds and its join row's field,
+// when st holds a join row and has the shape the framework's elementOf
+// asks of one.
 //
 //declscope:shared // read.go reads an element type's model with it
-func joinRowModel(st *types.Struct) (*types.Var, bool) {
-	var embedded, join *types.Var
+func joinRowModel(st *types.Struct) (embedded, join *types.Var, ok bool) {
 	for i := range st.NumFields() {
 		f := st.Field(i)
 		_, isStruct := f.Type().Underlying().(*types.Struct)
@@ -40,5 +40,5 @@ func joinRowModel(st *types.Struct) (*types.Var, bool) {
 		}
 	}
 
-	return embedded, st.NumFields() == 2 && embedded != nil && join != nil
+	return embedded, join, st.NumFields() == 2 && embedded != nil && join != nil
 }
