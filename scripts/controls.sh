@@ -60,6 +60,12 @@ control "an option may have an empty value" internal/schema/relation.go \
 control "has_one loses of_many" internal/schema/relation.go \
     's/HasOne:         \{"foreign_key", "local_key", "of_many", "scope"\}/HasOne:         {"foreign_key", "local_key", "scope"}/' \
     go test -tags leanmodel -count=1 -run Lean ./internal/schema
+control "a struct queued twice at one depth still counts once" internal/schema/column.go \
+    's/nextCount\[k\] = 2\n/nextCount[k] = 1\n/' \
+    go test -tags leanmodel -count=1 -run TestFieldByNameAgreesWithLean ./internal/schema
+control "dedupe keeps a later column as deep" internal/schema/column.go \
+    's/case c\.depth < kept\[i\]\.depth:/case c.depth <= kept[i].depth:/' \
+    go test -tags leanmodel -count=1 -run TestDedupeColumnsAgreesWithLean ./internal/schema
 rebuild_lean
 
 exit $failed

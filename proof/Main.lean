@@ -46,6 +46,11 @@ def call (j : Json) : Except String Json := do
       | .ok os => Json.mkObj [("options", toJson (os.map fun (k, v) => [k, v]))]
   | "takes" =>
     return toJson (Tag.takes (← kindOf (← j.getObjValAs? String "kind")))
+  | "dedupe" =>
+    return toJson (Fields.dedupeColumns (← j.getObjValAs? (List (String × Nat × List Nat)) "columns"))
+  | "fieldByName" =>
+    let types ← j.getObjValAs? (List (List (String × Option Nat))) "types"
+    return toJson (Fields.fieldByName types (← j.getObjValAs? Nat "root") (← j.getObjValAs? String "name"))
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do

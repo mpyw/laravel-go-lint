@@ -7,3 +7,4 @@ import LaravelGoLint.Fix
 import LaravelGoLint.Monotone
 import LaravelGoLint.Table
 import LaravelGoLint.Tag
+import LaravelGoLint.Fields
