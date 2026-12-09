@@ -21,7 +21,7 @@ When the analyzer has a guard, such as staying silent until a dependency passes,
 
 ## When the plain statement is false, find out why
 
-When a theorem as first stated is false, find the counterexample, prove the strongest true statement, and record the counterexample in the doc comment. `Name.nearest_unique_best` needs non-empty names because of Go's `""` sentinel. `Fix.fix_past` allows a `morph_to` report at the same index. Each was a real fact about the Go code.
+When a theorem as first stated is false, find the counterexample, prove the strongest true statement, and record the counterexample in the doc comment. `Name.nearest_unique_best` needs non-empty names because of Go's `""` sentinel. `Fix.fix_strict` needs distinct relationship names, because the lookup takes the first of two relationships by one name. Each was a real fact about the Go code.
 
 ## Ports are tested against Go
 

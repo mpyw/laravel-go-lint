@@ -59,8 +59,12 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Fix.walkFrom_index_ge
 #print axioms LaravelGoLint.Fix.walkFrom_index_lt
 #print axioms LaravelGoLint.Fix.find_of_mem
+#print axioms LaravelGoLint.Fix.mem_fixable
+#print axioms LaravelGoLint.Fix.find_of_nodup
 #print axioms LaravelGoLint.Fix.walkFrom_fix_past
 #print axioms LaravelGoLint.Fix.fix_past
+#print axioms LaravelGoLint.Fix.fix_not_morph_to
+#print axioms LaravelGoLint.Fix.fix_strict
 #print axioms LaravelGoLint.Fix.walkFrom_take_silent
 #print axioms LaravelGoLint.Fix.fix_prefix
 #print axioms LaravelGoLint.Fix.round_length
@@ -74,7 +78,8 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Fix.walkFrom_morphPast
 #print axioms LaravelGoLint.Fix.morphPast_no_fix
 #print axioms LaravelGoLint.Fix.fix_no_earlier_morphPast
-#print axioms LaravelGoLint.Fix.fix_can_land_on_morph_to
+#print axioms LaravelGoLint.Fix.fixable_morph_to_last_only
+#print axioms LaravelGoLint.Fix.fix_strict_needs_distinct
 #print axioms LaravelGoLint.Monotone.analyze_mono
 #print axioms LaravelGoLint.Monotone.analyzeWhere_mono
 #print axioms LaravelGoLint.Monotone.analyzeWhere_mono_table
