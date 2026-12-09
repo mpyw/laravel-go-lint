@@ -21,12 +21,15 @@ Each of these has caused a wrong report here. A fixture now holds each one, but 
 
 | reflect | go/types | Do |
 | --- | --- | --- |
-| Names an instance `Box[int]`, with its type arguments | `nameOf` gives `Box` | Leave the model unknown |
+| Names an instance `Box[int]`, with its type arguments, also as the model a join row embeds | `Obj().Name()` gives `Box` | Name types with `TypeString`, and leave the model unknown where reflect's name can't be written |
+| Prints `byte` as `uint8`, `rune` as `int32`, and literals with its own spacing, such as `struct { X int }` | Keeps the alias and its own spacing | Print types with `TypeString` |
 | `FieldByName` counts how often a struct is reached at one depth, and tells structs apart by type | `LookupFieldOrMethod` finds methods too | Use `columnFieldByName` |
 | `TableName` counts only as `interface{ TableName() string }` | A method of any signature is found | Check the signature |
 | Sees the type a generic function was called with | Sees `T` | Leave anything that mentions a type parameter unknown, in a local type's fields too |
 | A method expression's receiver is an argument | `Args[0]` is the receiver | `calls.Of` shifts the arguments |
 | A repeated tag option keeps its last value | | Read options from the end |
+| A map keyed by name keeps the last relationship of a snake-case name | A loop that returns the first match finds the other | Look a name up the way the framework fills its map. Then judge anything you offer by what that lookup finds, as `fixable` does |
+| Recurses through an embed that reaches itself until the stack overflows | A walk without a path set loops forever | Track the path, and leave the model unknown on a cycle |
 
 ## Report, or stay silent
 
@@ -34,6 +37,8 @@ Stay silent unless you can show that the framework panics. A missed mistake cost
 
 - An unknown model, table, or type argument means silence, never a guess.
 - A constant is the only string you may read. Skip any other expression.
+- Read the schema in the framework's order. When an earlier step panics, the later steps' problems are never seen, so drop them.
+- When the framework's message would itself crash, as one that indexes an empty list does, stay silent. The panic is then a runtime error, not its words.
 - When the framework's behavior depends on something the analyzer can't see, such as a hook, a database, or a value computed at run time, stay silent.
 
 ## Dependent checks
