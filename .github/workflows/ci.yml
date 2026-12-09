@@ -74,6 +74,11 @@ jobs:
         working-directory: testdata
         run: go test -count=1 -v ./oracle
 
+      # Random struct types, read by the framework and by the schema
+      # reader, which must agree on the panic or the columns.
+      - name: Fuzz the schema reader against the framework
+        run: go test -tags schemaoracle -count=1 -v ./internal/schema
+
   proof:
     name: Proof
     runs-on: ubuntu-latest
@@ -81,6 +86,15 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Download the testdata module's dependencies
+        working-directory: testdata
+        run: go mod download
 
       - name: Install elan
         run: |
@@ -91,6 +105,16 @@ jobs:
       # lean-toolchain pins the Lean version, which elan installs on first use.
       - name: Build the proofs and check their axioms
         run: ./proof/verify.sh
+
+      # The Lean ports must compute what the Go code computes.
+      - name: Compare the Go code with the Lean model
+        env:
+          LGL_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/lglmodel
+        run: go test -tags leanmodel -count=1 ./...
+
+      # Each seeded bug must make a check fail.
+      - name: Run the controls
+        run: ./scripts/controls.sh
 
   lint:
     name: Lint

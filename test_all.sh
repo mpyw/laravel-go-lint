@@ -31,7 +31,11 @@ run_test "declscope" declscope ./...
 # The oracle runs every case of the analyzer tests against the framework,
 # and fails where the framework's panic isn't the analyzer's report.
 run_test "oracle" bash -c 'cd testdata && go test -count=1 ./oracle'
+run_test "schema oracle" go test -tags schemaoracle -count=1 ./internal/schema
 run_test "proof" ./proof/verify.sh
+run_test "lean model" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags leanmodel -count=1 ./...
+# Each seeded bug must make a check fail.
+run_test "controls" ./scripts/controls.sh
 
 echo ""
 echo "===== Summary ====="
