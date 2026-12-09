@@ -119,7 +119,9 @@ func (t *tags) check() {
 	for _, issue := range t.model.Issues {
 		t.report(issue.Field, "%s", issue.Message)
 	}
-	if !t.model.Usable() && t.model.Problem == "" {
+	// The framework reads a relationship's tag only once it reads the
+	// model, which it can't with a problem, such as no ID, or an issue.
+	if !t.model.Usable() {
 		return
 	}
 	for _, r := range t.model.Relations {
@@ -239,25 +241,33 @@ func (t *tags) relatedColumns(r *schema.Relation) {
 		return
 	}
 	for _, a := range r.Aggregates {
-		if a.Column != "" && !hasColumn(related, a.Column) {
-			t.report(a.Field, "%s has no column %q: its columns are %s", related.Name, a.Column, strings.Join(related.Columns, ", "))
+		if name, ok := columnOf(related, a.Column); ok && !related.HasColumn(name) {
+			t.report(a.Field, "%s has no column %q: its columns are %s", related.Name, name, strings.Join(related.Columns, ", "))
 		}
 	}
-	if column := r.OfManyColumn(); column != "" && !hasColumn(related, column) {
-		t.report(r.Field, "%s has no column %q: its columns are %s", related.Name, column, strings.Join(related.Columns, ", "))
+	if name, ok := columnOf(related, r.OfManyColumn()); ok && !related.HasColumn(name) {
+		t.report(r.Field, "%s has no column %q: its columns are %s", related.Name, name, strings.Join(related.Columns, ", "))
 	}
 }
 
-// hasColumn mirrors schema.column: a column of another table, which has a
-// dot, is left alone.
-func hasColumn(m *schema.Model, column string) bool {
+// columnOf mirrors schema.column: it returns the column that the framework
+// looks up for column, after it cuts a JSON path, spaces and the model's
+// table. It returns false for no column, and for another table's column,
+// which the framework leaves alone.
+func columnOf(m *schema.Model, column string) (string, bool) {
+	if column == "" {
+		return "", false
+	}
 	before, _, _ := strings.Cut(column, "->")
 	table, name, qualified := strings.Cut(strings.TrimSpace(before), ".")
-	if !qualified {
-		return m.HasColumn(table)
+	switch {
+	case !qualified:
+		return table, true
+	case m.Table != "" && table == m.Table:
+		return name, true
 	}
 
-	return m.Table == "" || table != m.Table || m.HasColumn(name)
+	return "", false
 }
 
 // scope reports a scope option that names no method of the related model
@@ -267,48 +277,76 @@ func (t *tags) scope(r *schema.Relation) {
 	if name == "" || r.Kind == schema.MorphTo {
 		return
 	}
-	if t.isScope(r.Related, name) {
+	// The framework reads the related model before its scope, and its
+	// message names the model as reflect's Name does, which is "" for a
+	// type without a name.
+	related := t.read(r.Related)
+	named, ok := types.Unalias(r.Related).(*types.Named)
+	if related == nil || !ok {
 		return
 	}
-	related := r.Related
-	t.report(r.Field, "%s.%s's tag has the option scope=%s, so %s has the method func (%[4]s) %[3]s(q *model.Builder[%[4]s]) *model.Builder[%[4]s]", t.model.Name, r.Field.Name(), name, nameOf(related))
+	switch builder, found := t.scopeModel(r.Related, name); {
+	case !found:
+	case builder == nil:
+		return
+	case builder.Problem != "" && len(builder.Issues) == 0:
+		// The scope's Builder reads its own model first, and panics on
+		// it.
+		t.report(r.Field, "%s", builder.Problem)
+		return
+	case !builder.Usable() || types.Identical(builder.Model, related.Model):
+		return
+	}
+	t.report(r.Field, "%s.%s's tag has the option scope=%s, so %s has the method func (%[4]s) %[3]s(q *model.Builder[%[4]s]) *model.Builder[%[4]s]", t.model.Name, r.Field.Name(), name, named.Obj().Name())
 }
 
-// isScope mirrors the framework's scopeOf: a method of *related called
-// name, from a *Builder to the same *Builder, whose model is related's.
-func (t *tags) isScope(related types.Type, name string) bool {
+// scopeModel mirrors the framework's scopeOf: a method of *related called
+// name, from a *Builder to the same *Builder. found reports whether there
+// may be such a method, and m is the schema of its Builder's model, or nil
+// when the analysis can't read it.
+func (t *tags) scopeModel(related types.Type, name string) (m *schema.Model, found bool) {
+	// reflect's MethodByName finds only exported methods.
+	if !ast.IsExported(name) {
+		return nil, false
+	}
 	obj, _, _ := types.LookupFieldOrMethod(types.NewPointer(related), false, nil, name)
 	fn, ok := obj.(*types.Func)
 	if !ok {
-		return false
+		return nil, false
 	}
 	sig := fn.Signature()
 	if sig.Params().Len() != 1 || sig.Results().Len() != 1 || sig.Variadic() {
-		return false
+		return nil, false
 	}
 	in := sig.Params().At(0).Type()
 	if !types.Identical(in, sig.Results().At(0).Type()) {
-		return false
+		return nil, false
 	}
 	p, ok := in.(*types.Pointer)
 	if !ok {
-		return false
+		return nil, false
+	}
+	if schema.HasTypeParam(p.Elem()) {
+		return nil, true
 	}
 	builder, ok := types.Unalias(p.Elem()).(*types.Named)
 	if !ok || builder.Obj().Pkg() == nil || builder.Obj().Pkg().Path() != "go.laravel.com/model" || builder.Obj().Name() != "Builder" || builder.TypeArgs().Len() != 1 {
-		return false
+		// A struct that embeds a Builder has its methods too.
+		st, ok := p.Elem().Underlying().(*types.Struct)
+		return nil, ok && embeds(st)
 	}
-	got, want := t.reader.ModelOf(builder.TypeArgs().At(0)), t.reader.ModelOf(related)
 
-	return got != nil && want != nil && types.Identical(got, want)
+	return t.reader.Read(builder.TypeArgs().At(0)), true
 }
 
-func nameOf(t types.Type) string {
-	if n, ok := types.Unalias(t).(*types.Named); ok {
-		return n.Obj().Name()
+func embeds(st *types.Struct) bool {
+	for f := range st.Fields() {
+		if f.Embedded() {
+			return true
+		}
 	}
 
-	return typeString(t)
+	return false
 }
 
 func relations(m *schema.Model) string {

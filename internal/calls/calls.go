@@ -101,8 +101,9 @@ type Spec struct {
 	// Parent is the index of a parent argument that WhereBelongsTo or
 	// Associate checks against the relationship, or 0 for none.
 	Parent int
-	// Operator is the index of the operator that a WhereColumn naming an
-	// embedded struct is compared with, which must be =, or 0 for none.
+	// Operator is the index of the operator that a WhereColumn or a
+	// RelatedColumn naming an embedded struct is compared with, which must
+	// be =, or 0 for none.
 	Operator int
 }
 
@@ -148,6 +149,10 @@ var builder = map[string]Spec{
 	"WhereDoesntHave":             {Args: []Arg{path(0)}, Related: SameModel},
 	"OrWhereDoesntHave":           {Args: []Arg{path(0)}, Related: SameModel},
 	"WhereHasCount":               {Args: []Arg{path(0), {1, CountOperator, One}}, Related: SameModel},
+	"WhereRelation":               {Args: []Arg{path(0), related(1)}, Operator: 2},
+	"OrWhereRelation":             {Args: []Arg{path(0), related(1)}, Operator: 2},
+	"WhereDoesntHaveRelation":     {Args: []Arg{path(0), related(1)}, Operator: 2},
+	"OrWhereDoesntHaveRelation":   {Args: []Arg{path(0), related(1)}, Operator: 2},
 	"WhereRelationEq":             {Args: []Arg{path(0), related(1)}},
 	"OrWhereRelationEq":           {Args: []Arg{path(0), related(1)}},
 	"WhereDoesntHaveRelationEq":   {Args: []Arg{path(0), related(1)}},
@@ -164,8 +169,23 @@ var builder = map[string]Spec{
 	"WhereBelongsTo":              {Args: []Arg{name(0)}, Want: Parent, Parent: 1},
 	"OrWhereBelongsTo":            {Args: []Arg{name(0)}, Want: Parent, Parent: 1},
 
-	"Where":                     {Args: []Arg{where(0)}, Operator: 1},
-	"OrWhere":                   {Args: []Arg{where(0)}, Operator: 1},
+	"Where":   {Args: []Arg{where(0)}, Operator: 1},
+	"OrWhere": {Args: []Arg{where(0)}, Operator: 1},
+	// The WhereEq family calls Where with an operator of its own, so an
+	// embed's column is left alone: only WhereEq's = takes one.
+	"WhereEq":                   {Args: []Arg{where(0)}},
+	"WhereNe":                   {Args: []Arg{where(0)}},
+	"WhereGt":                   {Args: []Arg{where(0)}},
+	"WhereGe":                   {Args: []Arg{where(0)}},
+	"WhereLt":                   {Args: []Arg{where(0)}},
+	"WhereLe":                   {Args: []Arg{where(0)}},
+	"OrWhereEq":                 {Args: []Arg{where(0)}},
+	"OrWhereNe":                 {Args: []Arg{where(0)}},
+	"OrWhereGt":                 {Args: []Arg{where(0)}},
+	"OrWhereGe":                 {Args: []Arg{where(0)}},
+	"OrWhereLt":                 {Args: []Arg{where(0)}},
+	"OrWhereLe":                 {Args: []Arg{where(0)}},
+	"FromRouteBy":               {Args: []Arg{field(2)}},
 	"WhereColumn":               {Args: []Arg{column(0), column(2)}},
 	"Join":                      {Args: []Arg{column(1), column(3)}},
 	"LeftJoin":                  {Args: []Arg{column(1), column(3)}},

@@ -319,3 +319,70 @@ var Triggers = map[string]func(ctx context.Context){
 	"UnknownKindOptions":     func(context.Context) { model.Query[UnknownKindOptions]() },
 	"AnyEmbed":               func(context.Context) { model.Query[AnyEmbed]() },
 }
+
+// NoKeyRow has no ID, so the framework never reads it as a model, nor
+// its relationships.
+type NoKeyRow struct {
+	Name  string
+	Owner *Owner `model:"belongs_to"`
+}
+
+type QualifiedAggregate struct {
+	ID    int64
+	Posts []Post `model:"has_many"`
+	Votes *int64 `model:"sum=posts.posts.votez"` // want `Post has no column "votez": its columns are id, owner_id, title, votes`
+}
+
+type OtherTableAggregate struct {
+	ID    int64
+	Posts []Post `model:"has_many"`
+	Votes *int64 `model:"sum=posts.comments.votes"`
+}
+
+type PathOfMany struct {
+	ID  int64
+	Top *Post `model:"has_one,of_many=max:votez->x"` // want `Post has no column "votez": its columns are id, owner_id, title, votes`
+}
+
+// ScopedBox is generic, so the analysis can't read the model of a
+// relationship to it.
+type ScopedBox[V any] struct {
+	ID int64
+}
+
+func (ScopedBox[V]) Pub(q *model.Builder[ScopedBox[V]]) *model.Builder[ScopedBox[V]] { return q }
+
+type GenericScope struct {
+	ID    int64
+	Boxes []ScopedBox[int] `model:"has_many,scope=Pub"`
+}
+
+type PointerScope struct {
+	ID    int64
+	Posts []Post `model:"has_many,scope=Pointed"` // want `a model is a struct value with an ID field, not a pointer: use tag.Post instead of \*tag.Post`
+}
+
+func (Post) Pointed(q *model.Builder[*Post]) *model.Builder[*Post] { return q }
+
+// UnnamedScope relates to a type without a name, which reflect names "".
+type UnnamedScope struct {
+	ID    int64
+	Items []struct{ ID int64 } `model:"has_many,scope=Pub"`
+}
+
+func init() {
+	// The framework can't read NoKeyRow as a model, and the analysis leaves
+	// UnnamedScope alone, so neither has a trigger that reads them.
+	Triggers["NoKeyRow"] = func(context.Context) {}
+	Triggers["UnnamedScope"] = func(context.Context) {}
+	Triggers["QualifiedAggregate"] = func(context.Context) {
+		model.Query[QualifiedAggregate]().WithSum("posts", "posts.votez")
+	}
+	Triggers["OtherTableAggregate"] = func(context.Context) {
+		model.Query[OtherTableAggregate]().WithSum("posts", "comments.votes")
+	}
+	Triggers["PathOfMany"] = func(context.Context) { model.Related[Post](&PathOfMany{ID: 1}, "top") }
+	Triggers["ScopedBox"] = func(context.Context) { model.Query[ScopedBox[int]]() }
+	Triggers["GenericScope"] = func(context.Context) { model.Query[GenericScope]().Has("boxes") }
+	Triggers["PointerScope"] = func(context.Context) { model.Query[PointerScope]().Has("posts") }
+}

@@ -136,3 +136,56 @@ func Generic[T any](ctx context.Context, m *T) {
 	model.Query[T]().With("anything")
 	_ = model.Load(ctx, m, "anything")
 }
+
+// Cases for the order of the relationship checks: a parent before the
+// kind, a through relationship's write before R, a path before its count
+// operator, and the fix of a segment before a morph_to relationship.
+func init() {
+	Kinds = append(Kinds,
+		func() { model.Query[Post]().WhereBelongsTo("comments", 1) },   // want `WhereBelongsTo takes a pointer to the model that Post's comments refers to, not int`
+		func() { model.Query[Post]().OrWhereBelongsTo("comments", c) }, // want `OrWhereBelongsTo takes a pointer to the model that Post's comments refers to, not models.Comment`
+		func() { model.Query[Image]().WhereBelongsTo("imageable", &p) },
+		func() { _ = model.CreateRelated(ctx, &u, "comments", &c) },           // want `CreateRelated writes through User's comments, but a through relationship only reads: write through Post's comments relationship instead`
+		func() { _ = model.Relate(&u, "comments", &p) },                       // want `Relate writes through User's comments, but a through relationship only reads: write through Post's comments relationship instead`
+		func() { model.Query[Image]().WhereRelationEq("imageable", "id", 1) }, // want `Image's imageable is a morph_to relationship, which can point to different tables: filter it with WhereHas\[Model\]\("imageable", \.\.\.\)`
+		func() { model.Query[User]().WhereRelation("posts.user", "name", "=", "x") },
+	)
+	Names = append(Names,
+		func() { model.Query[Image]().HasCount("imageable", ">", 0) },              // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead`
+		func() { model.Query[Image]().HasCount("imageable", "like", 0) },           // want `a count compares with =, <>, <, <=, >, or >=, not "like"`
+		func() { model.Query[Image]().WhereHasCount("imageable", ">=", 1, users) }, // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead`
+		func() { model.Query[User]().WhereHasCount("posts", "like", 2, comments) }, // want `User's posts are models.Post models, but WhereHasCount was given a function of a \*model.Builder\[models.Comment\]`
+		func() { model.Query[Image]().With("imageabl.posts") },                     // want `Image has no relationship "imageabl": its relationships are imageable$`
+		func() { model.Query[Image]().With("imageabl") },                           // want `Image has no relationship "imageabl": its relationships are imageable \(did you mean "imageable"\?\)`
+	)
+}
+
+// orderDraft belongs to a NoID, which the framework can't read as a model.
+type orderDraft struct {
+	ID      int64
+	OwnerID int64
+	Owner   *NoID `model:"belongs_to"`
+}
+
+// orderBadTag has a tag the framework can't read.
+type orderBadTag struct {
+	ID int64
+	X  int `model:"nope"`
+}
+
+// OrderUnsure holds calls on which the framework panics, or may, before
+// the check a report would name, so the analyzers report none of them.
+// The oracle doesn't run it.
+func OrderUnsure[R any](r *R) {
+	var joinRow UserRole
+	model.Associate(&joinRow, "nope", &u)
+	_ = model.Associated(&joinRow, "nope")
+	_ = model.Relate(&joinRow, "nope", &p)
+	_ = model.CreateRelated(ctx, &joinRow, "nope", &p)
+	_ = model.CreateRelated(ctx, &p, "user", r)
+	_ = model.CreateRelated(ctx, &orderDraft{ID: 1}, "owner", &NoID{})
+	model.Query[User]().WhereHas("posts", func(q *model.Builder[orderBadTag]) *model.Builder[orderBadTag] { return q })
+	model.Query[User]().HasCount(name, "like", 2)
+	model.Query[User]().WhereHasCount("posts", "like", 2, func(q *model.Builder[R]) *model.Builder[R] { return q })
+	model.Query[Post]().WhereBelongsTo("comments", parent)
+}

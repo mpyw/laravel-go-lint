@@ -91,3 +91,50 @@ var Models = []func(){
 	func() { _ = model.Create(ctx, &ur) },                                        // want `Create takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
 	func() { model.Query[UserRole]().Where("name", "=", "x") },                   // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
 }
+
+// Cases for the order of the call checks: a join row before any name, an
+// embedded struct's value before the columns, and the number of a rule's
+// columns before the column.
+func init() {
+	Writes = append(Writes,
+		func() { _ = model.Relate(&ur, "nope", &u) },                        // want `Relate takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
+		func() { _ = model.Increment(ctx, &ur, "nope", 1) },                 // want `Update takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
+		func() { _ = model.Decrement(ctx, &ur, "nope", 1) },                 // want `Update takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
+		func() { _ = model.CreateRelated(ctx, &ur, "nope", &u) },            // want `CreateRelated takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
+		func() { _ = model.CreateManyRelated(ctx, &ur, "nope", []User{u}) }, // want `CreateManyRelated takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
+		func() { _, _ = model.Find[UserRole](ctx, 1) },                      // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
+		func() { _, _ = model.FindMany[UserRole](ctx, []int{1}) },           // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
+		func() { _, _ = model.FromRoute[UserRole](nil, "role") },            // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
+		func() { _, _ = model.FromRouteBy[UserRole](nil, "role", "nope") },  // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
+		func() {
+			_, _, _ = model.FirstOrCreate[UserRole](ctx, db.Values{"nope": 1}, nil) // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
+		},
+		func() {
+			_, _, _ = model.UpdateOrCreate[UserRole](ctx, db.Values{"nope": 1}, nil) // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
+		},
+		func() { _, _ = model.Find[User](ctx, 1) },
+		func() { _ = model.Update(ctx, &u, db.Values{"address": 5, "nmae": 1}) },  // want `User's address is a models.Address, which spans the columns address_\*, but it was given a int`
+		func() { _ = model.Update(ctx, &u, db.Values{"address": nil}) },           // want `User's address is a models.Address, which spans the columns address_\*, but it was given a <nil>`
+		func() { _ = model.Update(ctx, &u, db.Values{"address": &a, "nmae": 1}) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city`
+		func() { _ = model.Update(ctx, &u, db.Values{"address": any(a), "name": "x"}) },
+		func() {
+			_, _, _ = model.FirstOrCreate[User](ctx, db.Values{"address": "x"}, db.Values{"nam": 1}) // want `User's address is a models.Address, which spans the columns address_\*, but it was given a string`
+		},
+		func() {
+			_, _, _ = model.FirstOrCreate[User](ctx, db.Values{"address": "x", "emial": 1}, nil) // want `User's address is a models.Address, which spans the columns address_\*, but it was given a string`
+		},
+	)
+	Rules = append(Rules,
+		func() { _ = model.Unique[User]("email", "nope") }, // want `Unique\[User\] accepts at most one column name, got 2`
+		func() { _ = model.Exists[User]("emali", "id") },   // want `Exists\[User\] accepts at most one column name, got 2`
+		func() { _ = model.Exists[User]("id") },
+	)
+	Columns = append(Columns,
+		func() { model.Query[User]().WhereEq("nmae", 1) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
+		func() { model.Query[User]().WhereEq("address", a).OrWhereGt("id", 1).WhereLe("users.email", "x") },
+		func() { model.Query[User]().OrWhereNe("emial", 1) },                     // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city \(did you mean "email"\?\)`
+		func() { _, _ = model.Query[User]().FromRouteBy(nil, "user", "emial") },  // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city \(did you mean "email"\?\)`
+		func() { model.Query[User]().WhereRelation("posts", "titel", "=", "x") }, // want `Post has no column "titel": its columns are id, user_id, title, votes, options \(did you mean "title"\?\)`
+		func() { model.Query[User]().OrWhereDoesntHaveRelation("posts", "title", "like", "x") },
+	)
+}
