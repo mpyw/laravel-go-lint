@@ -618,6 +618,10 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 			return
 		}
 	case calls.Field:
+	default:
+		// Unreachable: every role that calls.go gives a column has a case
+		// above. A role added later stays silent until it gets one.
+		return
 	}
 	if m.HasColumn(name) {
 		return
