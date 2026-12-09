@@ -61,6 +61,9 @@ const (
 	List
 	// Keys is a db.Values parameter, whose literal's keys are checked.
 	Keys
+	// FullText is a db.FullText parameter, whose literal's Columns list
+	// has its literal's elements checked.
+	FullText
 )
 
 // An Arg is a parameter whose strings the framework checks.
@@ -226,6 +229,8 @@ var builder = map[string]Spec{
 	"WhereJSONDoesntContainKey": {Args: []Arg{column(0)}},
 	"WhereJSONLength":           {Args: []Arg{column(0)}},
 	"WhereVectorSimilarTo":      {Args: []Arg{column(0)}},
+	"WhereFullText":             {Args: []Arg{{0, Column, FullText}}},
+	"OrderByRelevance":          {Args: []Arg{{0, Column, FullText}}},
 	"WhereLike":                 {Args: []Arg{column(0)}},
 	"OrWhereLike":               {Args: []Arg{column(0)}},
 	"WhereNotLike":              {Args: []Arg{column(0)}},
@@ -254,6 +259,8 @@ var builder = map[string]Spec{
 // rule are the methods of UniqueRule[T] and ExistsRule[T], by name.
 var rule = map[string]Spec{
 	"Where": {Args: []Arg{where(0)}},
+	// UniqueRule's Ignore takes a T, a *T, or an ID, and checks no strings.
+	"Ignore": {},
 }
 
 // functions are the package's functions, by name.
@@ -309,6 +316,9 @@ type Call struct {
 	Model types.Type
 	// Related is the type argument R, or nil.
 	Related types.Type
+	// Interface is the type argument I, which FindMorph takes as a
+	// morph_to relationship's interface, or nil.
+	Interface types.Type
 }
 
 // Of returns the call into the model package that call is, if it is one.
@@ -329,7 +339,7 @@ func Of(info *types.Info, call *ast.CallExpr) (Call, bool) {
 		}
 	}
 	args := typeArgs(info, call, fn)
-	c.Model, c.Related = args["T"], args["R"]
+	c.Model, c.Related, c.Interface = args["T"], args["R"], args["I"]
 
 	sig := fn.Signature()
 	var table map[string]Spec

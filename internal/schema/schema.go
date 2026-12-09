@@ -46,6 +46,8 @@ type Model struct {
 	Issues []Issue
 	// Columns are the model's columns, in the order of its fields.
 	Columns []string
+	// Key is the type of the model's key, its ID field, or nil.
+	Key types.Type
 	// embeds are the columns that db:",embed" fields and embedded structs
 	// name, which some writes and Where accept for every column they span.
 	embeds    []embed

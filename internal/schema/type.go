@@ -22,6 +22,11 @@ func typeString(t types.Type) string {
 	return TypeString(t)
 }
 
+// TypeSpellable reports whether TypeString knows how reflect writes t.
+func TypeSpellable(t types.Type) bool {
+	return typeSpellable(t)
+}
+
 // typeSpellable reports whether spell knows how reflect writes t.
 //
 //declscope:shared // every message that names a type first asks whether it can

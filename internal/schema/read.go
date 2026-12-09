@@ -141,7 +141,7 @@ func (r *Reader) readModel(t types.Type) *Model {
 	}
 	st, ok := t.Underlying().(*types.Struct)
 	if !ok {
-		m.stop(fmt.Sprintf("a model is a struct with an ID field, but %s is a %s", typeString(t), readKind(t)), typeSpellable(t))
+		m.stop(fmt.Sprintf("a model is a struct with an ID field, but %s is a %s", typeString(t), KindString(t)), typeSpellable(t))
 		return m.Model
 	}
 
@@ -180,6 +180,7 @@ func (r *Reader) readModel(t types.Type) *Model {
 	}
 	if key != nil {
 		field, tag := columnFieldByIndex(st, key)
+		m.Key = field.Type()
 		if issue, ok := readKeyIssue(nameOf(t), field, tag); ok {
 			m.add([]Issue{issue})
 		}
@@ -238,8 +239,8 @@ func (r *Reader) routeColumn(m *reading) {
 	}
 }
 
-// readKind mirrors reflect's Kind names for the kinds a model can't be.
-func readKind(t types.Type) string {
+// KindString mirrors the name of t's reflect.Kind.
+func KindString(t types.Type) string {
 	switch u := t.Underlying().(type) {
 	case *types.Basic:
 		if u.Kind() == types.UnsafePointer {

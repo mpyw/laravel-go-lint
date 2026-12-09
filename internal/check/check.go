@@ -86,6 +86,10 @@ var writes = map[string]string{
 
 func (ch *checker) run() {
 	c := ch.call
+	if !c.Method && c.Name == "FindMorph" {
+		ch.findMorph()
+		return
+	}
 	if !calls.Usable(c.Model) {
 		return
 	}
@@ -120,6 +124,11 @@ func (ch *checker) run() {
 				first, firstOwner, firstKnown, passed = r, owner, known, ok
 			}
 		}
+	}
+
+	if c.Method && c.Name == "Ignore" {
+		ch.ignore(m)
+		return
 	}
 
 	if !c.Method && (c.Name == "Unique" || c.Name == "Exists") {
@@ -267,6 +276,10 @@ func (ch *checker) strings(arg calls.Arg) []str {
 		if lit, ok := ast.Unparen(args[arg.Index]).(*ast.CompositeLit); ok {
 			exprs = lit.Elts
 		}
+	case calls.FullText:
+		if lit, ok := ast.Unparen(fullTextColumns(args[arg.Index])).(*ast.CompositeLit); ok {
+			exprs = lit.Elts
+		}
 	}
 	var out []str
 	for _, e := range exprs {
@@ -277,6 +290,25 @@ func (ch *checker) strings(arg calls.Arg) []str {
 	}
 
 	return out
+}
+
+// fullTextColumns returns the Columns of a db.FullText literal, or nil.
+func fullTextColumns(e ast.Expr) ast.Expr {
+	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
+	if !ok || len(lit.Elts) == 0 {
+		return nil
+	}
+	if _, keyed := lit.Elts[0].(*ast.KeyValueExpr); !keyed {
+		// Columns is the struct's first field.
+		return lit.Elts[0]
+	}
+	for _, elt := range lit.Elts {
+		if key, ok := elt.(*ast.KeyValueExpr).Key.(*ast.Ident); ok && key.Name == "Columns" {
+			return elt.(*ast.KeyValueExpr).Value
+		}
+	}
+
+	return nil
 }
 
 // relation finds the relationship that s names, or the last one of the
@@ -581,6 +613,39 @@ func (ch *checker) parent(m *schema.Model, r *schema.Relation, name string) bool
 	}
 
 	return true
+}
+
+// ignore reports a target of UniqueRule's Ignore that is a struct, or a
+// pointer to one, other than T or T's key, as the framework checks it.
+// Unique has already read T's schema, and panics on a join row.
+func (ch *checker) ignore(m *schema.Model) {
+	c := ch.call
+	if ch.cat&Columns == 0 || m.JoinRow {
+		return
+	}
+	arg := c.Expr.Args[0]
+	t := ch.pass.TypesInfo.TypeOf(arg)
+	if t == nil || types.IsInterface(t) || schema.HasTypeParam(t) || !schema.TypeSpellable(t) {
+		return
+	}
+	elem := t
+	if p, ok := t.Underlying().(*types.Pointer); ok {
+		elem = p.Elem()
+	}
+	if types.Identical(t, m.Type) || types.Identical(t, types.NewPointer(m.Type)) || !isStruct(elem) || types.Identical(elem, m.Key) {
+		return
+	}
+	ch.report(arg, "Unique[%s].Ignore takes a %[1]s, *%[1]s, or an ID, not %s", m.Name, typeString(t))
+}
+
+// findMorph reports a type argument of FindMorph that isn't an interface,
+// which it checks before anything else.
+func (ch *checker) findMorph() {
+	t := ch.call.Interface
+	if ch.cat&Relations == 0 || !calls.Usable(t) || types.IsInterface(t) || !schema.TypeSpellable(t) {
+		return
+	}
+	ch.report(ch.call.Expr.Fun, "FindMorph's type argument is a morph_to relationship's interface, such as Commentable, but %s is a %s", typeString(t), schema.KindString(t))
 }
 
 // column reports a column that the framework would panic on for role.
