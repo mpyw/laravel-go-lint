@@ -133,3 +133,19 @@ type Order struct {
 	TotalCount int64
 	Total      Money `db:",embed"`
 }
+
+// Inner is reached twice at one depth from Diamond, so reflect finds no ID
+// in it, though db.Fields keeps one id column.
+type Inner struct {
+	ID int64
+}
+
+type Left struct{ Inner }
+
+type Right struct{ Inner }
+
+type Diamond struct {
+	Left
+	Right
+	Name string
+}

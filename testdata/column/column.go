@@ -85,6 +85,7 @@ var Models = []func(){
 	func() { (*model.Builder[User]).Join(model.Query[User](), "posts", "id", "=", "posts.user_id") },
 	func() { (*model.Builder[User]).Where(model.Query[User](), "nmae", "=", 1) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
 	func() { model.Query[*User]() },                                              // want `a model is a struct value with an ID field, not a pointer: use models.User instead of \*models.User`
+	func() { model.Query[Diamond]() },                                            // want `a model's key is its ID field, but models.Diamond has no ID column`
 	func() { model.Query[NoID]() },                                               // want `a model's key is its ID field, but models.NoID has no ID column`
 	func() { model.Query[int]() },                                                // want `a model is a struct with an ID field, but int is a int`
 	func() { _ = model.Create(ctx, &ur) },                                        // want `Create takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`

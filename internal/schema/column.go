@@ -115,59 +115,80 @@ func dedupeColumns(columns []column) []column {
 // hasIDColumn mirrors the framework's key: the field that reflect's
 // FieldByName finds for ID, which must also be a column.
 func hasIDColumn(t types.Type, columns []column) bool {
-	st, ok := t.Underlying().(*types.Struct)
-	if !ok {
-		return false
-	}
-	index, ok := columnFieldByName(st, "ID")
+	index, ok := columnFieldByName(t, "ID")
 
 	return ok && slices.ContainsFunc(columns, func(c column) bool { return slices.Equal(c.index, index) })
 }
 
-// columnFieldByName mirrors reflect's FieldByName: the shallowest field called
-// name, through embedded structs and pointers to them, unless two are as
-// shallow. Methods don't count, as they do for types.LookupFieldOrMethod.
-func columnFieldByName(st *types.Struct, name string) ([]int, bool) {
-	type candidate struct {
+// columnFieldByName mirrors reflect's FieldByName, which the framework
+// finds a model's key with: a breadth-first search, one depth at a time,
+// for the one field called name at the shallowest depth that has any. Two
+// at that depth annihilate each other, and so does a struct that is
+// reached twice at one depth, since each of its fields is then reached
+// twice. A struct already searched at a shallower depth is skipped.
+//
+// reflect tells structs apart by their type, so two named types with the
+// same fields are two structs here too.
+func columnFieldByName(t types.Type, name string) ([]int, bool) {
+	type scan struct {
+		typ   types.Type
 		st    *types.Struct
 		index []int
 	}
-	level := []candidate{{st, nil}}
-	seen := map[*types.Struct]bool{}
-	for len(level) > 0 {
-		var found [][]int
-		var next []candidate
-		for _, c := range level {
-			if seen[c.st] {
+	var visited []types.Type
+	st, ok := t.Underlying().(*types.Struct)
+	if !ok {
+		return nil, false
+	}
+	next := []scan{{t, st, nil}}
+	var nextCount map[int]int
+	for len(next) > 0 {
+		current := next
+		count := nextCount
+		next, nextCount = nil, nil
+		var found []int
+		ok := false
+		for at, c := range current {
+			if slices.ContainsFunc(visited, func(v types.Type) bool { return types.Identical(v, c.typ) }) {
 				continue
 			}
-			seen[c.st] = true
+			visited = append(visited, c.typ)
 			for i := range c.st.NumFields() {
 				f := c.st.Field(i)
-				at := append(slices.Clone(c.index), i)
 				if f.Name() == name {
-					found = append(found, at)
+					if count[at] > 1 || ok {
+						return nil, false
+					}
+					found, ok = append(slices.Clone(c.index), i), true
 					continue
 				}
-				if !f.Embedded() {
+				if ok || !f.Embedded() {
 					continue
 				}
 				inner := f.Type()
-				if p, ok := inner.Underlying().(*types.Pointer); ok {
+				if p, isPointer := inner.Underlying().(*types.Pointer); isPointer {
 					inner = p.Elem()
 				}
-				if s, ok := inner.Underlying().(*types.Struct); ok {
-					next = append(next, candidate{s, at})
+				s, isStruct := inner.Underlying().(*types.Struct)
+				if !isStruct {
+					continue
 				}
+				if k := slices.IndexFunc(next, func(n scan) bool { return types.Identical(n.typ, inner) }); k >= 0 {
+					nextCount[k] = 2
+					continue
+				}
+				if nextCount == nil {
+					nextCount = map[int]int{}
+				}
+				nextCount[len(next)] = 1
+				if count[at] > 1 {
+					nextCount[len(next)] = 2
+				}
+				next = append(next, scan{inner, s, append(slices.Clone(c.index), i)})
 			}
 		}
-		switch len(found) {
-		case 0:
-			level = next
-		case 1:
-			return found[0], true
-		default:
-			return nil, false
+		if ok {
+			return found, true
 		}
 	}
 
