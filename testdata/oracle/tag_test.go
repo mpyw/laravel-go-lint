@@ -23,7 +23,9 @@ func TestFrameworkPanicsOnExactlyTheTagsReported(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A type with several wants makes the framework panic with only one of
-	// them. Each of the others must be the panic of some other type.
+	// them. Each of the others must be the panic of some type, with that
+	// type's name in place of its own: a copy of it with the first mistake
+	// fixed.
 	attested := map[string]bool{}
 	var all []string
 	for _, file := range files {
@@ -31,7 +33,7 @@ func TestFrameworkPanicsOnExactlyTheTagsReported(t *testing.T) {
 	}
 	for _, w := range all {
 		if !attested[w] {
-			t.Errorf("no type makes the framework panic with %q; give it a type of its own", w)
+			t.Errorf("no type makes the framework panic with %q, with its name for \\x00; give it a type of its own", w)
 		}
 	}
 }
@@ -62,7 +64,7 @@ func runTagCases(t *testing.T, file string, attested map[string]bool) (wants []s
 			want = append(want, byLine[line]...)
 		}
 		for _, w := range want {
-			wants = append(wants, w.String())
+			wants = append(wants, strings.ReplaceAll(w.String(), spec.Name.Name, "\x00"))
 		}
 		name := spec.Name.Name
 		t.Run(name, func(t *testing.T) {
@@ -72,7 +74,7 @@ func runTagCases(t *testing.T, file string, attested map[string]bool) (wants []s
 			}
 			got := panicOf(func() { trigger(context.Background()) })
 			if p := matching(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")); p != nil {
-				attested[p.String()] = true
+				attested[strings.ReplaceAll(p.String(), name, "\x00")] = true
 			}
 			own := strings.HasPrefix(got, "model: ") || strings.HasPrefix(got, "db: ")
 			switch {
