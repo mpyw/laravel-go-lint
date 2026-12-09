@@ -23,6 +23,7 @@ run_test() {
 }
 
 run_test "test" go test ./...
+run_test "coverage" ./coverage.sh
 run_test "lint" golangci-lint run ./...
 # shrink goes first: a declaration it would unexport becomes private to its
 # file, and the analyzer then judges that narrower scope.

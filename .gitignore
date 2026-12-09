@@ -31,3 +31,4 @@ proof/.lake/
 
 # Session checklists and decision logs
 .audit/
+coverage.txt
