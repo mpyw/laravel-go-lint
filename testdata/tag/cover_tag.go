@@ -73,6 +73,14 @@ func (CoverScoped) Plain(q *CoverScopedPlain) *CoverScopedPlain { return q }
 
 func (CoverScoped) Wrapped(q *CoverScopedQuery) *CoverScopedQuery { return q }
 
+// Generic is a generic method, which reflect doesn't see.
+func (CoverScoped) Generic[Q any](q *model.Builder[Q]) *model.Builder[Q] { return q }
+
+type CoverGenericScope struct {
+	ID    int64
+	Items []CoverScoped `model:"has_many,scope=Generic"` // want `CoverGenericScope\.Items's tag has the option scope=Generic, so CoverScoped has the method func \(CoverScoped\) Generic\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\]`
+}
+
 type CoverHiddenScope struct {
 	ID    int64
 	Items []CoverScoped `model:"has_many,scope=hidden"` // want `CoverHiddenScope\.Items's tag has the option scope=hidden, so CoverScoped has the method func \(CoverScoped\) hidden\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\]`
@@ -109,7 +117,15 @@ type coverTableName int
 
 func (coverTableName) TableName() string { panic("never called") }
 
+// CoverPairEmbed embeds an instance with two type arguments.
+type CoverPairEmbed struct {
+	ID              int64
+	Pair[int, Post] `model:"has_many"` // want `CoverPairEmbed\.Pair is a has_many relationship, so it's a slice of models, but it's a tag\.Pair\[int,example\.com/app/tag\.Post\]`
+}
+
 func init() {
+	Triggers["CoverGenericScope"] = func(context.Context) { model.Query[CoverGenericScope]().Has("items") }
+	Triggers["CoverPairEmbed"] = func(context.Context) { model.Query[CoverPairEmbed]() }
 	Triggers["CoverFirstHop"] = func(context.Context) { model.Related[Comment](&CoverFirstHop{ID: 1}, "comments") }
 	Triggers["CoverBareHop"] = func(context.Context) { model.Related[Comment](&CoverBareHop{ID: 1}, "comments") }
 	// The framework can't read NoKeyRow as a model, so these triggers

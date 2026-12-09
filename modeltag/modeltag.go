@@ -95,6 +95,8 @@ func embeddedVar(info *types.Info, f *ast.Field) (*types.Var, bool) {
 	if star, ok := expr.(*ast.StarExpr); ok {
 		expr = star.X
 	}
+	// The parser takes only T, pkg.T and those with type arguments for an
+	// embedded field, behind at most one *.
 	var id *ast.Ident
 	switch e := expr.(type) {
 	case *ast.Ident:
@@ -103,9 +105,8 @@ func embeddedVar(info *types.Info, f *ast.Field) (*types.Var, bool) {
 		id = e.Sel
 	case *ast.IndexExpr:
 		return embeddedVar(info, &ast.Field{Type: e.X})
-	}
-	if id == nil {
-		return nil, false
+	case *ast.IndexListExpr:
+		return embeddedVar(info, &ast.Field{Type: e.X})
 	}
 	v, ok := info.Defs[id].(*types.Var)
 
@@ -315,7 +316,8 @@ func (t *tags) scopeModel(related types.Type, name string) (m *schema.Model, fou
 	}
 	obj, _, _ := types.LookupFieldOrMethod(types.NewPointer(related), false, nil, name)
 	fn, ok := obj.(*types.Func)
-	if !ok {
+	// reflect has no generic methods, so MethodByName doesn't find one.
+	if !ok || fn.Signature().TypeParams().Len() > 0 {
 		return nil, false
 	}
 	sig := fn.Signature()
@@ -329,9 +331,6 @@ func (t *tags) scopeModel(related types.Type, name string) (m *schema.Model, fou
 	p, ok := in.(*types.Pointer)
 	if !ok {
 		return nil, false
-	}
-	if schema.HasTypeParam(p.Elem()) {
-		return nil, true
 	}
 	builder, ok := types.Unalias(p.Elem()).(*types.Named)
 	if !ok || builder.Obj().Pkg() == nil || builder.Obj().Pkg().Path() != "go.laravel.com/model" || builder.Obj().Name() != "Builder" || builder.TypeArgs().Len() != 1 {
