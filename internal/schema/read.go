@@ -29,8 +29,8 @@ func NewReader(constant func(*types.Func) (string, bool)) *Reader {
 // read the same way every time, such as a type parameter.
 func (r *Reader) Read(t types.Type) *Model {
 	t = types.Unalias(t)
-	// reflect names an instance such as Box[int] with its type arguments,
-	// so its table isn't known.
+	// An instance such as Box[int] isn't read: nothing here follows its
+	// type arguments into the fields, so stay silent on it.
 	if n, ok := t.(*types.Named); ok && n.TypeArgs().Len() > 0 || HasTypeParam(t) {
 		return nil
 	}

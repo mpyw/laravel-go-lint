@@ -386,7 +386,7 @@ model.Query[Box[int]]().
 ```
 
 </td>
-<td>The model is an instance of a generic type. reflect names it <code>Box[int]</code>, so its table and messages aren't mirrored</td>
+<td>The model is an instance of a generic type, which the analyzers don't read</td>
 </tr>
 <tr>
 <td>
@@ -426,18 +426,21 @@ model.Query[Broken]().With("posts")
 
 ## How it is checked
 
-The analyzers read schemas the way the framework's reflection reads them. Names are made with the framework's own `str.Snake` and `str.Plural`, so they match by construction. Three things keep the rest honest:
+The analyzers read schemas the way the framework's reflection reads them. Names are made with the framework's own `str.Snake` and `str.Plural`, so they match by construction. These keep the rest honest:
 
 | Check | What it shows |
 | --- | --- |
 | [`analysistest`](https://pkg.go.dev/golang.org/x/tools/go/analysis/analysistest) over [`testdata`](testdata) | Each analyzer reports exactly the `// want` comments, against the real `go.laravel.com` module, not a stub |
-| The oracle, [`testdata/oracle`](testdata/oracle) | Every case of those tests runs against the framework itself, on SQLite. A case with a `// want` comment must make the framework panic with that message, and a case without one must not make it panic. So the analyzers report a call exactly when the framework would panic on it, in its words |
-| Lean proofs, [`proof`](proof) | The design is sound and complete: a reported relationship path, column, or call always panics, and with every model readable, every panic is reported. Reporting every failing check of a call, not only the first, is still sound |
+| The oracle, [`testdata/oracle`](testdata/oracle) | Every case of those tests runs against the framework itself, on SQLite. A case with a `// want` comment must make the framework panic with one of its messages, whole, and a case without one must not make it panic. A call with several mistakes panics at the first, so each other want must be the panic of a case of its own |
+| The schema oracle, [`internal/schema/oracle_test.go`](internal/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
+| Lean proofs, [`proof`](proof) | A model of the checks is sound: a report is a check that fails, and stays one when the call's other mistakes are fixed. With every model readable, every panic is reported. [`INVARIANTS.md`](proof/INVARIANTS.md) lists what each invariant is checked by |
+| Differential tests, `-tags leanmodel` | Where Lean has a copy of a Go algorithm, such as the name suggestion, the key search, and the tag options, the copy and the Go code give the same answer on generated inputs |
+| [`internal/readme`](internal/readme) | Each example in this README reports what it shows |
 
 > [!NOTE]
-> The Lean proofs are about a model of the checks, not about the Go code. The oracle ties the Go code to the framework, case by case.
+> The Lean proofs are about a model of the checks. The differential tests tie Lean's copies of the analyzers' algorithms to the Go code, and the oracle ties the Go code to the framework, case by case. Lean's model of the framework is tied to it only by reading its code.
 
-The analyzers also ran over the framework's own repository at `v0.3.0`. Its 795 calls into `model` outside the `model` package give no report. Its own tests give 54, each one inside a test that expects that panic.
+The analyzers also ran over the framework's own repository at `v0.3.0`. Its 795 calls into `model` outside the `model` package give no report. Its own tests give 63, each one inside a test that expects that panic.
 
 ## Install
 
@@ -488,7 +491,7 @@ linters:
 ./test_all.sh
 ```
 
-It runs the tests, golangci-lint, declscope, the oracle, and the Lean proofs. The oracle runs the framework's code. The Lean proofs need [elan](https://github.com/leanprover/elan).
+It runs the tests, the coverage gate, golangci-lint, declscope, the oracles, the Lean proofs, the differential tests, and the controls that seed a bug into each check. The oracle runs the framework's code. The Lean proofs need [elan](https://github.com/leanprover/elan).
 
 ## License
 
