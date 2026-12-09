@@ -69,6 +69,12 @@ control "dedupe keeps a later column as deep" internal/schema/column.go \
 control "a fix candidate is judged by its own kind" internal/check/check.go \
     's/found := m\.Relation\(r\.Name\); \(last \|\| found\.Kind != schema\.MorphTo\)/found := r; (last || found.Kind != schema.MorphTo)/' \
     go test -tags leanmodel -count=1 -run TestFixableAgreesWithLean ./internal/check
+control "the README shows a report the analyzer doesn't give" README.md \
+    's/its relationships are user, comments \(did you mean "comments"\?\)<\/code>/its relationships are user, comments<\/code>/' \
+    go test -count=1 ./internal/readme
+control "the README lists a silent example that reports" README.md \
+    's/model\.Query\[User\]\(\)\.With\(name\)/model.Query[User]().With("nope")/' \
+    go test -count=1 ./internal/readme
 rebuild_lean
 
 exit $failed

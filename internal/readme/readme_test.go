@@ -1,0 +1,202 @@
+// Package readme_test checks that every example in the README reports what
+// the README says, and that the examples it lists as silent report nothing.
+package readme_test
+
+import (
+	"fmt"
+	"html"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/checker"
+	"golang.org/x/tools/go/packages"
+
+	"github.com/mpyw/laravel-go-lint/modelcolumn"
+	"github.com/mpyw/laravel-go-lint/modelrelation"
+	"github.com/mpyw/laravel-go-lint/modeltag"
+)
+
+// An example is a table row of the README: its code, and the report the
+// README gives for it, or "" for a row of the silent table.
+type example struct {
+	code, report string
+}
+
+var (
+	rowPattern    = regexp.MustCompile("(?s)<td>\\s*```go\\n(.*?)```\\s*</td>\\s*<td>(.*?)</td>")
+	reportPattern = regexp.MustCompile(`^<code>(.*?)</code>`)
+)
+
+func examples(t *testing.T) []example {
+	t.Helper()
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reported, silent, ok := strings.Cut(string(readme), "## When it stays silent")
+	if !ok {
+		t.Fatal("the README has no silent table")
+	}
+	var es []example
+	for _, m := range rowPattern.FindAllStringSubmatch(reported, -1) {
+		r := reportPattern.FindStringSubmatch(strings.TrimSpace(m[2]))
+		if r == nil {
+			t.Fatalf("the README's row for %q gives no report", m[1])
+		}
+		es = append(es, example{m[1], html.UnescapeString(r[1])})
+	}
+	for _, m := range rowPattern.FindAllStringSubmatch(silent, -1) {
+		es = append(es, example{m[1], ""})
+	}
+
+	return es
+}
+
+// The preamble declares what the examples use, as the README's models
+// package and its surroundings do.
+const preamble = `package %s
+
+import (
+	"context"
+
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	. "example.com/app/models"
+)
+
+var (
+	ctx      context.Context
+	u        User
+	c        Comment
+	a        Address
+	name     string
+	comments func(*model.Builder[Comment]) *model.Builder[Comment]
+	_        = db.Values{}
+	_        = []any{ctx, u, c, a, name, comments}
+)
+`
+
+// standalone holds the source around an example that the preamble can't
+// hold: one that declares a method of Land needs its own Land, and one
+// that names Broken needs a model whose tags are wrong.
+var standalone = map[string]string{
+	"func (Land)": `package %s
+
+import "go.laravel.com/model"
+
+type Land struct{ ID int64 }
+
+func tableFromConfig() string { return "lands" }
+
+var _ = model.Query[Land]().Where("lands.whatever", "=", 1)
+`,
+	"Broken": preamble + `
+type Broken struct {
+	ID    int64
+	Posts []Post ` + "`model:\"hasmany\"`" + `
+}
+`,
+}
+
+// write puts the example in a package of its own, and returns the lines
+// the example spans.
+func write(t *testing.T, dir string, i int, e example) (string, int, int) {
+	t.Helper()
+	pkg := fmt.Sprintf("example%d", i)
+	src := preamble
+	for key, s := range standalone {
+		if strings.Contains(e.code, key) {
+			src = s
+		}
+	}
+	src = fmt.Sprintf(src, pkg) + "\n"
+	// The README splits long tags across lines, as Go can't.
+	code := strings.ReplaceAll(e.code, "` +\n\t\t`", "")
+	start := strings.Count(src, "\n") + 1
+	if strings.HasPrefix(code, "type ") || strings.HasPrefix(code, "func ") {
+		src += code
+	} else {
+		src += "func _() {\n" + code + "}\n"
+	}
+	end := strings.Count(src, "\n")
+	path := filepath.Join(dir, pkg, pkg+".go")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	return path, start, end
+}
+
+func TestREADMEExamplesReportWhatTheREADMESays(t *testing.T) {
+	es := examples(t)
+	if len(es) < 20 {
+		t.Fatalf("found only %d examples in the README", len(es))
+	}
+	testdata, err := filepath.Abs("../../testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err := os.MkdirTemp(testdata, "readme")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
+	type span struct {
+		path       string
+		start, end int
+	}
+	spans := make([]span, len(es))
+	for i, e := range es {
+		path, start, end := write(t, dir, i, e)
+		spans[i] = span{path, start, end}
+	}
+	cfg := &packages.Config{Mode: packages.LoadAllSyntax, Dir: testdata, Tests: false}
+	pkgs, err := packages.Load(cfg, "./"+filepath.Base(dir)+"/...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if packages.PrintErrors(pkgs) > 0 {
+		t.Fatal("the README's examples don't build")
+	}
+	graph, err := checker.Analyze([]*analysis.Analyzer{modelrelation.Analyzer, modelcolumn.Analyzer, modeltag.Analyzer}, pkgs, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make([][]string, len(es))
+	for act := range graph.All() {
+		if !act.IsRoot {
+			continue
+		}
+		for _, d := range act.Diagnostics {
+			pos := act.Package.Fset.Position(d.Pos)
+			for i, s := range spans {
+				if pos.Filename == s.path && pos.Line >= s.start && pos.Line <= s.end {
+					got[i] = append(got[i], d.Message)
+				}
+			}
+		}
+	}
+	for i, e := range es {
+		var want []string
+		if e.report != "" {
+			want = []string{e.report}
+		}
+		slices.Sort(got[i])
+		if !slices.Equal(got[i], want) {
+			t.Errorf("the README's example\n%s\nreports %q, but the README says %q", e.code, got[i], want)
+		}
+	}
+}

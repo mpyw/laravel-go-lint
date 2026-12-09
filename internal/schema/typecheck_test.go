@@ -14,15 +14,15 @@ import (
 // The packages that the type expressions below are evaluated in. The paths
 // are those of a program whose reflect output the wants were copied from.
 const (
-	qSource = `package q
+	typecheckQ = `package q
 
 type I interface{ m() }
 `
-	xSource = `package x
+	typecheckX = `package x
 
 type T struct{}
 `
-	rSource = `package r
+	typecheckRSource = `package r
 
 import (
 	"example.com/p/q"
@@ -47,9 +47,9 @@ var (
 `
 )
 
-type importer map[string]*types.Package
+type typecheckImporter map[string]*types.Package
 
-func (m importer) Import(path string) (*types.Package, error) {
+func (m typecheckImporter) Import(path string) (*types.Package, error) {
 	if p, ok := m[path]; ok {
 		return p, nil
 	}
@@ -57,16 +57,16 @@ func (m importer) Import(path string) (*types.Package, error) {
 	return nil, fmt.Errorf("no package %s", path)
 }
 
-// checked is a type-checked package, and the source it was checked from.
-type checked struct {
+// typecheckPackage is a type-checked package, and the source it was checked from.
+type typecheckPackage struct {
 	fset *token.FileSet
 	file *ast.File
 	pkg  *types.Package
 	src  string
 }
 
-//declscope:shared // every file's tests type-check their sources with it
-func check(t *testing.T, path, src string, imports importer) checked {
+//declscope:shared // read_test.go and type_test.go type-check their sources with it
+func typecheck(t *testing.T, path, src string, imports typecheckImporter) typecheckPackage {
 	t.Helper()
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, path+".go", src, parser.ParseComments)
@@ -78,14 +78,14 @@ func check(t *testing.T, path, src string, imports importer) checked {
 		t.Fatal(err)
 	}
 
-	return checked{fset, file, pkg, src}
+	return typecheckPackage{fset, file, pkg, src}
 }
 
 // typeOf evaluates expr in the scope where the source holds at, or in
 // the file's scope, which sees its imports, when at is empty.
 //
-//declscope:shared // every file's tests type-check their sources with it
-func (c checked) typeOf(t *testing.T, at, expr string) types.Type {
+//declscope:shared // read_test.go and type_test.go type-check their sources with it
+func (c typecheckPackage) typeOf(t *testing.T, at, expr string) types.Type {
 	t.Helper()
 	at = cmp.Or(at, "// in file")
 	pos := c.fset.File(c.file.Pos()).Pos(strings.Index(c.src, at))
@@ -97,13 +97,13 @@ func (c checked) typeOf(t *testing.T, at, expr string) types.Type {
 	return tv.Type
 }
 
-// checkR type-checks package r and the packages it imports.
+// typecheckR type-checks package r and the packages it imports.
 //
-//declscope:shared // every file's tests type-check their sources with it
-func checkR(t *testing.T) checked {
+//declscope:shared // read_test.go and type_test.go type-check their sources with it
+func typecheckR(t *testing.T) typecheckPackage {
 	t.Helper()
-	q := check(t, "example.com/p/q", qSource, nil)
-	x := check(t, "example.com/p/x.v2", xSource, nil)
+	q := typecheck(t, "example.com/p/q", typecheckQ, nil)
+	x := typecheck(t, "example.com/p/x.v2", typecheckX, nil)
 
-	return check(t, "example.com/p/r", rSource, importer{"example.com/p/q": q.pkg, "example.com/p/x.v2": x.pkg})
+	return typecheck(t, "example.com/p/r", typecheckRSource, typecheckImporter{"example.com/p/q": q.pkg, "example.com/p/x.v2": x.pkg})
 }
