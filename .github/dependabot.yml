@@ -1,0 +1,30 @@
+version: 2
+updates:
+  # A new go.laravel.com gets a pull request of its own. The analyzers
+  # mirror one version's rules and messages, so the README's version test
+  # fails on it until the README names the new version: the point at which
+  # to read the framework's changes and mirror them. The oracle fails too
+  # where a message changed.
+  - package-ecosystem: gomod
+    directories: [/, /testdata]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      framework:
+        patterns: [go.laravel.com]
+      go-minor:
+        patterns: ["*"]
+        exclude-patterns: [go.laravel.com]
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions-minor:
+        patterns: ["*"]
+        update-types: [minor, patch]

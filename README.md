@@ -9,6 +9,9 @@ Go analyzers that find, before the program runs, the names that [Laravel for Go]
 
 ## Overview
 
+> [!IMPORTANT]
+> The analyzers mirror `go.laravel.com` `v0.3.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words.
+
 `model` takes relationship and column names as strings, and reads `model` and `db` struct tags with reflection. A wrong name compiles. The framework panics the first time the code runs.
 
 ```go
@@ -478,8 +481,6 @@ linters:
 ```
 
 </details>
-
-The analyzers follow the rules of `go.laravel.com` `v0.3.0`.
 
 ## Development
 

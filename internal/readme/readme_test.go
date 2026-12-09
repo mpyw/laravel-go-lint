@@ -200,3 +200,42 @@ func TestREADMEExamplesReportWhatTheREADMESays(t *testing.T) {
 		}
 	}
 }
+
+var (
+	requirePattern = regexp.MustCompile(`(?m)^\s*(?:require\s+)?go\.laravel\.com (v\S+)`)
+	// The README names the framework's version as `go.laravel.com` `v...`,
+	// or as the framework's repository at `v...`.
+	mentionPattern = regexp.MustCompile("(?:`go\\.laravel\\.com` `|framework's own repository at `)(v[^`]+)`")
+)
+
+func TestREADMENamesTheFrameworkVersionTheModulesRequire(t *testing.T) {
+	var want string
+	for _, path := range []string{"../../go.mod", "../../testdata/go.mod"} {
+		mod, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := requirePattern.FindSubmatch(mod)
+		if m == nil {
+			t.Fatalf("%s doesn't require go.laravel.com", path)
+		}
+		if want == "" {
+			want = string(m[1])
+		} else if string(m[1]) != want {
+			t.Errorf("%s requires go.laravel.com %s, but go.mod requires %s", path, m[1], want)
+		}
+	}
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mentions := mentionPattern.FindAllSubmatch(readme, -1)
+	if len(mentions) == 0 {
+		t.Fatal("the README doesn't name the framework's version")
+	}
+	for _, m := range mentions {
+		if string(m[1]) != want {
+			t.Errorf("the README names go.laravel.com %s, but the modules require %s", m[1], want)
+		}
+	}
+}

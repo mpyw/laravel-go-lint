@@ -75,6 +75,12 @@ control "the README shows a report the analyzer doesn't give" README.md \
 control "the README lists a silent example that reports" README.md \
     's/model\.Query\[User\]\(\)\.With\(name\)/model.Query[User]().With("nope")/' \
     go test -count=1 ./internal/readme
+control "the README names another framework version" README.md \
+    's/mirror `go\.laravel\.com` `v0\.3\.0`/mirror `go.laravel.com` `v0.2.0`/' \
+    go test -count=1 -run Version ./internal/readme
+control "testdata requires another framework version" testdata/go.mod \
+    's/go\.laravel\.com v0\.3\.0/go.laravel.com v0.2.0/' \
+    go test -count=1 -run Version ./internal/readme
 rebuild_lean
 
 exit $failed
