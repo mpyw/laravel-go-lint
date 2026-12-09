@@ -216,9 +216,11 @@ func (Misrouted) RouteKeyName() string { return "slug" }
 // Dup has two relationships named owner_id. The framework keeps the last,
 // a morph_to, so a path can't go past owner_id.
 type Dup struct {
-	ID      int64
-	OwnerId []Post    `model:"has_many"`
-	OwnerID Imageable `model:"morph_to"`
+	ID        int64
+	OwnerType string    `db:"owner_id_type"`
+	OwnerKey  int64     `db:"owner_id_id"`
+	OwnerId   []Post    `model:"has_many"`
+	OwnerID   Imageable `model:"morph_to"`
 }
 
 // BoxRole holds a join row whose model is an instance, whose table the

@@ -144,7 +144,8 @@ func (t *tags) check() {
 
 // keys reports a key column that a relationship reads from a model's
 // fields when the model has no field for it, as the framework's keyField
-// panics on.
+// panics on. It reports a column the tag names, and a default column only
+// when every use of the relationship reads its field.
 func (t *tags) keys(r *schema.Relation) {
 	owner := t.model
 	switch r.Kind {
@@ -155,10 +156,28 @@ func (t *tags) keys(r *schema.Relation) {
 				t.keyField(r, related, key)
 			}
 		}
-	case schema.HasOne, schema.HasMany, schema.MorphOne, schema.MorphMany:
+	case schema.HasOne, schema.HasMany:
 		if key := r.Option("local_key"); key != "" {
 			t.keyField(r, owner, key)
 		}
+		// Only Relate and CreateRelated read the related model's foreign
+		// key field. A load selects its column, so a missing field for
+		// the default column is no mistake. A morph_one or morph_many
+		// relationship's are the related model's morph_to columns, which
+		// that model's tag reports.
+		if key := r.Option("foreign_key"); key != "" {
+			if related := t.read(r.Related); related != nil {
+				t.keyField(r, related, key)
+			}
+		}
+	case schema.MorphOne, schema.MorphMany:
+		if key := r.Option("local_key"); key != "" {
+			t.keyField(r, owner, key)
+		}
+	case schema.MorphTo:
+		// Loading, Has, Associate and Associated all read both fields.
+		t.keyField(r, owner, r.Name+"_type")
+		t.keyField(r, owner, r.Name+"_id")
 	}
 }
 
