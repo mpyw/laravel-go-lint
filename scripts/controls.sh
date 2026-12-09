@@ -66,6 +66,9 @@ control "a struct queued twice at one depth still counts once" internal/schema/c
 control "dedupe keeps a later column as deep" internal/schema/column.go \
     's/case c\.depth < kept\[i\]\.depth:/case c.depth <= kept[i].depth:/' \
     go test -tags leanmodel -count=1 -run TestDedupeColumnsAgreesWithLean ./internal/schema
+control "a fix candidate is judged by its own kind" internal/check/check.go \
+    's/found := m\.Relation\(r\.Name\); \(last \|\| found\.Kind != schema\.MorphTo\)/found := r; (last || found.Kind != schema.MorphTo)/' \
+    go test -tags leanmodel -count=1 -run TestFixableAgreesWithLean ./internal/check
 rebuild_lean
 
 exit $failed

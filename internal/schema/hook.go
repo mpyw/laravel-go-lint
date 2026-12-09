@@ -27,6 +27,8 @@ var hooks = []hook{
 // It returns the framework's message, or "" when every hook is right. It
 // reports false when it can't tell the message: the framework checks the
 // hooks in a map's order, so with two wrong it panics on either.
+//
+//declscope:shared // read.go checks hooks at the framework's step
 func checkHooks(t types.Type) (string, bool) {
 	ptr := types.NewPointer(t)
 	methods := types.NewMethodSet(ptr)
@@ -48,7 +50,7 @@ func checkHooks(t types.Type) (string, bool) {
 			params = append(params, p)
 		}
 		method := types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), sig.Variadic())
-		spelled = spelled && spellable(t) && spellable(method)
+		spelled = spelled && typeSpellable(t) && typeSpellable(method)
 		problems = append(problems, fmt.Sprintf("%s's %s method is %s, but a hook is %s, so it would never run", typeString(t), h.name, typeString(method), h.want))
 	}
 	if len(problems) == 0 {

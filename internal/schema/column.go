@@ -34,7 +34,7 @@ func columnsOf(t types.Type) ([]string, []int, []Issue, bool) {
 		names[i] = c.name
 	}
 
-	return names, keyIndex(t, kept), issues, true
+	return names, columnKeyIndex(t, kept), issues, true
 }
 
 // firstColumnOf returns the first of t's columns, as db.Fields gives
@@ -58,6 +58,8 @@ func firstColumnOf(t types.Type) string {
 // it hasn't cached yet. A struct that reaches one of them, as one that
 // embeds a pointer to itself does, makes it recurse until the stack
 // overflows, and fieldColumns then reports false.
+//
+//declscope:shared // read.go reads the join row's columns the way db.Fields does
 func fieldColumns(t types.Type, index []int, depth int, path []types.Type) ([]column, []Issue, bool) {
 	st := t.Underlying().(*types.Struct)
 	path = append(slices.Clip(path), t)
@@ -100,7 +102,7 @@ func fieldColumns(t types.Type, index []int, depth int, path []types.Type) ([]co
 		if slices.Contains(strings.Split(options, ","), "embed") {
 			if !isStruct(f.Type()) || isTime(f.Type()) {
 				message := fmt.Sprintf(`%s.%s is tagged db:",embed", so it's a struct whose fields are columns, but it's a %s`, nameOf(t), f.Name(), typeString(f.Type()))
-				issues = append(issues, Issue{f, message, !spellable(t) || !spellable(f.Type())})
+				issues = append(issues, Issue{f, message, !typeSpellable(t) || !typeSpellable(f.Type())})
 				continue
 			}
 			if reaches(f.Type()) {
@@ -139,10 +141,10 @@ func dedupeColumns(columns []column) []column {
 	return kept
 }
 
-// keyIndex mirrors the framework's key: the field that reflect's
+// columnKeyIndex mirrors the framework's key: the field that reflect's
 // FieldByName finds for ID, which must also be a column. It returns the
 // field's index, or nil.
-func keyIndex(t types.Type, columns []column) []int {
+func columnKeyIndex(t types.Type, columns []column) []int {
 	index, ok := columnFieldByName(t, "ID")
 	if !ok || !slices.ContainsFunc(columns, func(c column) bool { return slices.Equal(c.index, index) }) {
 		return nil
@@ -151,9 +153,11 @@ func keyIndex(t types.Type, columns []column) []int {
 	return index
 }
 
-// fieldByIndex mirrors reflect's FieldByIndex: the field at index, through
+// columnFieldByIndex mirrors reflect's FieldByIndex: the field at index, through
 // embedded structs and pointers to them, with its tag.
-func fieldByIndex(st *types.Struct, index []int) (*types.Var, string) {
+//
+//declscope:shared // read.go finds the key field by its index
+func columnFieldByIndex(st *types.Struct, index []int) (*types.Var, string) {
 	for {
 		f, tag := st.Field(index[0]), st.Tag(index[0])
 		if index = index[1:]; len(index) == 0 {

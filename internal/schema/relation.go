@@ -115,7 +115,7 @@ func relationsOf(owner string, st *types.Struct) ([]*Relation, []Issue) {
 			if !strings.HasPrefix(problem, "'s ") {
 				problem = " " + problem
 			}
-			issues = append(issues, Issue{f, owner + "." + f.Name() + problem, !spellable(f.Type())})
+			issues = append(issues, Issue{f, owner + "." + f.Name() + problem, !typeSpellable(f.Type())})
 			broken = append(broken, r.Name)
 			continue
 		}

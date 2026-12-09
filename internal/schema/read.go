@@ -56,7 +56,7 @@ func (r *Reader) ModelOf(t types.Type) types.Type {
 // table mirrors the framework's table: the model's name made plural in
 // snake case, unless the type has a TableName method.
 func (r *Reader) table(t types.Type, name string) string {
-	fn := stringMethod(t, "TableName")
+	fn := readStringMethod(t, "TableName")
 	if fn == nil {
 		return str.Plural(str.Snake(name))
 	}
@@ -75,10 +75,10 @@ func (r *Reader) constantOf(fn *types.Func) (string, bool) {
 	return r.constant(fn)
 }
 
-// stringMethod returns the method of *t called name, when it is
+// readStringMethod returns the method of *t called name, when it is
 // func() string, which the framework asks for as an interface such as
 // interface{ TableName() string }, or nil.
-func stringMethod(t types.Type, name string) *types.Func {
+func readStringMethod(t types.Type, name string) *types.Func {
 	obj, _, _ := types.LookupFieldOrMethod(types.NewPointer(t), false, nil, name)
 	fn, ok := obj.(*types.Func)
 	if !ok {
@@ -136,12 +136,12 @@ func (r *reading) add(issues []Issue) {
 func (r *Reader) readModel(t types.Type) *Model {
 	m := &reading{Model: &Model{Type: t, Model: t, Name: nameOf(t)}}
 	if p, ok := t.Underlying().(*types.Pointer); ok && isStruct(p.Elem()) {
-		m.stop(fmt.Sprintf("a model is a struct value with an ID field, not a pointer: use %s instead of %s", typeString(p.Elem()), typeString(t)), spellable(t))
+		m.stop(fmt.Sprintf("a model is a struct value with an ID field, not a pointer: use %s instead of %s", typeString(p.Elem()), typeString(t)), typeSpellable(t))
 		return m.Model
 	}
 	st, ok := t.Underlying().(*types.Struct)
 	if !ok {
-		m.stop(fmt.Sprintf("a model is a struct with an ID field, but %s is a %s", typeString(t), readKind(t)), spellable(t))
+		m.stop(fmt.Sprintf("a model is a struct with an ID field, but %s is a %s", typeString(t), readKind(t)), typeSpellable(t))
 		return m.Model
 	}
 
@@ -149,7 +149,7 @@ func (r *Reader) readModel(t types.Type) *Model {
 	if holdsJoinRow(t) {
 		embedded, join, ok := joinRowModel(st)
 		if !ok {
-			m.stop(fmt.Sprintf("%s holds a join row, so it embeds the related model and has one other field, a struct tagged model:\"join\", as in struct { Role; Join Membership `model:\"join\"` }", typeString(t)), spellable(t))
+			m.stop(fmt.Sprintf("%s holds a join row, so it embeds the related model and has one other field, a struct tagged model:\"join\", as in struct { Role; Join Membership `model:\"join\"` }", typeString(t)), typeSpellable(t))
 			return m.Model
 		}
 		m.JoinRow, m.Model.Model, m.Name = true, embedded.Type(), nameOf(embedded.Type())
@@ -179,12 +179,12 @@ func (r *Reader) readModel(t types.Type) *Model {
 		m.stop("", false)
 	}
 	if key != nil {
-		field, tag := fieldByIndex(st, key)
-		if issue, ok := keyIssue(nameOf(t), field, tag); ok {
+		field, tag := columnFieldByIndex(st, key)
+		if issue, ok := readKeyIssue(nameOf(t), field, tag); ok {
 			m.add([]Issue{issue})
 		}
 	} else {
-		m.stop(fmt.Sprintf("a model's key is its ID field, but %s has no ID column", typeString(t)), spellable(t))
+		m.stop(fmt.Sprintf("a model's key is its ID field, but %s has no ID column", typeString(t)), typeSpellable(t))
 	}
 
 	r.routeColumn(m)
@@ -196,10 +196,10 @@ func (r *Reader) readModel(t types.Type) *Model {
 	return m.Model
 }
 
-// keyIssue mirrors the framework's keyGeneratorFor, which panics on a key
+// readKeyIssue mirrors the framework's keyGeneratorFor, which panics on a key
 // tagged uuid or ulid whose type can't hold one. model is the name of the
 // type read, and f the key, tagged tag.
-func keyIssue(model string, f *types.Var, tag string) (Issue, bool) {
+func readKeyIssue(model string, f *types.Var, tag string) (Issue, bool) {
 	_, raw, _ := strings.Cut(reflect.StructTag(tag).Get("db"), ",")
 	options := strings.Split(raw, ",")
 	uuid, ulid := slices.Contains(options, "uuid"), slices.Contains(options, "ulid")
@@ -219,13 +219,13 @@ func keyIssue(model string, f *types.Var, tag string) (Issue, bool) {
 		return Issue{}, false
 	}
 
-	return Issue{f, message, !spellable(f.Type())}, true
+	return Issue{f, message, !typeSpellable(f.Type())}, true
 }
 
 // routeColumn mirrors the framework's routeColumn, which panics when the
 // model's RouteKeyName names a column it doesn't have.
 func (r *Reader) routeColumn(m *reading) {
-	fn := stringMethod(m.Type, "RouteKeyName")
+	fn := readStringMethod(m.Type, "RouteKeyName")
 	if fn == nil {
 		return
 	}

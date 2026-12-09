@@ -13,27 +13,31 @@ import (
 // interface literals that reflect gives. Where spell can't tell how reflect
 // writes t, it returns its best guess.
 func TypeString(t types.Type) string {
-	s, _ := spell(t)
+	s, _ := typeSpell(t)
 	return s
 }
 
 // typeString is TypeString, for this package's messages.
+//
+//declscope:shared // every message names types as reflect prints them
 func typeString(t types.Type) string {
 	return TypeString(t)
 }
 
-// spellable reports whether spell knows how reflect writes t.
-func spellable(t types.Type) bool {
-	_, ok := spell(t)
+// typeSpellable reports whether spell knows how reflect writes t.
+//
+//declscope:shared // every message that names a type first asks whether it can
+func typeSpellable(t types.Type) bool {
+	_, ok := typeSpell(t)
 	return ok
 }
 
-// spell writes t as reflect's String does, and reports whether it knows
+// typeSpell writes t as reflect's String does, and reports whether it knows
 // that reflect writes it so. The compiler writes the string, as its
 // NameString, and writes an instance's type arguments as link names, with
 // each package's path. A struct or interface literal, or a type declared
 // in a function, is written there in a way spell doesn't follow.
-func spell(t types.Type) (string, bool) {
+func typeSpell(t types.Type) (string, bool) {
 	var w typeWriter
 	w.typ(t)
 
@@ -108,7 +112,7 @@ func (w *typeWriter) named(t *types.Named) {
 		if obj.Parent() != obj.Pkg().Scope() {
 			w.unknown = true
 		}
-		w.WriteString(pathToPrefix(obj.Pkg().Path()))
+		w.WriteString(typePathPrefix(obj.Pkg().Path()))
 	} else {
 		w.WriteString(obj.Pkg().Name())
 	}
@@ -251,10 +255,10 @@ func (w *typeWriter) interfaceType(t *types.Interface) {
 	w.WriteString(" }")
 }
 
-// pathToPrefix mirrors the linker's PathToPrefix, which escapes a package
+// typePathPrefix mirrors the linker's PathToPrefix, which escapes a package
 // path for link names: control characters, spaces, %, ", non-ASCII bytes,
 // and dots after the last slash.
-func pathToPrefix(path string) string {
+func typePathPrefix(path string) string {
 	slash := strings.LastIndex(path, "/")
 	var b strings.Builder
 	for i := range len(path) {

@@ -51,6 +51,10 @@ def call (j : Json) : Except String Json := do
   | "fieldByName" =>
     let types ← j.getObjValAs? (List (List (String × Option Nat))) "types"
     return toJson (Fields.fieldByName types (← j.getObjValAs? Nat "root") (← j.getObjValAs? String "name"))
+  | "fixable" =>
+    let rels ← j.getObjValAs? (List (String × Bool)) "relations"
+    let rels := rels.map fun (n, m) => ({ name := n, kind := if m then .morphTo else .other, target := 0 } : Path.Rel)
+    return toJson (Fix.fixable rels (← j.getObjValAs? Bool "last"))
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do

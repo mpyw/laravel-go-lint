@@ -78,7 +78,7 @@ func aggregateOfAny(a aggregateTag, names []string) bool {
 //declscope:shared // relation.go gives each aggregate to its relationship with it
 func attachAggregate(owner string, a aggregateTag, relations []*Relation) (Issue, bool) {
 	if problem := aggregateProblem(owner, a, relations); problem != "" {
-		return Issue{a.field, problem, !spellable(a.field.Type())}, true
+		return Issue{a.field, problem, !typeSpellable(a.field.Type())}, true
 	}
 
 	return Issue{}, false
