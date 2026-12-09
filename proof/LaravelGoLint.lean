@@ -5,3 +5,5 @@ import LaravelGoLint.Name
 import LaravelGoLint.Check
 import LaravelGoLint.Fix
 import LaravelGoLint.Monotone
+import LaravelGoLint.Table
+import LaravelGoLint.Tag
