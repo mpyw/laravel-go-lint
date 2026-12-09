@@ -1,0 +1,84 @@
+package column
+
+import (
+	"context"
+
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	. "example.com/app/models"
+)
+
+// Use makes the cases run on ctx.
+func Use(c context.Context) { ctx = c }
+
+// Columns are the cases that each run one call.
+var (
+	ctx    = context.Background()
+	u      = User{ID: 1}
+	a      Address
+	ur     UserRole
+	column = "name"
+)
+
+var Columns = []func(){
+	func() {
+		model.Query[User]().Where("name", "=", "x").OrWhere("address", "=", a).WhereNull("address_city")
+	},
+	func() { model.Query[User]().Where("nmae", "=", "x") },         // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
+	func() { model.Query[User]().Where("address", "!=", a) },       // want `User's address spans several columns, so a condition on it compares with =, not !=: compare one of its columns, such as address_street`
+	func() { model.Query[User]().WhereNull("address") },            // want `User has no column "address": its columns are id, name, email, country_id, address_street, address_city`
+	func() { model.Query[User]().Where("users.whatever", "=", 1) }, // want `User has no column "whatever": its columns are id, name, email, country_id, address_street, address_city`
+	func() { model.Query[User]().Where("posts.whatever", "=", 1).Where(" name ", "=", 1) },
+	func() { model.Query[User]().Where(column, "=", 1).Where("users.name", "=", 1).OrderBy("users.id") },
+	func() { model.Query[Country]().Where("lands.name", "=", 1).Where("countries.name", "=", 1) },
+	func() { model.Query[Country]().Where("countries.nam", "=", 1) }, // want `Country has no column "nam": its columns are id, name`
+	func() { model.Query[Land]().Where("lands.name", "=", 1).Where("countries.nam", "=", 1) },
+	func() { model.Query[Land]().Where("lands.nam", "=", 1) }, // want `Land has no column "nam": its columns are id, name`
+	func() { model.Query[Post]().Where("options->lang", "=", "en") },
+	func() { model.Query[Post]().Where("opts->lang", "=", "en") }, // want `Post has no column "opts": its columns are id, user_id, title, votes, options`
+	func() { model.Query[User]().Join("posts", "id", "=", "posts.user_id") },
+	func() { model.Query[User]().LeftJoin("posts", "idd", "=", "posts.user_id") }, // want `User has no column "idd": its columns are id, name, email, country_id, address_street, address_city \(did you mean "id"\?\)`
+	func() { model.Query[User]().WhereColumn("name", "=", "emial") },              // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city \(did you mean "email"\?\)`
+	func() { model.Query[User]().OrderBy("name").Latest("created_at") },           // want `User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city`
+	func() { model.Query[User]().GroupBy("name", "countr_id") },                   // want `User has no column "countr_id": its columns are id, name, email, country_id, address_street, address_city \(did you mean "country_id"\?\)`
+	func() { _, _ = model.Query[User]().Pluck[string](ctx, "emial") },             // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _, _ = model.Query[User]().Sum[int](ctx, "id") },
+	func() { model.Query[User]().WhereRelationEq("posts", "title", "x") },
+	func() { model.Query[User]().WhereRelationEq("posts", "titel", "x") }, // want `Post has no column "titel": its columns are id, user_id, title, votes, options \(did you mean "title"\?\)`
+	func() { model.Query[User]().WhereRelationEq("posts.comments", "body", "x") },
+	func() { model.Query[User]().WithSum("posts", "votes") },
+}
+
+// Writes are the cases that each run one call.
+var Writes = []func(){
+	func() { _, _ = model.Query[User]().Update(ctx, db.Values{"name": "x", "address": a, "nmae": 1}) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _, _ = model.Query[User]().Increment(ctx, "id", 1) },
+	func() { _, _ = model.Query[User]().Decrement(ctx, "idd", 1) },            // want `User has no column "idd": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _ = model.Update(ctx, &u, db.Values{"email->x": 1, "emal": 2}) }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _ = model.Increment(ctx, &u, "votes", 1) },                       // want `User has no column "votes": its columns are id, name, email, country_id, address_street, address_city`
+	func() {
+		_, _, _ = model.FirstOrCreate[User](ctx, db.Values{"email": "x", "address": a}, db.Values{"nam": "y"}) // want `User has no column "nam": its columns are id, name, email, country_id, address_street, address_city`
+	},
+	func() { _, _, _ = model.UpdateOrCreate[User](ctx, db.Values{"emai": "x"}, nil) },        // want `User has no column "emai": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _, _ = model.Upsert(ctx, []User{u}, []string{"email", "emal"}, "name", "nme") }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city` `User has no column "nme"`
+	func() { _, _ = model.Upsert(ctx, []User{u}, []string{" email"}) },                       // want `User has no column " email": its columns are id, name, email, country_id, address_street, address_city`
+}
+
+// Rules are the cases that each run one call.
+var Rules = []func(){
+	func() { _ = model.Unique[User]("email").Where("name", 1) },
+	func() { _ = model.Unique[User]("emali") },                 // want `User has no column "emali": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _ = model.Exists[User]("email").Where("nme", 1) }, // want `User has no column "nme": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _ = model.Exists[User]("email").Where("address", a) },
+	func() { _ = model.Unique[UserRole]("name") }, // want `Unique\[models.UserRole\] requires a model type, not a join-row wrapper`
+}
+
+// Models are the cases that each run one call.
+var Models = []func(){
+	func() { model.Query[*User]() },                            // want `a model is a struct value with an ID field, not a pointer: use models.User instead of \*models.User`
+	func() { model.Query[NoID]() },                             // want `a model's key is its ID field, but models.NoID has no ID column`
+	func() { model.Query[int]() },                              // want `a model is a struct with an ID field, but int is a int`
+	func() { _ = model.Create(ctx, &ur) },                      // want `Create takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
+	func() { model.Query[UserRole]().Where("name", "=", "x") }, // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
+}

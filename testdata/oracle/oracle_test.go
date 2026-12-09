@@ -1,0 +1,153 @@
+// Package oracle_test runs every case of the analyzers' tests against the
+// framework itself. A case with a want comment must make the framework
+// panic with a message the comment matches, and a case without one must not
+// make it panic with one of its own messages. So the analyzers report a
+// call exactly when the framework would panic on it, and say why in its
+// words.
+package oracle_test
+
+import (
+	"context"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"reflect"
+	"regexp"
+	"runtime"
+	"strconv"
+	"strings"
+	"testing"
+
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+
+	"example.com/app/column"
+	"example.com/app/relation"
+)
+
+func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
+	groups := map[string][]func(){
+		"relation.Names":      relation.Names,
+		"relation.Related":    relation.Related,
+		"relation.Kinds":      relation.Kinds,
+		"relation.Aggregates": relation.Aggregates,
+		"column.Columns":      column.Columns,
+		"column.Writes":       column.Writes,
+		"column.Rules":        column.Rules,
+		"column.Models":       column.Models,
+	}
+	conn, err := db.Open(db.Config{URL: "sqlite::memory:"}, sqlite.Driver)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	ctx := conn.Context(context.Background())
+	relation.Use(ctx)
+	column.Use(ctx)
+
+	wants := map[string]map[int][]*regexp.Regexp{}
+	for name, cases := range groups {
+		for _, run := range cases {
+			fn := runtime.FuncForPC(reflect.ValueOf(run).Pointer())
+			file, line := fn.FileLine(fn.Entry())
+			if wants[file] == nil {
+				wants[file] = readWants(t, file)
+			}
+			t.Run(fmt.Sprintf("%s:%d", name, line), func(t *testing.T) {
+				got := panicOf(run)
+				want := wants[file][line]
+				own := strings.HasPrefix(got, "model: ") || strings.HasPrefix(got, "db: ")
+				switch {
+				case len(want) == 0 && own:
+					t.Errorf("the framework panics with %q, but no analyzer reports the call", got)
+				case len(want) == 0 && got != "":
+					t.Logf("panics for a reason the analyzers don't cover: %s", got)
+				case len(want) > 0 && got == "":
+					t.Errorf("an analyzer reports the call, but the framework doesn't panic on it")
+				case len(want) > 0 && !matchesAny(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")):
+					t.Errorf("the framework panics with %q, which isn't what the analyzer says, %v", got, want)
+				}
+			})
+		}
+	}
+}
+
+func panicOf(run func()) (message string) {
+	defer func() {
+		if r := recover(); r != nil {
+			message = fmt.Sprint(r)
+		}
+	}()
+	run()
+
+	return ""
+}
+
+// matchesAny reports whether one of patterns matches all of s. A want
+// that matched only a part of the framework's message would let the
+// analyzer's message differ from it in the rest.
+func matchesAny(patterns []*regexp.Regexp, s string) bool {
+	for _, p := range patterns {
+		if regexp.MustCompile(`^(?:` + p.String() + `)$`).MatchString(s) {
+			return true
+		}
+	}
+
+	return false
+}
+
+var wantComment = regexp.MustCompile("// want (.*)$")
+
+// readWants reads the want comments of file by the line that the case
+// holding each starts on. The analyzer's suggestion of a near name is its
+// own, so the patterns drop it.
+func readWants(t *testing.T, file string) map[int][]*regexp.Regexp {
+	t.Helper()
+	src, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, file, src, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caseOf := map[int]int{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		if lit, ok := n.(*ast.FuncLit); ok {
+			start, end := fset.Position(lit.Pos()).Line, fset.Position(lit.End()).Line
+			for line := start; line <= end; line++ {
+				caseOf[line] = start
+			}
+		}
+		return true
+	})
+	wants := map[int][]*regexp.Regexp{}
+	for i, line := range strings.Split(string(src), "\n") {
+		m := wantComment.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		rest := strings.TrimSpace(m[1])
+		for rest != "" {
+			quoted, err := strconv.QuotedPrefix(rest)
+			if err != nil {
+				t.Fatalf("%s:%d: %v", file, i+1, err)
+			}
+			pattern, _ := strconv.Unquote(quoted)
+			if at := strings.Index(pattern, "did you mean"); at >= 0 {
+				pattern = strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(pattern[:at], `\(`), ".*"), " ")
+			}
+			start, inCase := caseOf[i+1]
+			if !inCase {
+				start = i + 1
+			}
+			wants[start] = append(wants[start], regexp.MustCompile(pattern))
+			rest = strings.TrimSpace(rest[len(quoted):])
+		}
+	}
+
+	return wants
+}

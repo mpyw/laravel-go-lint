@@ -1,0 +1,18 @@
+# Repository instructions
+
+laravel-go-lint holds Go analyzers that report, before a program runs, the names and tags that `go.laravel.com/model` checks with reflection and panics on. A report must be a panic the framework raises, in the framework's words. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
+
+| Path | Holds |
+| --- | --- |
+| `internal/schema` | A model's schema read from its Go type, mirroring the framework's reflection |
+| `internal/calls` | Which argument of each `model` function and `Builder` method is a name, and what it names |
+| `internal/check` | The checks of calls, shared by `modelrelation` and `modelcolumn` |
+| `modeltag` | The checks of struct tags |
+| `testdata/oracle` | Runs every test case against the framework |
+| `proof` | Lean proofs that the checks are sound and complete, over a model of them |
+
+When the framework changes a rule, change the mirror in `internal/schema` or `internal/calls`, then add a case with a `// want` comment. The want holds the framework's whole message, quoted for regexp. The oracle fails when a want matches only a part of it.
+
+The oracle and the analyzer tests run the framework's code. Run them only where running it is allowed.
+
+Run `go test ./...` for Go changes and `./test_all.sh` before claiming the full gate passes. Keep the README and the analyzers' behavior in sync: each report the README shows is the output of `laravelgolint`.

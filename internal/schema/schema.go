@@ -1,0 +1,167 @@
+// Package schema reads a model's schema from its Go type the way
+// go.laravel.com/model reads it with reflection: its columns, the columns
+// its embedded structs span, and its relationships with their aggregates.
+//
+// Each rule here mirrors one in the framework, which panics when a program
+// breaks it. The analyzers report only what the framework would panic on,
+// so a rule that this package can't follow exactly leaves the model
+// unknown rather than guessing.
+//
+//declscope:core
+//declscope:shared // the model every file of the package reads and fills
+package schema
+
+import (
+	"go/types"
+	"slices"
+)
+
+// A Model is the schema the framework reads for a Go type.
+type Model struct {
+	// Type is the type the schema is read for.
+	Type types.Type
+	// Model is the model whose table the schema reads: Type, or the model
+	// that Type embeds when Type holds a join row.
+	Model types.Type
+	// Name is the model's name, as the framework's messages give it.
+	Name string
+	// Table is the model's table, or "" when the model names its own with
+	// a TableName method whose result isn't known.
+	Table string
+	// JoinRow reports whether Type holds a join row, as in
+	// struct { Role; Join Membership `model:"join"` }.
+	JoinRow bool
+	// Problem says why the framework panics reading Type as a model, or is
+	// empty.
+	Problem string
+	// Issues are the mistakes in Type's model and db tags, each of which
+	// makes the framework panic when it reads the schema.
+	Issues []Issue
+	// Columns are the model's columns, in the order of its fields.
+	Columns []string
+	// embeds are the columns that db:",embed" fields and embedded structs
+	// name, which some writes and Where accept for every column they span.
+	embeds    []string
+	Relations []*Relation
+}
+
+// An Issue is a field whose tag the framework can't read, with the
+// framework's message, less its "model: " or "db: " prefix.
+type Issue struct {
+	Field   *types.Var
+	Message string
+}
+
+// Usable reports whether the schema reads without a panic, so that the
+// framework gets as far as checking the names a call passes.
+func (m *Model) Usable() bool {
+	return m.Problem == "" && len(m.Issues) == 0
+}
+
+// HasColumn reports whether column is one of the model's columns.
+func (m *Model) HasColumn(column string) bool {
+	return slices.Contains(m.Columns, column)
+}
+
+// HasEmbed reports whether column names an embedded struct's columns.
+func (m *Model) HasEmbed(column string) bool {
+	return slices.Contains(m.embeds, column)
+}
+
+// Relation returns the relationship called name, or nil.
+func (m *Model) Relation(name string) *Relation {
+	i := slices.IndexFunc(m.Relations, func(r *Relation) bool { return r.Name == name })
+	if i < 0 {
+		return nil
+	}
+
+	return m.Relations[i]
+}
+
+// RelationNames returns the names of the model's relationships.
+func (m *Model) RelationNames() []string {
+	names := make([]string, len(m.Relations))
+	for i, r := range m.Relations {
+		names[i] = r.Name
+	}
+
+	return names
+}
+
+// A Kind is a relationship's kind, the first word of its model tag.
+type Kind string
+
+// The kinds the framework knows.
+const (
+	BelongsTo      Kind = "belongs_to"
+	HasOne         Kind = "has_one"
+	HasMany        Kind = "has_many"
+	BelongsToMany  Kind = "belongs_to_many"
+	MorphTo        Kind = "morph_to"
+	MorphOne       Kind = "morph_one"
+	MorphMany      Kind = "morph_many"
+	MorphToMany    Kind = "morph_to_many"
+	MorphedByMany  Kind = "morphed_by_many"
+	HasOneThrough  Kind = "has_one_through"
+	HasManyThrough Kind = "has_many_through"
+)
+
+// Joined reports whether the kind links its models through a join table.
+func (k Kind) Joined() bool {
+	return k == BelongsToMany || k == MorphToMany || k == MorphedByMany
+}
+
+// Through reports whether the kind reaches its models through another
+// model.
+func (k Kind) Through() bool {
+	return k == HasOneThrough || k == HasManyThrough
+}
+
+// HasTypeParam reports whether t mentions a type parameter, so that what
+// it is depends on an instantiation the analysis doesn't see.
+func HasTypeParam(t types.Type) bool {
+	switch t := types.Unalias(t).(type) {
+	case *types.TypeParam:
+		return true
+	case *types.Named:
+		for a := range t.TypeArgs().Types() {
+			if HasTypeParam(a) {
+				return true
+			}
+		}
+	case *types.Pointer:
+		return HasTypeParam(t.Elem())
+	case *types.Slice:
+		return HasTypeParam(t.Elem())
+	case *types.Array:
+		return HasTypeParam(t.Elem())
+	case *types.Map:
+		return HasTypeParam(t.Key()) || HasTypeParam(t.Elem())
+	}
+
+	return false
+}
+
+func isStruct(t types.Type) bool {
+	_, ok := t.Underlying().(*types.Struct)
+	return ok
+}
+
+func isTime(t types.Type) bool {
+	n, ok := types.Unalias(t).(*types.Named)
+	return ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "time" && n.Obj().Name() == "Time"
+}
+
+// nameOf mirrors reflect's Type.Name: a named type's name, or "".
+func nameOf(t types.Type) string {
+	if n, ok := types.Unalias(t).(*types.Named); ok {
+		return n.Obj().Name()
+	}
+
+	return ""
+}
+
+// typeString writes t as reflect does, qualified by package name.
+func typeString(t types.Type) string {
+	return types.TypeString(t, func(p *types.Package) string { return p.Name() })
+}

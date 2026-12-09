@@ -1,0 +1,32 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+  modules-download-mode: readonly
+
+linters:
+  default: standard
+  enable:
+    # A method whose body never names its receiver is a function written as a
+    # method, which takes declscope's exemption for methods without earning it.
+    - revive
+  settings:
+    revive:
+      rules:
+        - name: unused-receiver
+  exclusions:
+    paths:
+      # The fixtures are a module of their own, with mistakes on purpose.
+      - testdata
+
+formatters:
+  enable:
+    - gci
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/mpyw/laravel-go-lint)
+      custom-order: true

@@ -1,0 +1,24 @@
+// Package modelcolumn defines an analyzer that reports column names that
+// calls into go.laravel.com/model pass and the framework would panic on,
+// and types passed as models that it can't read as one.
+package modelcolumn
+
+import (
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/inspect"
+
+	"github.com/mpyw/laravel-go-lint/internal/check"
+	"github.com/mpyw/laravel-go-lint/internal/tables"
+)
+
+// Analyzer reports column names that the framework would panic on.
+var Analyzer = &analysis.Analyzer{
+	Name:     "modelcolumn",
+	Doc:      "report column names passed to go.laravel.com/model that it would panic on",
+	URL:      "https://github.com/mpyw/laravel-go-lint#modelcolumn",
+	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer},
+	Run: func(pass *analysis.Pass) (any, error) {
+		check.Run(pass, check.Columns)
+		return nil, nil
+	},
+}

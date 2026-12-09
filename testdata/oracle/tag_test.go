@@ -1,0 +1,61 @@
+package oracle_test
+
+import (
+	"context"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"example.com/app/tag"
+)
+
+// TestFrameworkPanicsOnExactlyTheTagsReported runs each type's trigger in
+// package tag. A type with a want comment must make the framework panic
+// with a message one of its comments matches, and one without must not.
+func TestFrameworkPanicsOnExactlyTheTagsReported(t *testing.T) {
+	file, err := filepath.Abs("../tag/tag.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	byLine := readWants(t, file)
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, file, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, decl := range f.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.TYPE {
+			continue
+		}
+		spec := gen.Specs[0].(*ast.TypeSpec)
+		if _, ok := spec.Type.(*ast.StructType); !ok {
+			continue
+		}
+		var want []*regexp.Regexp
+		for line := fset.Position(spec.Pos()).Line; line <= fset.Position(spec.End()).Line; line++ {
+			want = append(want, byLine[line]...)
+		}
+		name := spec.Name.Name
+		t.Run(name, func(t *testing.T) {
+			trigger, ok := tag.Triggers[name]
+			if !ok {
+				t.Fatalf("tag.Triggers has no trigger for %s", name)
+			}
+			got := panicOf(func() { trigger(context.Background()) })
+			own := strings.HasPrefix(got, "model: ") || strings.HasPrefix(got, "db: ")
+			switch {
+			case len(want) == 0 && own:
+				t.Errorf("the framework panics with %q, but no analyzer reports the type", got)
+			case len(want) > 0 && got == "":
+				t.Errorf("an analyzer reports the type, but the framework doesn't panic on it")
+			case len(want) > 0 && !matchesAny(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")):
+				t.Errorf("the framework panics with %q, which isn't what the analyzer says, %v", got, want)
+			}
+		})
+	}
+}

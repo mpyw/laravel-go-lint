@@ -1,0 +1,5 @@
+name = "LaravelGoLint"
+defaultTargets = ["LaravelGoLint"]
+
+[[lean_lib]]
+name = "LaravelGoLint"

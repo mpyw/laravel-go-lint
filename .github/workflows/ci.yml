@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push: {}
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  declscope:
+    name: declscope
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+
+      # shrink goes first: a declaration it would unexport becomes private to
+      # its file, and the analyzer then judges that narrower scope.
+      - name: Run declscope shrink
+        run: declscope shrink ./...
+
+      - name: Run declscope
+        run: declscope ./...
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # analysistest loads testdata with GOPROXY=off, so its module cache
+      # has to hold go.laravel.com first.
+      - name: Download the testdata module's dependencies
+        working-directory: testdata
+        run: go mod download
+
+      - name: Run tests
+        run: go test -race ./...
+
+  oracle:
+    name: Oracle
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: testdata/go.mod
+
+      # Every case of the analyzer tests runs against the framework, which
+      # must panic with the message each want comment gives, and only there.
+      - name: Run the cases against the framework
+        working-directory: testdata
+        run: go test -count=1 -v ./oracle
+
+  proof:
+    name: Proof
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # lean-toolchain pins the Lean version, which elan installs on first use.
+      - name: Build the proofs and check their axioms
+        run: ./proof/verify.sh
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          # golangci-lint refuses to load a module whose go directive is newer
+          # than the Go it was built with. v2.13.0+ is built with Go 1.27.
+          version: v2.13.1
+          args: --timeout=5m
