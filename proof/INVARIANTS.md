@@ -27,12 +27,12 @@ Fixture paths are under `testdata/`.
 
 | Status | Rows |
 | --- | --- |
-| Lean | 15 |
-| Lean + diff | 10 |
+| Lean | 16 |
+| Lean + diff | 11 |
 | Oracle | 62 |
 | Test | 14 |
 | Out of scope | 1 |
-| Open | 23 |
+| Open | 21 |
 | Total | 125 |
 
 This command recounts them. It skips the violations table.
@@ -78,7 +78,7 @@ Each link checks one step from the framework to a report.
 | A8 | Each column's index path equals the framework's `Field.Index`. | Open | No test compares indices. The key check uses the ID column's index only. Comparing `Index` in the random oracle would verify it. |
 | A9 | `dedupeColumns` keeps what `db.fieldsOf` keeps: per name, the shallowest field, and the first of those. | Lean + diff | `Fields.fieldsOf_eq_dedupeColumns`, `Fields.dedupe_min`, `Fields.dedupe_first`. `TestDedupeColumnsAgreesWithLean`. Controls "dedupe keeps the deeper column" and "dedupe keeps a later column as deep". |
 | A10 | `dedupeColumns` keeps one column per name, in first-occurrence order, each an input column. | Lean + diff | `Fields.dedupe_nodup`, `Fields.dedupe_order`, `Fields.dedupe_names_iff`, `Fields.dedupe_sub`. `TestDedupeColumnsAgreesWithLean`. |
-| A10b | `dedupeColumns` is idempotent. | Open | No theorem states it. A Lean lemma `dedupeColumns (dedupeColumns cs) = dedupeColumns cs` would verify it. |
+| A10b | `dedupeColumns` is idempotent. | Lean + diff | `Fields.dedupe_idem`, from `Fields.dedupe_of_nodup` (a list with distinct names is unchanged) and `Fields.dedupe_nodup`. `TestDedupeColumnsAgreesWithLean`. |
 | A11 | Column Issues come in field order, so the first is the first panic of `db.Fields`. | Oracle | `TestReaderAgreesWithTheFramework` requires the Reader's first message to be the panic. |
 | A12 | Reading columns and embeds ends on every type, a struct that reaches itself included. | Test | `models.go:161` Node, built only at `column.go:100`. `tag.go:263-285` Cyclic, cyclicEmbeds, Loop. The framework overflows its stack on these, so the oracle can't run them. |
 | A13 | The model has its key when `FieldByName("ID")` finds a field and a kept column has its index. | Oracle | The random oracle's "model: a model's key" outcome. `column.go:91` Diamond, `column.go:92` NoID. |
@@ -171,7 +171,7 @@ Each link checks one step from the framework to a report.
 | E19 | Every reported check fails in the framework. The first report is the framework's panic when the analyzer decides each earlier check. | Lean | `Call.sound`, `Call.each_reported_fails`, `Check.sound`, `Check.genuine`, `Check.first_report`, `Check.head_reports`. The oracle requires each case's panic to match one of its wants. |
 | E20 | modelcolumn and modelrelation report disjoint diagnostics. | Test | Each analysistest package runs one analyzer, and an extra diagnostic fails it. |
 | E21 | Knowing more never takes a report back. | Lean | `Monotone.analyze_mono`, `Monotone.analyzeWhere_mono`, `Monotone.analyzeWhere_mono_table`. `relation.go:199`. |
-| E22 | Adding a column or relationship never adds a "no column" or "no relationship" report. | Open | No theorem. A lemma over `Column.analyzeName` and `Path.analyze` would verify it. |
+| E22 | Adding a column or relationship never adds a "no column" or "no relationship" report. With the embeds unchanged, more columns add no column report of any kind. More relationships add no path report, but its kind can change: a missing segment can become a `morph_to` that isn't last. A "no relationship" report of the larger world is one of the smaller world on the same path, maybe at an earlier segment. A relationship by a name the model already has shadows the old one, so it doesn't count as adding. | Lean | `Monotone.analyzeName_antitone`, `Monotone.analyzeWhere_antitone`, `Monotone.analyzeWrite_antitone`, `Monotone.analyzeField_antitone`, `Monotone.missing_antitone`, `Monotone.analyze_antitone`, `Monotone.check_antitone`, `Monotone.analyze_eq_report_iff`. `Monotone.find_insert`: a relationship with a new name, inserted anywhere, extends the world. Counterexamples: `Monotone.morphTo_appears`, `Monotone.shadow_adds_report`. |
 | E23 | Messages name the model by reflect's name, the embedded model's for a join row. | Oracle | `column.go:83` (`Box[int]`), and every `User has no column` want. |
 
 ## F. Suggestions and -fix

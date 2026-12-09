@@ -8,7 +8,7 @@ Two algorithms that the analyzer mirrors from the framework.
   name: the shallowest, or the first of those as shallow. The analyzer's
   `dedupeColumns` (`internal/schema/column.go:129-142`) does the same with
   a linear search. Both are ported here, proved equal, and the result is
-  characterized (F0-F6).
+  characterized (F0-F8).
 * **The key field.** The framework finds a model's key with reflect's
   `FieldByName("ID")`, which is `(*structType).FieldByNameFunc` in
   `$GOROOT/src/reflect/type.go:1239` (Go 1.27.3; every `type.go` line
@@ -237,7 +237,7 @@ theorem fieldsOf_eq_dedupeColumns (cs : List Column) :
     fieldsOf cs = (dedupeColumns cs).map (fun c => (c.1, c.2.2)) :=
   go_eq [] [] [] [] cs ⟨rfl, rfl, fun _ => rfl⟩
 
-/-! ### What dedupeColumns keeps (F1-F6) -/
+/-! ### What dedupeColumns keeps (F1-F8) -/
 
 /-- The first kept column called `n`. -/
 def findName : List Column → String → Option Column
@@ -476,6 +476,28 @@ columns of its name: with F4, it is the first of the shallowest. -/
 theorem dedupe_first (cs : List Column) :
     ∀ c ∈ dedupeColumns cs, ∃ a b, cs = a ++ c :: b ∧ ∀ c' ∈ a, c'.1 = c.1 → c.2.1 < c'.2.1 :=
   fun c hc => ((kept_dedupe cs).best c.1 c (findName_of_mem (dedupe_nodup cs) hc)).2.2
+
+/-- The fold appends every column when no two names repeat. -/
+theorem foldl_upsert_nodup (ks rest : List Column) (h : (names (ks ++ rest)).Nodup) :
+    rest.foldl upsert ks = ks ++ rest := by
+  induction rest generalizing ks with
+  | nil => simp
+  | cons r rest ih =>
+    have hr : r.1 ∉ names ks := by
+      intro hm
+      simp only [names, List.map_append, List.map_cons] at h hm
+      exact (List.nodup_append.mp h).2.2 _ hm _ (List.mem_cons_self ..) rfl
+    rw [List.foldl_cons, upsert_none (posOf_none.mpr hr), ih]
+    · simp
+    · simpa using h
+
+/-- (F7) A list with distinct names is its own deduplication. -/
+theorem dedupe_of_nodup (cs : List Column) (h : (names cs).Nodup) : dedupeColumns cs = cs := by
+  simpa [dedupeColumns] using foldl_upsert_nodup [] cs (by simpa using h)
+
+/-- (F8) `dedupeColumns` is idempotent. -/
+theorem dedupe_idem (cs : List Column) : dedupeColumns (dedupeColumns cs) = dedupeColumns cs :=
+  dedupe_of_nodup _ (dedupe_nodup cs)
 
 /-! ## Part 2: the key field
 
