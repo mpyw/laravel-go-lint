@@ -6,8 +6,9 @@ import LaravelGoLint.Name
 
 When `check.go`'s `relation` finds no relationship by a segment of a
 dotted path, it reports the segment, and `reportName` lets `nearest` pick
-one of the names `fixable` gives: every relationship of that model for the
-last segment, and only those that aren't `morph_to` before it. The message
+one of the names `fixable` gives: every relationship name of that model for
+the last segment, and before it only the names whose lookup finds a
+relationship that isn't `morph_to`. The message
 still lists every relationship; this file models only the candidates. The
 fix puts the chosen name in place of the segment. When a `morph_to`
 relationship isn't the last segment, `relation` reports that instead, with
@@ -47,9 +48,24 @@ def Walk.index : Walk → Option Nat
   | .missing i _ _ => some i
   | .morphPast i => some i
 
+/-- One turn of `fixable`'s loop, at relationship `r`. -/
+def fixableStep (rels : List Rel) (last : Bool) (names : List String) (r : Rel) : List String :=
+  if (last || (find rels r.name).any (·.kind != .morphTo)) && !names.contains r.name then
+    names ++ [r.name]
+  else names
+
 /-- `check.go`'s `fixable`: the names of `rels` that a fix may put in a
-segment. Before the last segment, a `morph_to` relationship can't be one. -/
+segment, each once, in the order of their first relationship. Before the
+last segment, a name can't be one when the lookup by it finds a `morph_to`
+relationship. The name is judged by what `find` gives, not by the
+relationship the loop is at: when two relationships share a name, `find`
+gives the last. -/
 def fixable (rels : List Rel) (last : Bool) : List String :=
+  rels.foldl (fixableStep rels last) []
+
+/-- The `fixable` from before commit 13dc8ca: it judged each relationship by
+its own kind, and kept every name, duplicates too. -/
+def oldFixable (rels : List Rel) (last : Bool) : List String :=
   (rels.filter (fun r => last || r.kind != .morphTo)).map (·.name)
 
 /-- `relation`'s loop, from segment `k` on, at model `m`. -/
@@ -162,47 +178,75 @@ theorem find_of_mem (rels : List Rel) (n : String) (h : n ∈ rels.map (·.name)
   | some r => exact ⟨r, rfl⟩
   | none =>
     obtain ⟨r, hr, rfl⟩ := List.mem_map.mp h
-    have := List.find?_eq_none.mp hf r hr
+    have := List.find?_eq_none.mp hf r (List.mem_reverse.mpr hr)
     simp at this
 
-/-- A name `fixable` gives is the name of one of the relationships, and of
-one that isn't `morph_to` unless the segment is the last. -/
+/-- A name `fixable` gives is the name of one of the relationships, and
+unless the segment is the last, the lookup by it finds no `morph_to`
+relationship. -/
 theorem mem_fixable {rels : List Rel} {last : Bool} {n : String} (h : n ∈ fixable rels last) :
-    ∃ r ∈ rels, r.name = n ∧ (last = true ∨ r.kind ≠ .morphTo) := by
-  simp only [fixable, List.mem_map, List.mem_filter] at h
-  obtain ⟨r, ⟨hr, hk⟩, rfl⟩ := h
-  refine ⟨r, hr, rfl, ?_⟩
-  cases last <;> simp_all
+    n ∈ rels.map (·.name) ∧
+      (last = true ∨ ∀ r, find rels n = some r → r.kind ≠ .morphTo) := by
+  have key : ∀ (xs : List Rel) (acc : List String),
+      n ∈ xs.foldl (fixableStep rels last) acc →
+      n ∈ acc ∨ ∃ x ∈ xs, x.name = n ∧
+        (last || (find rels n).any (·.kind != .morphTo)) = true := by
+    intro xs
+    induction xs with
+    | nil => intro acc h; left; exact h
+    | cons x xs ih =>
+      intro acc h
+      simp only [List.foldl_cons] at h
+      rcases ih _ h with h | ⟨y, hy, e, hk⟩
+      · unfold fixableStep at h
+        split at h
+        · next hc =>
+          rcases List.mem_append.mp h with h | h
+          · left; exact h
+          · simp only [List.mem_singleton] at h
+            subst h
+            right
+            simp only [Bool.and_eq_true] at hc
+            exact ⟨x, List.mem_cons_self, rfl, hc.1⟩
+        · left; exact h
+      · right; exact ⟨y, List.mem_cons_of_mem x hy, e, hk⟩
+  rcases key rels [] h with h | ⟨x, hx, rfl, hk⟩
+  · simp at h
+  · refine ⟨List.mem_map.mpr ⟨x, hx, rfl⟩, ?_⟩
+    cases last
+    · right
+      intro r hr
+      simp only [Bool.false_or, hr, Option.any_some, bne_iff_ne, ne_eq] at hk
+      exact hk
+    · left; rfl
 
-/-- Every model's relationship names are distinct. The Go code doesn't
-check this: two fields whose names have the same snake case would break it
-(`fix_strict_needs_distinct`). -/
-def Distinct (w : World) : Prop := ∀ m, ((w m).map (·.name)).Nodup
+/-- `fixable` gives each name once. -/
+theorem fixable_nodup (rels : List Rel) (last : Bool) : (fixable rels last).Nodup := by
+  have key : ∀ (xs : List Rel) (acc : List String), acc.Nodup →
+      (xs.foldl (fixableStep rels last) acc).Nodup := by
+    intro xs
+    induction xs with
+    | nil => intro acc h; exact h
+    | cons x xs ih =>
+      intro acc h
+      simp only [List.foldl_cons]
+      apply ih
+      unfold fixableStep
+      split
+      · next hc =>
+        simp only [Bool.and_eq_true, Bool.not_eq_true'] at hc
+        have hx : x.name ∉ acc := by simpa using hc.2
+        exact List.nodup_append.mpr ⟨h, by simp, by simp; intro a ha e; subst e; exact hx ha⟩
+      · exact h
+  exact key rels [] List.nodup_nil
 
-/-- With distinct names, a relationship is the one found by its name. -/
-theorem find_of_nodup : ∀ (rels : List Rel) (r : Rel),
-    (rels.map (·.name)).Nodup → r ∈ rels → find rels r.name = some r := by
-  intro rels r
-  induction rels with
-  | nil => simp
-  | cons x xs ih =>
-    intro hnd hr
-    simp only [List.map_cons, List.nodup_cons, List.mem_map] at hnd
-    simp only [find, List.find?_cons] at ih ⊢
-    rcases List.mem_cons.mp hr with rfl | hr
-    · simp
-    · have hne : (x.name == r.name) = false := by
-        simp only [beq_eq_false_iff_ne]
-        intro e; exact hnd.1 ⟨r, hr, e.symm⟩
-      rw [hne]; exact ih hnd.2 hr
-
-/-- (X1), from segment `k` on: the walk gets past segment `k + i`, and with
-distinct names it doesn't stop at it. -/
+/-- (X1), from segment `k` on: the walk gets past segment `k + i`, and
+doesn't stop at it. -/
 theorem walkFrom_fix_past (w : World) (known : Nat → Bool) :
     ∀ (k m : Nat) (p : List String) (i : Nat) (s : String) (names : List String) (n : String),
       walkFrom w known k m p = .missing (k + i) s names → n ∈ names →
         Past (k + i) (walkFrom w known k m (fix p i n)) ∧
-          (Distinct w → walkFrom w known k m (fix p i n) ≠ .morphPast (k + i)) := by
+          walkFrom w known k m (fix p i n) ≠ .morphPast (k + i) := by
   intro k m p
   induction p generalizing k m with
   | nil => intro i s names n h; simp [walkFrom] at h
@@ -216,22 +260,16 @@ theorem walkFrom_fix_past (w : World) (known : Nat → Bool) :
         rw [hf] at h
         simp only [Walk.missing.injEq] at h
         obtain ⟨_, _, rfl⟩ := h
-        obtain ⟨r', hr', hname, hlast⟩ := mem_fixable hn
-        obtain ⟨r, hr⟩ := find_of_mem (w m) n (List.mem_map.mpr ⟨r', hr', hname⟩)
+        obtain ⟨hmem, hlast⟩ := mem_fixable hn
+        obtain ⟨r, hr⟩ := find_of_mem (w m) n hmem
         rw [hr]
         simp only
         by_cases hk : r.kind = .morphTo
         · by_cases hrest : rest = []
           · simp [hk, hrest, Past]
-          · refine ⟨by simp [hk, hrest, Past], fun hd => ?_⟩
-            have hk' : r'.kind ≠ .morphTo := by
-              rcases hlast with e | e
-              · simp [hrest] at e
-              · exact e
-            have := find_of_nodup (w m) r' (hd m) hr'
-            rw [hname, hr] at this
-            cases this
-            exact absurd hk hk'
+          · rcases hlast with e | e
+            · simp [hrest] at e
+            · exact absurd hk (e r hr)
         · simp only [hk, ite_false]
           cases hkn : known r.target
           · simp [Past]
@@ -276,7 +314,7 @@ theorem walkFrom_fix_past (w : World) (known : Nat → Bool) :
 
 /-- (X1) After the fix, the walk gets past the fixed segment: it reports
 no missing segment at or before `i`. This holds for any names; that the
-walk doesn't stop at `i` itself needs distinct names (`fix_not_morph_to`). -/
+walk doesn't stop at `i` itself is `fix_not_morph_to`. -/
 theorem fix_past (w : World) (known : Nat → Bool) (m : Nat) (p : List String) (i : Nat)
     (s : String) (names : List String) (n : String)
     (h : walk w known m p = .missing i s names) (hn : n ∈ names) :
@@ -287,25 +325,25 @@ theorem fix_past (w : World) (known : Nat → Bool) (m : Nat) (p : List String) 
 /-- (X1) The fix never lands on a `morph_to` relationship that has segments
 after it: since `fixable` leaves `morph_to` names out before the last
 segment, the walk of the fixed path never reports a `morph_to`-past at the
-fixed segment `i`. It needs distinct names: with two relationships by one
-name, `find` can take a `morph_to` one that `fixable` didn't offer
-(`fix_strict_needs_distinct`). -/
-theorem fix_not_morph_to (w : World) (known : Nat → Bool) (hd : Distinct w) (m : Nat)
+fixed segment `i`. It holds with names shared by two relationships too,
+because `fixable` judges a name by the relationship `find` gives for it.
+The `fixable` before commit 13dc8ca didn't (`oldFixable_needs_distinct`). -/
+theorem fix_not_morph_to (w : World) (known : Nat → Bool) (m : Nat)
     (p : List String) (i : Nat) (s : String) (names : List String) (n : String)
     (h : walk w known m p = .missing i s names) (hn : n ∈ names) :
     walk w known m (fix p i n) ≠ .morphPast i := by
   have := walkFrom_fix_past w known 0 m p i s names n (by simpa [walk] using h) hn
-  simpa [walk] using this.2 hd
+  simpa [walk] using this.2
 
 /-- (X1) Strict progress: after the fix, the walk is silent, or reports at a
 segment after `i`, missing or `morph_to`-past. -/
-theorem fix_strict (w : World) (known : Nat → Bool) (hd : Distinct w) (m : Nat)
+theorem fix_strict (w : World) (known : Nat → Bool) (m : Nat)
     (p : List String) (i : Nat) (s : String) (names : List String) (n : String)
     (h : walk w known m p = .missing i s names) (hn : n ∈ names) :
     ∀ j, (walk w known m (fix p i n)).index = some j → i < j := by
   intro j hj
   have hpast := fix_past w known m p i s names n h hn
-  have hnot := fix_not_morph_to w known hd m p i s names n h hn
+  have hnot := fix_not_morph_to w known m p i s names n h hn
   revert hpast hnot hj
   cases walk w known m (fix p i n) with
   | silent => simp [Walk.index]
@@ -583,18 +621,21 @@ theorem fixable_morph_to_last_only :
       walk commentableWorld (fun _ => true) 0 ["comentable", "user"] = .missing 0 "comentable" [] := by
   constructor <;> rfl
 
-/-- A model with two relationships by one name, a `morph_to` one first. -/
-def duplicateWorld : World := fun _ => [⟨"commentable", .morphTo, 0⟩, ⟨"commentable", .other, 0⟩]
+/-- A model with two relationships by one name, the `morph_to` one last,
+so `find` takes it. -/
+def duplicateWorld : World := fun _ => [⟨"commentable", .other, 0⟩, ⟨"commentable", .morphTo, 0⟩]
 
-/-- Why `fix_not_morph_to` and `fix_strict` need distinct names: `fixable`
-offers `commentable` for the other relationship, but `find` takes the
-`morph_to` one, and the fix lands on it. -/
-theorem fix_strict_needs_distinct :
-    ¬ Distinct duplicateWorld ∧
-      walk duplicateWorld (fun _ => true) 0 ["comentable", "user"] = .missing 0 "comentable" ["commentable"] ∧
-      walk duplicateWorld (fun _ => true) 0 (fix ["comentable", "user"] 0 "commentable") = .morphPast 0 := by
-  refine ⟨fun hd => ?_, rfl, rfl⟩
-  have := hd 0
-  simp [duplicateWorld] at this
+/-- Why `fixable` judges a name by what `find` gives: the `fixable` before
+commit 13dc8ca broke `fix_not_morph_to` and `fix_strict` when two
+relationships share a name. It offered `commentable` for the ordinary
+relationship, but `find` takes the `morph_to` one, so the fix made a
+`morph_to`-past mistake. This counterexample found the Go bug, which
+commit 13dc8ca fixed; `fixable` offers nothing here. -/
+theorem oldFixable_needs_distinct :
+    ¬ ((duplicateWorld 0).map (·.name)).Nodup ∧
+      oldFixable (duplicateWorld 0) false = ["commentable"] ∧
+      walk duplicateWorld (fun _ => true) 0 (fix ["comentable", "user"] 0 "commentable") = .morphPast 0 ∧
+      walk duplicateWorld (fun _ => true) 0 ["comentable", "user"] = .missing 0 "comentable" [] := by
+  refine ⟨by simp [duplicateWorld], rfl, rfl, rfl⟩
 
 end LaravelGoLint.Fix

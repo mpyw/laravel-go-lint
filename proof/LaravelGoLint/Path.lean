@@ -31,9 +31,12 @@ structure Rel where
 /-- Each model's relationships, by model. -/
 abbrev World := Nat → List Rel
 
-/-- The relationship of `rels` called `n`, as `schema.relation` finds it. -/
+/-- The relationship of `rels` called `n`, as `schema.relation` finds it:
+the last one by that name. The framework fills its `relationByName` map in
+order, so of two fields with one snake-case name, as `UserID` and `UserId`
+have, the later one wins. -/
 def find (rels : List Rel) (n : String) : Option Rel :=
-  rels.find? (fun r => r.name == n)
+  rels.reverse.find? (fun r => r.name == n)
 
 /-- What the framework does with a path. -/
 inductive Outcome where
