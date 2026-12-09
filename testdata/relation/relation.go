@@ -41,6 +41,7 @@ var Names = []func(){
 	func() { model.Query[User]().With(typo) },               // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments`
 	func() { model.Query[User]().With("zzz") },              // want `User has no relationship "zzz": its relationships are country, posts, roles, image, comments$`
 	func() { model.Query[Country]().With("users") },         // want `Country has no relationship "users": it has none, so tag a field such as model:"has_many"`
+	func() { model.Query[Dup]().With("ownr_id.posts") },     // want `Dup has no relationship "ownr_id": its relationships are owner_id, owner_id$`
 	func() { model.Query[Image]().With("imageable.posts") }, // want `Image's imageable is a morph_to relationship, so "imageable\.posts" can't load past it: load each model's relationships with WithQuery\("imageable", func\(q \*model\.Builder\[M\]\) \*model\.Builder\[M\] \{ return q\.With\(\.\.\.\) \}\)`
 	func() { model.Query[User]().With(name) },
 	func() { model.Query[User]().With(names...) },

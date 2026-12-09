@@ -337,7 +337,9 @@ func (ch *checker) relation(m *schema.Model, s str, dotted bool) (r *schema.Rela
 func fixable(m *schema.Model, last bool) []string {
 	var names []string
 	for _, r := range m.Relations {
-		if last || r.Kind != schema.MorphTo {
+		// A name is judged by the relationship it finds, which isn't r
+		// when two relationships share a name.
+		if found := m.Relation(r.Name); (last || found.Kind != schema.MorphTo) && !slices.Contains(names, r.Name) {
 			names = append(names, r.Name)
 		}
 	}

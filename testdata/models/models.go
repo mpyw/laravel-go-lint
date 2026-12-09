@@ -212,3 +212,11 @@ type Misrouted struct {
 }
 
 func (Misrouted) RouteKeyName() string { return "slug" }
+
+// Dup has two relationships named owner_id. The framework keeps the last,
+// a morph_to, so a path can't go past owner_id.
+type Dup struct {
+	ID      int64
+	OwnerId []Post    `model:"has_many"`
+	OwnerID Imageable `model:"morph_to"`
+}
