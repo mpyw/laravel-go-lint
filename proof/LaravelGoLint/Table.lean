@@ -15,8 +15,8 @@ implements `interface{ TableName() string }`.
 
 The analyzer (`internal/schema/read.go`, `Reader.Read` and `Reader.table`)
 gives up on a generic instance or a type that holds a type parameter. It
-names the model by `go/types`, whose `Obj().Name()` drops type arguments,
-so it can't spell reflect's `Box[int]`. For a `TableName` method of the
+names the model by `nameOf`, which writes reflect's name, `Box[int]` for
+an instance, and leaves the model unknown where it can't. For a `TableName` method of the
 `func() string` signature it knows the table only when
 `internal/tables/tables.go` read a constant: a body that is one
 `return <constant string>`. `check.go` treats the table `""` as unknown.
@@ -28,10 +28,12 @@ it is the parameter `plural` here.
 One case falls outside the analyzer's generic check: a type that holds a
 join row and embeds a generic instance, as in
 `struct { Box[int]; Join Pivot `model:"join"` }`. The type itself has no
-type arguments, so `Read` goes on and names the table from `Box`, while
-reflect names it from `Box[int]`. `joinRow_generic_wrong` proves the
-analyzer then knows a wrong table, and `sound` assumes it away with
-`JoinRowNamed`.
+type arguments, so `Read` goes on and names the table from the embedded
+model. `joinRow_generic_wrong` proves that a name dropping the type
+arguments gives a wrong table, so `sound` takes `JoinRowNamed`: the name
+is reflect's. The Go code meets it since `nameOf` writes reflect's names,
+and the fixture `Related[BoxRole]` in `testdata/column/column.go`, which
+the oracle runs, pins the table `box_ints`.
 -/
 
 namespace LaravelGoLint.Table
@@ -140,7 +142,8 @@ theorem sound (plural : String → String) (t : Model) (hj : JoinRowNamed t) :
   · simp
 
 /-- Without `JoinRowNamed` the analyzer can know a wrong table: a join row
-that embeds `Box[int]`, with no `TableName`, gets the table of `Box`. -/
+that embeds `Box[int]`, with no `TableName`, named `Box`, gets the table
+of `Box`. This is the analyzer before `nameOf` wrote reflect's names. -/
 theorem joinRow_generic_wrong :
     ∃ (plural : String → String) (t : Model),
       ¬(read plural t = none ∨ read plural t = some (runtime plural t)) := by

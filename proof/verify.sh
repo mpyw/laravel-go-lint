@@ -6,6 +6,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 lake build
+if ! diff <(./theorems.sh) <(grep '^#print axioms' Axioms.lean | sort) >&2; then
+    echo "Axioms.lean doesn't list every theorem: rerun ./theorems.sh into it" >&2
+    exit 1
+fi
 printed=$(lake env lean Axioms.lean)
 echo "$printed"
 
