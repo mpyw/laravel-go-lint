@@ -113,7 +113,7 @@ func (r *reading) stop(problem string, spelled bool) {
 	case spelled:
 		r.Problem = problem
 	default:
-		r.Opaque = true
+		r.opaque = true
 	}
 }
 

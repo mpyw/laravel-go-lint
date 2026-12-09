@@ -214,8 +214,8 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 			// The framework panics at the first problem, so the Reader's
 			// first must be that one, not merely one of them.
 			switch {
-			case want.Panic == "" && (len(messages) > 0 || m.Opaque):
-				t.Errorf("seed %d %s: the Reader finds %q, opaque %v, but the framework reads it", seed, name, messages, m.Opaque)
+			case want.Panic == "" && (len(messages) > 0 || m.opaque):
+				t.Errorf("seed %d %s: the Reader finds %q, opaque %v, but the framework reads it", seed, name, messages, m.opaque)
 			case want.Panic != "" && (len(messages) == 0 || messages[0] != panicked):
 				t.Errorf("seed %d %s: the framework panics with %q, but the Reader finds %q first", seed, name, want.Panic, messages)
 			case want.Panic == "" && !slices.Equal(m.Columns, want.Columns):

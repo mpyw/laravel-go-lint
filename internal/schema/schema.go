@@ -34,13 +34,13 @@ type Model struct {
 	// Problem says why the framework panics reading Type as a model, or is
 	// empty. It is set only when that panic comes before any of Issues.
 	Problem string
-	// Opaque reports that the framework panics, or overflows its stack,
+	// opaque reports that the framework panics, or overflows its stack,
 	// reading Type, in words this package can't tell: with two wrong
 	// hooks, on a RouteKeyName whose result isn't known, on embedded
 	// structs that reach themselves, or on a type that reflect may write
 	// otherwise. It is set only when that comes before any of Issues.
 	// Problem is then empty, and the model isn't Usable.
-	Opaque bool
+	opaque bool
 	// Issues are the mistakes in Type's model and db tags, each of which
 	// makes the framework panic when it reads the schema.
 	Issues []Issue
@@ -65,7 +65,7 @@ type Issue struct {
 // Usable reports whether the schema reads without a panic, so that the
 // framework gets as far as checking the names a call passes.
 func (m *Model) Usable() bool {
-	return m.Problem == "" && !m.Opaque && len(m.Issues) == 0
+	return m.Problem == "" && !m.opaque && len(m.Issues) == 0
 }
 
 // HasColumn reports whether column is one of the model's columns.
