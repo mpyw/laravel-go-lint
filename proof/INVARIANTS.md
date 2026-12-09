@@ -299,5 +299,5 @@ These texts no longer match the code. Table.lean's text and the Axioms.lean list
 | --- | --- |
 | `Path.lean:7-9`, `:64-65` | They say the walk stops at a model it can't read. `check.go`'s `relation` also stops at a model it reads that isn't Usable: one with a Problem, Issues, or Opaque set. |
 | `Call.lean:3-12` | It says the analyzer reports every check it can tell fails. Since 02618ed, a call stops after a join-row T, a wrong embed value, and Unique's or Exists's arity. |
-| `Fields.lean:9`, `:16`, `:58`, `:68`, `:135`, `:499-568` | The `column.go` line numbers are old. `dedupeColumns` is at 129-142, and `columnFieldByName` at 183-247. |
+| `Fields.lean:9`, `:16`, `:58`, `:68`, `:135`, `:499-568` | The `column.go` line numbers are old. `dedupeColumns` is at 129-142, and `columnFieldByName` at 183-243. |
 | `internal/schema/read.go:32-33` | This Go comment says an instance's table isn't known because reflect writes its type arguments. `nameOf` writes them now, so that reason no longer holds. `Read` still returns nil. |

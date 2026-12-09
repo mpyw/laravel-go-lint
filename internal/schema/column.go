@@ -179,7 +179,7 @@ func columnFieldByIndex(st *types.Struct, index []int) (*types.Var, string) {
 // twice. A struct already searched at a shallower depth is skipped.
 //
 // reflect tells structs apart by their type, so two named types with the
-// same fields are two structs here too.
+// same fields are two structs here too. t is a struct.
 func columnFieldByName(t types.Type, name string) ([]int, bool) {
 	type scan struct {
 		typ   types.Type
@@ -187,11 +187,7 @@ func columnFieldByName(t types.Type, name string) ([]int, bool) {
 		index []int
 	}
 	var visited []types.Type
-	st, ok := t.Underlying().(*types.Struct)
-	if !ok {
-		return nil, false
-	}
-	next := []scan{{t, st, nil}}
+	next := []scan{{t, t.Underlying().(*types.Struct), nil}}
 	var nextCount map[int]int
 	for len(next) > 0 {
 		current := next

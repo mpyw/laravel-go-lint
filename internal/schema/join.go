@@ -5,15 +5,12 @@ import (
 	"reflect"
 )
 
-// holdsJoinRow reports whether t is a struct with a field tagged
+// holdsJoinRow reports whether t, a struct, has a field tagged
 // model:"join".
 //
 //declscope:shared // read.go and relation.go tell element types apart with it
 func holdsJoinRow(t types.Type) bool {
-	st, ok := t.Underlying().(*types.Struct)
-	if !ok {
-		return false
-	}
+	st := t.Underlying().(*types.Struct)
 	for i := range st.NumFields() {
 		if reflect.StructTag(st.Tag(i)).Get("model") == "join" {
 			return true

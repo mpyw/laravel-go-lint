@@ -90,9 +90,11 @@ func (w *typeWriter) typ(t types.Type) {
 	case *types.Interface:
 		w.interfaceType(t)
 	default:
-		// A type parameter, or a type that no value has.
+		// A type parameter, which go/types writes as its bare name. No
+		// field or value has another type that reaches here, such as a
+		// tuple.
 		w.unknown = true
-		w.WriteString(types.TypeString(t, func(p *types.Package) string { return p.Name() }))
+		w.WriteString(types.TypeString(t, nil))
 	}
 }
 
