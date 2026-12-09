@@ -21,7 +21,7 @@ type Box[T any] struct{ ID int64 } // in file
 func TestReaderWithoutConstants(t *testing.T) {
 	m := check(t, "example.com/m", readSource, nil)
 	r := NewReader(nil)
-	if got := r.Read(m.typeOf(t, "", "Tabled")).Table; got != "" {
+	if got := r.Read(m.typeOf(t, "", "Tabled")).table; got != "" {
 		t.Errorf("Tabled's table is %q, but a Reader without constants can't tell what TableName returns", got)
 	}
 	// reflect names an instance with its type arguments, so its table

@@ -111,7 +111,7 @@ func checkR(t *testing.T) checked {
 // TestReadColumn pins the column that the framework's schema.column looks
 // up, which modeltag and the call checks both read through ReadColumn.
 func TestReadColumn(t *testing.T) {
-	users, unknown := &Model{Table: "users"}, &Model{}
+	users, unknown := &Model{table: "users"}, &Model{}
 	for _, c := range []struct {
 		m      *Model
 		column string
@@ -130,7 +130,7 @@ func TestReadColumn(t *testing.T) {
 	} {
 		got, ok := c.m.ReadColumn(c.column)
 		if got != c.want || ok != c.ok {
-			t.Errorf("ReadColumn(%q) on table %q = %q, %v, want %q, %v", c.column, c.m.Table, got, ok, c.want, c.ok)
+			t.Errorf("ReadColumn(%q) on table %q = %q, %v, want %q, %v", c.column, c.m.table, got, ok, c.want, c.ok)
 		}
 	}
 }

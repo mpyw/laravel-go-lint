@@ -26,9 +26,9 @@ type Model struct {
 	Model types.Type
 	// Name is the model's name, as the framework's messages give it.
 	Name string
-	// Table is the model's table, or "" when the model names its own with
+	// table is the model's table, or "" when the model names its own with
 	// a TableName method whose result isn't known.
-	Table string
+	table string
 	// JoinRow reports whether Type holds a join row, as in
 	// struct { Role; Join Membership `model:"join"` }.
 	JoinRow bool
@@ -87,7 +87,7 @@ func (m *Model) ReadColumn(column string) (string, bool) {
 	switch {
 	case !qualified:
 		return table, true
-	case m.Table != "" && table == m.Table:
+	case m.table != "" && table == m.table:
 		return name, true
 	}
 

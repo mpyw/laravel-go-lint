@@ -38,7 +38,7 @@ func (r *Reader) Read(t types.Type) *Model {
 		return m
 	}
 	m := r.readModel(t)
-	m.Table = r.table(t, m.Name)
+	m.table = r.table(t, m.Name)
 	r.read[t] = m
 
 	return m
