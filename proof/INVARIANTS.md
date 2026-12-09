@@ -11,7 +11,7 @@ They are updated to the code on `main`, and grouped by family.
 | Lean | A theorem in `proof/LaravelGoLint` states it. The model is a port, tied to Go by reading only. |
 | Lean + diff | A theorem states it, and a `leanmodel` test compares the port with the Go code. The model program is `proof/Main.lean`. |
 | Oracle | The real framework checks it. Either `testdata/oracle` runs each case and requires the framework's panic to match one of its want comments in full, and every want to be the panic of some case (for a tag, the panic of some type under that type's name), or `TestReaderAgreesWithTheFramework` (build tag `schemaoracle`) compares the Reader with the framework on random struct types. |
-| Test | Only an `analysistest` fixture checks it. |
+| Test | Only an `analysistest` fixture or a Go unit test checks it. |
 | Out of scope | Not checkable here, for the reason given. |
 | Open | Nothing checks it. The row says what would. |
 
@@ -29,10 +29,10 @@ Fixture paths are under `testdata/`.
 | --- | --- |
 | Lean | 16 |
 | Lean + diff | 11 |
-| Oracle | 62 |
-| Test | 18 |
+| Oracle | 69 |
+| Test | 21 |
 | Out of scope | 1 |
-| Open | 17 |
+| Open | 7 |
 | Total | 125 |
 
 This command recounts them. It skips the violations table.
@@ -69,13 +69,13 @@ Each link checks one step from the framework to a report.
 | A1 | The Reader's columns equal `db.Fields(t)`'s, in order, when `db.Fields` doesn't panic. | Oracle | `TestReaderAgreesWithTheFramework` compares the columns. `column.go:30` lists User's columns in full. |
 | A2 | A field with db tag name `-`, or with any model tag, `model:"join"` included, has no column. | Oracle | The random oracle writes `db:"-"`. `column.go:30` (User's model-tagged fields). `column.go:83` (BoxRole's join field). |
 | A3 | An anonymous struct field with an empty db tag name is flattened one level deeper when it is exported or not a pointer. | Oracle | The random oracle embeds exported `E` and unexported `e` types, by value and by pointer. |
-| A3b | An anonymous `time.Time` is not flattened. An anonymous field tagged `db:",embed"` is flattened, with no prefix. | Open | The random oracle never embeds `time.Time` or tags an anonymous field. A generator case for each would verify it. |
+| A3b | An anonymous `time.Time` is not flattened. An anonymous field tagged `db:",embed"` is flattened, with no prefix. | Oracle | The random oracle embeds `time.Time` and `*time.Time`, and tags embedded `E`, `*E`, and `e` types `db:",embed"`. Its coverage floor requires each shape. |
 | A4 | An unexported field that A3 doesn't flatten has no column and no Issue. | Oracle | The random oracle embeds `*eN`. |
-| A4b | A4 holds for an unexported field tagged `db:",embed"`. | Open | No fixture or generated type has one. A tag fixture would verify it. |
+| A4b | A4 holds for an unexported field tagged `db:",embed"`. | Oracle | The random oracle embeds `*eN` tagged `db:",embed"`. Its coverage floor requires one. |
 | A5 | A column is named by its db tag, else by `str.Snake` of the field name. | Oracle | The random oracle uses `HTTPCode`, `CreatedAt`, `UserID`, `UserId`, and db tags. |
 | A6 | A `db:",embed"` field that isn't a struct, or is `time.Time`, gives one Issue in the framework's words. The owner is the struct being walked. | Oracle | `tag.go:158`, `:258`, `:290`, `:310`. The random oracle tags `int64`, `string`, `time.Time`, and `*int64` fields. |
 | A7 | A `db:",embed"` struct field adds `name_c` for each deduplicated column `c`, at the outer field's depth. | Oracle | The random oracle's `BoxEn` fields. Control "embed columns lose their prefix". |
-| A8 | Each column's index path equals the framework's `Field.Index`. | Open | No test compares indices. The key check uses the ID column's index only. Comparing `Index` in the random oracle would verify it. |
+| A8 | Each column's index path equals the framework's `Field.Index`. | Oracle | The random oracle compares each column's index with the `Index` that `db.Fields` gives. The Reader keeps only the key's index, so `oracleIndices` reads the indices as `columnsOf` does, with `fieldColumns` and `dedupeColumns`. |
 | A9 | `dedupeColumns` keeps what `db.fieldsOf` keeps: per name, the shallowest field, and the first of those. | Lean + diff | `Fields.fieldsOf_eq_dedupeColumns`, `Fields.dedupe_min`, `Fields.dedupe_first`. `TestDedupeColumnsAgreesWithLean`. Controls "dedupe keeps the deeper column" and "dedupe keeps a later column as deep". |
 | A10 | `dedupeColumns` keeps one column per name, in first-occurrence order, each an input column. | Lean + diff | `Fields.dedupe_nodup`, `Fields.dedupe_order`, `Fields.dedupe_names_iff`, `Fields.dedupe_sub`. `TestDedupeColumnsAgreesWithLean`. |
 | A10b | `dedupeColumns` is idempotent. | Lean + diff | `Fields.dedupe_idem`, from `Fields.dedupe_of_nodup` (a list with distinct names is unchanged) and `Fields.dedupe_nodup`. `TestDedupeColumnsAgreesWithLean`. |
@@ -90,12 +90,12 @@ Each link checks one step from the framework to a report.
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | B1 | `embedsOf` lists each `db:",embed"` field, in field order, with column `cmp.Or(tag, Snake(name))`. | Oracle | `column.go:31`, `:32`, `:57`, `:87`. |
-| B1b | `embedsOf` recurses through anonymous structs and unexported pointers, and doesn't skip `db:"-"` or model-tagged fields. | Open | No fixture has an embed inside an anonymous struct. A column fixture with one would verify it. |
-| B2 | `HasEmbed` and `EmbedFirst` take the first embed of a column. | Open | No fixture has two embeds with one column. |
+| B1b | `embedsOf` recurses through anonymous structs and unexported pointers, and doesn't skip `db:"-"` or model-tagged fields. | Oracle | `column/cover_open.go:19-25` (DeepEmbeds: an embed in an exported embedded struct, in an unexported pointer, tagged `db:"-,embed"`, and on a belongs_to). |
+| B2 | `HasEmbed` and `EmbedFirst` take the first embed of a column. | Oracle | `column/cover_open.go:13-16` (TwoTotals: two embeds called total, Money then Coin. The operator message names `total_amount`, and the value message `models.Money`). |
 | B3 | The embed operator message suggests `column_first`. | Oracle | `column.go:31`, `:87`. |
 | B4 | A type holds a join row iff a field's model tag is exactly `join`. | Oracle | `column.go:76`, `:94`, `:95`. |
 | B5 | A join row of two fields, an exported embedded struct and a struct tagged `model:"join"`, is read as a join row. | Oracle | `column.go:83` (BoxRole), `:95` (UserRole). |
-| B5b | A join row of another shape gets the framework's shape message. | Open | No fixture has a malformed join row. A three-field join row in `column.go` would verify it. |
+| B5b | A join row of another shape gets the framework's shape message. | Oracle | `column/cover_schema.go:13` (BadJoin, a third field). `column/cover_open.go:29` (PtrJoin, an embedded pointer), `:30` (PtrRowJoin, a pointer join row). `:28` is the silent neighbour. |
 | B6 | A join row takes the embedded model's name and relationships. Its columns leave out the join field. | Oracle | `column.go:83` (`Box[int]`, columns `id, name, value`). `relation.go:64`. |
 | B7 | The default table is `str.Plural(str.Snake(name))`, with reflect's name, the embedded model's for a join row. | Oracle | `column.go:33`, `:36`, `:83` (`box_ints`). `Table.sound` takes `plural` as a parameter. |
 | B8 | `TableName` overrides the table iff `*T` has `TableName() string`, with the predeclared `string`. | Oracle | `column.go:37-39` (Land). `column.go:85-86` (Widget's `tableName` result is ignored). Method sets are outside the Lean model. |
@@ -103,10 +103,10 @@ Each link checks one step from the framework to a report.
 | B10 | The tables fact records a method whose body is one `return <constant string>`. | Test | Land and Routed in `models.go`, through `column.go:37-39` and `:108-109`. AST rules are outside the Lean model. |
 | B11 | The Reader follows `readSchema`'s steps in order. These are pointer, non-struct, join row shape and columns, hooks, embeds, `db.Fields`, key tag, missing key, `RouteKeyName`, and relationships. | Oracle | `TestReaderAgreesWithTheFramework` (first problem). `column.go:90-108`. `tag.go:290-303`. |
 | B12 | The kind in the non-struct message is reflect's for `int`, `byte` (`uint8`), and `unsafe.Pointer`. | Oracle | `column.go:93`, `:96`, `:97`. |
-| B12b | B12 holds for slices, maps, chans, funcs, interfaces, and pointers to non-structs. | Open | No fixture. `Query[[]int]()` and similar cases in `column.go` would verify it. |
+| B12b | B12 holds for slices, arrays, maps, chans, funcs, interfaces, and pointers to non-structs. | Oracle | `column/cover_open.go:34-41`. `:33` is the silent neighbour. |
 | B13 | Column Issues come before the missing key. | Oracle | `tag.go:290` NoKeyEmbed. |
 | B14 | `Read` returns nil for an instance and for a type that holds a type parameter. | Test | `relation.go:136-152`, `column.go:81`, `tag.go:351`. `Table.generic_none` models the nil. |
-| B14b | `Read` returns one cached `*Model` per type. | Open | No test. Reading a type twice and comparing pointers would verify it. |
+| B14b | `Read` returns one cached `*Model` per `types.Type` value. A named type is one value however often it is evaluated. An unnamed type written twice, such as `*User`, is two values, and is read twice. | Test | `TestReadReadsEachTypeOnce` (unit test). The cache is keyed by the value, not by `types.Identical`, so the unnamed case costs only a second read: `readModel` gives the same schema. |
 | B15 | `HasTypeParam` ends, and finds a type parameter through type arguments, fields, pointers, slices, arrays, and maps. | Test | `relation.go:141` (field `*T`), `tag.go:351`. |
 | B16 | No name is checked on a model with a Problem, Issues, or Opaque set. | Test | `column.go:90-108`: no column report follows a model problem. |
 | B17 | A join row's `Model` is the embedded struct type. Otherwise `Model` is the type. | Test | `column.go:82-83`, `relation.go:64`. |
@@ -217,7 +217,7 @@ Each link checks one step from the framework to a report.
 | --- | --- | --- | --- |
 | I1 | A call reads schemas in the framework's order: T, the hop models along the path, then R. | Oracle | `relation.go:171`, `column.go:117-131`. `relation.go:199-203` are analysistest only. |
 | I2 | A report assumes the run reaches the check. | Out of scope | It depends on values at run time: `model.Update` returns early on a zero ID. The analyzer reads no value, only the static type of an embed's value (E14, E15). |
-| I3 | Analyzers in one pass don't share Readers. | Open | No test. The test B14b names would verify it too. |
+| I3 | Analyzers in one pass don't share Readers. | Test | `TestReadersShareNothing` (unit test): two Readers keep their own caches and constants. Each analyzer makes its own in its run (`check.go:40`, `modeltag.go:34`), tied by reading. |
 
 ## N. Rows from the fixes and proofs
 
@@ -225,7 +225,7 @@ Each link checks one step from the framework to a report.
 | --- | --- | --- | --- |
 | N1 | The Reader's first problem is the framework's first panic. | Oracle | `TestReaderAgreesWithTheFramework`. |
 | N2 | Where the framework's words can't be told, the model is Opaque: not Usable, with no Problem, so nothing is reported. | Test | Node, Cyclic, cyclicEmbeds, Loop, EmbedMemberRole, UnnamedScope. |
-| N2b | Two wrong hooks, which the framework checks in map order, and a non-constant `RouteKeyName` leave the model Opaque. | Open | No fixture. Cases in `models.go` would verify it. |
+| N2b | Two wrong hooks, which the framework checks in map order, and a non-constant `RouteKeyName` leave the model Opaque. | Test | `column/cover_open.go:46` (TwoHooks), `:47` (VarMisrouted). The framework panics on both in words the analysis can't tell, so the cases only build the calls. `column/cover_schema.go:14` (VarRouted) runs in the oracle and stays silent. |
 | N3 | The analyzer's table is unknown or the framework's. | Lean | `Table.sound`, `Table.generic_none`. `column.go:81-83` covers the join row of `Box[int]` that `Table.sound` assumes away. |
 | N4 | Silence is not evidence that the framework accepts a call. | Lean | `Monotone.silent_not_evidence`, `Monotone.silent_not_evidence_column`. |
 | N5 | The WhereEq family, WhereNe, WhereGt and the rest, on an embed, report an operator other than `=`; on `=` a value of another type; Increment and Decrement report an embed column. | Oracle | `column/cover_embed.go`. `Column.completeWhere`, `Column.completeWrite`, `Column.where_empty_operator`, `Column.increment_embed`. |

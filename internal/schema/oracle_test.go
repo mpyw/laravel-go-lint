@@ -5,6 +5,7 @@ package schema
 import (
 	"encoding/json"
 	"fmt"
+	"go/types"
 	"math/rand/v2"
 	"os"
 	"os/exec"
@@ -38,6 +39,9 @@ type oracleGen struct {
 	r     *rand.Rand
 	src   strings.Builder
 	embed []string // embeddable struct types declared so far
+	// shapes counts the fields written of each shape that the coverage
+	// floor asks for.
+	shapes map[string]int
 }
 
 // oracleStruct writes the fields of one struct type. It embeds only types
@@ -50,8 +54,8 @@ func (g *oracleGen) oracleStruct(name string, key bool) {
 		g.src.WriteString("\tID int64\n")
 	}
 	for range g.r.IntN(5) {
-		switch k := g.r.IntN(10); {
-		case k < 2 && len(g.embed) > 0:
+		switch k := g.r.IntN(12); {
+		case k < 2 && len(g.embed) > 0, k == 3 && len(g.embed) > 0:
 			e := g.embed[g.r.IntN(len(g.embed))]
 			if used[e] {
 				continue
@@ -61,7 +65,27 @@ func (g *oracleGen) oracleStruct(name string, key bool) {
 			if g.r.IntN(3) == 0 {
 				star = "*"
 			}
-			fmt.Fprintf(&g.src, "\t%s%s\n", star, e)
+			// An embedded struct tagged db:",embed" is flattened like
+			// any other, with no prefix, and an unexported pointer to
+			// one has no columns.
+			tag := ""
+			if k == 3 {
+				tag = " `db:\",embed\"`"
+				g.shapes["tagged "+star+e[:1]]++
+			}
+			fmt.Fprintf(&g.src, "\t%s%s%s\n", star, e, tag)
+		case k == 4:
+			// An embedded time.Time is a column, not flattened.
+			if used["Time"] {
+				continue
+			}
+			used["Time"] = true
+			star := ""
+			if g.r.IntN(2) == 0 {
+				star = "*"
+			}
+			g.shapes[star+"time.Time"]++
+			fmt.Fprintf(&g.src, "\t%stime.Time\n", star)
 		case k < 3 && len(g.embed) > 0:
 			e := g.embed[g.r.IntN(len(g.embed))]
 			f := "Box" + e
@@ -100,6 +124,7 @@ func (g *oracleGen) oracleStruct(name string, key bool) {
 type oracleFramework struct {
 	Panic   string   `json:"panic"`
 	Columns []string `json:"columns"`
+	Indices [][]int  `json:"indices"`
 }
 
 const oracleMain = `
@@ -112,6 +137,7 @@ func read[T any]() (got result) {
 	model.Query[T]()
 	for _, f := range db.Fields(reflect.TypeFor[T]()) {
 		got.Columns = append(got.Columns, f.Column)
+		got.Indices = append(got.Indices, f.Index)
 	}
 	return got
 }
@@ -119,6 +145,7 @@ func read[T any]() (got result) {
 type result struct {
 	Panic   string   ` + "`json:\"panic\"`" + `
 	Columns []string ` + "`json:\"columns\"`" + `
+	Indices [][]int  ` + "`json:\"indices\"`" + `
 }
 `
 
@@ -136,8 +163,9 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 		seeds = n
 	}
 	total := map[string]int{}
+	shapes := map[string]int{}
 	for seed := range seeds {
-		g := &oracleGen{r: rand.New(rand.NewPCG(seed, 7))}
+		g := &oracleGen{r: rand.New(rand.NewPCG(seed, 7)), shapes: shapes}
 		g.src.WriteString("package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"os\"\n\t\"reflect\"\n\t\"time\"\n\n\t\"go.laravel.com/db\"\n\t\"go.laravel.com/model\"\n)\n\nvar _ time.Time\n\n")
 		for i := range 12 {
 			name := fmt.Sprintf("E%d", i)
@@ -220,6 +248,10 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 				t.Errorf("seed %d %s: the framework panics with %q, but the Reader finds %q first", seed, name, want.Panic, messages)
 			case want.Panic == "" && !slices.Equal(m.Columns, want.Columns):
 				t.Errorf("seed %d %s: the framework reads the columns %q, but the Reader reads %q", seed, name, want.Columns, m.Columns)
+			case want.Panic == "":
+				if got := oracleIndices(m.Type); !slices.EqualFunc(got, want.Indices, slices.Equal) {
+					t.Errorf("seed %d %s: the framework's columns %q have the indices %v, but the Reader's have %v", seed, name, want.Columns, want.Indices, got)
+				}
 			}
 		}
 		t.Logf("seed %d: %v", seed, outcomes)
@@ -237,4 +269,21 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 	if total["reads"] < n/2 || total["model: a model's key"] == 0 || total["db embed"] == 0 {
 		t.Errorf("the generated models cover too little: %v of %d", total, n)
 	}
+	for _, shape := range []string{"tagged E", "tagged *E", "tagged e", "tagged *e", "time.Time", "*time.Time"} {
+		if shapes[shape] == 0 {
+			t.Errorf("no generated field is a %s, as the coverage asks: %v", shape, shapes)
+		}
+	}
+}
+
+// oracleIndices returns the index of each of t's columns, read the way
+// columnsOf reads them.
+func oracleIndices(t types.Type) [][]int {
+	columns, _, _ := fieldColumns(t, nil, 0, nil)
+	var indices [][]int
+	for _, c := range dedupeColumns(columns) {
+		indices = append(indices, c.index)
+	}
+
+	return indices
 }

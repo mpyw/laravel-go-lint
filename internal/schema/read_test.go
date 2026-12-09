@@ -1,6 +1,9 @@
 package schema
 
-import "testing"
+import (
+	"go/types"
+	"testing"
+)
 
 const readSource = `package m
 
@@ -60,5 +63,38 @@ func TestReadKindIsReflects(t *testing.T) {
 		if got := ReadKind(r.typeOf(t, "", c.expr)); got != c.want {
 			t.Errorf("ReadKind(%s) = %q, but its reflect.Kind is %q", c.expr, got, c.want)
 		}
+	}
+}
+
+// TestReadReadsEachTypeOnce reads a named type twice, through two
+// evaluations of its name, and requires one Model for both.
+func TestReadReadsEachTypeOnce(t *testing.T) {
+	m := check(t, "example.com/m", readSource, nil)
+	r := NewReader(nil)
+	first, again := r.Read(m.typeOf(t, "", "Addressed")), r.Read(m.typeOf(t, "", "Addressed"))
+	if first == nil || first != again {
+		t.Errorf("Read(Addressed) gave %p, then %p, but a Reader reads each type once", first, again)
+	}
+}
+
+// TestReadersShareNothing reads one type with two Readers whose constants
+// differ, as the Readers of two analyzers in one pass could, and requires
+// each to read the table its own constants give.
+func TestReadersShareNothing(t *testing.T) {
+	m := check(t, "example.com/m", readSource, nil)
+	tabled := m.typeOf(t, "", "Tabled")
+	constant := func(table string) func(*types.Func) (string, bool) {
+		return func(*types.Func) (string, bool) { return table, true }
+	}
+	first, second := NewReader(constant("first")), NewReader(constant("second"))
+	a, b := first.Read(tabled), second.Read(tabled)
+	if a == b {
+		t.Errorf("two Readers gave the same Model %p for Tabled", a)
+	}
+	if a.table != "first" || b.table != "second" {
+		t.Errorf("the Readers read the tables %q and %q, but their constants give first and second", a.table, b.table)
+	}
+	if got := first.Read(tabled); got != a {
+		t.Errorf("the first Reader read Tabled again as %p after the second read it, not %p", got, a)
 	}
 }
