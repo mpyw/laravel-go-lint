@@ -45,12 +45,16 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Column.completeRuleWhere
 #print axioms LaravelGoLint.Column.completeWhere
 #print axioms LaravelGoLint.Column.completeWrite
+#print axioms LaravelGoLint.Column.increment_embed
+#print axioms LaravelGoLint.Column.Operator.read_runtime
 #print axioms LaravelGoLint.Column.ruleWhere_nil_embed
 #print axioms LaravelGoLint.Column.soundName
 #print axioms LaravelGoLint.Column.soundRuleWhere
 #print axioms LaravelGoLint.Column.soundWhere
 #print axioms LaravelGoLint.Column.soundWrite
-#print axioms LaravelGoLint.Column.where_value_unchecked
+#print axioms LaravelGoLint.Column.where_empty_operator
+#print axioms LaravelGoLint.Column.where_operator_unknown
+#print axioms LaravelGoLint.Column.where_value_unknown
 #print axioms LaravelGoLint.Fields.A_nil
 #print axioms LaravelGoLint.Fields.A_succ
 #print axioms LaravelGoLint.Fields.child_visited

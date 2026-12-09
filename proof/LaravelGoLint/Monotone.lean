@@ -80,7 +80,7 @@ def users : Model := ⟨"users", ["name"], []⟩
 reports once it knows the table. -/
 theorem silent_not_evidence_column :
     let parse : String → Column.Name := fun _ => ⟨some "users", "nmae"⟩
-    let c : Column.Cond := ⟨"users.nmae", "=", true, true⟩
+    let c : Column.Cond := ⟨"users.nmae", .arg "=" true, true, true⟩
     analyzeWhere parse users none c = .silent ∧
       runtimeWhere parse users c = .panic ∧
       analyzeWhere parse users (some users.table) c = .report := by

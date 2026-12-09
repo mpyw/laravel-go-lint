@@ -27,13 +27,18 @@ A `Where` on an embedded struct's name, before any cutting, goes to
 `embed.equals` (`model/embed.go:99-112`). That panics on an operator other
 than `=` (`embed.go:100-101`), and on a value that isn't of the embed's
 type or a pointer to one (`embed.columns`, `embed.go:63-64`). The analyzer's
-`embedOperator` reports the operator when it is a constant, and stays
-silent when the embed spans no columns: the framework's message then
-indexes past their end and raises a runtime error instead. It doesn't
-check the value. A write expands an embedded struct's name the same way
-(`schema.expand`, `embed.go:80-95`), so a value of the wrong type panics
-there too; for a `db.Values` literal `keys` and `embedValue` check that,
-which this file doesn't model.
+`embedCondition` takes the operator from the call's operator argument, or
+from `Spec.Compares` for the `WhereEq` family, which fixes it. It reports
+a constant operator other than `=` and `""`, unless the embed spans no
+columns: the framework's message then indexes past their end and raises a
+runtime error instead. On `=` it checks the value with `embedValue`,
+which reports a value only when it knows the value's type and reflect's
+spelling of both types. A write expands an embedded struct's name the same
+way (`schema.expand`, `embed.go:80-95`), so a value of the wrong type
+panics there too. `Increment` and `Decrement` (`Spec.Adds`) write a
+`db.Expr`, which is never an embed's type, and `embedGiven` reports them.
+For a `db.Values` literal, `keys` and `embedValue` check the value, which
+this file doesn't model.
 
 The `Where` of a `UniqueRule` or `ExistsRule` (`model/rule.go:242-258`)
 checks an embedded struct's name with `schema.column` when the value is
@@ -52,10 +57,13 @@ structure Name where
   name : String
 
 /-- A field tagged `db:",embed"`: the name `Where` takes for its columns,
-and whether it spans any (`EmbedFirst` is `""` when it spans none). -/
+whether it spans any (`EmbedFirst` is `""` when it spans none), and
+whether the analyzer knows how reflect spells its type (`plainTypeString`
+in `embedGiven`), without which it reports no value. -/
 structure Embed where
   name : String
   spans : Bool
+  spelled : Bool
 
 /-- The parts of a model's schema that columns are checked against. -/
 structure Model where
@@ -85,27 +93,63 @@ def analyzeName (columns : List String) (table : Option String) (c : Name) : Ver
     | some known => if t = known then (if c.name ∈ columns then .silent else .report) else .silent
     | none => .silent
 
+/-- The operator of a condition: fixed by a method of the `WhereEq`
+family (`Spec.Compares`), or passed as an argument (`Spec.Operator`) that
+the analyzer may read as a constant string. -/
+inductive Operator where
+  | compares (o : String)
+  | arg (o : String) (known : Bool)
+
+/-- The operator the framework compares with. -/
+def Operator.runtime : Operator → String
+  | .compares o => o
+  | .arg o _ => o
+
+/-- The operator `embedCondition` reads, if any. -/
+def Operator.read : Operator → Option String
+  | .compares o => some o
+  | .arg o known => if known then some o else none
+
+/-- The operator the analyzer reads is the one the framework compares
+with. -/
+theorem Operator.read_runtime (op : Operator) (o : String) (h : op.read = some o) :
+    op.runtime = o := by
+  cases op with
+  | compares p => simp_all [Operator.read, Operator.runtime]
+  | arg p k => cases k <;> simp_all [Operator.read, Operator.runtime]
+
 /-- A condition of a `Where`: its column, its operator, and its value as
 far as an embedded struct cares. -/
 structure Cond where
   column : String
-  operator : String
-  /-- Whether the analyzer reads the operator as a constant string. -/
-  operatorKnown : Bool
-  /-- Whether the value is of the embed's type or a pointer to one. -/
+  operator : Operator
+  /-- Whether `embedValue` knows the value's type: it isn't an interface,
+  a type parameter, or optional, and the analyzer knows how reflect spells
+  it. A nil value counts as known. -/
+  valueKnown : Bool
+  /-- Whether the value is of the embed's type or a pointer to one. When
+  `valueKnown`, this is what `embedValue` computes with `types.Identical`,
+  and the oracle checks that the two agree (E14). -/
   valueFits : Bool
 
 /-- The framework's `Where`: an embedded struct's name, or a column. -/
 def runtimeWhere (parse : String → Name) (m : Model) (c : Cond) : Outcome :=
   match m.embed c.column with
-  | some _ => if c.operator = "=" ∧ c.valueFits = true then .ok else .panic
+  | some _ => if c.operator.runtime = "=" ∧ c.valueFits = true then .ok else .panic
   | none => runtimeName m (parse c.column)
 
-/-- The analyzer's `Where`: `embedOperator` for an embedded struct's name,
-or a column. -/
+/-- The analyzer's `Where`: `embedCondition` for an embedded struct's
+name, or a column. -/
 def analyzeWhere (parse : String → Name) (m : Model) (table : Option String) (c : Cond) : Verdict :=
   match m.embed c.column with
-  | some e => if c.operatorKnown = true ∧ c.operator ≠ "=" ∧ e.spans = true then .report else .silent
+  | some e =>
+    match c.operator.read with
+    | none => .silent
+    | some o =>
+      if o = "=" then
+        (if c.valueKnown = true ∧ c.valueFits = false ∧ e.spelled = true then .report else .silent)
+      else if o ≠ "" ∧ e.spans = true then .report
+      else .silent
   | none => analyzeName m.columns table (parse c.column)
 
 /-- The framework's `Where` of a rule, with whether its value is nil. -/
@@ -116,7 +160,7 @@ def runtimeRuleWhere (parse : String → Name) (m : Model) (s : String) (isNil v
   | none => runtimeName m (parse s)
 
 /-- The analyzer's `Where` of a rule: with no operator in its spec,
-`embedOperator` returns at once. -/
+`embedCondition` reads `""` and returns. -/
 def analyzeRuleWhere (parse : String → Name) (m : Model) (table : Option String) (s : String) :
     Verdict :=
   match m.embed s with
@@ -124,17 +168,20 @@ def analyzeRuleWhere (parse : String → Name) (m : Model) (table : Option Strin
   | none => analyzeName m.columns table (parse s)
 
 /-- The framework's check of a written column: `json` is `jsonColumn` for
-`WriteColumn` and `id` for `CreateColumn`. -/
-def runtimeWrite (json : String → String) (m : Model) (s : String) (valueFits : Bool) : Outcome :=
+`WriteColumn` and `id` for `CreateColumn`. With `adds`, as for `Increment`
+and `Decrement`, the value is a `db.Expr`, which never fits an embed. -/
+def runtimeWrite (json : String → String) (m : Model) (s : String) (adds valueFits : Bool) :
+    Outcome :=
   match m.embed s with
-  | some _ => if valueFits then .ok else .panic
+  | some _ => if !adds && valueFits then .ok else .panic
   | none => if json s ∈ m.columns then .ok else .panic
 
 /-- The analyzer's check of a written column: `strings.Cut` at `->` for
-`WriteColumn`, nothing for `CreateColumn`, and no trimming or table. -/
-def analyzeWrite (json : String → String) (m : Model) (s : String) : Verdict :=
+`WriteColumn`, nothing for `CreateColumn`, and no trimming or table. On an
+embedded struct's name it reports only `Spec.Adds`, through `embedGiven`. -/
+def analyzeWrite (json : String → String) (m : Model) (s : String) (adds : Bool) : Verdict :=
   match m.embed s with
-  | some _ => .silent
+  | some e => if adds && e.spelled then .report else .silent
   | none => if json s ∈ m.columns then .silent else .report
 
 /-- The framework's `schema.field`. -/
@@ -179,8 +226,9 @@ theorem completeName (m : Model) (c : Name) :
     simp only [hc] at hr ⊢
     by_cases ht : t = m.table <;> by_cases hn : c.name ∈ m.columns <;> simp_all
 
-/-- Soundness of `Where`: an operator report on an embedded struct is a
-panic in `embed.equals`, and a column report is one in `schema.column`. -/
+/-- Soundness of `Where`: an operator or value report on an embedded
+struct is a panic in `embed.equals`, and a column report is one in
+`schema.column`. -/
 theorem soundWhere (parse : String → Name) (m : Model) (table : Option String) (c : Cond)
     (h : table = none ∨ table = some m.table) :
     analyzeWhere parse m table c = .report → runtimeWhere parse m c = .panic := by
@@ -188,37 +236,71 @@ theorem soundWhere (parse : String → Name) (m : Model) (table : Option String)
   cases he : m.embed c.column with
   | some e =>
     simp only
-    intro hr
-    have : c.operator ≠ "=" := by
-      by_cases hc : c.operatorKnown = true ∧ c.operator ≠ "=" ∧ e.spans = true
-      · exact hc.2.1
-      · simp [hc] at hr
-    simp [this]
+    cases hr : c.operator.read with
+    | none => simp
+    | some o =>
+      have ho := Operator.read_runtime c.operator o hr
+      simp only [ho]
+      by_cases heq : o = "=" <;> simp_all
   | none => exact soundName m table (parse c.column) h
 
 /-- Completeness of `Where`, knowing the table. On an embedded struct it
-needs three things the analyzer doesn't see: the operator is a constant,
-the value fits (`where_value_unchecked`), and the embed spans a column
-(with none, the framework's panic is a runtime error, which `embedOperator`
-leaves alone). -/
+needs what `embedCondition` must see: a constant operator other than `""`
+(`where_operator_unknown`, `where_empty_operator`), a value whose type it
+knows (`where_value_unknown`), and an embed that spans a column, for an
+operator other than `=` (with none, the framework's panic is a runtime
+error, which it leaves alone), and whose type it can spell, for a value. -/
 theorem completeWhere (parse : String → Name) (m : Model) (c : Cond)
-    (hk : c.operatorKnown = true) (hv : c.valueFits = true)
-    (hs : ∀ e ∈ m.embeds, e.spans = true) :
+    (hk : ∃ o, c.operator.read = some o ∧ o ≠ "") (hv : c.valueKnown = true)
+    (hs : ∀ e ∈ m.embeds, e.spans = true ∧ e.spelled = true) :
     runtimeWhere parse m c = .panic → analyzeWhere parse m (some m.table) c = .report := by
   unfold analyzeWhere runtimeWhere
   cases he : m.embed c.column with
   | some e =>
     have hsp := hs e (List.mem_of_find?_eq_some he)
-    by_cases ho : c.operator = "=" <;> simp [ho, hk, hv, hsp]
+    obtain ⟨o, hr, hne⟩ := hk
+    have ho := Operator.read_runtime c.operator o hr
+    simp only [hr, ho]
+    by_cases heq : o = "=" <;> cases hf : c.valueFits <;> simp_all
   | none => exact completeName m (parse c.column)
 
-/-- Why `completeWhere` needs `valueFits`: `Where("total", "=", 5)` on an
-embed `total` panics in `embed.columns`, and the analyzer is silent. -/
-theorem where_value_unchecked :
-    let m : Model := ⟨"orders", ["total_amount"], [⟨"total", true⟩]⟩
-    let c : Cond := ⟨"total", "=", true, false⟩
-    runtimeWhere (fun s => ⟨none, s⟩) m c = .panic ∧
-      analyzeWhere (fun s => ⟨none, s⟩) m (some m.table) c = .silent := by
+/-- An `orders` model whose embed `total` spans `total_amount`. -/
+def orders : Model := ⟨"orders", ["total_amount"], [⟨"total", true, true⟩]⟩
+
+/-- Why `completeWhere` needs `valueKnown`: `Where("total", "=", v)` with
+a `v any` that holds an `int` panics in `embed.columns`, and the analyzer
+is silent, since an `any` could hold the embed's type. Before `embedValue`
+checked a `Where`'s value, the analyzer was silent on
+`Where("total", "=", 5)` too (the former `where_value_unchecked`). It now
+reports that. -/
+theorem where_value_unknown :
+    let unknown : Cond := ⟨"total", .arg "=" true, false, false⟩
+    let five : Cond := ⟨"total", .arg "=" true, true, false⟩
+    runtimeWhere (fun s => ⟨none, s⟩) orders unknown = .panic ∧
+      analyzeWhere (fun s => ⟨none, s⟩) orders (some orders.table) unknown = .silent ∧
+      runtimeWhere (fun s => ⟨none, s⟩) orders five = .panic ∧
+      analyzeWhere (fun s => ⟨none, s⟩) orders (some orders.table) five = .report := by
+  decide
+
+/-- Why `completeWhere` needs a constant operator: `Where("total", op, m)`
+with a variable `op` that holds `"!="` panics, and the analyzer is silent.
+`WhereNe("total", m)` fixes the same operator, and the analyzer reports
+it. -/
+theorem where_operator_unknown :
+    let passed : Cond := ⟨"total", .arg "!=" false, true, true⟩
+    let fixed : Cond := ⟨"total", .compares "!=", true, true⟩
+    runtimeWhere (fun s => ⟨none, s⟩) orders passed = .panic ∧
+      analyzeWhere (fun s => ⟨none, s⟩) orders (some orders.table) passed = .silent ∧
+      analyzeWhere (fun s => ⟨none, s⟩) orders (some orders.table) fixed = .report := by
+  decide
+
+/-- Why `completeWhere` excludes `""`: `embedCondition` reads `""` as no
+operator, which is what a rule's spec gives, so `Where("total", "", m)`
+panics and the analyzer is silent. -/
+theorem where_empty_operator :
+    let c : Cond := ⟨"total", .arg "" true, true, true⟩
+    runtimeWhere (fun s => ⟨none, s⟩) orders c = .panic ∧
+      analyzeWhere (fun s => ⟨none, s⟩) orders (some orders.table) c = .silent := by
   decide
 
 /-- Soundness of a rule's `Where`. -/
@@ -246,30 +328,42 @@ theorem completeRuleWhere (parse : String → Name) (m : Model) (s : String) (va
 in `schema.column`, since `total` isn't a column, and the analyzer is
 silent. -/
 theorem ruleWhere_nil_embed :
-    let m : Model := ⟨"orders", ["total_amount"], [⟨"total", true⟩]⟩
-    runtimeRuleWhere (fun s => ⟨none, s⟩) m "total" true true = .panic ∧
-      analyzeRuleWhere (fun s => ⟨none, s⟩) m (some m.table) "total" = .silent := by
+    runtimeRuleWhere (fun s => ⟨none, s⟩) orders "total" true true = .panic ∧
+      analyzeRuleWhere (fun s => ⟨none, s⟩) orders (some orders.table) "total" = .silent := by
   decide
 
-/-- Soundness of `WriteColumn` and `CreateColumn`. -/
-theorem soundWrite (json : String → String) (m : Model) (s : String) (valueFits : Bool) :
-    analyzeWrite json m s = .report → runtimeWrite json m s valueFits = .panic := by
+/-- Soundness of `WriteColumn` and `CreateColumn`: a report on an embed,
+which only `Increment` and `Decrement` give, is a panic in
+`embed.columns`, and a column report is one in `schema.touched` or
+`FirstOrCreate`. -/
+theorem soundWrite (json : String → String) (m : Model) (s : String) (adds valueFits : Bool) :
+    analyzeWrite json m s adds = .report → runtimeWrite json m s adds valueFits = .panic := by
   unfold analyzeWrite runtimeWrite
   cases m.embed s with
-  | some _ => simp
+  | some _ => cases adds <;> simp
   | none => by_cases h : json s ∈ m.columns <;> simp [h]
 
-/-- Completeness of `WriteColumn` and `CreateColumn`, for a value that
-fits. `Increment` and `Decrement` write a `db.Expr`, which never fits an
-embed, so `Increment(ctx, "total", 1)` on an embed `total` is a panic the
-analyzer misses. -/
-theorem completeWrite (json : String → String) (m : Model) (s : String) (valueFits : Bool)
-    (hv : valueFits = true) :
-    runtimeWrite json m s valueFits = .panic → analyzeWrite json m s = .report := by
+/-- Completeness of `WriteColumn` and `CreateColumn`. On an embed it needs
+a value that fits unless the call adds, since `keys` checks a `db.Values`
+literal's values outside this model, and an embed whose type the analyzer
+can spell. -/
+theorem completeWrite (json : String → String) (m : Model) (s : String) (adds valueFits : Bool)
+    (hv : adds = false → valueFits = true) (hs : ∀ e ∈ m.embeds, e.spelled = true) :
+    runtimeWrite json m s adds valueFits = .panic → analyzeWrite json m s adds = .report := by
   unfold analyzeWrite runtimeWrite
-  cases m.embed s with
-  | some _ => simp [hv]
+  cases he : m.embed s with
+  | some e =>
+    have hsp := hs e (List.mem_of_find?_eq_some he)
+    cases adds <;> simp_all
   | none => by_cases h : json s ∈ m.columns <;> simp [h]
+
+/-- `Increment(ctx, "total", 1)` on an embed `total` panics in
+`embed.columns`, and the analyzer reports it. Before `Spec.Adds`, the
+analyzer was silent on it. -/
+theorem increment_embed :
+    runtimeWrite id orders "total" true true = .panic ∧
+      analyzeWrite id orders "total" true = .report := by
+  decide
 
 /-- `Field`: the analyzer and the framework agree. -/
 theorem agreeField (m : Model) (s : String) :

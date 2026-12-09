@@ -162,8 +162,8 @@ Each link checks one step from the framework to a report.
 | E11 | The function form of `parent()` peels one pointer. morph_to needs Implements, belongs_to needs identity. | Oracle | `relation.go:89-95`. |
 | E12 | The method form of `parent()` checks the pointer before the kind. | Oracle | `relation.go:98-105`, `:159-161`. |
 | E13 | A column is cut at `->`, trimmed, and split at the first `.`. A qualified name is checked only against the known model table. | Lean | `Column.soundName`, `Column.completeName`, `Column.soundWhere`, `Column.completeWhere`, `Column.soundRuleWhere`, `Column.completeRuleWhere`, `Column.soundWrite`, `Column.completeWrite`, `Column.agreeField`, `Table.soundWhere`, `Table.completeWhere`. `column.go:33-41`. |
-| E14 | WhereColumn checks the embed, then a constant operator other than `=`. An embed with no columns is silent. | Oracle, Lean | `Column.soundWhere`, `Column.completeWhere`, `Column.where_value_unchecked`. `column.go:31`, `:87`, `:103`. |
-| E15 | Write and create columns accept an exact embed. A value of the wrong type for an embed is reported first and stops the call. | Oracle | `column.go:57-67`, `:133-142`. |
+| E14 | WhereColumn checks the embed. The operator comes from the operator argument, or from `Spec.Compares` for the WhereEq family. A constant operator other than `=` and `""` is reported, except on an embed with no columns. On `=`, a value whose static type is known, spellable, not an interface, and not the embed's type or a pointer to it is reported. | Oracle, Lean | `Column.soundWhere`, `Column.completeWhere`, `Column.where_value_unknown`, `Column.where_operator_unknown`, `Column.where_empty_operator`. `column.go:31`, `:87`, `:103`. `cover_embed.go:20-57`. `EmbUnsure` is analysistest only. |
+| E15 | Write and create columns accept an exact embed. A value of the wrong type for an embed is reported first and stops the call. Increment and Decrement on an embed are reported, since they write a `db.Expr`. | Oracle, Lean | `Column.soundWrite`, `Column.completeWrite`, `Column.increment_embed`. `column.go:57-67`, `:133-142`. `cover_embed.go:62-67`. |
 | E16 | The column message is the framework's, with the name it looked up. | Oracle | Every column want, matched in full. |
 | E17 | A related or aggregate column is checked only on a found, known relationship that isn't morph_to, with a Usable model. An aggregate column also needs the field. | Oracle | `column.go:49-52`, `:154-155`. `relation.go:129`, `:134-135`. |
 | E18 | `countOperators` equals the keys of the framework's `counts`. | Open | Equal by reading (`check.go:659`, framework `relation.go:948`). Fixtures cover `>=`, `!=`, `like`, and `=>` only. |
@@ -215,7 +215,7 @@ Each link checks one step from the framework to a report.
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | I1 | A call reads schemas in the framework's order: T, the hop models along the path, then R. | Oracle | `relation.go:171`, `column.go:117-131`. `relation.go:199-203` are analysistest only. |
-| I2 | A report assumes the run reaches the check. | Out of scope | It depends on values at run time: `model.Update` returns early on a zero ID. The one value the analyzer reads is an embed's literal type (E15). |
+| I2 | A report assumes the run reaches the check. | Out of scope | It depends on values at run time: `model.Update` returns early on a zero ID. The analyzer reads no value, only the static type of an embed's value (E14, E15). |
 | I3 | Analyzers in one pass don't share Readers. | Open | No test. The test B14b names would verify it too. |
 
 ## N. Rows from the fixes and proofs
@@ -290,8 +290,7 @@ These break no report, since each is a mistake the analyzers don't report.
 - modeltag doesn't check a morph_to's `_type` and `_id` fields.
 - modeltag doesn't check the has_one and has_many foreign key that Relate and CreateRelated read on the related model.
 - A rule's `Where(embed, nil)` panics in the framework, and isn't reported (`Column.ruleWhere_nil_embed`).
-- `Where(embed, "=", v)` with a `v` of the wrong type panics in `embed.columns`, and isn't reported (`Column.where_value_unchecked`).
-- `Increment` and `Decrement` on an embed's name write a `db.Expr`, which `embed.columns` panics on, and aren't reported (`Column.completeWrite`).
+- `Where(embed, "", v)` panics in `embed.equals`, and isn't reported: `embedCondition` reads `""` as no operator (`Column.where_empty_operator`).
 
 ## Stale
 
