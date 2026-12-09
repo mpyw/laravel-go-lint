@@ -1,9 +1,7 @@
 package schema
 
 import (
-	"cmp"
 	"go/types"
-	"slices"
 	"strconv"
 	"strings"
 )
@@ -226,24 +224,11 @@ func (w *typeWriter) interfaceType(t *types.Interface) {
 	if w.link {
 		w.unknown = true
 	}
-	methods := make([]*types.Func, t.NumMethods())
-	for i := range methods {
-		methods[i] = t.Method(i)
-	}
-	slices.SortFunc(methods, func(a, b *types.Func) int {
-		if a.Exported() != b.Exported() {
-			if a.Exported() {
-				return -1
-			}
-			return 1
-		}
-		if c := strings.Compare(a.Name(), b.Name()); c != 0 || a.Exported() {
-			return c
-		}
-		return cmp.Compare(a.Pkg().Path(), b.Pkg().Path())
-	})
+	// go/types orders methods as reflect does: exported first, then by
+	// name, then by package path.
 	w.WriteString("interface {")
-	for i, m := range methods {
+	for i := range t.NumMethods() {
+		m := t.Method(i)
 		if i > 0 {
 			w.WriteByte(';')
 		}

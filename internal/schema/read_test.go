@@ -2,7 +2,7 @@ package schema
 
 import "testing"
 
-const mSource = `package m
+const readSource = `package m
 
 type Tabled struct{ ID int64 }
 
@@ -19,7 +19,7 @@ type Box[T any] struct{ ID int64 } // in file
 `
 
 func TestReaderWithoutConstants(t *testing.T) {
-	m := check(t, "example.com/m", mSource, nil)
+	m := check(t, "example.com/m", readSource, nil)
 	r := NewReader(nil)
 	if got := r.Read(m.typeOf(t, "", "Tabled")).Table; got != "" {
 		t.Errorf("Tabled's table is %q, but a Reader without constants can't tell what TableName returns", got)
@@ -32,12 +32,33 @@ func TestReaderWithoutConstants(t *testing.T) {
 }
 
 func TestEmbedFirst(t *testing.T) {
-	m := check(t, "example.com/m", mSource, nil)
+	m := check(t, "example.com/m", readSource, nil)
 	model := NewReader(nil).Read(m.typeOf(t, "", "Addressed"))
 	if got := model.EmbedFirst("address"); got != "address_street" {
 		t.Errorf(`EmbedFirst("address") = %q, want "address_street"`, got)
 	}
 	if got := model.EmbedFirst("street"); got != "" {
 		t.Errorf(`EmbedFirst("street") = %q, but street names no embed`, got)
+	}
+}
+
+// readKindCases hold, for each type, the name of its reflect.Kind.
+var readKindCases = []struct{ expr, want string }{
+	{"*int", "ptr"},
+	{"[]int", "slice"},
+	{"[1]int", "array"},
+	{"map[int]int", "map"},
+	{"chan int", "chan"},
+	{"func()", "func"},
+	{"error", "interface"},
+	{"struct{}", "struct"},
+}
+
+func TestReadKindIsReflects(t *testing.T) {
+	r := checkR(t)
+	for _, c := range readKindCases {
+		if got := readKind(r.typeOf(t, "", c.expr)); got != c.want {
+			t.Errorf("readKind(%s) = %q, but its reflect.Kind is %q", c.expr, got, c.want)
+		}
 	}
 }
