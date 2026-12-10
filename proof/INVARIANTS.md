@@ -28,13 +28,13 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 
 | Status | Rows |
 | --- | --- |
-| Lean | 20 |
-| Lean + diff | 17 |
-| Oracle | 78 |
-| Test | 30 |
+| Lean | 23 |
+| Lean + diff | 22 |
+| Oracle | 86 |
+| Test | 34 |
 | Out of scope | 1 |
 | Open | 0 |
-| Total | 146 |
+| Total | 166 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -43,14 +43,15 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 Each link checks one step from the framework to a report.
 
 1. **Lean proves the model.** A theorem shows that a port of the analyzer agrees with a port of the framework. Some prove a property instead, such as strict progress. `proof/verify.sh` builds every file and fails when a theorem in `proof/Axioms.lean` rests on an axiom beyond Lean's standard three.
-2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, and `internal/model/schema/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
-3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with want comments must panic with a message one of them matches in full, and each want must be the panic of some case, since a call with several mistakes panics at only one. A case without one must not panic with the framework's own message. `internal/model/schema/oracle_test.go` does the same for schema reading on random types, and `internal/model/check/runtime_oracle_test.go` for `Factory.runtime`, the Lean model of the framework's factory methods, on generated calls.
+2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, `internal/model/schema/lean_test.go`, and `internal/schedule/chain/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
+3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with want comments must panic with a message one of them matches in full, and each want must be the panic of some case, since a call with several mistakes panics at only one. A case without one must not panic with the framework's own message. `internal/model/schema/oracle_test.go` does the same for schema reading on random types, `internal/model/check/runtime_oracle_test.go` for `Factory.runtime`, the Lean model of the framework's factory methods, on generated calls, and `internal/schedule/chain/runtime_oracle_test.go` for `Schedule.runtime`, the Lean model of the scheduler's `Check`, on generated chains. A schedule case must make `Check` fail with an error a want matches in full, in place of a panic.
 4. **Controls show each check can fail.** `scripts/controls.sh` seeds a known bug, runs the check, and fails if the check still passes.
 
 > [!IMPORTANT]
 > A Lean row without a diff test is tied to Go by reading.
 > Path, Column, Table, Check, Call, Monotone, the aggregate half of Tag, and the walk in Fix have no diff test.
 > Factory's model is tested on both sides: `TestFactoryAgreesWithLean` holds the analyzer to `Factory.analyze`, and `TestLeanRuntimeAgreesWithTheFramework` holds the framework to `Factory.runtime`, on one generator. It compares a call exactly where `Factory.reachesTail` is false. A panic in words the analyzer doesn't give, `.other`, carries the step that panics (`Factory.Other`), and must be the framework's panic at that step, rendered from the framework's format. A call that reaches a model function's tail, which the model leaves open, must do what the oracle predicts from the world, in the scoped silence of P20. Its unread type is a Loop whose tag the framework panics on, which the analyzer's side reads too, so `Schema.unread` is tested on both sides.
+> The scheduler's model is tested on both sides too: `TestScheduleAgreesWithLean` holds the analyzer to `Analyze.analyze`, and `TestLeanRuntimeAgreesWithTheFramework` in `internal/schedule/chain` holds `Check` to `Schedule.runtime`, on one generator, exactly on every chain. A problem in another area's words, `.other`, carries the step that fails (`Schedule.Other`), rendered from the framework's format.
 > No other test runs Lean's model of the framework: every other framework-side definition is tied to go.laravel.com by reading.
 > For those, the oracle fixtures named in the row are the only run-time link to the framework.
 
@@ -262,6 +263,33 @@ The factory area, `go.laravel.com/factory`. Its methods that take a relationship
 | P19 | The Lean model's messages, `factoryMessage` in `proof/Main.lean`, are the framework's format strings, filled with the values their arguments take. | Oracle | `TestFactoryMessagesAreTheFrameworks` (build tag `leanmodel`) parses the panics of `writeSchema`, `schema.relation`, `parentOf`, `Relate`, `readOnly`, and `joinOf`, and the operation names their callers pass, and fills each format from the world and message the Lean model reads, with a kind printed as the framework's `relationKind` constant. Which part of the world each argument expression is, such as `s.name` being M's name, is read from the framework's code by hand. `TestLeanRuntimeAgreesWithTheFramework` compares the words with the framework's panics. Control "the Lean model's factory words differ from the framework's". |
 | P20 | `Factory.runtime` is what the framework does on a factory call: the panic, in its words, a panic in other words at the step `Factory.Other` names, or none. It reads a model function's tail only once every check it ports passes, and is otherwise the same whatever the tail. Past the checks, the analyzer is silent on a scoped set of panics, and the framework panics with nothing else: For panics with exactly one of a belongs_to relationship's model's Problem or unread type's panic, the `keyField` panic of the key column Associated reads (`{name}_id`, or a morph_to relationship's `{name}_type` then `{name}_id`), or `modelValue`'s on the nil parent, and never returns; HasWith's AttachWith returns `requireID`'s error; Attach and AttachWith return `requireID`'s error when M's key is still zero once Create inserts it (`model/attach.go:451`), and otherwise panic with the related model's Problem or unread type's panic from `joinOf` (`:455`), or return. | Oracle | `TestLeanRuntimeAgreesWithTheFramework` (build tag `factoryoracle`) runs generated calls on the framework, Attach and AttachWith through Create on SQLite. Where `Factory.reachesTail` is false it compares each with `Factory.runtime`: an other must be the framework's panic at its step (`relater`'s `checkInverse`, `schema.relation` on the inverse, or `keyField` of the local or foreign key, or for an unread type `relationsOf`'s panic on Loop's tag, `model/relation.go:162`), and a Valuer or tail step fails, since no runnable world reaches one. Where it is true, the framework must do what `tailPanic` predicts, as above: Create leaves a zero key out (`model/write.go:256`) and generates only the standard library's `uuid.UUID` or a string tagged `uuid` or `ulid` (`model/model.go:309-349`), so of the worlds' keys only an int64 or `*int64`, which SQLite fills in, is set, and `requireID` returns its error for a `string`, `Ref`, or `github.com/google/uuid` key. Every format is the framework's, read by `frameworkPanics`. Each panic the Lean model words, and each branch of `otherPanic` and of `tailPanic`, must happen at the 3 seeds `controls.sh` runs. `Factory.runtime_tail`, `Factory.not_reachesTail`, `Factory.reachesTail_ok`, `Factory.via_tail`, `Factory.relate_tail`. Controls "the Lean model's Associated reads a join row", "the Lean model's read passes a Problem off as unread", "the Lean model's read gives an unread type another reason", "the Lean model's model function gives an unread M another reason", "the Lean model's Create gives an unread M another reason". |
 
+## T. Scheduling
+
+The schedule area, `go.laravel.com/schedule`. Its report is the error `Schedule.Check` returns, which stops `laravel.New`, in the framework's words without `schedule: `. Fixture paths in this family are under `testdata/schedule/`. The Lean ports of the framework are `Schedule/Text.lean` (the standard library's text functions), `Schedule/Cron.lean` (`schedule/cron.go`'s parser), `Schedule/Time.lean` (`time.Parse("15:04")`), and `Schedule/Task.lean` (the constructors, every `*Task` method that writes what `check` reads, and `check`). The analyzer's port is `Schedule/Analyze.lean`, mirrored by `internal/schedule/chain` and `internal/schedule/cron`. The theorems are in `Schedule/Field.lean`, `Schedule/Sim.lean`, and `Schedule/Sound.lean`. `TestScheduleAgreesWithLean` holds the analyzer to `Analyze.analyze` on generated chains, and `TestLeanRuntimeAgreesWithTheFramework` (build tag `scheduleoracle`) holds the framework's `Check` to `Schedule.runtime` on chains from the same generator, message for message.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| T1 | A report on a chain is the error `Check` gives its task, `"the task %s: %s"`, for every value of the arguments the analyzer can't read, when the application registers the task's command and `unicode.IsLetter` or `unicode.IsDigit` holds on an ASCII rune just when it is an ASCII letter or digit. | Oracle | `Analyze.sound`, from `Analyze.sim_replay`, `Analyze.report_sound`, `Analyze.kindPasses_sound`. Witnesses through it: `Analyze.sound_weekday`, `Analyze.sound_partial` (an unread `HourlyAt` overwritten). `TestScheduleAgreesWithLean`, `TestLeanRuntimeAgreesWithTheFramework`, and the oracle on `cron/cron.go`. `TestQuotedClassesAreASCIIs` checks the classes. |
+| T2 | When the analyzer reads every argument, and the arguments `Command` and `Exec` quote into the name are ASCII, it reports every problem of this area that `Check` gives. | Lean + diff | `Analyze.complete`, from `Analyze.report_complete`. `Analyze.complete_minute` applies it. `Analyze.ascii_needed` shows the name depends on the classes for `é`. `TestScheduleAgreesWithLean`. Control "the Lean model calls a bad step a bad value". |
+| T3 | The analyzer stays silent when `Check` panics: an item whose low end plus its step passes the largest int wraps the loop negative, and the shift panics before any later field is read. | Lean + diff | `Analyze.silent_panic`, `Analyze.silent_panic_witness`, `fill_panic_iff`, `fill_witness` (`1/9223372036854775807` panics, `0/9223372036854775807` doesn't). `cron/cron.go:58-59`. Control "a step to the largest int panics". |
+| T4 | The analyzer's validator decides each field as the framework's parser does, without building its set: the same error, the same panic, or none, with the day field's `L` items left out. Over five fields, the first field it doesn't accept is `parseExpression`'s problem. | Lean + diff | `checkField_eq`, `checkAt_eq`, `checkAt_two`, `item_agree`, `span_agree`, `value_eq`, `parseExpr_firstBad`, `parseExpr_ok_iff`, `parseExpr_problem_iff`, `parseExpr_panic_iff`. `TestScheduleAgreesWithLean`. Controls "a cron step of zero is taken", "the day field keeps its L". |
+| T5 | The parser's sets: an ok field sets only values from its min to its max, and at least one; an item adds exactly the values from low to high a whole number of steps from low; a list is the union of its items, and fails at its first failing item; `withoutLast` is idempotent and leaves no `L`; a weekday set with 7 holds 0. | Lean | `parse_bits`, `fill_bits`, `fill_or`, `item_or`, `parse_union`, `parse_first_error`, `fill_ne_error`, `withoutLast_idem`, `parseExpr_sunday`, `fieldAt_good`. |
+| T6 | A time is one or two digits of an hour below 24, a colon, and two digits of a minute below 60, and nothing else, so `8:00` is one and `8am`, `24:00`, `8:0`, and ` 8:00` aren't. The minutes are within a day. | Oracle | `parseTime_iff`, `parseTime_lt`, `getnum_fixed`, `getnum_loose`. `cron/cron.go:62-77`. `TestLeanRuntimeAgreesWithTheFramework` generates times. |
+| T7 | `strings.Fields` is a normal form, and the fields joined with spaces split back into the ones that aren't empty. So `Cron("0  0 * * 8")` reports `"0 0 * * 8"`, and `Days()` or `DaysOfMonth()` with no arguments gives the five-fields message. | Oracle | `fieldsOf_idem`, `fieldsOf_join`, `fieldsOf_spaceFree`, `Analyze.parseExpr_empty_field`, `Analyze.empty_days`, `itoa_spaceFree`, `list_spaceFree`. `cron/cron.go:44`, `:103-104`. Control "a field a method left empty is parsed". |
+| T8 | The analyzer's table of steps per method writes what the framework's methods write, in their order: `Weekly` is `Daily` then `Sundays`, `MonthlyOn` writes the day before `At`, and so on. Every helper's constants, and every time `At` accepts, parse in their fields, so a chain of only helpers never fails. | Lean + diff | `Analyze.sim_method`, `Analyze.sim_writes`, `Analyze.plain_eq`, `Analyze.daily_eq`, `Analyze.window_eq`, `plainWrites_ok`, `opsConstants_ok`, `atTime_writes_ok`, `Analyze.helpers_parse`. `TestScheduleAgreesWithLean`, `TestLeanRuntimeAgreesWithTheFramework`. Controls "EveryTwoHours writes a step of zero", "YearlyOn swaps its month and day". |
+| T9 | The table holds every method of `*schedule.Task` that returns the task, and the constructors every method of `*schedule.Schedule` that makes one. | Test | `TestEveryTaskMethodIsInTheTable`. Control "the table drops Blocking". |
+| T10 | `Check` reports a task's first failed method, else its first field that doesn't parse, as the last method to write it left it. The analyzer reports the same one, at the call that failed or wrote the field. | Oracle | `Analyze.chain_first`, `Analyze.report_call`. `cron/cron.go:153-180` (the Chains cases). Control "a later fail replaces the first". |
+| T11 | A method that may have failed with an argument the analyzer can't read silences the task: it may be the first fail, and the fields it would write may differ. | Lean + diff | `Analyze.fail_guard_needed` (`At(?)` then `HourlyAt(60)`: "nine" fails with the time, "09:00" with the minute). `cron/unsure.go:36-39` (analysistest only). Controls "a time it can't read doesn't silence the task", "a Cron it can't read doesn't silence the task". |
+| T12 | A field the analyzer can't read silences a report on the fields. | Lean | `Analyze.unknown_field_needed`. `cron/unsure.go:41-43` (analysistest only). |
+| T13 | `check`'s kind checks come before the fields: a function needs a name, only commands, programs, and shell scripts send output, only jobs take `OnQueue` and `OnConnection`, and the scheduler's own commands can't be scheduled. Where one may fail, the analyzer is silent. | Oracle | `Analyze.kindPasses_sound`, `Analyze.kind_guard_needed`. `cron/cron.go:127-148` (the Kinds cases), including a quoted `'schedule:run'`, whose first word the ported `split` reads. Controls "the scheduler's own commands pass the kind checks", "a single quote doesn't quote a command's word". |
+| T14 | The analyzer takes the registry as holding the task's command, which it can't see. When it doesn't, `Check` fails first with `the application has no command named`, and the report is the problem `Check` gives once the command is registered. | Lean | `Analyze.registry_needed`. `cron/unsure.go` (`reports:missing`, analysistest only). |
+| T15 | The message names the task, so the analyzer reports only a name it knows: the `Call` or `Name` constant, the trimmed command line with its arguments quoted, the program line, the shell script, or `%T` of a package-level defined type that isn't generic, or a pointer to one. | Oracle | `Analyze.name_needed`, `Analyze.quoted_ascii`, `Analyze.map_quoted_ascii`. `cron/cron.go:109-120` (the Names cases), `cron/unsure.go` (analysistest only). Control "a pointer job's task is named without its star". |
+| T16 | The analyzer reads a string only when it is a valid UTF-8 constant, so the Lean model's lists of runes are every string it reads. | Test | `cron/unsure.go` (`"\xff"`, analysistest only). |
+| T17 | The analyzer reads a task built in one statement, from a constructor called as a method value. A task in a variable, or a method expression, is silent. | Test | `cron/unsure.go` (analysistest only). |
+| T18 | The analyzer's words, `Problem.Message`, the report's `"the task %s: %s"`, and the five fields' names, ranges, and names of values, are the framework's. | Test | `TestScheduleMessagesAreTheFrameworks`, `TestTaskFormatIsTheFrameworks`, `TestFieldsAreTheFrameworks` parse the framework's source. Controls "the analyzer's range words differ from the framework's", "the day of the week ends at 6". |
+| T19 | `Schedule.runtime` is what `Check` says of a chain of constants: the error in this area's words, the error of each other problem at the step `Schedule.Other` names, a runtime panic on a negative shift, or none. | Oracle | `TestLeanRuntimeAgreesWithTheFramework` renders each from the framework's formats, read from its source, and requires every outcome, every problem in every field it can be in, and every other step at the 3 seeds `controls.sh` runs. Controls "the Lean model's spaces leave out U+3000", "the Lean model's Saturday is SAU", "the Lean model's check reads the queue before the output", "the Lean model's runtime drops a registered command". |
+| T20 | The oracle runs each case on a new schedule that registers the fixture's commands, and holds `Check`'s error to the want. A case without a want doesn't fail in this area's words. | Oracle | `testdata/oracle/schedule_test.go`. Control "the oracle takes any error of Check as the schedule area's". |
+
 ## Violations found
 
 The independent enumeration found V1 to V25. The proofs found two more.
@@ -300,7 +328,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 37 controls were caught when run in the sandbox on 0cdc444. The script names the check for each.
+All 37 controls were caught when run in the sandbox on 0cdc444. The schedule controls, from "a cron step of zero is taken" on, have not been run in the sandbox yet. Each was checked offline: its bug changes the analyzer's output on the fixtures, or the Lean model's answers. The script names the check for each.
 
 | control |
 | --- |
@@ -341,6 +369,27 @@ All 37 controls were caught when run in the sandbox on 0cdc444. The script names
 | a proof skips the kernel's check |
 | a proof file is not imported |
 | INVARIANTS.md states another total |
+| a cron step of zero is taken |
+| a step to the largest int panics |
+| the day field keeps its L |
+| a field a method left empty is parsed |
+| a time it can't read doesn't silence the task |
+| a Cron it can't read doesn't silence the task |
+| a later fail replaces the first |
+| the scheduler's own commands pass the kind checks |
+| a pointer job's task is named without its star |
+| a single quote doesn't quote a command's word |
+| EveryTwoHours writes a step of zero |
+| YearlyOn swaps its month and day |
+| the table drops Blocking |
+| the analyzer's range words differ from the framework's |
+| the day of the week ends at 6 |
+| the oracle takes any error of Check as the schedule area's |
+| the Lean model's spaces leave out U+3000 |
+| the Lean model's Saturday is SAU |
+| the Lean model's check reads the queue before the output |
+| the Lean model's runtime drops a registered command |
+| the Lean model calls a bad step a bad value |
 
 ## Missed reports still open
 
