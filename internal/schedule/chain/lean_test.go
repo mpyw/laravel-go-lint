@@ -48,8 +48,9 @@ func TestScheduleAgreesWithLean(t *testing.T) {
 	}
 	var sources [][][]string
 	var requests []map[string]any
+	seen := map[string]int{}
 	for i := range packages {
-		g := gen{r: r, jobPkg: fmt.Sprintf("w%d", i)}
+		g := gen{r: r, jobPkg: fmt.Sprintf("w%d", i), seen: seen}
 		var pkg [][]string
 		for range chains {
 			lines, request := g.chain()
@@ -116,6 +117,12 @@ func TestScheduleAgreesWithLean(t *testing.T) {
 		"backward 0", "backward 1", "backward 2", "backward 3", "backward 4"} {
 		if counts[k] == 0 {
 			t.Errorf("no generated chain has the report %s: %v", k, counts)
+		}
+	}
+	// So too each rare shape of the generator's.
+	for _, k := range genFloors() {
+		if seen[k] == 0 {
+			t.Errorf("no generated chain has the shape %s: %v", k, seen)
 		}
 	}
 }

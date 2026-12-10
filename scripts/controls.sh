@@ -263,6 +263,12 @@ control --lean "the Lean model's runtime drops a registered command" proof/Main.
 control --lean "the Lean model calls a bad step a bad value" proof/Main.lean \
     's/      \| \.step t => \("step", t\)/      | .step t => ("value", t)/' \
     go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control --lean "the Lean model's spaces leave out U+0085" proof/LaravelGoLint/Schedule/Text.lean \
+    's/\| 0x20 \| 0x85 \| 0xA0/| 0x20 | 0xA0/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control --lean "the Lean model's atoi reads a number past the largest int" proof/LaravelGoLint/Schedule/Text.lean \
+    's/    if -\(2 \^ 63\) ≤ v ∧ v ≤ maxInt then some v else none/    some v/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh

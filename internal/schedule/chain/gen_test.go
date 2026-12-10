@@ -4,7 +4,9 @@ package chain
 
 import (
 	"fmt"
+	"maps"
 	"math/rand/v2"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -16,10 +18,13 @@ import (
 // call on each line, and the Lean model's request for it: each argument as
 // its value, or null for one the analyzer can't read. The generator varies
 // every input the analyzer and the framework branch on: each constructor
-// and method, cron items of every shape in every field, Unicode spaces and
-// case folds, a step that passes the largest int, times, numbers in and
-// out of range, empty lists, task names, quoted command lines, and the
-// options that check reads before the fields.
+// and method, cron items of every shape in every field, every rune
+// unicode.IsSpace holds and three that look like spaces, leading and
+// trailing spaces, case folds, a bare sign, numbers past the largest int,
+// a step that passes the largest int, times, numbers in and out of range,
+// empty lists, task names, quoted command lines, and the options that
+// check reads before the fields. seen counts the rare shapes, which each
+// test holds to a floor.
 
 // genVars declares the values a chain uses where the analyzer can't read
 // an argument. They hold values the framework accepts.
@@ -51,6 +56,8 @@ type gen struct {
 	known bool
 	// jobPkg is the generated package's name, which %T of Digest holds.
 	jobPkg string
+	// seen counts each rare shape the generator writes, by genFloors' keys.
+	seen map[string]int
 }
 
 func (g gen) pick(xs []string) string { return xs[g.r.IntN(len(xs))] }
@@ -130,8 +137,69 @@ var (
 		{"12", "13", "jan", "DEC", "FEB-nov", "ſep", "foo", "DEC-JAN", "jan/0"},
 		{"MON", "mon-fri", "ſun", "SAT-SUN", "6", "7-7", "SAT-MON", "mon/x"},
 	}
-	genSeps = []string{" ", " ", " ", "  ", "\t", " ", " ", "　"}
+	// genEdges are items whose number atoi can't read, or reads with a
+	// sign: a bare sign, and numbers past the largest int, as a value or
+	// a step. A span cuts at its first -, so a value never has one.
+	genEdges = map[string]string{
+		"+": "sign", "-": "sign", "*/+": "sign", "1/-": "sign", "*/-5": "sign",
+		"9223372036854775808": "big", "*/9223372036854775808": "big", "*/-9223372036854775809": "big",
+		"18446744073709551616/2": "big", "*/-9223372036854775808": "big",
+	}
+	genEdgeItems = slices.Sorted(maps.Keys(genEdges))
+	// genSpaces are the runes unicode.IsSpace holds (unicode/graphic.go:128,
+	// unicode/tables.go's White_Space), which strings.Fields splits at and
+	// strings.TrimSpace trims.
+	genSpaces = []string{"\t", "\n", "\v", "\f", "\r", " ", "\u0085", "\u00a0", "\u1680",
+		"\u2000", "\u2001", "\u2002", "\u2003", "\u2004", "\u2005", "\u2006", "\u2007", "\u2008", "\u2009", "\u200a",
+		"\u2028", "\u2029", "\u202f", "\u205f", "\u3000"}
+	// genNotSpaces look like spaces, and unicode.IsSpace doesn't hold them:
+	// a zero width space, the Mongolian vowel separator, and a byte order
+	// mark.
+	genNotSpaces = []string{"\u200b", "\u180e", "\ufeff"}
 )
+
+// genFloors are the keys of seen, each of which a test requires at least
+// once: each rune of genSpaces, the runes that aren't spaces, the leading
+// and trailing runs, a bare sign, and a number past the largest int.
+func genFloors() []string {
+	keys := []string{"not a space", "leading spaces", "trailing spaces", "sign", "big"}
+	for _, sp := range genSpaces {
+		keys = append(keys, "space "+strconv.QuoteToASCII(sp))
+	}
+
+	return keys
+}
+
+// space is a separator between fields: mostly one or two spaces, often
+// any rune of genSpaces, and rarely one of genNotSpaces, which joins the
+// fields around it.
+func (g gen) space() string {
+	switch n := g.r.IntN(60); {
+	case n < 30:
+		return " "
+	case n < 33:
+		return "  "
+	case n < 59:
+		sp := g.pick(genSpaces)
+		g.seen["space "+strconv.QuoteToASCII(sp)]++
+		return sp
+	}
+	g.seen["not a space"]++
+
+	return g.pick(genNotSpaces)
+}
+
+// spaces is a run of one or two runes of genSpaces.
+func (g gen) spaces() string {
+	var b strings.Builder
+	for range 1 + g.r.IntN(2) {
+		sp := g.pick(genSpaces)
+		g.seen["space "+strconv.QuoteToASCII(sp)]++
+		b.WriteString(sp)
+	}
+
+	return b.String()
+}
 
 // cron is a cron expression of mostly five fields.
 func (g gen) cron() (string, any) {
@@ -144,16 +212,23 @@ func (g gen) cron() (string, any) {
 	}
 	var b strings.Builder
 	if g.r.IntN(10) == 0 {
-		b.WriteString(" ")
+		g.seen["leading spaces"]++
+		b.WriteString(g.spaces())
 	}
 	for i := range n {
 		if i > 0 {
-			b.WriteString(g.pick(genSeps))
+			b.WriteString(g.space())
 		}
 		var items []string
 		for range 1 + g.r.IntN(2) {
 			pool := genItems
-			if i < 5 && g.r.IntN(2) == 0 {
+			switch {
+			case g.r.IntN(16) == 0:
+				item := g.pick(genEdgeItems)
+				g.seen[genEdges[item]]++
+				items = append(items, item)
+				continue
+			case i < 5 && g.r.IntN(2) == 0:
 				pool = genFieldItems[i]
 			}
 			items = append(items, g.pick(pool))
@@ -164,6 +239,10 @@ func (g gen) cron() (string, any) {
 			items = []string{g.pick([]string{"*", "1", "*/2", genFieldItems[min(i, 4)][0]})}
 		}
 		b.WriteString(strings.Join(items, ","))
+	}
+	if g.r.IntN(10) == 0 {
+		g.seen["trailing spaces"]++
+		b.WriteString(g.spaces())
 	}
 	s := b.String()
 
@@ -203,7 +282,8 @@ func (g gen) ctor() (string, map[string]any) {
 		return code, map[string]any{"name": "Call", "args": args}
 	case 1:
 		c, v := g.str([]string{"emails:send", "emails:send", "reports:build --x", "  emails:send  ", "schedule:run",
-			"'schedule:run'", "emails:send 'unclosed", `emails:send "a \"b\" \d" e\ f # c`, "   ", "# c", "missing:cmd"})
+			"'schedule:run'", "emails:send 'unclosed", `emails:send "a \"b\" \d" e\ f # c`, "   ", "# c", "missing:cmd",
+			"\u00a0emails:send\u2003", "emails:send\n", "\u200bemails:send"})
 		rc, rv := g.strs(g.quotable([]string{"--force", "it's", "a b", "", "é", "x=1"}))
 		if rc != "" {
 			c += ", " + rc
@@ -322,18 +402,49 @@ func (g gen) method() (string, map[string]any) {
 }
 
 // chain is a chain of up to four methods: the code of each call, on a
-// line of its own, and the request.
+// line of its own, and the request. One in 15 is a function's task with an
+// output and a queue among its methods, which check rejects for the output
+// before the queue, and which few chains reach by chance.
 func (g gen) chain() ([]string, map[string]any) {
 	code, ctor := g.ctor()
-	lines := []string{code}
+	var calls []string
 	methods := []map[string]any{}
 	for range g.r.IntN(5) {
 		c, m := g.method()
-		lines = append(lines, c)
+		calls = append(calls, c)
 		methods = append(methods, m)
 	}
+	if g.r.IntN(15) == 0 {
+		code, ctor = `s.Call("report", run)`, map[string]any{"name": "Call", "args": []any{"report"}}
+		for _, m := range []string{g.pick([]string{"SendOutputTo", "AppendOutputTo"}), g.pick([]string{"OnQueue", "OnConnection"})} {
+			at := g.r.IntN(len(calls) + 1)
+			calls = slices.Insert(calls, at, m+`("x")`)
+			methods = slices.Insert(methods, at, map[string]any{"name": m, "args": []any{"x"}})
+		}
+	}
 
-	return lines, map[string]any{"ctor": ctor, "methods": methods}
+	return append([]string{code}, calls...), map[string]any{"ctor": ctor, "methods": methods}
+}
+
+// outputAndQueue reports whether a chain's request leaves a function's
+// task with an output and a queue or a connection, each the last value
+// its methods set.
+func outputAndQueue(request map[string]any) bool {
+	if request["ctor"].(map[string]any)["name"] != "Call" {
+		return false
+	}
+	last := map[string]any{}
+	for _, m := range request["methods"].([]map[string]any) {
+		switch name := m["name"].(string); name {
+		case "SendOutputTo", "AppendOutputTo":
+			last["output"] = m["args"].([]any)[0]
+		case "OnQueue", "OnConnection":
+			last[name] = m["args"].([]any)[0]
+		}
+	}
+	set := func(k string) bool { v, ok := last[k].(string); return ok && v != "" }
+
+	return set("output") && (set("OnQueue") || set("OnConnection"))
 }
 
 // genSource writes chains as statements in a schedule function, which

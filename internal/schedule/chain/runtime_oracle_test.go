@@ -114,9 +114,10 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	}
 	formats := runtimeFormats(t)
 	counts := map[string]int{}
+	seen := map[string]int{}
 	for seed := range seeds {
 		r := rand.New(rand.NewPCG(seed, 23))
-		g := gen{r: r, known: true, jobPkg: "w0"}
+		g := gen{r: r, known: true, jobPkg: "w0", seen: seen}
 		dir := t.TempDir()
 		for _, f := range []string{"go.mod", "go.sum"} {
 			b, err := os.ReadFile(filepath.Join(root, "testdata", f))
@@ -193,6 +194,9 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 				t.Errorf("%s: the Lean model gives %s, so the error %q and the panic %q, but the framework %q and %q", at, branch, wantErr, wantPanic, got[i].Err, got[i].Panic)
 			}
 			counts[branch]++
+			if branch == "other output" && outputAndQueue(requests[i]) {
+				counts["other output before queue"]++
+			}
 		}
 		if t.Failed() {
 			t.Logf("seed %d source:\n%s", seed, src)
@@ -202,7 +206,8 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	t.Logf("outcomes: %v", counts)
 	// Each outcome the model gives, each problem in each field it can be
 	// in, and each other step must happen, or the comparison covers less
-	// than it claims.
+	// than it claims. A function's output must come before its queue many
+	// times, since one chain in a run tells check's order apart.
 	for _, k := range []string{"ok", "panic", "ours fields", "ours time",
 		"ours step 0", "ours step 1", "ours step 2", "ours step 3", "ours step 4",
 		"ours value 0", "ours value 1", "ours value 2", "ours value 3", "ours value 4",
@@ -211,6 +216,14 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 		"other queue", "other scheduler", "other noCommand"} {
 		if counts[k] == 0 {
 			t.Errorf("no generated chain has the outcome %s: %v", k, counts)
+		}
+	}
+	if n := counts["other output before queue"]; n < 10*int(seeds) {
+		t.Errorf("only %d generated chains have a function's output before its queue, not %d: %v", n, 10*seeds, counts)
+	}
+	for _, k := range genFloors() {
+		if seen[k] == 0 {
+			t.Errorf("no generated chain has the shape %s: %v", k, seen)
 		}
 	}
 }
