@@ -97,6 +97,9 @@ The cases are in [`testdata/factory`](https://github.com/mpyw/laravel-go-lint/tr
 > [!NOTE]
 > `Relate` returns an error, which `HasWith` drops, when the local key of a new model is null. A new `Rack`'s `Code` is nil, so `Relate` never reads `rack_id`, and `AttachWith` runs.
 
+> [!NOTE]
+> Each method of a chain is checked on its own. A report means that the method panics when the program gets to it. A method before it can panic first. In `posts.For("user", nil).Has("zzz", 1, comments)`, `Has` is reported, but `For` panics on the nil parent before `Has` runs. In `users.Has("zzz", 1, posts).Has("yyy", 1, posts)`, both are reported, and the program panics on the first. The cases are in [`chain.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/chain.go).
+
 ## When it stays silent
 
 <table>
@@ -163,7 +166,7 @@ racks.HasWith("books", 1, books, nil)
 ```
 
 </td>
-<td>The local key is a <code>driver.Valuer</code>, so whether it is null depends on its <code>Value</code>, which the analyzers don't run</td>
+<td>The local key is a <code>driver.Valuer</code>, so whether it is null depends on its <code>Value</code>, which the analyzers don't run. A <code>uuid.UUID</code> key is checked: its <code>Value</code> returns its string, so it is never null</td>
 </tr>
 <tr>
 <td>

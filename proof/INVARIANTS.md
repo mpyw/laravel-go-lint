@@ -11,7 +11,7 @@ The families A to N are of the model area, `go.laravel.com/model`, and P of the 
 | --- | --- |
 | Lean | A theorem in `proof/LaravelGoLint` states it: in `Core/` for what every area shares, in `Model/` for the model area, in `Factory/` for the factory area. The model is a port, tied to Go by reading only. |
 | Lean + diff | A theorem states it, and a `leanmodel` test compares the port with the Go code. The model program is `proof/Main.lean`. |
-| Oracle | The real framework checks it. Either `testdata/oracle` runs each case and requires the framework's panic to match one of its want comments in full, and every want to be the panic of some case (for a tag, the panic of some type under that type's name), or `TestReaderAgreesWithTheFramework` (build tag `schemaoracle`) compares the Reader with the framework on random struct types. |
+| Oracle | The real framework checks it. Either `testdata/oracle` runs each case and requires the framework's panic to match one of its want comments in full, and every want to be the panic of some case (for a tag, the panic of some type under that type's name), or `TestReaderAgreesWithTheFramework` (build tag `schemaoracle`) compares the Reader with the framework on random struct types, or `TestLeanRuntimeAgreesWithTheFramework` (build tag `factoryoracle`) compares the Lean model of the framework's factory methods, `Factory.runtime`, with the framework on generated calls. |
 | Test | Only a Go test that doesn't run the framework checks it: an `analysistest` fixture, or a test that type-checks or parses the framework's source through `internal/framework`. |
 | Out of scope | Not checkable here, for the reason given. |
 | Open | Nothing checks it. The row says what would. |
@@ -29,12 +29,12 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 | Status | Rows |
 | --- | --- |
 | Lean | 20 |
-| Lean + diff | 18 |
-| Oracle | 75 |
-| Test | 31 |
+| Lean + diff | 17 |
+| Oracle | 78 |
+| Test | 30 |
 | Out of scope | 1 |
 | Open | 0 |
-| Total | 145 |
+| Total | 146 |
 
 This command recounts them. It skips the violations table.
 
@@ -48,13 +48,14 @@ Each link checks one step from the framework to a report.
 
 1. **Lean proves the model.** A theorem shows that a port of the analyzer agrees with a port of the framework. Some prove a property instead, such as strict progress. `proof/verify.sh` builds every file and fails when a theorem in `proof/Axioms.lean` rests on an axiom beyond Lean's standard three.
 2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, and `internal/model/schema/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
-3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with want comments must panic with a message one of them matches in full, and each want must be the panic of some case, since a call with several mistakes panics at only one. A case without one must not panic with the framework's own message. `internal/model/schema/oracle_test.go` does the same for schema reading on random types.
+3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with want comments must panic with a message one of them matches in full, and each want must be the panic of some case, since a call with several mistakes panics at only one. A case without one must not panic with the framework's own message. `internal/model/schema/oracle_test.go` does the same for schema reading on random types, and `internal/model/check/runtime_oracle_test.go` for `Factory.runtime`, the Lean model of the framework's factory methods, on generated calls.
 4. **Controls show each check can fail.** `scripts/controls.sh` seeds a known bug, runs the check, and fails if the check still passes.
 
 > [!IMPORTANT]
 > A Lean row without a diff test is tied to Go by reading.
-> Path, Column, Table, Check, Call, Monotone, the aggregate half of Tag, and the walk in Fix have no diff test. Factory's diff test runs its analyzer, `Factory.analyze`, and `Factory.wellFormedB` on each world, only.
-> No diff test runs Lean's model of the framework either: every framework-side definition is tied to go.laravel.com by reading.
+> Path, Column, Table, Check, Call, Monotone, the aggregate half of Tag, and the walk in Fix have no diff test.
+> Factory's model is tested on both sides: `TestFactoryAgreesWithLean` holds the analyzer to `Factory.analyze`, and `TestLeanRuntimeAgreesWithTheFramework` holds the framework to `Factory.runtime`, on one generator. It compares a call exactly where `Factory.reachesTail` is false, and only counts the calls that reach a model function's tail, which the model leaves open.
+> No other test runs Lean's model of the framework: every other framework-side definition is tied to go.laravel.com by reading.
 > For those, the oracle fixtures named in the row are the only run-time link to the framework.
 
 ## Global contract
@@ -240,29 +241,30 @@ Each link checks one step from the framework to a report.
 
 ## P. Factories
 
-The factory area, `go.laravel.com/factory`. Its methods that take a relationship name call model functions, so their checks are the model area's, through `calls.Of`. Fixture paths in this family are under `testdata/factory/`. The Lean theorems are in `Factory/Relation.lean`, and `TestFactoryAgreesWithLean` is their diff test: it generates packages of models with every relationship kind, a join row, a model with no ID, the interface that morph_to relationships hold, a type the reader can't read, and calls on them and on a type parameter, and compares the reports of modelrelation and modelcolumn with `Factory.analyze`'s. `TestFactoryMessagesAreTheFrameworks` ties the model's words to the framework's.
+The factory area, `go.laravel.com/factory`. Its methods that take a relationship name call model functions, so their checks are the model area's, through `calls.Of`. Fixture paths in this family are under `testdata/factory/`. The Lean theorems are in `Factory/Relation.lean`, and `TestFactoryAgreesWithLean` is their diff test: it generates packages of models with every relationship kind, a join row, a model with no ID, the interface that morph_to relationships hold, a type the reader can't read, and calls on them and on a type parameter, and compares the reports of modelrelation and modelcolumn with `Factory.analyze`'s. `TestLeanRuntimeAgreesWithTheFramework` runs the framework on calls from the same generator and compares what it does with `Factory.runtime`. `TestFactoryMessagesAreTheFrameworks` ties the model's words to the framework's.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | P1 | For calls Associated; Has and HasOne call Relate; HasWith calls Relate, then AttachWith; Attach and AttachWith call Attach and AttachWith when Create runs. No other method of Factory takes a relationship name. | Test | `TestFactoryRowsAreTheFrameworksCalls` parses `factory/factory.go` and compares its calls with `calls.go`'s `factory` table. Control "HasWith calls only Relate". |
 | P2 | A factory call checks only its relationship name: the model function's spec, with no Parent, Operator, Value, Compares, Aggregate, or Adds role. | Test | `TestFactoryCallsCheckOnlyTheName`. |
-| P3 | A report on a factory method is the framework's first panic on it, in its words, whatever the model functions do past the checks the analyzer makes. | Oracle | `Factory.sound`, from `Factory.via_sound`, `Factory.create_sound`, `Factory.vias_sound`, `Factory.single_create_sound`, `Factory.checkFound_sound`, `Factory.lookup_sound`, `Factory.read_known`, `Factory.runtimeVias_single`. `relation/relation.go:78-125`, `column/column.go:27-33`. `TestFactoryAgreesWithLean`. |
-| P4 | When the analyzer reads what the call reads (`Factory.Reads`: M, and for Relate the relationship's model, or a through relationship's first relationship and its model), and R, for HasWith no `driver.Valuer` decides the local key's null, M isn't a join row where Create comes first, and the model functions do nothing past the checks, every panic of a factory method is reported. Types the call doesn't read, such as a type parameter elsewhere, don't matter. | Lean + diff | `Factory.complete`, from `Factory.via_complete`, `Factory.lookup_complete`, `Factory.checkFound_complete`, `Factory.returns_complete`, `Factory.checkVia_create`, `Factory.read_known`, `Factory.Keys.run_ne_panic`, `Factory.Keys.run_relates`. `Factory.complete_applies` applies it to a world with an unread type. `Factory.read_of_usable`. `TestFactoryAgreesWithLean`. |
+| P3 | A report on a factory call is the panic that call makes when the program reaches it, in its words, whatever the model functions do past the checks the analyzer makes. In a chain, a method before it may panic first (P17). | Oracle | `Factory.sound`, from `Factory.via_sound`, `Factory.create_sound`, `Factory.vias_sound`, `Factory.single_create_sound`, `Factory.checkFound_sound`, `Factory.lookup_sound`, `Factory.read_known`, `Factory.runtimeVias_single`. `relation/relation.go:90-138`, `column/column.go:27-33`. `TestFactoryAgreesWithLean` on the analyzer's side, `TestLeanRuntimeAgreesWithTheFramework` on the framework's. |
+| P4 | When the analyzer reads what the call reads (`Factory.Reads`: M, and for Relate the relationship's model, or a through relationship's first relationship and its model), and R, for HasWith no `driver.Valuer` decides the local key's null, M isn't a join row where Create comes first, and the model functions do nothing past the checks, every panic of a factory method is reported. Types the call doesn't read, such as a type parameter elsewhere, don't matter. | Lean + diff | `Factory.complete`, from `Factory.via_complete`, `Factory.lookup_complete`, `Factory.checkFound_complete`, `Factory.returns_complete`, `Factory.checkVia_create`, `Factory.read_known`, `Factory.Keys.run_ne_panic`, `Factory.Keys.run_relates`. `Factory.complete_applies` applies it to a world with an unread type. `Factory.read_of_usable`. `TestFactoryAgreesWithLean` on the analyzer's side, `TestLeanRuntimeAgreesWithTheFramework` on the framework's. |
 | P5 | One model call of a factory method is checked as `checker.run` checks it: T's Problem, a join-row T in a write, the lookup, then the kind, then for Relate a through relationship and R. | Lean + diff | `Factory.via_sound`, `Factory.via_complete`. `TestFactoryAgreesWithLean`. |
 | P6 | The analyzer goes on to a method's next model call only when the framework returns from the last, which only Relate can. | Lean + diff | `Factory.returns_sound`, `Factory.checkFound_returns`, `Factory.returns_complete`, `Factory.Keys.relates_run`. `TestFactoryAgreesWithLean`. Control "the factory chain goes on past a call that may panic". |
-| P7 | HasWith reports whatever Has reports. What it reports beyond is AttachWith's join-table panic, after Relate returns. | Oracle | `Factory.hasWith_extends_has`, `Factory.hasWith_attach_after`. `relation/relation.go:105-114`. |
-| P8 | For reports a missing name or a kind other than belongs_to and morph_to; Attach and AttachWith a missing name or a kind without a join table; Has a missing name, belongs_to or morph_to, a through relationship whose intermediate model reads, or an R that isn't the relationship's model. | Oracle | `Factory.for_iff`, `Factory.attach_iff`, `Factory.has_iff`. `relation/relation.go:84-125`. |
+| P7 | HasWith reports whatever Has reports. What it reports beyond is AttachWith's join-table panic, after Relate returns. | Oracle | `Factory.hasWith_extends_has`, `Factory.hasWith_attach_after`. `relation/relation.go:117-127`. |
+| P8 | For reports a missing name or a kind other than belongs_to and morph_to; Attach and AttachWith a missing name or a kind without a join table; Has a missing name, belongs_to or morph_to, a through relationship whose intermediate model reads, or an R that isn't the relationship's model. | Oracle | `Factory.for_iff`, `Factory.attach_iff`, `Factory.has_iff`. `relation/relation.go:96-138`. |
 | P9 | The factory's lookup is the model area's: `Path.find`, so the "no relationship" report and panic are the one-segment path's. | Lean | `Factory.find_toPath`, `Factory.lookup_iff_path`, `Factory.noRelation_iff_path`, `Factory.noRelation_runtime_iff_path`, `Factory.checkFound_not_noRelation`. |
 | P10 | Reading more types, or R, keeps every report the same report. | Lean | `Factory.analyze_mono`, from `Factory.known_mono`, `Factory.checkFound_mono`, `Factory.checkVia_mono`, `Factory.vias_mono`. |
 | P11 | Adding a relationship of another name than the call's and its through relationship's first changes no report. One of the same name after it shadows it. | Lean | `Factory.checkVia_insert`, `Factory.find_insert`, `Factory.shadow_changes`. |
-| P12 | HasWith goes on to AttachWith only when Relate returns. Relate's `relater` reads the local key on M, a morph relationship's inverse first. When a new M's local key is null, as a nil pointer or interface is, it returns an error, which HasWith drops. Otherwise it reads the foreign key, or a morph relationship's columns, on the related model. A local key of a `driver.Valuer` type is silent: its `Value` decides, and the analyzer doesn't run it. | Lean + diff | `Factory.keys_guard_needed` refutes going on without the keys, and `Factory.null_reaches_attachWith` stopping on a null. `Factory.valuer_silent` and `Factory.Keys.valuer_undecided` show the Valuer undecided. `TestFactoryAgreesWithLean` generates the keys and their types. `relation/cover_keys.go:69-75` (analysistest only), `relation/relation.go:109-110`. Controls "HasWith goes on past Relate without its keys", "a null local key stops HasWith at Relate", "a driver.Valuer key is taken as known". |
-| P13 | Attach and AttachWith on a join row are silent: Create panics first, in writeSchema's words, which no analyzer reports either. | Lean + diff | `Factory.create_guard_needed`, `Factory.checkVia_create`. `relation/cover_keys.go:76-77` (analysistest only). Control "a factory of a join row is checked at Create". |
-| P14 | Attach and AttachWith are reported at the call, though the framework panics only when Create makes them. | Oracle | The oracle cases call Create: `relation/relation.go:119-125`, `column/column.go:33`. |
-| P15 | A factory of a type parameter, or an R of one, is silent where the check needs it. | Lean + diff | `Factory.checkVia` reads only a seen M; `Factory.has_iff` needs R. `relation/relation.go:130` (analysistest only). `TestFactoryAgreesWithLean` calls on a `*factory.Factory[P]`. |
+| P12 | HasWith goes on to AttachWith only when Relate returns. Relate's `relater` reads the local key on M, a morph relationship's inverse first. When a new M's local key is null, as a nil pointer or interface is, it returns an error, which HasWith drops. Otherwise it reads the foreign key, or a morph relationship's columns, on the related model. The local key is the `local_key` column, or by default the model's key. A local key of a `driver.Valuer` type is silent: its `Value` decides, and the analyzer doesn't run it. `uuid.UUID`'s `Value` returns its string, so its key is not null (`Factory.Null.no`). | Oracle | `Factory.keys_guard_needed` refutes going on without the keys, and `Factory.null_reaches_attachWith` stopping on a null. `Factory.valuer_silent` and `Factory.Keys.valuer_undecided` show the Valuer undecided. `TestFactoryAgreesWithLean` generates the keys, a `local_key` or the default key, of the types string, int64, `*string`, `*int64`, `uuid.UUID`, and a Valuer, and `TestLeanRuntimeAgreesWithTheFramework` runs them. `relation/cover_keys.go:83-89` (analysistest only), `relation/relation.go:122-123`, where Vault's `uuid.UUID` key reaches AttachWith. Controls "HasWith goes on past Relate without its keys", "a null local key stops HasWith at Relate", "a driver.Valuer key is taken as known", "a uuid.UUID key is taken as a driver.Valuer". |
+| P13 | Attach and AttachWith on a join row are silent: Create panics first, in writeSchema's words, which no analyzer reports either. | Lean + diff | `Factory.create_guard_needed`, `Factory.checkVia_create`. `relation/cover_keys.go:90-91` (analysistest only). Control "a factory of a join row is checked at Create". |
+| P14 | Attach and AttachWith are reported at the call, though the framework panics only when Create makes them. | Oracle | The oracle cases call Create: `relation/relation.go:132-138`, `column/column.go:33`. |
+| P15 | A factory of a type parameter, or an R of one, is silent where the check needs it. | Lean + diff | `Factory.checkVia` reads only a seen M; `Factory.has_iff` needs R. `relation/relation.go:144` (analysistest only). `TestFactoryAgreesWithLean` calls on a `*factory.Factory[P]`. |
 | P16 | For, Has, and HasOne on a join row report writeSchema's words, as modelcolumn. A model with no ID reports its Problem, Attach included. | Oracle | `column/column.go:29-33`. |
-| P17 | In a chain such as `ms.Attach(...).Has(...)`, each method's report concerns its own call: a report on For, Has, HasOne, or HasWith is the chain's first panic, at the call, wherever the chain's Attach and AttachWith are, when the at-call methods before it return. Attach's report is what Create panics with once Create runs. | Lean | `Factory.chain_sound`, `Factory.attach_then_has`. |
+| P17 | In a chain such as `ms.Attach(...).Has(...)`, each method is checked on its own: a report on For, Has, HasOne, or HasWith is the panic its method makes when the chain reaches it, with no condition on the methods before it. It is the chain's first panic, wherever the chain's Attach and AttachWith are, only when the at-call methods before it return: `For("user", nil).Has("zzz", ...)` panics in For's `modelValue` first, and `Has("zzz", ...).Has("yyy", ...)` is reported twice and panics once. Attach's report is what Create panics with once Create runs. | Lean | `Factory.chain_call_sound`, `Factory.chain_sound`, `Factory.runtimeAtCall_ok`, `Factory.for_tail_first`, `Factory.has_then_has`, `Factory.attach_then_has`. `relation/chain.go` (analysistest only). |
 | P18 | Every world is well-formed: a morph_to relationship's target is its interface, which the reader gives a Problem, and a join row has the relationships and name of the model it embeds, which is a model. A through relationship whose first relationship is morph_to is then silent, and the framework panics on the interface's Problem, not in readOnly's words. | Lean + diff | `Factory.World.WellFormed`, `Factory.ofList_wellFormed`, `Factory.ofList_default`, `Factory.find_mem`, `Factory.through_morphTo`, `Factory.modelOf_model`, `Factory.wrongModel_names_model`. `proof/Main.lean` refuses a world that `Factory.wellFormedB` rejects, so `TestFactoryAgreesWithLean` fails on one. |
-| P19 | The Lean model's messages, `factoryMessage` in `proof/Main.lean`, are the framework's format strings, filled with the values their arguments take. | Test | `TestFactoryMessagesAreTheFrameworks` (build tag `leanmodel`) parses the panics of `writeSchema`, `schema.relation`, `parentOf`, `Relate`, `readOnly`, and `joinOf`, and the operation names their callers pass. Control "the Lean model's factory words differ from the framework's". |
+| P19 | The Lean model's messages, `factoryMessage` in `proof/Main.lean`, are the framework's format strings, filled with the values their arguments take. | Oracle | `TestFactoryMessagesAreTheFrameworks` (build tag `leanmodel`) parses the panics of `writeSchema`, `schema.relation`, `parentOf`, `Relate`, `readOnly`, and `joinOf`, and the operation names their callers pass, and fills each format from the world and message the Lean model reads, with a kind printed as the framework's `relationKind` constant. Which part of the world each argument expression is, such as `s.name` being M's name, is read from the framework's code by hand. `TestLeanRuntimeAgreesWithTheFramework` compares the words with the framework's panics. Control "the Lean model's factory words differ from the framework's". |
+| P20 | `Factory.runtime` is what the framework does on a factory call: the panic, in its words, a panic in other words, or none. It reads a model function's tail only once every check it ports passes, and is otherwise the same whatever the tail. | Oracle | `TestLeanRuntimeAgreesWithTheFramework` (build tag `factoryoracle`) runs generated calls on the framework, Attach and AttachWith through Create on SQLite, and compares each with `Factory.runtime` where `Factory.reachesTail` is false. `Factory.runtime_tail`, `Factory.not_reachesTail`, `Factory.reachesTail_ok`, `Factory.via_tail`, `Factory.relate_tail`. Control "the Lean model's Associated reads a join row". |
 
 ## Violations found
 
@@ -302,7 +304,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-The first 17 were caught when last run in the sandbox. The last seven, of the factory area, haven't run yet. The script names the check for each.
+All 26 controls the script held at 68276a1 were caught when run in the sandbox on that commit. The two added since, "a uuid.UUID key is taken as a driver.Valuer" and "the Lean model's Associated reads a join row", haven't run yet. The script names the check for each.
 
 | control |
 | --- |
@@ -323,13 +325,17 @@ The first 17 were caught when last run in the sandbox. The last seven, of the fa
 | testdata requires another framework version |
 | a second want has no case of its own |
 | the README's Overview shows another column |
+| a role is added without a case in column |
 | HasWith goes on past Relate without its keys |
 | a factory of a join row is checked at Create |
 | HasWith calls only Relate |
 | the factory chain goes on past a call that may panic |
 | a null local key stops HasWith at Relate |
 | a driver.Valuer key is taken as known |
+| a uuid.UUID key is taken as a driver.Valuer (not run yet) |
 | the Lean model's factory words differ from the framework's |
+| the Lean model's Associated reads a join row (not run yet) |
+| a statement no test runs |
 
 ## Missed reports still open
 
