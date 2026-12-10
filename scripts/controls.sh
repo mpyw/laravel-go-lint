@@ -17,6 +17,11 @@ failed=0
 control() {
     local name="$1" file="$2" subst="$3"
     shift 3
+    if [ ! -f "$file" ]; then
+        echo "BROKEN $name: no file $file"
+        failed=1
+        return
+    fi
     local backup
     backup=$(mktemp)
     cp "$file" "$backup"
@@ -122,7 +127,7 @@ control "the Lean model's Associated reads a join row" proof/LaravelGoLint/Facto
 control "the Lean model's read passes a Problem off as unread" proof/LaravelGoLint/Factory/Relation.lean \
     's/  \| \.problem _ => \.panic \(\.problem t\)/  | .problem _ => .other (.unread t)/' \
     bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check'
-control "a statement no test runs"internal/model/check/check.go \
+control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh
 rebuild_lean
