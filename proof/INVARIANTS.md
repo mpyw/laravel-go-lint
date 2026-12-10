@@ -329,7 +329,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 73 controls of the schedule branch were caught when run in the sandbox on a2a1295. One was added since, "a schedule the function overwrites through its parameter is read", with its fixture. The script names the check for each.
+All 74 controls were caught when run in the sandbox on 9492283. The script names the check for each.
 
 | control |
 | --- |
