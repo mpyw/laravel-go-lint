@@ -127,8 +127,9 @@ func isNamed(t types.Type, path, name string) bool {
 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == path && named.Obj().Name() == name
 }
 
-// changes reports whether body assigns v, or takes its address, which
-// lets other code assign it.
+// changes reports whether body assigns v, assigns the schedule it points
+// to (*v = ...), which drops the tasks added before, or takes v's
+// address, which lets other code assign it.
 func changes(info *types.Info, body *ast.BlockStmt, v *types.Var) bool {
 	is := func(e ast.Expr) bool {
 		id, ok := ast.Unparen(e).(*ast.Ident)
@@ -139,7 +140,13 @@ func changes(info *types.Info, body *ast.BlockStmt, v *types.Var) bool {
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.AssignStmt:
-			found = found || slices.ContainsFunc(n.Lhs, is)
+			found = found || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool {
+				if star, ok := ast.Unparen(e).(*ast.StarExpr); ok {
+					e = star.X
+				}
+
+				return is(e)
+			})
 		case *ast.RangeStmt:
 			found = found || n.Tok == token.ASSIGN && (n.Key != nil && is(n.Key) || n.Value != nil && is(n.Value))
 		case *ast.UnaryExpr:

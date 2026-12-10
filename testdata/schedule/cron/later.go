@@ -1,6 +1,10 @@
 package cron
 
-import "context"
+import (
+	"context"
+	"strings"
+	"time"
+)
 
 // Later are tasks a closure in the schedule function adds: a task's run
 // function, or one of its hooks. laravel.New calls the schedule function,
@@ -8,8 +12,15 @@ import "context"
 // only when the task does, after Check. So Check never sees their tasks,
 // and the analyzer reads no statement inside a closure. A deferred call
 // runs as the schedule function returns, before Check, so it is read.
-// The oracle runs these: the framework rejects only the deferred task.
+// Statements that call no method of a schedule or a task are read and
+// passed over. The oracle runs these: the framework rejects only the
+// deferred task.
 var Later = []func(Ctx, *Sched){
+	func(_ Ctx, s *Sched) {
+		var b strings.Builder
+		b.Reset()
+		defer time.Sleep(0)
+	},
 	func(_ Ctx, s *Sched) {
 		s.Call("report", func(context.Context) error {
 			s.Command("emails:send").Cron("0 0 * * 8")

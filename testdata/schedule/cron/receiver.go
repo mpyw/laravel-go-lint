@@ -21,9 +21,11 @@ func (Kernel) Schedule(_ context.Context, s *schedule.Schedule) {
 
 // Receivers are chains on a schedule that nothing shows laravel.New
 // checks: one in a variable, one schedule.New makes, a parameter its
-// function assigns or takes the address of, and the parameter of a
-// function of another shape. Check may never run on them, so the analyzer
-// is silent. The oracle doesn't run them, since on S Check rejects each.
+// function assigns, overwrites, or takes the address of, and the
+// parameter of a function of another shape. Check may never run on them,
+// or, once the schedule is overwritten, never see them, so the analyzer
+// is silent. The oracle doesn't run them, since on S Check rejects each
+// but the overwritten one.
 var Receivers = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { S.Command("emails:send").Cron("0 0 * * 8") },
 	func(_ Ctx, s *Sched) { schedule.New(schedule.Config{}).Command("emails:send").Cron("0 0 * * 8") },
@@ -34,6 +36,10 @@ var Receivers = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) {
 		func() { s = S }()
 		s.Command("emails:send").Cron("0 0 * * 8")
+	},
+	func(_ Ctx, s *Sched) {
+		s.Command("emails:send").Cron("0 0 * * 8")
+		*s = schedule.Schedule{}
 	},
 	func(_ Ctx, s *Sched) {
 		p := &s

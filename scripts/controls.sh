@@ -236,6 +236,9 @@ control "a deferred chain isn't read" internal/schedule/chain/chain.go \
 control "a schedule parameter the function assigns is read" internal/schedule/chain/chain.go \
     's/\n\treturn found\n\}/\n\treturn false\n}/' \
     go test -count=1 ./schedule
+control "a schedule the function overwrites through its parameter is read" internal/schedule/chain/chain.go \
+    's/if star, ok := ast\.Unparen\(e\)\.\(\*ast\.StarExpr\); ok \{/if star, ok := ast.Unparen(e).(*ast.StarExpr); ok \&\& false {/' \
+    go test -count=1 ./schedule
 control "a function of any two parameters is a schedule function" internal/schedule/chain/chain.go \
     's/if !ok \|\| !isNamed\(info\.TypeOf\(typ\.Params\.List\[0\]\.Type\), "context", "Context"\) \{/if !ok {/' \
     go test -count=1 ./schedule
