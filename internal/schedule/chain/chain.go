@@ -142,12 +142,13 @@ func receiver(info *types.Info, ctor *ast.CallExpr) *types.Var {
 // read returns the calls of a chain whose last call is call: the
 // constructor, a method of *schedule.Schedule, then each method of
 // *schedule.Task in order. ok is false for anything else, such as a chain
-// on a *Task held in a variable, which other code may configure.
+// on a *Task held in a variable, which other code may configure, or a
+// call whose arguments are one call of several results.
 func read(info *types.Info, call *ast.CallExpr) ([]*ast.CallExpr, bool) {
 	var calls []*ast.CallExpr
 	for {
 		recv, ok := method(info, call)
-		if !ok {
+		if !ok || spread(info, call) {
 			return nil, false
 		}
 		calls = append([]*ast.CallExpr{call}, calls...)
@@ -184,6 +185,18 @@ func method(info *types.Info, call *ast.CallExpr) (string, bool) {
 	name := named.Obj().Name()
 
 	return name, name == "Schedule" || name == "Task"
+}
+
+// spread reports whether call's arguments are one call of several
+// results, as in Between(two()). Then call.Args doesn't hold one
+// expression per parameter, which start and opsOf index by.
+func spread(info *types.Info, call *ast.CallExpr) bool {
+	if len(call.Args) != 1 {
+		return false
+	}
+	_, ok := info.TypeOf(call.Args[0]).(*types.Tuple)
+
+	return ok
 }
 
 // selector is the selector of a call that method accepts, which may be
