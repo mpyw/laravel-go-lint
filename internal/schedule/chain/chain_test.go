@@ -6,6 +6,7 @@ import (
 	"go/types"
 	"strconv"
 	"testing"
+	"unicode"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
 )
@@ -75,6 +76,19 @@ func TestEveryTaskMethodIsInTheTable(t *testing.T) {
 	for name := range ctors {
 		if !makes[name] {
 			t.Errorf("ctors holds %s, which the framework's Schedule doesn't make a task with", name)
+		}
+	}
+}
+
+// TestQuotedClassesAreASCIIs holds unicode.IsLetter || unicode.IsDigit,
+// which the framework's quoted reads, to the ASCII letters and digits on
+// every ASCII rune: Analyze.AsciiAgrees, which Analyze.sound and
+// Analyze.complete take for the class the analyzer names a task with.
+func TestQuotedClassesAreASCIIs(t *testing.T) {
+	for r := rune(0); r < 128; r++ {
+		ascii := 'a' <= r && r <= 'z' || 'A' <= r && r <= 'Z' || '0' <= r && r <= '9'
+		if got := unicode.IsLetter(r) || unicode.IsDigit(r); got != ascii {
+			t.Errorf("unicode.IsLetter(%q) || unicode.IsDigit(%q) is %v, not %v", r, r, got, ascii)
 		}
 	}
 }

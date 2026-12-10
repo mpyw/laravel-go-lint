@@ -215,6 +215,24 @@ control "the day of the week ends at 6" internal/schedule/cron/cron.go \
 control "the oracle takes any error of Check as the schedule area's" testdata/oracle/schedule_test.go \
     's/return got, strings\.HasPrefix\(problem, "the cron expression "\) \|\| strings\.HasPrefix\(problem, "the time "\)/return got, true/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The Lean model of the scheduler. Each bug builds: the proofs hold for
+# any space table, name list, check order, or registry, since both sides
+# share them. Only the runtime oracle, which runs the framework, sees it.
+control --lean "the Lean model's spaces leave out U+3000" proof/LaravelGoLint/Schedule/Text.lean \
+    's/  \| 0x1680 \| 0x2028 \| 0x2029 \| 0x202F \| 0x205F \| 0x3000 => true/  | 0x1680 | 0x2028 | 0x2029 | 0x202F | 0x205F => true/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+control --lean "the Lean model's Saturday is SAU" proof/LaravelGoLint/Schedule/Cron.lean \
+    's/"FRI", "SAT"\]/"FRI", "SAU"]/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+control --lean "the Lean model's check reads the queue before the output" proof/LaravelGoLint/Schedule/Task.lean \
+    's/    else if \(t\.kind = \.func ∨ t\.kind = \.job\) ∧ t\.output ≠ \[\] then \.other t\.name \.output\n    else if t\.kind ≠ \.job ∧ \(t\.queue ≠ \[\] ∨ t\.connection ≠ \[\]\) then \.other t\.name \.queue\n/    else if t.kind ≠ .job ∧ (t.queue ≠ [] ∨ t.connection ≠ []) then .other t.name .queue\n    else if (t.kind = .func ∨ t.kind = .job) ∧ t.output ≠ [] then .other t.name .output\n/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+control --lean "the Lean model's runtime drops a registered command" proof/Main.lean \
+    's/\(commands\.map schedStr\)/((commands.drop 1).map schedStr)/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+control --lean "the Lean model calls a bad step a bad value" proof/Main.lean \
+    's/      \| \.step t => \("step", t\)/      | .step t => ("value", t)/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh
