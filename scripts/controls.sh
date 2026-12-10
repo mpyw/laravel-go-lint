@@ -90,6 +90,15 @@ control "the README's Overview shows another column" README.md \
 control "a role is added without a case in column" internal/model/calls/calls.go \
     's/\tCountOperator\n\)/\tCountOperator\n\tLaterRole\n)/' \
     go test -count=1 -run TestEveryRoleIsKnown ./internal/model/check
+control "HasWith goes on past Relate without its keys" internal/model/check/check.go \
+    's/return passed && c\.Name == "Relate" && ch\.relates\(m, first\)/return passed \&\& c.Name == "Relate"/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "a factory of a join row is checked at Create" internal/model/check/check.go \
+    's/ \|\| c\.AtCreate && m\.JoinRow \{/ {/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "HasWith calls only Relate" internal/model/calls/calls.go \
+    's/"HasWith":    \{calls: \[\]string\{"Relate", "AttachWith"\}\}/"HasWith":    {calls: []string{"Relate"}}/' \
+    go test -count=1 -run TestFactoryRowsAreTheFrameworksCalls ./internal/model/calls
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh
