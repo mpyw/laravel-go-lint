@@ -1,6 +1,8 @@
 package relation
 
 import (
+	"database/sql/driver"
+
 	"go.laravel.com/factory"
 
 	. "example.com/app/model/models"
@@ -36,12 +38,32 @@ type notImageable struct {
 	Image *Image `model:"morph_one,name=imageable"`
 }
 
+// valuerKey's books read a local key whose type is a driver.Valuer: what
+// keyValue finds in a new valuerKey is what Value returns, which the
+// analyzer doesn't run. Book has no valuer_key_id.
+type valuerKey struct {
+	ID    int64
+	Code  code
+	Books []Book `model:"has_many,local_key=code"`
+}
+
+type code struct{ s string }
+
+func (c code) Value() (driver.Value, error) {
+	if c.s == "" {
+		return nil, nil
+	}
+
+	return c.s, nil
+}
+
 func newOf[M any]() *factory.Factory[M] {
 	return factory.New(func(*factory.Faker) M { return *new(M) })
 }
 
 // KeysUnsure holds HasWiths on which Relate panics reading a key, after
-// the checks the analyzer makes and before AttachWith's, and a factory
+// the checks the analyzer makes and before AttachWith's, one whose key
+// rests on a driver.Valuer the analyzer doesn't run, and a factory
 // of a join row, which Create panics on before Attach. The analyzer
 // reports none of them. The oracle doesn't run it.
 func KeysUnsure() {
@@ -50,6 +72,7 @@ func KeysUnsure() {
 	newOf[morphNone]().HasWith("image", 1, images, pinned)
 	newOf[morphKind]().HasWith("posts", 1, posts, pinned)
 	newOf[notImageable]().HasWith("image", 1, images, pinned)
+	newOf[valuerKey]().HasWith("books", 1, books, pinned)
 	_, _ = userRoles.Attach("posts", 1).Create(ctx)
 	_, _ = userRoles.AttachWith("posts", links).Create(ctx)
 }

@@ -47,6 +47,8 @@ type Model struct {
 	Issues []Issue
 	// Columns are the model's columns, in the order of its fields.
 	Columns []string
+	// columnTypes are the types of Columns' fields.
+	columnTypes []types.Type
 	// Key is the type of the model's key, its ID field, or nil.
 	Key types.Type
 	// embeds are the columns that db:",embed" fields and embedded structs
@@ -74,6 +76,17 @@ func (m *Model) Usable() bool {
 // HasColumn reports whether column is one of the model's columns.
 func (m *Model) HasColumn(column string) bool {
 	return slices.Contains(m.Columns, column)
+}
+
+// ColumnType returns the type of the field that holds column, and false
+// when column isn't one of the model's.
+func (m *Model) ColumnType(column string) (types.Type, bool) {
+	i := slices.Index(m.Columns, column)
+	if i < 0 {
+		return nil, false
+	}
+
+	return m.columnTypes[i], true
 }
 
 // ReadColumn mirrors the framework's schema.column, which checks the

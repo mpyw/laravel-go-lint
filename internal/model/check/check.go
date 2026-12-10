@@ -510,33 +510,85 @@ func (ch *checker) wrongModel(r *schema.Relation) bool {
 // relater (model/write.go:205-216) reads r's keys with r.keys
 // (model/relation.go:377-394), which first checks a morph_one or
 // morph_many relationship's inverse (model/morph.go:114-122), and keyField
-// panics on a key column that a model has no field for. The checks have
-// read the related model and found it Usable.
+// panics on a key column that a model has no field for. It reads the
+// local key first, and on a null one returns an error, which Has and
+// HasWith drop (factory/factory.go:178, :203), before it reads the rest.
+// The checks have read the related model and found it Usable.
 func (ch *checker) relates(m *schema.Model, r *schema.Relation) bool {
 	if r.Kind.Joined() {
 		return true
 	}
 	related := ch.reader.Read(r.Related)
+	morph := r.Option("name")
+	if r.Kind == schema.MorphOne || r.Kind == schema.MorphMany {
+		// The tag names the inverse.
+		inverse := related.Relation(morph)
+		if inverse == nil || inverse.Kind != schema.MorphTo {
+			return false
+		}
+		// A morph_to relationship's Related is its interface.
+		iface := inverse.Related.Underlying().(*types.Interface)
+		if !types.Implements(types.NewPointer(m.Model), iface) {
+			return false
+		}
+	}
 	// The default local key is the key column, which a Usable model has.
-	if key := r.Option("local_key"); key != "" && !m.HasColumn(key) {
+	local := m.Key
+	if key := r.Option("local_key"); key != "" {
+		t, ok := m.ColumnType(key)
+		if !ok {
+			return false
+		}
+		local = t
+	}
+	// Factory's Has and HasWith pass a new(M), whose local key is the
+	// zero value of its type.
+	switch zeroKey(local) {
+	case nullKey:
+		return true
+	case unknownKey:
 		return false
 	}
-	switch r.Kind {
-	case schema.HasOne, schema.HasMany:
+	if r.Kind == schema.HasOne || r.Kind == schema.HasMany {
 		// The framework names the default after the model, with
 		// db.ColumnName, which is str.Snake.
 		return related.HasColumn(cmp.Or(r.Option("foreign_key"), lstr.Snake(m.Name)+"_id"))
 	}
-	// A morph_one or morph_many relationship, whose tag names its inverse.
-	morph := r.Option("name")
-	inverse := related.Relation(morph)
-	if inverse == nil || inverse.Kind != schema.MorphTo {
-		return false
-	}
-	// A morph_to relationship's Related is its interface.
-	iface := inverse.Related.Underlying().(*types.Interface)
 
-	return types.Implements(types.NewPointer(m.Model), iface) && related.HasColumn(morph+"_id") && related.HasColumn(morph+"_type")
+	return related.HasColumn(morph+"_id") && related.HasColumn(morph+"_type")
+}
+
+// A keyValue is what the framework's keyValue (model/relation.go:660-675)
+// finds in a key that holds its type's zero value.
+type keyValue int
+
+const (
+	// setKey is a value that isn't null.
+	setKey keyValue = iota
+	// nullKey is null: a nil pointer or interface.
+	nullKey
+	// unknownKey is what a driver.Valuer's Value returns, which the
+	// analyzer doesn't run.
+	unknownKey
+)
+
+// zeroKey returns what keyValue finds in the zero value of t.
+func zeroKey(t types.Type) keyValue {
+	switch t.Underlying().(type) {
+	case *types.Pointer, *types.Interface:
+		return nullKey
+	}
+	// uuid.UUID's Value returns its string.
+	if n, ok := types.Unalias(t).(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "github.com/google/uuid" && n.Obj().Name() == "UUID" {
+		return setKey
+	}
+	// keyValue calls Value on a value, so only the value's methods count.
+	// Any method called Value is taken for driver.Valuer's.
+	if types.NewMethodSet(t).Lookup(nil, "Value") != nil {
+		return unknownKey
+	}
+
+	return setKey
 }
 
 // related reports an R that the relationship doesn't read. It reports
