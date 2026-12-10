@@ -28,69 +28,150 @@ import (
 )
 
 // A site is a place in the framework that writes the words of a panic, or
-// of an error a checked boundary returns.
+// of an error.
 type site struct {
 	at     string // package/file.go:line, such as model/relation.go:323
 	kind   string // panic or error
 	format string // the message, with %v for each part that isn't a literal
 }
 
-// enumerate lists the sites of a package: every call of panic,
-// fmt.Errorf, and errors.New, every call of a recorder, and every string
-// literal or fmt.Sprintf assigned to a holder. A recorder is a function
-// that writes fmt.Sprintf of its own format parameter to a field, as the
-// scheduler's Task.fail keeps the first problem in Task.invalid. A holder
-// is a variable that a function starts from such a field, as Task.check's
-// problem, which it returns. enumerate also gives an error for any other
-// write to such a field, whose words the list would miss. It matches
-// functions, fields, and variables by name, so a name that two of them
-// share adds a site, and never drops one.
-func enumerate(pkg *packages.Package) ([]site, []string) {
-	name := strings.TrimPrefix(pkg.PkgPath, "go.laravel.com/")
-	var out []site
-	var errs []string
-	add := func(n ast.Node, kind string, msg ast.Expr) {
-		out = append(out, site{position(pkg, n, name), kind, format(msg)})
+// enumerate lists the sites of a package:
+//
+//   - every call of panic, fmt.Errorf, and errors.New,
+//   - every call of a recorder: a function that writes fmt.Sprintf,
+//     fmt.Errorf, fmt.Sprint, fmt.Sprintln, or errors.New of its own
+//     parameter to a field, as the scheduler's Task.fail keeps the first
+//     problem in Task.invalid,
+//   - every message assigned to a holder: a variable that a function
+//     starts from such a field, as Task.check's problem, which it returns,
+//   - every return of a message from an Error method, and every message
+//     written to a field that an Error method returns whole, by an
+//     assignment or a composite literal, or given without a key to a
+//     composite literal of a type that has an Error method.
+//
+// A message is an expression that holds a string literal, such as "x",
+// fmt.Sprintf("x %s", v), or "x " + v.
+//
+// enumerate fails closed. It gives an error for a write to a recorder's
+// field outside the recorder, and for a holder given anything but a
+// message, the field it starts from, or an error's Error(), since the list
+// would miss those words. It matches functions, fields, and variables by
+// name, so a name that two of them share adds a site, and never drops one.
+//
+// It also gives the sites that wrap other words: those whose last verb is
+// %w, or takes a holder or an error's Error().
+func enumerate(pkg *packages.Package) (sites []site, wraps map[site]bool, errs []string) {
+	name := packageName(pkg.PkgPath)
+	wraps = map[site]bool{}
+	add := func(n ast.Node, kind string, msg ast.Expr, holders []string) {
+		s := site{position(pkg, n, name), kind, format(msg)}
+		sites = append(sites, s)
+		if wrapping(msg, holders) {
+			wraps[s] = true
+		}
 	}
-	recorders, fields := recordersOf(pkg.Syntax)
+	fail := func(n ast.Node, format string, args ...any) {
+		errs = append(errs, position(pkg, n, name)+" "+fmt.Sprintf(format, args...)+", so SITES.md would miss the words it writes")
+	}
+	errorTypes, messageFields := errorTypesOf(pkg.Syntax)
+	recorders, fields := recordersOf(pkg.Syntax, errorTypes)
 	for _, f := range pkg.Syntax {
-		var fun string        // the function that declares n
-		holders := []string{} // the holders of fun
-		ast.Inspect(f, func(n ast.Node) bool {
-			switch n := n.(type) {
-			case *ast.FuncDecl:
-				fun, holders = n.Name.Name, nil
-			case *ast.GenDecl:
-				fun, holders = "", nil
-			case *ast.AssignStmt:
-				if len(n.Lhs) != 1 || len(n.Rhs) != 1 {
-					break
+		for _, d := range f.Decls {
+			fun, errorMethod := "", false
+			if fd, ok := d.(*ast.FuncDecl); ok {
+				fun, errorMethod = fd.Name.Name, isErrorMethod(fd)
+			}
+			_, inRecorder := recorders[fun]
+			holders := []string{}
+			// assign handles lhs = rhs, with a nil rhs when one call
+			// gives several values.
+			assign := func(n ast.Node, lhs, rhs ast.Expr) {
+				if sel, ok := rhs.(*ast.SelectorExpr); ok && fields[sel.Sel.Name] {
+					holders = append(holders, types.ExprString(lhs))
+					return
 				}
-				if sel, ok := n.Rhs[0].(*ast.SelectorExpr); ok && n.Tok == token.DEFINE && fields[sel.Sel.Name] {
-					holders = append(holders, types.ExprString(n.Lhs[0]))
+				if slices.Contains(holders, types.ExprString(lhs)) {
+					switch {
+					case errorText(rhs):
+					case rhs != nil && message(rhs):
+						add(n, "error", rhs, holders)
+					default:
+						fail(n, "gives the holder %s a value that isn't a message", types.ExprString(lhs))
+					}
 				}
-				if slices.Contains(holders, types.ExprString(n.Lhs[0])) && message(n.Rhs[0]) {
-					add(n, "error", n.Rhs[0])
-				}
-				if sel, ok := n.Lhs[0].(*ast.SelectorExpr); ok && fields[sel.Sel.Name] && !recorders[fun] {
-					errs = append(errs, fmt.Sprintf("%s writes %s outside a recorder, so SITES.md would miss the words it writes", position(pkg, n, name), sel.Sel.Name))
-				}
-			case *ast.CallExpr:
-				switch callee := types.ExprString(n.Fun); {
-				case callee == "panic":
-					add(n, "panic", n.Args[0])
-				case callee == "fmt.Errorf" || callee == "errors.New":
-					add(n, "error", n)
-				case recorders[callee[strings.LastIndex(callee, ".")+1:]]:
-					add(n, "error", n.Args[0])
+				sel, ok := lhs.(*ast.SelectorExpr)
+				switch {
+				case ok && fields[sel.Sel.Name] && !inRecorder:
+					fail(n, "writes %s outside a recorder", sel.Sel.Name)
+				case ok && messageFields[sel.Sel.Name] && rhs != nil && message(rhs):
+					add(n, "error", rhs, holders)
 				}
 			}
+			ast.Inspect(d, func(n ast.Node) bool {
+				switch n := n.(type) {
+				case *ast.ValueSpec:
+					for i, id := range n.Names {
+						if i < len(n.Values) {
+							assign(n, id, n.Values[i])
+						}
+					}
+				case *ast.AssignStmt:
+					for i, lhs := range n.Lhs {
+						var rhs ast.Expr
+						if len(n.Lhs) == len(n.Rhs) {
+							rhs = n.Rhs[i]
+						}
+						assign(n, lhs, rhs)
+					}
+				case *ast.CompositeLit:
+					errorType := errorTypes[typeName(n.Type)]
+					for _, elt := range n.Elts {
+						value, key := elt, ""
+						if kv, ok := elt.(*ast.KeyValueExpr); ok {
+							value, key = kv.Value, types.ExprString(kv.Key)
+						}
+						switch {
+						case fields[key] && !inRecorder:
+							fail(elt, "sets %s in a composite literal outside a recorder", key)
+						case errorType && (key == "" || messageFields[key]) && message(value):
+							add(elt, "error", value, holders)
+						}
+					}
+				case *ast.ReturnStmt:
+					for _, r := range n.Results {
+						if errorMethod && message(r) {
+							add(n, "error", r, holders)
+						}
+					}
+				case *ast.CallExpr:
+					callee := types.ExprString(n.Fun)
+					i, recorder := recorders[callee[strings.LastIndex(callee, ".")+1:]]
+					switch {
+					case callee == "panic":
+						add(n, "panic", n.Args[0], holders)
+					case callee == "fmt.Errorf" || callee == "errors.New":
+						add(n, "error", n, holders)
+					case recorder && i < len(n.Args):
+						add(n, "error", n.Args[i], holders)
+					}
+				}
 
-			return true
-		})
+				return true
+			})
+		}
 	}
 
-	return out, errs
+	return sites, wraps, errs
+}
+
+// packageName names a package in a site: its path without go.laravel.com/,
+// and laravel for the root package, go.laravel.com.
+func packageName(pkgPath string) string {
+	if pkgPath == "go.laravel.com" {
+		return "laravel"
+	}
+
+	return strings.TrimPrefix(pkgPath, "go.laravel.com/")
 }
 
 func position(pkg *packages.Package, n ast.Node, name string) string {
@@ -99,10 +180,25 @@ func position(pkg *packages.Package, n ast.Node, name string) string {
 	return fmt.Sprintf("%s/%s:%d", name, filepath.Base(pos.Filename), pos.Line)
 }
 
-// recordersOf gives the names of the recorders of a package and of the
-// fields they write.
-func recordersOf(files []*ast.File) (recorders, fields map[string]bool) {
-	recorders, fields = map[string]bool{}, map[string]bool{}
+// writers are the calls whose result, written to a field, makes a
+// recorder of a function that passes them its own parameter, and
+// formatters those that make one of a function that passes them its own
+// parameter in their first argument, for an error or a panic.
+var (
+	writers    = []string{"fmt.Sprintf", "fmt.Errorf", "fmt.Sprint", "fmt.Sprintln", "errors.New"}
+	formatters = []string{"fmt.Sprintf", "fmt.Errorf", "errors.New"}
+)
+
+// recordersOf gives the recorders of a package, each with the index of the
+// parameter that holds its words, and the fields they write. A recorder
+// writes words its caller gives: it passes its own parameter to a writer
+// whose result it writes to a field, as Task.fail does, or in the first
+// argument of a formatter whose result is an error or a panic: the call of
+// fmt.Errorf or errors.New itself, the argument of panic, or a value in a
+// composite literal of an error type, as the root package's
+// rejectArguments gives usageError{fmt.Sprintf(format, args...), ...}.
+func recordersOf(files []*ast.File, errorTypes map[string]bool) (recorders map[string]int, fields map[string]bool) {
+	recorders, fields = map[string]int{}, map[string]bool{}
 	for _, f := range files {
 		for _, d := range f.Decls {
 			fd, ok := d.(*ast.FuncDecl)
@@ -116,15 +212,59 @@ func recordersOf(files []*ast.File) (recorders, fields map[string]bool) {
 				}
 			}
 			ast.Inspect(fd.Body, func(n ast.Node) bool {
+				// formats are the calls whose first argument gives the
+				// words of an error or a panic.
+				var formats []ast.Expr
+				switch n := n.(type) {
+				case *ast.CallExpr:
+					switch types.ExprString(n.Fun) {
+					case "fmt.Errorf", "errors.New":
+						formats = append(formats, n)
+					case "panic":
+						formats = append(formats, n.Args...)
+					}
+				case *ast.CompositeLit:
+					if errorTypes[typeName(n.Type)] {
+						for _, elt := range n.Elts {
+							if kv, ok := elt.(*ast.KeyValueExpr); ok {
+								elt = kv.Value
+							}
+							formats = append(formats, elt)
+						}
+					}
+				}
+				for _, e := range formats {
+					call, ok := e.(*ast.CallExpr)
+					if !ok || len(call.Args) == 0 || !slices.Contains(formatters, types.ExprString(call.Fun)) {
+						continue
+					}
+					ast.Inspect(call.Args[0], func(n ast.Node) bool {
+						if id, ok := n.(*ast.Ident); ok && slices.Contains(params, id.Name) {
+							if _, found := recorders[fd.Name.Name]; !found {
+								recorders[fd.Name.Name] = slices.Index(params, id.Name)
+							}
+						}
+
+						return true
+					})
+				}
 				as, ok := n.(*ast.AssignStmt)
-				if !ok || len(as.Lhs) != 1 || len(as.Rhs) != 1 {
+				if !ok || len(as.Lhs) != len(as.Rhs) {
 					return true
 				}
-				sel, isSel := as.Lhs[0].(*ast.SelectorExpr)
-				call, isCall := as.Rhs[0].(*ast.CallExpr)
-				if isSel && isCall && types.ExprString(call.Fun) == "fmt.Sprintf" && slices.Contains(params, types.ExprString(call.Args[0])) {
-					recorders[fd.Name.Name] = true
-					fields[sel.Sel.Name] = true
+				for i, lhs := range as.Lhs {
+					sel, isSel := lhs.(*ast.SelectorExpr)
+					call, isCall := as.Rhs[i].(*ast.CallExpr)
+					if !isSel || !isCall || !slices.Contains(writers, types.ExprString(call.Fun)) {
+						continue
+					}
+					for _, arg := range call.Args {
+						if p := slices.Index(params, types.ExprString(arg)); p >= 0 {
+							recorders[fd.Name.Name] = p
+							fields[sel.Sel.Name] = true
+							break
+						}
+					}
 				}
 
 				return true
@@ -135,20 +275,131 @@ func recordersOf(files []*ast.File) (recorders, fields map[string]bool) {
 	return recorders, fields
 }
 
-// message reports whether e writes words of its own: a string literal or
-// an fmt.Sprintf.
-func message(e ast.Expr) bool {
-	if lit, ok := e.(*ast.BasicLit); ok {
-		return lit.Kind == token.STRING
+// isErrorMethod reports whether fd is a method Error() string.
+func isErrorMethod(fd *ast.FuncDecl) bool {
+	if fd.Recv == nil || fd.Name.Name != "Error" || fd.Type.Params.NumFields() != 0 || fd.Type.Results.NumFields() != 1 {
+		return false
 	}
-	call, ok := e.(*ast.CallExpr)
+	id, ok := fd.Type.Results.List[0].Type.(*ast.Ident)
 
-	return ok && types.ExprString(call.Fun) == "fmt.Sprintf"
+	return ok && id.Name == "string"
+}
+
+// errorTypesOf gives the names of the types of a package that have an
+// Error method, and the fields such a method returns whole: as a result,
+// as an argument of a call in a result, such as cmp.Or(f.Message, "x"),
+// or as a variable it starts from, such as text := e.message.
+func errorTypesOf(files []*ast.File) (errorTypes, messageFields map[string]bool) {
+	errorTypes, messageFields = map[string]bool{}, map[string]bool{}
+	for _, f := range files {
+		for _, d := range f.Decls {
+			fd, ok := d.(*ast.FuncDecl)
+			if !ok || fd.Body == nil || !isErrorMethod(fd) {
+				continue
+			}
+			errorTypes[typeName(fd.Recv.List[0].Type)] = true
+			whole := func(e ast.Expr) {
+				if sel, ok := e.(*ast.SelectorExpr); ok {
+					messageFields[sel.Sel.Name] = true
+				}
+			}
+			ast.Inspect(fd.Body, func(n ast.Node) bool {
+				switch n := n.(type) {
+				case *ast.ReturnStmt:
+					for _, r := range n.Results {
+						whole(r)
+						if call, ok := r.(*ast.CallExpr); ok && !strings.HasPrefix(types.ExprString(call.Fun), "fmt.") {
+							for _, arg := range call.Args {
+								whole(arg)
+							}
+						}
+					}
+				case *ast.AssignStmt:
+					if n.Tok == token.DEFINE {
+						for _, r := range n.Rhs {
+							whole(r)
+						}
+					}
+				}
+
+				return true
+			})
+		}
+	}
+
+	return errorTypes, messageFields
+}
+
+// typeName gives the name of a type expression without its package, a
+// pointer, or type arguments, such as Failure for *validation.Failure.
+func typeName(e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.Ident:
+		return e.Name
+	case *ast.SelectorExpr:
+		return e.Sel.Name
+	case *ast.StarExpr:
+		return typeName(e.X)
+	case *ast.IndexExpr:
+		return typeName(e.X)
+	case *ast.IndexListExpr:
+		return typeName(e.X)
+	}
+
+	return ""
+}
+
+// message reports whether e writes words of its own: whether it holds a
+// string literal.
+func message(e ast.Expr) bool {
+	found := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		if lit, ok := n.(*ast.BasicLit); ok && lit.Kind == token.STRING {
+			found = true
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// errorText reports whether e is a call of an Error method, such as
+// err.Error(), which gives the words of an error made at another site.
+func errorText(e ast.Expr) bool {
+	call, ok := e.(*ast.CallExpr)
+	if !ok || len(call.Args) != 0 {
+		return false
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+
+	return ok && sel.Sel.Name == "Error"
+}
+
+var lastVerbRE = regexp.MustCompile(verbRE.String() + `$`)
+
+// wrapping reports whether the message e wraps other words: whether its
+// last verb is %w, or its last part is a holder or an error's Error().
+func wrapping(e ast.Expr, holders []string) bool {
+	carries := func(e ast.Expr) bool { return errorText(e) || slices.Contains(holders, types.ExprString(e)) }
+	switch e := e.(type) {
+	case *ast.BinaryExpr:
+		return e.Op == token.ADD && carries(e.Y)
+	case *ast.CallExpr:
+		switch types.ExprString(e.Fun) {
+		case "fmt.Sprintf", "fmt.Errorf":
+			verb := lastVerbRE.FindString(format(e.Args[0]))
+			return strings.HasSuffix(verb, "w") || verb != "" && carries(e.Args[len(e.Args)-1])
+		}
+	}
+
+	return false
 }
 
 // format gives the words e writes: a literal, the format of an
-// fmt.Sprintf, fmt.Errorf, or errors.New, or the parts of a +, with %v
-// for any other part.
+// fmt.Sprintf, fmt.Errorf, or errors.New, the parts of a +, or the last
+// argument of a cmp.Or, which is the words it falls back to, with %v for
+// any other part.
 func format(e ast.Expr) string {
 	switch e := e.(type) {
 	case *ast.BasicLit:
@@ -159,10 +410,14 @@ func format(e ast.Expr) string {
 		if e.Op == token.ADD {
 			return format(e.X) + format(e.Y)
 		}
+	case *ast.ParenExpr:
+		return format(e.X)
 	case *ast.CallExpr:
 		switch types.ExprString(e.Fun) {
 		case "fmt.Sprintf", "fmt.Errorf", "errors.New":
 			return format(e.Args[0])
+		case "cmp.Or":
+			return format(e.Args[len(e.Args)-1])
 		}
 	}
 
@@ -267,11 +522,16 @@ var fixtures = map[string]string{
 	"cron":     "schedule",
 }
 
-var wantRE = regexp.MustCompile("// want (`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\")")
+// patternRE matches one pattern of a want, and wantRE a want: its
+// patterns, each a Go string, such as // want `a` "b".
+var (
+	patternRE = regexp.MustCompile("`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"")
+	wantRE    = regexp.MustCompile(`// want ((?:(?:` + patternRE.String() + `)[ \t]*)+)`)
+)
 
-// readWants gives each analyzer's wants in testdata, as literal text: a
-// want is a regexp of the framework's message, and its escapes are
-// dropped.
+// readWants gives each pattern of each analyzer's wants in testdata, as
+// literal text: a pattern is a regexp of the framework's message, and its
+// escapes are dropped.
 func readWants(root string) (map[string][]string, error) {
 	out := map[string][]string{}
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -287,11 +547,13 @@ func readWants(root string) (map[string][]string, error) {
 			if !ok {
 				return fmt.Errorf("%s holds a want, but its package isn't in fixtures", path)
 			}
-			want := m[1][1 : len(m[1])-1]
-			if m[1][0] == '"' {
-				want, _ = strconv.Unquote(m[1])
+			for _, p := range patternRE.FindAllString(m[1], -1) {
+				want := p[1 : len(p)-1]
+				if p[0] == '"' {
+					want, _ = strconv.Unquote(p)
+				}
+				out[analyzer] = append(out[analyzer], regexp.MustCompile(`\\(.)`).ReplaceAllString(want, "$1"))
 			}
-			out[analyzer] = append(out[analyzer], regexp.MustCompile(`\\(.)`).ReplaceAllString(want, "$1"))
 		}
 
 		return nil
@@ -340,17 +602,16 @@ func compare(sites []site, rows []row, ids, missed map[string]bool, wants map[st
 			errs = append(errs, fmt.Sprintf("the site %s has no row in SITES.md: | `%s` | %s | %s | | |", s.at, s.at, s.kind, code))
 		}
 	}
-	seen := map[[2]string]int{}
+	seen := map[site]int{}
 	for _, r := range rows {
 		where := fmt.Sprintf("SITES.md:%d (%s)", r.line, r.site.at)
 		if !found[r.site] {
 			errs = append(errs, where+" names no site of the framework: its line, kind, or format has moved")
 		}
-		key := [2]string{r.site.at, r.site.kind}
-		if l, ok := seen[key]; ok {
+		if l, ok := seen[r.site]; ok {
 			errs = append(errs, fmt.Sprintf("%s repeats the site of line %d", where, l))
 		}
-		seen[key] = r.line
+		seen[r.site] = r.line
 		if r.detail == "" {
 			errs = append(errs, where+" has no detail")
 		}
@@ -407,18 +668,42 @@ var letterRE = regexp.MustCompile(`[A-Za-z]`)
 // unreported gives each want that no Reported row of its analyzer gives
 // the words of, whole. A row whose format has no letter besides its
 // prefix and its values, such as "%v", which forwards another site's
-// error, accounts for no want.
-func unreported(rows []row, wants map[string][]string) []string {
+// error, accounts for no want. A row that wraps other words, such as
+// "the task %s: %s", accounts for a want only when the words in its last
+// verb are themselves the words of such a row, so a wrapper alone never
+// accounts for one.
+func unreported(rows []row, wraps map[site]bool, wants map[string][]string) []string {
 	var errs []string
 	for _, analyzer := range slices.Sorted(maps.Keys(wants)) {
-		var res []*regexp.Regexp
+		var whole, heads []*regexp.Regexp
 		for _, r := range rows {
-			if reportedBy(r, analyzer) && letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
-				res = append(res, regexp.MustCompile("^(?:"+instance(r.site.format).String()+")$"))
+			if !reportedBy(r, analyzer) || !letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
+				continue
+			}
+			if wraps[r.site] {
+				head := r.site.format[:lastVerbRE.FindStringIndex(r.site.format)[0]]
+				heads = append(heads, regexp.MustCompile("^(?:"+instance(head).String()+")$"))
+			} else {
+				whole = append(whole, regexp.MustCompile("^(?:"+instance(r.site.format).String()+")$"))
 			}
 		}
+		var accounted func(w string) bool
+		accounted = func(w string) bool {
+			if slices.ContainsFunc(whole, func(re *regexp.Regexp) bool { return re.MatchString(w) }) {
+				return true
+			}
+			for _, head := range heads {
+				for i := 1; i < len(w); i++ {
+					if head.MatchString(w[:i]) && accounted(w[i:]) {
+						return true
+					}
+				}
+			}
+
+			return false
+		}
 		for _, w := range slices.Compact(slices.Sorted(slices.Values(wants[analyzer]))) {
-			if !slices.ContainsFunc(res, func(re *regexp.Regexp) bool { return re.MatchString(w) }) {
+			if !accounted(w) {
 				errs = append(errs, fmt.Sprintf("the want %q of %s's fixtures is the words of no row of SITES.md Reported by %[2]s", w, analyzer))
 			}
 		}
@@ -469,14 +754,18 @@ func counts(text string, rows []row) []string {
 }
 
 // listed gives the packages whose sites SITES.md lists: the packages the
-// analyzers check, then every go.laravel.com package that they import,
-// directly or not, in the order of their paths.
-func listed(checked []*packages.Package) []*packages.Package {
-	seen := map[string]bool{}
+// analyzers check, then the root package, go.laravel.com, and every
+// go.laravel.com package that the checked ones import, directly or not,
+// in the order of their paths. The root package is listed because it
+// implements the interfaces through which the listed packages reach the
+// application, such as db.Connection's. Its own imports aren't followed,
+// since it imports nearly every package of the framework.
+func listed(checked []*packages.Package, root *packages.Package) []*packages.Package {
+	seen := map[string]bool{root.PkgPath: true}
 	for _, p := range checked {
 		seen[p.PkgPath] = true
 	}
-	var deps []*packages.Package
+	deps := []*packages.Package{root}
 	var visit func(p *packages.Package)
 	visit = func(p *packages.Package) {
 		for importPath, dep := range p.Imports {
@@ -506,15 +795,18 @@ func read(t *testing.T, path string) string {
 }
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
-// each site of model, factory, schedule, and the go.laravel.com packages
-// they import, and no row for a site that isn't there. Each want of the
-// fixtures is the words of a Reported row.
+// each site of model, factory, schedule, the root package, and the
+// go.laravel.com packages the first three import, and no row for a site
+// that isn't there. Each want of the fixtures is the words of a Reported
+// row.
 func TestEverySiteHasARow(t *testing.T) {
 	var sites []site
 	var errs []string
-	for _, pkg := range listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t)}) {
-		s, e := enumerate(pkg)
+	wraps := map[site]bool{}
+	for _, pkg := range listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t)}, framework.Root(t)) {
+		s, w, e := enumerate(pkg)
 		sites, errs = append(sites, s...), append(errs, e...)
+		maps.Copy(wraps, w)
 	}
 	text := read(t, "../../proof/SITES.md")
 	rows, e := readRows(text)
@@ -525,7 +817,7 @@ func TestEverySiteHasARow(t *testing.T) {
 		t.Fatal(err)
 	}
 	errs = append(errs, compare(sites, rows, ids, missed, wants)...)
-	errs = append(errs, unreported(rows, wants)...)
+	errs = append(errs, unreported(rows, wraps, wants)...)
 	for _, e := range append(errs, counts(text, rows)...) {
 		t.Error(e)
 	}
@@ -558,7 +850,7 @@ func gaps() []string {
 	ids, missed := invariants("## A. Columns\n\n| id | statement | status | evidence |\n| --- | --- | --- | --- |\n| E16 | x | Oracle | y |\n\n## Missed reports still open\n\n| id | missed report |\n| --- | --- |\n| MR1 | x |\n")
 	wants := map[string][]string{"modelcolumn": {`User has no column "idd": its columns are id`, "Unexplained words"}}
 	errs = append(errs, compare(sites, rows, ids, missed, wants)...)
-	errs = append(errs, unreported(rows, wants)...)
+	errs = append(errs, unreported(rows, nil, wants)...)
 
 	return append(errs, counts(text, rows)...)
 }
@@ -593,32 +885,94 @@ func TestCompareFindsEachGap(t *testing.T) {
 	}
 }
 
-// recorderSource has a recorder, fail, a holder, problem, and a write to
-// the recorder's field outside it.
+// recorderSource has recorders that write fields, fail, failErr, and
+// note, and that format their parameter, reject and errorf, holders, writes to the
+// recorders' fields outside them, and error types.
 const recorderSource = `package schedule
 
-import "fmt"
+import (
+	"cmp"
+	"errors"
+	"fmt"
+)
 
-type Task struct{ invalid string }
+type Task struct {
+	invalid string
+	err     error
+}
 
 func (t *Task) fail(format string, args ...any) *Task {
 	t.invalid = fmt.Sprintf(format, args...)
 	return t
 }
 
+func (t *Task) failErr(at int, text string) {
+	t.err = errors.New(text)
+}
+
 func (t *Task) check(x bool) error {
 	problem := t.invalid
+	var n int
 	if x {
 		problem = "a"
 	}
-	problem = fmt.Sprintf("b %d", 1)
+	problem = fmt.Sprintf("b %d", n)
 	return fmt.Errorf("c: %s", problem)
 }
 
-func other(t *Task) {
-	t.fail("d %s", "x")
-	t.invalid = "e"
-	panic(fmt.Errorf("g %d", 1))
+func (t *Task) checkVar(describe func() string) error {
+	var problem = t.invalid
+	problem = describe()
+	problem = errors.New("x").Error()
+	return fmt.Errorf("d: %s", problem)
+}
+
+func other(t *Task, ok bool) {
+	t.fail("e %s", "x")
+	t.failErr(1, "f")
+	t.invalid = "g"
+	t.invalid, ok = "h", true
+	_ = Task{invalid: "i"}
+	panic(fmt.Errorf("j %d", 1))
+}
+
+type Failure struct{ Message, Rule string }
+
+func (f *Failure) Error() string { return cmp.Or(f.Message, "the "+f.Rule+" rule failed") }
+
+type usage struct{ message, line string }
+
+func (e usage) Error() string {
+	text := e.message
+	if e.line != "" {
+		return text + "\n\nUsage: " + e.line
+	}
+	return text
+}
+
+func errs(f *Failure) []error {
+	f.Message = fmt.Sprintf("k %s", "v")
+	return []error{&Failure{Message: "l", Rule: "r"}, usage{fmt.Sprintf("m %d", 1), "line"}, fmt.Errorf("n: %w", f)}
+}
+
+func reject(at int, format string, args ...any) error {
+	return usage{fmt.Sprintf(format, args...), "line"}
+}
+
+func errorf(format string, args ...any) error {
+	return fmt.Errorf("schedule: "+format, args...)
+}
+
+func callers() []error {
+	return []error{reject(1, "o %s", "x"), errorf("p %d", 1)}
+}
+
+func (t *Task) note(text string) {
+	t.invalid = fmt.Sprint(text)
+}
+
+func noted(t *Task) {
+	t.note("q")
 }
 `
 
@@ -628,15 +982,77 @@ func TestEnumerateFindsRecorders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sites, errs := enumerate(&packages.Package{PkgPath: "go.laravel.com/schedule", Fset: fset, Syntax: []*ast.File{f}})
+	sites, wraps, errs := enumerate(&packages.Package{PkgPath: "go.laravel.com/schedule", Fset: fset, Syntax: []*ast.File{f}})
+	at := func(line int, kind, format string) site {
+		return site{fmt.Sprintf("schedule/task.go:%d", line), kind, format}
+	}
 	want := []site{
-		{"schedule/task.go:15", "error", "a"}, {"schedule/task.go:17", "error", "b %d"}, {"schedule/task.go:18", "error", "c: %s"},
-		{"schedule/task.go:22", "error", "d %s"}, {"schedule/task.go:24", "panic", "g %d"}, {"schedule/task.go:24", "error", "g %d"},
+		at(20, "error", "%v"), at(27, "error", "a"), at(29, "error", "b %d"), at(30, "error", "c: %s"), at(36, "error", "x"), at(37, "error", "d: %s"),
+		at(41, "error", "e %s"), at(42, "error", "f"), at(46, "panic", "j %d"), at(46, "error", "j %d"),
+		at(51, "error", "the %v rule failed"), at(58, "error", "%v\n\nUsage: %v"),
+		at(64, "error", "k %s"), at(65, "error", "l"), at(65, "error", "m %d"), at(65, "error", "line"), at(65, "error", "n: %w"),
+		at(69, "error", "line"), at(73, "error", "schedule: %v"), at(77, "error", "o %s"), at(77, "error", "p %d"), at(85, "error", "q"),
 	}
 	if !slices.Equal(sites, want) {
 		t.Errorf("the sites are %v, want %v", sites, want)
 	}
-	if wantErrs := []string{"schedule/task.go:23 writes invalid outside a recorder, so SITES.md would miss the words it writes"}; !slices.Equal(errs, wantErrs) {
+	if wantWraps := []site{at(30, "error", "c: %s"), at(37, "error", "d: %s"), at(65, "error", "n: %w")}; !maps.Equal(wraps, maps.Collect(func(yield func(site, bool) bool) {
+		for _, s := range wantWraps {
+			yield(s, true)
+		}
+	})) {
+		t.Errorf("the sites that wrap are %v, want %v", wraps, wantWraps)
+	}
+	wantErrs := []string{
+		"schedule/task.go:35 gives the holder problem a value that isn't a message, so SITES.md would miss the words it writes",
+		"schedule/task.go:43 writes invalid outside a recorder, so SITES.md would miss the words it writes",
+		"schedule/task.go:44 writes invalid outside a recorder, so SITES.md would miss the words it writes",
+		"schedule/task.go:45 sets invalid in a composite literal outside a recorder, so SITES.md would miss the words it writes",
+	}
+	if !slices.Equal(errs, wantErrs) {
 		t.Errorf("the errors are %q, want %q", errs, wantErrs)
+	}
+}
+
+func TestReadWantsReadsEveryPattern(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "column")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	src := "package column\n\nfunc f() {} // want `a \\(b\\)` \"c\\\\.d\"\n\n// want \"e\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wants, err := readWants(filepath.Dir(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"a (b)", "c.d", "e"}; !slices.Equal(wants["modelcolumn"], want) {
+		t.Errorf("the wants are %q, want %q", wants["modelcolumn"], want)
+	}
+}
+
+func TestUnreportedPeelsWrappers(t *testing.T) {
+	task := site{"schedule/task.go:287", "error", "schedule: the task %s: %s"}
+	cron := site{"schedule/cron.go:57", "error", "the cron expression %q: %w"}
+	rows := []row{
+		{1, task, "Reported", "schedule: T1"},
+		{2, cron, "Reported", "schedule: T1"},
+		{3, site{"schedule/cron.go:147", "error", "the %s %q isn't from %d to %d"}, "Reported", "schedule: T4"},
+		{4, site{"schedule/task.go:271", "error", "a function needs a name"}, "Missed", "#13"},
+	}
+	wants := map[string][]string{"schedule": {
+		`the task a: the cron expression "x": the minute "61" isn't from 0 to 59`,
+		`the cron expression "x": the minute "61" isn't from 0 to 59`,
+		"the task a: a function needs a name",
+		"the task a: unlisted words",
+	}}
+	got := unreported(rows, map[site]bool{task: true, cron: true}, wants)
+	want := []string{
+		`the want "the task a: a function needs a name" of schedule's fixtures is the words of no row of SITES.md Reported by schedule`,
+		`the want "the task a: unlisted words" of schedule's fixtures is the words of no row of SITES.md Reported by schedule`,
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the errors are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
