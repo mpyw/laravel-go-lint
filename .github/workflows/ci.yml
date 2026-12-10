@@ -105,9 +105,43 @@ jobs:
       - name: Fuzz the schema reader against the framework
         run: go test -tags schemaoracle -count=1 -v ./internal/model/schema
 
+  # The proof checks run as parallel jobs, since each needs only the Lean
+  # model, which builds in under a minute: the proofs and the diff tests,
+  # the two oracles of the Lean model of the framework, and the controls
+  # in four shards. Each control edits a file in place, so a shard needs a
+  # checkout of its own, which a job is.
   proof:
-    name: Proof
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # lean-toolchain pins the Lean version, which elan installs on
+          # first use. verify.sh builds the proofs, checks their axioms,
+          # and builds lglmodel. The Lean ports must then compute what the
+          # Go code computes.
+          - name: Proof
+            run: ./proof/verify.sh && go test -tags leanmodel -count=1 ./...
+          # Generated factory calls, run on the framework, which must do
+          # what the Lean model's port of the framework, Factory.runtime,
+          # says.
+          - name: Factory oracle
+            run: go test -tags factoryoracle -count=1 -timeout 45m -v ./internal/model/check
+          # Generated schedule chains, run on the framework, whose Check
+          # must say what the Lean model's port of it, Schedule.runtime,
+          # says.
+          - name: Schedule oracle
+            run: go test -tags scheduleoracle -count=1 -timeout 30m -v ./internal/schedule/chain
+          # Each seeded bug must make a check fail.
+          - name: Controls 1/4
+            run: LGL_CONTROLS_SHARD=1/4 ./scripts/controls.sh
+          - name: Controls 2/4
+            run: LGL_CONTROLS_SHARD=2/4 ./scripts/controls.sh
+          - name: Controls 3/4
+            run: LGL_CONTROLS_SHARD=3/4 ./scripts/controls.sh
+          - name: Controls 4/4
+            run: LGL_CONTROLS_SHARD=4/4 ./scripts/controls.sh
 
     steps:
       - name: Checkout code
@@ -128,34 +162,14 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      # lean-toolchain pins the Lean version, which elan installs on first use.
-      - name: Build the proofs and check their axioms
-        run: ./proof/verify.sh
+      - name: Build the Lean model
+        working-directory: proof
+        run: lake build lglmodel
 
-      # The Lean ports must compute what the Go code computes.
-      - name: Compare the Go code with the Lean model
+      - name: ${{ matrix.name }}
         env:
           LGL_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/lglmodel
-        run: go test -tags leanmodel -count=1 ./...
-
-      # Generated factory calls, run on the framework, which must do what
-      # the Lean model's port of the framework, Factory.runtime, says. It
-      # is the schema oracle's kind, but needs the Lean model built here.
-      - name: Fuzz the Lean model of the framework against the framework
-        env:
-          LGL_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/lglmodel
-        run: go test -tags factoryoracle -count=1 -timeout 45m -v ./internal/model/check
-
-      # Generated schedule chains, run on the framework, whose Check must
-      # say what the Lean model's port of it, Schedule.runtime, says.
-      - name: Fuzz the Lean model of the scheduler against the framework
-        env:
-          LGL_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/lglmodel
-        run: go test -tags scheduleoracle -count=1 -timeout 30m -v ./internal/schedule/chain
-
-      # Each seeded bug must make a check fail.
-      - name: Run the controls
-        run: ./scripts/controls.sh
+        run: ${{ matrix.run }}
 
   lint:
     name: Lint

@@ -13,6 +13,18 @@ export LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel"
 export LGL_ORACLE_SEEDS=3
 failed=0
 
+# LGL_CONTROLS_SHARD=k/n runs only the controls whose place in this file
+# is k modulo n, counting from 1, so n runs, one per k, run each control
+# once. Each control edits a file in place, so shards run in parallel
+# only in checkouts of their own, as CI's jobs are. Unset, all run.
+shard=${LGL_CONTROLS_SHARD:-1/1}
+if ! [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || [ "${BASH_REMATCH[1]}" -gt "${BASH_REMATCH[2]}" ]; then
+    echo "LGL_CONTROLS_SHARD is $shard, not k/n with 1 <= k <= n, such as 2/4" >&2
+    exit 2
+fi
+shard_k=${BASH_REMATCH[1]} shard_n=${BASH_REMATCH[2]}
+place=0 ran=0
+
 # control [--lean] <name> <file> <perl substitution> <command that must fail>
 #
 # With --lean, the bug is in the Lean model. lglmodel is built with it,
@@ -20,6 +32,11 @@ failed=0
 # build. Then lglmodel is built again from the restored file, so that
 # later controls run the real model.
 control() {
+    place=$((place + 1))
+    if [ $(((place - 1) % shard_n + 1)) -ne "$shard_k" ]; then
+        return
+    fi
+    ran=$((ran + 1))
     local lean=false
     if [ "$1" = --lean ]; then
         lean=true
@@ -297,4 +314,5 @@ control "INVARIANTS.md states another total" proof/INVARIANTS.md \
 # built from the real files.
 rebuild_lean
 
+echo "ran $ran of $place controls (shard $shard)"
 exit $failed
