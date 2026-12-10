@@ -40,12 +40,14 @@ func Run(pass *analysis.Pass, cat Category) {
 	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	reader := schema.NewReader(pass.ResultOf[tables.Analyzer].(tables.Tables).Lookup)
 	for cur := range insp.Root().Preorder((*ast.CallExpr)(nil)) {
-		c, ok := calls.Of(pass.TypesInfo, cur.Node().(*ast.CallExpr))
-		if !ok {
-			continue
+		// A factory method makes its calls in order, and the framework
+		// reaches the next only when the last returns.
+		for _, c := range calls.Of(pass.TypesInfo, cur.Node().(*ast.CallExpr)) {
+			ch := &checker{pass: pass, reader: reader, cat: cat, call: c}
+			if !ch.run() {
+				break
+			}
 		}
-		ch := &checker{pass: pass, reader: reader, cat: cat, call: c}
-		ch.run()
 	}
 }
 
@@ -85,24 +87,28 @@ var writes = map[string]string{
 	"Increment": "Update", "Decrement": "Update",
 }
 
-func (ch *checker) run() {
+// run reports the call's mistakes, and reports whether the framework is
+// known to return from the call without a panic.
+func (ch *checker) run() bool {
 	c := ch.call
 	if !c.Method && c.Name == "FindMorph" {
 		ch.findMorph()
-		return
+		return false
 	}
 	if !calls.Usable(c.Model) {
-		return
+		return false
 	}
 	m := ch.reader.Read(c.Model)
 	if m == nil {
-		return
+		return false
 	}
 	if !c.Method && (c.Spec != nil || readsModel[c.Name]) && ch.modelProblem(m) {
-		return
+		return false
 	}
-	if !m.Usable() || c.Spec == nil {
-		return
+	// A factory makes its call at Create after model.Create[T], which
+	// panics first on a T that holds a join row.
+	if !m.Usable() || c.Spec == nil || c.AtCreate && m.JoinRow {
+		return false
 	}
 
 	// first is the relationship of the call's first relation argument, and
@@ -129,20 +135,20 @@ func (ch *checker) run() {
 
 	if c.Method && c.Name == "Ignore" {
 		ch.ignore(m)
-		return
+		return false
 	}
 
 	if !c.Method && (c.Name == "Unique" || c.Name == "Exists") {
 		// The framework takes at most one column, and counts them before
 		// it checks one.
 		if c.Expr.Ellipsis.IsValid() {
-			return
+			return false
 		}
 		if n := len(c.Expr.Args); n > 1 {
 			if ch.cat&Columns != 0 {
 				ch.report(c.Expr.Fun, "%s[%s] accepts at most one column name, got %d", c.Name, m.Name, n)
 			}
-			return
+			return false
 		}
 	}
 
@@ -186,7 +192,7 @@ func (ch *checker) run() {
 				if ch.keys(m, arg) {
 					// The framework panics on these values, so it doesn't
 					// reach the arguments after them.
-					return
+					return false
 				}
 				continue
 			}
@@ -195,6 +201,9 @@ func (ch *checker) run() {
 			}
 		}
 	}
+
+	// Relate returns once its checks pass, unless reading the keys panics.
+	return passed && c.Name == "Relate" && ch.relates(m, first)
 }
 
 // checks runs the checks of the relationship r that s names, once the
@@ -494,6 +503,92 @@ func (ch *checker) wrongModel(r *schema.Relation) bool {
 	model := ch.reader.ModelOf(r.Related)
 
 	return model != nil && !types.Identical(ch.call.Related, model)
+}
+
+// relates reports whether the framework's Relate returns once its checks
+// of r pass. For a join table it returns before it reads a key. Otherwise
+// relater (model/write.go:205-216) reads r's keys with r.keys
+// (model/relation.go:377-394), which first checks a morph_one or
+// morph_many relationship's inverse (model/morph.go:114-122), and keyField
+// panics on a key column that a model has no field for. It reads the
+// local key first, and on a null one returns an error, which Has and
+// HasWith drop (factory/factory.go:178, :203), before it reads the rest.
+// The checks have read the related model and found it Usable.
+func (ch *checker) relates(m *schema.Model, r *schema.Relation) bool {
+	if r.Kind.Joined() {
+		return true
+	}
+	related := ch.reader.Read(r.Related)
+	morph := r.Option("name")
+	if r.Kind == schema.MorphOne || r.Kind == schema.MorphMany {
+		// The tag names the inverse.
+		inverse := related.Relation(morph)
+		if inverse == nil || inverse.Kind != schema.MorphTo {
+			return false
+		}
+		// A morph_to relationship's Related is its interface.
+		iface := inverse.Related.Underlying().(*types.Interface)
+		if !types.Implements(types.NewPointer(m.Model), iface) {
+			return false
+		}
+	}
+	// The default local key is the key column, which a Usable model has.
+	local := m.Key
+	if key := r.Option("local_key"); key != "" {
+		t, ok := m.ColumnType(key)
+		if !ok {
+			return false
+		}
+		local = t
+	}
+	// Factory's Has and HasWith pass a new(M), whose local key is the
+	// zero value of its type.
+	switch zeroKey(local) {
+	case nullKey:
+		return true
+	case unknownKey:
+		return false
+	}
+	if r.Kind == schema.HasOne || r.Kind == schema.HasMany {
+		// The framework names the default after the model, with
+		// db.ColumnName, which is str.Snake.
+		return related.HasColumn(cmp.Or(r.Option("foreign_key"), lstr.Snake(m.Name)+"_id"))
+	}
+
+	return related.HasColumn(morph+"_id") && related.HasColumn(morph+"_type")
+}
+
+// A keyValue is what the framework's keyValue (model/relation.go:660-675)
+// finds in a key that holds its type's zero value.
+type keyValue int
+
+const (
+	// setKey is a value that isn't null.
+	setKey keyValue = iota
+	// nullKey is null: a nil pointer or interface.
+	nullKey
+	// unknownKey is what a driver.Valuer's Value returns, which the
+	// analyzer doesn't run.
+	unknownKey
+)
+
+// zeroKey returns what keyValue finds in the zero value of t.
+func zeroKey(t types.Type) keyValue {
+	switch t.Underlying().(type) {
+	case *types.Pointer, *types.Interface:
+		return nullKey
+	}
+	// uuid.UUID's Value returns its string.
+	if n, ok := types.Unalias(t).(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "github.com/google/uuid" && n.Obj().Name() == "UUID" {
+		return setKey
+	}
+	// keyValue calls Value on a value, so only the value's methods count.
+	// Any method called Value is taken for driver.Valuer's.
+	if types.NewMethodSet(t).Lookup(nil, "Value") != nil {
+		return unknownKey
+	}
+
+	return setKey
 }
 
 // related reports an R that the relationship doesn't read. It reports

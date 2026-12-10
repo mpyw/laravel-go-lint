@@ -17,24 +17,28 @@ type column struct {
 	depth int
 }
 
-// columnsOf returns t's columns as db.Fields gives them, the index of the
-// one that is the model's key, or nil, and the db tags that db.Fields
-// panics on. It reports false when db.Fields would recurse until the
-// stack overflows, after the tags it panics on before that.
+// columnsOf returns t's columns as db.Fields gives them, the types of
+// their fields, the index of the one that is the model's key, or nil, and
+// the db tags that db.Fields panics on. It reports false when db.Fields
+// would recurse until the stack overflows, after the tags it panics on
+// before that.
 //
 //declscope:shared // read.go reads a model's columns with it
-func columnsOf(t types.Type) ([]string, []int, []Issue, bool) {
+func columnsOf(t types.Type) ([]string, []types.Type, []int, []Issue, bool) {
 	columns, issues, ok := fieldColumns(t, nil, 0, nil)
 	if !ok {
-		return nil, nil, issues, false
+		return nil, nil, nil, issues, false
 	}
 	kept := dedupeColumns(columns)
 	names := make([]string, len(kept))
+	fieldTypes := make([]types.Type, len(kept))
+	st := t.Underlying().(*types.Struct)
 	for i, c := range kept {
-		names[i] = c.name
+		f, _ := columnFieldByIndex(st, c.index)
+		names[i], fieldTypes[i] = c.name, f.Type()
 	}
 
-	return names, columnKeyIndex(t, kept), issues, true
+	return names, fieldTypes, columnKeyIndex(t, kept), issues, true
 }
 
 // firstColumnOf returns the first of t's columns, as db.Fields gives

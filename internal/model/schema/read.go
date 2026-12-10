@@ -172,8 +172,8 @@ func (r *Reader) readModel(t types.Type) *Model {
 		m.stop("", false)
 	}
 
-	columns, key, issues, ok := columnsOf(t)
-	m.Columns = columns
+	columns, fieldTypes, key, issues, ok := columnsOf(t)
+	m.Columns, m.columnTypes = columns, fieldTypes
 	m.add(issues)
 	if !ok {
 		m.stop("", false)

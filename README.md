@@ -66,7 +66,7 @@ Each message is the framework's own panic message, without its `model: ` prefix,
 
 | Analyzer | Reports |
 | --- | --- |
-| [`modelrelation`](#modelrelation) | Relationship names and paths that calls pass, the kinds of relationship a call can't take, model types that aren't the relationship's, and aggregates without their field |
+| [`modelrelation`](#modelrelation) | Relationship names and paths that calls pass, factory methods included, the kinds of relationship a call can't take, model types that aren't the relationship's, and aggregates without their field |
 | [`modelcolumn`](#modelcolumn) | Column names that calls pass, and types passed as models that aren't models |
 | [`modeltag`](#modeltag) | `model` and `db` struct tags the framework can't read, and tags that name a column or relationship the models don't have |
 
@@ -183,8 +183,30 @@ model.Query[User]().
 </td>
 <td><code>a count compares with =, &lt;&gt;, &lt;, &lt;=, &gt;, or &gt;=, not "like"</code></td>
 </tr>
+<tr>
+<td>
+
+```go
+posts.For("comments", u)
+```
+
+</td>
+<td><code>Associated reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+users.HasWith("posts", 1, posts, nil)
+```
+
+</td>
+<td><code>AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+</tr>
 </tbody>
 </table>
+
+The last two are factories of `go.laravel.com/factory`, whose `users` and `posts` are a `*factory.Factory[User]` and a `*factory.Factory[Post]`. A factory method that takes a relationship name calls a model function with it, so it gets that function's checks, in its words. `For` calls `Associated`, `Has` and `HasOne` call `Relate`, and `HasWith` calls `Relate`, then `AttachWith`. `Attach` and `AttachWith` call the model functions of their names when `Create` runs, and are reported where they are called. See [Factories](docs/factories.md).
 
 ### modelcolumn
 
@@ -427,6 +449,26 @@ model.Query[Broken]().With("posts")
 
 </td>
 <td><code>Broken</code>'s tags are wrong, so the framework panics on the tags first. <code>modeltag</code> reports them where they are declared</td>
+</tr>
+<tr>
+<td>
+
+```go
+shops.For("owner", nil)
+```
+
+</td>
+<td><code>Shop</code>'s owner is a <code>Nokey</code>, which has no ID. The framework panics on <code>Nokey</code> past the checks the analyzers make, as <code>Relate</code> does for <code>Has</code> on a relationship to it</td>
+</tr>
+<tr>
+<td>
+
+```go
+userRoles.Attach("posts", 1)
+```
+
+</td>
+<td><code>UserRole</code> holds a join row, so <code>Create</code> panics on it before it makes the <code>Attach</code></td>
 </tr>
 </tbody>
 </table>

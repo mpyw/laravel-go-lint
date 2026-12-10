@@ -51,7 +51,7 @@ func TestModelFailsWhenTheFrameworkDoesntLoad(t *testing.T) {
 	}); msg != "no go command" {
 		t.Errorf("a failed load gives %q", msg)
 	}
-	pkgs, err := loadFrom(t.TempDir())
+	pkgs, err := loadFrom(t.TempDir(), "go.laravel.com/model")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,3 +9,4 @@ import LaravelGoLint.Model.Monotone
 import LaravelGoLint.Model.Table
 import LaravelGoLint.Model.Tag
 import LaravelGoLint.Model.Fields
+import LaravelGoLint.Factory.Relation

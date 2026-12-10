@@ -17,6 +17,11 @@ failed=0
 control() {
     local name="$1" file="$2" subst="$3"
     shift 3
+    if [ ! -f "$file" ]; then
+        echo "BROKEN $name: no file $file"
+        failed=1
+        return
+    fi
     local backup
     backup=$(mktemp)
     cp "$file" "$backup"
@@ -90,6 +95,38 @@ control "the README's Overview shows another column" README.md \
 control "a role is added without a case in column" internal/model/calls/calls.go \
     's/\tCountOperator\n\)/\tCountOperator\n\tLaterRole\n)/' \
     go test -count=1 -run TestEveryRoleIsKnown ./internal/model/check
+control "HasWith goes on past Relate without its keys" internal/model/check/check.go \
+    's/return passed && c\.Name == "Relate" && ch\.relates\(m, first\)/return passed \&\& c.Name == "Relate"/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "a factory of a join row is checked at Create" internal/model/check/check.go \
+    's/ \|\| c\.AtCreate && m\.JoinRow \{/ {/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "HasWith calls only Relate" internal/model/calls/calls.go \
+    's/"HasWith":    \{calls: \[\]string\{"Relate", "AttachWith"\}\}/"HasWith":    {calls: []string{"Relate"}}/' \
+    go test -count=1 -run TestFactoryRowsAreTheFrameworksCalls ./internal/model/calls
+control "the factory chain goes on past a call that may panic" internal/model/check/check.go \
+    's/(if !ch\.run\(\) \{\n\t+)break/${1}continue/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "a null local key stops HasWith at Relate" internal/model/check/check.go \
+    's/case nullKey:\n\t\treturn true/case nullKey:\n\t\treturn false/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "a driver.Valuer key is taken as known" internal/model/check/check.go \
+    's/case unknownKey:\n\t\treturn false/case unknownKey:\n\t\treturn true/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "a uuid.UUID key is taken as a driver.Valuer" internal/model/check/check.go \
+    's/n\.Obj\(\)\.Name\(\) == "UUID" \{/n.Obj().Name() == "UUID" \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "the Lean model's factory words differ from the framework's" proof/Main.lean \
+    's/but a through relationship only reads/but a through relationship reads/' \
+    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags leanmodel -count=1 -run TestFactoryMessagesAreTheFrameworks ./internal/model/check'
+control "the Lean model's Associated reads a join row" proof/LaravelGoLint/Factory/Relation.lean \
+    's/  \| \.associated \| \.relate => true/  | .relate => true/' \
+    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check'
+# Every proof still builds with this bug: only the runtime oracle, which
+# holds an other to the framework's words at its step, catches it.
+control "the Lean model's read passes a Problem off as unread" proof/LaravelGoLint/Factory/Relation.lean \
+    's/  \| \.problem _ => \.panic \(\.problem t\)/  | .problem _ => .other (.unread t)/' \
+    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check'
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh

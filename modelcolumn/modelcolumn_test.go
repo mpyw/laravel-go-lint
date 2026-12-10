@@ -14,7 +14,7 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, modelcolumn.Analyzer, "example.com/app/model/column")
+	analysistest.Run(t, dir, modelcolumn.Analyzer, "example.com/app/model/column", "example.com/app/factory/column")
 }
 
 // TestSuggestedFixes applies the fixes to fix/column and compares the

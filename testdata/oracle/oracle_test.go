@@ -34,7 +34,7 @@ type area struct {
 }
 
 // areas is every area whose cases the oracle runs.
-var areas = []area{modelArea}
+var areas = []area{modelArea, factoryArea}
 
 func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 	conn, err := db.Open(db.Config{URL: "sqlite::memory:"}, sqlite.Driver)
