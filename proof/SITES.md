@@ -10,8 +10,10 @@ A site is a call in a non-test file of one of the packages that writes the words
 The test finds each one in the source, so the list isn't chosen by hand. It lists:
 
 - every call of `panic`, `fmt.Errorf`, and `errors.New`, wherever the error goes,
-- in `schedule`, every call of `Task.fail`, which keeps the first problem that `Task.check` returns,
-- in `schedule`, every string literal or `fmt.Sprintf` that `Task.check` assigns to `problem`.
+- every call of a recorder: a function that writes `fmt.Sprintf` of its own format parameter to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`,
+- every string literal or `fmt.Sprintf` assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid` and returns it.
+
+The test finds the recorders and holders too. It fails on a write to a recorder's field outside the recorder, since the list would miss the words it writes.
 
 The list includes errors that no boundary the analyzers check returns, such as `Schedule.Run`'s. Their rows say so.
 A runtime panic that no `panic` call raises, such as the shift of T3, isn't a site.
@@ -20,8 +22,8 @@ A runtime panic that no `panic` call raises, such as the shift of T3, isn't a si
 
 | Disposition | Meaning | Detail |
 | --- | --- | --- |
-| Reported | An analyzer reports it, when it can decide the call. | The analyzer, a colon, and the INVARIANTS rows that state the report. |
-| Missed | A mistake in the user's code that an analyzer could find from the source, and doesn't. | An item of "Missed reports still open" in `INVARIANTS.md`, or the issue of the area that plans it. |
+| Reported | An analyzer reports it, when it can decide the call. | The analyzer, a colon, and the INVARIANTS rows that state the report. A `;` comes before each other analyzer that reports it. |
+| Missed | A mistake in the user's code that an analyzer could find from the source, and doesn't. | Items of "Missed reports still open" in `INVARIANTS.md`, or the issues that plan the check, split by `, `. |
 | Out of scope | It depends on something the source doesn't hold, such as a value at run time or the configuration. | The reason. |
 | Internal | No user sees its words on their own. | The reason. |
 
@@ -30,10 +32,10 @@ A runtime panic that no `panic` call raises, such as the shift of T3, isn't a si
 The test fails when:
 
 - a site has no row, or a row names a site that isn't there. A row is keyed by its site, kind, and format, so a framework upgrade that moves a line or changes the words fails until the row is updated. The message gives the row to add.
-- a row repeats a site, has no detail, or has a disposition other than the four above.
-- a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or none of that analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
-- a Missed row names neither an item of "Missed reports still open" nor an issue.
-- the Counts table doesn't match the rows.
+- a row repeats a site and kind, has no detail, or has a disposition other than the four above. One line can hold two sites of different kinds, as `panic(fmt.Errorf(...))` does.
+- a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or none of each analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
+- a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
+- the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
 
@@ -72,14 +74,14 @@ The sites are in the order of the files, as `go list` gives them, and of the lin
 | `model/hooks.go:69` | panic | `"model: %s's %s method is %s, but a hook is %s, so it would never run"` | Reported | modelcolumn: B11 |
 | `model/hooks.go:86` | error | `"model: %s's Creating hook needs a %s, but the value for %s can't fill it: %w"` | Missed | MR12 |
 | `model/hooks.go:131` | error | `"a %s isn't a %s"` | Internal | The words of `assign`, which reach no user on their own: every caller wraps them in its own site (`associate.go:48`, `encrypted.go:37`, `hooks.go:86`, `morph.go:282`, `write.go:224`, `:228`), and `events.go:92` drops them. |
-| `model/model.go:216` | panic | `"model: a model is a struct value with an ID field, not a pointer: use %s instead of %s"` | Reported | modelcolumn: B11, E2 |
+| `model/model.go:216` | panic | `"model: a model is a struct value with an ID field, not a pointer: use %s instead of %s"` | Reported | modelcolumn: B11, E2; modeltag: H8 |
 | `model/model.go:219` | panic | `"model: a model is a struct with an ID field, but %s is a %s"` | Reported | modelcolumn: B12, B12b |
 | `model/model.go:266` | panic | `"model: a model's key is its ID field, but %s has no ID column"` | Reported | modelcolumn: A13, B11 |
 | `model/model.go:313` | panic | `"model: %s.%s can't be tagged with both uuid and ulid"` | Reported | modeltag: B11 |
 | `model/model.go:317` | panic | `"model: %s.%s is tagged db:\",ulid\", so its type must be string (or a defined string type), not %s"` | Reported | modeltag: B11 |
 | `model/model.go:324` | panic | `"model: %s.%s is tagged db:\",uuid\", so its type must be uuid.UUID or string, not %s"` | Reported | modeltag: B11 |
 | `model/model.go:374` | panic | `` "model: %s holds a join row, so it embeds the related model and has one other field, a struct tagged model:\"join\", as in struct { Role; Join Membership `model:\"join\"` }" `` | Reported | modelcolumn: B5b |
-| `model/model.go:457` | panic | `"model: %s has no column %q: its columns are %s"` | Reported | modelcolumn: E13, E16 |
+| `model/model.go:457` | panic | `"model: %s has no column %q: its columns are %s"` | Reported | modelcolumn: E13, E16; modeltag: H7 |
 | `model/morph.go:44` | panic | `"model: FindMorph's type argument is a morph_to relationship's interface, such as Commentable, but %s is a %s"` | Reported | modelrelation: N8 |
 | `model/morph.go:92` | panic | `"model: %s and %s both implement %s and have the morph name %q: give one a MorphName method"` | Missed | MR4 |
 | `model/morph.go:97` | panic | `"model: %s reads the models that implement %s, but laravel.Options.Morphs lists none: add them, such as models.Post{}"` | Missed | MR4 |
@@ -110,8 +112,8 @@ The sites are in the order of the files, as `go list` gives them, and of the lin
 | `model/relation.go:286` | panic | `"model: %s.%s is a %s relationship, so it's a slice of models, but it's a %s"` | Reported | modeltag: C5 |
 | `model/relation.go:290` | panic | `"model: %s.%s's tag is model:%q, but a model tag is belongs_to, has_one, has_many, belongs_to_many, morph_to, morph_one, morph_many, morph_to_many, morphed_by_many, has_one_through, has_many_through, count, or an aggregate such as sum=posts.votes"` | Reported | modeltag: C3, C4 |
 | `model/relation.go:293` | panic | `"model: %s.%s is a %s relationship, but %s holds a join row, which only a belongs_to_many relationship has"` | Reported | modeltag: C5 |
-| `model/relation.go:317` | panic | `"model: %s has no relationship %q: it has none, so tag a field such as model:\"has_many\""` | Reported | modelrelation: C11, E4 |
-| `model/relation.go:323` | panic | `"model: %s has no relationship %q: its relationships are %s"` | Reported | modelrelation: C11, E4 |
+| `model/relation.go:317` | panic | `"model: %s has no relationship %q: it has none, so tag a field such as model:\"has_many\""` | Reported | modelrelation: C11, E4; modeltag: H5 |
+| `model/relation.go:323` | panic | `"model: %s has no relationship %q: its relationships are %s"` | Reported | modelrelation: C11, E4; modeltag: H5, H6 |
 | `model/relation.go:335` | panic | `"model: %s's %s is a morph_to relationship, so %q can't load past it: load each model's relationships with WithQuery(%q, func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) })"` | Reported | modelrelation: E4 |
 | `model/relation.go:360` | panic | `"model: %s's %s are %s models, but %s was given a function of a *model.Builder[%s]"` | Reported | modelrelation: D7, E10 |
 | `model/relation.go:363` | panic | `"model: %s holds a join row, but %s's %s is a %s relationship, which has none"` | Reported | modelrelation: D7 |

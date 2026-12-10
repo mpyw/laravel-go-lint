@@ -6,10 +6,12 @@ package sites
 import (
 	"fmt"
 	"go/ast"
+	"go/parser"
 	"go/token"
 	"go/types"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -32,47 +34,53 @@ type site struct {
 	format string // the message, with %v for each part that isn't a literal
 }
 
-// recorders lists, per package, the calls that record a problem that a
-// checked boundary returns later, besides fmt.Errorf and errors.New: the
-// scheduler's Task.fail keeps the first, which Task.check returns.
-var recorders = map[string]string{"schedule": "fail"}
-
-// assigned lists, per package, a variable of one function that holds the
-// problem the function returns: Task.check writes its own problems to
-// problem.
-var assigned = map[string][2]string{"schedule": {"Task.check", "problem"}}
-
 // enumerate lists the sites of a package: every call of panic,
-// fmt.Errorf, and errors.New, every call of the package's recorder, and
-// every string literal or fmt.Sprintf assigned to its problem variable.
-func enumerate(pkg *packages.Package) []site {
+// fmt.Errorf, and errors.New, every call of a recorder, and every string
+// literal or fmt.Sprintf assigned to a holder. A recorder is a function
+// that writes fmt.Sprintf of its own format parameter to a field, as the
+// scheduler's Task.fail keeps the first problem in Task.invalid. A holder
+// is a variable that a function starts from such a field, as Task.check's
+// problem, which it returns. enumerate also gives an error for any other
+// write to such a field, whose words the list would miss. It matches
+// functions, fields, and variables by name, so a name that two of them
+// share adds a site, and never drops one.
+func enumerate(pkg *packages.Package) ([]site, []string) {
 	name := strings.TrimPrefix(pkg.PkgPath, "go.laravel.com/")
 	var out []site
+	var errs []string
 	add := func(n ast.Node, kind string, msg ast.Expr) {
-		pos := pkg.Fset.Position(n.Pos())
-		out = append(out, site{fmt.Sprintf("%s/%s:%d", name, filepath.Base(pos.Filename), pos.Line), kind, format(msg)})
+		out = append(out, site{position(pkg, n, name), kind, format(msg)})
 	}
+	recorders, fields := recordersOf(pkg.Syntax)
 	for _, f := range pkg.Syntax {
+		var fun string        // the function that declares n
+		holders := []string{} // the holders of fun
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.FuncDecl:
-				if a, ok := assigned[name]; ok && funcName(n) == a[0] {
-					ast.Inspect(n, func(m ast.Node) bool {
-						as, ok := m.(*ast.AssignStmt)
-						if ok && len(as.Lhs) == 1 && types.ExprString(as.Lhs[0]) == a[1] && message(as.Rhs[0]) {
-							add(as, "error", as.Rhs[0])
-						}
-
-						return true
-					})
+				fun, holders = n.Name.Name, nil
+			case *ast.GenDecl:
+				fun, holders = "", nil
+			case *ast.AssignStmt:
+				if len(n.Lhs) != 1 || len(n.Rhs) != 1 {
+					break
+				}
+				if sel, ok := n.Rhs[0].(*ast.SelectorExpr); ok && n.Tok == token.DEFINE && fields[sel.Sel.Name] {
+					holders = append(holders, types.ExprString(n.Lhs[0]))
+				}
+				if slices.Contains(holders, types.ExprString(n.Lhs[0])) && message(n.Rhs[0]) {
+					add(n, "error", n.Rhs[0])
+				}
+				if sel, ok := n.Lhs[0].(*ast.SelectorExpr); ok && fields[sel.Sel.Name] && !recorders[fun] {
+					errs = append(errs, fmt.Sprintf("%s writes %s outside a recorder, so SITES.md would miss the words it writes", position(pkg, n, name), sel.Sel.Name))
 				}
 			case *ast.CallExpr:
-				switch fun := types.ExprString(n.Fun); {
-				case fun == "panic":
+				switch callee := types.ExprString(n.Fun); {
+				case callee == "panic":
 					add(n, "panic", n.Args[0])
-				case fun == "fmt.Errorf" || fun == "errors.New":
+				case callee == "fmt.Errorf" || callee == "errors.New":
 					add(n, "error", n)
-				case recorders[name] != "" && strings.HasSuffix(fun, "."+recorders[name]):
+				case recorders[callee[strings.LastIndex(callee, ".")+1:]]:
 					add(n, "error", n.Args[0])
 				}
 			}
@@ -81,15 +89,49 @@ func enumerate(pkg *packages.Package) []site {
 		})
 	}
 
-	return out
+	return out, errs
 }
 
-func funcName(fd *ast.FuncDecl) string {
-	if fd.Recv == nil {
-		return fd.Name.Name
+func position(pkg *packages.Package, n ast.Node, name string) string {
+	pos := pkg.Fset.Position(n.Pos())
+
+	return fmt.Sprintf("%s/%s:%d", name, filepath.Base(pos.Filename), pos.Line)
+}
+
+// recordersOf gives the names of the recorders of a package and of the
+// fields they write.
+func recordersOf(files []*ast.File) (recorders, fields map[string]bool) {
+	recorders, fields = map[string]bool{}, map[string]bool{}
+	for _, f := range files {
+		for _, d := range f.Decls {
+			fd, ok := d.(*ast.FuncDecl)
+			if !ok || fd.Body == nil {
+				continue
+			}
+			var params []string
+			for _, field := range fd.Type.Params.List {
+				for _, id := range field.Names {
+					params = append(params, id.Name)
+				}
+			}
+			ast.Inspect(fd.Body, func(n ast.Node) bool {
+				as, ok := n.(*ast.AssignStmt)
+				if !ok || len(as.Lhs) != 1 || len(as.Rhs) != 1 {
+					return true
+				}
+				sel, isSel := as.Lhs[0].(*ast.SelectorExpr)
+				call, isCall := as.Rhs[0].(*ast.CallExpr)
+				if isSel && isCall && types.ExprString(call.Fun) == "fmt.Sprintf" && slices.Contains(params, types.ExprString(call.Args[0])) {
+					recorders[fd.Name.Name] = true
+					fields[sel.Sel.Name] = true
+				}
+
+				return true
+			})
+		}
 	}
 
-	return strings.TrimPrefix(types.ExprString(fd.Recv.List[0].Type), "*") + "." + fd.Name.Name
+	return recorders, fields
 }
 
 // message reports whether e writes words of its own: a string literal or
@@ -259,12 +301,13 @@ func readWants(root string) (map[string][]string, error) {
 
 var verbRE = regexp.MustCompile(`%(\[[0-9]+\])?[-+# 0]*[0-9]*(\.[0-9]+)?[a-zA-Z]`)
 
+var prefixRE = regexp.MustCompile(`^[a-z]+: `)
+
 // instance gives a regexp that matches the words of format with any
-// values, without the package's prefix, which the reports leave out.
+// values, without the package's prefix, such as "db: ", which the reports
+// leave out.
 func instance(format string) *regexp.Regexp {
-	for _, prefix := range []string{"model: ", "factory: ", "schedule: "} {
-		format = strings.TrimPrefix(format, prefix)
-	}
+	format = prefixRE.ReplaceAllString(format, "")
 	var b strings.Builder
 	for i, part := range verbRE.Split(format, -1) {
 		if i > 0 {
@@ -275,6 +318,8 @@ func instance(format string) *regexp.Regexp {
 
 	return regexp.MustCompile(b.String())
 }
+
+var issueRE = regexp.MustCompile(`^#[0-9]+$`)
 
 // compare gives every way the rows fail to account for the sites.
 func compare(sites []site, rows []row, ids, missed map[string]bool, wants map[string][]string) []string {
@@ -294,16 +339,17 @@ func compare(sites []site, rows []row, ids, missed map[string]bool, wants map[st
 			errs = append(errs, fmt.Sprintf("the site %s has no row in SITES.md: | `%s` | %s | %s | | |", s.at, s.at, s.kind, code))
 		}
 	}
-	seen := map[string]int{}
+	seen := map[[2]string]int{}
 	for _, r := range rows {
 		where := fmt.Sprintf("SITES.md:%d (%s)", r.line, r.site.at)
 		if !found[r.site] {
 			errs = append(errs, where+" names no site of the framework: its line, kind, or format has moved")
 		}
-		if l, ok := seen[r.site.at]; ok {
+		key := [2]string{r.site.at, r.site.kind}
+		if l, ok := seen[key]; ok {
 			errs = append(errs, fmt.Sprintf("%s repeats the site of line %d", where, l))
 		}
-		seen[r.site.at] = r.line
+		seen[key] = r.line
 		if r.detail == "" {
 			errs = append(errs, where+" has no detail")
 		}
@@ -311,8 +357,10 @@ func compare(sites []site, rows []row, ids, missed map[string]bool, wants map[st
 		case "Reported":
 			errs = append(errs, reported(where, r, ids, wants)...)
 		case "Missed":
-			if !missed[r.detail] && !regexp.MustCompile(`^#[0-9]+$`).MatchString(r.detail) {
-				errs = append(errs, fmt.Sprintf("%s is Missed, but %q is neither an item of Missed reports still open nor an issue", where, r.detail))
+			for _, ref := range strings.Split(r.detail, ", ") {
+				if !missed[ref] && !issueRE.MatchString(ref) {
+					errs = append(errs, fmt.Sprintf("%s is Missed, but %q is neither an item of Missed reports still open nor an issue", where, ref))
+				}
 			}
 		case "Out of scope", "Internal":
 		default:
@@ -323,49 +371,71 @@ func compare(sites []site, rows []row, ids, missed map[string]bool, wants map[st
 	return errs
 }
 
-// reported checks a Reported row's detail, "analyzer: id, id": the
-// analyzer exists, each id is a row of INVARIANTS.md, and one of the
-// analyzer's wants is the site's words.
+// reported checks a Reported row's detail, "analyzer: id, id", with a
+// "; " before each further analyzer that reports it: each analyzer
+// exists, each id is a row of INVARIANTS.md, and one of each analyzer's
+// wants is the site's words.
 func reported(where string, r row, ids map[string]bool, wants map[string][]string) []string {
 	var errs []string
-	analyzer, list, ok := strings.Cut(r.detail, ": ")
-	if !ok || !slices.ContainsFunc(analyzers.All, func(a *analysis.Analyzer) bool { return a.Name == analyzer }) {
-		return []string{fmt.Sprintf("%s is Reported, but its detail %q doesn't start with an analyzer's name and a colon", where, r.detail)}
-	}
-	for _, id := range strings.Split(list, ", ") {
-		if !ids[id] {
-			errs = append(errs, fmt.Sprintf("%s is Reported under %s, which isn't a row of INVARIANTS.md", where, id))
+	for _, group := range strings.Split(r.detail, "; ") {
+		analyzer, list, ok := strings.Cut(group, ": ")
+		if !ok || !slices.ContainsFunc(analyzers.All, func(a *analysis.Analyzer) bool { return a.Name == analyzer }) {
+			errs = append(errs, fmt.Sprintf("%s is Reported, but %q in its detail doesn't start with an analyzer's name and a colon", where, group))
+			continue
 		}
-	}
-	re := instance(r.site.format)
-	if !slices.ContainsFunc(wants[analyzer], re.MatchString) {
-		errs = append(errs, fmt.Sprintf("%s is Reported by %s, but no want of %s's fixtures is its words", where, analyzer, analyzer))
+		for _, id := range strings.Split(list, ", ") {
+			if !ids[id] {
+				errs = append(errs, fmt.Sprintf("%s is Reported under %s, which isn't a row of INVARIANTS.md", where, id))
+			}
+		}
+		if !slices.ContainsFunc(wants[analyzer], instance(r.site.format).MatchString) {
+			errs = append(errs, fmt.Sprintf("%s is Reported by %s, but no want of %s's fixtures is its words", where, analyzer, analyzer))
+		}
 	}
 
 	return errs
 }
 
-// counts checks the Counts table of SITES.md: per package, the rows of
-// each disposition and in total, and a last line of the totals.
+// reportedBy reports whether a Reported row names analyzer in its detail.
+func reportedBy(r row, analyzer string) bool {
+	return r.disposition == "Reported" && slices.ContainsFunc(strings.Split(r.detail, "; "), func(group string) bool { return strings.HasPrefix(group, analyzer+": ") })
+}
+
+// counts checks the Counts table of SITES.md: a line for each package,
+// with its rows of each disposition and in total, and a last line of the
+// totals.
 func counts(text string, rows []row) []string {
 	want := map[[2]string]int{}
+	var lines []string
 	for _, r := range rows {
-		pkg, _, _ := strings.Cut(r.site.at, "/")
-		for _, p := range []string{"`" + pkg + "`", "total"} {
+		file, _, _ := strings.Cut(r.site.at, ":")
+		pkg := "`" + path.Dir(file) + "`"
+		if !slices.Contains(lines, pkg) {
+			lines = append(lines, pkg)
+		}
+		for _, p := range []string{pkg, "total"} {
 			want[[2]string{p, r.disposition}]++
 			want[[2]string{p, "total"}]++
 		}
 	}
+	lines = append(lines, "total")
 	var errs []string
-	table := tables(text)["Counts"]
-	if len(table) == 0 {
-		return []string{"SITES.md has no Counts table"}
-	}
-	for _, c := range table {
+	have := map[string]bool{}
+	for _, c := range tables(text)["Counts"] {
+		have[c[1]] = true
+		if !slices.Contains(lines, c[1]) {
+			errs = append(errs, fmt.Sprintf("SITES.md:%s counts %s, which has no rows", c[0], c[1]))
+			continue
+		}
 		for i, col := range append(slices.Clone(dispositions), "total") {
 			if got := strings.Join(c[2+i:3+i], ""); got != strconv.Itoa(want[[2]string{c[1], col}]) {
 				errs = append(errs, fmt.Sprintf("SITES.md:%s says %s %s rows of %s, but there are %d", c[0], got, col, c[1], want[[2]string{c[1], col}]))
 			}
+		}
+	}
+	for _, l := range lines {
+		if !have[l] {
+			errs = append(errs, "the Counts table of SITES.md has no line for "+l)
 		}
 	}
 
@@ -387,11 +457,14 @@ func read(t *testing.T, path string) string {
 // isn't there.
 func TestEverySiteHasARow(t *testing.T) {
 	var sites []site
+	var errs []string
 	for _, pkg := range []*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t)} {
-		sites = append(sites, enumerate(pkg)...)
+		s, e := enumerate(pkg)
+		sites, errs = append(sites, s...), append(errs, e...)
 	}
 	text := read(t, "../../proof/SITES.md")
-	rows, errs := readRows(text)
+	rows, e := readRows(text)
+	errs = append(errs, e...)
 	ids, missed := invariants(read(t, "../../proof/INVARIANTS.md"))
 	wants, err := readWants("../../testdata")
 	if err != nil {
@@ -403,11 +476,11 @@ func TestEverySiteHasARow(t *testing.T) {
 	}
 }
 
-// gaps gives the errors of compare and counts on a table with one gap of
-// each kind, without the framework.
+// gaps gives the errors of compare and counts on a table
+// with one gap of each kind, without the framework.
 func gaps() []string {
 	text := "## Counts\n\n| package | Reported | Missed | Out of scope | Internal | total |\n| --- | --- | --- | --- | --- | --- |\n" +
-		"| `model` | 4 | 1 | 1 | 1 | 7 |\n| total | 3 | 1 | 1 | 1 | 6 |\n\n## Sites\n\n| site | kind | format | disposition | detail |\n| --- | --- | --- | --- | --- |\n" +
+		"| `model` | 4 | 2 | 1 | 1 | 10 |\n| `schedule` | 0 | 0 | 0 | 0 | 0 |\n| total | 6 | 3 | 1 | 1 | 11 |\n\n## Sites\n\n| site | kind | format | disposition | detail |\n| --- | --- | --- | --- | --- |\n" +
 		"| `model/a.go:1` | panic | `\"model: %s has no column %q\"` | Reported | modelcolumn: E16 |\n" +
 		"| `model/b.go:2` | panic | `\"model: gone\"` | Internal | inner |\n" +
 		"| `model/c.go:3` | panic | `\"model: q\"` | Reported | modelcolumn: E99 |\n" +
@@ -416,11 +489,19 @@ func gaps() []string {
 		"| `model/e.go:5` | error | `\"model: e\"` | Out of scope | |\n" +
 		"| `model/f.go:6` | panic | `\"model: f\"` | Kept | why |\n" +
 		"| `model/g.go:7` | panic | `bare` | Internal | why |\n" +
-		"| `model/h.go:8` | panic |\n"
+		"| `model/h.go:8` | panic |\n" +
+		"| `model/i.go:9` | panic | `\"model: zz %v\"` | Missed | MR1, #2 |\n" +
+		"| `model/i.go:9` | error | `\"model: zz %v\"` | Reported | modelcolumn: E16; modelx: E16 |\n" +
+		"| `factory/j.go:1` | panic | `\"factory: j\"` | Missed | MR1, MR98 |\n" +
+		"| `model/k.go:2` | error | `\"%v\"` | Reported | modelcolumn: E16 |\n"
 	rows, errs := readRows(text)
-	sites := []site{{"model/a.go:1", "panic", "model: %s has no column %q"}, {"model/c.go:3", "panic", "model: q"}, {"model/d.go:4", "panic", "model: d"}, {"model/e.go:5", "error", "model: e"}, {"model/f.go:6", "panic", "model: f"}, {"model/z.go:9", "panic", "model: z"}}
+	sites := []site{
+		{"model/a.go:1", "panic", "model: %s has no column %q"}, {"model/c.go:3", "panic", "model: q"}, {"model/d.go:4", "panic", "model: d"},
+		{"model/e.go:5", "error", "model: e"}, {"model/f.go:6", "panic", "model: f"}, {"model/z.go:9", "panic", "model: z"},
+		{"model/i.go:9", "panic", "model: zz %v"}, {"model/i.go:9", "error", "model: zz %v"}, {"factory/j.go:1", "panic", "factory: j"}, {"model/k.go:2", "error", "%v"},
+	}
 	ids, missed := invariants("## A. Columns\n\n| id | statement | status | evidence |\n| --- | --- | --- | --- |\n| E16 | x | Oracle | y |\n\n## Missed reports still open\n\n| id | missed report |\n| --- | --- |\n| MR1 | x |\n")
-	wants := map[string][]string{"modelcolumn": {`User has no column "idd": its columns are id`}}
+	wants := map[string][]string{"modelcolumn": {`User has no column "idd": its columns are id`, "Unexplained words"}}
 	errs = append(errs, compare(sites, rows, ids, missed, wants)...)
 
 	return append(errs, counts(text, rows)...)
@@ -428,24 +509,77 @@ func gaps() []string {
 
 func TestCompareFindsEachGap(t *testing.T) {
 	want := []string{
-		"SITES.md:19: the format `bare` isn't a quoted Go string in a code span",
-		"SITES.md:20 has 2 cells, not 5",
+		"SITES.md:20: the format `bare` isn't a quoted Go string in a code span",
+		"SITES.md:21 has 2 cells, not 5",
 		"the site model/z.go:9 has no row in SITES.md: | `model/z.go:9` | panic | `\"model: z\"` | | |",
-		"SITES.md:13 (model/b.go:2) names no site of the framework: its line, kind, or format has moved",
-		"SITES.md:14 (model/c.go:3) is Reported under E99, which isn't a row of INVARIANTS.md",
-		"SITES.md:14 (model/c.go:3) is Reported by modelcolumn, but no want of modelcolumn's fixtures is its words",
-		"SITES.md:15 (model/c.go:3) repeats the site of line 14",
-		"SITES.md:15 (model/c.go:3) is Missed, but \"MR99\" is neither an item of Missed reports still open nor an issue",
-		"SITES.md:16 (model/d.go:4) is Reported, but its detail \"nothing\" doesn't start with an analyzer's name and a colon",
-		"SITES.md:17 (model/e.go:5) has no detail",
-		"SITES.md:18 (model/f.go:6) has the disposition \"Kept\", not one of Reported, Missed, Out of scope, Internal",
-		"SITES.md:5 says 4 Reported rows of `model`, but there are 3",
-		"SITES.md:6 says 6 total rows of total, but there are 7",
+		"SITES.md:14 (model/b.go:2) names no site of the framework: its line, kind, or format has moved",
+		"SITES.md:15 (model/c.go:3) is Reported under E99, which isn't a row of INVARIANTS.md",
+		"SITES.md:15 (model/c.go:3) is Reported by modelcolumn, but no want of modelcolumn's fixtures is its words",
+		"SITES.md:16 (model/c.go:3) repeats the site of line 15",
+		"SITES.md:16 (model/c.go:3) is Missed, but \"MR99\" is neither an item of Missed reports still open nor an issue",
+		"SITES.md:17 (model/d.go:4) is Reported, but \"nothing\" in its detail doesn't start with an analyzer's name and a colon",
+		"SITES.md:18 (model/e.go:5) has no detail",
+		"SITES.md:19 (model/f.go:6) has the disposition \"Kept\", not one of Reported, Missed, Out of scope, Internal",
+		"SITES.md:23 (model/i.go:9) is Reported by modelcolumn, but no want of modelcolumn's fixtures is its words",
+		"SITES.md:23 (model/i.go:9) is Reported, but \"modelx: E16\" in its detail doesn't start with an analyzer's name and a colon",
+		"SITES.md:24 (factory/j.go:1) is Missed, but \"MR98\" is neither an item of Missed reports still open nor an issue",
+		"SITES.md:5 says 4 Reported rows of `model`, but there are 5",
+		"SITES.md:6 counts `schedule`, which has no rows",
+		"SITES.md:7 says 6 Reported rows of total, but there are 5",
+		"the Counts table of SITES.md has no line for `factory`",
 	}
 	got := gaps()
 	slices.Sort(got)
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
 		t.Errorf("the errors are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// recorderSource has a recorder, fail, a holder, problem, and a write to
+// the recorder's field outside it.
+const recorderSource = `package schedule
+
+import "fmt"
+
+type Task struct{ invalid string }
+
+func (t *Task) fail(format string, args ...any) *Task {
+	t.invalid = fmt.Sprintf(format, args...)
+	return t
+}
+
+func (t *Task) check(x bool) error {
+	problem := t.invalid
+	if x {
+		problem = "a"
+	}
+	problem = fmt.Sprintf("b %d", 1)
+	return fmt.Errorf("c: %s", problem)
+}
+
+func other(t *Task) {
+	t.fail("d %s", "x")
+	t.invalid = "e"
+	panic(fmt.Errorf("g %d", 1))
+}
+`
+
+func TestEnumerateFindsRecorders(t *testing.T) {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "task.go", recorderSource, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sites, errs := enumerate(&packages.Package{PkgPath: "go.laravel.com/schedule", Fset: fset, Syntax: []*ast.File{f}})
+	want := []site{
+		{"schedule/task.go:15", "error", "a"}, {"schedule/task.go:17", "error", "b %d"}, {"schedule/task.go:18", "error", "c: %s"},
+		{"schedule/task.go:22", "error", "d %s"}, {"schedule/task.go:24", "panic", "g %d"}, {"schedule/task.go:24", "error", "g %d"},
+	}
+	if !slices.Equal(sites, want) {
+		t.Errorf("the sites are %v, want %v", sites, want)
+	}
+	if wantErrs := []string{"schedule/task.go:23 writes invalid outside a recorder, so SITES.md would miss the words it writes"}; !slices.Equal(errs, wantErrs) {
+		t.Errorf("the errors are %q, want %q", errs, wantErrs)
 	}
 }
