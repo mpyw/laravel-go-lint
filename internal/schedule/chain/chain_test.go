@@ -150,11 +150,10 @@ func TestTaskMessagesAreTheFrameworks(t *testing.T) {
 	}
 }
 
-// runtimeFormats returns the framework's words of each other problem,
-// read from its source: the problems Task.check assigns, in order, the
-// fails of Schedule.Command and Task.WithoutOverlappingFor, and split's
-// error. It checks the expressions each passes, which otherMessage
-// supplies the values of.
+// runtimeFormats returns the framework's words of each problem but the
+// cron parse's, read from its source: the problems Task.check assigns, in
+// order, the fails of Schedule.Command and Task.WithoutOverlappingFor, and
+// split's error. It checks the expressions each passes.
 func runtimeFormats(t *testing.T) map[string]string {
 	t.Helper()
 	files := framework.Schedule(t).Syntax
