@@ -1,11 +1,14 @@
-# laravel-go-lint
+<div align="center">
+  <img src=".github/assets/icon.png" alt="" width="128" height="128">
+  <h1>laravel-go-lint</h1>
 
-[![CI](https://github.com/mpyw/laravel-go-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/mpyw/laravel-go-lint/actions/workflows/ci.yml)
-[![Codecov](https://codecov.io/gh/mpyw/laravel-go-lint/graph/badge.svg)](https://codecov.io/gh/mpyw/laravel-go-lint)
-[![Go Reference](https://pkg.go.dev/badge/github.com/mpyw/laravel-go-lint.svg)](https://pkg.go.dev/github.com/mpyw/laravel-go-lint)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+  [![CI](https://github.com/mpyw/laravel-go-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/mpyw/laravel-go-lint/actions/workflows/ci.yml)
+  [![Codecov](https://codecov.io/gh/mpyw/laravel-go-lint/graph/badge.svg)](https://codecov.io/gh/mpyw/laravel-go-lint)
+  [![Go Reference](https://pkg.go.dev/badge/github.com/mpyw/laravel-go-lint.svg)](https://pkg.go.dev/github.com/mpyw/laravel-go-lint)
+  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+</div>
 
-Go analyzers that find, before the program runs, the names that [Laravel for Go](https://go.laravel.com)'s `model` package checks only at run time.
+Go analyzers for [Laravel for Go](https://go.laravel.com) that find, before the program runs, the mistakes the framework would panic on at run time. Today they cover the `model` package: the relationship and column names it checks only at run time, and the struct tags that declare them.
 
 ## Overview
 
@@ -541,3 +544,5 @@ It runs the tests, the coverage gate, golangci-lint, declscope, the oracles, the
 ## License
 
 MIT
+
+laravel-go-lint is not affiliated with or endorsed by Laravel. Laravel is a trademark of Laravel Holdings Inc. The Go gopher was designed by Renée French, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

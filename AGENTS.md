@@ -1,6 +1,6 @@
 # Repository instructions
 
-laravel-go-lint holds Go analyzers that report, before a program runs, the names and tags that `go.laravel.com/model` checks with reflection and panics on. A report must be a panic the framework raises, in the framework's words. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
+laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on. Today they cover `go.laravel.com/model`: the names and tags it checks with reflection. A report must be a panic the framework raises, in the framework's words. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
 
 | Path | Holds |
 | --- | --- |
