@@ -2,6 +2,8 @@ package chain
 
 import (
 	"go/ast"
+	"go/constant"
+	"go/parser"
 	"go/token"
 	"go/types"
 	"strconv"
@@ -89,6 +91,38 @@ func TestQuotedClassesAreASCIIs(t *testing.T) {
 		ascii := 'a' <= r && r <= 'z' || 'A' <= r && r <= 'Z' || '0' <= r && r <= '9'
 		if got := unicode.IsLetter(r) || unicode.IsDigit(r); got != ascii {
 			t.Errorf("unicode.IsLetter(%q) || unicode.IsDigit(%q) is %v, not %v", r, r, got, ascii)
+		}
+	}
+}
+
+// TestAnalyzeIsSilentPastAMethodTheTableDoesntHold replays a chain whose
+// last method the table doesn't hold. The framework has none today
+// (TestEveryTaskMethodIsInTheTable), so no fixture can call one, but a
+// later version may add a method that writes the fields. HourlyAt(60)
+// alone is reported, and with such a method after it, the analyzer is
+// silent.
+func TestAnalyzeIsSilentPastAMethodTheTableDoesntHold(t *testing.T) {
+	for src, want := range map[string]bool{
+		`s.Call("report", run).HourlyAt(60)`:           true,
+		`s.Call("report", run).HourlyAt(60).Unheard()`: false,
+	} {
+		expr, err := parser.ParseExpr(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		info := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}}
+		ast.Inspect(expr, func(n ast.Node) bool {
+			if lit, ok := n.(*ast.BasicLit); ok {
+				info.Types[lit] = types.TypeAndValue{Value: constant.MakeFromLiteral(lit.Value, lit.Kind, 0)}
+			}
+			return true
+		})
+		var calls []*ast.CallExpr
+		for call, ok := expr.(*ast.CallExpr); ok; call, ok = selector(call).X.(*ast.CallExpr) {
+			calls = append([]*ast.CallExpr{call}, calls...)
+		}
+		if _, _, _, got := analyze(info, calls); got != want {
+			t.Errorf("analyze reports %s: %v, want %v", src, got, want)
 		}
 	}
 }

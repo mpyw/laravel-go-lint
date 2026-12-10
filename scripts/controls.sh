@@ -212,6 +212,9 @@ control "YearlyOn swaps its month and day" internal/schedule/chain/chain.go \
 control "a method in parentheses isn't unwrapped" internal/schedule/chain/chain.go \
     's/return ast\.Unparen\(call\.Fun\)\.\(\*ast\.SelectorExpr\)\n\}/return call.Fun.(*ast.SelectorExpr)\n}/' \
     go test -count=1 ./schedule
+control "a method the table doesn't hold writes nothing" internal/schedule/chain/chain.go \
+    's/steps, ok := opsOf\(a, call\)\n\t\tif !ok \{/steps, ok := opsOf(a, call)\n\t\tif !ok \&\& false {/' \
+    go test -count=1 -run TestAnalyzeIsSilentPastAMethodTheTableDoesntHold ./internal/schedule/chain
 control "the table drops Blocking" internal/schedule/chain/chain.go \
     's/"Blocking":           nil, //' \
     go test -count=1 -run TestEveryTaskMethodIsInTheTable ./internal/schedule/chain
