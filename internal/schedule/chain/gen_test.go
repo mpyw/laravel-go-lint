@@ -219,13 +219,13 @@ func (g gen) cron() (string, any) {
 		if i > 0 {
 			b.WriteString(g.space())
 		}
-		var items []string
+		var items, edges []string
 		for range 1 + g.r.IntN(2) {
 			pool := genItems
 			switch {
 			case g.r.IntN(16) == 0:
 				item := g.pick(genEdgeItems)
-				g.seen[genEdges[item]]++
+				edges = append(edges, genEdges[item])
 				items = append(items, item)
 				continue
 			case i < 5 && g.r.IntN(2) == 0:
@@ -236,7 +236,11 @@ func (g gen) cron() (string, any) {
 		if g.r.IntN(2) > 0 {
 			// Most fields are * or a value that parses, so that later
 			// fields are reached.
-			items = []string{g.pick([]string{"*", "1", "*/2", genFieldItems[min(i, 4)][0]})}
+			items, edges = []string{g.pick([]string{"*", "1", "*/2", genFieldItems[min(i, 4)][0]})}, nil
+		}
+		// Only the items the source holds count toward the floors.
+		for _, e := range edges {
+			g.seen[e]++
 		}
 		b.WriteString(strings.Join(items, ","))
 	}

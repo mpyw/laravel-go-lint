@@ -130,6 +130,7 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 		}
 		var chains [][]string
 		var requests []map[string]any
+		before := 0
 		for range runtimeChains {
 			lines, request := g.chain()
 			request["fn"] = "scheduleRuntime"
@@ -195,8 +196,13 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 			}
 			counts[branch]++
 			if branch == "other output" && outputAndQueue(requests[i]) {
-				counts["other output before queue"]++
+				before++
 			}
+		}
+		// A function's output must come before its queue many times in
+		// each seed, since one chain in a run tells check's order apart.
+		if before < 10 {
+			t.Errorf("seed %d: only %d generated chains have a function's output before its queue, not 10", seed, before)
 		}
 		if t.Failed() {
 			t.Logf("seed %d source:\n%s", seed, src)
@@ -206,8 +212,7 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	t.Logf("outcomes: %v", counts)
 	// Each outcome the model gives, each problem in each field it can be
 	// in, and each other step must happen, or the comparison covers less
-	// than it claims. A function's output must come before its queue many
-	// times, since one chain in a run tells check's order apart.
+	// than it claims.
 	for _, k := range []string{"ok", "panic", "ours fields", "ours time",
 		"ours step 0", "ours step 1", "ours step 2", "ours step 3", "ours step 4",
 		"ours value 0", "ours value 1", "ours value 2", "ours value 3", "ours value 4",
@@ -217,9 +222,6 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 		if counts[k] == 0 {
 			t.Errorf("no generated chain has the outcome %s: %v", k, counts)
 		}
-	}
-	if n := counts["other output before queue"]; n < 10*int(seeds) {
-		t.Errorf("only %d generated chains have a function's output before its queue, not %d: %v", n, 10*seeds, counts)
 	}
 	for _, k := range genFloors() {
 		if seen[k] == 0 {
