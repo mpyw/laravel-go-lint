@@ -150,7 +150,7 @@ type result struct {
 `
 
 func TestReaderAgreesWithTheFramework(t *testing.T) {
-	root, err := filepath.Abs("../..")
+	root, err := filepath.Abs("../../..")
 	if err != nil {
 		t.Fatal(err)
 	}

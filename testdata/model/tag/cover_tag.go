@@ -120,7 +120,7 @@ func (coverTableName) TableName() string { panic("never called") }
 // CoverPairEmbed embeds an instance with two type arguments.
 type CoverPairEmbed struct {
 	ID              int64
-	Pair[int, Post] `model:"has_many"` // want `CoverPairEmbed\.Pair is a has_many relationship, so it's a slice of models, but it's a tag\.Pair\[int,example\.com/app/tag\.Post\]`
+	Pair[int, Post] `model:"has_many"` // want `CoverPairEmbed\.Pair is a has_many relationship, so it's a slice of models, but it's a tag\.Pair\[int,example\.com/app/model/tag\.Post\]`
 }
 
 func init() {

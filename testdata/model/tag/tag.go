@@ -343,7 +343,7 @@ type Pair[K, V any] struct {
 
 type InstanceForMany struct {
 	ID    int64
-	Pairs Pair[int, Post] `model:"has_many"` // want `InstanceForMany\.Pairs is a has_many relationship, so it's a slice of models, but it's a tag\.Pair\[int,example\.com/app/tag\.Post\]`
+	Pairs Pair[int, Post] `model:"has_many"` // want `InstanceForMany\.Pairs is a has_many relationship, so it's a slice of models, but it's a tag\.Pair\[int,example\.com/app/model/tag\.Post\]`
 }
 
 // GenericLocal declares a model whose field depends on T, which the
