@@ -246,7 +246,16 @@ The cases are in [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main
 
 ## How it is checked
 
-HOWCHECKED
+| Check | What it shows |
+| --- | --- |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/schedule) | The oracle runs each case of [`cron.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go) against the framework. Each report must be the error `Check` gives, word for word. |
+| [Lean proofs](https://github.com/mpyw/laravel-go-lint/tree/main/proof/LaravelGoLint/Schedule) | A port of the analyzer reports a problem only when a port of the framework gives it (`Analyze.sound`). When every argument is read, it reports every one (`Analyze.complete`). Each guard that keeps it silent has a theorem that shows the guard is needed. |
+| [Lean diff test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/lean_test.go) | The analyzer and the Lean port of the analyzer give the same reports on 3,000 generated chains. |
+| [Runtime oracle](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/runtime_oracle_test.go) | The framework's `Check` and the Lean port of the framework give the same message on 5,000 generated chains. |
+| Source tests | The messages, the ranges and names of the fields, and the list of `Task` methods are read from the framework's source. |
+| [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family T.
 
 ## What is still planned
 
