@@ -16,13 +16,13 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, and `internal/model/check` with the framework |
 | `internal/leanmodel` | Runs the Lean model for the differential tests |
 | `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output |
-| `internal/sites` | Holds each panic and fixed error of the checked framework packages and the framework packages they import to a row of `proof/SITES.md` |
+| `internal/sites` | Holds each panic and fixed error of the checked framework packages, the framework packages they import, and the root package `go.laravel.com` to a row of `proof/SITES.md` |
 | `testdata/model` | The model area's fixtures, in the `example.com/app` module |
 | `testdata/oracle` | Runs every test case of every area against the framework |
 | `proof/LaravelGoLint/Core` | Lean: what a report means and the name suggestion, for every area |
 | `proof/LaravelGoLint/Model` | Lean: proofs that the model area's checks are sound and complete, over a model of them |
 | `proof/INVARIANTS.md` | Every invariant the analyzers rely on, by area and family, with how each is checked |
-| `proof/SITES.md` | Every panic and fixed error of the checked framework packages and the framework packages they import, each reported, missed, out of scope, or internal |
+| `proof/SITES.md` | Every panic and fixed error of the checked framework packages, the framework packages they import, and the root package, each reported, missed, out of scope, or internal |
 
 When the framework changes a rule, change the mirror in `internal/model/schema` or `internal/model/calls`, then add a case with a `// want` comment. The want holds the framework's whole message, quoted for regexp. The oracle fails when a want matches only a part of it.
 
