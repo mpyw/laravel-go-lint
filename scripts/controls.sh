@@ -108,6 +108,12 @@ control "the scheduling page shows a report the analyzer doesn't give" docs/sche
 control "the scheduling page lists a silent example that reports" docs/scheduling.md \
     's/s\.Call\("report", run\)\.Cron\(expr\)/s.Call("report", run).Cron("* * *")/' \
     go test -count=1 ./internal/readme
+control "the scheduling page shows two spaces as one" docs/scheduling.md \
+    's/"0 0 &nbsp;\* \*" needs five fields/"0 0 * *" needs five fields/' \
+    go test -count=1 ./internal/readme
+control "a page writes two spaces that HTML shows as one" docs/scheduling.md \
+    's/"0 0 &nbsp;\* \*" needs five fields/"0 0  * *" needs five fields/' \
+    go test -count=1 ./internal/readme
 control "the README names another framework version" README.md \
     's/mirror `go\.laravel\.com` `v0\.3\.0`/mirror `go.laravel.com` `v0.2.0`/' \
     go test -count=1 -run Version ./internal/readme

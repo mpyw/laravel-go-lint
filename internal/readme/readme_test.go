@@ -85,7 +85,13 @@ func examples(t *testing.T) []example {
 					if r == nil {
 						t.Fatalf("the %s row for %q gives no report", page, m[1])
 					}
-					es = append(es, example{page, m[1], html.UnescapeString(r[1])})
+					// HTML shows a run of spaces as one, so a page writes
+					// each space after the first as &nbsp;, which stands
+					// for a space.
+					if strings.Contains(r[1], "  ") {
+						t.Fatalf("the %s report %q holds two spaces, which HTML shows as one: write the second as &nbsp;", page, r[1])
+					}
+					es = append(es, example{page, m[1], html.UnescapeString(strings.ReplaceAll(r[1], "&nbsp;", " "))})
 				case silentHeader:
 					es = append(es, example{page, m[1], ""})
 				default:

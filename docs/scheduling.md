@@ -131,7 +131,7 @@ s.Command("emails:send").DaysOfMonth()
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "0 0  * *" needs five fields, such as */5 8-17 * * MON-FRI</code></td>
+<td><code>the task emails:send: the cron expression "0 0 &nbsp;* *" needs five fields, such as */5 8-17 * * MON-FRI</code></td>
 </tr>
 <tr>
 <td>

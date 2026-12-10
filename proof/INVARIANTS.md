@@ -349,6 +349,8 @@ All 37 controls were caught when run in the sandbox on 0cdc444. The schedule con
 | the factories page shows a report the analyzer doesn't give |
 | the scheduling page shows a report the analyzer doesn't give |
 | the scheduling page lists a silent example that reports |
+| the scheduling page shows two spaces as one |
+| a page writes two spaces that HTML shows as one |
 | the README names another framework version |
 | testdata requires another framework version |
 | a second want has no case of its own |
