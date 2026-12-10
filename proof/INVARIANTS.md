@@ -31,10 +31,10 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 | Lean | 23 |
 | Lean + diff | 22 |
 | Oracle | 87 |
-| Test | 34 |
+| Test | 35 |
 | Out of scope | 1 |
 | Open | 0 |
-| Total | 167 |
+| Total | 168 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -200,7 +200,7 @@ Each link checks one step from the framework to a report.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
-| H1 | modeltag checks a non-generic struct with a model or db tag, also one written in parentheses, `type T (struct{ ... })`, which declares the same type. It reports each Issue once, at the tag, in the declaring type. | Oracle | modeltag's analysistest over `tag.go` and `models.go`. `tag/cover_tag.go` CoverParenKind and CoverParenKey, which the oracle runs, and CoverParenOK, which stays silent. Controls "a struct type in parentheses isn't unwrapped", "the tag oracle skips a struct type in parentheses". |
+| H1 | modeltag checks a non-generic struct with a model or db tag. It reports each Issue once, at the tag, in the declaring type. | Test | modeltag's analysistest over `tag.go` and `models.go`. |
 | H2 | Relationship checks run only for relationships the type declares, not promoted ones. | Test | modeltag's analysistest: `cover_promoted.go:11` reports PromotedBase's owner once, at PromotedBase, and PromotedRow, the join row it is promoted to, gets no report. Only a join row has promoted relationships: the framework's `relationsOf` reads a type's own fields, and copies the embedded model's for a join row (`model.go:286-297` of go.laravel.com v0.3.0). By reading, the framework's panic for PromotedRow is PromotedBase's word for word, since it names a join row by its model (`model.go:225`, `relation.go:1074-1083`). PromotedRow's trigger is empty, because the oracle fails on a panic at a type without a want. |
 | H3 | Relationship checks run only on a Usable model. | Test | `tag.go:431` NoKeyRow. |
 | H4 | A belongs_to foreign key, an owner key, and a local key must be columns. | Oracle | `tag.go:163`, `:169`, `:174`. |
@@ -209,6 +209,7 @@ Each link checks one step from the framework to a report.
 | H7 | Aggregate and of_many columns are checked as `schema.column` does, and the message names the column it looked up. | Oracle | `tag.go:213`, `:237`, `:439`, `:445`, `:450`. |
 | H8 | A scope is a method of the related model with one parameter identical to its result, a `*model.Builder` of that model. Unreadable cases are silent. | Oracle | `tag.go:218`, `:223`, `:228`, `:463`, `:468`. `tag.go:476` is analysistest only. |
 | H9 | modeltag's `columnOf` and check.go's `column()` decide the same predicate. | Test | One function decides it. Both call `Model.ReadColumn` (`schema.go:84`): `column()` at `check.go:667` and `columnOf` at `modeltag.go:284`, which adds only that an empty tag option names no column. `TestReadColumn` pins its cases to the framework's `schema.column` (`model.go:464`). |
+| H10 | A struct type written in parentheses, `type T (struct{ ... })`, declares the same type, so modeltag and the tag oracle's harness read it as a struct. | Oracle | `tag/cover_tag.go` CoverParenKind and CoverParenKey, which the oracle runs, and CoverParenOK, which stays silent. Controls "a struct type in parentheses isn't unwrapped", "the tag oracle skips a struct type in parentheses". |
 
 ## I. Cross-cutting
 
@@ -329,7 +330,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 76 controls were caught when run in the sandbox on 9492283. The script names the check for each.
+75 of the 76 controls were caught when run in the sandbox on 8c01a75. The one missed, "the tag oracle skips a struct type in parentheses", has been fixed since in 0612d14 and is not yet rerun. The script names the check for each.
 
 | control |
 | --- |
