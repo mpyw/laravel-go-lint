@@ -13,8 +13,18 @@ export LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel"
 export LGL_ORACLE_SEEDS=3
 failed=0
 
-# control <name> <file> <perl substitution> <command that must fail>
+# control [--lean] <name> <file> <perl substitution> <command that must fail>
+#
+# With --lean, the bug is in the Lean model. lglmodel is built with it,
+# and the bug must still build, so that the command catches it, not lake
+# build. Then lglmodel is built again from the restored file, so that
+# later controls run the real model.
 control() {
+    local lean=false
+    if [ "$1" = --lean ]; then
+        lean=true
+        shift
+    fi
     local name="$1" file="$2" subst="$3"
     shift 3
     if [ ! -f "$file" ]; then
@@ -29,6 +39,9 @@ control() {
     if cmp -s "$file" "$backup"; then
         echo "INCONCLUSIVE $name: the bug no longer applies to $file"
         failed=1
+    elif $lean && ! rebuild_lean; then
+        echo "BROKEN $name: the Lean model doesn't build with the bug, so lake build catches it, not the check"
+        failed=1
     elif "$@" >/dev/null 2>&1; then
         echo "MISSED $name: the check passed with the bug seeded"
         failed=1
@@ -37,6 +50,10 @@ control() {
     fi
     cp "$backup" "$file"
     rm -f "$backup"
+    if $lean && ! rebuild_lean; then
+        echo "BROKEN $name: the Lean model doesn't build once $file is restored"
+        failed=1
+    fi
 }
 
 rebuild_lean() { (cd proof && lake build lglmodel >/dev/null 2>&1); }
@@ -56,9 +73,11 @@ control "a transposition costs 2" internal/suggest/suggest.go \
 control "ties pick the first name" internal/suggest/suggest.go \
     's/case d == bestDistance:\n\t\t\ttie = true/case d == bestDistance:\n\t\t\ttie = false/' \
     go test -tags leanmodel -count=1 -run Lean ./internal/suggest
-control "the Lean model's transposition costs 2" proof/LaravelGoLint/Core/Name.lean \
-    's/min base \(osa xs\x27 ys\x27 \+ 1\)/min base (osa xs\x27 ys\x27 + 2)/' \
-    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags leanmodel -count=1 -run Lean ./internal/suggest'
+# The proofs pin osa, so a bug in it fails lake build. The proofs hold
+# for any bound, so only the differential test sees it.
+control --lean "the Lean model's bound is half the runes" proof/LaravelGoLint/Core/Name.lean \
+    's/max 1 \(name\.length \/ 3\)/max 1 (name.length \/ 2)/' \
+    go test -tags leanmodel -count=1 -run Lean ./internal/suggest
 control "an option may have an empty value" internal/model/schema/relation.go \
     's/if !slices\.Contains\(takes, key\) \|\| value == "" \{/if !slices.Contains(takes, key) {/' \
     go test -tags leanmodel -count=1 -run Lean ./internal/model/schema
@@ -116,17 +135,17 @@ control "a driver.Valuer key is taken as known" internal/model/check/check.go \
 control "a uuid.UUID key is taken as a driver.Valuer" internal/model/check/check.go \
     's/n\.Obj\(\)\.Name\(\) == "UUID" \{/n.Obj().Name() == "UUID" \&\& false {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
-control "the Lean model's factory words differ from the framework's" proof/Main.lean \
+control --lean "the Lean model's factory words differ from the framework's" proof/Main.lean \
     's/but a through relationship only reads/but a through relationship reads/' \
-    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags leanmodel -count=1 -run TestFactoryMessagesAreTheFrameworks ./internal/model/check'
-control "the Lean model's Associated reads a join row" proof/LaravelGoLint/Factory/Relation.lean \
+    go test -tags leanmodel -count=1 -run TestFactoryMessagesAreTheFrameworks ./internal/model/check
+control --lean "the Lean model's Associated reads a join row" proof/LaravelGoLint/Factory/Relation.lean \
     's/  \| \.associated \| \.relate => true/  | .relate => true/' \
-    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check'
+    go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
 # Every proof still builds with this bug: only the runtime oracle, which
 # holds an other to the framework's words at its step, catches it.
-control "the Lean model's read passes a Problem off as unread" proof/LaravelGoLint/Factory/Relation.lean \
+control --lean "the Lean model's read passes a Problem off as unread" proof/LaravelGoLint/Factory/Relation.lean \
     's/  \| \.problem _ => \.panic \(\.problem t\)/  | .problem _ => .other (.unread t)/' \
-    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check'
+    go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh
@@ -139,6 +158,8 @@ control "a proof file is not imported" proof/LaravelGoLint.lean \
 control "INVARIANTS.md states another total" proof/INVARIANTS.md \
     's/\| Total \| (\d+) \|/"| Total | ".($1+1)." |"/e' \
     python3 -I scripts/check-invariants.py
+# The verify.sh controls build the proofs with their bug. Leave lglmodel
+# built from the real files.
 rebuild_lean
 
 exit $failed

@@ -176,8 +176,8 @@ Each link checks one step from the framework to a report.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
-| F1 | `suggest`'s `distance` is the OSA distance by rune. It is 0 iff the names are equal, symmetric, bounded by the length difference and the longer length, and a swap costs 1. | Lean + diff | `Name.distance_eq_zero_iff`, `Name.distance_comm`, `Name.distance_ge_diff`, `Name.distance_le_max`, `Name.distance_transpose`. `TestDistanceAgreesWithLean`. Controls "a transposition costs 2" and "the Lean model's transposition costs 2". |
-| F2 | `suggest.Nearest` gives `""` or a name strictly closer than every other, within `max(1, runes/3)`. | Lean + diff | `Name.nearest_mem`, `Name.nearest_ne_empty`, `Name.nearest_close`, `Name.nearest_unique_best`, `Name.nearest_complete`. `TestNearestAgreesWithLean`. Control "ties pick the first name". |
+| F1 | `suggest`'s `distance` is the OSA distance by rune. It is 0 iff the names are equal, symmetric, bounded by the length difference and the longer length, and a swap costs 1. | Lean + diff | `Name.distance_eq_zero_iff`, `Name.distance_comm`, `Name.distance_ge_diff`, `Name.distance_le_max`, `Name.distance_transpose`. `TestDistanceAgreesWithLean`. Control "a transposition costs 2". |
+| F2 | `suggest.Nearest` gives `""` or a name strictly closer than every other, within `max(1, runes/3)`. | Lean + diff | `Name.nearest_mem`, `Name.nearest_ne_empty`, `Name.nearest_close`, `Name.nearest_unique_best`, `Name.nearest_complete`. `TestNearestAgreesWithLean`. Controls "ties pick the first name" and "the Lean model's bound is half the runes". |
 | F3 | The suggestion is never the missing name. | Lean | `Name.nearest_not_missing`. |
 | F4 | A fix replaces exactly the string literal with the quoted fixed name. | Test | `TestSuggestedFixes` in modelrelation and modelcolumn apply the fixes and compare the files with `fix.go.golden`. They fix a name (`fix/relation/fix.go:16`), a path's segment (`fix/relation/fix.go:18`), and a column (`fix/column/fix.go:16`). The oracle runs these cases too, for their messages, but not their edits. |
 | F5 | A path fix changes only the missing segment. The walk then gets past it, and `-fix` ends within as many rounds as the path has segments. | Lean | `Fix.fix_past`, `Fix.fix_prefix`, `Fix.fix_strict`, `Fix.fix_not_morph_to`, `Fix.fix_no_earlier_morphPast`, `Fix.converges`, `Fix.converges_nearest`, `Fix.morphPast_no_fix`. |
@@ -309,7 +309,7 @@ All 32 controls were caught when run in the sandbox on 02f6609. The script names
 | a struct reached twice keeps its key |
 | a transposition costs 2 |
 | ties pick the first name |
-| the Lean model's transposition costs 2 |
+| the Lean model's bound is half the runes |
 | an option may have an empty value |
 | has_one loses of_many |
 | a struct queued twice at one depth still counts once |
