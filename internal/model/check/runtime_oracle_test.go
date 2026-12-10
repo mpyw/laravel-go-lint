@@ -224,9 +224,19 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 			at := fmt.Sprintf("seed %d %s", seed, codes[i])
 			switch {
 			case lean.Tailed:
-				want, kind := tailPanic(formats, requests[i])
-				if g.Panic != want {
-					t.Errorf("%s: the Lean model reaches the tail, where the framework's %s gives the panic %q, but the framework %q (error %q)", at, kind, want, g.Panic, g.Err)
+				want, wantErr, kind := tailPanic(formats, requests[i])
+				// Past joinOf, Attach writes the join table, which the
+				// worlds don't create, so its error is the database's.
+				// It must not be requireID's, which the other branch
+				// predicts.
+				if kind == "Attach return" {
+					m := requests[i]["models"].([]map[string]any)[requests[i]["m"].(int)]
+					if notErr := fmt.Sprintf(formats["requireID"], requests[i]["method"], m["name"]); g.Err != notErr {
+						wantErr = g.Err
+					}
+				}
+				if g.Panic != want || g.Err != wantErr {
+					t.Errorf("%s: the Lean model reaches the tail, where the framework's %s gives the panic %q and the error %q, but the framework %q (error %q)", at, kind, want, wantErr, g.Panic, g.Err)
 				}
 				counts["tailed"]++
 				counts["tail "+kind]++
@@ -319,6 +329,11 @@ func runtimeFormats(t *testing.T) map[string]string {
 		}
 		formats[f.name] = panics[f.panic][0]
 	}
+	errs := frameworkErrors(t, model, "schema.requireID")
+	if got := errs[0][1:]; len(errs) != 1 || !slices.Equal(got, []string{"operation", "s.name"}) {
+		t.Fatalf("the framework's schema.requireID returns %q, not one error of operation and s.name", errs)
+	}
+	formats["requireID"] = errs[0][0]
 
 	return formats
 }
@@ -428,8 +443,8 @@ func otherPanic(formats map[string]string, request map[string]any, why string, t
 }
 
 // tailPanic returns what the framework does on a call that reaches the
-// tail, and the oracle's branch that predicts it, for the counts. The
-// panic is "" for a return, which may be an error. The rest are panics
+// tail: its panic, "" for a return, the error the call returns, "" for
+// none, and the oracle's branch that predicts them, for the counts. The rest are panics
 // that the analyzer leaves to the framework, the scoped silence of P20 in
 // proof/INVARIANTS.md:
 //
@@ -451,7 +466,7 @@ func otherPanic(formats map[string]string, request map[string]any, why string, t
 //     the row back. Any other key is the table's default, NULL or the
 //     empty string, which scans back as zero, and requireID returns its
 //     error before the model is read (genTables).
-func tailPanic(formats map[string]string, request map[string]any) (string, string) {
+func tailPanic(formats map[string]string, request map[string]any) (string, string, string) {
 	world := request["models"].([]map[string]any)
 	m, n := world[request["m"].(int)], request["n"].(string)
 	rel := findRel(m, n)
@@ -474,26 +489,26 @@ func tailPanic(formats map[string]string, request map[string]any) (string, strin
 		columns := []string{n + "_type", n + "_id"}
 		if kind == "belongs_to" {
 			if want, branch := targetPanic(); branch != "" {
-				return want, "For " + branch
+				return want, "", "For " + branch
 			}
 			columns = []string{n + "_id"}
 		}
 		for _, c := range columns {
 			if !hasColumn(m, c) {
-				return keyField(formats, n, m, c), "For keyField " + kind
+				return keyField(formats, n, m, c), "", "For keyField " + kind
 			}
 		}
 
-		return fmt.Sprintf(formats["modelValue"], "For", nil), "For modelValue"
+		return fmt.Sprintf(formats["modelValue"], "For", nil), "", "For modelValue"
 	case "HasWith":
-		return "", "HasWith requireID"
+		return "", "", "HasWith requireID"
 	}
 	if key := m["key"]; key != "int64" && key != "*int64" {
-		return "", "Attach requireID"
+		return "", fmt.Sprintf(formats["requireID"], request["method"], m["name"]), "Attach requireID"
 	}
 	if want, branch := targetPanic(); branch != "" {
-		return want, "Attach " + branch
+		return want, "", "Attach " + branch
 	}
 
-	return "", "Attach return"
+	return "", "", "Attach return"
 }

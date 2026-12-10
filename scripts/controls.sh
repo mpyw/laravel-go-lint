@@ -158,6 +158,9 @@ control --lean "the Lean model's model function gives an unread M another reason
 control --lean "the Lean model's Create gives an unread M another reason" proof/LaravelGoLint/Factory/Relation.lean \
     's/  \| \.unread => \.other \(\.unread m\)\n  \| \.joinRow _ => \.panic \(\.takesModel \.create m\)/  | .unread => .other .localKey\n  | .joinRow _ => .panic (.takesModel .create m)/' \
     go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+control "the oracle predicts requireID for an int64 key" internal/model/check/runtime_oracle_test.go \
+    's/key != "int64" && key != "\*int64"/key != "*int64"/' \
+    go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh

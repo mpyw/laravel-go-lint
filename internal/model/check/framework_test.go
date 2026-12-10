@@ -18,6 +18,38 @@ import (
 // method is named by its receiver's type, as in schema.relation.
 func frameworkPanics(t *testing.T, files []*ast.File, fn string) [][]string {
 	t.Helper()
+
+	return frameworkFormats(t, files, fn, "panics", func(call *ast.CallExpr) *ast.CallExpr {
+		if types.ExprString(call.Fun) != "panic" || len(call.Args) != 1 {
+			return nil
+		}
+		inner, ok := call.Args[0].(*ast.CallExpr)
+		if !ok || types.ExprString(inner.Fun) != "fmt.Sprintf" {
+			return nil
+		}
+
+		return inner
+	})
+}
+
+// frameworkErrors returns the format and the argument expressions of each
+// fmt.Errorf in fn, in order, as frameworkPanics does for panics.
+func frameworkErrors(t *testing.T, files []*ast.File, fn string) [][]string {
+	t.Helper()
+
+	return frameworkFormats(t, files, fn, "returns an error", func(call *ast.CallExpr) *ast.CallExpr {
+		if types.ExprString(call.Fun) != "fmt.Errorf" {
+			return nil
+		}
+
+		return call
+	})
+}
+
+// frameworkFormats returns, for each call in fn that format picks, the
+// format literal and the argument expressions of the call it returns.
+func frameworkFormats(t *testing.T, files []*ast.File, fn, what string, format func(*ast.CallExpr) *ast.CallExpr) [][]string {
+	t.Helper()
 	var out [][]string
 	for _, f := range files {
 		for _, decl := range f.Decls {
@@ -26,31 +58,31 @@ func frameworkPanics(t *testing.T, files []*ast.File, fn string) [][]string {
 				continue
 			}
 			ast.Inspect(fd.Body, func(n ast.Node) bool {
-				outer, ok := n.(*ast.CallExpr)
-				if !ok || types.ExprString(outer.Fun) != "panic" || len(outer.Args) != 1 {
+				call, ok := n.(*ast.CallExpr)
+				if !ok {
 					return true
 				}
-				inner, ok := outer.Args[0].(*ast.CallExpr)
-				if !ok || types.ExprString(inner.Fun) != "fmt.Sprintf" {
+				inner := format(call)
+				if inner == nil {
 					return true
 				}
 				lit, ok := inner.Args[0].(*ast.BasicLit)
 				if !ok || lit.Kind != token.STRING {
-					t.Fatalf("%s panics with a format that isn't a literal", fn)
+					t.Fatalf("%s %s with a format that isn't a literal", fn, what)
 				}
 				format, _ := strconv.Unquote(lit.Value)
-				call := []string{format}
+				call2 := []string{format}
 				for _, arg := range inner.Args[1:] {
-					call = append(call, types.ExprString(arg))
+					call2 = append(call2, types.ExprString(arg))
 				}
-				out = append(out, call)
+				out = append(out, call2)
 
 				return true
 			})
 		}
 	}
 	if len(out) == 0 {
-		t.Fatalf("the model package has no function %s that panics", fn)
+		t.Fatalf("the framework has no function %s that %s", fn, what)
 	}
 
 	return out

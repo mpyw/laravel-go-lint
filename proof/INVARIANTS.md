@@ -335,6 +335,7 @@ All 35 controls were caught when run in the sandbox on 25843ae. The script names
 | the Lean model's read gives an unread type another reason |
 | the Lean model's model function gives an unread M another reason |
 | the Lean model's Create gives an unread M another reason |
+| the oracle predicts requireID for an int64 key |
 | a statement no test runs |
 | a proof skips the kernel's check |
 | a proof file is not imported |
