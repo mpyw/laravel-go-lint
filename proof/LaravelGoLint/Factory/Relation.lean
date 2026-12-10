@@ -19,7 +19,11 @@ functions on a `new(M)` with their `relation` argument
 So each method panics with the model function's words. `runtime` ports
 the framework's side: the factory method, and each model function up to
 the checks the analyzer makes. Where a model function goes on past
-them, `tail` is what it does. The soundness theorems (`sound` and the
+them, `tail` is what it does, and what the factory method does after
+it: For's `modelValue` panics on a nil parent there
+(`factory/factory.go:149-155`, `:605-618`). `runtime_tail` shows that
+the tail is reached only past every check, and `reachesTail` tells
+when. The soundness theorems (`sound` and the
 lemmas it rests on, `returns_sound`, `hasWith_attach_after`,
 `chain_sound`) and `returns_complete` hold for any `tail`. The rest fix
 it: the completeness theorems, `complete_applies`, and the examples
@@ -31,7 +35,8 @@ for a join table, and otherwise its `relater` (`model/write.go:205-216`)
 reads the keys as `Rel.keys` says, and returns an error, which Has and
 HasWith drop, when a `new(M)`'s local key is null. Whether it is null
 can rest on a `driver.Valuer` that the analyzer doesn't run
-(`Null.valuer`).
+(`Null.valuer`), except `uuid.UUID`'s, whose `Value` the analyzer knows
+(`Null.no`).
 
 `analyze` ports the analyzer's side: `calls.Of` gives the model calls of
 a factory method in order, and `check.Run` checks each with
@@ -50,7 +55,14 @@ and checks that each world it generates is well-formed (`wellFormedB`).
 
 What this file proves:
 
-- `sound`: a report is the framework's first panic, in its words.
+- `sound`: a report on a call is the panic that call makes when the
+  program reaches it, in its words. Each method's model calls are on a
+  `new(M)`, so what a method before it in a chain did doesn't change
+  them. `chain_call_sound` says it of a chain: the chain panics with the
+  report unless a method before it stops the chain first.
+  `chain_sound` adds the hypothesis that makes the report the chain's
+  first panic, and `for_tail_first` and `has_then_has` show chains
+  without it.
 - `complete`: when the analyzer reads what the call reads (`Reads`),
   and the framework does nothing past the modeled checks, every panic is
   reported. `complete_applies` shows a world with an unread type that it
@@ -60,9 +72,12 @@ What this file proves:
 - The keys: `Keys.relates_run`, `Keys.run_relates`, and
   `Keys.valuer_undecided`, which shows why a `driver.Valuer` key stays
   silent.
+- Where the tail matters (`runtime_tail`, `reachesTail_ok`,
+  `not_reachesTail`), which `TestLeanRuntimeAgreesWithTheFramework`
+  relies on to compare `runtime` with the framework.
 - The order of the calls (`hasWith_extends_has`,
-  `hasWith_attach_after`), and of a chain's methods (`chain_sound`,
-  `attach_then_has`), the kind and model cases of each method
+  `hasWith_attach_after`), and of a chain's methods (`chain_call_sound`,
+  `chain_sound`, `attach_then_has`), the kind and model cases of each method
   (`for_iff`, `attach_iff`, `has_iff`), agreement with the model area's
   path walk on both sides (`find_toPath`, `noRelation_iff_path`,
   `noRelation_runtime_iff_path`), knowing more
@@ -122,14 +137,16 @@ def Schema.isJoinRow : Schema → Bool
 /-- What `keyValue` (`model/relation.go:660-675`) finds in the local key
 of a `new(M)`, which holds the zero value of the key's type. -/
 inductive Null where
-  /-- A type that isn't a pointer, an interface, or a `driver.Valuer`:
-  its zero value isn't null. -/
+  /-- A zero value that isn't null, and that the analyzer knows isn't: of
+  a type that isn't a pointer, an interface, or a `driver.Valuer`, or of
+  `uuid.UUID`, a `driver.Valuer` whose `Value` returns its string
+  (`zeroKey` in `check.go`). -/
   | no
   /-- A pointer or an interface: nil, so null. -/
   | yes
-  /-- A `driver.Valuer`, whose `Value` decides: null (`some true`), not
-  null (`some false`), or a panic (`none`). The analyzer doesn't run it,
-  so it doesn't know which. -/
+  /-- Any other `driver.Valuer`, whose `Value` decides: null
+  (`some true`), not null (`some false`), or a panic (`none`). The
+  analyzer doesn't run it, so it doesn't know which. -/
   | valuer (null : Option Bool)
   deriving DecidableEq, Repr, Inhabited
 
@@ -274,7 +291,7 @@ def read (w : World) (t : Nat) (rest : Result) : Result :=
 /-- The model function `v` on a `new(M)` once `schema.relation` finds
 `rel`, with `m` its model, `n` the name, and `r` the children's model.
 `tail` is what Associated, Attach, and AttachWith do past their checks of
-the kind. -/
+the kind, and what the factory method does after them. -/
 def runtimeFound (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r : Nat) (rel : Rel) :
     Result :=
   match v with
@@ -648,9 +665,9 @@ theorem single_create_sound (w : World) (tail : Via → Result) (v : Via) (m : N
       exact create_sound w (tail v) v m n r rKnown msg' goes hv hc
     | none => cases goes <;> simp [hc] at h
 
-/-- Soundness: a report on a factory method is the framework's first
-panic on it, in the same words, whatever the model functions do past
-their checks. -/
+/-- Soundness: a report on a factory method is the panic the framework
+makes on it when the program reaches it, in the same words, whatever the
+model functions do past their checks. -/
 theorem sound (w : World) (tail : Via → Result) (f : Method) (m : Nat) (n : String) (r : Nat)
     (rKnown : Bool) (msg : Msg) (h : analyze w f m n r rKnown = some msg) :
     runtime w tail f m n r = .panic msg := by
@@ -662,6 +679,106 @@ theorem sound (w : World) (tail : Via → Result) (f : Method) (m : Nat) (n : St
   all_goals
     simp only [analyze, runtime, Method.atCreate, Bool.false_eq_true, ite_false] at h ⊢
     exact vias_sound w tail m n r rKnown msg _ h
+
+/-! ## Where the tail matters
+
+`runtime` leaves what a model function does past its checks to `tail`.
+These theorems show that the tail is reached only once every check
+passes, so `TestLeanRuntimeAgreesWithTheFramework` can compare `runtime`
+with the framework exactly wherever `reachesTail` is false. -/
+
+/-- Relate is ported whole: it doesn't read the tail. -/
+theorem relate_tail (w : World) (t t' : Result) (m : Nat) (n : String) (r : Nat) :
+    runtimeVia w t .relate m n r = runtimeVia w t' .relate m n r := rfl
+
+/-- One model call reads its tail only as its result. -/
+theorem via_tail (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) :
+    (∀ t t', runtimeVia w t v m n r = runtimeVia w t' v m n r) ∨
+    ∀ t, runtimeVia w t v m n r = t := by
+  cases v
+  case relate => exact .inl fun t t' => relate_tail w t t' m n r
+  all_goals
+    unfold runtimeVia
+    split
+    · exact .inl fun _ _ => rfl
+    · exact .inl fun _ _ => rfl
+    · split
+      · exact .inl fun _ _ => rfl
+      · split
+        · exact .inl fun _ _ => rfl
+        · simp only [runtimeFound]
+          split
+          · exact .inr fun _ => rfl
+          · exact .inl fun _ _ => rfl
+
+/-- What the framework does on a factory method is the same whatever the
+tail, or is one model call's tail. -/
+theorem runtime_tail (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) :
+    (∀ t t', runtime w t f m n r = runtime w t' f m n r) ∨
+    ∃ v ∈ f.vias, ∀ t, runtime w t f m n r = t v := by
+  have single : ∀ v, (∀ t t', runtimeVias w t m n r [v] = runtimeVias w t' m n r [v]) ∨
+      ∀ t, runtimeVias w t m n r [v] = t v := by
+    intro v
+    simp only [runtimeVias_single]
+    rcases via_tail w v m n r with h | h
+    · exact .inl fun t t' => h (t v) (t' v)
+    · exact .inr fun t => h (t v)
+  cases f
+  case for_ | has | hasOne =>
+    simp only [runtime, Method.atCreate, Method.vias, Bool.false_eq_true, ite_false]
+    rcases single _ with h | h
+    · exact .inl h
+    · exact .inr ⟨_, by simp, h⟩
+  case attach | attachWith =>
+    simp only [runtime, Method.atCreate, Method.vias, ite_true]
+    unfold create
+    split
+    · exact .inl fun _ _ => rfl
+    · exact .inl fun _ _ => rfl
+    · exact .inl fun _ _ => rfl
+    · rcases single _ with h | h
+      · exact .inl h
+      · exact .inr ⟨_, by simp, h⟩
+  case hasWith =>
+    simp only [runtime, Method.atCreate, Method.vias, Bool.false_eq_true, ite_false, runtimeVias]
+    have hr : ∀ t : Via → Result, runtimeVia w (t .relate) .relate m n r =
+        runtimeVia w .ok .relate m n r := fun t => relate_tail w _ _ m n r
+    simp only [hr]
+    cases runtimeVia w .ok .relate m n r with
+    | ok =>
+      simp only
+      rcases single .attachWith with h | h
+      · exact .inl h
+      · exact .inr ⟨.attachWith, by simp, h⟩
+    | panic _ => exact .inl fun _ _ => rfl
+    | other => exact .inl fun _ _ => rfl
+
+/-- Whether the framework gets past every check the model ports on the
+factory method, to a model function's tail: then what it does there is
+the tail's, which the model leaves open. -/
+def reachesTail (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) : Bool :=
+  runtime w (fun _ => .ok) f m n r != runtime w (fun _ => .other) f m n r
+
+/-- Where the tail isn't reached, what the framework does is the same
+whatever the tail. -/
+theorem not_reachesTail (w : World) (f : Method) (m : Nat) (n : String) (r : Nat)
+    (h : reachesTail w f m n r = false) (t : Via → Result) :
+    runtime w t f m n r = runtime w (fun _ => .ok) f m n r := by
+  simp only [reachesTail, bne_eq_false_iff_eq] at h
+  rcases runtime_tail w f m n r with ht | ⟨v, _, ht⟩
+  · exact ht t _
+  · rw [ht (fun _ => .ok), ht (fun _ => .other)] at h
+    cases h
+
+/-- Where the tail is reached, every check passed: with a tail that
+returns, the framework returns, and with any other, it does what one
+model call's tail does. -/
+theorem reachesTail_ok (w : World) (f : Method) (m : Nat) (n : String) (r : Nat)
+    (h : reachesTail w f m n r = true) :
+    runtime w (fun _ => .ok) f m n r = .ok ∧ ∃ v ∈ f.vias, ∀ t, runtime w t f m n r = t v := by
+  rcases runtime_tail w f m n r with ht | ⟨v, hv, ht⟩
+  · simp [reachesTail, ht (fun _ => .ok) (fun _ => .other)] at h
+  · exact ⟨ht _, v, hv, ht⟩
 
 /-! ## Completeness
 
@@ -1446,8 +1563,11 @@ theorem ofList_wellFormed (types : List (Model × Bool)) (h : wellFormedB types 
 
 A chain such as `ms.Attach("tags", 1).Has("posts", 1, ps)` makes each
 method's calls at the call, in order, and Attach's and AttachWith's only
-when Create runs. So a report on a method that makes its calls at the
-call is the chain's first panic, wherever the Attach is, and Attach's
+when Create runs. The analyzer checks each method on its own, so a chain
+can hold several reports. Each is the panic its method makes when the
+program reaches it (`chain_call_sound`). It is the chain's first panic
+only when the methods before it return (`chain_sound`): `for_tail_first`
+and `has_then_has` show an earlier method that panics first. Attach's
 report is what Create would panic with once it's reached. -/
 
 /-- The at-call methods of a chain on M, each with its name and R, in
@@ -1469,28 +1589,91 @@ def runtimeChain (w : World) (tail : Via → Result) (m : Nat) (cs : List (Metho
   | .ok => later
   | res => res
 
+/-- A report on an at-call method of a chain is the panic that method
+makes when the chain reaches it: the chain panics with it when the
+methods before it return, and otherwise does what the first of them that
+doesn't return does. There is no hypothesis on the methods before it. -/
+theorem chain_call_sound (w : World) (tail : Via → Result) (m : Nat)
+    (pre post : List (Method × String × Nat)) (f : Method) (n : String) (r : Nat) (rKnown : Bool)
+    (msg : Msg) (hf : f.atCreate = false) (h : analyze w f m n r rKnown = some msg) :
+    runtimeAtCall w tail m (pre ++ (f, n, r) :: post) =
+      match runtimeAtCall w tail m pre with
+      | .ok => .panic msg
+      | res => res := by
+  induction pre with
+  | nil => simp [runtimeAtCall, hf, sound w tail f m n r rKnown msg h]
+  | cons c cs ih =>
+    obtain ⟨g, n', r'⟩ := c
+    simp only [List.cons_append, runtimeAtCall]
+    cases hg : g.atCreate
+    · simp only [Bool.false_eq_true, ite_false]
+      cases runtime w tail g m n' r' with
+      | ok => exact ih
+      | panic _ => rfl
+      | other => rfl
+    · simp only [ite_true]
+      exact ih
+
+/-- The at-call methods of a chain return when each does. -/
+theorem runtimeAtCall_ok (w : World) (tail : Via → Result) (m : Nat) :
+    ∀ cs : List (Method × String × Nat),
+      (∀ c ∈ cs, c.1.atCreate = false → runtime w tail c.1 m c.2.1 c.2.2 = .ok) →
+      runtimeAtCall w tail m cs = .ok := by
+  intro cs
+  induction cs with
+  | nil => intro _; rfl
+  | cons c cs ih =>
+    intro h
+    obtain ⟨g, n', r'⟩ := c
+    simp only [runtimeAtCall]
+    have ih' := ih (fun c hc => h c (by simp [hc]))
+    cases hg : g.atCreate
+    · simp only [Bool.false_eq_true, ite_false]
+      rw [h (g, n', r') (by simp) hg]
+      exact ih'
+    · simp only [ite_true]
+      exact ih'
+
 /-- A report on an at-call method of a chain is the chain's first panic,
 whatever Create does and wherever the chain's Attach calls are, when the
-at-call methods before it return. -/
+at-call methods before it return. `hpre` is what makes it the first:
+without it a method before it can panic first, as in `for_tail_first`
+and `has_then_has`, and the report is then only the panic its method
+makes when reached (`chain_call_sound`). -/
 theorem chain_sound (w : World) (tail : Via → Result) (m : Nat)
     (pre post : List (Method × String × Nat)) (f : Method) (n : String) (r : Nat) (rKnown : Bool)
     (msg : Msg) (hf : f.atCreate = false)
     (hpre : ∀ c ∈ pre, c.1.atCreate = false → runtime w tail c.1 m c.2.1 c.2.2 = .ok)
     (h : analyze w f m n r rKnown = some msg) (later : Result) :
     runtimeChain w tail m (pre ++ (f, n, r) :: post) later = .panic msg := by
-  have hat : runtimeAtCall w tail m (pre ++ (f, n, r) :: post) = .panic msg := by
-    induction pre with
-    | nil => simp [runtimeAtCall, hf, sound w tail f m n r rKnown msg h]
-    | cons c cs ih =>
-      obtain ⟨g, n', r'⟩ := c
-      simp only [List.cons_append, runtimeAtCall]
-      cases hg : g.atCreate
-      · simp only [Bool.false_eq_true, ite_false]
-        rw [hpre (g, n', r') (by simp) hg]
-        exact ih (fun c hc => hpre c (by simp [hc]))
-      · simp only [ite_true]
-        exact ih (fun c hc => hpre c (by simp [hc]))
+  have hat := chain_call_sound w tail m pre post f n r rKnown msg hf h
+  rw [runtimeAtCall_ok w tail m pre hpre] at hat
   simp [runtimeChain, hat]
+
+/-- `For("owner", nil).Has("zzz", …)`: For passes Associated's checks,
+so the analyzer is silent on it, and then panics on the nil parent in
+its tail (`modelValue`, `factory/factory.go:610-611`), in words the
+analyzer doesn't give. The chain panics there. Has is reported, and its
+report is the panic Has makes once reached, but not the chain's first.
+`relation/chain.go` holds the case. -/
+theorem for_tail_first :
+    let w := authorBook [{ name := "owner", kind := .belongsTo, target := 1 }]
+    analyze w .for_ 0 "owner" 1 true = none ∧
+    analyze w .has 0 "zzz" 1 true = some (.noRelation 0 "zzz") ∧
+    runtimeAtCall w (fun _ => .other) 0 [(.for_, "owner", 1), (.has, "zzz", 1)] = .other ∧
+    runtimeAtCall w (fun _ => .other) 0 [(.has, "zzz", 1)] = .panic (.noRelation 0 "zzz") := by
+  decide
+
+/-- `Has("zzz", …).Has("yyy", …)`: both are reported, and the chain
+panics on the first. The second is the panic its Has makes once
+reached, which it never is. `relation/chain.go` holds the case. -/
+theorem has_then_has :
+    let w := authorBook [{ name := "books", kind := .hasMany, target := 1 }]
+    analyze w .has 0 "zzz" 1 true = some (.noRelation 0 "zzz") ∧
+    analyze w .has 0 "yyy" 1 true = some (.noRelation 0 "yyy") ∧
+    runtimeAtCall w (fun _ => .ok) 0 [(.has, "zzz", 1), (.has, "yyy", 1)] =
+      .panic (.noRelation 0 "zzz") := by
+  decide
 
 /-- Attach before Has: both are reported, but the chain panics on Has, at
 the call, and never reaches the Create that Attach's report is about. -/

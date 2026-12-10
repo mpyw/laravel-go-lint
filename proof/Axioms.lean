@@ -59,6 +59,7 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Factory.analyze_mono
 #print axioms LaravelGoLint.Factory.attach_iff
 #print axioms LaravelGoLint.Factory.attach_then_has
+#print axioms LaravelGoLint.Factory.chain_call_sound
 #print axioms LaravelGoLint.Factory.chain_sound
 #print axioms LaravelGoLint.Factory.checkFound_complete
 #print axioms LaravelGoLint.Factory.checkFound_mono
@@ -76,7 +77,9 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Factory.find_mem
 #print axioms LaravelGoLint.Factory.find_toPath
 #print axioms LaravelGoLint.Factory.for_iff
+#print axioms LaravelGoLint.Factory.for_tail_first
 #print axioms LaravelGoLint.Factory.has_iff
+#print axioms LaravelGoLint.Factory.has_then_has
 #print axioms LaravelGoLint.Factory.hasWith_attach_after
 #print axioms LaravelGoLint.Factory.hasWith_extends_has
 #print axioms LaravelGoLint.Factory.keys_guard_needed
@@ -91,13 +94,18 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Factory.modelOf_model
 #print axioms LaravelGoLint.Factory.noRelation_iff_path
 #print axioms LaravelGoLint.Factory.noRelation_runtime_iff_path
+#print axioms LaravelGoLint.Factory.not_reachesTail
 #print axioms LaravelGoLint.Factory.null_reaches_attachWith
 #print axioms LaravelGoLint.Factory.ofList_default
 #print axioms LaravelGoLint.Factory.ofList_wellFormed
+#print axioms LaravelGoLint.Factory.reachesTail_ok
 #print axioms LaravelGoLint.Factory.read_known
 #print axioms LaravelGoLint.Factory.read_of_usable
+#print axioms LaravelGoLint.Factory.relate_tail
 #print axioms LaravelGoLint.Factory.returns_complete
 #print axioms LaravelGoLint.Factory.returns_sound
+#print axioms LaravelGoLint.Factory.runtime_tail
+#print axioms LaravelGoLint.Factory.runtimeAtCall_ok
 #print axioms LaravelGoLint.Factory.runtimeVias_single
 #print axioms LaravelGoLint.Factory.shadow_changes
 #print axioms LaravelGoLint.Factory.single_create_sound
@@ -106,6 +114,7 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Factory.valuer_silent
 #print axioms LaravelGoLint.Factory.via_complete
 #print axioms LaravelGoLint.Factory.via_sound
+#print axioms LaravelGoLint.Factory.via_tail
 #print axioms LaravelGoLint.Factory.vias_mono
 #print axioms LaravelGoLint.Factory.vias_sound
 #print axioms LaravelGoLint.Factory.wrongModel_names_model
