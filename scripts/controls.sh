@@ -114,6 +114,9 @@ control "a uuid.UUID key is taken as a driver.Valuer" internal/model/check/check
 control "the Lean model's factory words differ from the framework's" proof/Main.lean \
     's/but a through relationship only reads/but a through relationship reads/' \
     bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags leanmodel -count=1 -run TestFactoryMessagesAreTheFrameworks ./internal/model/check'
+control "the Lean model's Associated reads a join row" proof/LaravelGoLint/Factory/Relation.lean \
+    's/  \| \.associated \| \.relate => true/  | .relate => true/' \
+    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check'
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh

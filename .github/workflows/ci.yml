@@ -138,6 +138,14 @@ jobs:
           LGL_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/lglmodel
         run: go test -tags leanmodel -count=1 ./...
 
+      # Generated factory calls, run on the framework, which must do what
+      # the Lean model's port of the framework, Factory.runtime, says. It
+      # is the schema oracle's kind, but needs the Lean model built here.
+      - name: Fuzz the Lean model of the framework against the framework
+        env:
+          LGL_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/lglmodel
+        run: go test -tags factoryoracle -count=1 -v ./internal/model/check
+
       # Each seeded bug must make a check fail.
       - name: Run the controls
         run: ./scripts/controls.sh

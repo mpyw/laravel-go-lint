@@ -35,6 +35,9 @@ run_test "oracle" bash -c 'cd testdata && go test -count=1 ./oracle'
 run_test "schema oracle" go test -tags schemaoracle -count=1 ./internal/model/schema
 run_test "proof" ./proof/verify.sh
 run_test "lean model" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags leanmodel -count=1 ./...
+# The framework runs generated factory calls, and must do what the Lean
+# model's port of it says. It needs the Lean model built, as above.
+run_test "factory oracle" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags factoryoracle -count=1 ./internal/model/check
 # Each seeded bug must make a check fail.
 run_test "controls" ./scripts/controls.sh
 
