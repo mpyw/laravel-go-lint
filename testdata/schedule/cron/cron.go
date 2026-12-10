@@ -131,9 +131,10 @@ var Names = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { s.Command(`emails:send  "a \"b\" \d" 'x y' e\ f # note`).HourlyAt(60) }, // want `the task emails:send  "a \\"b\\" \\d" 'x y' e\\ f # note: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
 }
 
-// Kinds are the cases of a task's kind and options, which check reads
-// before the fields. Where it fails on them first, its words aren't this
-// analyzer's, and it stays silent.
+// Kinds are the cases of a task's kind and options. check reads a method
+// that failed first, then the kind checks in order, then the fields. The
+// command registry comes after the kind checks: an unregistered command
+// fails in words that aren't this analyzer's, and it stays silent.
 var Kinds = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { s.Job(Digest{}).OnQueue("emails").OnConnection("redis").HourlyAt(60) }, // want `the task cron\.Digest: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").AppendOutputTo("send.log").HourlyAt(60) },     // want `the task emails:send: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
@@ -146,20 +147,89 @@ var Kinds = []func(Ctx, *Sched){
 			Skip(func(context.Context) (bool, error) { return false, nil }).
 			Before(run).After(nil).OnSuccess(nil).OnFailure(nil).HourlyAt(60) // want `the task report: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
 	},
-	func(_ Ctx, s *Sched) { s.Call("", run).HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Call("report", run).SendOutputTo("report.log").HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Call("a: the time b", run).SendOutputTo("report.log").HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Job(Digest{}).SendOutputTo("digest.log").HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Command("emails:send").OnQueue("emails").HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Shell("true").OnConnection("redis").HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Command("schedule:run").HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Command(`'schedule:run'`).HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Command(`emails:send "unclosed`).HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Command(`emails:send \`).HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Command("# a comment").HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Command("emails:send 'unclosed").HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Command("   ").HourlyAt(60) },
-	func(_ Ctx, s *Sched) { s.Call("report", run).WithoutOverlappingFor(0).HourlyAt(60) },
+	// A function needs a name, reported at the call that last named it.
+	func(_ Ctx, s *Sched) { s.Call("", run).HourlyAt(60) }, // want `the task : a function needs a name`
+	func(_ Ctx, s *Sched) {
+		s.Call("report", run).
+			Name(""). // want `the task : a function needs a name`
+			HourlyAt(60)
+	},
+	func(_ Ctx, s *Sched) { s.Call("", run).Name("report").HourlyAt(60) },         // want `the task report: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
+	func(_ Ctx, s *Sched) { s.Job(Digest{}).Name("").HourlyAt(60) },               // want `the task : the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
+	func(_ Ctx, s *Sched) { s.Call("", run).SendOutputTo("report.log").Hourly() }, // want `the task : a function needs a name`
+	// Only commands, programs, and shell commands send output to a file,
+	// reported at the call that last wrote the output.
+	func(_ Ctx, s *Sched) {
+		s.Call("report", run).
+			SendOutputTo("report.log"). // want `the task report: only commands, programs, and shell commands have output to send to a file: log from a function or job instead`
+			HourlyAt(60)
+	},
+	func(_ Ctx, s *Sched) { s.Call("a: the time b", run).SendOutputTo("report.log").HourlyAt(60) }, // want `the task a: the time b: only commands, programs, and shell commands have output to send to a file: log from a function or job instead`
+	func(_ Ctx, s *Sched) { s.Job(Digest{}).AppendOutputTo("digest.log").Hourly() },                // want `the task cron\.Digest: only commands, programs, and shell commands have output to send to a file: log from a function or job instead`
+	func(_ Ctx, s *Sched) { s.Call("report", run).SendOutputTo("report.log").SendOutputTo("").Hourly() },
+	func(_ Ctx, s *Sched) { s.Exec("node").SendOutputTo("node.log").HourlyAt(60) }, // want `the task node: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
+	// The output's check comes before the queue's.
+	func(_ Ctx, s *Sched) { s.Call("report", run).OnQueue("emails").SendOutputTo("report.log").Hourly() }, // want `the task report: only commands, programs, and shell commands have output to send to a file: log from a function or job instead`
+	// OnQueue and OnConnection apply only to jobs, reported at the call
+	// that wrote a queue that isn't empty, else at the connection's.
+	func(_ Ctx, s *Sched) { s.Command("emails:send").OnQueue("emails").HourlyAt(60) }, // want `the task emails:send: OnQueue and OnConnection only apply to jobs scheduled with Schedule\.Job`
+	func(_ Ctx, s *Sched) { s.Shell("true").OnConnection("redis").HourlyAt(60) },      // want `the task true: OnQueue and OnConnection only apply to jobs scheduled with Schedule\.Job`
+	func(_ Ctx, s *Sched) {
+		s.Call("report", run).
+			OnQueue("").
+			OnConnection("redis"). // want `the task report: OnQueue and OnConnection only apply to jobs scheduled with Schedule\.Job`
+			Hourly()
+	},
+	func(_ Ctx, s *Sched) {
+		s.Call("report", run).
+			OnQueue("emails"). // want `the task report: OnQueue and OnConnection only apply to jobs scheduled with Schedule\.Job`
+			OnConnection("redis").
+			Hourly()
+	},
+	// A queue it can't read is reported at the connection it can.
+	func(_ Ctx, s *Sched) {
+		s.Call("report", run).
+			OnQueue(name).
+			OnConnection("redis"). // want `the task report: OnQueue and OnConnection only apply to jobs scheduled with Schedule\.Job`
+			Hourly()
+	},
+	func(_ Ctx, s *Sched) { s.Call("report", run).OnQueue("emails").OnQueue("").Hourly() },
+	// The queue's check comes before the registry's.
+	func(_ Ctx, s *Sched) { s.Command("reports:missing").OnQueue("emails").Hourly() }, // want `the task reports:missing: OnQueue and OnConnection only apply to jobs scheduled with Schedule\.Job`
+	func(_ Ctx, s *Sched) { s.Command("reports:missing").Hourly() },
+	// The registry's message names the task by a line that holds ": ".
+	func(_ Ctx, s *Sched) { s.Command("reports: missing").Hourly() },
+	// The scheduler's own commands, by the line's first word.
+	func(_ Ctx, s *Sched) { s.Command("schedule:run").HourlyAt(60) },   // want `the task schedule:run: the scheduler's commands can't be scheduled`
+	func(_ Ctx, s *Sched) { s.Command(`'schedule:run' --x`).Hourly() }, // want `the task 'schedule:run' --x: the scheduler's commands can't be scheduled`
+	func(_ Ctx, s *Sched) { s.Command("emails:send schedule:run").Hourly() },
+	// A command line that doesn't split fails at the constructor, which
+	// names the task by the trimmed line.
+	func(_ Ctx, s *Sched) { s.Command(`emails:send "unclosed`).HourlyAt(60) },  // want `the task emails:send "unclosed: the command line "emails:send \\"unclosed" has an unmatched quote or escape`
+	func(_ Ctx, s *Sched) { s.Command("emails:send 'unclosed ").HourlyAt(60) }, // want `the task emails:send 'unclosed: the command line "emails:send 'unclosed" has an unmatched quote or escape`
+	func(_ Ctx, s *Sched) { s.Command(`emails:send \`).HourlyAt(60) },          // want `the task emails:send \\: the command line "emails:send \\\\" has an unmatched quote or escape`
+	func(_ Ctx, s *Sched) { s.Command("# a comment").HourlyAt(60) },            // want `the task # a comment: the command line is empty`
+	func(_ Ctx, s *Sched) { s.Command("   ").HourlyAt(60) },                    // want `the task : the command line is empty`
+	// An overlap lock needs a lifetime longer than zero. It fails where
+	// it is called, before the kind checks.
+	func(_ Ctx, s *Sched) { s.Call("report", run).WithoutOverlappingFor(0).HourlyAt(60) }, // want `the task report: the overlap lock needs a lifetime longer than zero, but it was given 0s`
+	func(_ Ctx, s *Sched) {
+		s.Call("report", run).
+			WithoutOverlappingFor(-time.Minute). // want `the task report: the overlap lock needs a lifetime longer than zero, but it was given -1m0s`
+			Hourly()
+	},
+	func(_ Ctx, s *Sched) {
+		s.Call("", run).
+			SendOutputTo("x").
+			WithoutOverlappingFor(-1). // want `the task : the overlap lock needs a lifetime longer than zero, but it was given -1ns`
+			Hourly()
+	},
+	func(_ Ctx, s *Sched) {
+		s.Call("report", run).
+			WithoutOverlappingFor(0). // want `the task report: the overlap lock needs a lifetime longer than zero, but it was given 0s`
+			At("nine")
+	},
+	func(_ Ctx, s *Sched) { s.Command("schedule:run").WithoutOverlappingFor(time.Second).Hourly() }, // want `the task schedule:run: the scheduler's commands can't be scheduled`
 }
 
 // Chains are the cases of more than one method that writes the fields or
