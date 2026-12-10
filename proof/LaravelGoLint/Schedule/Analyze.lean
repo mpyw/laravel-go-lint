@@ -3,7 +3,7 @@ import LaravelGoLint.Schedule.Task
 /-!
 # The analyzer's side
 
-A port of `internal/schedule/task`: what the `schedule` analyzer reads of
+A port of `internal/schedule/chain`: what the `schedule` analyzer reads of
 a chain such as `s.Command("emails:send").Cron("0 0 * * 8")`, which is a
 statement of its own, so the chain is all the program does to the task.
 

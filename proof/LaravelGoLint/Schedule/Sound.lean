@@ -462,4 +462,252 @@ theorem empty_days :
       runtime asciiCls [] ⟨.call "r".toList, [.days []]⟩ = .ours "r".toList (.fields "* * * * ".toList) := by
   refine ⟨by decide, by decide +kernel⟩
 
+/-! ## Where a report points -/
+
+/-- Every call the state names is at most `N`. -/
+def CallsLe (N : Nat) (st : State) : Prop :=
+  (∀ v ∈ st.fields, v.call ≤ N) ∧ ∀ p c, st.fail = .ours p c → c ≤ N
+
+theorem callsLe_failWith {N : Nat} {st : State} (h : CallsLe N st) (f : Fail)
+    (hf : ∀ p c, f = .ours p c → c ≤ N) : CallsLe N (st.failWith f) := by
+  refine ⟨by simpa using h.1, fun p c e => ?_⟩
+  rw [failWith_fail] at e
+  cases hs : st.fail with
+  | none => rw [hs] at e; exact hf p c e
+  | ours q d => rw [hs] at e; exact h.2 p c (hs.trans e)
+  | silent => rw [hs] at e; cases e
+
+theorem callsLe_write {N : Nat} {st : State} (h : CallsLe N st) (i : Nat) {v : Val} (hv : v.call ≤ N) :
+    CallsLe N (st.write i v) :=
+  ⟨fun w hw => by
+    rcases List.mem_or_eq_of_mem_set hw with hw | rfl
+    · exact h.1 w hw
+    · exact hv, h.2⟩
+
+theorem callsLe_step {N : Nat} {st : State} (h : CallsLe N st) {c : Nat} (hc : c ≤ N) (o : Op) :
+    CallsLe N (st.step c o) := by
+  cases o with
+  | set i v => exact callsLe_write h i hc
+  | time so w =>
+    cases so with
+    | none =>
+      have := callsLe_failWith h .silent (fun _ _ e => by cases e)
+      simp only [State.step]
+      split
+      · exact callsLe_write (callsLe_write this 0 hc) 1 hc
+      · exact this
+    | some s =>
+      simp only [State.step]
+      split
+      · exact callsLe_failWith h _ (fun _ _ e => by cases e; exact hc)
+      · split
+        · exact callsLe_write (callsLe_write h 0 hc) 1 hc
+        · exact h
+  | cron eo =>
+    cases eo with
+    | none =>
+      have := callsLe_failWith h .silent (fun _ _ e => by cases e)
+      simp only [State.step]
+      exact ⟨fun v hv => by simp at hv; subst hv; exact hc, this.2⟩
+    | some e =>
+      simp only [State.step]
+      split
+      · exact ⟨fun v hv => by simp at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> exact hc, h.2⟩
+      · exact callsLe_failWith h _ (fun _ _ e => by cases e; exact hc)
+  | overlap dO =>
+    cases dO with
+    | none => exact callsLe_failWith h .silent (fun _ _ e => by cases e)
+    | some d =>
+      simp only [State.step]
+      split
+      · exact callsLe_failWith h .silent (fun _ _ e => by cases e)
+      · exact h
+  | name s => exact h
+  | output s => exact h
+  | queue s => exact h
+  | connection s => exact h
+
+theorem callsLe_methods {N : Nat} (ms : List (Method Option)) (k : Nat) {st : State} (h : CallsLe N st)
+    (hk : k + ms.length ≤ N + 1) :
+    CallsLe N ((ms.zip (List.range' k ms.length)).foldl
+      (fun st (m, i) => (ops m).foldl (State.step i) st) st) := by
+  induction ms generalizing k st with
+  | nil => exact h
+  | cons m ms ih =>
+    simp only [List.length_cons, List.range'_succ, List.zip_cons_cons, List.foldl_cons]
+    refine ih (k + 1) ?_ (by simp at hk; omega)
+    have hkN : k ≤ N := by simp at hk; omega
+    generalize ops m = os
+    induction os generalizing st with
+    | nil => exact h
+    | cons o os ih' => exact ih' (callsLe_step h hkN o)
+
+theorem callsLe_start (c : Ctor Option) : CallsLe 0 (start c) := by
+  have hf : ∀ (k : Kind) (n : Option Str), CallsLe 0 (fresh k n) := fun k n =>
+    ⟨fun v hv => by simp [fresh] at hv; subst hv; exact Nat.le_refl _, fun p c e => by simp [fresh] at e⟩
+  cases c with
+  | call a => exact hf _ _
+  | command a as =>
+    cases a with
+    | none => exact ⟨(hf .command none).1, fun p c e => by simp [start] at e⟩
+    | some l =>
+      simp only [start]
+      split
+      · exact ⟨fun v hv => by simp [fresh] at hv; subst hv; exact Nat.le_refl _,
+          fun p c e => by simp [fresh] at e⟩
+      · exact ⟨fun v hv => by simp [fresh] at hv; subst hv; exact Nat.le_refl _,
+          fun p c e => by simp at e⟩
+  | exec a as => exact hf _ _
+  | shell a => exact hf _ _
+  | job a => exact hf _ _
+
+/-- A report points at a call of the chain: 0 for the constructor, or one
+of its methods, from 1 to their count. The Go analyzer reports at the
+call this names. -/
+theorem report_call {c : Chain Option} {call : Nat} {n : Str} {p : Problem}
+    (h : analyze c = some (call, n, p)) : call ≤ c.methods.length := by
+  have hst : CallsLe c.methods.length (replay c) := by
+    unfold replay
+    exact callsLe_methods c.methods 1
+      ⟨fun v hv => Nat.le_trans ((callsLe_start c.ctor).1 v hv) (Nat.zero_le _),
+       fun p c' e => Nat.le_trans ((callsLe_start c.ctor).2 p c' e) (Nat.zero_le _)⟩ (by omega)
+  have hget : ∀ j, ((replay c).fields.getD j ⟨none, 0⟩).call ≤ c.methods.length := fun j => by
+    rw [List.getD_eq_getElem?_getD]
+    cases hj : (replay c).fields[j]? with
+    | none => simp
+    | some v => exact hst.1 v (List.mem_of_getElem? hj)
+  unfold analyze report at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · rename_i p' c' hf
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, -, -⟩ := h
+      exact hst.2 _ _ hf
+    · split at h
+      · cases h
+      · split at h
+        · cases h
+        · split at h
+          · simp only [Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨rfl, -, -⟩ := h
+            exact hget _
+          · split at h
+            · simp only [Option.some.injEq, Prod.mk.injEq] at h
+              obtain ⟨rfl, -, -⟩ := h
+              exact hget _
+            · cases h
+
+/-! ## Helpers never break the expression -/
+
+/-- The methods that write only constants and times, or nothing the cron
+expression reads. -/
+def Helper : Method Id → Prop
+  | .plain _ | .atTime _ | .dailyAt _ | .lastDayOfMonth _ | .name _ | .onQueue _ | .onConnection _
+  | .sendOutputTo _ | .appendOutputTo _ | .withoutOverlappingFor _ | .between _ _
+  | .unlessBetween _ _ => True
+  | _ => False
+
+/-- Five fields, each of which parses in its place. -/
+def FieldsOk (fs : List Str) : Prop :=
+  fs.length = 5 ∧ ∀ i (h : i < fs.length), checkAt i fs[i] = .ok ∧ fs[i] ≠ [] ∧ SpaceFree fs[i]
+
+theorem fieldsOk_set {fs : List Str} (h : FieldsOk fs) {i : Nat} {v : Str}
+    (hv : checkAt i v = .ok ∧ v ≠ [] ∧ SpaceFree v) : FieldsOk (fs.set i v) := by
+  refine ⟨by simp [h.1], fun j hj => ?_⟩
+  rw [List.getElem_set]
+  split
+  · rename_i e; subst e; exact hv
+  · exact h.2 j (by simpa using hj)
+
+theorem fieldsOk_writes {fs : List Str} (h : FieldsOk fs) (ws : List (Nat × Str))
+    (hw : ∀ x ∈ ws, checkAt x.1 x.2 = .ok ∧ x.2 ≠ [] ∧ SpaceFree x.2) (t : Task) (ht : t.fields = fs) :
+    FieldsOk (ws.foldl (fun t x => t.set x.1 x.2) t).fields := by
+  induction ws generalizing t fs with
+  | nil => simpa [ht] using h
+  | cons x ws ih =>
+    simp only [List.foldl_cons]
+    exact ih (fieldsOk_set h (hw x List.mem_cons_self)) (fun y hy => hw y (List.mem_cons_of_mem _ hy))
+      _ (by simp [Task.set, ht])
+
+theorem fieldsOk_atTime {t : Task} (h : FieldsOk t.fields) (s : Str) : FieldsOk (t.atTime s).fields := by
+  rcases atTime_cases t s with ⟨m, hm, ht⟩ | ⟨-, ht⟩ <;> rw [ht]
+  · obtain ⟨a, b, c, d⟩ := atTime_writes_ok hm
+    exact fieldsOk_set (fieldsOk_set h ⟨a, b, itoa_spaceFree _⟩) ⟨c, d, itoa_spaceFree _⟩
+  · rw [fail_fields]; exact h
+
+theorem fieldsOk_chk {t : Task} (h : FieldsOk t.fields) (s : Str) : FieldsOk (chk t s).fields := by
+  unfold chk; split
+  · rw [fail_fields]; exact h
+  · exact h
+
+theorem fieldsOk_helper {t : Task} (h : FieldsOk t.fields) {m : Method Id} (hm : Helper m) :
+    FieldsOk (t.apply m).fields := by
+  cases m <;> (try exact False.elim hm) <;> simp only [Task.apply]
+  case plain p =>
+    rw [plain_eq]
+    exact fieldsOk_writes h _ (fun x hx => (plainWrites_ok p x hx).2) t rfl
+  case atTime s => exact fieldsOk_atTime h s
+  case dailyAt s => exact fieldsOk_atTime h s
+  case lastDayOfMonth s =>
+    exact fieldsOk_atTime (fieldsOk_set h (opsConstants_ok (2, ['L']) (by simp))) s
+  case name => exact h
+  case onQueue => exact h
+  case onConnection => exact h
+  case sendOutputTo => exact h
+  case appendOutputTo => exact h
+  case withoutOverlappingFor d =>
+    unfold Task.withoutOverlappingFor; split
+    · rw [fail_fields]; exact h
+    · exact h
+  case between a b => rw [window_eq]; exact fieldsOk_chk (fieldsOk_chk h a) b
+  case unlessBetween a b => rw [window_eq]; exact fieldsOk_chk (fieldsOk_chk h a) b
+
+theorem fieldsOk_stars : FieldsOk [['*'], ['*'], ['*'], ['*'], ['*']] := by
+  refine ⟨rfl, fun i hi => ?_⟩
+  simp only [SpaceFree]
+  obtain _ | _ | _ | _ | _ | i := i <;> simp at hi ⊢ <;> first | omega | decide
+
+theorem ctor_fields (cls : Char → Bool) (c : Ctor Id) :
+    (c.task cls).fields = [['*'], ['*'], ['*'], ['*'], ['*']] := by
+  cases c with
+  | command line args => exact (command_task cls line args).2.1
+  | _ => rfl
+
+/-- A chain of only helpers never breaks the cron expression: whatever
+times `At` was given and whatever constants the methods without
+arguments write, the five fields the task keeps parse (`plainWrites_ok`,
+`opsConstants_ok`, `atTime_writes_ok`). So the area's cron problems come
+only from `Cron` and from the numbers and lists the other methods
+take. -/
+theorem helpers_parse (cls : Char → Bool) (c : Chain Id) (h : ∀ m ∈ c.methods, Helper m) :
+    ∃ e, parseExpr (join [' '] (run cls c).fields) = .ok e := by
+  have hok : FieldsOk (run cls c).fields := by
+    unfold run
+    have h0 := ctor_fields cls c.ctor
+    generalize c.ctor.task cls = t at h0
+    have ht : FieldsOk t.fields := h0 ▸ fieldsOk_stars
+    clear h0
+    generalize c.methods = ms at h
+    induction ms generalizing t with
+    | nil => exact ht
+    | cons m ms ih =>
+      exact ih _ (fieldsOk_helper ht (h m List.mem_cons_self)) (fun x hx => h x (List.mem_cons_of_mem _ hx))
+  obtain ⟨hl, hf⟩ := hok
+  obtain ⟨a, b, c', d, e, hfs⟩ := five_of_length hl
+  have hsp : ∀ x ∈ (run cls c).fields, SpaceFree x := fun x hx => by
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx; exact (hf i hi).2.2
+  have hne : ∀ x ∈ (run cls c).fields, x ≠ [] := fun x hx => by
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx; exact (hf i hi).2.1
+  have hfo := fieldsOf_five hsp hne
+  rw [hfs] at hfo hf ⊢
+  refine (parseExpr_ok_iff a b c' d e hfo).2 ?_
+  have f0 : checkAt 0 a = .ok := (hf 0 (by simp)).1
+  have f1 : checkAt 1 b = .ok := (hf 1 (by simp)).1
+  have f2 : checkAt 2 c' = .ok := (hf 2 (by simp)).1
+  have f3 : checkAt 3 d = .ok := (hf 3 (by simp)).1
+  have f4 : checkAt 4 e = .ok := (hf 4 (by simp)).1
+  simp [firstBad, f0, f1, f2, f3, f4]
+
 end LaravelGoLint.Schedule.Analyze

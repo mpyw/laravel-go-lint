@@ -228,21 +228,24 @@ theorem fail_eq (t : Task) (i : Invalid) :
     t.fail i = { t with invalid := if t.invalid.isSome then t.invalid else some i } := by
   unfold Task.fail; split <;> simp_all
 
-@[simp] theorem failWith_kind (st : State) (f : Fail) : (st.failWith f).kind = st.kind := by
+theorem failWith_kind (st : State) (f : Fail) : (st.failWith f).kind = st.kind := by
   unfold State.failWith; split <;> rfl
-@[simp] theorem failWith_fields (st : State) (f : Fail) : (st.failWith f).fields = st.fields := by
+theorem failWith_fields (st : State) (f : Fail) : (st.failWith f).fields = st.fields := by
   unfold State.failWith; split <;> rfl
-@[simp] theorem failWith_name (st : State) (f : Fail) : (st.failWith f).name = st.name := by
+theorem failWith_name (st : State) (f : Fail) : (st.failWith f).name = st.name := by
   unfold State.failWith; split <;> rfl
-@[simp] theorem failWith_output (st : State) (f : Fail) : (st.failWith f).output = st.output := by
+theorem failWith_output (st : State) (f : Fail) : (st.failWith f).output = st.output := by
   unfold State.failWith; split <;> rfl
-@[simp] theorem failWith_queue (st : State) (f : Fail) : (st.failWith f).queue = st.queue := by
+theorem failWith_queue (st : State) (f : Fail) : (st.failWith f).queue = st.queue := by
   unfold State.failWith; split <;> rfl
-@[simp] theorem failWith_connection (st : State) (f : Fail) :
+theorem failWith_connection (st : State) (f : Fail) :
     (st.failWith f).connection = st.connection := by
   unfold State.failWith; split <;> rfl
-@[simp] theorem failWith_command (st : State) (f : Fail) : (st.failWith f).command = st.command := by
+theorem failWith_command (st : State) (f : Fail) : (st.failWith f).command = st.command := by
   unfold State.failWith; split <;> rfl
+
+attribute [simp] failWith_kind failWith_fields failWith_name failWith_output failWith_queue
+  failWith_connection failWith_command
 
 /-- `failWith` sets the fail only when there is none. -/
 theorem failWith_fail (st : State) (f : Fail) :

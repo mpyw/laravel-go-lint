@@ -22,7 +22,7 @@ free here:
 - `cls`, `unicode.IsLetter(r) || unicode.IsDigit(r)`, which `quoted`
   reads to name a task. The analyzer names a task only from ASCII
   arguments, where `Analyze.sound` needs `cls` to agree with ASCII
-  (`AsciiClasses`).
+  (`Analyze.AsciiAgrees`).
 - `commands`, the application's console commands. `Analyze.sound`
   holds for every `commands` that holds the command a command task runs,
   and `Analyze.registry_needed` shows a list that doesn't.
