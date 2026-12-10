@@ -94,4 +94,84 @@ which every name the scheduler compares is. -/
 def equalFold (s name : Str) : Bool :=
   s.length == name.length && (s.zip name).all fun (r, c) => foldsWith c r
 
+/-- No rune of `s` is a space. -/
+def SpaceFree (s : Str) : Prop := ∀ c ∈ s, isSpace c = false
+
+theorem fieldsFrom_append (cur w rest : Str) (hw : SpaceFree w) :
+    fieldsFrom cur (w ++ rest) = fieldsFrom (w.reverse ++ cur) rest := by
+  induction w generalizing cur with
+  | nil => rfl
+  | cons c w ih =>
+    have hc : isSpace c = false := hw c (by simp)
+    simp only [List.cons_append, fieldsFrom, hc, Bool.false_eq_true, ite_false]
+    rw [ih _ (fun x hx => hw x (by simp [hx]))]
+    simp
+
+theorem fieldsFrom_nil (cur : Str) : fieldsFrom cur [] = if cur = [] then [] else [cur.reverse] := by
+  simp [fieldsFrom]
+
+theorem isSpace_space : isSpace ' ' = true := by decide
+
+/-- Joining space-free words with a space and splitting the result gives
+the words that aren't empty: `Check` parses the fields joined
+(`schedule/task.go:293-295`), so a field a method left empty drops out,
+and the expression has fewer than five. -/
+theorem fieldsOf_join (fs : List Str) (h : ∀ f ∈ fs, SpaceFree f) :
+    fieldsOf (join [' '] fs) = fs.filter (· ≠ []) := by
+  induction fs with
+  | nil => rfl
+  | cons f rest ih =>
+    have hf := h f (by simp)
+    cases rest with
+    | nil =>
+      simp only [join, List.intercalate_singleton, fieldsOf]
+      rw [← List.append_nil f, fieldsFrom_append _ _ _ hf]
+      simp [fieldsFrom_nil]
+      split <;> simp_all
+    | cons g rest =>
+      have : join [' '] (f :: g :: rest) = f ++ ' ' :: join [' '] (g :: rest) := by
+        simp [join, List.intercalate_cons_cons]
+      rw [fieldsOf, this, fieldsFrom_append _ _ _ hf]
+      simp only [List.append_nil, fieldsFrom, isSpace_space, ite_true, List.reverse_eq_nil_iff,
+        List.reverse_reverse]
+      have ih' := ih (fun x hx => h x (by simp_all))
+      simp only [fieldsOf] at ih'
+      rw [ih']
+      split <;> simp_all
+
+theorem fieldsFrom_spaceFree (cur s : Str) (hc : SpaceFree cur) :
+    ∀ w ∈ fieldsFrom cur s, w ≠ [] ∧ SpaceFree w := by
+  induction s generalizing cur with
+  | nil =>
+    simp only [fieldsFrom]
+    split
+    · simp
+    · intro w hw; simp at hw; subst hw
+      refine ⟨by simp_all, fun x hx => hc x (by simpa using hx)⟩
+  | cons c s ih =>
+    simp only [fieldsFrom]
+    split
+    · split
+      · exact ih [] (by simp [SpaceFree])
+      · intro w hw
+        simp only [List.mem_cons] at hw
+        rcases hw with rfl | hw
+        · exact ⟨by simp_all, fun x hx => hc x (by simpa using hx)⟩
+        · exact ih [] (by simp [SpaceFree]) w hw
+    · rename_i hs
+      exact ih (c :: cur) (by
+        intro x hx; simp at hx; rcases hx with rfl | hx
+        · simpa using hs
+        · exact hc x hx)
+
+/-- `strings.Fields` gives no empty word and no word with a space. -/
+theorem fieldsOf_spaceFree (s : Str) : ∀ w ∈ fieldsOf s, w ≠ [] ∧ SpaceFree w :=
+  fieldsFrom_spaceFree [] s (by simp [SpaceFree])
+
+/-- `strings.Fields` is a normal form: `Cron("0  0 * * 8")` and
+`Cron("0 0 * * 8")` leave the same fields, and parse the same. -/
+theorem fieldsOf_idem (s : Str) : fieldsOf (join [' '] (fieldsOf s)) = fieldsOf s := by
+  rw [fieldsOf_join _ (fun w hw => (fieldsOf_spaceFree s w hw).2)]
+  exact List.filter_eq_self.2 (fun w hw => by simpa using (fieldsOf_spaceFree s w hw).1)
+
 end LaravelGoLint.Schedule

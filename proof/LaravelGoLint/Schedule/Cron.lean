@@ -89,25 +89,41 @@ def fill (high step : Nat) (hstep : 0 < step) (v : Nat) (set : Nat) : Except Sto
   else .ok set
 termination_by high + 1 - v
 
-/-- One item of a field's list (`:96-133`): a span, `*`, `a-b`, or a
-value, and an optional `/step`. A stepped value runs to `max`. -/
-def Field.item (f : Field) (set : Nat) (item : Str) : Except Stop Nat := do
+/-- An item's step (`:97-105`): 1, or the whole number after `/`. -/
+def stepOf (stepText : Str) (stepped : Bool) : Except Stop { n : Nat // 0 < n } :=
+  if stepped then
+    match atoi stepText with
+    | some n => if h : n < 1 then .error (.error (.step stepText)) else .ok ⟨n.toNat, by omega⟩
+    | none => .error (.error (.step stepText))
+  else .ok ⟨1, by decide⟩
+
+/-- An item's span (`:107-129`): `*`, `a-b`, or a value, which a step
+runs to `max`. -/
+def Field.span (f : Field) (span : Str) (stepped : Bool) : Except Stop (Nat × Nat) :=
+  if span = ['*'] then .ok (f.min, f.max)
+  else match cut '-' span with
+    | (fr, to, true) =>
+      match f.value fr with
+      | .error e => .error e
+      | .ok low =>
+        match f.value to with
+        | .error e => .error e
+        | .ok high => if low > high then .error (.error (.backward span)) else .ok (low, high)
+    | (_, _, false) =>
+      match f.value span with
+      | .error e => .error e
+      | .ok low => .ok (low, if stepped then f.max else low)
+
+/-- One item of a field's list (`:96-133`): its step, its span, then the
+loop. -/
+def Field.item (f : Field) (set : Nat) (item : Str) : Except Stop Nat :=
   let (span, stepText, stepped) := cut '/' item
-  let step : { n : Nat // 0 < n } ← if stepped then
-      match atoi stepText with
-      | some n => if h : n < 1 then throw (.error (.step stepText)) else pure ⟨n.toNat, by omega⟩
-      | none => throw (.error (.step stepText))
-    else pure ⟨1, by decide⟩
-  let (low, high) ← if span = ['*'] then pure (f.min, f.max) else
-      match cut '-' span with
-      | (fr, to, true) => do
-        let low ← f.value fr
-        let high ← f.value to
-        if low > high then throw (.error (.backward span)) else pure (low, high)
-      | (_, _, false) => do
-        let low ← f.value span
-        pure (low, if stepped then f.max else low)
-  fill high step.1 step.2 low set
+  match stepOf stepText stepped with
+  | .error e => .error e
+  | .ok step =>
+    match f.span span stepped with
+    | .error e => .error e
+    | .ok (low, high) => fill high step.1 step.2 low set
 
 /-- `field.parse` (`:94-137`): the union of the items between commas. -/
 def Field.parse (f : Field) (part : Str) : Except Stop Nat :=
