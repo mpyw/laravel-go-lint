@@ -65,7 +65,9 @@ ASSETS = {
 # The areas of Laravel for Go, one page each, follow the README's "What it checks",
 # which lists them, and come before "How it is checked".
 _AREAS = [
+    # The areas checked today come first.
     "models.md",
+    "factories.md",
     "routes.md",
     "web.md",
     "validation.md",
@@ -75,7 +77,6 @@ _AREAS = [
     "events.md",
     "search.md",
     "infra.md",
-    "factories.md",
     "database.md",
     "app.md",
     # The two that cross every area.
