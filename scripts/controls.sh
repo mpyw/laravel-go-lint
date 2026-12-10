@@ -164,6 +164,57 @@ control --lean "the Lean model's Create gives an unread M another reason" proof/
 control "the oracle predicts requireID for an int64 key" internal/model/check/runtime_oracle_test.go \
     's/key != "int64" && key != "\*int64"/key != "*int64"/' \
     go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+# The schedule area. The analyzer's fixtures catch a bug that changes a
+# report a case shows; the diff with the Lean
+# model catches one that only generated chains reach.
+control "a cron step of zero is taken" internal/schedule/cron/cron.go \
+    's/if err != nil \|\| n < 1 \{/if err != nil || n < 0 {/' \
+    go test -count=1 ./schedule
+control "a step to the largest int panics" internal/schedule/cron/cron.go \
+    's/if step > math\.MaxInt-l \{/if step >= math.MaxInt-l {/' \
+    go test -count=1 ./schedule
+control "the day field keeps its L" internal/schedule/cron/cron.go \
+    's/if !strings\.EqualFold\(item, "L"\) \{/if true {/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control "a field a method left empty is parsed" internal/schedule/cron/cron.go \
+    's/\t\tif text == "" \{/\t\tif text == "" \&\& false {/' \
+    go test -count=1 ./schedule
+control "a time it can't read doesn't silence the task" internal/schedule/chain/chain.go \
+    's/(func \(st \*state\) time\(call int, s maybe\[string\], writes bool\) \{\n\tif !s\.known \{\n)\t\tst\.failWith\(silentFail, cron\.Problem\{\}, 0\)\n/$1/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control "a Cron it can't read doesn't silence the task" internal/schedule/chain/chain.go \
+    's/(case cronOp:\n\t\tif !o\.s\.known \{\n)\t\t\tst\.failWith\(silentFail, cron\.Problem\{\}, 0\)\n/$1/' \
+    go test -count=1 ./schedule
+control "a later fail replaces the first" internal/schedule/chain/chain.go \
+    's/if st\.fail == noFail \{/if st.fail != silentFail {/' \
+    go test -count=1 ./schedule
+control "the scheduler's own commands pass the kind checks" internal/schedule/chain/chain.go \
+    's/return st\.kind != runCommand \|\| !strings\.HasPrefix\(st\.command\.v, "schedule:"\)/return true/' \
+    go test -count=1 ./schedule
+control "a pointer job's task is named without its star" internal/schedule/chain/chain.go \
+    's/star, t = "\*", p\.Elem\(\)/t = p.Elem()/' \
+    go test -count=1 ./schedule
+control "a single quote doesn't quote a command's word" internal/schedule/chain/chain.go \
+    "s/case r == '\\\\'' \\|\\| r == '\"':/case r == '\"':/" \
+    go test -count=1 ./schedule
+control "EveryTwoHours writes a step of zero" internal/schedule/chain/chain.go \
+    's/"EveryTwoHours":      \{\{"0", "0"\}, \{"1", "\*\/2"\}\}/"EveryTwoHours":      {{"0", "0"}, {"1", "*\/0"}}/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control "YearlyOn swaps its month and day" internal/schedule/chain/chain.go \
+    's/set\(2, a\.itoa\(x\[1\]\)\), timeOf\(x\[2\]\), set\(3, a\.itoa\(x\[0\]\)\)/set(2, a.itoa(x[0])), timeOf(x[2]), set(3, a.itoa(x[1]))/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control "the table drops Blocking" internal/schedule/chain/chain.go \
+    's/"Blocking":           nil, //' \
+    go test -count=1 -run TestEveryTaskMethodIsInTheTable ./internal/schedule/chain
+control "the analyzer's range words differ from the framework's" internal/schedule/cron/cron.go \
+    "s/valueFormat    = \"the %s %q isn't from %d to %d\"/valueFormat    = \"the %s %q is not from %d to %d\"/" \
+    go test -count=1 -run TestScheduleMessagesAreTheFrameworks ./internal/schedule/cron
+control "the day of the week ends at 6" internal/schedule/cron/cron.go \
+    's/\{name: "day of the week", min: 0, max: 7,/{name: "day of the week", min: 0, max: 6,/' \
+    go test -count=1 -run TestFieldsAreTheFrameworks ./internal/schedule/cron
+control "the oracle takes any error of Check as the schedule area's" testdata/oracle/schedule_test.go \
+    's/return got, strings\.HasPrefix\(problem, "the cron expression "\) \|\| strings\.HasPrefix\(problem, "the time "\)/return got, true/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh
