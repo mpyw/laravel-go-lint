@@ -21,4 +21,5 @@ var factoryArea = area{
 		relation.Use(ctx)
 		column.Use(ctx)
 	},
+	outcome: panicOutcome,
 }
