@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"math/rand/v2"
@@ -239,12 +240,49 @@ func frameworkPasses(files []*ast.File, fn, callee, lit string) bool {
 	return found
 }
 
+// frameworkKinds returns the values of the model package's relationKind
+// constants. relationKind is a string with no String method, so a panic
+// prints a kind as its value.
+func frameworkKinds(t *testing.T, pkg *types.Package) []string {
+	t.Helper()
+	var kinds []string
+	for _, name := range pkg.Scope().Names() {
+		c, ok := pkg.Scope().Lookup(name).(*types.Const)
+		if !ok {
+			continue
+		}
+		if named, ok := c.Type().(*types.Named); ok && named.Obj().Name() == "relationKind" {
+			kinds = append(kinds, constant.StringVal(c.Val()))
+		}
+	}
+	if len(kinds) == 0 {
+		t.Fatal("the model package has no relationKind constants")
+	}
+	if types.NewMethodSet(pkg.Scope().Lookup("relationKind").Type()).Lookup(pkg, "String") != nil {
+		t.Fatal("relationKind has a String method, so a panic doesn't print a kind as its value")
+	}
+
+	return kinds
+}
+
 // TestFactoryMessagesAreTheFrameworks holds the Lean model's words for
 // each panic, factoryMessage in proof/Main.lean, to the framework's
 // format strings, so that a change of the framework's words fails it. It
-// parses the framework's source, and runs none of it: each argument
-// expression of a format is given the value the framework computes for
-// it in the test's world, by reading.
+// parses and type-checks the framework's source, and runs none of it.
+//
+// Each argument expression of a format is given the value the framework
+// computes for it, read from the world and the message that the Lean
+// model reads, so the test supplies no value of its own. What it supplies
+// by hand is which part of them each expression is, read from the
+// framework's code: in each function, s is M's schema, so s.name is M's
+// name, and reflect.TypeFor[T]() M's type; name, relation, and r.name are
+// the relationship's name; names are M's relationships' names; target is
+// the relationship's model, intermediate a through relationship's first
+// relationship's model, and R the children's model; and operation is the
+// operation the message names, which frameworkPasses checks the callers
+// pass. A kind is printed as the framework's relationKind constant of the
+// message's kind, which frameworkKinds reads, and each of the Lean
+// model's kinds must be one.
 func TestFactoryMessagesAreTheFrameworks(t *testing.T) {
 	keys := map[string]any{"local": true, "null": "no", "foreign": true}
 	rel := func(name, kind string, target int) map[string]any {
@@ -265,39 +303,81 @@ func TestFactoryMessagesAreTheFrameworks(t *testing.T) {
 		link,
 		model("Role", "models.Role", "model"),
 	}
-	cases := []struct {
+	pkg := framework.Model(t)
+	kinds := frameworkKinds(t, pkg.Types)
+	// value is the value of the argument expression e of a format, for msg.
+	value := func(msg map[string]any, e string) (string, bool) {
+		at := func(k string) map[string]any { return world[msg[k].(int)] }
+		switch e {
+		case "s.name":
+			return at("m")["name"].(string), true
+		case "reflect.TypeFor[T]()":
+			return at("m")["type"].(string), true
+		case "name", "relation", "r.name":
+			return msg["n"].(string), true
+		case `strings.Join(names, ", ")`:
+			var names []string
+			for _, r := range at("m")["rels"].([]map[string]any) {
+				names = append(names, r["name"].(string))
+			}
+			return strings.Join(names, ", "), true
+		case "operation":
+			// The Lean model's notParent is Associated's, and its through
+			// Relate's.
+			switch {
+			case msg["op"] != nil:
+				return msg["op"].(string), true
+			case msg["via"] != nil:
+				return msg["via"].(string), true
+			case msg["msg"] == "notParent":
+				return "Associated", true
+			case msg["msg"] == "through":
+				return "Relate", true
+			}
+		case "r.kind":
+			k := msg["kind"].(string)
+			return k, slices.Contains(kinds, k)
+		case "target.model":
+			return at("want")["type"].(string), true
+		case "reflect.TypeFor[R]()":
+			return at("got")["type"].(string), true
+		case "intermediate.name":
+			return at("intermediate")["name"].(string), true
+		case "r.through[1]":
+			return msg["hop"].(string), true
+		}
+
+		return "", false
+	}
+	type testCase struct {
 		// fn is the framework's function, and panic the index of its
 		// panic.
 		fn    string
 		panic int
 		msg   map[string]any
-		// args are the values of the format's argument expressions.
-		args map[string]string
-	}{
-		{"writeSchema", 0, map[string]any{"msg": "takesModel", "op": "Relate", "m": 2},
-			map[string]string{"operation": "Relate", "reflect.TypeFor[T]()": "models.UserRole", "s.name": "Role"}},
-		{"writeSchema", 0, map[string]any{"msg": "takesModel", "op": "Create", "m": 2},
-			map[string]string{"operation": "Create", "reflect.TypeFor[T]()": "models.UserRole", "s.name": "Role"}},
-		{"schema.relation", 0, map[string]any{"msg": "noRelation", "m": 1, "n": "x"},
-			map[string]string{"s.name": "Comment", "name": "x"}},
-		{"schema.relation", 1, map[string]any{"msg": "noRelation", "m": 0, "n": "x"},
-			map[string]string{"s.name": "Post", "name": "x", `strings.Join(names, ", ")`: "comments, user"}},
-		{"parentOf", 0, map[string]any{"msg": "notParent", "m": 0, "n": "comments", "kind": "has_many"},
-			map[string]string{"operation": "Associated", "s.name": "Post", "name": "comments", "r.kind": "has_many"}},
-		{"Relate", 0, map[string]any{"msg": "relateParent", "m": 0, "n": "user"},
-			map[string]string{"s.name": "Post", "relation": "user"}},
-		{"Relate", 1, map[string]any{"msg": "wrongModel", "m": 0, "n": "comments", "want": 1, "got": 3},
-			map[string]string{"s.name": "Post", "relation": "comments", "target.model": "models.Comment", "reflect.TypeFor[R]()": "models.Role"}},
-		{"relation.readOnly", 0, map[string]any{"msg": "through", "m": 0, "n": "comments", "intermediate": 1, "hop": "y"},
-			map[string]string{"operation": "Relate", "s.name": "Post", "r.name": "comments", "intermediate.name": "Comment", "r.through[1]": "y"}},
-		{"joinOf", 0, map[string]any{"msg": "notJoined", "via": "Attach", "m": 0, "n": "comments", "kind": "has_many"},
-			map[string]string{"operation": "Attach", "s.name": "Post", "relation": "comments", "r.kind": "has_many"}},
-		{"joinOf", 0, map[string]any{"msg": "notJoined", "via": "AttachWith", "m": 0, "n": "comments", "kind": "has_many"},
-			map[string]string{"operation": "AttachWith", "s.name": "Post", "relation": "comments", "r.kind": "has_many"}},
+	}
+	cases := []testCase{
+		{"writeSchema", 0, map[string]any{"msg": "takesModel", "op": "Relate", "m": 2}},
+		{"writeSchema", 0, map[string]any{"msg": "takesModel", "op": "Create", "m": 2}},
+		{"schema.relation", 0, map[string]any{"msg": "noRelation", "m": 1, "n": "x"}},
+		{"schema.relation", 1, map[string]any{"msg": "noRelation", "m": 0, "n": "x"}},
+		{"Relate", 0, map[string]any{"msg": "relateParent", "m": 0, "n": "user"}},
+		{"Relate", 1, map[string]any{"msg": "wrongModel", "m": 0, "n": "comments", "want": 1, "got": 3}},
+		{"relation.readOnly", 0, map[string]any{"msg": "through", "m": 0, "n": "comments", "intermediate": 1, "hop": "y"}},
+	}
+	// Every kind the Lean model names, in each message that names one.
+	for _, k := range genKinds {
+		cases = append(cases,
+			testCase{"parentOf", 0, map[string]any{"msg": "notParent", "m": 0, "n": "comments", "kind": k}},
+			testCase{"joinOf", 0, map[string]any{"msg": "notJoined", "via": "Attach", "m": 0, "n": "comments", "kind": k}},
+			testCase{"joinOf", 0, map[string]any{"msg": "notJoined", "via": "AttachWith", "m": 0, "n": "comments", "kind": k}})
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(genKinds)), slices.Sorted(slices.Values(kinds))) {
+		t.Errorf("the Lean model's kinds are %q, but the framework's %q", genKinds, kinds)
 	}
 	// The operations the formats name are those the factory's model
 	// functions pass. parentOf passes Associated's on to writeSchema.
-	files := framework.Model(t).Syntax
+	files := pkg.Syntax
 	for _, p := range [][3]string{
 		{"Associated", "parentOf", "Associated"},
 		{"Relate", "writeSchema", "Relate"},
@@ -324,9 +404,9 @@ func TestFactoryMessagesAreTheFrameworks(t *testing.T) {
 		format, exprs := panics[c.panic][0], panics[c.panic][1:]
 		var args []any
 		for _, e := range exprs {
-			v, ok := c.args[e]
+			v, ok := value(c.msg, e)
 			if !ok {
-				t.Errorf("the framework's %s passes %s, whose value the test doesn't give", c.fn, e)
+				t.Errorf("the framework's %s passes %s, whose value for %v the test doesn't know", c.fn, e, c.msg)
 			}
 			args = append(args, v)
 		}
