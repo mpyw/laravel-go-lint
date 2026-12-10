@@ -5,9 +5,6 @@ package chain
 import (
 	"encoding/json"
 	"fmt"
-	"go/ast"
-	"go/token"
-	"go/types"
 	"math/rand/v2"
 	"os"
 	"os/exec"
@@ -17,9 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mpyw/laravel-go-lint/internal/framework"
 	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
-	"github.com/mpyw/laravel-go-lint/internal/schedule/cron"
 )
 
 // The runtime oracle runs generated chains on the framework and holds
@@ -93,16 +88,17 @@ type leanRuntime struct {
 // Schedule.runtime, message for message:
 //
 //   - ours must be the framework's error, "schedule: the task %s: %s"
-//     with the problem in its words,
-//   - other must be its error with the other problem, rendered from the
-//     framework's format of the step the model names (runtimeFormats),
+//     with the problem in its words: a cron field's or a time's, or one
+//     of the task's own, rendered from the framework's format of the
+//     check the model names (runtimeFormats),
+//   - other must be its error with the registry's problem,
 //   - panic must be the runtime error of a negative shift,
 //   - ok must be no error.
 //
 // Its words come from the framework's source, not from the analyzer:
 // cron.Problem.Message's formats are the framework's by
-// TestScheduleMessagesAreTheFrameworks, and the other formats are read
-// here.
+// TestScheduleMessagesAreTheFrameworks, and the task's own formats are
+// read here.
 func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	root, err := filepath.Abs("../../..")
 	if err != nil {
@@ -175,19 +171,18 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 			wantErr, wantPanic, branch := "", "", lean.Outcome
 			switch lean.Outcome {
 			case "ours":
-				p := lean.Problem.problem()
-				wantErr = "schedule: " + fmt.Sprintf(taskFormat, lean.Name, p.Message())
+				wantErr = "schedule: " + fmt.Sprintf(taskFormat, lean.Name, oursMessage(formats, lean.Problem))
 				branch = "ours " + lean.Problem.Kind
-				if p.Kind != cron.Fields && p.Kind != cron.Time {
-					branch += " " + strconv.Itoa(p.Field)
+				if lean.Problem.inField() {
+					branch += " " + strconv.Itoa(lean.Problem.Field)
 				}
 			case "other":
-				msg, err := otherMessage(formats, lean)
-				if err != nil {
-					t.Fatalf("%s: %v", at, err)
+				var command string
+				if err := json.Unmarshal(lean.Arg, &command); err != nil || lean.Why != "noCommand" {
+					t.Fatalf("%s: the Lean model's other is %s %s, not noCommand and a command: %v", at, lean.Why, lean.Arg, err)
 				}
-				wantErr = "schedule: " + fmt.Sprintf(taskFormat, lean.Name, msg)
-				branch = "other " + lean.Why
+				wantErr = "schedule: " + fmt.Sprintf(taskFormat, lean.Name, fmt.Sprintf(formats["noCommand"], command))
+				branch = "other noCommand"
 			case "panic":
 				wantPanic = "runtime error: negative shift amount"
 			}
@@ -195,7 +190,7 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 				t.Errorf("%s: the Lean model gives %s, so the error %q and the panic %q, but the framework %q and %q", at, branch, wantErr, wantPanic, got[i].Err, got[i].Panic)
 			}
 			counts[branch]++
-			if branch == "other output" && outputAndQueue(requests[i]) {
+			if branch == "ours output" && outputAndQueue(requests[i]) {
 				before++
 			}
 		}
@@ -211,14 +206,14 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	}
 	t.Logf("outcomes: %v", counts)
 	// Each outcome the model gives, each problem in each field it can be
-	// in, and each other step must happen, or the comparison covers less
-	// than it claims.
+	// in, each of the task's own problems, and the registry's must happen,
+	// or the comparison covers less than it claims.
 	for _, k := range []string{"ok", "panic", "ours fields", "ours time",
 		"ours step 0", "ours step 1", "ours step 2", "ours step 3", "ours step 4",
 		"ours value 0", "ours value 1", "ours value 2", "ours value 3", "ours value 4",
 		"ours backward 0", "ours backward 1", "ours backward 2", "ours backward 3", "ours backward 4",
-		"other overlap", "other line", "other emptyLine", "other needsName", "other output",
-		"other queue", "other scheduler", "other noCommand"} {
+		"ours overlap", "ours line", "ours emptyLine", "ours needsName", "ours output",
+		"ours queue", "ours scheduler", "other noCommand"} {
 		if counts[k] == 0 {
 			t.Errorf("no generated chain has the outcome %s: %v", k, counts)
 		}
@@ -230,126 +225,18 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	}
 }
 
-// otherMessage is the framework's message for the Lean model's other.
-func otherMessage(formats map[string]string, lean leanRuntime) (string, error) {
-	var arg string
-	switch lean.Why {
+// oursMessage is the framework's words for the Lean model's problem: a
+// cron field's or a time's from cron.Problem.Message, and the task's own
+// from the framework's formats.
+func oursMessage(formats map[string]string, p leanProblem) string {
+	switch p.Kind {
 	case "overlap":
-		var d int64
-		if err := json.Unmarshal(lean.Arg, &d); err != nil {
-			return "", err
-		}
-		return fmt.Sprintf(formats["overlap"], time.Duration(d)), nil
-	case "line", "noCommand":
-		if err := json.Unmarshal(lean.Arg, &arg); err != nil {
-			return "", err
-		}
-	}
-	switch lean.Why {
+		return fmt.Sprintf(formats["overlap"], time.Duration(p.D))
 	case "line":
-		return fmt.Sprintf(formats["line"], arg, formats["unmatched"]), nil
-	case "noCommand":
-		return fmt.Sprintf(formats["noCommand"], arg), nil
+		return fmt.Sprintf(formats["line"], p.Text, formats["unmatched"])
 	case "emptyLine", "needsName", "output", "queue", "scheduler":
-		return formats[lean.Why], nil
+		return formats[p.Kind]
 	}
 
-	return "", fmt.Errorf("the Lean model's other is %s, which a chain of constants doesn't give", lean.Why)
-}
-
-// runtimeFormats returns the framework's words of each other problem,
-// read from its source: the problems Task.check assigns, in order, the
-// fails of Schedule.Command and Task.WithoutOverlappingFor, and split's
-// error. It checks the expressions each passes, which otherMessage
-// supplies the values of.
-func runtimeFormats(t *testing.T) map[string]string {
-	t.Helper()
-	files := framework.Schedule(t).Syntax
-	body := func(fn string) *ast.BlockStmt {
-		for _, f := range files {
-			for _, decl := range f.Decls {
-				if fd, ok := decl.(*ast.FuncDecl); ok && funcName(fd) == fn {
-					return fd.Body
-				}
-			}
-		}
-		t.Fatalf("the framework has no function %s", fn)
-		return nil
-	}
-	lit := func(e ast.Expr) string {
-		b, ok := e.(*ast.BasicLit)
-		if !ok || b.Kind != token.STRING {
-			t.Fatalf("%s isn't a string literal", types.ExprString(e))
-		}
-		s, _ := strconv.Unquote(b.Value)
-		return s
-	}
-	// calls returns the arguments of each call to fun in fn, in order.
-	calls := func(fn, fun string) [][]ast.Expr {
-		var out [][]ast.Expr
-		ast.Inspect(body(fn), func(n ast.Node) bool {
-			if c, ok := n.(*ast.CallExpr); ok && types.ExprString(c.Fun) == fun {
-				out = append(out, c.Args)
-			}
-			return true
-		})
-		return out
-	}
-	exprs := func(args []ast.Expr) []string {
-		var out []string
-		for _, a := range args {
-			out = append(out, types.ExprString(a))
-		}
-		return out
-	}
-	formats := map[string]string{}
-	var problems []ast.Expr
-	ast.Inspect(body("Task.check"), func(n ast.Node) bool {
-		if a, ok := n.(*ast.AssignStmt); ok && a.Tok == token.ASSIGN && types.ExprString(a.Lhs[0]) == "problem" {
-			problems = append(problems, a.Rhs[0])
-		}
-		return true
-	})
-	// The last assigns the parse's error, which isn't an other.
-	if len(problems) != 6 {
-		t.Fatalf("Task.check assigns %d problems, not 6", len(problems))
-	}
-	for i, why := range []string{"needsName", "output", "queue", "scheduler"} {
-		formats[why] = lit(problems[i])
-	}
-	sprintf, ok := problems[4].(*ast.CallExpr)
-	if !ok || types.ExprString(sprintf.Fun) != "fmt.Sprintf" || types.ExprString(sprintf.Args[1]) != "t.command" {
-		t.Fatalf("Task.check's fifth problem is %s, not fmt.Sprintf of t.command", types.ExprString(problems[4]))
-	}
-	formats["noCommand"] = lit(sprintf.Args[0])
-	fails := calls("Schedule.Command", "task.fail")
-	if len(fails) != 2 || strings.Join(exprs(fails[0][1:]), ",") != "line,err" || len(fails[1]) != 1 {
-		t.Fatalf("Schedule.Command fails with %v, not a line and its error, then no argument", fails)
-	}
-	formats["line"], formats["emptyLine"] = lit(fails[0][0]), lit(fails[1][0])
-	overlap := calls("Task.WithoutOverlappingFor", "t.fail")
-	if len(overlap) != 1 || strings.Join(exprs(overlap[0][1:]), ",") != "d" {
-		t.Fatalf("Task.WithoutOverlappingFor fails with %v, not d", overlap)
-	}
-	formats["overlap"] = lit(overlap[0][0])
-	news := calls("split", "errors.New")
-	if len(news) != 1 {
-		t.Fatalf("split returns %d errors, not 1", len(news))
-	}
-	formats["unmatched"] = lit(news[0][0])
-
-	return formats
-}
-
-// funcName is fd's name, after its receiver's type for a method.
-func funcName(fd *ast.FuncDecl) string {
-	if fd.Recv == nil {
-		return fd.Name.Name
-	}
-	recv := fd.Recv.List[0].Type
-	if star, ok := recv.(*ast.StarExpr); ok {
-		recv = star.X
-	}
-
-	return types.ExprString(recv) + "." + fd.Name.Name
+	return p.cronProblem().Message()
 }

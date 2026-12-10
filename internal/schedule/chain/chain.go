@@ -8,6 +8,7 @@
 package chain
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/token"
@@ -15,6 +16,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -83,7 +85,7 @@ func check(pass *analysis.Pass, s *types.Var, call *ast.CallExpr) {
 		return
 	}
 	if at, name, p, ok := analyze(pass.TypesInfo, calls); ok {
-		pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, p.Message())
+		pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, p.message())
 	}
 }
 
@@ -246,13 +248,13 @@ var ctors = map[string]bool{"Call": true, "Command": true, "Exec": true, "Shell"
 
 // analyze replays the calls and returns the call to report at, the task's
 // name, and the problem, when it knows them. It is Analyze.analyze.
-func analyze(info *types.Info, calls []*ast.CallExpr) (int, string, cron.Problem, bool) {
+func analyze(info *types.Info, calls []*ast.CallExpr) (int, string, problem, bool) {
 	a := args{info}
 	st := start(a, calls[0])
 	for i, call := range calls[1:] {
 		steps, ok := opsOf(a, call)
 		if !ok {
-			return 0, "", cron.Problem{}, false
+			return 0, "", problem{}, false
 		}
 		for _, s := range steps {
 			st.step(i+1, s)
@@ -260,6 +262,70 @@ func analyze(info *types.Info, calls []*ast.CallExpr) (int, string, cron.Problem
 	}
 
 	return st.report()
+}
+
+// A problemKind is what a problem gets wrong: a cron field or a time,
+// which the cron package words, or the task's kind and options.
+type problemKind int
+
+const (
+	cronProblem problemKind = iota
+	// overlapProblem is WithoutOverlappingFor's lifetime that isn't
+	// positive (schedule/task.go:147-150).
+	overlapProblem
+	// lineProblem is Command's line with an unmatched quote or escape
+	// (schedule/schedule.go:151-152, :280).
+	lineProblem
+	// emptyLineProblem is Command's line without a word
+	// (schedule/schedule.go:153-154).
+	emptyLineProblem
+	// The kind checks, in check's order (schedule/task.go:270-277).
+	needsNameProblem
+	outputProblem
+	queueProblem
+	schedulerProblem
+)
+
+// The framework's words, which TestTaskMessagesAreTheFrameworks reads
+// from its source.
+const (
+	overlapFormat = "the overlap lock needs a lifetime longer than zero, but it was given %s"
+	lineFormat    = "the command line %q %v"
+	unmatched     = "has an unmatched quote or escape"
+)
+
+// kindMessages are the problems whose words hold no value.
+var kindMessages = map[problemKind]string{
+	emptyLineProblem: "the command line is empty",
+	needsNameProblem: "a function needs a name",
+	outputProblem:    "only commands, programs, and shell commands have output to send to a file: log from a function or job instead",
+	queueProblem:     "OnQueue and OnConnection only apply to jobs scheduled with Schedule.Job",
+	schedulerProblem: "the scheduler's commands can't be scheduled",
+}
+
+// A problem is why Check rejects a task, Analyze.lean's Problem.
+type problem struct {
+	kind problemKind
+	// cron is the problem of a cron field or a time, for cronProblem.
+	cron cron.Problem
+	// line is the trimmed command line, for lineProblem.
+	line string
+	// d is the lifetime in nanoseconds, for overlapProblem.
+	d int64
+}
+
+// message is the problem in the framework's words.
+func (p problem) message() string {
+	switch p.kind {
+	case cronProblem:
+		return p.cron.Message()
+	case overlapProblem:
+		return fmt.Sprintf(overlapFormat, time.Duration(p.d))
+	case lineProblem:
+		return fmt.Sprintf(lineFormat, p.line, unmatched)
+	}
+
+	return kindMessages[p.kind]
 }
 
 // A maybe is a value the analyzer may not know.
@@ -285,7 +351,8 @@ const (
 	noFail failKind = iota
 	// oursFail is a first fail of this area, at a known call.
 	oursFail
-	// silentFail is a fail in other words, or one that may have happened.
+	// silentFail is a fail that may have happened, with an argument the
+	// analyzer can't read.
 	silentFail
 )
 
@@ -300,18 +367,24 @@ const (
 	runJob
 )
 
-// state is what the analyzer knows of the task.
+// state is what the analyzer knows of the task, with the call that last
+// wrote the name, the output, the queue, and the connection, where a kind
+// check on them reports.
 type state struct {
 	kind     kind
 	command  maybe[string]
 	fields   [5]val
 	fail     failKind
-	problem  cron.Problem
+	problem  problem
 	failCall int
 	name     maybe[string]
 	output   maybe[string]
 	queue    maybe[string]
 	conn     maybe[string]
+	nameAt   int
+	outputAt int
+	queueAt  int
+	connAt   int
 }
 
 // fresh is a task its constructor made.
@@ -325,7 +398,7 @@ func fresh(k kind, name maybe[string]) state {
 }
 
 // failWith keeps the first fail (schedule/task.go:76-82).
-func (st *state) failWith(f failKind, p cron.Problem, call int) {
+func (st *state) failWith(f failKind, p problem, call int) {
 	if st.fail == noFail {
 		st.fail, st.problem, st.failCall = f, p, call
 	}
@@ -342,8 +415,8 @@ const (
 	timeOp
 	// cronOp is Cron: five fields, or fail.
 	cronOp
-	// overlapOp is WithoutOverlappingFor: it fails in other words on a
-	// lifetime that isn't positive.
+	// overlapOp is WithoutOverlappingFor: it fails on a lifetime that
+	// isn't positive.
 	overlapOp
 	nameOp
 	outputOp
@@ -367,7 +440,7 @@ func (st *state) step(call int, o op) {
 		st.time(call, o.s, o.writes)
 	case cronOp:
 		if !o.s.known {
-			st.failWith(silentFail, cron.Problem{}, 0)
+			st.failWith(silentFail, problem{}, 0)
 			for i := range st.fields {
 				st.fields[i] = val{maybe[string]{}, call}
 			}
@@ -376,7 +449,7 @@ func (st *state) step(call int, o op) {
 		}
 		fs, p := cron.Split(o.s.v)
 		if p != nil {
-			st.failWith(oursFail, *p, call)
+			st.failWith(oursFail, problem{cron: *p}, call)
 
 			return
 		}
@@ -384,23 +457,26 @@ func (st *state) step(call int, o op) {
 			st.fields[i] = val{known(f), call}
 		}
 	case overlapOp:
-		if !o.d.known || o.d.v <= 0 {
-			st.failWith(silentFail, cron.Problem{}, 0)
+		switch {
+		case !o.d.known:
+			st.failWith(silentFail, problem{}, 0)
+		case o.d.v <= 0:
+			st.failWith(oursFail, problem{kind: overlapProblem, d: o.d.v}, call)
 		}
 	case nameOp:
-		st.name = o.s
+		st.name, st.nameAt = o.s, call
 	case outputOp:
-		st.output = o.s
+		st.output, st.outputAt = o.s, call
 	case queueOp:
-		st.queue = o.s
+		st.queue, st.queueAt = o.s, call
 	case connOp:
-		st.conn = o.s
+		st.conn, st.connAt = o.s, call
 	}
 }
 
 func (st *state) time(call int, s maybe[string], writes bool) {
 	if !s.known {
-		st.failWith(silentFail, cron.Problem{}, 0)
+		st.failWith(silentFail, problem{}, 0)
 		if writes {
 			st.fields[0], st.fields[1] = val{maybe[string]{}, call}, val{maybe[string]{}, call}
 		}
@@ -409,7 +485,7 @@ func (st *state) time(call int, s maybe[string], writes bool) {
 	}
 	m, p := cron.ParseTime(s.v)
 	if p != nil {
-		st.failWith(oursFail, *p, call)
+		st.failWith(oursFail, problem{cron: *p}, call)
 
 		return
 	}
@@ -419,49 +495,87 @@ func (st *state) time(call int, s maybe[string], writes bool) {
 	}
 }
 
-// kindPasses reports whether check's kind checks pass, as far as the
-// analyzer knows (schedule/task.go:270-279), all but the command
-// registry, which Analyze.sound takes as holding the task's command.
-func (st *state) kindPasses() bool {
-	switch {
-	case st.kind == runFunc && st.name.v == "":
-		return false
-	case (st.kind == runFunc || st.kind == runJob) && st.output != known(""):
-		return false
-	case st.kind != runJob && (st.queue != known("") || st.conn != known("")):
-		return false
+// A kindTest is one of check's kind checks as far as the analyzer knows:
+// the call to report at, the problem, and whether the check fails,
+// unknown when the analyzer can't tell.
+type kindTest struct {
+	call  int
+	kind  problemKind
+	fails maybe[bool]
+}
+
+// kindTests are check's kind checks, in order (schedule/task.go:270-277),
+// all but the command registry, which Analyze.sound takes as holding a
+// parse problem's command, and which comes after them. It is
+// Analyze.kindTests. A function's name is reported at the call that last
+// named it, the output at the call that last wrote it, the queue's check
+// at the call that wrote a queue that isn't empty, else the connection's,
+// and the scheduler's command at the constructor.
+func (st *state) kindTests() []kindTest {
+	nonEmpty := func(s maybe[string]) maybe[bool] { return maybe[bool]{s.v != "", s.known} }
+	tests := []kindTest{
+		{st.nameAt, needsNameProblem, known(st.kind == runFunc && st.name.v == "")},
+		{st.outputAt, outputProblem, known(false)},
+		{st.connAt, queueProblem, known(false)},
+		{0, schedulerProblem, known(false)},
+	}
+	if st.kind == runFunc || st.kind == runJob {
+		tests[1].fails = nonEmpty(st.output)
+	}
+	if st.queue.known && st.queue.v != "" {
+		tests[2].call = st.queueAt
+	}
+	if st.kind != runJob {
+		// queue != "" || connection != "", true when either is known
+		// true, false when both are known false.
+		switch q, c := nonEmpty(st.queue), nonEmpty(st.conn); {
+		case q == known(true) || c == known(true):
+			tests[2].fails = known(true)
+		case !q.known || !c.known:
+			tests[2].fails = maybe[bool]{}
+		}
+	}
+	if st.kind == runCommand {
+		tests[3].fails = maybe[bool]{strings.HasPrefix(st.command.v, "schedule:"), st.command.known}
 	}
 
-	return st.kind != runCommand || !strings.HasPrefix(st.command.v, "schedule:")
+	return tests
 }
 
 // report is Analyze.report: the call, the task's name, and the problem.
-func (st *state) report() (int, string, cron.Problem, bool) {
+func (st *state) report() (int, string, problem, bool) {
 	if !st.name.known {
-		return 0, "", cron.Problem{}, false
+		return 0, "", problem{}, false
 	}
 	switch st.fail {
 	case silentFail:
-		return 0, "", cron.Problem{}, false
+		return 0, "", problem{}, false
 	case oursFail:
 		return st.failCall, st.name.v, st.problem, true
 	}
-	if !st.kindPasses() {
-		return 0, "", cron.Problem{}, false
+	// Analyze.firstKind: the first test that fails, unless one the
+	// analyzer can't tell comes first.
+	for _, t := range st.kindTests() {
+		switch {
+		case !t.fails.known:
+			return 0, "", problem{}, false
+		case t.fails.v:
+			return t.call, st.name.v, problem{kind: t.kind}, true
+		}
 	}
 	var texts [5]string
 	for i, f := range st.fields {
 		if !f.text.known {
-			return 0, "", cron.Problem{}, false
+			return 0, "", problem{}, false
 		}
 		texts[i] = f.text.v
 	}
 	at, p, ok := cron.Expression(texts)
 	if !ok || p == nil {
-		return 0, "", cron.Problem{}, false
+		return 0, "", problem{}, false
 	}
 
-	return st.fields[at].call, st.name.v, *p, true
+	return st.fields[at].call, st.name.v, problem{cron: *p}, true
 }
 
 // args reads a call's arguments: a constant, or unknown.
@@ -541,8 +655,8 @@ func (a args) strs(call *ast.CallExpr, es []ast.Expr) maybe[[]string] {
 }
 
 // start is what the analyzer knows of the task its constructor makes
-// (schedule/schedule.go:128-198). A command line it can't read, or one
-// the framework fails on, fails in other words.
+// (schedule/schedule.go:128-198). A command line it can't read may fail,
+// and one it reads fails as Command does, at call 0.
 func start(a args, call *ast.CallExpr) state {
 	switch methodName(call) {
 	case "Call":
@@ -566,13 +680,14 @@ func start(a args, call *ast.CallExpr) state {
 			}
 		}
 		st := fresh(runCommand, name)
-		words, ok := split(l)
-		if !ok || len(words) == 0 {
-			st.fail = silentFail
-
-			return st
+		switch words, ok := split(l); {
+		case !ok:
+			st.fail, st.problem = oursFail, problem{kind: lineProblem, line: l}
+		case len(words) == 0:
+			st.fail, st.problem = oursFail, problem{kind: emptyLineProblem}
+		default:
+			st.command = known(words[0])
 		}
-		st.command = known(words[0])
 
 		return st
 	case "Exec":
