@@ -10,6 +10,7 @@ import (
 	"go/token"
 	"go/types"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -401,6 +402,31 @@ func reportedBy(r row, analyzer string) bool {
 	return r.disposition == "Reported" && slices.ContainsFunc(strings.Split(r.detail, "; "), func(group string) bool { return strings.HasPrefix(group, analyzer+": ") })
 }
 
+var letterRE = regexp.MustCompile(`[A-Za-z]`)
+
+// unreported gives each want that no Reported row of its analyzer gives
+// the words of, whole. A row whose format has no letter besides its
+// prefix and its values, such as "%v", which forwards another site's
+// error, accounts for no want.
+func unreported(rows []row, wants map[string][]string) []string {
+	var errs []string
+	for _, analyzer := range slices.Sorted(maps.Keys(wants)) {
+		var res []*regexp.Regexp
+		for _, r := range rows {
+			if reportedBy(r, analyzer) && letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
+				res = append(res, regexp.MustCompile("^(?:"+instance(r.site.format).String()+")$"))
+			}
+		}
+		for _, w := range slices.Compact(slices.Sorted(slices.Values(wants[analyzer]))) {
+			if !slices.ContainsFunc(res, func(re *regexp.Regexp) bool { return re.MatchString(w) }) {
+				errs = append(errs, fmt.Sprintf("the want %q of %s's fixtures is the words of no row of SITES.md Reported by %[2]s", w, analyzer))
+			}
+		}
+	}
+
+	return errs
+}
+
 // counts checks the Counts table of SITES.md: a line for each package,
 // with its rows of each disposition and in total, and a last line of the
 // totals.
@@ -442,6 +468,33 @@ func counts(text string, rows []row) []string {
 	return errs
 }
 
+// listed gives the packages whose sites SITES.md lists: the packages the
+// analyzers check, then every go.laravel.com package that they import,
+// directly or not, in the order of their paths.
+func listed(checked []*packages.Package) []*packages.Package {
+	seen := map[string]bool{}
+	for _, p := range checked {
+		seen[p.PkgPath] = true
+	}
+	var deps []*packages.Package
+	var visit func(p *packages.Package)
+	visit = func(p *packages.Package) {
+		for importPath, dep := range p.Imports {
+			if strings.HasPrefix(importPath, "go.laravel.com/") && !seen[importPath] {
+				seen[importPath] = true
+				deps = append(deps, dep)
+				visit(dep)
+			}
+		}
+	}
+	for _, p := range checked {
+		visit(p)
+	}
+	slices.SortFunc(deps, func(a, b *packages.Package) int { return strings.Compare(a.PkgPath, b.PkgPath) })
+
+	return append(slices.Clone(checked), deps...)
+}
+
 func read(t *testing.T, path string) string {
 	t.Helper()
 	b, err := os.ReadFile(path)
@@ -453,12 +506,13 @@ func read(t *testing.T, path string) string {
 }
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
-// each site of model, factory, and schedule, and no row for a site that
-// isn't there.
+// each site of model, factory, schedule, and the go.laravel.com packages
+// they import, and no row for a site that isn't there. Each want of the
+// fixtures is the words of a Reported row.
 func TestEverySiteHasARow(t *testing.T) {
 	var sites []site
 	var errs []string
-	for _, pkg := range []*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t)} {
+	for _, pkg := range listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t)}) {
 		s, e := enumerate(pkg)
 		sites, errs = append(sites, s...), append(errs, e...)
 	}
@@ -471,12 +525,13 @@ func TestEverySiteHasARow(t *testing.T) {
 		t.Fatal(err)
 	}
 	errs = append(errs, compare(sites, rows, ids, missed, wants)...)
+	errs = append(errs, unreported(rows, wants)...)
 	for _, e := range append(errs, counts(text, rows)...) {
 		t.Error(e)
 	}
 }
 
-// gaps gives the errors of compare and counts on a table
+// gaps gives the errors of compare, unreported, and counts on a table
 // with one gap of each kind, without the framework.
 func gaps() []string {
 	text := "## Counts\n\n| package | Reported | Missed | Out of scope | Internal | total |\n| --- | --- | --- | --- | --- | --- |\n" +
@@ -503,6 +558,7 @@ func gaps() []string {
 	ids, missed := invariants("## A. Columns\n\n| id | statement | status | evidence |\n| --- | --- | --- | --- |\n| E16 | x | Oracle | y |\n\n## Missed reports still open\n\n| id | missed report |\n| --- | --- |\n| MR1 | x |\n")
 	wants := map[string][]string{"modelcolumn": {`User has no column "idd": its columns are id`, "Unexplained words"}}
 	errs = append(errs, compare(sites, rows, ids, missed, wants)...)
+	errs = append(errs, unreported(rows, wants)...)
 
 	return append(errs, counts(text, rows)...)
 }
@@ -523,6 +579,7 @@ func TestCompareFindsEachGap(t *testing.T) {
 		"SITES.md:23 (model/i.go:9) is Reported by modelcolumn, but no want of modelcolumn's fixtures is its words",
 		"SITES.md:23 (model/i.go:9) is Reported, but \"modelx: E16\" in its detail doesn't start with an analyzer's name and a colon",
 		"SITES.md:24 (factory/j.go:1) is Missed, but \"MR98\" is neither an item of Missed reports still open nor an issue",
+		"the want \"Unexplained words\" of modelcolumn's fixtures is the words of no row of SITES.md Reported by modelcolumn",
 		"SITES.md:5 says 4 Reported rows of `model`, but there are 5",
 		"SITES.md:6 counts `schedule`, which has no rows",
 		"SITES.md:7 says 6 Reported rows of total, but there are 5",

@@ -16,13 +16,13 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, and `internal/model/check` with the framework |
 | `internal/leanmodel` | Runs the Lean model for the differential tests |
 | `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output |
-| `internal/sites` | Holds each panic and fixed error of the checked framework packages to a row of `proof/SITES.md` |
+| `internal/sites` | Holds each panic and fixed error of the checked framework packages and the framework packages they import to a row of `proof/SITES.md` |
 | `testdata/model` | The model area's fixtures, in the `example.com/app` module |
 | `testdata/oracle` | Runs every test case of every area against the framework |
 | `proof/LaravelGoLint/Core` | Lean: what a report means and the name suggestion, for every area |
 | `proof/LaravelGoLint/Model` | Lean: proofs that the model area's checks are sound and complete, over a model of them |
 | `proof/INVARIANTS.md` | Every invariant the analyzers rely on, by area and family, with how each is checked |
-| `proof/SITES.md` | Every panic and fixed error of the checked framework packages, each reported, missed, out of scope, or internal |
+| `proof/SITES.md` | Every panic and fixed error of the checked framework packages and the framework packages they import, each reported, missed, out of scope, or internal |
 
 When the framework changes a rule, change the mirror in `internal/model/schema` or `internal/model/calls`, then add a case with a `// want` comment. The want holds the framework's whole message, quoted for regexp. The oracle fails when a want matches only a part of it.
 
@@ -57,6 +57,6 @@ An area is one part of the framework, such as `go.laravel.com/route`. The tracki
 | Fixtures | `testdata/route/...`, imported as `example.com/app/route/...` |
 | Oracle | `testdata/oracle/route_test.go`, which declares a `routeArea` of the area's cases. Add it to `areas` in `testdata/oracle/oracle_test.go` |
 | Lean | `proof/LaravelGoLint/Route/`, imported from `proof/LaravelGoLint.lean`. It may import `Core/`, and `Core/` must not import it. Then rerun `./theorems.sh` into `proof/Axioms.lean`, below its header |
-| Sites | The area's packages in `TestEverySiteHasARow` in `internal/sites`, and a row in `proof/SITES.md` for each site the test finds, with the Counts table updated |
+| Sites | The area's packages in `TestEverySiteHasARow` in `internal/sites`, and a row in `proof/SITES.md` for each site the test finds, in them and in the framework packages they import, with the Counts table updated |
 | Invariants | A family in `proof/INVARIANTS.md` after the model area's, with a letter of its own. `scripts/check-invariants.py` finds the family by its heading and checks the Counts table |
 | Docs | The area's page, `docs/routes.md`, which holds the coming-soon shape until the first check ships. Then it takes the shape of `docs/models.md`: a table of reports and a table of silent cases, which `internal/readme` runs, with the page's source in its `settings`. Move the area from the planned list to the table in the README's "What it checks". Link a fixture or a source file by its GitHub URL, since the site serves only the docs pages and the README. `.github/scripts/check-docs-links.py` checks the links |

@@ -324,6 +324,15 @@ control "a site has no row in SITES.md" proof/SITES.md \
 control "SITES.md has a row for a site that isn't there" proof/SITES.md \
     's/^(\| `model\/relation\.go:952` .*\n)/$1| `model\/relation.go:953` | panic | `"x"` | Internal | none |\n/m; s/^(\| `model` \| \d+ \| \d+ \| \d+ \| )(\d+)( \| )(\d+)/$1.($2+1).$3.($4+1)/me; s/^(\| total \| \d+ \| \d+ \| \d+ \| )(\d+)( \| )(\d+)/$1.($2+1).$3.($4+1)/me' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a want is the words of no row of SITES.md" proof/SITES.md \
+    's/^(\| `db\/scan\.go:114` .*\| )Reported \| modeltag: A6 \|$/$1Missed | MR9 |/m; s/^(\| `db` \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me; s/^(\| total \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "the site list leaves out the imported packages" internal/sites/sites_test.go \
+    's/range listed\((\[\]\*packages\.Package\{[^}]*\})\)/range $1/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a recorder's call isn't a site" internal/sites/sites_test.go \
+    's/\n\t+case recorders\[callee\[[^\n]*\n[^\n]*//' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The verify.sh controls build the proofs with their bug. Leave lglmodel
 # built from the real files.
 rebuild_lean
