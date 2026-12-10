@@ -130,6 +130,12 @@ control "the Lean model's read passes a Problem off as unread" proof/LaravelGoLi
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh
+control "a proof skips the kernel's check" proof/LaravelGoLint/Core/Outcome.lean \
+    's/\nnamespace LaravelGoLint\n/\nset_option debug.skipKernelTC true\n\nnamespace LaravelGoLint\n/' \
+    ./proof/verify.sh
+control "a proof file is not imported" proof/LaravelGoLint.lean \
+    's/import LaravelGoLint\.Model\.Fields\n//' \
+    ./proof/verify.sh
 rebuild_lean
 
 exit $failed
