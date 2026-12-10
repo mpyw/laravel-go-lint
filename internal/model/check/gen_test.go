@@ -19,7 +19,8 @@ import (
 // order, the models Alpha, Bravo, and Charlie, AlphaLink holding Alpha
 // with its join row, Nokey with no ID, the interface Ownable that the
 // morph_to relationships hold, Loop, which the framework can't read in
-// words the reader gives, and a type parameter P.
+// words the reader gives (genLoopProblem says which in a runnable world),
+// and a type parameter P.
 type genType struct {
 	name   string
 	fields []string
@@ -57,6 +58,15 @@ var (
 	genMorphs  = []string{"owner", "links"}
 	genMethods = []string{"For", "Has", "HasOne", "HasWith", "Attach", "AttachWith"}
 )
+
+// genLoopProblem is what the framework panics with on a runnable world's
+// Loop, whose tag has an option has_many doesn't take
+// (model/relation.go:162). The reader gives no Problem for it: modeltag
+// reports the tag where it's declared. So the analyzer's side never sees
+// it, and the Lean model reads it as a Problem only to hold the framework
+// to its words. The analyzer's side reads the other Loop, a pointer to
+// itself, as unread.
+const genLoopProblem = `Loop.Bad's tag has the option "nope=x", but a has_many relationship takes foreign_key, local_key, scope, each with a value`
 
 // genTarget returns a random target of a relationship of kind: the
 // interface for morph_to, and for the others a model, Nokey, or Loop, or
@@ -124,9 +134,13 @@ func genKeys(types []*genType, m *genType, kind, local, foreign, morph string, t
 // must agree with.
 //
 // A runnable world is one the framework can run every call on: its Loop
-// has a tag the framework panics on, not a pointer to itself, which
-// overflows the stack, and the source declares Tables, the columns of a
-// table for each model, so that Create can insert one.
+// has a tag the framework panics on (genLoopProblem), not a pointer to
+// itself, which overflows the stack, and the source declares Tables, the
+// columns of a table for each model, so that Create can insert one.
+//
+// A model's columns and whether *T implements Ownable are in the world
+// for the runtime oracle, which renders the framework's panics past the
+// checks with them. The Lean model doesn't read them.
 func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any) {
 	types := make([]*genType, genTypeNum)
 	for i := range genModels {
@@ -237,7 +251,13 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 			}
 			tag := strings.Join(append([]string{kind}, opts...), ",")
 			m.fields = append(m.fields, fmt.Sprintf("%s %s `model:%q`", field, typ, tag))
-			m.rels = append(m.rels, map[string]any{"name": name, "kind": kind, "target": rel.target, "hops": rel.hops})
+			// morph, local, and foreign are the runtime oracle's, which
+			// renders relater's panics with them. The Lean model doesn't
+			// read them.
+			m.rels = append(m.rels, map[string]any{
+				"name": name, "kind": kind, "target": rel.target, "hops": rel.hops,
+				"morph": rel.morph, "local": rel.local, "foreign": rel.foreign,
+			})
 			rels[i] = append(rels[i], rel)
 		}
 	}
@@ -295,6 +315,9 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 			rels = []map[string]any{}
 		}
 		w := map[string]any{"name": t.name, "type": pkg + "." + t.name, "schema": "model", "seen": i != genParam, "rels": rels}
+		if i < genModels {
+			w["columns"], w["owns"] = slices.Sorted(maps.Keys(t.cols)), t.owns
+		}
 		switch i {
 		case genLink:
 			w["name"], w["schema"], w["embedded"] = "Alpha", "joinRow", 0
@@ -304,6 +327,9 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 			w["schema"], w["problem"] = "problem", fmt.Sprintf("a model is a struct with an ID field, but %s.Ownable is a interface", pkg)
 		case genLoop:
 			w["schema"] = "unread"
+			if runnable {
+				w["schema"], w["problem"] = "problem", genLoopProblem
+			}
 		case genParam:
 			w["type"] = "P"
 		}
