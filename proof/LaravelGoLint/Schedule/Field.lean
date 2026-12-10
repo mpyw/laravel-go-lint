@@ -52,6 +52,7 @@ theorem fieldAt_good (i : Nat) (h : i < 5) : (fieldAt i).Good := by
 
 /-! ## The loop that fills an item's values -/
 
+/-- The loop ORs what it adds into any set, which `fill_or` states from the empty set. -/
 theorem fill_or_eq (high step : Nat) (hs : 0 < step) (v b a : Nat) :
     fill high step hs v (a ||| b) = (fill high step hs v b).map (a ||| ·) := by
   induction v, b using fill.induct high step hs generalizing a with
@@ -71,6 +72,8 @@ theorem fill_or (high step : Nat) (hs : 0 < step) (v set : Nat) :
   have := fill_or_eq high step hs v 0 set
   rwa [Nat.or_zero] at this
 
+/-- The values from `v` to `high`, `step` apart, are `v` and those from
+`v + step`: the arithmetic of one turn of the loop. -/
 theorem step_iff (v w high step : Nat) (hs : 0 < step) (hv : v ≤ high) :
     (v ≤ w ∧ w ≤ high ∧ (w - v) % step = 0) ↔
       (w = v ∨ (v + step ≤ w ∧ w ≤ high ∧ (w - (v + step)) % step = 0)) := by
@@ -129,6 +132,7 @@ theorem fill_ne_error (high step : Nat) (hs : 0 < step) (low set : Nat) (e : Fie
   | case2 v b hv hp ih => rw [fill.eq_1]; simp only [hv, hp, ite_true, ite_false]; exact ih
   | case3 v b hv => rw [fill.eq_1]; simp [hv]
 
+/-- A panic needs a value at most `high` whose sum with the step passes `maxInt`. -/
 theorem fill_panic_high (high step : Nat) (hs : 0 < step) (low set : Nat)
     (h : fill high step hs low set = .error .panic) : (high : Int) + step > maxInt := by
   induction low, set using fill.induct high step hs with
@@ -199,6 +203,7 @@ theorem value_eq (f : Field) (text : Str) :
       · have : (f.min ≤ n ∧ n ≤ f.max) := by omega
         simp [h1, this]
 
+/-- A value the analyzer reads is from the field's min to its max, a name included (`Field.Good`). -/
 theorem value_bounds {f : Field} (hf : f.Good) {text : Str} {v : Nat} (h : value f text = some v) :
     f.min ≤ v ∧ v ≤ f.max := by
   obtain ⟨_, _, hn⟩ := hf
@@ -299,6 +304,7 @@ theorem item_agree {f : Field} (hf : f.Good) (set : Nat) (it : Str) :
 isn't ok. -/
 def foldCheck (f : Field) (c : Check) (it : Str) : Check := match c with | .ok => item f it | c => c
 
+/-- Once an item fails, the validator's fold keeps that outcome to the end. -/
 theorem foldCheck_stuck (f : Field) (items : List Str) (c : Check) (hc : c ≠ .ok) :
     items.foldl (foldCheck f) c = c := by
   induction items with
@@ -308,6 +314,7 @@ theorem foldCheck_stuck (f : Field) (items : List Str) (c : Check) (hc : c ≠ .
     have : foldCheck f c a = c := by cases c <;> simp_all [foldCheck]
     rw [this, ih]
 
+/-- The validator's fold over a field's items ends as the parser's, from any set. -/
 theorem foldlM_agree {f : Field} (hf : f.Good) (items : List Str) (set : Nat) :
     Check.ofParse (items.foldlM f.item set) = items.foldl (foldCheck f) .ok := by
   induction items generalizing set with
@@ -452,6 +459,7 @@ theorem parse_union (f : Field) (part : Str) :
   funext acc it
   exact item_or f acc it
 
+/-- The union's fold returns the first failing item's error, past the ok items before it. -/
 theorem foldlM_union_error (f : Field) (pre post : List Str) (it : Str) (e : Stop)
     (hpre : ∀ x ∈ pre, ∃ s, f.item 0 x = .ok s) (hit : f.item 0 it = .error e) (acc : Nat) :
     (pre ++ it :: post).foldlM (fun acc it => (f.item 0 it).map (acc ||| ·)) acc = .error e := by
@@ -471,6 +479,7 @@ theorem parse_first_error (f : Field) (part : Str) (pre post : List Str) (it : S
   rw [parse_union, hsplit]
   exact foldlM_union_error f pre post it e hpre hit 0
 
+/-- An ok item keeps the set's values, adds only values from min to max, and adds its low end. -/
 theorem item_bits {f : Field} (hf : f.Good) {set s : Nat} {it : Str} (h : f.item set it = .ok s) :
     (∀ w, set.testBit w = true → s.testBit w = true) ∧
       (∀ w, s.testBit w = true → set.testBit w = true ∨ (f.min ≤ w ∧ w ≤ f.max)) ∧
@@ -500,6 +509,7 @@ theorem item_bits {f : Field} (hf : f.Good) {set s : Nat} {it : Str} (h : f.item
         · exact .inr ⟨by omega, by omega⟩
       · exact (hfb l).2 (.inr ⟨Nat.le_refl _, hb.1, by simp⟩)
 
+/-- The parser's fold keeps every value from min to max, and an item list that isn't empty adds one. -/
 theorem foldlM_bits {f : Field} (hf : f.Good) (items : List Str) (set s : Nat)
     (hset : ∀ w, set.testBit w = true → f.min ≤ w ∧ w ≤ f.max)
     (h : items.foldlM f.item set = .ok s) :
@@ -530,6 +540,7 @@ theorem parse_bits {f : Field} (hf : f.Good) {part : Str} {s : Nat} (h : f.parse
 
 /-! ## The day field's `L` and the week's Sunday -/
 
+/-- No item `splitOn` gives holds the separator, so joining the items back splits the same. -/
 theorem splitOn_no_sep (c : Char) (xs : Str) : ∀ l ∈ xs.splitOn c, c ∉ l := by
   induction xs with
   | nil => simp
@@ -571,6 +582,7 @@ theorem withoutLast_idem (p : Str) : withoutLast (withoutLast p).1 = ((withoutLa
     simp only [List.any_eq_false]
     intro l hl; simp [hnl l hl]
 
+/-- The weekday set of an ok parse is the field's set, with 0 added when it has 7. -/
 theorem parseExpr_weekday (text : Str) (e : Expr) (h : parseExpr text = .ok e) :
     ∃ w, e.weekday = if w.testBit 7 then w ||| 1 else w := by
   unfold parseExpr at h
@@ -607,6 +619,7 @@ theorem parseExpr_sunday (text : Str) (e : Expr) (h : parseExpr text = .ok e)
 
 /-! ## The fields the helper methods write -/
 
+/-- A rune of a joined text is the separator's or one of the parts'. -/
 theorem mem_join {sep : Str} {parts : List Str} {c : Char} (h : c ∈ join sep parts) :
     c ∈ sep ∨ ∃ p ∈ parts, c ∈ p := by
   unfold join at h
@@ -625,6 +638,7 @@ theorem mem_join {sep : Str} {parts : List Str} {c : Char} (h : c ∈ join sep p
         · exact .inl h
         · exact .inr ⟨p, by simp [hp], hc⟩
 
+/-- Digits, `-`, and `,` aren't spaces. -/
 theorem isSpace_digit {c : Char} (h : c.isDigit = true ∨ c = '-' ∨ c = ',') : isSpace c = false := by
   have : c.toNat < 128 ∧ c.toNat ≠ 32 ∧ (c.toNat < 9 ∨ c.toNat > 13) := by
     rcases h with h | rfl | rfl
@@ -679,9 +693,11 @@ theorem opsConstants_ok :
       checkAt x.1 x.2 = .ok ∧ x.2 ≠ [] ∧ SpaceFree x.2 := by
   simp only [SpaceFree]; decide
 
+/-- Every minute `At` can write, 0 to 59 by `strconv.Itoa`, parses in the minute field. -/
 theorem minutes_ok : ∀ n : Nat, n < 60 → checkAt 0 (itoa (n : Int)) = .ok ∧ itoa (n : Int) ≠ [] := by
   decide
 
+/-- Every hour `At` can write, 0 to 23 by `strconv.Itoa`, parses in the hour field. -/
 theorem hours_ok : ∀ n : Nat, n < 24 → checkAt 1 (itoa (n : Int)) = .ok ∧ itoa (n : Int) ≠ [] := by
   decide
 

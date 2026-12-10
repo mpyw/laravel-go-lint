@@ -29,6 +29,7 @@ def ReadsArg {α : Type} : Option α → α → Prop
   | none, _ => True
   | some x, y => x = y
 
+/-- A known argument reads its own value. -/
 theorem readsArg_some {α : Type} (x : α) : ReadsArg (some x) x := rfl
 
 /-- The analyzer's constructor reads the program's: the same
@@ -121,6 +122,7 @@ structure Sim (k : Prop) (st : State) (t : Task) : Prop where
 
 /-! ## Lists of fields -/
 
+/-- Writing a field the analyzer reads as the task's keeps the fields read. -/
 theorem fieldsRead_set {vs : List Val} {xs : List Str} (h : FieldsRead vs xs) (i : Nat) {v : Val} {x : Str}
     (hv : ReadsArg v.text x) : FieldsRead (vs.set i v) (xs.set i x) := by
   induction vs generalizing xs i with
@@ -133,6 +135,7 @@ theorem fieldsRead_set {vs : List Val} {xs : List Str} (h : FieldsRead vs xs) (i
       | zero => exact ⟨hv, h.2⟩
       | succ i => exact ⟨h.1, ih h.2 i⟩
 
+/-- Forgetting a field keeps the fields read, whatever the task's value. -/
 theorem fieldsRead_set_none {vs : List Val} {xs : List Str} (h : FieldsRead vs xs) (i c : Nat) :
     FieldsRead (vs.set i ⟨none, c⟩) xs := by
   induction vs generalizing xs i with
@@ -145,26 +148,21 @@ theorem fieldsRead_set_none {vs : List Val} {xs : List Str} (h : FieldsRead vs x
       | zero => exact ⟨trivial, h.2⟩
       | succ i => exact ⟨h.1, ih h.2 i⟩
 
+/-- Fields the analyzer doesn't know read any task's fields of that count. -/
 theorem fieldsRead_replicate (xs : List Str) (c : Nat) :
     FieldsRead (List.replicate xs.length ⟨none, c⟩) xs := by
   induction xs with
   | nil => trivial
   | cons x xs ih => exact ⟨trivial, ih⟩
 
+/-- Fields the analyzer knows read the same texts. -/
 theorem fieldsRead_some (xs : List Str) (c : Nat) :
     FieldsRead (xs.map fun x => ⟨some x, c⟩) xs := by
   induction xs with
   | nil => trivial
   | cons x xs ih => exact ⟨rfl, ih⟩
 
-theorem fieldsRead_length {vs : List Val} {xs : List Str} (h : FieldsRead vs xs) : vs.length = xs.length := by
-  induction vs generalizing xs with
-  | nil => cases xs <;> simp_all [FieldsRead]
-  | cons a vs ih =>
-    cases xs with
-    | nil => simp [FieldsRead] at h
-    | cons y xs => simp [ih h.2]
-
+/-- When the analyzer knows every field, its texts are the task's fields. -/
 theorem fieldsRead_mapM {vs : List Val} {xs texts : List Str} (h : FieldsRead vs xs)
     (hm : vs.mapM (·.text) = some texts) : texts = xs := by
   induction vs generalizing xs texts with
@@ -185,6 +183,7 @@ theorem fieldsRead_mapM {vs : List Val} {xs texts : List Str} (h : FieldsRead vs
           rw [ha] at h1; cases h1
           rw [ih h2 hv]
 
+/-- When every field is known, the analyzer's texts are the task's. -/
 theorem fieldsRead_known {vs : List Val} {xs : List Str} (h : FieldsRead vs xs)
     (hk : ∀ v ∈ vs, v.text.isSome) : vs.mapM (·.text) = some xs := by
   induction vs generalizing xs with
@@ -201,12 +200,14 @@ theorem fieldsRead_known {vs : List Val} {xs : List Str} (h : FieldsRead vs xs)
         rw [hat] at h1; cases h1
         simp [hat, ih h2 (fun v hv => hk v (by simp [hv]))]
 
+/-- Writing a field without spaces keeps every field free of spaces. -/
 theorem spaces_set {xs : List Str} (h : ∀ x ∈ xs, SpaceFree x) (i : Nat) {y : Str} (hy : SpaceFree y) :
     ∀ x ∈ xs.set i y, SpaceFree x := fun x hx => by
   rcases List.mem_or_eq_of_mem_set hx with hx | rfl
   · exact h x hx
   · exact hy
 
+/-- Writing a known field keeps every field known. -/
 theorem known_set {vs : List Val} (h : ∀ v ∈ vs, v.text.isSome) (i : Nat) {w : Val} (hw : w.text.isSome) :
     ∀ v ∈ vs.set i w, v.text.isSome := fun v hv => by
   rcases List.mem_or_eq_of_mem_set hv with hv | rfl
@@ -215,32 +216,35 @@ theorem known_set {vs : List Val} (h : ∀ v ∈ vs, v.text.isSome) (i : Nat) {w
 
 /-! ## The task's fails -/
 
+/-- `fail` leaves the fields alone. -/
 theorem fail_fields (t : Task) (i : Invalid) : (t.fail i).fields = t.fields := by
   unfold Task.fail; split <;> rfl
-
-theorem fail_invalid_some (t : Task) (i : Invalid) : ∃ j, (t.fail i).invalid = some j := by
-  unfold Task.fail; split
-  · rename_i h; exact Option.isSome_iff_exists.1 h
-  · exact ⟨i, rfl⟩
 
 /-- `fail` changes only the kept problem, which it sets when there is none. -/
 theorem fail_eq (t : Task) (i : Invalid) :
     t.fail i = { t with invalid := if t.invalid.isSome then t.invalid else some i } := by
   unfold Task.fail; split <;> simp_all
 
+/-- `failWith` leaves the kind alone. -/
 theorem failWith_kind (st : State) (f : Fail) : (st.failWith f).kind = st.kind := by
   unfold State.failWith; split <;> rfl
+/-- `failWith` leaves the fields alone. -/
 theorem failWith_fields (st : State) (f : Fail) : (st.failWith f).fields = st.fields := by
   unfold State.failWith; split <;> rfl
+/-- `failWith` leaves the name alone. -/
 theorem failWith_name (st : State) (f : Fail) : (st.failWith f).name = st.name := by
   unfold State.failWith; split <;> rfl
+/-- `failWith` leaves the output alone. -/
 theorem failWith_output (st : State) (f : Fail) : (st.failWith f).output = st.output := by
   unfold State.failWith; split <;> rfl
+/-- `failWith` leaves the queue alone. -/
 theorem failWith_queue (st : State) (f : Fail) : (st.failWith f).queue = st.queue := by
   unfold State.failWith; split <;> rfl
+/-- `failWith` leaves the connection alone. -/
 theorem failWith_connection (st : State) (f : Fail) :
     (st.failWith f).connection = st.connection := by
   unfold State.failWith; split <;> rfl
+/-- `failWith` leaves the command alone. -/
 theorem failWith_command (st : State) (f : Fail) : (st.failWith f).command = st.command := by
   unfold State.failWith; split <;> rfl
 
@@ -252,11 +256,13 @@ theorem failWith_fail (st : State) (f : Fail) :
     (st.failWith f).fail = (match st.fail with | .none => f | g => g) := by
   unfold State.failWith; split <;> simp_all
 
+/-- Failing with a problem of this area keeps the analyzer's fail the task's. -/
 theorem failReads_ours {st : State} {inv : Option Invalid} (h : FailReads st.fail inv) (p : Problem) (c : Nat) :
     FailReads (st.failWith (.ours p c)).fail (if inv.isSome then inv else some (.ours p)) := by
   rw [failWith_fail]
   cases hf : st.fail <;> simp_all [FailReads]
 
+/-- A silent fail reads any task whose kept problem stays. -/
 theorem failReads_silent {st : State} {inv inv' : Option Invalid} (h : FailReads st.fail inv)
     (h' : ∀ x, inv = some x → inv' = some x) :
     FailReads (st.failWith .silent).fail inv' := by
@@ -266,12 +272,14 @@ theorem failReads_silent {st : State} {inv inv' : Option Invalid} (h : FailReads
   | ours p c => rw [hf] at h; exact h' _ h
   | silent => trivial
 
+/-- A fail other than `silent` leaves the fail `silent` only when it was. -/
 theorem failWith_silent_iff (st : State) (f : Fail) (hf : f ≠ .silent) :
     (st.failWith f).fail = .silent ↔ st.fail = .silent := by
   rw [failWith_fail]; cases st.fail <;> simp_all
 
 /-! ## One step of the analyzer's table against the task -/
 
+/-- Writing a field the analyzer reads keeps the simulation. -/
 theorem sim_write {k : Prop} {st : State} {t : Task} (h : Sim k st t) {i : Nat} {v : Option Str}
     {x : Str} (hr : ReadsArg v x) (hs : SpaceFree x) (hk : k → v.isSome) (c : Nat) :
     Sim k (st.write i ⟨v, c⟩) (t.set i x) := by
@@ -299,9 +307,6 @@ theorem sim_silent {k : Prop} {st st' : State} {t t' : Task} (h : Sim k st t) (h
     by simpa [s5, r5], by simpa [s6, r6], ?_, fun hk' => absurd hk' hk⟩
   rw [s7]
   exact failReads_silent h10 hinv
-
-theorem failWith_eq (st : State) (f : Fail) : st.failWith f = { st with fail := (st.failWith f).fail } := by
-  unfold State.failWith; split <;> rfl
 
 /-- A fail of this area's: the analyzer keeps it as the task does, unless
 a method failed before. -/
@@ -344,6 +349,7 @@ theorem sim_failOther {k : Prop} {st : State} {t : Task} (h : Sim k st t) (i : I
       obtain ⟨j, hj, hn⟩ := e7 hf
       exact ⟨j, by simp [hj], hn⟩
 
+/-- `At` writes a time's minute and hour, or fails with the time's problem. -/
 theorem atTime_cases (t : Task) (s : Str) :
     (∃ m, parseTime s = some m ∧ t.atTime s = (t.set 0 (itoa ↑(m % 60))).set 1 (itoa ↑(m / 60))) ∨
       (parseTime s = none ∧ t.atTime s = t.fail (.ours (.time s))) := by
@@ -352,6 +358,7 @@ theorem atTime_cases (t : Task) (s : Str) :
   | none => exact .inr ⟨rfl, rfl⟩
   | some m => exact .inl ⟨m, rfl, rfl⟩
 
+/-- `At`'s step, with the time known or not, keeps the simulation. -/
 theorem sim_time_true {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so : Option Str} {s : Str}
     (hr : ReadsArg so s) (hk : k → so.isSome) (c : Nat) :
     Sim k (st.step c (.time so true)) (t.atTime s) := by
@@ -384,6 +391,7 @@ def chk (t : Task) (s : Str) : Task :=
   | none => t.fail (.ours (.time s))
   | some _ => t
 
+/-- A second `fail` keeps the first problem. -/
 theorem fail_fail (t : Task) (i j : Invalid) : (t.fail i).fail j = t.fail i := by
   unfold Task.fail; split <;> simp_all
 
@@ -393,6 +401,7 @@ theorem window_eq (t : Task) (a b : Str) : t.window a b = chk (chk t a) b := by
   unfold Task.window chk
   cases parseTime a <;> cases parseTime b <;> simp [fail_fail]
 
+/-- `Between`'s check of one time, known or not, keeps the simulation. -/
 theorem sim_time_false {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so : Option Str} {s : Str}
     (hr : ReadsArg so s) (hk : k → so.isSome) (c : Nat) :
     Sim k (st.step c (.time so false)) (chk t s) := by
@@ -415,6 +424,7 @@ theorem sim_time_false {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so :
     | none => exact sim_failOurs h _ c
     | some m => exact h
 
+/-- `Cron`'s step, with the expression known or not, keeps the simulation. -/
 theorem sim_cron {k : Prop} {st : State} {t : Task} (h : Sim k st t) {eo : Option Str} {e : Str}
     (hr : ReadsArg eo e) (hk : k → eo.isSome) (c : Nat) :
     Sim k (st.step c (.cron eo)) (t.apply (.cron e)) := by
@@ -451,6 +461,7 @@ theorem sim_cron {k : Prop} {st : State} {t : Task} (h : Sim k st t) {eo : Optio
       · rename_i a b c' d f hfe; exact absurd hfe (hne a b c' d f)
       · exact sim_failOurs h _ c
 
+/-- `WithoutOverlappingFor`'s step, known or not, keeps the simulation. -/
 theorem sim_overlap {k : Prop} {st : State} {t : Task} (h : Sim k st t) {dO : Option Int} {d : Int}
     (hr : ReadsArg dO d) (hk : k → dO.isSome) (c : Nat) :
     Sim k (st.step c (.overlap dO)) (t.withoutOverlappingFor d) := by
@@ -473,6 +484,7 @@ theorem sim_overlap {k : Prop} {st : State} {t : Task} (h : Sim k st t) {dO : Op
     · exact sim_failOther h _ (fun p => by simp)
     · exact h
 
+/-- `Name`'s step keeps the simulation. -/
 theorem sim_name {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so : Option Str} {s : Str}
     (hr : ReadsArg so s) (hk : k → so.isSome) (c : Nat) :
     Sim k (st.step c (.name so)) { t with name := s } := by
@@ -481,6 +493,7 @@ theorem sim_name {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so : Optio
   obtain ⟨e1, -, e3, e4, e5, e6, e7⟩ := h11 hk'
   exact ⟨e1, hk hk', e3, e4, e5, e6, e7⟩
 
+/-- `SendOutputTo`'s and `AppendOutputTo`'s step keeps the simulation. -/
 theorem sim_output {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so : Option Str} {s : Str}
     (hr : ReadsArg so s) (hk : k → so.isSome) (c : Nat) :
     Sim k (st.step c (.output so)) { t with output := s } := by
@@ -489,6 +502,7 @@ theorem sim_output {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so : Opt
   obtain ⟨e1, e2, -, e4, e5, e6, e7⟩ := h11 hk'
   exact ⟨e1, e2, hk hk', e4, e5, e6, e7⟩
 
+/-- `OnQueue`'s step keeps the simulation. -/
 theorem sim_queue {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so : Option Str} {s : Str}
     (hr : ReadsArg so s) (hk : k → so.isSome) (c : Nat) :
     Sim k (st.step c (.queue so)) { t with queue := s } := by
@@ -497,6 +511,7 @@ theorem sim_queue {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so : Opti
   obtain ⟨e1, e2, e3, -, e5, e6, e7⟩ := h11 hk'
   exact ⟨e1, e2, e3, hk hk', e5, e6, e7⟩
 
+/-- `OnConnection`'s step keeps the simulation. -/
 theorem sim_connection {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so : Option Str} {s : Str}
     (hr : ReadsArg so s) (hk : k → so.isSome) (c : Nat) :
     Sim k (st.step c (.connection so)) { t with connection := s } := by
@@ -505,6 +520,7 @@ theorem sim_connection {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so :
   obtain ⟨e1, e2, e3, e4, -, e6, e7⟩ := h11 hk'
   exact ⟨e1, e2, e3, e4, hk hk', e6, e7⟩
 
+/-- A `set` step keeps the simulation. -/
 theorem sim_set {k : Prop} {st : State} {t : Task} (h : Sim k st t) {i : Nat} {v : Option Str}
     {x : Str} (hr : ReadsArg v x) (hs : SpaceFree x) (hk : k → v.isSome) (c : Nat) :
     Sim k (st.step c (.set i v)) (t.set i x) := sim_write h hr hs hk c
@@ -526,21 +542,26 @@ def methodKnown : Method Option → Prop
   | .yearlyOn m d s => m.isSome ∧ d.isSome ∧ s.isSome
   | .plain _ => True
 
+/-- `strconv.Itoa` of an argument the analyzer reads is read. -/
 theorem readsArg_itoaO {a : Option Int} {b : Int} (h : ReadsArg a b) : ReadsArg (itoaO a) (itoa b) := by
   cases a <;> simp_all [ReadsArg, itoaO]
 
+/-- `list` of an argument the analyzer reads is read. -/
 theorem readsArg_listO {a : Option (List Int)} {b : List Int} (h : ReadsArg a b) :
     ReadsArg (listO a) (list b) := by
   cases a <;> simp_all [ReadsArg, listO]
 
+/-- Two arguments the analyzer reads make a pair it reads. -/
 theorem readsArg_pair {a b : Option Int} {a' b' : Int} (ha : ReadsArg a a') (hb : ReadsArg b b') :
     ReadsArg (pair a b) [a', b'] := by
   cases a <;> cases b <;> simp_all [ReadsArg, pair]
 
+/-- One argument the analyzer reads makes a list it reads. -/
 theorem readsArg_single {a : Option Int} {a' : Int} (ha : ReadsArg a a') :
     ReadsArg (a.map ([·])) [a'] := by
   cases a <;> simp_all [ReadsArg]
 
+/-- A text whose runes all aren't spaces is free of spaces, so `decide` can check a constant. -/
 theorem sf (s : Str) (h : s.all (fun c => !isSpace c) = true) : SpaceFree s := by
   intro c hc; simpa using List.all_eq_true.1 h c hc
 
@@ -552,6 +573,7 @@ theorem plain_eq (t : Task) (p : Plain) :
     t.plain p = (plainWrites p).foldl (fun t x => t.set x.1 x.2) t := by
   cases p <;> rfl
 
+/-- A run of constant writes keeps the simulation. -/
 theorem sim_writes {k : Prop} {st : State} {t : Task} (h : Sim k st t) (ws : List (Nat × Str))
     (hw : ∀ x ∈ ws, SpaceFree x.2) (c : Nat) :
     Sim k ((ws.map fun (i, v) => Op.set i (some v)).foldl (State.step c) st)
@@ -641,6 +663,7 @@ theorem sim_method {k : Prop} {st : State} {t : Task} (h : Sim k st t) {m : Meth
 /-- Every argument of the analyzer's methods is known. -/
 def methodsKnown (ms : List (Method Option)) : Prop := ∀ m ∈ ms, methodKnown m
 
+/-- The analyzer's replay of the methods simulates the framework's, from any start it simulates. -/
 theorem sim_methods {k : Prop} (ms : List (Method Option)) (ms' : List (Method Id)) (n : Nat)
     {st : State} {t : Task} (h : Sim k st t) (hr : methodsRead ms ms') (hk : k → methodsKnown ms) :
     Sim k ((ms.zip (List.range' n ms.length)).foldl
@@ -673,6 +696,7 @@ def quotesAscii : Ctor Option → Prop
   | .exec (some p) (some as) => ∀ a ∈ p :: as, isAscii a = true
   | _ => True
 
+/-- On an ASCII argument, `quoted`'s test reads `cls` only where it agrees with `asciiCls`. -/
 theorem all_cls_eq {cls : Char → Bool} (hc : AsciiAgrees cls) (q : Char → Bool) (a : Str)
     (ha : isAscii a = true) :
     a.all (fun r => cls r || q r) = a.all (fun r => asciiCls r || q r) := by
@@ -688,10 +712,12 @@ theorem quoted_ascii {cls : Char → Bool} (hc : AsciiAgrees cls) (a : Str) (ha 
   unfold quoted
   rw [all_cls_eq hc _ a ha]
 
+/-- `quoted` of ASCII arguments is the analyzer's. -/
 theorem map_quoted_ascii {cls : Char → Bool} (hc : AsciiAgrees cls) (as : List Str)
     (ha : ∀ a ∈ as, isAscii a = true) : as.map (quoted cls) = as.map (quoted asciiCls) :=
   List.map_congr_left (fun a h => quoted_ascii hc a (ha a h))
 
+/-- The analyzer's quoted arguments read the framework's, or are unknown. -/
 theorem quotedAll_reads {cls : Char → Bool} (hc : AsciiAgrees cls) {ao : Option (List Str)} {as : List Str}
     (hr : ReadsArg ao as) : ReadsArg (quotedAll ao) (join [' '] (as.map (quoted cls))) := by
   cases ao with
@@ -705,9 +731,11 @@ theorem quotedAll_reads {cls : Char → Bool} (hc : AsciiAgrees cls) {ao : Optio
       rw [map_quoted_ascii hc _ (fun a ha => List.all_eq_true.1 h a ha)]
     · trivial
 
+/-- A new task's five `*` are free of spaces. -/
 theorem stars_spaceFree : ∀ x ∈ [['*'], ['*'], ['*'], ['*'], ['*']], SpaceFree x := by
   simp only [SpaceFree]; decide
 
+/-- A task the analyzer starts with a name it reads simulates the framework's new task. -/
 theorem sim_fresh {k : Prop} (kind : Kind) (n : Option Str) (name : Str) (hn : ReadsArg n name)
     (hk : k → n.isSome) (hkind : kind ≠ .command) :
     Sim k (fresh kind n) (newTask kind name) := by
@@ -733,6 +761,7 @@ theorem command_task (cls : Char → Bool) (line : Str) (args : List Str) :
     | nil => cases args <;> simp [fail_eq, newTask]
     | cons w ws => cases args <;> simp [newTask]
 
+/-- The analyzer's start simulates what each constructor makes, for every value it doesn't read. -/
 theorem sim_start {k : Prop} {cls : Char → Bool} (hc : AsciiAgrees cls) {c : Ctor Option} {c' : Ctor Id}
     (hr : ctorReads c c') (hk : k → ctorKnown c ∧ quotesAscii c) :
     Sim k (start c) (c'.task cls) := by

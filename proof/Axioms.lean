@@ -295,12 +295,10 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Schedule.Analyze.fail_fail
 #print axioms LaravelGoLint.Schedule.Analyze.fail_fields
 #print axioms LaravelGoLint.Schedule.Analyze.fail_guard_needed
-#print axioms LaravelGoLint.Schedule.Analyze.fail_invalid_some
 #print axioms LaravelGoLint.Schedule.Analyze.failReads_ours
 #print axioms LaravelGoLint.Schedule.Analyze.failReads_silent
 #print axioms LaravelGoLint.Schedule.Analyze.failWith_command
 #print axioms LaravelGoLint.Schedule.Analyze.failWith_connection
-#print axioms LaravelGoLint.Schedule.Analyze.failWith_eq
 #print axioms LaravelGoLint.Schedule.Analyze.failWith_fail
 #print axioms LaravelGoLint.Schedule.Analyze.failWith_fields
 #print axioms LaravelGoLint.Schedule.Analyze.failWith_kind
@@ -316,7 +314,6 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Schedule.Analyze.fieldsOk_stars
 #print axioms LaravelGoLint.Schedule.Analyze.fieldsOk_writes
 #print axioms LaravelGoLint.Schedule.Analyze.fieldsRead_known
-#print axioms LaravelGoLint.Schedule.Analyze.fieldsRead_length
 #print axioms LaravelGoLint.Schedule.Analyze.fieldsRead_mapM
 #print axioms LaravelGoLint.Schedule.Analyze.fieldsRead_replicate
 #print axioms LaravelGoLint.Schedule.Analyze.fieldsRead_set

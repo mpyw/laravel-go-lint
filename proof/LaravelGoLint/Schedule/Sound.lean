@@ -34,6 +34,7 @@ theorem parseExpr_empty_field (fs : List Str) (hs : ∀ x ∈ fs, SpaceFree x) (
   · rename_i a b c d e h; rw [h] at hlt; simp at hlt
   · rfl
 
+/-- A list of five is five texts. -/
 theorem five_of_length {fs : List Str} (hl : fs.length = 5) : ∃ a b c d e, fs = [a, b, c, d, e] := by
   match fs, hl with
   | [a, b, c, d, e], _ => exact ⟨a, b, c, d, e, rfl⟩
@@ -44,11 +45,13 @@ theorem fieldsOf_five {fs : List Str} (hs : ∀ x ∈ fs, SpaceFree x) (hne : �
   rw [fieldsOf_join fs hs]
   exact List.filter_eq_self.2 (fun x hx => by simpa using hne x hx)
 
+/-- No empty field means every field has a rune. -/
 theorem findIdx_none {fs : List Str} (h : fs.findIdx? (· = []) = none) : ∀ x ∈ fs, x ≠ [] := by
   intro x hx he
   rw [List.findIdx?_eq_none_iff] at h
   simpa [he] using h x hx
 
+/-- An empty field found means one is empty. -/
 theorem findIdx_some {fs : List Str} {j : Nat} (h : fs.findIdx? (· = []) = some j) : [] ∈ fs := by
   obtain ⟨hj, hp, -⟩ := List.findIdx?_eq_some_iff_getElem.1 h
   have : fs[j] = [] := by simpa using hp
@@ -332,6 +335,7 @@ theorem silent_panic {c : Chain Option} {c' : Chain Id} {cls : Char → Bool} {c
 
 /-! ## Witnesses -/
 
+/-- The analyzer's own classes agree with ASCII, so a witness can use them. -/
 theorem asciiAgrees_ascii : AsciiAgrees asciiCls := fun _ _ => rfl
 
 /-- `s.Command("emails:send").Cron("0 0 * * 8")` in an application that
@@ -468,6 +472,7 @@ theorem empty_days :
 def CallsLe (N : Nat) (st : State) : Prop :=
   (∀ v ∈ st.fields, v.call ≤ N) ∧ ∀ p c, st.fail = .ours p c → c ≤ N
 
+/-- A fail at a call at most `N` keeps every call the state names at most `N`. -/
 theorem callsLe_failWith {N : Nat} {st : State} (h : CallsLe N st) (f : Fail)
     (hf : ∀ p c, f = .ours p c → c ≤ N) : CallsLe N (st.failWith f) := by
   refine ⟨by simpa using h.1, fun p c e => ?_⟩
@@ -477,6 +482,7 @@ theorem callsLe_failWith {N : Nat} {st : State} (h : CallsLe N st) (f : Fail)
   | ours q d => rw [hs] at e; exact h.2 p c (hs.trans e)
   | silent => rw [hs] at e; cases e
 
+/-- A write at a call at most `N` keeps every call at most `N`. -/
 theorem callsLe_write {N : Nat} {st : State} (h : CallsLe N st) (i : Nat) {v : Val} (hv : v.call ≤ N) :
     CallsLe N (st.write i v) :=
   ⟨fun w hw => by
@@ -484,6 +490,7 @@ theorem callsLe_write {N : Nat} {st : State} (h : CallsLe N st) (i : Nat) {v : V
     · exact h.1 w hw
     · exact hv, h.2⟩
 
+/-- A step at a call at most `N` keeps every call at most `N`. -/
 theorem callsLe_step {N : Nat} {st : State} (h : CallsLe N st) {c : Nat} (hc : c ≤ N) (o : Op) :
     CallsLe N (st.step c o) := by
   cases o with
@@ -527,6 +534,7 @@ theorem callsLe_step {N : Nat} {st : State} (h : CallsLe N st) {c : Nat} (hc : c
   | queue s => exact h
   | connection s => exact h
 
+/-- Replaying methods numbered up to `N` keeps every call at most `N`. -/
 theorem callsLe_methods {N : Nat} (ms : List (Method Option)) (k : Nat) {st : State} (h : CallsLe N st)
     (hk : k + ms.length ≤ N + 1) :
     CallsLe N ((ms.zip (List.range' k ms.length)).foldl
@@ -542,6 +550,7 @@ theorem callsLe_methods {N : Nat} (ms : List (Method Option)) (k : Nat) {st : St
     | nil => exact h
     | cons o os ih' => exact ih' (callsLe_step h hkN o)
 
+/-- The constructor's state names only call 0. -/
 theorem callsLe_start (c : Ctor Option) : CallsLe 0 (start c) := by
   have hf : ∀ (k : Kind) (n : Option Str), CallsLe 0 (fresh k n) := fun k n =>
     ⟨fun v hv => by simp [fresh] at hv; subst hv; exact Nat.le_refl _, fun p c e => by simp [fresh] at e⟩
@@ -613,6 +622,7 @@ def Helper : Method Id → Prop
 def FieldsOk (fs : List Str) : Prop :=
   fs.length = 5 ∧ ∀ i (h : i < fs.length), checkAt i fs[i] = .ok ∧ fs[i] ≠ [] ∧ SpaceFree fs[i]
 
+/-- Writing a field that parses keeps five fields that parse. -/
 theorem fieldsOk_set {fs : List Str} (h : FieldsOk fs) {i : Nat} {v : Str}
     (hv : checkAt i v = .ok ∧ v ≠ [] ∧ SpaceFree v) : FieldsOk (fs.set i v) := by
   refine ⟨by simp [h.1], fun j hj => ?_⟩
@@ -621,6 +631,7 @@ theorem fieldsOk_set {fs : List Str} (h : FieldsOk fs) {i : Nat} {v : Str}
   · rename_i e; subst e; exact hv
   · exact h.2 j (by simpa using hj)
 
+/-- A run of writes that parse keeps five fields that parse. -/
 theorem fieldsOk_writes {fs : List Str} (h : FieldsOk fs) (ws : List (Nat × Str))
     (hw : ∀ x ∈ ws, checkAt x.1 x.2 = .ok ∧ x.2 ≠ [] ∧ SpaceFree x.2) (t : Task) (ht : t.fields = fs) :
     FieldsOk (ws.foldl (fun t x => t.set x.1 x.2) t).fields := by
@@ -631,17 +642,20 @@ theorem fieldsOk_writes {fs : List Str} (h : FieldsOk fs) (ws : List (Nat × Str
     exact ih (fieldsOk_set h (hw x List.mem_cons_self)) (fun y hy => hw y (List.mem_cons_of_mem _ hy))
       _ (by simp [Task.set, ht])
 
+/-- `At` keeps five fields that parse, whatever its time. -/
 theorem fieldsOk_atTime {t : Task} (h : FieldsOk t.fields) (s : Str) : FieldsOk (t.atTime s).fields := by
   rcases atTime_cases t s with ⟨m, hm, ht⟩ | ⟨-, ht⟩ <;> rw [ht]
   · obtain ⟨a, b, c, d⟩ := atTime_writes_ok hm
     exact fieldsOk_set (fieldsOk_set h ⟨a, b, itoa_spaceFree _⟩) ⟨c, d, itoa_spaceFree _⟩
   · rw [fail_fields]; exact h
 
+/-- A time check leaves the fields alone. -/
 theorem fieldsOk_chk {t : Task} (h : FieldsOk t.fields) (s : Str) : FieldsOk (chk t s).fields := by
   unfold chk; split
   · rw [fail_fields]; exact h
   · exact h
 
+/-- Each helper method keeps five fields that parse. -/
 theorem fieldsOk_helper {t : Task} (h : FieldsOk t.fields) {m : Method Id} (hm : Helper m) :
     FieldsOk (t.apply m).fields := by
   cases m <;> (try exact False.elim hm) <;> simp only [Task.apply]
@@ -664,11 +678,13 @@ theorem fieldsOk_helper {t : Task} (h : FieldsOk t.fields) {m : Method Id} (hm :
   case between a b => rw [window_eq]; exact fieldsOk_chk (fieldsOk_chk h a) b
   case unlessBetween a b => rw [window_eq]; exact fieldsOk_chk (fieldsOk_chk h a) b
 
+/-- A new task's five `*` parse. -/
 theorem fieldsOk_stars : FieldsOk [['*'], ['*'], ['*'], ['*'], ['*']] := by
   refine ⟨rfl, fun i hi => ?_⟩
   simp only [SpaceFree]
   obtain _ | _ | _ | _ | _ | i := i <;> simp at hi ⊢ <;> first | omega | decide
 
+/-- Every constructor leaves the five `*`. -/
 theorem ctor_fields (cls : Char → Bool) (c : Ctor Id) :
     (c.task cls).fields = [['*'], ['*'], ['*'], ['*'], ['*']] := by
   cases c with
