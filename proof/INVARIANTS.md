@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 | --- | --- |
 | Lean | 23 |
 | Lean + diff | 22 |
-| Oracle | 86 |
+| Oracle | 87 |
 | Test | 35 |
 | Out of scope | 1 |
 | Open | 0 |
-| Total | 167 |
+| Total | 168 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -209,6 +209,7 @@ Each link checks one step from the framework to a report.
 | H7 | Aggregate and of_many columns are checked as `schema.column` does, and the message names the column it looked up. | Oracle | `tag.go:213`, `:237`, `:439`, `:445`, `:450`. |
 | H8 | A scope is a method of the related model with one parameter identical to its result, a `*model.Builder` of that model. Unreadable cases are silent. | Oracle | `tag.go:218`, `:223`, `:228`, `:463`, `:468`. `tag.go:476` is analysistest only. |
 | H9 | modeltag's `columnOf` and check.go's `column()` decide the same predicate. | Test | One function decides it. Both call `Model.ReadColumn` (`schema.go:84`): `column()` at `check.go:667` and `columnOf` at `modeltag.go:284`, which adds only that an empty tag option names no column. `TestReadColumn` pins its cases to the framework's `schema.column` (`model.go:464`). |
+| H10 | A struct type written in parentheses, `type T (struct{ ... })`, declares the same type, so modeltag and the tag oracle's harness read it as a struct. | Oracle | `tag/cover_tag.go` CoverParenKind and CoverParenKey, which the oracle runs, and CoverParenOK, which stays silent. Controls "a struct type in parentheses isn't unwrapped", "the tag oracle skips a struct type in parentheses". |
 
 ## I. Cross-cutting
 
@@ -329,7 +330,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 74 controls were caught when run in the sandbox on 9492283. The script names the check for each.
+All 76 controls were caught when run in the sandbox on d70f36d. The script names the check for each.
 
 | control |
 | --- |
@@ -370,6 +371,8 @@ All 74 controls were caught when run in the sandbox on 9492283. The script names
 | the Lean model's model function gives an unread M another reason |
 | the Lean model's Create gives an unread M another reason |
 | the oracle predicts requireID for an int64 key |
+| a struct type in parentheses isn't unwrapped |
+| the tag oracle skips a struct type in parentheses |
 | a statement no test runs |
 | a proof skips the kernel's check |
 | a proof file is not imported |

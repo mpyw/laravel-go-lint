@@ -123,7 +123,29 @@ type CoverPairEmbed struct {
 	Pair[int, Post] `model:"has_many"` // want `CoverPairEmbed\.Pair is a has_many relationship, so it's a slice of models, but it's a tag\.Pair\[int,example\.com/app/model/tag\.Post\]`
 }
 
+// CoverParenKind is written in parentheses, which declare the same type.
+type CoverParenKind (struct {
+	ID    int64
+	Posts []Post `model:"hasmany"` // want `CoverParenKind\.Posts's tag is model:"hasmany", but a model tag is belongs_to, has_one, has_many, belongs_to_many, morph_to, morph_one, morph_many, morph_to_many, morphed_by_many, has_one_through, has_many_through, count, or an aggregate such as sum=posts\.votes`
+})
+
+// CoverParenKey is written in parentheses, and its relationship reads a
+// column that it has no field for.
+type CoverParenKey (struct {
+	ID    int64
+	Owner *Owner `model:"belongs_to,foreign_key=writer_id"` // want `the owner relationship reads CoverParenKey's writer_id column, but CoverParenKey has no field for it`
+})
+
+// CoverParenOK is written in parentheses, and has nothing to report.
+type CoverParenOK (struct {
+	ID    int64
+	Posts []Post `model:"has_many"`
+})
+
 func init() {
+	Triggers["CoverParenKind"] = func(context.Context) { model.Query[CoverParenKind]() }
+	Triggers["CoverParenKey"] = func(context.Context) { model.Related[Owner](&CoverParenKey{ID: 1}, "owner") }
+	Triggers["CoverParenOK"] = func(context.Context) { model.Query[CoverParenOK]().With("posts") }
 	Triggers["CoverGenericScope"] = func(context.Context) { model.Query[CoverGenericScope]().Has("items") }
 	Triggers["CoverPairEmbed"] = func(context.Context) { model.Query[CoverPairEmbed]() }
 	Triggers["CoverFirstHop"] = func(context.Context) { model.Related[Comment](&CoverFirstHop{ID: 1}, "comments") }
