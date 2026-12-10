@@ -31,10 +31,10 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 | Lean | 23 |
 | Lean + diff | 22 |
 | Oracle | 87 |
-| Test | 35 |
+| Test | 36 |
 | Out of scope | 1 |
 | Open | 0 |
-| Total | 168 |
+| Total | 169 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -60,6 +60,7 @@ Each link checks one step from the framework to a report.
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | S0 | Each diagnostic names a check that fails: with the call's other mistakes fixed, every order the framework may take panics with it, in the framework's words. The first diagnostic of a call is the first panic of some run. A later one need not be (`With("a", "b")` with both wrong). When unsure, the analyzer stays silent. | Oracle | `Check.genuine_run`, `Check.head_reports_run`, `Check.stopped_genuine`; `Check.s0_too_strong` refutes "every diagnostic is a first panic". `TestFrameworkPanicsExactlyWhereTheAnalyzersReport`, `TestFrameworkPanicsOnExactlyTheTagsReported`, `TestReaderAgreesWithTheFramework`. |
+| S1 | Every panic and fixed error of `model`, `factory`, and `schedule` has one row in `proof/SITES.md`: Reported by an analyzer, under rows of this file; Missed, under an item of "Missed reports still open" or an issue; Out of scope; or Internal, each with its reason. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, and a Reported row that no want of its analyzer's fixtures gives the words of. |
 
 ## A. Columns
 
@@ -413,14 +414,20 @@ All 76 controls were caught when run in the sandbox on d70f36d. The script names
 
 ## Missed reports still open
 
-These break no report, since each is a mistake the analyzers don't report.
+These break no report, since each is a mistake the analyzers don't report. A Missed row of `SITES.md` names one of these, or the issue of the area that plans the check.
 
-- A rule's `Where(embed, v)` with a nil pointer in a variable panics in the framework, as a constant nil does (N12), and isn't reported (`Column.ruleWhere_nil_variable`).
-- A rule's column inferred from the validated field's path (`model/rule.go:330`) is computed at Validate time from the form, so it can't be told from the source.
-- A has_one or has_many default foreign key that the related model lacks is read only by Relate and CreateRelated, so modeltag reports only a `foreign_key=` the tag names.
-- FindMorph with an interface panics when no morph map is registered (`morph.go:92-97`), which is run-time configuration.
-- Factory's Create on a join row panics in writeSchema's words (`model/write.go:239-246`, from `model.Create`), and no analyzer reports it: Factory's Create isn't a call the analyzers check (`Factory.create_guard_needed`).
-- HasWith whose local key is a `driver.Valuer` type reaches AttachWith when `Value` returns nil for the zero value, as `sql.NullString`'s does, and isn't reported, since the analyzer doesn't run `Value` (`Factory.valuer_silent`, `relation/cover_keys.go:75`).
-- For, Has, HasOne, and HasWith whose relationship's model has a Problem panic on it, past the checks the analyzer makes or as Relate reads it, and aren't reported (`Factory.complete` needs the model read, `relation/cover_keys.go:112-113`). A through relationship whose first relationship is morph_to panics on the interface's Problem, and isn't reported (`Factory.through_morphTo`).
-- Attach and AttachWith whose relationship's model has a Problem panic on it in `joinOf` (`model/attach.go:455`), past the checks the analyzer makes, once Create has inserted M with a key that isn't zero, and aren't reported (`relation/cover_keys.go:114-115`, P20).
-- A non-pointer destination (`db/read.go:688`, `db/scan.go:613`) is reached only through direct calls into `db`, which the analyzers don't check.
+| id | missed report |
+| --- | --- |
+| MR1 | A rule's `Where(embed, v)` with a nil pointer in a variable panics in the framework, as a constant nil does (N12), and isn't reported (`Column.ruleWhere_nil_variable`). |
+| MR2 | A rule's column inferred from the validated field's path (`model/rule.go:330`) is computed at Validate time from the form, so it can't be told from the source. |
+| MR3 | A has_one or has_many default foreign key that the related model lacks is read only by Relate and CreateRelated, so modeltag reports only a `foreign_key=` the tag names. |
+| MR4 | FindMorph with an interface panics when no morph map is registered (`morph.go:92-97`), which is run-time configuration. `WhereHas` with a type argument that `laravel.Options.Morphs` doesn't list panics in the same way (`morph.go:164`). |
+| MR5 | Factory's Create on a join row panics in writeSchema's words (`model/write.go:239-246`, from `model.Create`), and no analyzer reports it: Factory's Create isn't a call the analyzers check (`Factory.create_guard_needed`). |
+| MR6 | HasWith whose local key is a `driver.Valuer` type reaches AttachWith when `Value` returns nil for the zero value, as `sql.NullString`'s does, and isn't reported, since the analyzer doesn't run `Value` (`Factory.valuer_silent`, `relation/cover_keys.go:75`). |
+| MR7 | For, Has, HasOne, and HasWith whose relationship's model has a Problem panic on it, past the checks the analyzer makes or as Relate reads it, and aren't reported (`Factory.complete` needs the model read, `relation/cover_keys.go:112-113`). A through relationship whose first relationship is morph_to panics on the interface's Problem, and isn't reported (`Factory.through_morphTo`). |
+| MR8 | Attach and AttachWith whose relationship's model has a Problem panic on it in `joinOf` (`model/attach.go:455`), past the checks the analyzer makes, once Create has inserted M with a key that isn't zero, and aren't reported (`relation/cover_keys.go:114-115`, P20). |
+| MR9 | A non-pointer destination (`db/read.go:688`, `db/scan.go:613`) is reached only through direct calls into `db`, which the analyzers don't check. |
+| MR10 | A key whose type can't fill the field it is copied to: `Associate` sets the foreign key to the parent's key (`model/associate.go:48`) or a morph_to relationship's type and key columns (`model/morph.go:282`), and Relate's `relater` sets the related model's foreign key and morph type (`model/write.go:224`, `:228`). Whether `assign` takes the value follows from the two fields' types, and no analyzer compares them. |
+| MR11 | `Cursor` on a Builder of a type that holds a join row returns an error (`model/clauses.go:215`), which follows from the type. No analyzer checks `Cursor`. |
+| MR12 | A `db.Values` value of a type that can't fill its column's field: an encrypted column in a write (`model/encrypted.go:37`), and a column of a model with a `Creating` hook in `FirstOrCreate` or `UpdateOrCreate` (`model/hooks.go:86`). The analyzers check the columns of `db.Values`, not the values' types, except for an embed (E15). |
+| MR13 | A command that the application doesn't register fails `Check` with `the application has no command named` (`schedule/task.go:279`). The analyzer takes the registry as holding it, since the commands are registered elsewhere (T14). |
