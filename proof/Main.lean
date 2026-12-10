@@ -31,6 +31,82 @@ def problemName : Tag.Problem → String
   | .needsName => "needsName"
   | .needsThrough => "needsThrough"
 
+def kindName : Tag.Kind → String
+  | .belongsTo => "belongs_to"
+  | .hasOne => "has_one"
+  | .hasMany => "has_many"
+  | .belongsToMany => "belongs_to_many"
+  | .morphTo => "morph_to"
+  | .morphOne => "morph_one"
+  | .morphMany => "morph_many"
+  | .morphToMany => "morph_to_many"
+  | .morphedByMany => "morphed_by_many"
+  | .hasOneThrough => "has_one_through"
+  | .hasManyThrough => "has_many_through"
+
+def methodOf : String → Except String Factory.Method
+  | "For" => .ok .for_
+  | "Has" => .ok .has
+  | "HasOne" => .ok .hasOne
+  | "HasWith" => .ok .hasWith
+  | "Attach" => .ok .attach
+  | "AttachWith" => .ok .attachWith
+  | other => .error s!"unknown method {other}"
+
+def viaName : Factory.Via → String
+  | .associated => "Associated"
+  | .relate => "Relate"
+  | .attach => "Attach"
+  | .attachWith => "AttachWith"
+
+/-- A type of a factory world: `schema` is model, joinRow, or problem. -/
+def factoryModel (j : Json) : Except String (Factory.Model × Bool) := do
+  let schema ← match (← j.getObjValAs? String "schema") with
+    | "model" => pure Factory.Schema.model
+    | "joinRow" => pure (.joinRow (← j.getObjValAs? Nat "embedded"))
+    | "problem" => pure (.problem (← j.getObjValAs? String "problem"))
+    | other => throw s!"unknown schema {other}"
+  let rels ← (← j.getObjValAs? (List Json) "rels").mapM fun r => do
+    pure ({ name := ← r.getObjValAs? String "name", kind := ← kindOf (← r.getObjValAs? String "kind"),
+            target := ← r.getObjValAs? Nat "target", hops := ← r.getObjValAs? (List String) "hops",
+            keys := ← r.getObjValAs? Bool "keys" } : Factory.Rel)
+  return ({ name := ← j.getObjValAs? String "name", type := ← j.getObjValAs? String "type", schema, rels },
+    ← j.getObjValAs? Bool "seen")
+
+/-- The analyzer's message for a report, in the words of `check.go`. The
+"did you mean" hint isn't the model's: the test strips it. -/
+def factoryMessage (w : Factory.World) : Factory.Msg → String
+  | .problem t =>
+    match (w.model t).schema with
+    | .problem text => text
+    | _ => ""
+  | .takesModel op m =>
+    let mm := w.model m
+    let o := match op with
+      | .via v => viaName v
+      | .create => "Create"
+    s!"{o} takes a model, but {mm.type} holds a {mm.name} with its join row: pass the {mm.name} it embeds, such as &x.{mm.name}"
+  | .noRelation m n =>
+    let mm := w.model m
+    let list := if mm.rels.isEmpty then "it has none, so tag a field such as model:\"has_many\""
+      else "its relationships are " ++ ", ".intercalate (mm.rels.map (·.name))
+    s!"{mm.name} has no relationship \"{n}\": {list}"
+  | .notParent m n k =>
+    let mn := (w.model m).name
+    s!"Associated reads a foreign key of the {mn}, but {mn}'s {n} is a {kindName k} relationship, not belongs_to or morph_to"
+  | .relateParent m n =>
+    let mn := (w.model m).name
+    s!"Relate sets a foreign key that refers to the {mn}, but {mn}'s {n} is the {mn}'s own foreign key: use Associate"
+  | .through m n i hop =>
+    let mn := (w.model m).name
+    s!"Relate writes through {mn}'s {n}, but a through relationship only reads: write through {(w.model i).name}'s {hop} relationship instead"
+  | .wrongModel m n want got =>
+    let mn := (w.model m).name
+    s!"{mn}'s {n} are {(w.model want).type} models, but Relate was given a {(w.model got).type}"
+  | .notJoined v m n k =>
+    let mn := (w.model m).name
+    s!"{viaName v} writes a join table, but {mn}'s {n} is a {kindName k} relationship, not belongs_to_many, morph_to_many, or morphed_by_many"
+
 def call (j : Json) : Except String Json := do
   let fn ← j.getObjValAs? String "fn"
   match fn with
@@ -55,6 +131,14 @@ def call (j : Json) : Except String Json := do
     let rels ← j.getObjValAs? (List (String × Bool)) "relations"
     let rels := rels.map fun (n, m) => ({ name := n, kind := if m then .morphTo else .other, target := 0 } : Path.Rel)
     return toJson (Fix.fixable rels (← j.getObjValAs? Bool "last"))
+  | "factory" =>
+    let types ← (← j.getObjValAs? (List Json) "models").mapM factoryModel
+    let w : Factory.World :=
+      { model := fun t => (types.getD t default).1, seen := fun t => (types.getD t default).2 }
+    let f ← methodOf (← j.getObjValAs? String "method")
+    let r := Factory.analyze w f (← j.getObjValAs? Nat "m") (← j.getObjValAs? String "n")
+      (← j.getObjValAs? Nat "r") (← j.getObjValAs? Bool "rKnown")
+    return toJson ((r.map (factoryMessage w)).getD "")
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do
