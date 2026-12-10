@@ -209,6 +209,9 @@ control "EveryTwoHours writes a step of zero" internal/schedule/chain/chain.go \
 control "YearlyOn swaps its month and day" internal/schedule/chain/chain.go \
     's/set\(2, a\.itoa\(x\[1\]\)\), timeOf\(x\[2\]\), set\(3, a\.itoa\(x\[0\]\)\)/set(2, a.itoa(x[0])), timeOf(x[2]), set(3, a.itoa(x[1]))/' \
     go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control "a method in parentheses isn't unwrapped" internal/schedule/chain/chain.go \
+    's/return ast\.Unparen\(call\.Fun\)\.\(\*ast\.SelectorExpr\)\n\}/return call.Fun.(*ast.SelectorExpr)\n}/' \
+    go test -count=1 ./schedule
 control "the table drops Blocking" internal/schedule/chain/chain.go \
     's/"Blocking":           nil, //' \
     go test -count=1 -run TestEveryTaskMethodIsInTheTable ./internal/schedule/chain

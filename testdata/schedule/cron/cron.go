@@ -176,4 +176,9 @@ var Chains = []func(){
 	func() { S.Call("report", run).HourlyAt(60).At("10:00") },
 	func() { S.Call("report", run).Cron("0 0 * * 8").Days(1) },
 	func() { S.Call("report", run).Cron("0 0 * * *").DaysOfMonth() }, // want `the task report: the cron expression "0 0  \* \*" needs five fields, such as \*/5 8-17 \* \* MON-FRI`
+	// A method or a constructor in parentheses is the same call.
+	func() { (S.Call("report", run).HourlyAt)(60) }, // want `the task report: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
+	func() { (S.Call)("report", run).HourlyAt(60) }, // want `the task report: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
+	func() { ((S.Call("report", run)).Days)(9) },    // want `the task report: the cron expression "\* \* \* \* 9": the day of the week "9" isn't from 0 to 7`
+	func() { (S.Call("report", run).HourlyAt)(0) },
 }

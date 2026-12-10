@@ -59,6 +59,8 @@ var Unsure = []func(){
 	// The task is in a variable, which other code may configure.
 	func() { task.HourlyAt(60) },
 	func() { (*schedule.Task).HourlyAt(task, 60) },
+	func() { (task.HourlyAt)(60) },
+	func() { ((task).HourlyAt)(60) },
 	func() { <-queue },
 	func() { S.UseCache(nil) },
 	func() { time.Now().Day() },

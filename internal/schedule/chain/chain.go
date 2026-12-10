@@ -43,7 +43,7 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		if at, name, p, ok := analyze(pass.TypesInfo, calls); ok {
-			pass.ReportRangef(calls[at].Fun.(*ast.SelectorExpr).Sel, taskFormat, name, p.Message())
+			pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, p.Message())
 		}
 	})
 }
@@ -63,7 +63,7 @@ func read(info *types.Info, call *ast.CallExpr) ([]*ast.CallExpr, bool) {
 		if recv == "Schedule" {
 			return calls, ctors[methodName(call)]
 		}
-		next, ok := ast.Unparen(call.Fun.(*ast.SelectorExpr).X).(*ast.CallExpr)
+		next, ok := ast.Unparen(selector(call).X).(*ast.CallExpr)
 		if !ok {
 			return nil, false
 		}
@@ -95,8 +95,14 @@ func method(info *types.Info, call *ast.CallExpr) (string, bool) {
 	return name, name == "Schedule" || name == "Task"
 }
 
+// selector is the selector of a call that method accepts, which may be
+// in parentheses, as in (task.HourlyAt)(60).
+func selector(call *ast.CallExpr) *ast.SelectorExpr {
+	return ast.Unparen(call.Fun).(*ast.SelectorExpr)
+}
+
 func methodName(call *ast.CallExpr) string {
-	return ast.Unparen(call.Fun).(*ast.SelectorExpr).Sel.Name
+	return selector(call).Sel.Name
 }
 
 // ctors are the methods of *schedule.Schedule that make a task.
