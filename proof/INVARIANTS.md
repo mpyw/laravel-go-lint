@@ -330,7 +330,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-75 of the 76 controls were caught when run in the sandbox on 8c01a75. The one missed, "the tag oracle skips a struct type in parentheses", has been fixed since in 0612d14 and is not yet rerun. The script names the check for each.
+All 76 controls were caught when run in the sandbox on d70f36d. The script names the check for each.
 
 | control |
 | --- |
