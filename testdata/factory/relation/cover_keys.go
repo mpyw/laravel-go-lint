@@ -76,3 +76,23 @@ func KeysUnsure() {
 	_, _ = userRoles.Attach("posts", 1).Create(ctx)
 	_, _ = userRoles.AttachWith("posts", links).Create(ctx)
 }
+
+// noID has no ID, so the framework panics reading it as a model.
+type noID struct{ Name string }
+
+// shop's owner and items are noIDs.
+type shop struct {
+	ID      int64
+	OwnerID int64
+	Owner   *noID  `model:"belongs_to"`
+	Items   []noID `model:"has_many"`
+}
+
+// TargetUnread holds calls whose relationship's model has a Problem,
+// which the framework panics on past the checks the analyzer makes: in
+// Associated's read of the keys, and in Relate's read of the model. The
+// analyzer reports neither. The oracle doesn't run it.
+func TargetUnread() {
+	newOf[shop]().For("owner", nil)
+	newOf[shop]().Has("items", 1, newOf[noID]())
+}

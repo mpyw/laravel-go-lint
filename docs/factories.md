@@ -62,6 +62,23 @@ users.HasWith("posts", 1, posts, nil)
 <td>
 
 ```go
+type Rack struct {
+	ID    int64
+	Code  *string
+	Books []Book `model:"has_many,local_key=code"`
+}
+
+// Book has no RackID field.
+racks.HasWith("books", 1, books, nil)
+```
+
+</td>
+<td><code>AttachWith writes a join table, but Rack's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+</tr>
+<tr>
+<td>
+
+```go
 authors.Attach("books", 1).
 	Create(ctx)
 ```
@@ -76,6 +93,9 @@ The cases are in [`testdata/factory`](https://github.com/mpyw/laravel-go-lint/tr
 
 > [!NOTE]
 > The framework makes `Attach` and `AttachWith` only when `Create` runs, after it inserts the model. They are reported where they are called.
+
+> [!NOTE]
+> `Relate` returns an error, which `HasWith` drops, when the local key of a new model is null. A new `Rack`'s `Code` is nil, so `Relate` never reads `rack_id`, and `AttachWith` runs.
 
 ## When it stays silent
 
@@ -128,6 +148,44 @@ shelves.HasWith("books", 1, books, nil)
 <td>
 
 ```go
+type Code struct{ S string }
+
+// Value returns nil for an empty S.
+func (c Code) Value() (driver.Value, error)
+
+type Rack struct {
+	ID    int64
+	Code  Code
+	Books []Book `model:"has_many,local_key=code"`
+}
+
+racks.HasWith("books", 1, books, nil)
+```
+
+</td>
+<td>The local key is a <code>driver.Valuer</code>, so whether it is null depends on its <code>Value</code>, which the analyzers don't run</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Shop struct {
+	ID      int64
+	OwnerID int64
+	Owner   *Nokey `model:"belongs_to"`
+}
+
+// Nokey has no ID field.
+shops.For("owner", nil)
+```
+
+</td>
+<td>The framework panics on <code>Nokey</code>'s missing ID past the checks the analyzers make. <code>Has</code> and <code>HasWith</code> on a relationship to such a model are silent too</td>
+</tr>
+<tr>
+<td>
+
+```go
 userRoles.Attach("posts", 1).
 	Create(ctx)
 ```
@@ -138,7 +196,7 @@ userRoles.Attach("posts", 1).
 </tbody>
 </table>
 
-The cases are in [`testdata/factory/relation/cover_keys.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/cover_keys.go) and `Generic` in [`relation.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go).
+The cases are in [`testdata/factory/relation/cover_keys.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/cover_keys.go), where `valuerKey` is the `driver.Valuer` case, and `Generic` in [`relation.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go).
 
 ## What is still planned
 

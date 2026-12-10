@@ -87,8 +87,9 @@ var (
 `
 
 // standalone holds the source around an example that the preamble can't
-// hold: one that declares a method of Land needs its own Land, and one
-// that names Broken needs a model whose tags are wrong.
+// hold: one that declares a method of Land needs its own Land, one that
+// names Broken needs a model whose tags are wrong, and one of shops a
+// model whose relationship reads a model with no ID.
 var standalone = map[string]string{
 	"func (Land)": `package %s
 
@@ -99,6 +100,17 @@ type Land struct{ ID int64 }
 func tableFromConfig() string { return "lands" }
 
 var _ = model.Query[Land]().Where("lands.whatever", "=", 1)
+`,
+	"shops": preamble + `
+type Nokey struct{ Name string }
+
+type Shop struct {
+	ID      int64
+	OwnerID int64
+	Owner   *Nokey ` + "`model:\"belongs_to\"`" + `
+}
+
+var shops *factory.Factory[Shop]
 `,
 	"Broken": preamble + `
 type Broken struct {

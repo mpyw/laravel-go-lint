@@ -454,6 +454,16 @@ model.Query[Broken]().With("posts")
 <td>
 
 ```go
+shops.For("owner", nil)
+```
+
+</td>
+<td><code>Shop</code>'s owner is a <code>Nokey</code>, which has no ID. The framework panics on <code>Nokey</code> past the checks the analyzers make, as <code>Relate</code> does for <code>Has</code> on a relationship to it</td>
+</tr>
+<tr>
+<td>
+
+```go
 userRoles.Attach("posts", 1)
 ```
 
