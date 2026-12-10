@@ -102,6 +102,18 @@ control "the models page lists a silent example that reports" docs/models.md \
 control "the factories page shows a report the analyzer doesn't give" docs/factories.md \
     's/but Relate was given a models\.Comment<\/code>/but Relate was given a models.Post<\/code>/' \
     go test -count=1 ./internal/readme
+control "the scheduling page shows a report the analyzer doesn't give" docs/scheduling.md \
+    's/the day of the week "8" isn.t from 0 to 7<\/code>/the day of the week "8" isn\x27t from 0 to 6<\/code>/' \
+    go test -count=1 ./internal/readme
+control "the scheduling page lists a silent example that reports" docs/scheduling.md \
+    's/s\.Call\("report", run\)\.Cron\(expr\)/s.Call("report", run).Cron("* * *")/' \
+    go test -count=1 ./internal/readme
+control "the scheduling page shows two spaces as one" docs/scheduling.md \
+    's/"0 0 &nbsp;\* \*" needs five fields/"0 0 * *" needs five fields/' \
+    go test -count=1 ./internal/readme
+control "a page writes two spaces that HTML shows as one" docs/scheduling.md \
+    's/"0 0 &nbsp;\* \*" needs five fields/"0 0  * *" needs five fields/' \
+    go test -count=1 ./internal/readme
 control "the README names another framework version" README.md \
     's/mirror `go\.laravel\.com` `v0\.3\.0`/mirror `go.laravel.com` `v0.2.0`/' \
     go test -count=1 -run Version ./internal/readme
@@ -164,6 +176,111 @@ control --lean "the Lean model's Create gives an unread M another reason" proof/
 control "the oracle predicts requireID for an int64 key" internal/model/check/runtime_oracle_test.go \
     's/key != "int64" && key != "\*int64"/key != "*int64"/' \
     go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+# The schedule area. The analyzer's fixtures catch a bug that changes a
+# report a case shows; the diff with the Lean
+# model catches one that only generated chains reach.
+control "a cron step of zero is taken" internal/schedule/cron/cron.go \
+    's/if err != nil \|\| n < 1 \{/if err != nil || n < 0 {/' \
+    go test -count=1 ./schedule
+control "a step to the largest int panics" internal/schedule/cron/cron.go \
+    's/if step > math\.MaxInt-l \{/if step >= math.MaxInt-l {/' \
+    go test -count=1 ./schedule
+control "the day field keeps its L" internal/schedule/cron/cron.go \
+    's/if !strings\.EqualFold\(item, "L"\) \{/if true {/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control "a field a method left empty is parsed" internal/schedule/cron/cron.go \
+    's/\t\tif text == "" \{/\t\tif text == "" \&\& false {/' \
+    go test -count=1 ./schedule
+control "a time it can't read doesn't silence the task" internal/schedule/chain/chain.go \
+    's/(func \(st \*state\) time\(call int, s maybe\[string\], writes bool\) \{\n\tif !s\.known \{\n)\t\tst\.failWith\(silentFail, cron\.Problem\{\}, 0\)\n/$1/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control "a Cron it can't read doesn't silence the task" internal/schedule/chain/chain.go \
+    's/(case cronOp:\n\t\tif !o\.s\.known \{\n)\t\t\tst\.failWith\(silentFail, cron\.Problem\{\}, 0\)\n/$1/' \
+    go test -count=1 ./schedule
+control "a later fail replaces the first" internal/schedule/chain/chain.go \
+    's/if st\.fail == noFail \{/if st.fail != silentFail {/' \
+    go test -count=1 ./schedule
+control "the scheduler's own commands pass the kind checks" internal/schedule/chain/chain.go \
+    's/return st\.kind != runCommand \|\| !strings\.HasPrefix\(st\.command\.v, "schedule:"\)/return true/' \
+    go test -count=1 ./schedule
+control "a pointer job's task is named without its star" internal/schedule/chain/chain.go \
+    's/star, t = "\*", p\.Elem\(\)/t = p.Elem()/' \
+    go test -count=1 ./schedule
+control "a single quote doesn't quote a command's word" internal/schedule/chain/chain.go \
+    "s/case r == '\\\\'' \\|\\| r == '\"':/case r == '\"':/" \
+    go test -count=1 ./schedule
+control "EveryTwoHours writes a step of zero" internal/schedule/chain/chain.go \
+    's/"EveryTwoHours":      \{\{"0", "0"\}, \{"1", "\*\/2"\}\}/"EveryTwoHours":      {{"0", "0"}, {"1", "*\/0"}}/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control "YearlyOn swaps its month and day" internal/schedule/chain/chain.go \
+    's/set\(2, a\.itoa\(x\[1\]\)\), timeOf\(x\[2\]\), set\(3, a\.itoa\(x\[0\]\)\)/set(2, a.itoa(x[0])), timeOf(x[2]), set(3, a.itoa(x[1]))/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control "a method in parentheses isn't unwrapped" internal/schedule/chain/chain.go \
+    's/return ast\.Unparen\(call\.Fun\)\.\(\*ast\.SelectorExpr\)\n\}/return call.Fun.(*ast.SelectorExpr)\n}/' \
+    go test -count=1 ./schedule
+control "a call of several results is read as the arguments" internal/schedule/chain/chain.go \
+    's/if !ok \|\| spread\(info, call\) \{/if !ok {/' \
+    go test -count=1 ./schedule
+control "a method the table doesn't hold writes nothing" internal/schedule/chain/chain.go \
+    's/steps, ok := opsOf\(a, call\)\n\t\tif !ok \{/steps, ok := opsOf(a, call)\n\t\tif !ok \&\& false {/' \
+    go test -count=1 -run TestAnalyzeIsSilentPastAMethodTheTableDoesntHold ./internal/schedule/chain
+control "a chain on any schedule is read" internal/schedule/chain/chain.go \
+    's/if !ok \|\| receiver\(pass\.TypesInfo, calls\[0\]\) != s \{/if !ok {/' \
+    go test -count=1 ./schedule
+control "a chain in a closure of the schedule function is read" internal/schedule/chain/chain.go \
+    's/\t\t\tcase \*ast\.FuncLit:\n\t\t\t\treturn false\n//' \
+    go test -count=1 ./schedule
+control "a deferred chain isn't read" internal/schedule/chain/chain.go \
+    's/\t\t\tcase \*ast\.DeferStmt:\n\t\t\t\tcall = n\.Call\n//' \
+    go test -count=1 ./schedule
+control "a schedule parameter the function assigns is read" internal/schedule/chain/chain.go \
+    's/\n\treturn found\n\}/\n\treturn false\n}/' \
+    go test -count=1 ./schedule
+control "a schedule the function overwrites through its parameter is read" internal/schedule/chain/chain.go \
+    's/if star, ok := ast\.Unparen\(e\)\.\(\*ast\.StarExpr\); ok \{/if star, ok := ast.Unparen(e).(*ast.StarExpr); ok \&\& false {/' \
+    go test -count=1 ./schedule
+control "a function of any two parameters is a schedule function" internal/schedule/chain/chain.go \
+    's/if !ok \|\| !isNamed\(info\.TypeOf\(typ\.Params\.List\[0\]\.Type\), "context", "Context"\) \{/if !ok {/' \
+    go test -count=1 ./schedule
+control "the table drops Blocking" internal/schedule/chain/chain.go \
+    's/"Blocking":           nil, //' \
+    go test -count=1 -run TestEveryTaskMethodIsInTheTable ./internal/schedule/chain
+control "the analyzer's range words differ from the framework's" internal/schedule/cron/cron.go \
+    "s/valueFormat    = \"the %s %q isn't from %d to %d\"/valueFormat    = \"the %s %q is not from %d to %d\"/" \
+    go test -count=1 -run TestScheduleMessagesAreTheFrameworks ./internal/schedule/cron
+control "the day of the week ends at 6" internal/schedule/cron/cron.go \
+    's/\{name: "day of the week", min: 0, max: 7,/{name: "day of the week", min: 0, max: 6,/' \
+    go test -count=1 -run TestFieldsAreTheFrameworks ./internal/schedule/cron
+control "the oracle takes any error of Check as the schedule area's" testdata/oracle/schedule_test.go \
+    's/return got, strings\.HasPrefix\(problem, "the cron expression "\) \|\| strings\.HasPrefix\(problem, "the time "\)/return got, len(problem) >= 0/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the oracle cuts the task's name at its first colon" testdata/oracle/schedule_test.go \
+    's/problem, ok := strings\.CutPrefix\(got, "the task "\+tasks\[0\]\.Name\+": "\)/_, problem, ok := strings.Cut(strings.TrimPrefix(got, "the task "), ": ")/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The Lean model of the scheduler. Each bug builds: the proofs hold for
+# any space table, name list, check order, or registry, since both sides
+# share them. Only the runtime oracle, which runs the framework, sees it.
+control --lean "the Lean model's spaces leave out U+3000" proof/LaravelGoLint/Schedule/Text.lean \
+    's/  \| 0x1680 \| 0x2028 \| 0x2029 \| 0x202F \| 0x205F \| 0x3000 => true/  | 0x1680 | 0x2028 | 0x2029 | 0x202F | 0x205F => true/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+control --lean "the Lean model's Saturday is SAU" proof/LaravelGoLint/Schedule/Cron.lean \
+    's/"FRI", "SAT"\]/"FRI", "SAU"]/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+control --lean "the Lean model's check reads the queue before the output" proof/LaravelGoLint/Schedule/Task.lean \
+    's/    else if \(t\.kind = \.func ∨ t\.kind = \.job\) ∧ t\.output ≠ \[\] then \.other t\.name \.output\n    else if t\.kind ≠ \.job ∧ \(t\.queue ≠ \[\] ∨ t\.connection ≠ \[\]\) then \.other t\.name \.queue\n/    else if t.kind ≠ .job ∧ (t.queue ≠ [] ∨ t.connection ≠ []) then .other t.name .queue\n    else if (t.kind = .func ∨ t.kind = .job) ∧ t.output ≠ [] then .other t.name .output\n/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+control --lean "the Lean model's runtime drops a registered command" proof/Main.lean \
+    's/\(commands\.map schedStr\)/((commands.drop 1).map schedStr)/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+control --lean "the Lean model calls a bad step a bad value" proof/Main.lean \
+    's/      \| \.step t => \("step", t\)/      | .step t => ("value", t)/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control --lean "the Lean model's spaces leave out U+0085" proof/LaravelGoLint/Schedule/Text.lean \
+    's/\| 0x20 \| 0x85 \| 0xA0/| 0x20 | 0xA0/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+control --lean "the Lean model's atoi reads a number past the largest int" proof/LaravelGoLint/Schedule/Text.lean \
+    's/    if -\(2 \^ 63\) ≤ v ∧ v ≤ maxInt then some v else none/    some v/' \
+    go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh

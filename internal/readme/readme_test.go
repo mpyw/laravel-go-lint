@@ -85,7 +85,13 @@ func examples(t *testing.T) []example {
 					if r == nil {
 						t.Fatalf("the %s row for %q gives no report", page, m[1])
 					}
-					es = append(es, example{page, m[1], html.UnescapeString(r[1])})
+					// HTML shows a run of spaces as one, so a page writes
+					// each space after the first as &nbsp;, which stands
+					// for a space.
+					if strings.Contains(r[1], "  ") {
+						t.Fatalf("the %s report %q holds two spaces, which HTML shows as one: write the second as &nbsp;", page, r[1])
+					}
+					es = append(es, example{page, m[1], html.UnescapeString(strings.ReplaceAll(r[1], "&nbsp;", " "))})
 				case silentHeader:
 					es = append(es, example{page, m[1], ""})
 				default:
@@ -168,12 +174,35 @@ var (
 )
 `
 
+// The scheduling preamble declares what the scheduling page's examples
+// use. Its statements run in a schedule function, which receives s.
+const schedulingPreamble = `package %s
+
+import (
+	"context"
+	"time"
+
+	"go.laravel.com/schedule"
+)
+
+var (
+	run  func(context.Context) error
+	expr string
+	name string
+	at   string
+	_    = time.February
+	_    *schedule.Schedule
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
-// for an example that contains its key.
+// for an example that contains its key. Fn opens the function that holds
+// an example's statements, func _() { when it is empty.
 type setting struct {
 	preamble   string
 	standalone map[string]string
+	fn         string
 }
 
 // settings has a setting for each page with examples.
@@ -215,7 +244,7 @@ type Broken struct {
 	Posts []Post ` + "`model:\"hasmany\"`" + `
 }
 `,
-	}},
+	}, ""},
 	"factories.md": {factoriesPreamble, map[string]string{
 		"racks.": factoriesPreamble + "\nvar racks *factory.Factory[Rack]\n",
 		"shelves.": `package %s
@@ -233,7 +262,8 @@ var (
 )
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
-	}},
+	}, ""},
+	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 }
 
 // split cuts an example into the declarations it opens with and the
@@ -284,7 +314,11 @@ func write(t *testing.T, dir string, i int, e example) (string, int, int) {
 	decls, stmts := split(code)
 	src += decls
 	if stmts != "" {
-		src += "func _() {\n" + stmts + "}\n"
+		fn := s.fn
+		if fn == "" {
+			fn = "func _() {\n"
+		}
+		src += fn + stmts + "}\n"
 	}
 	end := strings.Count(src, "\n")
 	path := filepath.Join(dir, pkg, pkg+".go")

@@ -48,6 +48,9 @@ run_test "lean model" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" g
 # The framework runs generated factory calls, and must do what the Lean
 # model's port of it says. It needs the Lean model built, as above.
 run_test "factory oracle" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags factoryoracle -count=1 -timeout 45m ./internal/model/check
+# The framework runs generated schedule chains, and Check must say what
+# the Lean model's port of it says.
+run_test "schedule oracle" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags scheduleoracle -count=1 -timeout 30m ./internal/schedule/chain
 # Each seeded bug must make a check fail.
 run_test "controls" ./scripts/controls.sh
 

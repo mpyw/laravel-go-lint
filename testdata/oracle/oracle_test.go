@@ -1,9 +1,9 @@
 // Package oracle_test runs every case of the analyzers' tests against the
 // framework itself. A case with a want comment must make the framework
-// panic with a message the comment matches, and a case without one must not
-// make it panic with one of its own messages. So the analyzers report a
-// call exactly when the framework would panic on it, and say why in its
-// words.
+// panic, or return a fixed error, with a message the comment matches, and a
+// case without one must not make it fail with one of the messages its area
+// reports. So the analyzers report a call exactly when the framework would
+// fail on it, and say why in its words.
 package oracle_test
 
 import (
@@ -28,13 +28,36 @@ import (
 // them to run. Each area declares its own in a file of its own.
 type area struct {
 	groups map[string][]func()
+	// origins holds, for a group whose cases each call a fixture's
+	// function, those functions in the group's order. A function's
+	// position holds its want comments, so it names the case. A group
+	// without origins names each case by the case itself.
+	origins map[string][]any
 	// use gives the cases the context they run with, which holds a
 	// connection to an empty in-memory database.
 	use func(ctx context.Context)
+	// outcome runs a case and returns the framework's message without its
+	// package's prefix, or "" when it doesn't fail, and whether the message
+	// is one the area's analyzers report. A message they don't report is
+	// the framework's failure for a reason the analyzers don't cover.
+	outcome func(run func()) (message string, own bool)
 }
 
 // areas is every area whose cases the oracle runs.
-var areas = []area{modelArea, factoryArea}
+var areas = []area{modelArea, factoryArea, scheduleArea}
+
+// panicOutcome is the outcome of a case of go.laravel.com/model: its
+// panic, which is the model's or the database's when it has their prefix.
+func panicOutcome(run func()) (string, bool) {
+	got := panicOf(run)
+	for _, prefix := range []string{"model: ", "db: "} {
+		if rest, ok := strings.CutPrefix(got, prefix); ok {
+			return rest, true
+		}
+	}
+
+	return got, false
+}
 
 func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 	conn, err := db.Open(db.Config{URL: "sqlite::memory:"}, sqlite.Driver)
@@ -44,19 +67,21 @@ func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 	t.Cleanup(func() { _ = conn.Close() })
 	ctx := conn.Context(context.Background())
 	groups := map[string][]func(){}
+	origins := map[string][]any{}
+	outcomes := map[string]func(func()) (string, bool){}
 	for _, a := range areas {
 		for name, cases := range a.groups {
 			if _, ok := groups[name]; ok {
 				t.Fatalf("two areas name a group %s", name)
 			}
-			groups[name] = cases
+			groups[name], origins[name], outcomes[name] = cases, a.origins[name], a.outcome
 		}
 		a.use(ctx)
 	}
 
 	wants := map[string]map[int][]*regexp.Regexp{}
-	// A case with several wants makes the framework panic with only one of
-	// them. Each of the others must be a panic of some other case.
+	// A case with several wants makes the framework fail with only one of
+	// them. Each of the others must be the failure of some other case.
 	attested := map[string]bool{}
 	type pending struct {
 		at   string
@@ -64,38 +89,41 @@ func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 	}
 	var all []pending
 	for name, cases := range groups {
-		for _, run := range cases {
-			fn := runtime.FuncForPC(reflect.ValueOf(run).Pointer())
+		for i, run := range cases {
+			var origin any = run
+			if o := origins[name]; o != nil {
+				origin = o[i]
+			}
+			fn := runtime.FuncForPC(reflect.ValueOf(origin).Pointer())
 			file, line := fn.FileLine(fn.Entry())
 			if wants[file] == nil {
 				wants[file] = readWants(t, file)
 			}
 			t.Run(fmt.Sprintf("%s:%d", name, line), func(t *testing.T) {
-				got := panicOf(run)
+				got, own := outcomes[name](run)
 				want := wants[file][line]
 				for _, w := range want {
 					all = append(all, pending{fmt.Sprintf("%s:%d", file, line), w})
 				}
-				if p := matching(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")); p != nil {
+				if p := matching(want, got); p != nil {
 					attested[p.String()] = true
 				}
-				own := strings.HasPrefix(got, "model: ") || strings.HasPrefix(got, "db: ")
 				switch {
 				case len(want) == 0 && own:
-					t.Errorf("the framework panics with %q, but no analyzer reports the call", got)
+					t.Errorf("the framework fails with %q, but no analyzer reports the call", got)
 				case len(want) == 0 && got != "":
-					t.Logf("panics for a reason the analyzers don't cover: %s", got)
+					t.Logf("fails for a reason the analyzers don't cover: %s", got)
 				case len(want) > 0 && got == "":
-					t.Errorf("an analyzer reports the call, but the framework doesn't panic on it")
-				case len(want) > 0 && matching(want, strings.TrimPrefix(strings.TrimPrefix(got, "model: "), "db: ")) == nil:
-					t.Errorf("the framework panics with %q, which isn't what the analyzer says, %v", got, want)
+					t.Errorf("an analyzer reports the call, but the framework doesn't fail on it")
+				case len(want) > 0 && matching(want, got) == nil:
+					t.Errorf("the framework fails with %q, which isn't what the analyzer says, %v", got, want)
 				}
 			})
 		}
 	}
 	for _, p := range all {
 		if !attested[p.want.String()] {
-			t.Errorf("%s: no case makes the framework panic with %q; give it a case of its own", p.at, p.want)
+			t.Errorf("%s: no case makes the framework fail with %q; give it a case of its own", p.at, p.want)
 		}
 	}
 }

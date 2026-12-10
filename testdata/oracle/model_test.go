@@ -28,4 +28,5 @@ var modelArea = area{
 		relation.Use(ctx)
 		column.Use(ctx)
 	},
+	outcome: panicOutcome,
 }
