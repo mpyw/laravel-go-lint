@@ -1,7 +1,8 @@
 // Package framework loads go.laravel.com/model, go.laravel.com/factory, and
 // go.laravel.com/schedule, at the version go.mod pins, for the tests that compare the analyzers'
-// tables with the framework's. It parses and type-checks the framework's
-// source, and runs none of it.
+// tables with the framework's, and the root package go.laravel.com for the
+// site list. It parses and type-checks the framework's source, and runs
+// none of it.
 package framework
 
 import (
@@ -24,6 +25,9 @@ var (
 	load         = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/model") })
 	loadFactory  = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/factory") })
 	loadSchedule = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/schedule") })
+	loadRoot     = sync.OnceValues(func() ([]*packages.Package, error) {
+		return packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax, Dir: testdata()}, "go.laravel.com")
+	})
 )
 
 func testdata() string {
@@ -57,6 +61,14 @@ func Schedule(t testing.TB) *packages.Package {
 	t.Helper()
 
 	return model(t, loadSchedule)
+}
+
+// Root returns the root package, go.laravel.com, parsed but not
+// type-checked, since only its source is read.
+func Root(t testing.TB) *packages.Package {
+	t.Helper()
+
+	return model(t, loadRoot)
 }
 
 func model(t testing.TB, load func() ([]*packages.Package, error)) *packages.Package {
