@@ -189,6 +189,22 @@ shops.For("owner", nil)
 <td>
 
 ```go
+type Shop struct {
+	ID   int64
+	Tags []Nokey `model:"belongs_to_many"`
+}
+
+shops.Attach("tags", 1).
+	Create(ctx)
+```
+
+</td>
+<td><code>Create</code> inserts the <code>Shop</code>, then <code>Attach</code> panics on <code>Nokey</code>'s missing ID past the checks the analyzers make. <code>AttachWith</code> is silent too</td>
+</tr>
+<tr>
+<td>
+
+```go
 userRoles.Attach("posts", 1).
 	Create(ctx)
 ```

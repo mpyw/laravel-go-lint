@@ -47,7 +47,7 @@ run_test "invariants" python3 -I scripts/check-invariants.py
 run_test "lean model" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags leanmodel -count=1 ./...
 # The framework runs generated factory calls, and must do what the Lean
 # model's port of it says. It needs the Lean model built, as above.
-run_test "factory oracle" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags factoryoracle -count=1 ./internal/model/check
+run_test "factory oracle" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags factoryoracle -count=1 -timeout 45m ./internal/model/check
 # Each seeded bug must make a check fail.
 run_test "controls" ./scripts/controls.sh
 

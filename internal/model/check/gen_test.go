@@ -19,8 +19,7 @@ import (
 // order, the models Alpha, Bravo, and Charlie, AlphaLink holding Alpha
 // with its join row, Nokey with no ID, the interface Ownable that the
 // morph_to relationships hold, Loop, which the framework can't read in
-// words the reader gives (genLoopProblem says which in a runnable world),
-// and a type parameter P.
+// words the reader gives, and a type parameter P.
 type genType struct {
 	name   string
 	fields []string
@@ -59,14 +58,15 @@ var (
 	genMethods = []string{"For", "Has", "HasOne", "HasWith", "Attach", "AttachWith"}
 )
 
-// genLoopProblem is what the framework panics with on a runnable world's
-// Loop, whose tag has an option has_many doesn't take
-// (model/relation.go:162). The reader gives no Problem for it: modeltag
-// reports the tag where it's declared. So the analyzer's side never sees
-// it, and the Lean model reads it as a Problem only to hold the framework
-// to its words. The analyzer's side reads the other Loop, a pointer to
-// itself, as unread.
-const genLoopProblem = `Loop.Bad's tag has the option "nope=x", but a has_many relationship takes foreign_key, local_key, scope, each with a value`
+// genLoopTag is a Loop's field whose tag has an option has_many doesn't
+// take, which relationsOf panics on (model/relation.go:162): the field,
+// the option, the kind, and the options has_many takes, in the order the
+// framework's format takes them after the type's name. The reader gives
+// an Issue for it and no Problem, since modeltag reports the tag where
+// it's declared, so the Lean model reads that Loop as unread, as it does
+// the other Loop, a pointer to itself. The runtime oracle renders the
+// framework's panic from them.
+var genLoopTag = []string{"Bad", "nope=x", "has_many", "foreign_key, local_key, scope"}
 
 // genTarget returns a random target of a relationship of kind: the
 // interface for morph_to, and for the others a model, Nokey, or Loop, or
@@ -134,13 +134,15 @@ func genKeys(types []*genType, m *genType, kind, local, foreign, morph string, t
 // must agree with.
 //
 // A runnable world is one the framework can run every call on: its Loop
-// has a tag the framework panics on (genLoopProblem), not a pointer to
+// has a tag the framework panics on (genLoopTag), not a pointer to
 // itself, which overflows the stack, and the source declares Tables, the
-// columns of a table for each model, so that Create can insert one.
+// columns of a table for each model, so that Create can insert one. A
+// world that isn't runnable has either Loop.
 //
-// A model's columns and whether *T implements Ownable are in the world
-// for the runtime oracle, which renders the framework's panics past the
-// checks with them. The Lean model doesn't read them.
+// A model's columns, its key's type, whether *T implements Ownable, and
+// the bad-tag Loop's tag are in the world for the runtime oracle, which
+// renders the framework's panics past the checks with them. The Lean
+// model doesn't read them.
 func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any) {
 	types := make([]*genType, genTypeNum)
 	for i := range genModels {
@@ -187,18 +189,31 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 		target                                   int
 		hops                                     []string
 	}
+	// Now and then a model with no relationship, whose lookup
+	// schema.relation fails in other words, as M or as a morph
+	// relationship's model. The others mostly have a morph_to relationship
+	// first, which a morph relationship of another model mostly names as
+	// its inverse.
+	bare, inverses := make([]bool, genModels), make([]string, genModels)
+	for i := range genModels {
+		bare[i] = r.IntN(6) == 0
+		if !bare[i] && r.IntN(3) != 0 {
+			inverses[i] = genMorphs[r.IntN(len(genMorphs))]
+		}
+	}
 	rels := make([][]genRel, genModels)
 	for i := range genModels {
+		if bare[i] {
+			continue
+		}
 		m := types[i]
 		names := slices.Clone(genRelations)
 		r.Shuffle(len(names), func(a, b int) { names[a], names[b] = names[b], names[a] })
 		names = names[:1+r.IntN(5)]
 		fields := map[string]bool{}
-		// Mostly a morph_to relationship first, which a morph
-		// relationship of another model may name as its inverse.
-		inverse := r.IntN(3) != 0
+		inverse := inverses[i] != ""
 		if inverse {
-			names = append([]string{genMorphs[r.IntN(len(genMorphs))]}, names...)
+			names = append([]string{inverses[i]}, names...)
 		}
 		// Now and then a second relationship of a name, which shadows the
 		// first: its field's name is in capitals, as in OWNER, whose snake
@@ -237,6 +252,9 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 				}
 			case "morph_one", "morph_many", "morph_to_many", "morphed_by_many":
 				rel.morph = genMorphs[r.IntN(len(genMorphs))]
+				if (kind == "morph_one" || kind == "morph_many") && rel.target < genModels && inverses[rel.target] != "" && r.IntN(3) != 0 {
+					rel.morph = inverses[rel.target]
+				}
 				opts = append(opts, "name="+rel.morph)
 			case "has_one_through", "has_many_through":
 				rel.hops = []string{genRelations[r.IntN(len(genRelations))], genRelations[r.IntN(len(genRelations))]}
@@ -272,8 +290,10 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 	types[genNokey] = &genType{name: "Nokey", fields: []string{"Name string"}}
 	types[genIface] = &genType{name: "Ownable"}
 	types[genLoop] = &genType{name: "Loop", fields: []string{"ID int64", "*Loop"}}
-	if runnable {
-		types[genLoop].fields = []string{"ID int64", "Bad []Alpha `model:\"has_many,nope=x\"`"}
+	badTag := runnable || r.IntN(2) == 0
+	if badTag {
+		tag := genLoopTag
+		types[genLoop].fields = []string{"ID int64", fmt.Sprintf("%s []Alpha `model:\"%s,%s\"`", tag[0], tag[2], tag[1])}
 	}
 	types[genParam] = &genType{name: "P"}
 
@@ -316,7 +336,7 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 		}
 		w := map[string]any{"name": t.name, "type": pkg + "." + t.name, "schema": "model", "seen": i != genParam, "rels": rels}
 		if i < genModels {
-			w["columns"], w["owns"] = slices.Sorted(maps.Keys(t.cols)), t.owns
+			w["columns"], w["owns"], w["key"] = slices.Sorted(maps.Keys(t.cols)), t.owns, t.colTypes["id"]
 		}
 		switch i {
 		case genLink:
@@ -327,8 +347,8 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 			w["schema"], w["problem"] = "problem", fmt.Sprintf("a model is a struct with an ID field, but %s.Ownable is a interface", pkg)
 		case genLoop:
 			w["schema"] = "unread"
-			if runnable {
-				w["schema"], w["problem"] = "problem", genLoopProblem
+			if badTag {
+				w["tag"] = genLoopTag
 			}
 		case genParam:
 			w["type"] = "P"
@@ -352,12 +372,20 @@ func genCall(r *rand.Rand, world []map[string]any) (string, map[string]any) {
 	name := names[r.IntN(len(names))]
 	// Mostly a name the model has, whose checks go on past the lookup.
 	if rels := world[m]["rels"].([]map[string]any); len(rels) > 0 && r.IntN(4) != 0 {
-		// For Relate, mostly a relationship whose keys relater reads.
-		keyed := slices.DeleteFunc(slices.Clone(rels), func(rel map[string]any) bool {
-			return !slices.Contains([]string{"has_one", "has_many", "morph_one", "morph_many"}, rel["kind"].(string))
+		// For Relate, mostly a relationship whose keys relater reads, and
+		// for For one that Associated goes on past.
+		var kinds []string
+		switch method {
+		case "Has", "HasOne", "HasWith":
+			kinds = []string{"has_one", "has_many", "morph_one", "morph_many"}
+		case "For":
+			kinds = []string{"belongs_to", "morph_to"}
+		}
+		preferred := slices.DeleteFunc(slices.Clone(rels), func(rel map[string]any) bool {
+			return !slices.Contains(kinds, rel["kind"].(string))
 		})
-		if method != "For" && method != "Attach" && method != "AttachWith" && len(keyed) > 0 && r.IntN(3) != 0 {
-			rels = keyed
+		if len(preferred) > 0 && r.IntN(3) != 0 {
+			rels = preferred
 		}
 		found := rels[r.IntN(len(rels))]
 		name = found["name"].(string)
@@ -392,8 +420,10 @@ const genCalls = 40
 
 // genTables declares Tables, each model's columns for a CREATE TABLE.
 // SQLite takes columns without a type. An int64 or *int64 key is an
-// INTEGER PRIMARY KEY, which SQLite fills in, and a uuid.UUID key the
-// framework generates. A string or Ref key that Create leaves out is the empty string.
+// INTEGER PRIMARY KEY, which SQLite fills in. The framework generates only
+// a key of the standard library's uuid.UUID (model/model.go:329), not
+// github.com/google/uuid's, so a uuid.UUID key that Create leaves out is
+// NULL, and a string or Ref key the empty string.
 func genTables(models []*genType) string {
 	var b strings.Builder
 	b.WriteString("var Tables = map[string]string{\n")
