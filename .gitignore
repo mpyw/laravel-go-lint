@@ -32,3 +32,9 @@ proof/.lake/
 # Session checklists and decision logs
 .audit/
 coverage.txt
+
+# Generated GitHub Pages site (assembled source, build output, and local venv)
+/.site/
+
+# Python bytecode from the docs-site scripts
+__pycache__/

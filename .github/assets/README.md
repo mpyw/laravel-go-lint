@@ -2,8 +2,8 @@
 
 | File | Size | Used by |
 | --- | --- | --- |
-| `icon.png` | 512×512, transparent | The top of the README |
-| `social-preview.png` | 1280×640 | The repository's social preview, set in its settings |
+| `icon.png` | 512×512, transparent | The top of the README, and the docs site's logo and favicon |
+| `social-preview.png` | 1280×640 | The repository's social preview, set in its settings, and the docs site's link preview card |
 
 The icon was drawn with ChatGPT from the prompts below. `icon.py` made its white background transparent and scaled it. `social-preview.py` drew the preview from the cleaned icon. Both scripts need Pillow, and `icon.py` needs NumPy too. `social-preview.py` reads the SF fonts that macOS ships.
 
