@@ -19,10 +19,19 @@ functions on a `new(M)` with their `relation` argument
 So each method panics with the model function's words. `runtime` ports
 the framework's side: the factory method, and each model function up to
 the checks the analyzer makes. Where a model function goes on past
-them, `tail` is what it does, and every theorem holds for any `tail`.
-`Relate` is ported whole, since `HasWith` goes on past it: it returns
-before it reads keys for a join table, and otherwise its `relater`
-(`model/write.go:205-216`) reads the keys, which `Rel.keys` says it can.
+them, `tail` is what it does. The soundness theorems (`sound` and the
+lemmas it rests on, `returns_sound`, `hasWith_attach_after`,
+`chain_sound`) and `returns_complete` hold for any `tail`. The rest fix
+it: the completeness theorems, `complete_applies`, and the examples
+(`keys_guard_needed`, `create_guard_needed`, `null_reaches_attachWith`,
+`valuer_silent`, `attach_then_has`) take `.ok`, since past the checks
+the framework reads what the analyzer doesn't mirror. `Relate` is ported
+whole, since `HasWith` goes on past it: it returns before it reads keys
+for a join table, and otherwise its `relater` (`model/write.go:205-216`)
+reads the keys as `Rel.keys` says, and returns an error, which Has and
+HasWith drop, when a `new(M)`'s local key is null. Whether it is null
+can rest on a `driver.Valuer` that the analyzer doesn't run
+(`Null.valuer`).
 
 `analyze` ports the analyzer's side: `calls.Of` gives the model calls of
 a factory method in order, and `check.Run` checks each with
@@ -36,24 +45,35 @@ Both sides read one `World`. The analyzer reads a model only where
 framework's schema when it gives one is the schema oracle's
 (`TestReaderAgreesWithTheFramework`), not this file's. That `relates`
 in Go decides `Rel.keys` is the differential test's
-(`TestFactoryAgreesWithLean`), which generates the keys it declares.
+(`TestFactoryAgreesWithLean`), which generates the keys it declares,
+and checks that each world it generates is well-formed (`wellFormedB`).
 
 What this file proves:
 
 - `sound`: a report is the framework's first panic, in its words.
-- `complete`: when the analyzer reads every model, and the framework
-  does nothing past the modeled checks, every panic is reported.
+- `complete`: when the analyzer reads what the call reads (`Reads`),
+  and the framework does nothing past the modeled checks, every panic is
+  reported. `complete_applies` shows a world with an unread type that it
+  applies to.
 - `returns_sound`: when the analyzer goes on past a call, the framework
   returns from it, which `sound` rests on for `HasWith`.
+- The keys: `Keys.relates_run`, `Keys.run_relates`, and
+  `Keys.valuer_undecided`, which shows why a `driver.Valuer` key stays
+  silent.
 - The order of the calls (`hasWith_extends_has`,
-  `hasWith_attach_after`), the kind and model cases of each method
+  `hasWith_attach_after`), and of a chain's methods (`chain_sound`,
+  `attach_then_has`), the kind and model cases of each method
   (`for_iff`, `attach_iff`, `has_iff`), agreement with the model area's
   path walk on both sides (`find_toPath`, `noRelation_iff_path`,
   `noRelation_runtime_iff_path`), knowing more
   (`analyze_mono`), and adding a relationship of another name
   (`checkVia_insert`, with `shadow_changes` for one of the same name).
-- The two guards, each with a world where dropping it gives a false
-  report: the keys of `Relate` (`keys_guard_needed`) and a join row at
+- Well-formed worlds (`World.WellFormed`): a through relationship whose
+  first relationship is morph_to is silent (`through_morphTo`), and a
+  report of another model names a model (`wrongModel_names_model`).
+- The guards, each with a world where dropping it gives a false
+  report or misses one: the keys of `Relate` (`keys_guard_needed`), a
+  null local key (`null_reaches_attachWith`), and a join row at
   `Create` (`create_guard_needed`).
 
 The kinds are `Tag.Kind`, with its `isThrough` and `joined`, and the
@@ -99,6 +119,42 @@ def Schema.isJoinRow : Schema → Bool
   | .joinRow _ => true
   | _ => false
 
+/-- What `keyValue` (`model/relation.go:660-675`) finds in the local key
+of a `new(M)`, which holds the zero value of the key's type. -/
+inductive Null where
+  /-- A type that isn't a pointer, an interface, or a `driver.Valuer`:
+  its zero value isn't null. -/
+  | no
+  /-- A pointer or an interface: nil, so null. -/
+  | yes
+  /-- A `driver.Valuer`, whose `Value` decides: null (`some true`), not
+  null (`some false`), or a panic (`none`). The analyzer doesn't run it,
+  so it doesn't know which. -/
+  | valuer (null : Option Bool)
+  deriving DecidableEq, Repr, Inhabited
+
+/-- Whether the analyzer knows what `keyValue` finds. -/
+def Null.decided : Null → Bool
+  | .valuer _ => false
+  | _ => true
+
+/-- What `relater` (`model/write.go:205-216`) reads on a `new(M)`, in
+order: the local key, then whether it's null, and only when it isn't,
+the keys on the related model. -/
+structure Keys where
+  /-- `r.keys` and the local key's `keyField` read without a panic. For
+  morph_one and morph_many, `r.keys` reads the inverse with
+  `checkInverse` first. -/
+  localKey : Bool := true
+  /-- What `keyValue` finds in the local key. On null `relater` returns
+  an error, which Has and HasWith drop (`factory/factory.go:178`,
+  `:203`). -/
+  null : Null := .no
+  /-- The foreign key's `keyField`, and for morph_one and morph_many the
+  type column's, read without a panic. -/
+  foreign : Bool := true
+  deriving DecidableEq, Repr, Inhabited
+
 /-- A relationship of a model. -/
 structure Rel where
   name : String
@@ -107,11 +163,10 @@ structure Rel where
   target : Nat
   /-- A through relationship's two relationships. -/
   hops : List String := []
-  /-- Whether `relater` reads its keys without a panic: for has_one and
-  has_many, the local key on the model and the foreign key on the
-  target, and for morph_one and morph_many, the inverse, then those. -/
-  keys : Bool := true
-  deriving Repr, Inhabited
+  /-- What `relater` reads, for has_one, has_many, morph_one, and
+  morph_many. -/
+  keys : Keys := {}
+  deriving DecidableEq, Repr, Inhabited
 
 /-- A through relationship's first relationship, `r.through[0]`. -/
 def Rel.hop0 (r : Rel) : String := r.hops.headD ""
@@ -200,6 +255,15 @@ inductive Result where
 
 /-! ## The framework -/
 
+/-- What `relater` does on a `new(M)`, then what Relate does with its
+result: an error on a null key, which Relate returns, is no panic. -/
+def Keys.run (k : Keys) : Result :=
+  if !k.localKey then .other else
+  match k.null with
+  | .yes | .valuer (some true) => .ok
+  | .valuer none => .other
+  | .no | .valuer (some false) => if k.foreign then .ok else .other
+
 /-- `schemaFor(t)` (`model/model.go:205-212`), then `rest`. -/
 def read (w : World) (t : Nat) (rest : Result) : Result :=
   match (w.model t).schema with
@@ -225,7 +289,7 @@ def runtimeFound (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r
       | some hop => read w hop.target (.panic (.through m n hop.target rel.hop1))
     else read w rel.target <|
       if r ≠ modelOf w rel.target then .panic (.wrongModel m n (modelOf w rel.target) r)
-      else if rel.kind.joined || rel.keys then .ok else .other
+      else if rel.kind.joined then .ok else rel.keys.run
 
 /-- The model function `v` on a `new(M)`: it reads M's schema, then finds
 the relationship. -/
@@ -288,6 +352,14 @@ def runtime (w : World) (tail : Via → Result) (f : Method) (m : Nat) (n : Stri
 
 /-! ## The analyzer -/
 
+/-- `relates`' decision on the keys (`check.go`): whether the framework
+is known to return. It doesn't run a `driver.Valuer`. -/
+def Keys.relates (k : Keys) : Bool :=
+  k.localKey && match k.null with
+    | .yes => true
+    | .no => k.foreign
+    | .valuer _ => false
+
 /-- `relation()` found the type's model and it is `Usable`. -/
 def known (w : World) (t : Nat) : Bool := w.seen t && (w.model t).schema.usable
 
@@ -310,7 +382,7 @@ def checkFound (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) (rKnown : 
         else (none, false)
     else if !known w rel.target || !rKnown then (none, false)
     else if r ≠ modelOf w rel.target then (some (.wrongModel m n (modelOf w rel.target) r), false)
-    else (none, rel.kind.joined || rel.keys)
+    else (none, rel.kind.joined || rel.keys.relates)
 
 /-- `checker.run` on one model call of a factory method: its report, and
 whether it knows the framework returns. `atCreate` is `Call.AtCreate`.
@@ -345,6 +417,28 @@ def analyze (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) (rKnown : 
   analyzeVias w f.atCreate m n r rKnown f.vias
 
 /-! ## Soundness -/
+
+/-- When `relates` says the framework returns, it does. -/
+theorem Keys.relates_run (k : Keys) (h : k.relates = true) : k.run = .ok := by
+  rcases k with ⟨l, null, f⟩
+  cases l <;> cases null <;> simp_all [Keys.relates, Keys.run]
+
+/-- When the framework returns and no `driver.Valuer` decides the null,
+`relates` says so. -/
+theorem Keys.run_relates (k : Keys) (hd : k.null.decided = true) (h : k.run = .ok) :
+    k.relates = true := by
+  rcases k with ⟨l, null, f⟩
+  cases l <;> cases null <;> cases f <;> simp_all [Keys.relates, Keys.run, Null.decided]
+
+/-- A `driver.Valuer` leaves the null undecided: `relates` is the same
+whatever `Value` does, but the framework returns for one and panics for
+another. So `relates` must stay silent on it. -/
+theorem Keys.valuer_undecided :
+    (∀ a b : Option Bool, ({ null := .valuer a, foreign := false } : Keys).relates =
+      ({ null := .valuer b, foreign := false } : Keys).relates) ∧
+    ({ null := .valuer (some true), foreign := false } : Keys).run = .ok ∧
+    ({ null := .valuer (some false), foreign := false } : Keys).run = .other := by
+  refine ⟨fun _ _ => rfl, rfl, rfl⟩
 
 /-- `read` passes a model the analyzer knows. -/
 theorem read_known (w : World) (t : Nat) (rest : Result) (h : known w t = true) :
@@ -474,7 +568,10 @@ theorem checkFound_returns (w : World) (tail : Result) (v : Via) (m : Nat) (n : 
           by_cases hr : r ≠ modelOf w rel.target
           · simp [hr] at h
           · simp only [hr, ite_false, Prod.mk.injEq, true_and] at h
-            simp [hr, h]
+            cases hj : rel.kind.joined
+            · simp only [hj, Bool.false_or] at h
+              simp [hr, Keys.relates_run _ h]
+            · simp [hr]
   · simp at h
   · simp at h
 
@@ -566,7 +663,16 @@ theorem sound (w : World) (tail : Via → Result) (f : Method) (m : Nat) (n : St
     simp only [analyze, runtime, Method.atCreate, Bool.false_eq_true, ite_false] at h ⊢
     exact vias_sound w tail m n r rKnown msg _ h
 
-/-! ## Completeness -/
+/-! ## Completeness
+
+Completeness needs the analyzer to read the types the call reads: M,
+and for Relate the relationship's model, or a through relationship's
+intermediate model. Other types, such as a type parameter elsewhere in
+the program, don't matter (`complete_applies`). Every theorem here
+takes the model functions to do nothing past the checks: a `tail` of
+`.ok`. Past them the framework reads what the analyzer doesn't mirror,
+such as Associated's keys, so with another `tail` a panic can go
+unreported. -/
 
 /-- `read` of a type the framework reads. -/
 theorem read_of_usable (w : World) (t : Nat) (rest : Result) (hu : (w.model t).schema.usable = true) :
@@ -574,44 +680,64 @@ theorem read_of_usable (w : World) (t : Nat) (rest : Result) (hu : (w.model t).s
   unfold read
   cases hs : (w.model t).schema <;> simp_all [Schema.usable]
 
+/-- `relater` never panics in the analyzer's words. -/
+theorem Keys.run_ne_panic (k : Keys) (msg : Msg) : k.run ≠ .panic msg := by
+  rcases k with ⟨l, null, f⟩
+  cases l <;> cases null <;> cases f <;> simp [Keys.run] <;> split <;> simp
+
+/-- What Relate reads past M: the relationship's model, or a through
+relationship's first relationship and its model. -/
+def relateReads (w : World) (m : Nat) (rel : Rel) : Prop :=
+  rel.kind.parent = false →
+    (rel.kind.isThrough = true →
+      ∃ hop, find (w.model m).rels rel.hop0 = some hop ∧ known w hop.target = true) ∧
+    (rel.kind.isThrough = false → known w rel.target = true)
+
+/-- What completeness needs the analyzer to read for the factory method
+`f` of M and name `n`: M, what Relate reads past it, and for HasWith,
+whose AttachWith comes after Relate, a null in the keys that no
+`driver.Valuer` decides. -/
+structure Reads (w : World) (f : Method) (m : Nat) (n : String) : Prop where
+  model : w.seen m = true
+  relate : Via.relate ∈ f.vias → ∀ rel, find (w.model m).rels n = some rel → relateReads w m rel
+  keys : f = .hasWith → ∀ rel, find (w.model m).rels n = some rel → rel.kind.joined = false →
+    rel.keys.null.decided = true
+
 /-- `checkFound` reports every panic of the framework past the lookup,
-when every type reads, the analyzer reads R, and a through
-relationship's first relationship is there. -/
+when the analyzer reads what Relate reads and R. -/
 theorem checkFound_complete (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) (rel : Rel)
-    (msg : Msg) (hseen : ∀ t, w.seen t = true) (hu : ∀ t, (w.model t).schema.usable = true)
-    (hhop : rel.kind.isThrough = true → (find (w.model m).rels rel.hop0).isSome = true)
+    (msg : Msg) (hr : v = .relate → relateReads w m rel)
     (h : runtimeFound w .ok v m n r rel = .panic msg) :
     (checkFound w v m n r true rel).1 = some msg := by
-  have hk : ∀ t, known w t = true := fun t => by simp [known, hseen t, hu t]
   cases v <;> simp only [runtimeFound, checkFound] at h ⊢
   · split at h <;> simp_all
-  · by_cases hp : rel.kind.parent
+  · have hr := hr rfl
+    by_cases hp : rel.kind.parent
     · simp_all
-    · simp only [hp, Bool.false_eq_true, ite_false] at h ⊢
+    · have hr := hr (by simpa using hp)
+      simp only [hp, Bool.false_eq_true, ite_false] at h ⊢
       by_cases ht : rel.kind.isThrough
-      · simp only [ht, ite_true] at h ⊢
-        cases hh : find (w.model m).rels rel.hop0 with
-        | none => simp [hh, ht] at hhop
-        | some hop =>
-          simp only [hh, hk hop.target, ite_true] at h ⊢
-          rw [read_of_usable w _ _ (hu _)] at h
-          simp only [Result.panic.injEq] at h
+      · obtain ⟨hop, hh, hk⟩ := hr.1 ht
+        simp only [ht, ite_true, hh, hk] at h ⊢
+        rw [read_known w _ _ hk] at h
+        simp only [Result.panic.injEq] at h
+        simp [h]
+      · have hk := hr.2 (by simpa using ht)
+        simp only [ht, Bool.false_eq_true, ite_false, hk, Bool.not_true, Bool.or_false] at h ⊢
+        rw [read_known w _ _ hk] at h
+        by_cases hr' : r ≠ modelOf w rel.target
+        · simp only [hr', ite_true, ne_eq, not_false_eq_true, Result.panic.injEq] at h ⊢
           simp [h]
-      · simp only [ht, Bool.false_eq_true, ite_false, hk rel.target, Bool.not_true, Bool.or_false] at h ⊢
-        rw [read_of_usable w _ _ (hu _)] at h
-        by_cases hr : r ≠ modelOf w rel.target
-        · simp only [hr, ite_true, ne_eq, not_false_eq_true, Result.panic.injEq] at h ⊢
-          simp [h]
-        · simp only [hr, ite_false] at h ⊢
-          split at h <;> simp at h
+        · simp only [hr', ite_false] at h ⊢
+          split at h
+          · simp at h
+          · exact absurd h (Keys.run_ne_panic _ _)
   · split at h <;> simp_all
   · split at h <;> simp_all
 
 /-- The lookup, then `checkFound`, reports every panic. -/
 theorem lookup_complete (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) (msg : Msg)
-    (hseen : ∀ t, w.seen t = true) (hu : ∀ t, (w.model t).schema.usable = true)
-    (hhop : ∀ rel, find (w.model m).rels n = some rel → rel.kind.isThrough = true →
-      (find (w.model m).rels rel.hop0).isSome = true)
+    (hr : v = .relate → ∀ rel, find (w.model m).rels n = some rel → relateReads w m rel)
     (h : (match find (w.model m).rels n with
       | none => Result.panic (.noRelation m n)
       | some rel => runtimeFound w .ok v m n r rel) = .panic msg) :
@@ -622,74 +748,72 @@ theorem lookup_complete (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) (
   | none => simp only [hf, Result.panic.injEq] at h; simp [h]
   | some rel =>
     simp only [hf] at h ⊢
-    exact checkFound_complete w v m n r rel msg hseen hu (hhop rel hf) h
+    exact checkFound_complete w v m n r rel msg (fun hv => hr hv rel hf) h
 
 /-- One model call: `checkVia` reports every panic of the framework when
-every type it reads but M reads. -/
+the analyzer reads M, what Relate reads past it, and R. -/
 theorem via_complete (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) (msg : Msg)
-    (hseen : ∀ t, w.seen t = true) (hu : ∀ t, (w.model t).schema.usable = true ∨ t = m)
-    (hhop : ∀ rel, find (w.model m).rels n = some rel → rel.kind.isThrough = true →
-      (find (w.model m).rels rel.hop0).isSome = true)
+    (hseen : w.seen m = true)
+    (hr : v = .relate → ∀ rel, find (w.model m).rels n = some rel → relateReads w m rel)
     (h : runtimeVia w .ok v m n r = .panic msg) :
     (checkVia w false v m n r true).1 = some msg := by
   unfold checkVia
   unfold runtimeVia at h
-  simp only [hseen m, ite_true]
+  simp only [hseen, ite_true]
   cases hs : (w.model m).schema with
   | problem t => simp only [hs, Result.panic.injEq] at h; simp [h]
   | unread => simp [hs] at h
   | model | joinRow k =>
-    have hall : ∀ t, (w.model t).schema.usable = true := fun t =>
-      (hu t).elim id (fun e => by rw [e, hs]; rfl)
     cases hw : v.writes <;>
       simp only [hs, hw, Schema.isJoinRow, Bool.and_false, Bool.and_true, Bool.false_eq_true,
         ite_false, ite_true] at h ⊢ <;>
       first
       | (simp only [Result.panic.injEq] at h; simp [h])
-      | exact lookup_complete w v m n r msg hseen hall hhop h
+      | exact lookup_complete w v m n r msg hr h
 
-/-- Relate: when the framework returns, the analyzer knows it does, under
-`via_complete`'s conditions. -/
-theorem returns_complete (w : World) (m : Nat) (n : String) (r : Nat)
-    (hseen : ∀ t, w.seen t = true) (hu : ∀ t, (w.model t).schema.usable = true ∨ t = m)
-    (h : runtimeVia w .ok .relate m n r = .ok) :
+/-- Relate: when the framework returns, the analyzer knows it does, when
+it reads M, what Relate reads past it, and R, and no `driver.Valuer`
+decides the null in the keys. -/
+theorem returns_complete (w : World) (tail : Result) (m : Nat) (n : String) (r : Nat)
+    (hseen : w.seen m = true)
+    (hr : ∀ rel, find (w.model m).rels n = some rel → relateReads w m rel)
+    (hk : ∀ rel, find (w.model m).rels n = some rel → rel.kind.joined = false →
+      rel.keys.null.decided = true)
+    (h : runtimeVia w tail .relate m n r = .ok) :
     checkVia w false .relate m n r true = (none, true) := by
   unfold checkVia
   unfold runtimeVia at h
-  simp only [hseen m, ite_true]
+  simp only [hseen, ite_true]
   cases hs : (w.model m).schema with
   | problem t => simp [hs] at h
   | unread => simp [hs] at h
   | joinRow k => simp [hs, Via.writes, Schema.isJoinRow] at h
   | model =>
-    have hall : ∀ t, (w.model t).schema.usable = true := fun t =>
-      (hu t).elim id (fun e => by rw [e, hs]; rfl)
-    have hk : ∀ t, known w t = true := fun t => by simp [known, hseen t, hall t]
     simp only [hs, Via.writes, Schema.isJoinRow, Bool.and_false, Bool.false_eq_true, ite_false] at h ⊢
     cases hf : find (w.model m).rels n with
     | none => simp [hf] at h
     | some rel =>
+      have hr := hr rel hf
       simp only [hf, runtimeFound, checkFound] at h ⊢
       by_cases hp : rel.kind.parent
       · simp [hp] at h
-      · simp only [hp, Bool.false_eq_true, ite_false] at h ⊢
+      · have hr := hr (by simpa using hp)
+        simp only [hp, Bool.false_eq_true, ite_false] at h ⊢
         by_cases ht : rel.kind.isThrough
-        · simp only [ht, ite_true] at h
-          cases hh : find (w.model m).rels rel.hop0 with
-          | none => simp [hh] at h
-          | some hop =>
-            simp only [hh] at h
-            rw [read_of_usable w _ _ (hall _)] at h
-            simp at h
-        · simp only [ht, Bool.false_eq_true, ite_false, hk rel.target, Bool.not_true,
-            Bool.or_false] at h ⊢
-          rw [read_of_usable w _ _ (hall _)] at h
-          by_cases hr : r ≠ modelOf w rel.target
-          · simp [hr] at h
-          · simp only [hr, ite_false] at h ⊢
-            split at h
-            · rename_i hjk; simp [hjk]
-            · simp at h
+        · obtain ⟨hop, hh, hkn⟩ := hr.1 ht
+          simp only [ht, ite_true, hh] at h
+          rw [read_known w _ _ hkn] at h
+          simp at h
+        · have hkt := hr.2 (by simpa using ht)
+          simp only [ht, Bool.false_eq_true, ite_false, hkt, Bool.not_true, Bool.or_false] at h ⊢
+          rw [read_known w _ _ hkt] at h
+          by_cases hr' : r ≠ modelOf w rel.target
+          · simp [hr'] at h
+          · simp only [hr', ite_false] at h ⊢
+            cases hj : rel.kind.joined
+            · simp only [hj, Bool.false_eq_true, ite_false] at h
+              simp [Keys.run_relates _ (hk rel hf hj) h]
+            · simp
 
 /-- At `Create`, a model that isn't a join row is checked as at the
 call. -/
@@ -699,24 +823,25 @@ theorem checkVia_create (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) (
   unfold checkVia
   cases hs : (w.model m).schema <;> simp_all [Schema.isJoinRow]
 
-/-- Completeness: when the analyzer reads every type and R, every type
-but M reads, a through relationship's first relationship is there, the
-model is no join row where `Create` comes first, and the model functions
-do nothing past the checks the analyzer makes, the analyzer reports
-every panic of a factory method. Each condition is one where it stays
-silent by design: an unread type, a through relationship whose tag
-modeltag reports, the join row that `create_guard_needed` shows, and the
-key reads of Associated and of `relater` that it doesn't mirror. -/
+/-- Completeness: when the analyzer reads what the call reads (`Reads`)
+and R, the model is no join row where `Create` comes first, and the
+model functions do nothing past the checks the analyzer makes, the
+analyzer reports every panic of a factory method. Each condition is one
+where it stays silent by design: a type parameter, a through
+relationship whose first relationship is missing, which modeltag
+reports, a `driver.Valuer` key, the join row that `create_guard_needed`
+shows, and the key reads of Associated that it doesn't mirror. -/
 theorem complete (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) (msg : Msg)
-    (hseen : ∀ t, w.seen t = true) (hu : ∀ t, (w.model t).schema.usable = true ∨ t = m)
-    (hhop : ∀ rel, find (w.model m).rels n = some rel → rel.kind.isThrough = true →
-      (find (w.model m).rels rel.hop0).isSome = true)
+    (hreads : Reads w f m n)
     (hcreate : f.atCreate = true → (w.model m).schema.isJoinRow = false)
     (h : runtime w (fun _ => .ok) f m n r = .panic msg) :
     analyze w f m n r true = some msg := by
-  have single : ∀ v, runtimeVia w .ok v m n r = .panic msg →
-      analyzeVias w false m n r true [v] = some msg := fun v hv => by
-    have := via_complete w v m n r msg hseen hu hhop hv
+  have hrel : ∀ v, v ∈ f.vias → v = .relate →
+      ∀ rel, find (w.model m).rels n = some rel → relateReads w m rel := by
+    intro v hv he; subst he; exact hreads.relate hv
+  have single : ∀ v, v ∈ f.vias → runtimeVia w .ok v m n r = .panic msg →
+      analyzeVias w false m n r true [v] = some msg := fun v hm hv => by
+    have := via_complete w v m n r msg hreads.model (hrel v hm) hv
     simp only [analyzeVias]
     cases hc : checkVia w false v m n r true with
     | mk report goes => simp only [hc] at this; simp [this]
@@ -724,7 +849,7 @@ theorem complete (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) (msg 
   case for_ | has | hasOne =>
     simp only [runtime, analyze, Method.atCreate, Method.vias, Bool.false_eq_true, ite_false,
       runtimeVias_single] at h ⊢
-    exact single _ h
+    exact single _ (by simp [Method.vias]) h
   case attach | attachWith =>
     simp only [runtime, analyze, Method.atCreate, Method.vias, ite_true, runtimeVias_single] at h ⊢
     have hj := hcreate rfl
@@ -732,13 +857,13 @@ theorem complete (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) (msg 
     cases hs : (w.model m).schema with
     | problem t =>
       simp only [hs, Result.panic.injEq] at h
-      simp [analyzeVias, checkVia, hseen m, hs, h]
+      simp [analyzeVias, checkVia, hreads.model, hs, h]
     | unread => simp [hs] at h
     | joinRow k => simp [hs, Schema.isJoinRow] at hj
     | model =>
       simp only [hs] at h
       rw [analyzeVias, checkVia_create w _ m n r true (by simp [hs, Schema.isJoinRow])]
-      have := single _ h
+      have := single _ (by simp [Method.vias]) h
       simp only [analyzeVias] at this
       exact this
   case hasWith =>
@@ -748,15 +873,17 @@ theorem complete (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) (msg 
     cases hr : runtimeVia w .ok .relate m n r with
     | panic msg' =>
       simp only [hr, Result.panic.injEq] at h
-      have := via_complete w .relate m n r msg' hseen hu hhop hr
+      have := via_complete w .relate m n r msg' hreads.model
+        (fun _ => hreads.relate (by simp [Method.vias])) hr
       cases hc : checkVia w false .relate m n r true with
       | mk report goes => simp only [hc] at this; simp [this, h]
     | other => simp [hr] at h
     | ok =>
       simp only [hr] at h
-      rw [returns_complete w m n r hseen hu hr]
+      rw [returns_complete w .ok m n r hreads.model (hreads.relate (by simp [Method.vias]))
+        (hreads.keys rfl) hr]
       have h' : runtimeVia w .ok .attachWith m n r = .panic msg := by split at h <;> simp_all
-      exact single _ h'
+      exact single _ (by simp [Method.vias]) h'
 
 /-! ## The order of the calls -/
 
@@ -865,7 +992,7 @@ theorem has_iff (w : World) (m : Nat) (n : String) (r : Nat) (rKnown : Bool) (ms
     · cases ht : rel.kind.isThrough
       · cases hk : known w rel.target <;> cases rKnown <;> simp
         by_cases hr : r = modelOf w rel.target
-        · cases hj : (rel.kind.joined || rel.keys) <;> simp [hr]
+        · cases hj : (rel.kind.joined || rel.keys.relates) <;> simp [hr]
         · simp [hr, @eq_comm Msg msg]
       · cases hh : find (w.model m).rels rel.hop0 with
         | none => simp
@@ -1126,7 +1253,7 @@ but `relater` panics on a key it can't read, so the framework never gets
 to AttachWith. Without the keys, the analyzer would go on and report
 AttachWith's has_many panic, which never happens. -/
 theorem keys_guard_needed :
-    let w := authorBook [{ name := "books", kind := .hasMany, target := 1, keys := false }]
+    let w := authorBook [{ name := "books", kind := .hasMany, target := 1, keys := { foreign := false } }]
     runtime w (fun _ => .ok) .hasWith 0 "books" 1 = .other ∧
     analyze w .hasWith 0 "books" 1 true = none ∧
     (checkVia w false .attachWith 0 "books" 1 true).1 =
@@ -1134,13 +1261,248 @@ theorem keys_guard_needed :
   decide
 
 /-- The `Create` guard is needed: on a join row, `Create` panics before
-Attach is reached, in `writeSchema`'s words, which modelcolumn reports.
-Without the guard, the analyzer would report Attach's own panic, which
-never happens. -/
+Attach is reached, in `writeSchema`'s words. No analyzer reports that
+panic: Factory's Create isn't a call the analyzers check. Without the
+guard, the analyzer would report Attach's own panic, which never
+happens. -/
 theorem create_guard_needed :
     runtime roles (fun _ => .ok) .attach 1 "users" 0 = .panic (.takesModel .create 1) ∧
     analyze roles .attach 1 "users" 0 true = none ∧
     (checkVia roles false .attach 1 "users" 0 true).1 = some (.noRelation 1 "users") := by
   decide
+
+
+/-- A has_many relationship whose keys are on M only, as
+`Shelf.Books` in `relation/relation.go`: the local key's zero value is
+`null`, and the related model has no foreign key. -/
+def shelf (null : Null) : World :=
+  authorBook [{ name := "books", kind := .hasMany, target := 1, keys := { null, foreign := false } }]
+
+/-- A null local key reaches AttachWith: `relater` returns an error
+before it reads the foreign key, Has and HasWith drop it, and AttachWith
+panics. The analyzer goes on, and reports it. -/
+theorem null_reaches_attachWith :
+    runtime (shelf .yes) (fun _ => .ok) .hasWith 0 "books" 1 =
+      .panic (.notJoined .attachWith 0 "books" .hasMany) ∧
+    analyze (shelf .yes) .hasWith 0 "books" 1 true = some (.notJoined .attachWith 0 "books" .hasMany) := by
+  decide
+
+/-- A `driver.Valuer` local key: the framework reaches AttachWith or
+panics in `relater`, as `Value` decides, and the analyzer, which doesn't
+run it, is silent whatever it does. -/
+theorem valuer_silent (x : Option Bool) :
+    analyze (shelf (.valuer x)) .hasWith 0 "books" 1 true = none ∧
+    runtime (shelf (.valuer (some true))) (fun _ => .ok) .hasWith 0 "books" 1 =
+      .panic (.notJoined .attachWith 0 "books" .hasMany) ∧
+    runtime (shelf (.valuer (some false))) (fun _ => .ok) .hasWith 0 "books" 1 = .other := by
+  rcases x with _ | _ | _ <;> decide
+
+/-- `complete` applies to a world with a type the analyzer doesn't read,
+such as a type parameter, at 2: its conditions are on what the call
+reads only. -/
+theorem complete_applies :
+    let w : World := { authorBook [{ name := "books", kind := .hasMany, target := 1 }] with
+      seen := fun t => t != 2 }
+    w.seen 2 = false ∧ Reads w .hasWith 0 "books" ∧
+    runtime w (fun _ => .ok) .hasWith 0 "books" 1 = .panic (.notJoined .attachWith 0 "books" .hasMany) ∧
+    analyze w .hasWith 0 "books" 1 true = some (.notJoined .attachWith 0 "books" .hasMany) := by
+  intro w
+  have hfind : ∀ rel, find (w.model 0).rels "books" = some rel →
+      rel = { name := "books", kind := .hasMany, target := 1 } := by
+    intro rel h
+    simp [w, authorBook, author, find] at h
+    exact h.symm
+  have hr : Reads w .hasWith 0 "books" := by
+    refine ⟨rfl, fun _ rel h => ?_, fun _ rel h _ => ?_⟩
+    · rw [hfind rel h]
+      intro _
+      exact ⟨fun h => by simp [Kind.isThrough] at h, fun _ => by decide⟩
+    · rw [hfind rel h]; rfl
+  have hrun : runtime w (fun _ => .ok) .hasWith 0 "books" 1 =
+      .panic (.notJoined .attachWith 0 "books" .hasMany) := by decide
+  exact ⟨rfl, hr, hrun, complete w .hasWith 0 "books" 1 _ hr (by simp [Method.atCreate]) hrun⟩
+
+/-! ## Well-formed worlds
+
+A world the analyzer meets is well-formed: a morph_to relationship's
+target is its interface, which the reader gives a Problem, and a join
+row has the relationships and name of the model it embeds, which is no
+join row. `Main.lean` checks each world of the diff test with
+`wellFormedB`, which `ofList_wellFormed` proves enough. -/
+
+def World.WellFormed (w : World) : Prop :=
+  (∀ t rel, rel ∈ (w.model t).rels → rel.kind = .morphTo →
+    (w.model rel.target).schema.usable = false) ∧
+  (∀ t k, (w.model t).schema = .joinRow k →
+    (w.model k).schema = .model ∧ (w.model t).rels = (w.model k).rels ∧
+      (w.model t).name = (w.model k).name)
+
+theorem find_mem (rels : List Rel) (n : String) (rel : Rel) (h : find rels n = some rel) :
+    rel ∈ rels := by
+  unfold find at h
+  exact List.mem_reverse.mp (List.mem_of_find?_eq_some h)
+
+/-- A through relationship whose first relationship is morph_to: the
+framework reads the interface as a model and panics on its Problem, not
+in `readOnly`'s words, and the analyzer reports neither. -/
+theorem through_morphTo (w : World) (hw : w.WellFormed) (tail : Result) (m : Nat) (n : String)
+    (r : Nat) (rKnown : Bool) (rel hop : Rel) (ht : rel.kind.isThrough = true)
+    (hh : find (w.model m).rels rel.hop0 = some hop) (hk : hop.kind = .morphTo) :
+    checkFound w .relate m n r rKnown rel = (none, false) ∧
+    ∀ i h, runtimeFound w tail .relate m n r rel ≠ .panic (.through m n i h) := by
+  have hu := hw.1 m hop (find_mem _ _ _ hh) hk
+  have hp : rel.kind.parent = false := by
+    cases hc : rel.kind <;> simp_all [Kind.isThrough, Kind.parent]
+  have hkn : known w hop.target = false := by simp [known, hu]
+  refine ⟨by simp [checkFound, hp, ht, hh, hkn], fun i h' => ?_⟩
+  simp only [runtimeFound, hp, ht, hh, Bool.false_eq_true, ite_false, ite_true, read]
+  cases hs : (w.model hop.target).schema <;> simp_all [Schema.usable]
+
+/-- The model a usable type reads is a model, not a join row. -/
+theorem modelOf_model (w : World) (hw : w.WellFormed) (t : Nat)
+    (hu : (w.model t).schema.usable = true) : (w.model (modelOf w t)).schema = .model := by
+  unfold modelOf
+  cases hs : (w.model t).schema with
+  | model => simp [hs]
+  | joinRow k => exact (hw.2 t k hs).1
+  | problem _ => simp [hs, Schema.usable] at hu
+  | unread => simp [hs, Schema.usable] at hu
+
+/-- Relate's report of another model names the relationship's model,
+never a join row, so its `type` is the model's. -/
+theorem wrongModel_names_model (w : World) (hw : w.WellFormed) (v : Via) (m : Nat) (n : String)
+    (r : Nat) (rKnown : Bool) (rel : Rel) (a : Nat) (b : String) (want got : Nat) (g : Bool)
+    (h : checkFound w v m n r rKnown rel = (some (.wrongModel a b want got), g)) :
+    (w.model want).schema = .model := by
+  cases v <;> simp only [checkFound] at h
+  · split at h <;> simp at h
+  · by_cases hp : rel.kind.parent
+    · simp [hp] at h
+    · simp only [hp, Bool.false_eq_true, ite_false] at h
+      by_cases ht : rel.kind.isThrough
+      · simp only [ht, ite_true] at h
+        split at h
+        · simp at h
+        · split at h <;> simp at h
+      · simp only [ht, Bool.false_eq_true, ite_false] at h
+        by_cases hk : (!known w rel.target || !rKnown) = true
+        · simp [hk] at h
+        · simp only [hk, Bool.false_eq_true, ite_false] at h
+          simp only [Bool.or_eq_true, Bool.not_eq_true', not_or, Bool.not_eq_false] at hk
+          by_cases hr : r ≠ modelOf w rel.target
+          · simp only [hr, ite_true, ne_eq, not_false_eq_true, Prod.mk.injEq, Option.some.injEq,
+              Msg.wrongModel.injEq] at h
+            rw [← h.1.2.2.1]
+            have hu : (w.model rel.target).schema.usable = true := by
+              simp only [known, Bool.and_eq_true] at hk; exact hk.1.2
+            exact modelOf_model w hw _ hu
+          · simp [hr] at h
+  · split at h <;> simp at h
+  · split at h <;> simp at h
+
+/-- A world of types listed in order, as `Main.lean` reads one. -/
+def World.ofList (types : List (Model × Bool)) : World :=
+  { model := fun t => (types.getD t default).1, seen := fun t => (types.getD t default).2 }
+
+/-- `World.WellFormed` on the listed types, which `Main.lean` checks. -/
+def wellFormedB (types : List (Model × Bool)) : Bool :=
+  let w := World.ofList types
+  (List.range types.length).all fun t =>
+    (w.model t).rels.all (fun rel => rel.kind != .morphTo || !(w.model rel.target).schema.usable) &&
+    match (w.model t).schema with
+    | .joinRow k => (w.model k).schema == .model && (w.model t).rels == (w.model k).rels &&
+        (w.model t).name == (w.model k).name
+    | _ => true
+
+theorem ofList_default (types : List (Model × Bool)) (t : Nat) (ht : ¬ t < types.length) :
+    (World.ofList types).model t = default := by
+  simp [World.ofList, List.getElem?_eq_none (Nat.le_of_not_lt ht)]
+  rfl
+
+/-- A world that `wellFormedB` passes is well-formed, beyond the listed
+types too. -/
+theorem ofList_wellFormed (types : List (Model × Bool)) (h : wellFormedB types = true) :
+    (World.ofList types).WellFormed := by
+  have hall := List.all_eq_true.mp h
+  constructor
+  · intro t rel hmem hk
+    by_cases ht : t < types.length
+    · have := hall t (List.mem_range.mpr ht)
+      simp only [Bool.and_eq_true] at this
+      have := List.all_eq_true.mp this.1 rel hmem
+      simpa [hk] using this
+    · rw [ofList_default types t ht] at hmem
+      exact absurd hmem (List.not_mem_nil)
+  · intro t k hs
+    by_cases ht : t < types.length
+    · have := hall t (List.mem_range.mpr ht)
+      simp only [Bool.and_eq_true, hs] at this
+      simp only [beq_iff_eq] at this
+      exact ⟨this.2.1.1, this.2.1.2, this.2.2⟩
+    · rw [ofList_default types t ht] at hs
+      cases hs
+
+/-! ## Chains
+
+A chain such as `ms.Attach("tags", 1).Has("posts", 1, ps)` makes each
+method's calls at the call, in order, and Attach's and AttachWith's only
+when Create runs. So a report on a method that makes its calls at the
+call is the chain's first panic, wherever the Attach is, and Attach's
+report is what Create would panic with once it's reached. -/
+
+/-- The at-call methods of a chain on M, each with its name and R, in
+order. Attach and AttachWith make no call here. -/
+def runtimeAtCall (w : World) (tail : Via → Result) (m : Nat) :
+    List (Method × String × Nat) → Result
+  | [] => .ok
+  | (f, n, r) :: cs =>
+    if f.atCreate then runtimeAtCall w tail m cs
+    else match runtime w tail f m n r with
+      | .ok => runtimeAtCall w tail m cs
+      | res => res
+
+/-- The chain, then Create, which does `later`: whatever Create and the
+Attach and AttachWith calls it makes do. -/
+def runtimeChain (w : World) (tail : Via → Result) (m : Nat) (cs : List (Method × String × Nat))
+    (later : Result) : Result :=
+  match runtimeAtCall w tail m cs with
+  | .ok => later
+  | res => res
+
+/-- A report on an at-call method of a chain is the chain's first panic,
+whatever Create does and wherever the chain's Attach calls are, when the
+at-call methods before it return. -/
+theorem chain_sound (w : World) (tail : Via → Result) (m : Nat)
+    (pre post : List (Method × String × Nat)) (f : Method) (n : String) (r : Nat) (rKnown : Bool)
+    (msg : Msg) (hf : f.atCreate = false)
+    (hpre : ∀ c ∈ pre, c.1.atCreate = false → runtime w tail c.1 m c.2.1 c.2.2 = .ok)
+    (h : analyze w f m n r rKnown = some msg) (later : Result) :
+    runtimeChain w tail m (pre ++ (f, n, r) :: post) later = .panic msg := by
+  have hat : runtimeAtCall w tail m (pre ++ (f, n, r) :: post) = .panic msg := by
+    induction pre with
+    | nil => simp [runtimeAtCall, hf, sound w tail f m n r rKnown msg h]
+    | cons c cs ih =>
+      obtain ⟨g, n', r'⟩ := c
+      simp only [List.cons_append, runtimeAtCall]
+      cases hg : g.atCreate
+      · simp only [Bool.false_eq_true, ite_false]
+        rw [hpre (g, n', r') (by simp) hg]
+        exact ih (fun c hc => hpre c (by simp [hc]))
+      · simp only [ite_true]
+        exact ih (fun c hc => hpre c (by simp [hc]))
+  simp [runtimeChain, hat]
+
+/-- Attach before Has: both are reported, but the chain panics on Has, at
+the call, and never reaches the Create that Attach's report is about. -/
+theorem attach_then_has :
+    let w := authorBook [{ name := "books", kind := .hasMany, target := 1 }]
+    analyze w .attach 0 "books" 1 true = some (.notJoined .attach 0 "books" .hasMany) ∧
+    analyze w .has 0 "bookz" 1 true = some (.noRelation 0 "bookz") ∧
+    ∀ later, runtimeChain w (fun _ => .ok) 0 [(.attach, "books", 1), (.has, "bookz", 1)] later =
+      .panic (.noRelation 0 "bookz") := by
+  intro w
+  have hat : runtimeAtCall w (fun _ => .ok) 0 [(.attach, "books", 1), (.has, "bookz", 1)] =
+      .panic (.noRelation 0 "bookz") := by decide
+  exact ⟨by decide, by decide, fun later => by simp [runtimeChain, hat]⟩
 
 end LaravelGoLint.Factory
