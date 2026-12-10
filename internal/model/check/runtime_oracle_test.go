@@ -30,8 +30,9 @@ import (
 // go.laravel.com in the module cache, and needs LGL_LEAN_MODEL, as the
 // leanmodel tests do. testdata/go.sum pins the version.
 
-// runtimeWorlds is the number of worlds of each seed.
-const runtimeWorlds = 10
+// runtimeWorlds is the number of worlds of each seed: enough that the 3
+// seeds controls.sh runs reach every floor.
+const runtimeWorlds = 30
 
 // runtimeMain runs each world's calls, each under recover, on an
 // in-memory SQLite database with a table for each of its models, and
@@ -235,14 +236,14 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 				}
 				counts[lean.Msg]++
 			case lean.Outcome == "other":
-				want, err := otherPanic(formats, requests[i], lean.Why, lean.T)
+				want, branch, err := otherPanic(formats, requests[i], lean.Why, lean.T)
 				switch {
 				case err != nil:
 					t.Errorf("%s: %v", at, err)
 				case g.Panic != want:
 					t.Errorf("%s: the Lean model panics at %s, in the framework's words %q, but the framework %q (error %q)", at, lean.Why, want, g.Panic, g.Err)
 				}
-				counts["other "+lean.Why]++
+				counts["other "+branch]++
 			case lean.Outcome == "ok":
 				if g.Panic != "" {
 					t.Errorf("%s: the Lean model returns, but the framework panics with %q", at, g.Panic)
@@ -260,10 +261,13 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	t.Logf("outcomes: %v", counts)
 	// A generator that drifts so that some outcome never happens, or every
 	// call reaches the tail, would pass while comparing too little. Each
-	// step that gives other, and each branch of tailPanic, must happen.
+	// panic the Lean model words, and each branch of otherPanic and of
+	// tailPanic, must happen.
 	for _, k := range []string{
-		"ok", "other unread", "other localKey", "other foreign", "problem", "takesModel", "takesModel Create",
+		"ok", "problem", "takesModel", "takesModel Create",
 		"noRelation", "notParent", "relateParent", "through", "wrongModel", "notJoined",
+		"other unread", "other localKey noRelationNone", "other localKey noRelation", "other localKey inverseKind",
+		"other localKey inverseType", "other localKey keyField", "other foreign plain", "other foreign morph",
 		"tail For problem", "tail For unread", "tail For keyField belongs_to", "tail For keyField morph_to",
 		"tail For modelValue", "tail HasWith requireID",
 		"tail Attach requireID", "tail Attach problem", "tail Attach unread", "tail Attach return",
@@ -355,25 +359,26 @@ func unreadPanic(formats map[string]string, t map[string]any) (string, bool) {
 }
 
 // otherPanic returns the framework's panic where the Lean model gives
-// other on request: the panic of the step why names, and for unread, of
-// the type t. relater (model/write.go:205-216) reads, in order, r.keys,
-// which for morph_one and morph_many runs checkInverse, then the local
-// key's keyField, then the foreign key's and the type column's. It
-// returns an error for a step no runnable world reaches: no key's Value
-// panics, and the tail is the model's .ok.
-func otherPanic(formats map[string]string, request map[string]any, why string, t int) (string, error) {
+// other on request, the panic of the step why names, and for unread, of
+// the type t, with the branch that renders it, for the counts. relater
+// (model/write.go:205-216) reads, in order, r.keys, which for morph_one
+// and morph_many runs checkInverse, then the local key's keyField, then
+// the foreign key's, or a morph's id and type columns'. It returns an
+// error for a step no runnable world reaches: no key's Value panics, and
+// the tail is the model's .ok.
+func otherPanic(formats map[string]string, request map[string]any, why string, t int) (string, string, error) {
 	world := request["models"].([]map[string]any)
 	if why == "unread" {
 		if want, ok := unreadPanic(formats, world[t]); ok {
-			return want, nil
+			return want, "unread", nil
 		}
 
-		return "", fmt.Errorf("the Lean model's other is unread %s, but it isn't a type with a tag the framework panics on", world[t]["name"])
+		return "", "", fmt.Errorf("the Lean model's other is unread %s, but it isn't a type with a tag the framework panics on", world[t]["name"])
 	}
 	m, n := world[request["m"].(int)], request["n"].(string)
 	rel := findRel(m, n)
 	if rel == nil {
-		return "", fmt.Errorf("the Lean model's other is %s, but %s has no relationship %q", why, m["name"], n)
+		return "", "", fmt.Errorf("the Lean model's other is %s, but %s has no relationship %q", why, m["name"], n)
 	}
 	target := world[rel["target"].(int)]
 	morph := rel["morph"].(string)
@@ -383,43 +388,43 @@ func otherPanic(formats map[string]string, request map[string]any, why string, t
 			inverse := findRel(target, morph)
 			switch {
 			case inverse == nil && len(target["rels"].([]map[string]any)) == 0:
-				return fmt.Sprintf(formats["noRelationNone"], target["name"], morph), nil
+				return fmt.Sprintf(formats["noRelationNone"], target["name"], morph), "localKey noRelationNone", nil
 			case inverse == nil:
 				var names []string
 				for _, r := range target["rels"].([]map[string]any) {
 					names = append(names, r["name"].(string))
 				}
 
-				return fmt.Sprintf(formats["noRelation"], target["name"], morph, strings.Join(names, ", ")), nil
+				return fmt.Sprintf(formats["noRelation"], target["name"], morph, strings.Join(names, ", ")), "localKey noRelation", nil
 			case inverse["kind"] != "morph_to":
-				return fmt.Sprintf(formats["inverseKind"], m["name"], n, target["name"], morph, inverse["kind"]), nil
+				return fmt.Sprintf(formats["inverseKind"], m["name"], n, target["name"], morph, inverse["kind"]), "localKey inverseKind", nil
 			case !m["owns"].(bool):
 				iface := world[inverse["target"].(int)]["type"]
 
-				return fmt.Sprintf(formats["inverseType"], m["name"], n, target["name"], morph, iface, m["type"]), nil
+				return fmt.Sprintf(formats["inverseType"], m["name"], n, target["name"], morph, iface, m["type"]), "localKey inverseType", nil
 			}
 		}
 		local := cmp.Or(rel["local"].(string), "id")
 		if !hasColumn(m, local) {
-			return keyField(formats, n, m, local), nil
+			return keyField(formats, n, m, local), "localKey keyField", nil
 		}
 
-		return "", fmt.Errorf("the Lean model says relater can't read the local key, but %s has its column %s", m["name"], local)
+		return "", "", fmt.Errorf("the Lean model says relater can't read the local key, but %s has its column %s", m["name"], local)
 	case "foreign":
-		columns := []string{rel["foreign"].(string)}
+		columns, branch := []string{rel["foreign"].(string)}, "foreign plain"
 		if morph != "" {
-			columns = []string{morph + "_id", morph + "_type"}
+			columns, branch = []string{morph + "_id", morph + "_type"}, "foreign morph"
 		}
 		for _, c := range columns {
 			if !hasColumn(target, c) {
-				return keyField(formats, n, target, c), nil
+				return keyField(formats, n, target, c), branch, nil
 			}
 		}
 
-		return "", fmt.Errorf("the Lean model says relater can't read the foreign key, but %s has its columns %q", target["name"], columns)
+		return "", "", fmt.Errorf("the Lean model says relater can't read the foreign key, but %s has its columns %q", target["name"], columns)
 	}
 
-	return "", fmt.Errorf("the Lean model's other is %s, which no runnable world reaches", why)
+	return "", "", fmt.Errorf("the Lean model's other is %s, which no runnable world reaches", why)
 }
 
 // tailPanic returns what the framework does on a call that reaches the

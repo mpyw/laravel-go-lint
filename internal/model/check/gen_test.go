@@ -189,18 +189,31 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 		target                                   int
 		hops                                     []string
 	}
+	// Now and then a model with no relationship, whose lookup
+	// schema.relation fails in other words, as M or as a morph
+	// relationship's model. The others mostly have a morph_to relationship
+	// first, which a morph relationship of another model mostly names as
+	// its inverse.
+	bare, inverses := make([]bool, genModels), make([]string, genModels)
+	for i := range genModels {
+		bare[i] = r.IntN(6) == 0
+		if !bare[i] && r.IntN(3) != 0 {
+			inverses[i] = genMorphs[r.IntN(len(genMorphs))]
+		}
+	}
 	rels := make([][]genRel, genModels)
 	for i := range genModels {
+		if bare[i] {
+			continue
+		}
 		m := types[i]
 		names := slices.Clone(genRelations)
 		r.Shuffle(len(names), func(a, b int) { names[a], names[b] = names[b], names[a] })
 		names = names[:1+r.IntN(5)]
 		fields := map[string]bool{}
-		// Mostly a morph_to relationship first, which a morph
-		// relationship of another model may name as its inverse.
-		inverse := r.IntN(3) != 0
+		inverse := inverses[i] != ""
 		if inverse {
-			names = append([]string{genMorphs[r.IntN(len(genMorphs))]}, names...)
+			names = append([]string{inverses[i]}, names...)
 		}
 		// Now and then a second relationship of a name, which shadows the
 		// first: its field's name is in capitals, as in OWNER, whose snake
@@ -239,6 +252,9 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 				}
 			case "morph_one", "morph_many", "morph_to_many", "morphed_by_many":
 				rel.morph = genMorphs[r.IntN(len(genMorphs))]
+				if (kind == "morph_one" || kind == "morph_many") && rel.target < genModels && inverses[rel.target] != "" && r.IntN(3) != 0 {
+					rel.morph = inverses[rel.target]
+				}
 				opts = append(opts, "name="+rel.morph)
 			case "has_one_through", "has_many_through":
 				rel.hops = []string{genRelations[r.IntN(len(genRelations))], genRelations[r.IntN(len(genRelations))]}
@@ -356,12 +372,20 @@ func genCall(r *rand.Rand, world []map[string]any) (string, map[string]any) {
 	name := names[r.IntN(len(names))]
 	// Mostly a name the model has, whose checks go on past the lookup.
 	if rels := world[m]["rels"].([]map[string]any); len(rels) > 0 && r.IntN(4) != 0 {
-		// For Relate, mostly a relationship whose keys relater reads.
-		keyed := slices.DeleteFunc(slices.Clone(rels), func(rel map[string]any) bool {
-			return !slices.Contains([]string{"has_one", "has_many", "morph_one", "morph_many"}, rel["kind"].(string))
+		// For Relate, mostly a relationship whose keys relater reads, and
+		// for For one that Associated goes on past.
+		var kinds []string
+		switch method {
+		case "Has", "HasOne", "HasWith":
+			kinds = []string{"has_one", "has_many", "morph_one", "morph_many"}
+		case "For":
+			kinds = []string{"belongs_to", "morph_to"}
+		}
+		preferred := slices.DeleteFunc(slices.Clone(rels), func(rel map[string]any) bool {
+			return !slices.Contains(kinds, rel["kind"].(string))
 		})
-		if method != "For" && method != "Attach" && method != "AttachWith" && len(keyed) > 0 && r.IntN(3) != 0 {
-			rels = keyed
+		if len(preferred) > 0 && r.IntN(3) != 0 {
+			rels = preferred
 		}
 		found := rels[r.IntN(len(rels))]
 		name = found["name"].(string)
