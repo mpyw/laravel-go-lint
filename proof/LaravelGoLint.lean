@@ -17,3 +17,4 @@ import LaravelGoLint.Schedule.Task
 import LaravelGoLint.Schedule.Analyze
 import LaravelGoLint.Schedule.Field
 import LaravelGoLint.Schedule.Sim
+import LaravelGoLint.Schedule.Sound
