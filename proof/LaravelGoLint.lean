@@ -16,3 +16,4 @@ import LaravelGoLint.Schedule.Time
 import LaravelGoLint.Schedule.Task
 import LaravelGoLint.Schedule.Analyze
 import LaravelGoLint.Schedule.Field
+import LaravelGoLint.Schedule.Sim
