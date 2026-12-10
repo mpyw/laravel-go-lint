@@ -443,10 +443,14 @@ func otherPanic(formats map[string]string, request map[string]any, why string, t
 //     that Create inserted (model/attach.go:451), then reads the
 //     relationship's model (:455), which panics with its Problem or on its
 //     tag. What follows returns its errors. Create leaves a zero key out of
-//     the insert (model/write.go:256), so a string or Ref key is the
-//     table's default, the empty string, and requireID returns its error
-//     before the model is read. SQLite fills an int64 or *int64 key, and
-//     the framework a uuid.UUID key (genTables).
+//     the insert (model/write.go:256-257), and generates one only for the
+//     standard library's uuid.UUID or a string tagged db:",uuid" or
+//     db:",ulid" (model/model.go:309-349). The worlds' uuid.UUID is
+//     github.com/google/uuid's. So only an int64 or *int64 key, which
+//     SQLite fills in as an INTEGER PRIMARY KEY, is set once Create scans
+//     the row back. Any other key is the table's default, NULL or the
+//     empty string, which scans back as zero, and requireID returns its
+//     error before the model is read (genTables).
 func tailPanic(formats map[string]string, request map[string]any) (string, string) {
 	world := request["models"].([]map[string]any)
 	m, n := world[request["m"].(int)], request["n"].(string)
@@ -484,7 +488,7 @@ func tailPanic(formats map[string]string, request map[string]any) (string, strin
 	case "HasWith":
 		return "", "HasWith requireID"
 	}
-	if key := m["key"]; key == "string" || key == "Ref" {
+	if key := m["key"]; key != "int64" && key != "*int64" {
 		return "", "Attach requireID"
 	}
 	if want, branch := targetPanic(); branch != "" {

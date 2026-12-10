@@ -420,8 +420,10 @@ const genCalls = 40
 
 // genTables declares Tables, each model's columns for a CREATE TABLE.
 // SQLite takes columns without a type. An int64 or *int64 key is an
-// INTEGER PRIMARY KEY, which SQLite fills in, and a uuid.UUID key the
-// framework generates. A string or Ref key that Create leaves out is the empty string.
+// INTEGER PRIMARY KEY, which SQLite fills in. The framework generates only
+// a key of the standard library's uuid.UUID (model/model.go:329), not
+// github.com/google/uuid's, so a uuid.UUID key that Create leaves out is
+// NULL, and a string or Ref key the empty string.
 func genTables(models []*genType) string {
 	var b strings.Builder
 	b.WriteString("var Tables = map[string]string{\n")
