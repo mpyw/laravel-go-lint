@@ -146,6 +146,18 @@ control --lean "the Lean model's Associated reads a join row" proof/LaravelGoLin
 control --lean "the Lean model's read passes a Problem off as unread" proof/LaravelGoLint/Factory/Relation.lean \
     's/  \| \.problem _ => \.panic \(\.problem t\)/  | .problem _ => .other (.unread t)/' \
     go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+# Each of the three steps that read a type as unread, given another
+# reason. The proofs build, and the runtime oracle holds an unread to the
+# framework's panic on Loop's tag.
+control --lean "the Lean model's read gives an unread type another reason" proof/LaravelGoLint/Factory/Relation.lean \
+    's/  \| \.unread => \.other \(\.unread t\)/  | .unread => .other .localKey/' \
+    go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+control --lean "the Lean model's model function gives an unread M another reason" proof/LaravelGoLint/Factory/Relation.lean \
+    's/  \| \.unread => \.other \(\.unread m\)\n  \| s =>/  | .unread => .other .localKey\n  | s =>/' \
+    go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
+control --lean "the Lean model's Create gives an unread M another reason" proof/LaravelGoLint/Factory/Relation.lean \
+    's/  \| \.unread => \.other \(\.unread m\)\n  \| \.joinRow _ => \.panic \(\.takesModel \.create m\)/  | .unread => .other .localKey\n  | .joinRow _ => .panic (.takesModel .create m)/' \
+    go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
 control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh

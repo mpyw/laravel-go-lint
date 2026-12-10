@@ -100,7 +100,9 @@ type leanRuntime struct {
 	Message string `json:"message"`
 	Msg     string `json:"msg"`
 	Why     string `json:"why"`
-	Tailed  bool   `json:"tailed"`
+	// T is the type an unread other reads.
+	T      int  `json:"t"`
+	Tailed bool `json:"tailed"`
 }
 
 // TestLeanRuntimeAgreesWithTheFramework generates worlds and factory
@@ -120,9 +122,9 @@ type leanRuntime struct {
 // so the comparison is exact. Calls on the type parameter P are left out:
 // the program can't run them.
 //
-// The worlds are runnable (genWorld): no type is unread, so an unread
-// type is held to its Lean model on the analyzer's side only, by
-// TestFactoryAgreesWithLean.
+// The worlds are runnable (genWorld): the unread type is a Loop with a tag
+// the framework panics on, which TestFactoryAgreesWithLean's worlds have
+// too.
 func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	root, err := filepath.Abs("../../..")
 	if err != nil {
@@ -235,7 +237,7 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 				}
 				counts[lean.Msg]++
 			case lean.Outcome == "other":
-				want, err := otherPanic(formats, requests[i], lean.Why)
+				want, err := otherPanic(formats, requests[i], lean.Why, lean.T)
 				switch {
 				case err != nil:
 					t.Errorf("%s: %v", at, err)
@@ -262,7 +264,7 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	// call reaches the tail, would pass while comparing too little. Each
 	// step that gives other, and each thing tailPanics allows, must happen.
 	for _, k := range []string{
-		"ok", "other localKey", "other foreign", "problem", "takesModel", "takesModel Create",
+		"ok", "other unread", "other localKey", "other foreign", "problem", "takesModel", "takesModel Create",
 		"noRelation", "notParent", "relateParent", "through", "wrongModel", "notJoined",
 		"tail return", "tail problem", "tail keyField", "tail modelValue",
 	} {
@@ -296,6 +298,7 @@ func runtimeFormats(t *testing.T) map[string]string {
 		panic int
 		exprs []string
 	}{
+		{"unread", model, "relationsOf", 1, []string{"t.Name()", "f.Name", "opt", "kind", `strings.Join(tagOptions[r.kind], ", ")`}},
 		{"keyField", model, "schema.keyField", 0, []string{"r.name", "s.name", "column", "s.name"}},
 		{"noRelationNone", model, "schema.relation", 0, []string{"s.name", "name"}},
 		{"noRelation", model, "schema.relation", 1, []string{"s.name", "name", `strings.Join(names, ", ")`}},
@@ -339,15 +342,34 @@ func keyField(formats map[string]string, rel string, model map[string]any, colum
 	return fmt.Sprintf(formats["keyField"], rel, model["name"], column, model["name"])
 }
 
+// unreadPanic is schemaFor's panic on a type the Lean model reads as
+// unread: relationsOf's on the tag of a runnable world's Loop
+// (genLoopTag). It is false for any other type.
+func unreadPanic(formats map[string]string, t map[string]any) (string, bool) {
+	tag, ok := t["tag"].([]string)
+	if t["schema"] != "unread" || !ok {
+		return "", false
+	}
+
+	return fmt.Sprintf(formats["unread"], t["name"], tag[0], tag[1], tag[2], tag[3]), true
+}
+
 // otherPanic returns the framework's panic where the Lean model gives
-// other on request: the panic of the step why names. relater
-// (model/write.go:205-216) reads, in order, r.keys, which for morph_one
-// and morph_many runs checkInverse, then the local key's keyField, then
-// the foreign key's and the type column's. It returns an error for a step
-// no runnable world reaches: no type is unread, no key's Value panics,
-// and the tail is the model's .ok.
-func otherPanic(formats map[string]string, request map[string]any, why string) (string, error) {
+// other on request: the panic of the step why names, and for unread, of
+// the type t. relater (model/write.go:205-216) reads, in order, r.keys,
+// which for morph_one and morph_many runs checkInverse, then the local
+// key's keyField, then the foreign key's and the type column's. It
+// returns an error for a step no runnable world reaches: no key's Value
+// panics, and the tail is the model's .ok.
+func otherPanic(formats map[string]string, request map[string]any, why string, t int) (string, error) {
 	world := request["models"].([]map[string]any)
+	if why == "unread" {
+		if want, ok := unreadPanic(formats, world[t]); ok {
+			return want, nil
+		}
+
+		return "", fmt.Errorf("the Lean model's other is unread %s, but it isn't a type with a tag the framework panics on", world[t]["name"])
+	}
 	m, n := world[request["m"].(int)], request["n"].(string)
 	rel := findRel(m, n)
 	if rel == nil {
@@ -406,25 +428,30 @@ func otherPanic(formats map[string]string, request map[string]any, why string) (
 // framework, the scoped silence of P20 in proof/INVARIANTS.md:
 //
 //   - For: Associated reads the parent's key (model/associate.go:59-72):
-//     a belongs_to relationship's model's Problem, then the key's
-//     keyField, or a morph_to relationship's type and key columns. Then
-//     modelValue panics on the nil parent (factory/factory.go:605-618).
-//     So For panics with exactly one of them, and never returns.
+//     a belongs_to relationship's model, which panics with its Problem or
+//     on an unread type's tag, then the key's keyField, or a morph_to
+//     relationship's type and key columns. Then modelValue panics on the
+//     nil parent (factory/factory.go:605-618). So For panics with exactly
+//     one of them, and never returns.
 //   - HasWith: AttachWith on a new(M) returns requireID's error.
 //   - Attach and AttachWith, at Create: joinOf reads the relationship's
-//     model (model/attach.go:455), which may panic with its Problem.
-//     What follows returns its errors.
+//     model (model/attach.go:455), which may panic with its Problem or on
+//     its tag. What follows returns its errors.
 func tailPanics(formats map[string]string, request map[string]any) map[string]string {
 	world := request["models"].([]map[string]any)
 	m, n := world[request["m"].(int)], request["n"].(string)
 	rel := findRel(m, n)
 	target := world[rel["target"].(int)]
+	unread, isUnread := unreadPanic(formats, target)
 	switch request["method"] {
 	case "For":
 		columns := []string{n + "_type", n + "_id"}
 		if rel["kind"] == "belongs_to" {
-			if target["schema"] == "problem" {
+			switch {
+			case target["schema"] == "problem":
 				return map[string]string{"model: " + target["problem"].(string): "problem"}
+			case isUnread:
+				return map[string]string{unread: "problem"}
 			}
 			columns = []string{n + "_id"}
 		}
@@ -439,8 +466,11 @@ func tailPanics(formats map[string]string, request map[string]any) map[string]st
 		return map[string]string{"": "return"}
 	}
 	allowed := map[string]string{"": "return"}
-	if target["schema"] == "problem" {
+	switch {
+	case target["schema"] == "problem":
 		allowed["model: "+target["problem"].(string)] = "problem"
+	case isUnread:
+		allowed[unread] = "problem"
 	}
 
 	return allowed

@@ -19,8 +19,7 @@ import (
 // order, the models Alpha, Bravo, and Charlie, AlphaLink holding Alpha
 // with its join row, Nokey with no ID, the interface Ownable that the
 // morph_to relationships hold, Loop, which the framework can't read in
-// words the reader gives (genLoopProblem says which in a runnable world),
-// and a type parameter P.
+// words the reader gives, and a type parameter P.
 type genType struct {
 	name   string
 	fields []string
@@ -59,14 +58,15 @@ var (
 	genMethods = []string{"For", "Has", "HasOne", "HasWith", "Attach", "AttachWith"}
 )
 
-// genLoopProblem is what the framework panics with on a runnable world's
-// Loop, whose tag has an option has_many doesn't take
-// (model/relation.go:162). The reader gives no Problem for it: modeltag
-// reports the tag where it's declared. So the analyzer's side never sees
-// it, and the Lean model reads it as a Problem only to hold the framework
-// to its words. The analyzer's side reads the other Loop, a pointer to
-// itself, as unread.
-const genLoopProblem = `Loop.Bad's tag has the option "nope=x", but a has_many relationship takes foreign_key, local_key, scope, each with a value`
+// genLoopTag is a Loop's field whose tag has an option has_many doesn't
+// take, which relationsOf panics on (model/relation.go:162): the field,
+// the option, the kind, and the options has_many takes, in the order the
+// framework's format takes them after the type's name. The reader gives
+// an Issue for it and no Problem, since modeltag reports the tag where
+// it's declared, so the Lean model reads that Loop as unread, as it does
+// the other Loop, a pointer to itself. The runtime oracle renders the
+// framework's panic from them.
+var genLoopTag = []string{"Bad", "nope=x", "has_many", "foreign_key, local_key, scope"}
 
 // genTarget returns a random target of a relationship of kind: the
 // interface for morph_to, and for the others a model, Nokey, or Loop, or
@@ -134,9 +134,10 @@ func genKeys(types []*genType, m *genType, kind, local, foreign, morph string, t
 // must agree with.
 //
 // A runnable world is one the framework can run every call on: its Loop
-// has a tag the framework panics on (genLoopProblem), not a pointer to
+// has a tag the framework panics on (genLoopTag), not a pointer to
 // itself, which overflows the stack, and the source declares Tables, the
-// columns of a table for each model, so that Create can insert one.
+// columns of a table for each model, so that Create can insert one. A
+// world that isn't runnable has either Loop.
 //
 // A model's columns and whether *T implements Ownable are in the world
 // for the runtime oracle, which renders the framework's panics past the
@@ -272,8 +273,10 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 	types[genNokey] = &genType{name: "Nokey", fields: []string{"Name string"}}
 	types[genIface] = &genType{name: "Ownable"}
 	types[genLoop] = &genType{name: "Loop", fields: []string{"ID int64", "*Loop"}}
-	if runnable {
-		types[genLoop].fields = []string{"ID int64", "Bad []Alpha `model:\"has_many,nope=x\"`"}
+	badTag := runnable || r.IntN(2) == 0
+	if badTag {
+		tag := genLoopTag
+		types[genLoop].fields = []string{"ID int64", fmt.Sprintf("%s []Alpha `model:\"%s,%s\"`", tag[0], tag[2], tag[1])}
 	}
 	types[genParam] = &genType{name: "P"}
 
@@ -327,8 +330,8 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 			w["schema"], w["problem"] = "problem", fmt.Sprintf("a model is a struct with an ID field, but %s.Ownable is a interface", pkg)
 		case genLoop:
 			w["schema"] = "unread"
-			if runnable {
-				w["schema"], w["problem"] = "problem", genLoopProblem
+			if badTag {
+				w["tag"] = genLoopTag
 			}
 		case genParam:
 			w["type"] = "P"
