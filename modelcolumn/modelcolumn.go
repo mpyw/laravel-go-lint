@@ -15,7 +15,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "modelcolumn",
 	Doc:      "report column names passed to go.laravel.com/model that it would panic on",
-	URL:      "https://github.com/mpyw/laravel-go-lint#modelcolumn",
+	URL:      "https://mpyw.github.io/laravel-go-lint/models/#modelcolumn",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		check.Run(pass, check.Columns)

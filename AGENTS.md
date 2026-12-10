@@ -1,6 +1,6 @@
 # Repository instructions
 
-laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on. Today they cover `go.laravel.com/model`: the names and tags it checks with reflection. A report must be a panic the framework raises, in the framework's words. Issue #1 widens this to fixed errors and silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
+laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on, area by area. Today they cover `go.laravel.com/model`, the names and tags it checks with reflection, and the relationship methods of `go.laravel.com/factory`. A report must be a panic the framework raises, in the framework's words. Issue #1 widens this to fixed errors and silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
 
 The code is grouped by area of the framework. Each area has its own folder at each level, next to the folders that every area shares.
 
@@ -15,7 +15,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, and `internal/model/check` with the framework |
 | `internal/leanmodel` | Runs the Lean model for the differential tests |
-| `internal/readme` | Checks that each report the README shows is the analyzers' output |
+| `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output |
 | `testdata/model` | The model area's fixtures, in the `example.com/app` module |
 | `testdata/oracle` | Runs every test case of every area against the framework |
 | `proof/LaravelGoLint/Core` | Lean: what a report means and the name suggestion, for every area |
@@ -24,7 +24,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 
 When the framework changes a rule, change the mirror in `internal/model/schema` or `internal/model/calls`, then add a case with a `// want` comment. The want holds the framework's whole message, quoted for regexp. The oracle fails when a want matches only a part of it.
 
-Keep the README and the analyzers' behavior in sync: each report the README shows is the output of `laravelgolint`.
+Keep the docs and the analyzers' behavior in sync: each report the README and the docs pages show is the output of `laravelgolint`. `internal/readme` runs every row of every `Code`/`Report` and `Code`/`Why it isn't checked` table, and each page with such tables needs its source in `settings` there. The README holds what is true of every area, and one example. Each area's reports and silent cases go on its docs page.
 
 ## Running the checks
 
@@ -56,4 +56,4 @@ An area is one part of the framework, such as `go.laravel.com/route`. The tracki
 | Oracle | `testdata/oracle/route_test.go`, which declares a `routeArea` of the area's cases. Add it to `areas` in `testdata/oracle/oracle_test.go` |
 | Lean | `proof/LaravelGoLint/Route/`, imported from `proof/LaravelGoLint.lean`. It may import `Core/`, and `Core/` must not import it. Then rerun `./theorems.sh` into `proof/Axioms.lean`, below its header |
 | Invariants | A family in `proof/INVARIANTS.md` after the model area's, with a letter of its own. `scripts/check-invariants.py` finds the family by its heading and checks the Counts table |
-| Docs | The area's page, `docs/routes.md`, which holds the coming-soon shape until the first check ships. Link a fixture or a source file by its GitHub URL, since the site serves only the docs pages and the README. `.github/scripts/check-docs-links.py` checks the links |
+| Docs | The area's page, `docs/routes.md`, which holds the coming-soon shape until the first check ships. Then it takes the shape of `docs/models.md`: a table of reports and a table of silent cases, which `internal/readme` runs, with the page's source in its `settings`. Move the area from the planned list to the table in the README's "What it checks". Link a fixture or a source file by its GitHub URL, since the site serves only the docs pages and the README. `.github/scripts/check-docs-links.py` checks the links |

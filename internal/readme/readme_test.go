@@ -1,5 +1,6 @@
-// Package readme_test checks that every example in the README reports what
-// the README says, and that the examples it lists as silent report nothing.
+// Package readme_test checks that every example in the README and the docs
+// pages reports what the page says, and that the examples a page lists as
+// silent report nothing.
 package readme_test
 
 import (
@@ -12,54 +13,97 @@ import (
 	"strings"
 	"testing"
 
-	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/checker"
 	"golang.org/x/tools/go/packages"
 
-	"github.com/mpyw/laravel-go-lint/modelcolumn"
-	"github.com/mpyw/laravel-go-lint/modelrelation"
-	"github.com/mpyw/laravel-go-lint/modeltag"
+	"github.com/mpyw/laravel-go-lint/analyzers"
 )
 
-// An example is a table row of the README: its code, and the report the
-// README gives for it, or "" for a row of the silent table.
+// An example is a table row of a page: its code, and the report the page
+// gives for it, or "" for a row of a silent table.
 type example struct {
-	code, report string
+	page, code, report string
 }
 
 var (
+	// Any table or row tag, with attributes or not, so a table the test
+	// can't read is counted and fails it.
+	tableTag      = regexp.MustCompile(`<table\b`)
+	rowTag        = regexp.MustCompile(`<tr\b`)
+	tablePattern  = regexp.MustCompile(`(?s)<table>\s*<thead>\s*<tr>(.*?)</tr>\s*</thead>\s*<tbody>(.*?)</tbody>\s*</table>`)
 	rowPattern    = regexp.MustCompile("(?s)<td>\\s*```go\\n(.*?)```\\s*</td>\\s*<td>(.*?)</td>")
 	reportPattern = regexp.MustCompile(`^<code>(.*?)</code>`)
 )
 
-func examples(t *testing.T) []example {
+// The header of a table of reports, and of a table of silent examples.
+const (
+	reportedHeader = "<th>Code</th><th>Report</th>"
+	silentHeader   = "<th>Code</th><th>Why it isn't checked</th>"
+)
+
+// pages are the files whose tables hold examples: the README and every
+// docs page.
+func pages(t *testing.T) []string {
 	t.Helper()
-	readme, err := os.ReadFile("../../README.md")
+	docs, err := filepath.Glob("../../docs/*.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	reported, silent, ok := strings.Cut(string(readme), "## When it stays silent")
-	if !ok {
-		t.Fatal("the README has no silent table")
+	if len(docs) == 0 {
+		t.Fatal("there are no docs pages")
 	}
+
+	return append([]string{"../../README.md"}, docs...)
+}
+
+// examples reads every table of every page. A table it can't read, or a
+// row whose code isn't a Go block, fails the test, so no example goes
+// unchecked.
+func examples(t *testing.T) []example {
+	t.Helper()
 	var es []example
-	for _, m := range rowPattern.FindAllStringSubmatch(reported, -1) {
-		r := reportPattern.FindStringSubmatch(strings.TrimSpace(m[2]))
-		if r == nil {
-			t.Fatalf("the README's row for %q gives no report", m[1])
+	for _, path := range pages(t) {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
 		}
-		es = append(es, example{m[1], html.UnescapeString(r[1])})
-	}
-	for _, m := range rowPattern.FindAllStringSubmatch(silent, -1) {
-		es = append(es, example{m[1], ""})
+		text, page := string(b), filepath.Base(path)
+		tables := tablePattern.FindAllStringSubmatch(text, -1)
+		if n := len(tableTag.FindAllStringIndex(text, -1)); n != len(tables) {
+			t.Fatalf("%s has %d tables, but the test reads only %d", page, n, len(tables))
+		}
+		for _, table := range tables {
+			header, body := table[1], table[2]
+			rows := rowPattern.FindAllStringSubmatch(body, -1)
+			if n := len(rowTag.FindAllStringIndex(body, -1)); n != len(rows) {
+				t.Fatalf("a table of %s has %d rows, but only %d hold Go code and a cell", page, n, len(rows))
+			}
+			for _, m := range rows {
+				switch header {
+				case reportedHeader:
+					r := reportPattern.FindStringSubmatch(strings.TrimSpace(m[2]))
+					if r == nil {
+						t.Fatalf("the %s row for %q gives no report", page, m[1])
+					}
+					es = append(es, example{page, m[1], html.UnescapeString(r[1])})
+				case silentHeader:
+					es = append(es, example{page, m[1], ""})
+				default:
+					t.Fatalf("%s has a table whose header is %q, which is neither %q nor %q", page, header, reportedHeader, silentHeader)
+				}
+			}
+			if _, ok := settings[page]; !ok && len(rows) > 0 {
+				t.Fatalf("%s has examples, but settings has no source for them", page)
+			}
+		}
 	}
 
 	return es
 }
 
-// The preamble declares what the examples use, as the README's models
-// package and its surroundings do.
-const preamble = `package %s
+// The models preamble declares what the models page's examples use, as
+// the models package and its surroundings do.
+const modelsPreamble = `package %s
 
 import (
 	"context"
@@ -86,12 +130,65 @@ var (
 )
 `
 
-// standalone holds the source around an example that the preamble can't
-// hold: one that declares a method of Land needs its own Land, one that
-// names Broken needs a model whose tags are wrong, and one of shops a
-// model whose relationship reads a model with no ID.
-var standalone = map[string]string{
-	"func (Land)": `package %s
+// The factories preamble declares what the factories page's examples
+// use: the factories of testdata/factory/relation, and its Book and
+// Author, whose books are has_many.
+const factoriesPreamble = `package %s
+
+import (
+	"context"
+	"database/sql/driver"
+
+	"go.laravel.com/factory"
+
+	. "example.com/app/model/models"
+)
+
+type Book struct {
+	ID       int64
+	AuthorID int64
+}
+
+type Author struct {
+	ID    int64
+	Books []Book ` + "`model:\"has_many\"`" + `
+}
+
+var (
+	ctx       context.Context
+	u         User
+	users     *factory.Factory[User]
+	posts     *factory.Factory[Post]
+	comments  *factory.Factory[Comment]
+	userRoles *factory.Factory[UserRole]
+	authors   *factory.Factory[Author]
+	books     *factory.Factory[Book]
+	_         driver.Valuer
+	_         = []any{ctx, u, users, posts, comments, userRoles, authors, books}
+)
+`
+
+// A setting is the source around a page's examples. The preamble declares
+// what they use. Standalone holds the source, in place of the preamble,
+// for an example that contains its key.
+type setting struct {
+	preamble   string
+	standalone map[string]string
+}
+
+// settings has a setting for each page with examples.
+//
+// On the models page, an example that declares a method of Land needs its
+// own Land, one that names Broken needs a model whose tags are wrong, and
+// one of shops a model whose relationship reads a model with no ID.
+//
+// On the factories page, an example declares the model of racks, shelves,
+// or shops, and the factory of it is declared here. A shop's relationship
+// reads Nokey, a model with no ID. The models package has a Shelf, so the
+// example of shelves doesn't import it.
+var settings = map[string]setting{
+	"models.md": {modelsPreamble, map[string]string{
+		"func (Land)": `package %s
 
 import "go.laravel.com/model"
 
@@ -101,7 +198,7 @@ func tableFromConfig() string { return "lands" }
 
 var _ = model.Query[Land]().Where("lands.whatever", "=", 1)
 `,
-	"shops": preamble + `
+		"shops": modelsPreamble + `
 type Nokey struct{ Name string }
 
 type Shop struct {
@@ -112,33 +209,82 @@ type Shop struct {
 
 var shops *factory.Factory[Shop]
 `,
-	"Broken": preamble + `
+		"Broken": modelsPreamble + `
 type Broken struct {
 	ID    int64
 	Posts []Post ` + "`model:\"hasmany\"`" + `
 }
 `,
+	}},
+	"factories.md": {factoriesPreamble, map[string]string{
+		"racks.": factoriesPreamble + "\nvar racks *factory.Factory[Rack]\n",
+		"shelves.": `package %s
+
+import "go.laravel.com/factory"
+
+type Book struct {
+	ID       int64
+	AuthorID int64
+}
+
+var (
+	books   *factory.Factory[Book]
+	shelves *factory.Factory[Shelf]
+)
+`,
+		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
+	}},
+}
+
+// split cuts an example into the declarations it opens with and the
+// statements after them. A statement starts on the first line that isn't
+// blank, indented, a comment, or a line that opens or closes a
+// declaration.
+func split(code string) (decls, stmts string) {
+	lines := strings.SplitAfter(code, "\n")
+	for i, line := range lines {
+		switch {
+		case strings.TrimSpace(line) == "",
+			strings.HasPrefix(line, "\t"),
+			strings.HasPrefix(line, "//"),
+			strings.HasPrefix(line, "type "),
+			strings.HasPrefix(line, "func "),
+			strings.HasPrefix(line, "}"):
+			continue
+		}
+
+		return strings.Join(lines[:i], ""), strings.Join(lines[i:], "")
+	}
+
+	return code, ""
 }
 
 // write puts the example in a package of its own, and returns the lines
-// the example spans.
+// the example spans. Its declarations go at the top level, and its
+// statements in a function.
 func write(t *testing.T, dir string, i int, e example) (string, int, int) {
 	t.Helper()
 	pkg := fmt.Sprintf("example%d", i)
-	src := preamble
-	for key, s := range standalone {
+	s := settings[e.page]
+	src := s.preamble
+	var keys []string
+	for key, alt := range s.standalone {
 		if strings.Contains(e.code, key) {
-			src = s
+			src = alt
+			keys = append(keys, key)
 		}
 	}
+	if len(keys) > 1 {
+		t.Fatalf("the %s example\n%s\nholds the keys %q, so its source is ambiguous", e.page, e.code, keys)
+	}
 	src = fmt.Sprintf(src, pkg) + "\n"
-	// The README splits long tags across lines, as Go can't.
+	// The pages split long tags across lines, as Go can't.
 	code := strings.ReplaceAll(e.code, "` +\n\t\t`", "")
 	start := strings.Count(src, "\n") + 1
-	if strings.HasPrefix(code, "type ") || strings.HasPrefix(code, "func ") {
-		src += code
-	} else {
-		src += "func _() {\n" + code + "}\n"
+	decls, stmts := split(code)
+	src += decls
+	if stmts != "" {
+		src += "func _() {\n" + stmts + "}\n"
 	}
 	end := strings.Count(src, "\n")
 	path := filepath.Join(dir, pkg, pkg+".go")
@@ -152,10 +298,10 @@ func write(t *testing.T, dir string, i int, e example) (string, int, int) {
 	return path, start, end
 }
 
-func TestREADMEExamplesReportWhatTheREADMESays(t *testing.T) {
+func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 	es := examples(t)
-	if len(es) < 20 {
-		t.Fatalf("found only %d examples in the README", len(es))
+	if len(es) < 43 {
+		t.Fatalf("found only %d examples in the README and the docs pages", len(es))
 	}
 	testdata, err := filepath.Abs("../../testdata")
 	if err != nil {
@@ -185,9 +331,9 @@ func TestREADMEExamplesReportWhatTheREADMESays(t *testing.T) {
 		t.Fatal(err)
 	}
 	if packages.PrintErrors(pkgs) > 0 {
-		t.Fatal("the README's examples don't build")
+		t.Fatal("the examples don't build")
 	}
-	graph, err := checker.Analyze([]*analysis.Analyzer{modelrelation.Analyzer, modelcolumn.Analyzer, modeltag.Analyzer}, pkgs, nil)
+	graph, err := checker.Analyze(analyzers.All, pkgs, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,19 +358,19 @@ func TestREADMEExamplesReportWhatTheREADMESays(t *testing.T) {
 		}
 		slices.Sort(got[i])
 		if !slices.Equal(got[i], want) {
-			t.Errorf("the README's example\n%s\nreports %q, but the README says %q", e.code, got[i], want)
+			t.Errorf("the %s example\n%s\nreports %q, but the page says %q", e.page, e.code, got[i], want)
 		}
 	}
 }
 
 var (
 	requirePattern = regexp.MustCompile(`(?m)^\s*(?:require\s+)?go\.laravel\.com (v\S+)`)
-	// The README names the framework's version as `go.laravel.com` `v...`,
-	// or as the framework's repository at `v...`.
+	// A page names the framework's version as `go.laravel.com` `v...`, or
+	// as the framework's repository at `v...`.
 	mentionPattern = regexp.MustCompile("(?:`go\\.laravel\\.com` `|framework's own repository at `)(v[^`]+)`")
 )
 
-func TestREADMENamesTheFrameworkVersionTheModulesRequire(t *testing.T) {
+func TestDocsNameTheFrameworkVersionTheModulesRequire(t *testing.T) {
 	var want string
 	for _, path := range []string{"../../go.mod", "../../testdata/go.mod"} {
 		mod, err := os.ReadFile(path)
@@ -241,18 +387,24 @@ func TestREADMENamesTheFrameworkVersionTheModulesRequire(t *testing.T) {
 			t.Errorf("%s requires go.laravel.com %s, but go.mod requires %s", path, m[1], want)
 		}
 	}
-	readme, err := os.ReadFile("../../README.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	mentions := mentionPattern.FindAllSubmatch(readme, -1)
-	if len(mentions) == 0 {
-		t.Fatal("the README doesn't name the framework's version")
-	}
-	for _, m := range mentions {
-		if string(m[1]) != want {
-			t.Errorf("the README names go.laravel.com %s, but the modules require %s", m[1], want)
+	readme := false
+	for _, path := range pages(t) {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
 		}
+		mentions := mentionPattern.FindAllSubmatch(text, -1)
+		if path == "../../README.md" {
+			readme = len(mentions) > 0
+		}
+		for _, m := range mentions {
+			if string(m[1]) != want {
+				t.Errorf("%s names go.laravel.com %s, but the modules require %s", filepath.Base(path), m[1], want)
+			}
+		}
+	}
+	if !readme {
+		t.Fatal("the README doesn't name the framework's version")
 	}
 }
 
@@ -307,7 +459,7 @@ func TestREADMEOverviewIsTheOutput(t *testing.T) {
 	if packages.PrintErrors(pkgs) > 0 {
 		t.Fatal("the Overview's program doesn't build")
 	}
-	graph, err := checker.Analyze([]*analysis.Analyzer{modelrelation.Analyzer, modelcolumn.Analyzer, modeltag.Analyzer}, pkgs, nil)
+	graph, err := checker.Analyze(analyzers.All, pkgs, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

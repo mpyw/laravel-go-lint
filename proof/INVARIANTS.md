@@ -232,7 +232,7 @@ Each link checks one step from the framework to a report.
 | N8 | FindMorph reports a type argument that isn't an interface. | Oracle | `relation/cover_calls.go`. |
 | N9 | modeltag reports a morph_to without its `_type` or `_id` field, and a has_one or has_many `foreign_key=` the related model has no field for. | Oracle | `tag/cover_keys.go`. |
 | N10 | modeltag reports a tag on an embed with several type arguments, and a scope that names a generic method, which reflect doesn't see. | Oracle | `tag/cover_tag.go` CoverPairEmbed, CoverGenericScope. |
-| N11 | Each example in the README reports what the README shows, and the README names the framework version both modules require. | Test | `internal/readme`. Controls "the README shows a report the analyzer doesn't give", "the README lists a silent example that reports", "the README's Overview shows another column", "the README names another framework version", "testdata requires another framework version". |
+| N11 | Each example in the README and the docs pages reports what the page shows, and the README names the framework version both modules require. | Test | `internal/readme`. Controls "the models page shows a report the analyzer doesn't give", "the models page lists a silent example that reports", "the factories page shows a report the analyzer doesn't give", "the README's Overview shows another column", "the README names another framework version", "testdata requires another framework version". |
 | N12 | A rule's `Where` with a constant nil value on an embedded struct's name gets the column message, since the framework checks the name as a column (`model/rule.go:242-247`). A nil in a variable is silent. | Oracle | `column/cover_rule.go`, through `Spec.NilValue`. `Column.soundRuleWhere`, `Column.completeRuleWhere`, `Column.ruleWhere_nil_embed`, `Column.ruleWhere_nil_variable`. |
 
 ## P. Factories
@@ -300,7 +300,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 36 controls were caught when run in the sandbox on fcf4418. The script names the check for each.
+All 37 controls were caught when run in the sandbox on 0cdc444. The script names the check for each.
 
 | control |
 | --- |
@@ -315,8 +315,9 @@ All 36 controls were caught when run in the sandbox on fcf4418. The script names
 | a struct queued twice at one depth still counts once |
 | dedupe keeps a later column as deep |
 | a fix candidate is judged by its own kind |
-| the README shows a report the analyzer doesn't give |
-| the README lists a silent example that reports |
+| the models page shows a report the analyzer doesn't give |
+| the models page lists a silent example that reports |
+| the factories page shows a report the analyzer doesn't give |
 | the README names another framework version |
 | testdata requires another framework version |
 | a second want has no case of its own |
