@@ -332,7 +332,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 76 controls of main were caught when run in the sandbox on d70f36d. The schedule controls this branch adds or changes haven't been run in the sandbox on its rebased head yet. The script names the check for each.
+All 89 controls were caught when run in the sandbox on a92073e. The script names the check for each.
 
 | control |
 | --- |
