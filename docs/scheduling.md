@@ -1,14 +1,260 @@
 # Scheduling, ticks, tasks and processes
 
+The `schedule` analyzer checks the cron fields and times of `go.laravel.com/schedule` tasks. `laravel.New` runs `Schedule.Check`, and a task it rejects stops the application from booting. The analyzer reports that error before the program runs, in the framework's words.
+
+It reads a task built in one statement, from the method that makes it (`Call`, `Command`, `Exec`, `Shell`, or `Job`) through each method chained on it. It replays what each method writes into the five cron fields, and reports at the call that wrote the field that doesn't parse, or that failed.
+
+## What it reports
+
+`s` is the `*schedule.Schedule` that the application's `Schedule` function receives, and `run` a `func(context.Context) error`. The application registers the command `emails:send`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").Cron("*/5 8-17 * *")
+```
+
+</td>
+<td><code>the task emails:send: the cron expression "*/5 8-17 * *" needs five fields, such as */5 8-17 * * MON-FRI</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").Cron("0 0 * * 8")
+```
+
+</td>
+<td><code>the task emails:send: the cron expression "0 0 * * 8": the day of the week "8" isn't from 0 to 7</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").Cron("*/0 * * * *")
+```
+
+</td>
+<td><code>the task emails:send: the cron expression "*/0 * * * *": the minute step "0" isn't a whole number above zero</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").Cron("* 17-8 * * *")
+```
+
+</td>
+<td><code>the task emails:send: the cron expression "* 17-8 * * *": the hour range "17-8" runs backward</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").DailyAt("8am")
+```
+
+</td>
+<td><code>the task emails:send: the time "8am" isn't a time of day such as 13:00</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").Between("08:00", "nine")
+```
+
+</td>
+<td><code>the task emails:send: the time "nine" isn't a time of day such as 13:00</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").HourlyAt(60)
+```
+
+</td>
+<td><code>the task emails:send: the cron expression "60 * * * *": the minute "60" isn't from 0 to 59</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").HourlyAt(-1)
+```
+
+</td>
+<td><code>the task emails:send: the cron expression "-1 * * * *": the minute "" isn't from 0 to 59</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").MonthlyOn(0, "10:00")
+```
+
+</td>
+<td><code>the task emails:send: the cron expression "0 10 0 * *": the day of the month "0" isn't from 1 to 31</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").TwiceDaily(9, 24)
+```
+
+</td>
+<td><code>the task emails:send: the cron expression "0 9,24 * * *": the hour "24" isn't from 0 to 23</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").Days()
+```
+
+</td>
+<td><code>the task emails:send: the cron expression "* * * * " needs five fields, such as */5 8-17 * * MON-FRI</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").DaysOfMonth()
+```
+
+</td>
+<td><code>the task emails:send: the cron expression "0 0  * *" needs five fields, such as */5 8-17 * * MON-FRI</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Call("report", run).
+	At("nine").
+	Cron("* * *")
+```
+
+</td>
+<td><code>the task report: the time "nine" isn't a time of day such as 13:00</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is `Check`'s error without its `schedule: ` prefix. The task's name is the one the framework gives it: the name passed to `Call` or `Name`, the trimmed command line with its arguments quoted, the program line, the shell script, or `%T` of the job, such as `jobs.Digest`.
+
 > [!NOTE]
-> Coming soon. The plan is in [mpyw/laravel-go-lint#13](https://github.com/mpyw/laravel-go-lint/issues/13).
+> `Check` reports one problem per task: the first method that failed, such as `At` with a time it can't parse, or else the first field that doesn't parse, as the last method to write it left it. In the last example, `Cron` fails too, but `At` failed first. `HourlyAt(60).Hourly()` is not reported: `Hourly` writes the minute again.
 
-## What it will check
+> [!NOTE]
+> A method that writes a number, such as `HourlyAt` or `MonthlyOn`, writes it as text and checks nothing, so `Check` finds the problem when it parses the fields. `Days()` and `DaysOfMonth()` with no arguments leave a field empty, so the expression has four fields.
 
-- A cron expression, time of day, or numeric frequency the scheduler can't parse
-- A task configured in a way `Check` rejects
+> [!NOTE]
+> Before it parses the fields, `Check` checks the task's kind and options: a function needs a name, only commands, programs, and shell scripts send output to a file, only jobs take `OnQueue`, and a command must be one the application registers. The analyzer reads all but the last. When a command isn't registered, `Check` fails with `the application has no command named` first, and the analyzer's report is the problem `Check` gives once the command is registered.
+
+The cases are in [`testdata/schedule/cron`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go). The oracle runs each case on the framework and holds `Check`'s error to the report.
+
+## When it stays silent
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+s.Call("report", run).Cron(expr)
+```
+
+</td>
+<td>The expression isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Call(name, run).HourlyAt(60)
+```
+
+</td>
+<td>The message names the task, by a name that isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+t := s.Call("report", run)
+t.HourlyAt(60)
+```
+
+</td>
+<td>The task is in a variable, which other code may configure.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Call("report", run).At(at).HourlyAt(60)
+```
+
+</td>
+<td>An earlier time that isn't a constant may fail first, and <code>At</code> may write the minute that <code>HourlyAt</code> overwrites.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("schedule:run").HourlyAt(60)
+```
+
+</td>
+<td><code>Check</code> fails first on the scheduler's own command, in words this analyzer doesn't give yet.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Call("report", run).Cron("1/9223372036854775807 99 * * *")
+```
+
+</td>
+<td>The minute's loop passes the largest int and panics with a runtime error, before the hour is read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Call("report", run).YearlyOn(time.February, 30, "00:00")
+```
+
+</td>
+<td>The fields parse; the task never runs, which is planned.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/unsure.go), and the kinds and options in `Kinds` in [`cron.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go).
+
+## How it is checked
+
+HOWCHECKED
+
+## What is still planned
+
+- A task configured in a way `Check` rejects: a function without a name, output from a function or job, `OnQueue` on a task that isn't a job, the scheduler's own commands, an unmatched quote, an overlap lock of zero
 - A `laravel.Tick` literal that `checkTicks` rejects
 - `task.Map` or `task.Each` with a constant limit below 1, or `task.First` with no functions
 - `process.Run` or `Start` given a whole command line as the program
+- A schedule whose fields never match a day, such as February 30
+- `laravel.Once` or `OnceFor` built and called in one expression
 
-The issue lists every planned check, in order of value.
+The plan is in [mpyw/laravel-go-lint#13](https://github.com/mpyw/laravel-go-lint/issues/13), which lists every planned check, in order of value.

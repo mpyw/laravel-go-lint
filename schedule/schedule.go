@@ -17,7 +17,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "schedule",
 	Doc:      "report go.laravel.com/schedule tasks whose cron expression, time of day, or frequency the scheduler can't parse",
-	URL:      "https://github.com/mpyw/laravel-go-lint#schedule",
+	URL:      "https://mpyw.github.io/laravel-go-lint/scheduling/#what-it-reports",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		chain.Run(pass)

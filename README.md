@@ -12,7 +12,7 @@
   <!-- /site:skip -->
 </div>
 
-Go analyzers for [Laravel for Go](https://go.laravel.com) that find, before the program runs, the mistakes the framework would panic on at run time. They check the framework area by area: models and factories today, with routes, queues, scheduling and the other areas planned. [What it checks](#what-it-checks) lists every area, with a page for each.
+Go analyzers for [Laravel for Go](https://go.laravel.com) that find, before the program runs, the mistakes the framework would panic on at run time. They check the framework area by area: models, factories and scheduling today, with routes, queues and the other areas planned. [What it checks](#what-it-checks) lists every area, with a page for each.
 
 ## Overview
 
@@ -70,6 +70,7 @@ Each area of Laravel for Go has a page. The page of a checked area gives every r
 | --- | --- | --- |
 | [Models](docs/models.md) | [`modelrelation`](docs/models.md#modelrelation), [`modelcolumn`](docs/models.md#modelcolumn), [`modeltag`](docs/models.md#modeltag) | The relationship and column names that `go.laravel.com/model` checks only at run time, and the struct tags that declare them |
 | [Factories](docs/factories.md) | [`modelrelation`](docs/models.md#modelrelation), [`modelcolumn`](docs/models.md#modelcolumn) | The relationship methods of `go.laravel.com/factory` |
+| [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#what-it-reports) | The cron expressions, times of day, and numeric frequencies of `go.laravel.com/schedule` tasks that the scheduler can't parse |
 
 These areas are planned. Each page lists what it will check:
 
@@ -78,7 +79,6 @@ These areas are planned. Each page lists what it will check:
 - [Validation](docs/validation.md)
 - [Authentication and authorization](docs/auth.md)
 - [Queues and workflows](docs/queues.md)
-- [Scheduling, ticks, tasks and processes](docs/scheduling.md)
 - [Events, broadcasting and notifications](docs/events.md)
 - [Search](docs/search.md)
 - [Storage, cache and HTTP client](docs/infra.md)
