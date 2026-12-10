@@ -43,10 +43,10 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 
 | package | Reported | Missed | Out of scope | Internal | total |
 | --- | --- | --- | --- | --- | --- |
-| `model` | 67 | 16 | 3 | 1 | 87 |
+| `model` | 67 | 18 | 1 | 1 | 87 |
 | `factory` | 0 | 19 | 5 | 0 | 24 |
 | `schedule` | 11 | 9 | 1 | 0 | 21 |
-| total | 78 | 44 | 9 | 1 | 132 |
+| total | 78 | 46 | 7 | 1 | 132 |
 
 ## Sites
 
@@ -93,9 +93,9 @@ The sites are in the order of the files, as `go list` gives them, and of the lin
 | `model/morph.go:271` | panic | `"model: %s's %s holds a %s, but Associate was given a %T, which doesn't implement it"` | Reported | modelrelation: D6, E11 |
 | `model/morph.go:282` | panic | `"model: Associate sets %s.%s to the %s's: %v"` | Missed | MR10 |
 | `model/query.go:53` | panic | `"model: %s holds a %s with its join row, so it's read through the relationship that joins them, with model.Related[%[1]s] or With"` | Reported | modelcolumn: E3 |
-| `model/reflected.go:18` | error | `"model: a model is a struct with an ID field, but %s is a %s"` | Missed | #12 |
-| `model/reflected.go:21` | error | `"model: %s holds a join row, so it isn't a model of its own"` | Missed | #12 |
-| `model/reflected.go:24` | error | `"model: a model's key is its ID field, but %s has no ID field"` | Missed | #12 |
+| `model/reflected.go:18` | error | `"model: a model is a struct with an ID field, but %s is a %s"` | Missed | #12, MR17 |
+| `model/reflected.go:21` | error | `"model: %s holds a join row, so it isn't a model of its own"` | Missed | #12, MR17 |
+| `model/reflected.go:24` | error | `"model: a model's key is its ID field, but %s has no ID field"` | Missed | #12, MR17 |
 | `model/reflected.go:49` | error | `"model: %s has no method func (%[1]s) %[2]s(q *model.Builder[%[1]s]) *model.Builder[%[1]s]"` | Missed | #2 |
 | `model/relation.go:159` | panic | `"model: %s.%s's tag has the option %q, but a %s relationship takes no options"` | Reported | modeltag: C1, C4 |
 | `model/relation.go:162` | panic | `"model: %s.%s's tag has the option %q, but a %s relationship takes %s, each with a value"` | Reported | modeltag: C1, C4 |
@@ -124,7 +124,7 @@ The sites are in the order of the files, as `go list` gives them, and of the lin
 | `model/relation.go:966` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead"` | Reported | modelrelation: D4 |
 | `model/relation.go:1026` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no count to order by"` | Reported | modelrelation: D4, E7 |
 | `model/relation.go:1077` | panic | `"model: %s's %s is a morph_to relationship, which Related can't query: load it with model.Load, or read it with model.FindMorph"` | Reported | modelrelation: D4 |
-| `model/route.go:86` | error | `"model: %s has no %s column"` | Missed | #7 |
+| `model/route.go:86` | error | `"model: %s has no %s column"` | Missed | MR16 |
 | `model/route.go:126` | panic | `"model: %s's RouteKeyName names %q, which isn't one of its columns"` | Reported | modelcolumn: B11 |
 | `model/rule.go:85` | panic | `"model: Unique[%s].Ignore takes a %s, *%[1]s, or an ID, not %T"` | Reported | modelcolumn: N7 |
 | `model/rule.go:305` | panic | `"model: %s[%s] requires a model type, not a join-row wrapper"` | Reported | modelcolumn: E3 |
@@ -136,11 +136,11 @@ The sites are in the order of the files, as `go list` gives them, and of the lin
 | `model/write.go:157` | panic | `"model: %s creates a model whose row refers to the %s, but %s's %s is the %s's own type and key columns: create the parent with model.Create, then set it with model.Associate"` | Reported | modelrelation: D4, E7 |
 | `model/write.go:162` | panic | `"model: %s's %s are %s models, but %s was given a %s"` | Reported | modelrelation: D8 |
 | `model/write.go:165` | panic | `"model: %s creates a model whose row refers to the %s, but %s's %s is the %s's foreign key: create the %s with model.Create, then set the key"` | Reported | modelrelation: E8 |
-| `model/write.go:209` | error | `"model: %s sets the keys of %s's %s, which refer to its %s, but this %s's %s is null"` | Out of scope | The parent's key is a value at run time: null only for a nil pointer or interface (P12). |
+| `model/write.go:209` | error | `"model: %s sets the keys of %s's %s, which refer to its %s, but this %s's %s is null"` | Missed | MR15 |
 | `model/write.go:224` | error | `"model: %s sets %s.%s to the %s's %s: %w"` | Missed | MR10 |
 | `model/write.go:228` | error | `"model: %s sets %s.%s to the %s's morph name: %w"` | Missed | MR10 |
 | `model/write.go:242` | panic | `"model: %s takes a model, but %s holds a %s with its join row: pass the %[3]s it embeds, such as &x.%[3]s"` | Reported | modelcolumn: E3, P16 |
-| `model/write.go:788` | error | `"model: %s writes a %s that exists, but this one's ID is zero: insert it with model.Create"` | Out of scope | The model's ID is a value at run time, zero until the model is inserted (I2, P20). |
+| `model/write.go:788` | error | `"model: %s writes a %s that exists, but this one's ID is zero: insert it with model.Create"` | Missed | MR14 |
 | `factory/factory.go:397` | error | `"factory: InsertMany doesn't create related models, but the %s factory has a Has or Attach: use CreateMany"` | Missed | #9 |
 | `factory/factory.go:478` | error | `"factory: InsertMany can't create a %s for the %s relationship: pass For a model that exists, or Recycle one"` | Missed | #9 |
 | `factory/factory.go:611` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Missed | #9 |
