@@ -215,6 +215,15 @@ control "a method in parentheses isn't unwrapped" internal/schedule/chain/chain.
 control "a method the table doesn't hold writes nothing" internal/schedule/chain/chain.go \
     's/steps, ok := opsOf\(a, call\)\n\t\tif !ok \{/steps, ok := opsOf(a, call)\n\t\tif !ok \&\& false {/' \
     go test -count=1 -run TestAnalyzeIsSilentPastAMethodTheTableDoesntHold ./internal/schedule/chain
+control "a chain on any schedule is read" internal/schedule/chain/chain.go \
+    's/if !ok \|\| !schedules\[receiver\(pass\.TypesInfo, calls\[0\]\)\] \{/if !ok || schedules == nil {/' \
+    go test -count=1 ./schedule
+control "a schedule parameter the function assigns is read" internal/schedule/chain/chain.go \
+    's/\n\treturn found\n\}/\n\treturn false\n}/' \
+    go test -count=1 ./schedule
+control "a function of any two parameters is a schedule function" internal/schedule/chain/chain.go \
+    's/if !ok \|\| !isNamed\(info\.TypeOf\(typ\.Params\.List\[0\]\.Type\), "context", "Context"\) \{/if !ok {/' \
+    go test -count=1 ./schedule
 control "the table drops Blocking" internal/schedule/chain/chain.go \
     's/"Blocking":           nil, //' \
     go test -count=1 -run TestEveryTaskMethodIsInTheTable ./internal/schedule/chain
@@ -225,7 +234,7 @@ control "the day of the week ends at 6" internal/schedule/cron/cron.go \
     's/\{name: "day of the week", min: 0, max: 7,/{name: "day of the week", min: 0, max: 6,/' \
     go test -count=1 -run TestFieldsAreTheFrameworks ./internal/schedule/cron
 control "the oracle takes any error of Check as the schedule area's" testdata/oracle/schedule_test.go \
-    's/return got, strings\.HasPrefix\(problem, "the cron expression "\) \|\| strings\.HasPrefix\(problem, "the time "\)/return got, true/' \
+    's/return got, strings\.HasPrefix\(problem, "the cron expression "\) \|\| strings\.HasPrefix\(problem, "the time "\)/return got, len(problem) >= 0/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The Lean model of the scheduler. Each bug builds: the proofs hold for
 # any space table, name list, check order, or registry, since both sides

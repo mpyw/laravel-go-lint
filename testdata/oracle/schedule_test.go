@@ -11,20 +11,33 @@ import (
 
 // scheduleArea is the cases of go.laravel.com/schedule's tasks, whose
 // problems Schedule.Check returns as a fixed error that stops the
-// application from booting. cron.Unsure isn't here: the analyzer is silent
-// on its values, which the framework rejects (see its comment).
-var scheduleArea = area{
-	groups: map[string][]func(){
+// application from booting. Each case is a schedule function, which a
+// case of the group calls on cron.S. cron.Unsure and cron.Receivers aren't
+// here: the analyzer is silent on them, which the framework rejects (see
+// their comments).
+var scheduleArea = func() area {
+	a := area{
+		groups:  map[string][]func(){},
+		origins: map[string][]any{},
+		use:     func(context.Context) {},
+		outcome: scheduleOutcome,
+	}
+	for name, cases := range map[string][]func(context.Context, *schedule.Schedule){
 		"schedule/cron.Cron":        cron.Cron,
 		"schedule/cron.Times":       cron.Times,
 		"schedule/cron.Frequencies": cron.Frequencies,
 		"schedule/cron.Names":       cron.Names,
 		"schedule/cron.Kinds":       cron.Kinds,
 		"schedule/cron.Chains":      cron.Chains,
-	},
-	use:     func(context.Context) {},
-	outcome: scheduleOutcome,
-}
+	} {
+		for _, c := range cases {
+			a.groups[name] = append(a.groups[name], func() { c(context.Background(), cron.S) })
+			a.origins[name] = append(a.origins[name], c)
+		}
+	}
+
+	return a
+}()
 
 // scheduleOutcome runs a case on a new schedule that registers
 // cron.Commands, and returns Schedule.Check's error without "schedule: ",

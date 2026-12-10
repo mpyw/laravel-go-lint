@@ -31,10 +31,10 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 | Lean | 23 |
 | Lean + diff | 22 |
 | Oracle | 86 |
-| Test | 34 |
+| Test | 35 |
 | Out of scope | 1 |
 | Open | 0 |
-| Total | 166 |
+| Total | 167 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -288,7 +288,8 @@ The schedule area, `go.laravel.com/schedule`. Its report is the error `Schedule.
 | T17 | The analyzer reads a task built in one statement, from a constructor called as a method value, with any of its methods or the constructor in parentheses. A task in a variable, or a method expression, is silent. | Test | `cron/cron.go` (the parenthesized Chains cases, which the oracle runs), `cron/unsure.go` (analysistest only). Control "a method in parentheses isn't unwrapped". |
 | T18 | The analyzer's words, `Problem.Message`, the report's `"the task %s: %s"`, and the five fields' names, ranges, and names of values, are the framework's. | Test | `TestScheduleMessagesAreTheFrameworks`, `TestTaskFormatIsTheFrameworks`, `TestFieldsAreTheFrameworks` parse the framework's source. Controls "the analyzer's range words differ from the framework's", "the day of the week ends at 6". |
 | T19 | `Schedule.runtime` is what `Check` says of a chain of constants: the error in this area's words, the error of each other problem at the step `Schedule.Other` names, a runtime panic on a negative shift, or none. | Oracle | `TestLeanRuntimeAgreesWithTheFramework` renders each from the framework's formats, read from its source, and requires every outcome, every problem in every field it can be in, and every other step at the 3 seeds `controls.sh` runs. Controls "the Lean model's spaces leave out U+3000", "the Lean model's Saturday is SAU", "the Lean model's check reads the queue before the output", "the Lean model's runtime drops a registered command". |
-| T20 | The oracle runs each case on a new schedule that registers the fixture's commands, and holds `Check`'s error to the want. A case without a want doesn't fail in this area's words. | Oracle | `testdata/oracle/schedule_test.go`. Control "the oracle takes any error of Check as the schedule area's". |
+| T20 | The oracle runs each case, a schedule function, on a new schedule that registers the fixture's commands, and holds `Check`'s error to the want. A case without a want doesn't fail in this area's words. | Oracle | `testdata/oracle/schedule_test.go`. Control "the oracle takes any error of Check as the schedule area's". |
+| T21 | The analyzer reads a chain only on the `*schedule.Schedule` parameter of a function or method shaped `func(context.Context, *schedule.Schedule)`, which the function never assigns or takes the address of. `laravel.New` calls the functions `Options.Schedule` and `Registrar.Schedule` take with the schedule it checks (`schedule_commands.go:31-70`, `laravel.go:678`). The analyzer can't see whether a function is registered, and takes the shape as the sign, as T14 takes the registry. A schedule made by `schedule.New`, held in a variable, or received by a function of another shape is silent, since `Check` may never run on it. | Test | `cron/receiver.go` (analysistest only: on the oracle's schedule `Check` rejects each). Every oracle case is a schedule function. Controls "a chain on any schedule is read", "a schedule parameter the function assigns is read", "a function of any two parameters is a schedule function". |
 
 ## Violations found
 
@@ -385,6 +386,9 @@ All 37 controls were caught when run in the sandbox on 0cdc444. The schedule con
 | YearlyOn swaps its month and day |
 | a method in parentheses isn't unwrapped |
 | a method the table doesn't hold writes nothing |
+| a chain on any schedule is read |
+| a schedule parameter the function assigns is read |
+| a function of any two parameters is a schedule function |
 | the table drops Blocking |
 | the analyzer's range words differ from the framework's |
 | the day of the week ends at 6 |

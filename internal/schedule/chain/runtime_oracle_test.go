@@ -39,6 +39,7 @@ const runtimeChains = 500
 const runtimeMain = `package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -53,14 +54,14 @@ type outcome struct {
 	Panic string ` + "`json:\"panic\"`" + `
 }
 
-func run(chain func(*schedule.Schedule)) (got outcome) {
+func run(chain func(context.Context, *schedule.Schedule)) (got outcome) {
 	defer func() {
 		if r := recover(); r != nil {
 			got.Panic = fmt.Sprint(r)
 		}
 	}()
 	s := schedule.New(schedule.Config{Commands: commands})
-	chain(s)
+	chain(context.Background(), s)
 	if err := s.Check(); err != nil {
 		got.Err = err.Error()
 	}

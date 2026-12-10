@@ -28,6 +28,11 @@ import (
 // them to run. Each area declares its own in a file of its own.
 type area struct {
 	groups map[string][]func()
+	// origins holds, for a group whose cases each call a fixture's
+	// function, those functions in the group's order. A function's
+	// position holds its want comments, so it names the case. A group
+	// without origins names each case by the case itself.
+	origins map[string][]any
 	// use gives the cases the context they run with, which holds a
 	// connection to an empty in-memory database.
 	use func(ctx context.Context)
@@ -62,13 +67,14 @@ func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 	t.Cleanup(func() { _ = conn.Close() })
 	ctx := conn.Context(context.Background())
 	groups := map[string][]func(){}
+	origins := map[string][]any{}
 	outcomes := map[string]func(func()) (string, bool){}
 	for _, a := range areas {
 		for name, cases := range a.groups {
 			if _, ok := groups[name]; ok {
 				t.Fatalf("two areas name a group %s", name)
 			}
-			groups[name], outcomes[name] = cases, a.outcome
+			groups[name], origins[name], outcomes[name] = cases, a.origins[name], a.outcome
 		}
 		a.use(ctx)
 	}
@@ -83,8 +89,12 @@ func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 	}
 	var all []pending
 	for name, cases := range groups {
-		for _, run := range cases {
-			fn := runtime.FuncForPC(reflect.ValueOf(run).Pointer())
+		for i, run := range cases {
+			var origin any = run
+			if o := origins[name]; o != nil {
+				origin = o[i]
+			}
+			fn := runtime.FuncForPC(reflect.ValueOf(origin).Pointer())
 			file, line := fn.FileLine(fn.Entry())
 			if wants[file] == nil {
 				wants[file] = readWants(t, file)

@@ -10,7 +10,9 @@ package chain
 import (
 	"go/ast"
 	"go/constant"
+	"go/token"
 	"go/types"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -33,19 +35,108 @@ const taskFormat = "the task %s: %s"
 // Run reports each task chain that Schedule.Check rejects.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	schedules := scheduleParams(pass.TypesInfo, in)
 	in.Preorder([]ast.Node{(*ast.ExprStmt)(nil)}, func(n ast.Node) {
 		call, ok := ast.Unparen(n.(*ast.ExprStmt).X).(*ast.CallExpr)
 		if !ok {
 			return
 		}
 		calls, ok := read(pass.TypesInfo, call)
-		if !ok {
+		if !ok || !schedules[receiver(pass.TypesInfo, calls[0])] {
 			return
 		}
 		if at, name, p, ok := analyze(pass.TypesInfo, calls); ok {
 			pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, p.Message())
 		}
 	})
+}
+
+// scheduleParams are the schedules that laravel.New checks, as far as the
+// analyzer can tell: the *schedule.Schedule parameter of each function or
+// method shaped func(context.Context, *schedule.Schedule), the shape that
+// Options.Schedule and Registrar.Schedule take. laravel.New calls those
+// with the schedule it then checks (schedule_commands.go:31-70). A
+// parameter the function assigns, or takes the address of, may be
+// another schedule by the time a chain uses it, so it isn't one.
+//
+// Whether the function is registered can't be seen from its package, so
+// the analyzer takes the shape as a schedule function. A schedule made by
+// schedule.New, or held anywhere else, may never be checked, and is left
+// alone.
+func scheduleParams(info *types.Info, in *inspector.Inspector) map[*types.Var]bool {
+	params := map[*types.Var]bool{}
+	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)}, func(n ast.Node) {
+		var typ *ast.FuncType
+		var body *ast.BlockStmt
+		switch f := n.(type) {
+		case *ast.FuncDecl:
+			typ, body = f.Type, f.Body
+		case *ast.FuncLit:
+			typ, body = f.Type, f.Body
+		}
+		var names []*ast.Ident
+		for _, field := range typ.Params.List {
+			names = append(names, field.Names...)
+		}
+		if len(names) != 2 || body == nil || typ.Results.NumFields() != 0 {
+			return
+		}
+		v, ok := info.Defs[names[1]].(*types.Var)
+		if !ok || !isNamed(info.TypeOf(typ.Params.List[0].Type), "context", "Context") {
+			return
+		}
+		ptr, ok := types.Unalias(v.Type()).(*types.Pointer)
+		if !ok || !isNamed(ptr.Elem(), pkgPath, "Schedule") || changes(info, body, v) {
+			return
+		}
+		params[v] = true
+	})
+
+	return params
+}
+
+// isNamed reports whether t is the type path.name.
+func isNamed(t types.Type, path, name string) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == path && named.Obj().Name() == name
+}
+
+// changes reports whether body assigns v, or takes its address, which
+// lets other code assign it.
+func changes(info *types.Info, body *ast.BlockStmt, v *types.Var) bool {
+	is := func(e ast.Expr) bool {
+		id, ok := ast.Unparen(e).(*ast.Ident)
+
+		return ok && info.Uses[id] == v
+	}
+	found := false
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			found = found || slices.ContainsFunc(n.Lhs, is)
+		case *ast.RangeStmt:
+			found = found || n.Tok == token.ASSIGN && (n.Key != nil && is(n.Key) || n.Value != nil && is(n.Value))
+		case *ast.UnaryExpr:
+			found = found || n.Op == token.AND && is(n.X)
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// receiver is the variable a chain's constructor is called on, as in
+// s.Command or (s).Command, or nil.
+func receiver(info *types.Info, ctor *ast.CallExpr) *types.Var {
+	id, ok := ast.Unparen(selector(ctor).X).(*ast.Ident)
+	if !ok {
+		return nil
+	}
+	v, _ := info.Uses[id].(*types.Var)
+
+	return v
 }
 
 // read returns the calls of a chain whose last call is call: the

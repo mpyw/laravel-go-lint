@@ -2,8 +2,10 @@
 // task whose cron expression, time of day, or numeric frequency the
 // scheduler can't parse, so that Schedule.Check stops the application from
 // booting. It reads a task built in one statement, from its constructor,
-// such as s.Command("emails:send").Cron("0 0 * * 8"), and reports the
-// framework's message at the call that wrote the field or failed.
+// such as s.Command("emails:send").Cron("0 0 * * 8"), on the schedule s
+// that a schedule function, func(context.Context, *schedule.Schedule),
+// receives. It reports the framework's message at the call that wrote the
+// field or failed.
 package schedule
 
 import (

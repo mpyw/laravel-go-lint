@@ -336,14 +336,15 @@ func (g gen) chain() ([]string, map[string]any) {
 	return lines, map[string]any{"ctor": ctor, "methods": methods}
 }
 
-// genSource writes chains as statements in a function of s, each call on
-// its own line, with after(i, j) appended to the line of chain i's call j.
+// genSource writes chains as statements in a schedule function, which
+// receives s, each call on its own line, with after(i, j) appended to the
+// line of chain i's call j.
 func genSource(pkg string, chains [][]string, after func(i, j int) string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "package %s\n\nimport (\n\t\"context\"\n\t\"time\"\n\n\t\"go.laravel.com/schedule\"\n)\n%s\n", pkg, genVars)
-	b.WriteString("var _, _, _, _, _ = vs, vi, vss, vds, vis\n\nfunc Chains() []func(s *schedule.Schedule) {\n\treturn []func(s *schedule.Schedule){\n")
+	b.WriteString("var _, _, _, _, _ = vs, vi, vss, vds, vis\n\nfunc Chains() []func(context.Context, *schedule.Schedule) {\n\treturn []func(context.Context, *schedule.Schedule){\n")
 	for i, lines := range chains {
-		b.WriteString("\t\tfunc(s *schedule.Schedule) {\n")
+		b.WriteString("\t\tfunc(_ context.Context, s *schedule.Schedule) {\n")
 		for j, line := range lines {
 			b.WriteString("\t\t\t")
 			if j > 0 {
