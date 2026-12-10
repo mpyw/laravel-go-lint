@@ -56,7 +56,7 @@ func runTagCases(t *testing.T, file string, attested map[string]bool) (wants []s
 			continue
 		}
 		spec := gen.Specs[0].(*ast.TypeSpec)
-		if _, ok := spec.Type.(*ast.StructType); !ok {
+		if _, ok := ast.Unparen(spec.Type).(*ast.StructType); !ok {
 			continue
 		}
 		var want []*regexp.Regexp

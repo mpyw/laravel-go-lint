@@ -34,7 +34,9 @@ func run(pass *analysis.Pass) (any, error) {
 	reader := schema.NewReader(pass.ResultOf[tables.Analyzer].(tables.Tables).Lookup)
 	for cur := range insp.Root().Preorder((*ast.TypeSpec)(nil)) {
 		spec := cur.Node().(*ast.TypeSpec)
-		st, ok := spec.Type.(*ast.StructType)
+		// type T (struct{ ... }) declares the same type as without the
+		// parentheses.
+		st, ok := ast.Unparen(spec.Type).(*ast.StructType)
 		if !ok || spec.TypeParams != nil || !hasTags(st) {
 			continue
 		}
