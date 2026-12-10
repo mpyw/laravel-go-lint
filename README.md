@@ -444,33 +444,71 @@ The analyzers also ran over the framework's own repository at `v0.3.0`. Its 795 
 
 ## Install
 
+| Method | Command | Needs |
+| --- | --- | --- |
+| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.1.0"` | Nothing. Installs the prebuilt binary |
+| `go tool` | `go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
+| `go install` | `go install github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
+| Release archive | See below | Nothing |
+
 ```bash
-go install github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest
 laravelgolint ./...
 ```
 
 Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`.
 
 <details>
-<summary>Run through <code>go vet</code> or golangci-lint</summary>
+<summary>Pin a version, run through <code>go vet</code> or golangci-lint, or install from an archive</summary>
 
-Through `go vet`:
+`mise use` pins the version in the project's `mise.toml`, so every checkout and CI run the same one. Add `-g` to install it for every project on your machine instead.
+
+```toml
+[tools]
+"github:mpyw/laravel-go-lint" = "0.1.0"
+```
+
+As a tool dependency in `go.mod`:
+
+```bash
+go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest
+go tool laravelgolint ./...
+```
+
+Through `go vet`, which runs it with the same package loading as the rest of your vet checks:
 
 ```bash
 go vet -vettool=$(which laravelgolint) ./...
 ```
 
-As a golangci-lint [module plugin](https://golangci-lint.run/plugins/module-plugins/), in `.custom-gcl.yml`:
+Without installing anything:
+
+```bash
+go run github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest ./...
+```
+
+From a release archive, verified against the published checksums:
+
+```bash
+VERSION=0.1.0
+REPO=https://github.com/mpyw/laravel-go-lint
+BASE="${REPO}/releases/download/v${VERSION}"
+curl -LO "${BASE}/laravelgolint_${VERSION}_darwin_arm64.tar.gz"
+curl -LO "${BASE}/checksums.txt"
+shasum -a 256 -c checksums.txt --ignore-missing
+tar xzf "laravelgolint_${VERSION}_darwin_arm64.tar.gz"
+```
+
+Inside golangci-lint, as a [module plugin](https://golangci-lint.run/plugins/module-plugins/). laravelgolint is not bundled with golangci-lint, so build a binary that holds it. Write `.custom-gcl.yml`:
 
 ```yaml
-version: v2.13.1
+version: v2.13.1  # the golangci-lint release to build
 plugins:
   - module: github.com/mpyw/laravel-go-lint
     import: github.com/mpyw/laravel-go-lint/plugin
-    version: latest
+    version: v0.1.0
 ```
 
-Then in `.golangci.yml`:
+Turn it on in `.golangci.yml`:
 
 ```yaml
 version: "2"
@@ -481,6 +519,13 @@ linters:
     custom:
       laravelgolint:
         type: module
+```
+
+Then build and run it:
+
+```bash
+golangci-lint custom  # writes ./custom-gcl
+./custom-gcl run ./...
 ```
 
 </details>
