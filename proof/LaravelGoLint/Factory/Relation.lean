@@ -262,12 +262,30 @@ inductive Msg where
   | notJoined (v : Via) (m : Nat) (n : String) (k : Kind)
   deriving DecidableEq, Repr
 
+/-- Why the framework panics in words the analyzer doesn't give. Each is
+one step of the framework, so `TestLeanRuntimeAgreesWithTheFramework`
+holds the framework's panic to that step's words. -/
+inductive Other where
+  /-- `schemaFor(t)` panics in words the reader doesn't give. -/
+  | unread (t : Nat)
+  /-- `relater`'s `r.keys`, which for morph_one and morph_many runs
+  `checkInverse`, or the local key's `keyField` (`Keys.localKey`). -/
+  | localKey
+  /-- The local key's `driver.Valuer` panics (`Null.valuer none`). -/
+  | valuer
+  /-- The foreign key's or the type column's `keyField` (`Keys.foreign`). -/
+  | foreign
+  /-- A model function's tail panics: `runtime` makes it only through its
+  `tail` argument, as `reachesTail` does. -/
+  | tail
+  deriving DecidableEq, Repr
+
 /-- What the framework does. -/
 inductive Result where
   | ok
   | panic (msg : Msg)
-  /-- A panic in words the analyzer doesn't give. -/
-  | other
+  /-- A panic in words the analyzer doesn't give, and why. -/
+  | other (why : Other)
   deriving DecidableEq, Repr
 
 /-! ## The framework -/
@@ -275,17 +293,17 @@ inductive Result where
 /-- What `relater` does on a `new(M)`, then what Relate does with its
 result: an error on a null key, which Relate returns, is no panic. -/
 def Keys.run (k : Keys) : Result :=
-  if !k.localKey then .other else
+  if !k.localKey then .other .localKey else
   match k.null with
   | .yes | .valuer (some true) => .ok
-  | .valuer none => .other
-  | .no | .valuer (some false) => if k.foreign then .ok else .other
+  | .valuer none => .other .valuer
+  | .no | .valuer (some false) => if k.foreign then .ok else .other .foreign
 
 /-- `schemaFor(t)` (`model/model.go:205-212`), then `rest`. -/
 def read (w : World) (t : Nat) (rest : Result) : Result :=
   match (w.model t).schema with
   | .problem _ => .panic (.problem t)
-  | .unread => .other
+  | .unread => .other (.unread t)
   | .model | .joinRow _ => rest
 
 /-- The model function `v` on a `new(M)` once `schema.relation` finds
@@ -313,7 +331,7 @@ the relationship. -/
 def runtimeVia (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r : Nat) : Result :=
   match (w.model m).schema with
   | .problem _ => .panic (.problem m)
-  | .unread => .other
+  | .unread => .other (.unread m)
   | s =>
     if v.writes && s.isJoinRow then .panic (.takesModel (.via v) m) else
     match find (w.model m).rels n with
@@ -349,7 +367,7 @@ def Method.atCreate : Method → Bool
 def create (w : World) (m : Nat) (rest : Result) : Result :=
   match (w.model m).schema with
   | .problem _ => .panic (.problem m)
-  | .unread => .other
+  | .unread => .other (.unread m)
   | .joinRow _ => .panic (.takesModel .create m)
   | .model => rest
 
@@ -454,7 +472,7 @@ theorem Keys.valuer_undecided :
     (∀ a b : Option Bool, ({ null := .valuer a, foreign := false } : Keys).relates =
       ({ null := .valuer b, foreign := false } : Keys).relates) ∧
     ({ null := .valuer (some true), foreign := false } : Keys).run = .ok ∧
-    ({ null := .valuer (some false), foreign := false } : Keys).run = .other := by
+    ({ null := .valuer (some false), foreign := false } : Keys).run = .other .foreign := by
   refine ⟨fun _ _ => rfl, rfl, rfl⟩
 
 /-- `read` passes a model the analyzer knows. -/
@@ -751,13 +769,13 @@ theorem runtime_tail (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) :
       · exact .inl h
       · exact .inr ⟨.attachWith, by simp, h⟩
     | panic _ => exact .inl fun _ _ => rfl
-    | other => exact .inl fun _ _ => rfl
+    | other _ => exact .inl fun _ _ => rfl
 
 /-- Whether the framework gets past every check the model ports on the
 factory method, to a model function's tail: then what it does there is
 the tail's, which the model leaves open. -/
 def reachesTail (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) : Bool :=
-  runtime w (fun _ => .ok) f m n r != runtime w (fun _ => .other) f m n r
+  runtime w (fun _ => .ok) f m n r != runtime w (fun _ => .other .tail) f m n r
 
 /-- Where the tail isn't reached, what the framework does is the same
 whatever the tail. -/
@@ -767,7 +785,7 @@ theorem not_reachesTail (w : World) (f : Method) (m : Nat) (n : String) (r : Nat
   simp only [reachesTail, bne_eq_false_iff_eq] at h
   rcases runtime_tail w f m n r with ht | ⟨v, _, ht⟩
   · exact ht t _
-  · rw [ht (fun _ => .ok), ht (fun _ => .other)] at h
+  · rw [ht (fun _ => .ok), ht (fun _ => .other .tail)] at h
     cases h
 
 /-- Where the tail is reached, every check passed: with a tail that
@@ -777,7 +795,7 @@ theorem reachesTail_ok (w : World) (f : Method) (m : Nat) (n : String) (r : Nat)
     (h : reachesTail w f m n r = true) :
     runtime w (fun _ => .ok) f m n r = .ok ∧ ∃ v ∈ f.vias, ∀ t, runtime w t f m n r = t v := by
   rcases runtime_tail w f m n r with ht | ⟨v, hv, ht⟩
-  · simp [reachesTail, ht (fun _ => .ok) (fun _ => .other)] at h
+  · simp [reachesTail, ht (fun _ => .ok) (fun _ => .other .tail)] at h
   · exact ⟨ht _, v, hv, ht⟩
 
 /-! ## Completeness
@@ -994,7 +1012,7 @@ theorem complete (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) (msg 
         (fun _ => hreads.relate (by simp [Method.vias])) hr
       cases hc : checkVia w false .relate m n r true with
       | mk report goes => simp only [hc] at this; simp [this, h]
-    | other => simp [hr] at h
+    | other _ => simp [hr] at h
     | ok =>
       simp only [hr] at h
       rw [returns_complete w .ok m n r hreads.model (hreads.relate (by simp [Method.vias]))
@@ -1371,7 +1389,7 @@ to AttachWith. Without the keys, the analyzer would go on and report
 AttachWith's has_many panic, which never happens. -/
 theorem keys_guard_needed :
     let w := authorBook [{ name := "books", kind := .hasMany, target := 1, keys := { foreign := false } }]
-    runtime w (fun _ => .ok) .hasWith 0 "books" 1 = .other ∧
+    runtime w (fun _ => .ok) .hasWith 0 "books" 1 = .other .foreign ∧
     analyze w .hasWith 0 "books" 1 true = none ∧
     (checkVia w false .attachWith 0 "books" 1 true).1 =
       some (.notJoined .attachWith 0 "books" .hasMany) := by
@@ -1411,7 +1429,7 @@ theorem valuer_silent (x : Option Bool) :
     analyze (shelf (.valuer x)) .hasWith 0 "books" 1 true = none ∧
     runtime (shelf (.valuer (some true))) (fun _ => .ok) .hasWith 0 "books" 1 =
       .panic (.notJoined .attachWith 0 "books" .hasMany) ∧
-    runtime (shelf (.valuer (some false))) (fun _ => .ok) .hasWith 0 "books" 1 = .other := by
+    runtime (shelf (.valuer (some false))) (fun _ => .ok) .hasWith 0 "books" 1 = .other .foreign := by
   rcases x with _ | _ | _ <;> decide
 
 /-- `complete` applies to a world with a type the analyzer doesn't read,
@@ -1660,8 +1678,8 @@ theorem for_tail_first :
     let w := authorBook [{ name := "owner", kind := .belongsTo, target := 1 }]
     analyze w .for_ 0 "owner" 1 true = none ∧
     analyze w .has 0 "zzz" 1 true = some (.noRelation 0 "zzz") ∧
-    runtimeAtCall w (fun _ => .other) 0 [(.for_, "owner", 1), (.has, "zzz", 1)] = .other ∧
-    runtimeAtCall w (fun _ => .other) 0 [(.has, "zzz", 1)] = .panic (.noRelation 0 "zzz") := by
+    runtimeAtCall w (fun _ => .other .tail) 0 [(.for_, "owner", 1), (.has, "zzz", 1)] = .other .tail ∧
+    runtimeAtCall w (fun _ => .other .tail) 0 [(.has, "zzz", 1)] = .panic (.noRelation 0 "zzz") := by
   decide
 
 /-- `Has("zzz", …).Has("yyy", …)`: both are reported, and the chain

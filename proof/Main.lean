@@ -167,15 +167,25 @@ def msgName : Factory.Msg → String
   | .wrongModel .. => "wrongModel"
   | .notJoined .. => "notJoined"
 
+/-- Why `Factory.runtime` gives `.other`: `why` names the step, and `t`
+the type that an unread step reads. -/
+def otherWhy : Factory.Other → List (String × Json)
+  | .unread t => [("why", "unread"), ("t", toJson t)]
+  | .localKey => [("why", "localKey")]
+  | .valuer => [("why", "valuer")]
+  | .foreign => [("why", "foreign")]
+  | .tail => [("why", "tail")]
+
 /-- What `Factory.runtime` does, with a tail that returns: `outcome` is
-ok, other, or panic, `message` the panic's words and `msg` its kind, and
-`tailed` is `Factory.reachesTail`, past which `runtime` is the tail's. -/
+ok, other, or panic, `message` the panic's words and `msg` its kind,
+`why` and `t` the reason for other (`otherWhy`), and `tailed` is
+`Factory.reachesTail`, past which `runtime` is the tail's. -/
 def factoryRuntime (w : Factory.World) (f : Factory.Method) (m : Nat) (n : String) (r : Nat) : Json :=
   let res := Factory.runtime w (fun _ => .ok) f m n r
   let tailed := ("tailed", toJson (Factory.reachesTail w f m n r))
   match res with
   | .ok => Json.mkObj [("outcome", "ok"), tailed]
-  | .other => Json.mkObj [("outcome", "other"), tailed]
+  | .other why => Json.mkObj ([("outcome", Json.str "other"), tailed] ++ otherWhy why)
   | .panic msg => Json.mkObj [("outcome", "panic"), ("message", toJson (factoryMessage w msg)),
       ("msg", toJson (msgName msg)), tailed]
 
