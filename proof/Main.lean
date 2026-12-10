@@ -324,9 +324,10 @@ def schedChainId (c : Schedule.Chain Option) : Except String (Schedule.Chain Id)
 
 def schedText (s : Schedule.Str) : Json := toJson (String.ofList s)
 
-/-- A problem: `kind` is fields, step, value, backward, or time, with
-`expr`, `field`, and `text` as it holds them. The Go side words it from
-the framework's formats. -/
+/-- A problem: `kind` is fields, step, value, backward, time, overlap,
+line, emptyLine, needsName, output, queue, or scheduler, with `expr`,
+`field`, `text`, and the lifetime `d` in nanoseconds, as it holds them.
+The Go side words it from the framework's formats. -/
 def schedProblem : Schedule.Problem → Json
   | .fields e => Json.mkObj [("kind", "fields"), ("expr", schedText e)]
   | .cron e i fe =>
@@ -336,6 +337,13 @@ def schedProblem : Schedule.Problem → Json
       | .backward t => ("backward", t)
     Json.mkObj [("kind", k), ("expr", schedText e), ("field", toJson i), ("text", schedText t)]
   | .time t => Json.mkObj [("kind", "time"), ("text", schedText t)]
+  | .overlap d => Json.mkObj [("kind", "overlap"), ("d", toJson d)]
+  | .line l => Json.mkObj [("kind", "line"), ("text", schedText l)]
+  | .emptyLine => Json.mkObj [("kind", "emptyLine")]
+  | .needsName => Json.mkObj [("kind", "needsName")]
+  | .output => Json.mkObj [("kind", "output")]
+  | .queue => Json.mkObj [("kind", "queue")]
+  | .scheduler => Json.mkObj [("kind", "scheduler")]
 
 /-- `Analyze.analyze`: the call reported at, the task's name, and the
 problem, or `null`. -/
@@ -344,28 +352,16 @@ def schedAnalyze (c : Schedule.Chain Option) : Json :=
   | none => Json.null
   | some (call, n, p) => Json.mkObj [("call", toJson call), ("name", schedText n), ("problem", schedProblem p)]
 
-/-- Why `runtime` gives other: `why` names it, and `arg` is what its
-message holds, a nanosecond count for overlap. -/
-def schedOther : Schedule.Other → List (String × Json)
-  | .invalid (.ours p) => [("why", "invalid ours"), ("arg", schedProblem p)]
-  | .invalid (.overlap d) => [("why", "overlap"), ("arg", toJson d)]
-  | .invalid (.line l) => [("why", "line"), ("arg", schedText l)]
-  | .invalid .emptyLine => [("why", "emptyLine")]
-  | .needsName => [("why", "needsName")]
-  | .output => [("why", "output")]
-  | .queue => [("why", "queue")]
-  | .scheduler => [("why", "scheduler")]
-  | .noCommand c => [("why", "noCommand"), ("arg", schedText c)]
-
 /-- `Schedule.runtime` with ASCII's letters and digits for `quoted`'s
 classes, which the generators' quoted arguments keep to: `outcome` is ok,
-ours, other, or panic, with the task's `name`, and the `problem`, or
-`why` and `arg` for other (`schedOther`). -/
+ours, other, or panic, with the task's `name`, and the `problem`, or,
+for other, `why`, which is noCommand, and `arg`, the command. -/
 def schedRuntime (commands : List String) (c : Schedule.Chain Id) : Json :=
   match Schedule.runtime Schedule.Analyze.asciiCls (commands.map schedStr) c with
   | .ok => Json.mkObj [("outcome", "ok")]
   | .ours n p => Json.mkObj [("outcome", "ours"), ("name", schedText n), ("problem", schedProblem p)]
-  | .other n o => Json.mkObj ([("outcome", Json.str "other"), ("name", schedText n)] ++ schedOther o)
+  | .noCommand n c =>
+    Json.mkObj [("outcome", "other"), ("name", schedText n), ("why", "noCommand"), ("arg", schedText c)]
   | .panic => Json.mkObj [("outcome", "panic")]
 
 def call (j : Json) : Except String Json := do
