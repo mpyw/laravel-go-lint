@@ -346,6 +346,8 @@ All 37 controls were caught when run in the sandbox on 0cdc444. The schedule con
 | the models page shows a report the analyzer doesn't give |
 | the models page lists a silent example that reports |
 | the factories page shows a report the analyzer doesn't give |
+| the scheduling page shows a report the analyzer doesn't give |
+| the scheduling page lists a silent example that reports |
 | the README names another framework version |
 | testdata requires another framework version |
 | a second want has no case of its own |

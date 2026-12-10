@@ -102,6 +102,12 @@ control "the models page lists a silent example that reports" docs/models.md \
 control "the factories page shows a report the analyzer doesn't give" docs/factories.md \
     's/but Relate was given a models\.Comment<\/code>/but Relate was given a models.Post<\/code>/' \
     go test -count=1 ./internal/readme
+control "the scheduling page shows a report the analyzer doesn't give" docs/scheduling.md \
+    's/the day of the week "8" isn.t from 0 to 7<\/code>/the day of the week "8" isn\x27t from 0 to 6<\/code>/' \
+    go test -count=1 ./internal/readme
+control "the scheduling page lists a silent example that reports" docs/scheduling.md \
+    's/s\.Call\("report", run\)\.Cron\(expr\)/s.Call("report", run).Cron("* * *")/' \
+    go test -count=1 ./internal/readme
 control "the README names another framework version" README.md \
     's/mirror `go\.laravel\.com` `v0\.3\.0`/mirror `go.laravel.com` `v0.2.0`/' \
     go test -count=1 -run Version ./internal/readme

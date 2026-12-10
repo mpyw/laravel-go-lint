@@ -165,7 +165,7 @@ The cases are in [`testdata/schedule/cron`](https://github.com/mpyw/laravel-go-l
 
 <table>
 <thead>
-<tr><th>Code</th><th>Why</th></tr>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
 </thead>
 <tbody>
 <tr>

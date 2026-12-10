@@ -68,12 +68,12 @@ _AREAS = [
     # The areas checked today come first.
     "models.md",
     "factories.md",
+    "scheduling.md",
     "routes.md",
     "web.md",
     "validation.md",
     "auth.md",
     "queues.md",
-    "scheduling.md",
     "events.md",
     "search.md",
     "infra.md",
