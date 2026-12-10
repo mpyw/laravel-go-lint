@@ -209,17 +209,53 @@ control "a field a method left empty is parsed" internal/schedule/cron/cron.go \
     's/\t\tif text == "" \{/\t\tif text == "" \&\& false {/' \
     go test -count=1 ./schedule
 control "a time it can't read doesn't silence the task" internal/schedule/chain/chain.go \
-    's/(func \(st \*state\) time\(call int, s maybe\[string\], writes bool\) \{\n\tif !s\.known \{\n)\t\tst\.failWith\(silentFail, cron\.Problem\{\}, 0\)\n/$1/' \
+    's/(func \(st \*state\) time\(call int, s maybe\[string\], writes bool\) \{\n\tif !s\.known \{\n)\t\tst\.failWith\(silentFail, problem\{\}, 0\)\n/$1/' \
     go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
 control "a Cron it can't read doesn't silence the task" internal/schedule/chain/chain.go \
-    's/(case cronOp:\n\t\tif !o\.s\.known \{\n)\t\t\tst\.failWith\(silentFail, cron\.Problem\{\}, 0\)\n/$1/' \
+    's/(case cronOp:\n\t\tif !o\.s\.known \{\n)\t\t\tst\.failWith\(silentFail, problem\{\}, 0\)\n/$1/' \
     go test -count=1 ./schedule
 control "a later fail replaces the first" internal/schedule/chain/chain.go \
     's/if st\.fail == noFail \{/if st.fail != silentFail {/' \
     go test -count=1 ./schedule
 control "the scheduler's own commands pass the kind checks" internal/schedule/chain/chain.go \
-    's/return st\.kind != runCommand \|\| !strings\.HasPrefix\(st\.command\.v, "schedule:"\)/return true/' \
+    's/maybe\[bool\]\{strings\.HasPrefix\(st\.command\.v, "schedule:"\), st\.command\.known\}/known(false)/' \
     go test -count=1 ./schedule
+control "a function without a name passes" internal/schedule/chain/chain.go \
+    's/known\(st\.kind == runFunc && st\.name\.v == ""\)\}/known(false)}/' \
+    go test -count=1 ./schedule
+control "a function's or a job's output passes" internal/schedule/chain/chain.go \
+    's/\t\ttests\[1\]\.fails = nonEmpty\(st\.output\)\n//' \
+    go test -count=1 ./schedule
+control "OnQueue fails only with OnConnection" internal/schedule/chain/chain.go \
+    's/case q == known\(true\) \|\| c == known\(true\):/case q == known(true) \&\& c == known(true):/' \
+    go test -count=1 ./schedule
+control "a queue or connection it can't read passes" internal/schedule/chain/chain.go \
+    's/\t\tcase !q\.known \|\| !c\.known:\n\t\t\ttests\[2\]\.fails = maybe\[bool\]\{\}\n//' \
+    go test -count=1 ./schedule
+control "a kind check it can't tell doesn't silence the checks after it" internal/schedule/chain/chain.go \
+    's/case !t\.fails\.known:\n\t\t\treturn 0, "", problem\{\}, false\n/case !t.fails.known:\n\t\t\tcontinue\n/' \
+    go test -count=1 ./schedule
+control "a queue is reported at the connection" internal/schedule/chain/chain.go \
+    's/\t\ttests\[2\]\.call = st\.queueAt\n//' \
+    go test -count=1 ./schedule
+control "a name is reported at the constructor" internal/schedule/chain/chain.go \
+    's/st\.name, st\.nameAt = o\.s, call/st.name = o.s/' \
+    go test -count=1 ./schedule
+control "an output is reported at the constructor" internal/schedule/chain/chain.go \
+    's/st\.output, st\.outputAt = o\.s, call/st.output = o.s/' \
+    go test -count=1 ./schedule
+control "a command line that doesn't split is silent" internal/schedule/chain/chain.go \
+    's/st\.fail, st\.problem = oursFail, problem\{kind: lineProblem, line: l\}/st.fail = silentFail/' \
+    go test -count=1 ./schedule
+control "an empty command line is silent" internal/schedule/chain/chain.go \
+    's/st\.fail, st\.problem = oursFail, problem\{kind: emptyLineProblem\}/st.fail = silentFail/' \
+    go test -count=1 ./schedule
+control "an overlap lock of zero is silent" internal/schedule/chain/chain.go \
+    's/st\.failWith\(oursFail, problem\{kind: overlapProblem, d: o\.d\.v\}, call\)/st.failWith(silentFail, problem{}, 0)/' \
+    go test -count=1 ./schedule
+control "the analyzer's words of a function's name differ from the framework's" internal/schedule/chain/chain.go \
+    's/needsNameProblem: "a function needs a name"/needsNameProblem: "a function needs a Name"/' \
+    go test -count=1 -run TestTaskMessagesAreTheFrameworks ./internal/schedule/chain
 control "a pointer job's task is named without its star" internal/schedule/chain/chain.go \
     's/star, t = "\*", p\.Elem\(\)/t = p.Elem()/' \
     go test -count=1 ./schedule
@@ -269,22 +305,27 @@ control "the day of the week ends at 6" internal/schedule/cron/cron.go \
     's/\{name: "day of the week", min: 0, max: 7,/{name: "day of the week", min: 0, max: 6,/' \
     go test -count=1 -run TestFieldsAreTheFrameworks ./internal/schedule/cron
 control "the oracle takes any error of Check as the schedule area's" testdata/oracle/schedule_test.go \
-    's/return got, strings\.HasPrefix\(problem, "the cron expression "\) \|\| strings\.HasPrefix\(problem, "the time "\)/return got, len(problem) >= 0/' \
+    's/return got, !strings\.HasPrefix\(problem, "the application has no command named "\)/return got, len(problem) >= 0/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "the oracle cuts the task's name at its first colon" testdata/oracle/schedule_test.go \
     's/problem, ok := strings\.CutPrefix\(got, "the task "\+tasks\[0\]\.Name\+": "\)/_, problem, ok := strings.Cut(strings.TrimPrefix(got, "the task "), ": ")/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The Lean model of the scheduler. Each bug builds: the proofs hold for
-# any space table, name list, check order, or registry, since both sides
-# share them. Only the runtime oracle, which runs the framework, sees it.
+# any space table, name list, or registry, since both sides share them,
+# and say nothing of the JSON lglmodel gives. Only the runtime oracle,
+# which runs the framework, sees it. A bug in check's order doesn't
+# build: Analyze.sound reads the kind checks in check's order.
 control --lean "the Lean model's spaces leave out U+3000" proof/LaravelGoLint/Schedule/Text.lean \
     's/  \| 0x1680 \| 0x2028 \| 0x2029 \| 0x202F \| 0x205F \| 0x3000 => true/  | 0x1680 | 0x2028 | 0x2029 | 0x202F | 0x205F => true/' \
     go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
 control --lean "the Lean model's Saturday is SAU" proof/LaravelGoLint/Schedule/Cron.lean \
     's/"FRI", "SAT"\]/"FRI", "SAU"]/' \
     go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
-control --lean "the Lean model's check reads the queue before the output" proof/LaravelGoLint/Schedule/Task.lean \
-    's/    else if \(t\.kind = \.func ∨ t\.kind = \.job\) ∧ t\.output ≠ \[\] then \.other t\.name \.output\n    else if t\.kind ≠ \.job ∧ \(t\.queue ≠ \[\] ∨ t\.connection ≠ \[\]\) then \.other t\.name \.queue\n/    else if t.kind ≠ .job ∧ (t.queue ≠ [] ∨ t.connection ≠ []) then .other t.name .queue\n    else if (t.kind = .func ∨ t.kind = .job) ∧ t.output ≠ [] then .other t.name .output\n/' \
+control --lean "the Lean model gives an overlap lock's lifetime in seconds" proof/Main.lean \
+    's/\("kind", "overlap"\), \("d", toJson d\)/("kind", "overlap"), ("d", toJson (d \/ 1000000000))/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+control --lean "the Lean model calls a bad line an empty one" proof/Main.lean \
+    's/  \| \.line l => Json\.mkObj \[\("kind", "line"\), \("text", schedText l\)\]/  | .line _ => Json.mkObj [("kind", "emptyLine")]/' \
     go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
 control --lean "the Lean model's runtime drops a registered command" proof/Main.lean \
     's/\(commands\.map schedStr\)/((commands.drop 1).map schedStr)/' \

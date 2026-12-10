@@ -23,9 +23,12 @@ free here:
   reads to name a task. The analyzer names a task only from ASCII
   arguments, where `Analyze.sound` needs `cls` to agree with ASCII
   (`Analyze.AsciiAgrees`).
-- `commands`, the application's console commands. `Analyze.sound`
+- `commands`, the application's console commands. `check` reads them
+  only after the kind checks and before the parse. `Analyze.sound`
   holds for every `commands` that holds the command a command task runs,
-  and `Analyze.registry_needed` shows a list that doesn't.
+  and `Analyze.registry_needed` shows a list that doesn't. For a problem
+  that isn't the parse's, `Analyze.sound_task` holds for every
+  `commands`.
 -/
 
 namespace LaravelGoLint.Schedule
@@ -33,20 +36,6 @@ namespace LaravelGoLint.Schedule
 /-- What a task runs (`schedule/task.go:15-23`). -/
 inductive Kind where
   | func | command | program | shell | job
-  deriving DecidableEq, Repr
-
-/-- Why a task is invalid: the first `fail` (`schedule/task.go:76-82`).
-`ours` are the problems this area reports. The rest are the framework's
-other words, which `Analyze` stays silent on. -/
-inductive Invalid where
-  | ours (p : Problem)
-  /-- `"the overlap lock needs a lifetime longer than zero, but it was
-  given %s"` (`schedule/task.go:149`), with the nanoseconds. -/
-  | overlap (d : Int)
-  /-- `"the command line %q %v"` (`schedule/schedule.go:152`). -/
-  | line (line : Str)
-  /-- `"the command line is empty"` (`schedule/schedule.go:154`). -/
-  | emptyLine
   deriving DecidableEq, Repr
 
 /-- The part of a `Task` that `check` reads. -/
@@ -58,7 +47,8 @@ structure Task where
   queue : Str
   connection : Str
   fields : List Str
-  invalid : Option Invalid
+  /-- The first `fail` (`schedule/task.go:76-82`). -/
+  invalid : Option Problem
 
 /-- `newTask` (`schedule/task.go:72-74`). -/
 def newTask (kind : Kind) (name : Str) : Task :=
@@ -68,7 +58,7 @@ def newTask (kind : Kind) (name : Str) : Task :=
 namespace Task
 
 /-- `fail` keeps the first problem (`schedule/task.go:76-82`). -/
-def fail (t : Task) (i : Invalid) : Task :=
+def fail (t : Task) (i : Problem) : Task :=
   if t.invalid.isSome then t else { t with invalid := some i }
 
 /-- `set` (`schedule/frequencies.go:17-21`). -/
@@ -201,7 +191,7 @@ namespace Task
 /-- `At` (`schedule/frequencies.go:135-142`). -/
 def atTime (t : Task) (s : Str) : Task :=
   match parseTime s with
-  | none => t.fail (.ours (.time s))
+  | none => t.fail (.time s)
   | some m => (t.set 0 (itoa ↑(m % 60))).set 1 (itoa ↑(m / 60))
 
 /-- `Daily` (`:128`). -/
@@ -235,10 +225,10 @@ def twiceDailyAt (t : Task) (a b m : Int) : Task := (t.set 0 (itoa m)).set 1 (li
 end's. -/
 def window (t : Task) (a b : Str) : Task :=
   match parseTime a with
-  | none => t.fail (.ours (.time a))
+  | none => t.fail (.time a)
   | some _ =>
     match parseTime b with
-    | none => t.fail (.ours (.time b))
+    | none => t.fail (.time b)
     | some _ => t
 
 /-- `WithoutOverlappingFor` (`schedule/task.go:147-154`). -/
@@ -295,7 +285,7 @@ def apply (t : Task) : Method Id → Task
   | .cron e =>
     match fieldsOf e with
     | [a, b, c, d, f] => { t with fields := [a, b, c, d, f] }
-    | _ => t.fail (.ours (.fields e))
+    | _ => t.fail (.fields e)
   | .atTime s | .dailyAt s => t.atTime s
   | .hourlyAt m => t.hourlyAt m
   | .twiceDaily a b => t.twiceDailyAt a b 0
@@ -312,29 +302,15 @@ def apply (t : Task) : Method Id → Task
 
 end Task
 
-/-- What the framework reports that this area doesn't: the other
-`Invalid`s, and `check`'s kind checks (`schedule/task.go:270-279`). -/
-inductive Other where
-  | invalid (i : Invalid)
-  /-- `"a function needs a name"`. -/
-  | needsName
-  /-- `"only commands, programs, and shell commands have output to send to a file: log from a function or job instead"`. -/
-  | output
-  /-- `"OnQueue and OnConnection only apply to jobs scheduled with Schedule.Job"`. -/
-  | queue
-  /-- `"the scheduler's commands can't be scheduled"`. -/
-  | scheduler
-  /-- `"the application has no command named %s"`. -/
-  | noCommand (command : Str)
-  deriving DecidableEq, Repr
-
 /-- What `Task.check` gives. -/
 inductive Result where
   | ok
   /-- `"schedule: the task %s: %s"` with a problem of this area. -/
   | ours (name : Str) (p : Problem)
-  /-- The same, with another problem. -/
-  | other (name : Str) (o : Other)
+  /-- The same, with `"the application has no command named %s"`
+  (`schedule/task.go:279`), which this area doesn't report: the
+  registry is free (`Analyze.HoldsCommand`). -/
+  | noCommand (name : Str) (command : Str)
   /-- A run-time panic, from `fill`. -/
   | panic
   deriving DecidableEq, Repr
@@ -344,14 +320,13 @@ checks, then the cron expression, joined from the fields
 (`schedule/task.go:293-295`). -/
 def Task.check (commands : List Str) (t : Task) : Result :=
   match t.invalid with
-  | some (.ours p) => .ours t.name p
-  | some i => .other t.name (.invalid i)
+  | some p => .ours t.name p
   | none =>
-    if t.kind = .func ∧ t.name = [] then .other t.name .needsName
-    else if (t.kind = .func ∨ t.kind = .job) ∧ t.output ≠ [] then .other t.name .output
-    else if t.kind ≠ .job ∧ (t.queue ≠ [] ∨ t.connection ≠ []) then .other t.name .queue
-    else if t.kind = .command ∧ "schedule:".toList.isPrefixOf t.command then .other t.name .scheduler
-    else if t.kind = .command ∧ t.command ∉ commands then .other t.name (.noCommand t.command)
+    if t.kind = .func ∧ t.name = [] then .ours t.name .needsName
+    else if (t.kind = .func ∨ t.kind = .job) ∧ t.output ≠ [] then .ours t.name .output
+    else if t.kind ≠ .job ∧ (t.queue ≠ [] ∨ t.connection ≠ []) then .ours t.name .queue
+    else if t.kind = .command ∧ "schedule:".toList.isPrefixOf t.command then .ours t.name .scheduler
+    else if t.kind = .command ∧ t.command ∉ commands then .noCommand t.name t.command
     else match parseExpr (join [' '] t.fields) with
       | .ok _ => .ok
       | .problem p => .ours t.name p

@@ -287,7 +287,7 @@ func (g gen) ctor() (string, map[string]any) {
 	case 1:
 		c, v := g.str([]string{"emails:send", "emails:send", "reports:build --x", "  emails:send  ", "schedule:run",
 			"'schedule:run'", "emails:send 'unclosed", `emails:send "a \"b\" \d" e\ f # c`, "   ", "# c", "missing:cmd",
-			"\u00a0emails:send\u2003", "emails:send\n", "\u200bemails:send"})
+			"\u00a0emails:send\u2003", "emails:send\n", "\u200bemails:send", `emails:send \`, `"schedule:x" y`})
 		rc, rv := g.strs(g.quotable([]string{"--force", "it's", "a b", "", "é", "x=1"}))
 		if rc != "" {
 			c += ", " + rc
@@ -362,7 +362,7 @@ func (g gen) method() (string, map[string]any) {
 		if g.unknown() {
 			return call("WithoutOverlappingFor", a("vd", nil))
 		}
-		d := []int64{0, -1, 60000000000}[g.r.IntN(3)]
+		d := []int64{0, -1, -90000000000, 60000000000}[g.r.IntN(4)]
 		return call("WithoutOverlappingFor", a(strconv.FormatInt(d, 10), d))
 	case 6:
 		return call("Between", a(g.time()), a(g.time()))
@@ -485,11 +485,33 @@ type leanProblem struct {
 	Expr  string `json:"expr"`
 	Field int    `json:"field"`
 	Text  string `json:"text"`
+	D     int64  `json:"d"`
 }
 
-// problem is the analyzer's Problem of p, which words it.
-func (p leanProblem) problem() cron.Problem {
+// leanTaskKinds are the Lean model's names of the task's own problems.
+var leanTaskKinds = map[string]problemKind{
+	"overlap": overlapProblem, "line": lineProblem, "emptyLine": emptyLineProblem,
+	"needsName": needsNameProblem, "output": outputProblem, "queue": queueProblem, "scheduler": schedulerProblem,
+}
+
+// cronProblem is the cron package's Problem of p, a cron field's or a
+// time's, which words it.
+func (p leanProblem) cronProblem() cron.Problem {
 	kind := map[string]cron.Kind{"fields": cron.Fields, "step": cron.Step, "value": cron.Value, "backward": cron.Backward, "time": cron.Time}[p.Kind]
 
 	return cron.Problem{Kind: kind, Expr: p.Expr, Field: p.Field, Text: p.Text}
+}
+
+// inField reports whether p is a problem of one cron field.
+func (p leanProblem) inField() bool {
+	return p.Kind == "step" || p.Kind == "value" || p.Kind == "backward"
+}
+
+// problem is the analyzer's problem of p, which words it.
+func (p leanProblem) problem() problem {
+	if k, ok := leanTaskKinds[p.Kind]; ok {
+		return problem{kind: k, line: p.Text, d: p.D}
+	}
+
+	return problem{cron: p.cronProblem()}
 }

@@ -78,7 +78,7 @@ func TestScheduleAgreesWithLean(t *testing.T) {
 				switch {
 				case report == nil:
 					counts["silent"]++
-				case report.Problem.Kind == "fields" || report.Problem.Kind == "time":
+				case !report.Problem.inField():
 					counts[report.Problem.Kind]++
 				default:
 					counts[fmt.Sprintf("%s %d", report.Problem.Kind, report.Problem.Field)]++
@@ -90,7 +90,7 @@ func TestScheduleAgreesWithLean(t *testing.T) {
 			if report == nil || report.Call != call {
 				return ""
 			}
-			msg := fmt.Sprintf(taskFormat, report.Name, report.Problem.problem().Message())
+			msg := fmt.Sprintf(taskFormat, report.Name, report.Problem.problem().message())
 
 			return " // want " + strconv.Quote("^"+regexp.QuoteMeta(msg)+"$")
 		})
@@ -110,8 +110,10 @@ func TestScheduleAgreesWithLean(t *testing.T) {
 	t.Logf("reports: %v", counts)
 	// A generator that drifts so that a problem is never reported would
 	// pass while comparing too little: each kind in each field it can be
-	// in must be reported, and more silences than none.
+	// in, and each of the task's own, must be reported, and more silences
+	// than none.
 	for _, k := range []string{"silent", "fields", "time", "later call",
+		"overlap", "line", "emptyLine", "needsName", "output", "queue", "scheduler",
 		"step 0", "step 1", "step 2", "step 3", "step 4",
 		"value 0", "value 1", "value 2", "value 3", "value 4",
 		"backward 0", "backward 1", "backward 2", "backward 3", "backward 4"} {
