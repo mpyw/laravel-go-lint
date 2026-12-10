@@ -72,7 +72,7 @@ authors.Attach("books", 1).
 </tbody>
 </table>
 
-The cases are in [`testdata/factory`](../testdata/factory), where `authors` makes the `Author` of [`relation.go`](../testdata/factory/relation/relation.go), whose books are has_many. The oracle runs each case against the framework.
+The cases are in [`testdata/factory`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/factory), where `authors` makes the `Author` of [`relation.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go), whose books are has_many. The oracle runs each case against the framework.
 
 > [!NOTE]
 > The framework makes `Attach` and `AttachWith` only when `Create` runs, after it inserts the model. They are reported where they are called.
@@ -138,7 +138,7 @@ userRoles.Attach("posts", 1).
 </tbody>
 </table>
 
-The cases are in [`testdata/factory/relation/cover_keys.go`](../testdata/factory/relation/cover_keys.go) and `Generic` in [`relation.go`](../testdata/factory/relation/relation.go).
+The cases are in [`testdata/factory/relation/cover_keys.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/cover_keys.go) and `Generic` in [`relation.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go).
 
 ## What is still planned
 
