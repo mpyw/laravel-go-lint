@@ -300,7 +300,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-36 controls were caught when run in the sandbox on fcf4418. Two of them then moved from README.md to docs/models.md, and "the factories page shows a report the analyzer doesn't give" was added; these three haven't run in the sandbox yet. The script names the check for each.
+All 37 controls were caught when run in the sandbox on 0cdc444. The script names the check for each.
 
 | control |
 | --- |
