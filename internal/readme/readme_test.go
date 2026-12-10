@@ -65,20 +65,24 @@ import (
 	"context"
 
 	"go.laravel.com/db"
+	"go.laravel.com/factory"
 	"go.laravel.com/model"
 
 	. "example.com/app/model/models"
 )
 
 var (
-	ctx      context.Context
-	u        User
-	c        Comment
-	a        Address
-	name     string
-	comments func(*model.Builder[Comment]) *model.Builder[Comment]
-	_        = db.Values{}
-	_        = []any{ctx, u, c, a, name, comments}
+	ctx       context.Context
+	u         User
+	c         Comment
+	a         Address
+	name      string
+	comments  func(*model.Builder[Comment]) *model.Builder[Comment]
+	users     *factory.Factory[User]
+	posts     *factory.Factory[Post]
+	userRoles *factory.Factory[UserRole]
+	_         = db.Values{}
+	_         = []any{ctx, u, c, a, name, comments, users, posts, userRoles}
 )
 `
 
