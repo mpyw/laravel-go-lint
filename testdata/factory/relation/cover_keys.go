@@ -51,7 +51,8 @@ type valuerKey struct {
 
 // uuidKey's books read a uuid.UUID local key, whose Value returns its
 // string, so it is never null and Relate goes on to read uuid_key_id,
-// which Book doesn't have.
+// which Book doesn't have. Vault in relation.go has the foreign key, so
+// HasWith reaches AttachWith there, and is reported.
 type uuidKey struct {
 	ID    int64
 	Code  uuid.UUID

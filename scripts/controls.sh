@@ -108,6 +108,9 @@ control "a null local key stops HasWith at Relate" internal/model/check/check.go
 control "a driver.Valuer key is taken as known" internal/model/check/check.go \
     's/case unknownKey:\n\t\treturn false/case unknownKey:\n\t\treturn true/' \
     go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "a uuid.UUID key is taken as a driver.Valuer" internal/model/check/check.go \
+    's/n\.Obj\(\)\.Name\(\) == "UUID" \{/n.Obj().Name() == "UUID" \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
 control "the Lean model's factory words differ from the framework's" proof/Main.lean \
     's/but a through relationship only reads/but a through relationship reads/' \
     bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags leanmodel -count=1 -run TestFactoryMessagesAreTheFrameworks ./internal/model/check'

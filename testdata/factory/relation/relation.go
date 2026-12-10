@@ -5,6 +5,8 @@ package relation
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	"go.laravel.com/db"
 	"go.laravel.com/factory"
 
@@ -29,6 +31,15 @@ type Rack struct {
 	ID    int64
 	Code  *string
 	Books []Book `model:"has_many,local_key=code"`
+}
+
+// Vault's books read a uuid.UUID local key, whose Value returns its
+// string, so a new Vault's key isn't null. Relate reads Book's author_id,
+// which Book has, and returns, and HasWith goes on to AttachWith.
+type Vault struct {
+	ID    int64
+	Code  uuid.UUID
+	Books []Book `model:"has_many,local_key=code,foreign_key=author_id"`
 }
 
 type Book struct {
@@ -59,6 +70,7 @@ var (
 	userRoles = factory.New(func(*factory.Faker) UserRole { return UserRole{} })
 	authors   = factory.New(func(*factory.Faker) Author { return Author{Code: "a"} })
 	racks     = factory.New(func(*factory.Faker) Rack { return Rack{} })
+	vaults    = factory.New(func(*factory.Faker) Vault { return Vault{} })
 	books     = factory.New(func(*factory.Faker) Book { return Book{} })
 	notes     = factory.New(func(*factory.Faker) Note { return Note{} })
 	tags      = factory.New(func(*factory.Faker) Tag { return Tag{} })
@@ -108,6 +120,7 @@ var HasWith = []func(){
 	func() { users.HasWith("image", 1, images, pinned) },      // want `AttachWith writes a join table, but User's image is a morph_one relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
 	func() { authors.HasWith("notes", 1, notes, pinned) },     // want `AttachWith writes a join table, but Author's notes is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
 	func() { racks.HasWith("books", 1, books, pinned) },       // want `AttachWith writes a join table, but Rack's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
+	func() { vaults.HasWith("books", 1, books, pinned) },      // want `AttachWith writes a join table, but Vault's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
 	func() { users.HasWith("posts", 1, comments, pinned) },    // want `User's posts are models\.Post models, but Relate was given a models\.Comment`
 	func() { posts.HasWith("user", 1, users, pinned) },        // want `Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate`
 	func() { users.HasWith("comments", 1, comments, pinned) }, // want `Relate writes through User's comments, but a through relationship only reads: write through Post's comments relationship instead`
