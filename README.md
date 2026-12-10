@@ -6,6 +6,10 @@
   [![Codecov](https://codecov.io/gh/mpyw/laravel-go-lint/graph/badge.svg)](https://codecov.io/gh/mpyw/laravel-go-lint)
   [![Go Reference](https://pkg.go.dev/badge/github.com/mpyw/laravel-go-lint.svg)](https://pkg.go.dev/github.com/mpyw/laravel-go-lint)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+  <!-- site:skip -->
+  <p><a href="https://mpyw.github.io/laravel-go-lint/">Documentation</a>, with a page for each area of Laravel for Go</p>
+  <!-- /site:skip -->
 </div>
 
 Go analyzers for [Laravel for Go](https://go.laravel.com) that find, before the program runs, the mistakes the framework would panic on at run time. Today they cover the `model` package: the relationship and column names it checks only at run time, and the struct tags that declare them.
@@ -540,6 +544,8 @@ golangci-lint custom  # writes ./custom-gcl
 ```
 
 It runs the tests, the coverage gate, golangci-lint, declscope, the oracles, the Lean proofs, the differential tests, and the controls that seed a bug into each check. The oracle runs the framework's code. The Lean proofs need [elan](https://github.com/leanprover/elan).
+
+`mise docs-build` builds the [documentation site](https://mpyw.github.io/laravel-go-lint/) into `.site/out` and checks its links. `mise docs-serve` serves it at `http://127.0.0.1:8000`. Both need Python 3, and install the site's tools into `.site/venv`.
 
 ## License
 
