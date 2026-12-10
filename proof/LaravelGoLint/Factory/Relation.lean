@@ -48,12 +48,20 @@ What this file proves:
 - The order of the calls (`hasWith_extends_has`,
   `hasWith_attach_after`), the kind and model cases of each method
   (`for_iff`, `attach_iff`, `has_iff`), agreement with the model area's
-  path walk (`find_toPath`, `noRelation_iff_path`), knowing more
+  path walk on both sides (`find_toPath`, `noRelation_iff_path`,
+  `noRelation_runtime_iff_path`), knowing more
   (`analyze_mono`), and adding a relationship of another name
   (`checkVia_insert`, with `shadow_changes` for one of the same name).
 - The two guards, each with a world where dropping it gives a false
   report: the keys of `Relate` (`keys_guard_needed`) and a join row at
   `Create` (`create_guard_needed`).
+
+The kinds are `Tag.Kind`, with its `isThrough` and `joined`, and the
+lookup is `Path.find`'s, which `find_toPath` proves. `Core/Check`'s lists
+of checks, each presupposing some earlier ones, aren't used: here each
+check presupposes every one before it, and the framework makes them in
+one order, so its `genuine` and `first_some_run_iff` say no more than
+`sound` does.
 -/
 
 namespace LaravelGoLint.Factory
