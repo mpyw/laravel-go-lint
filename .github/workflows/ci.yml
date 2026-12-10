@@ -103,7 +103,7 @@ jobs:
       # Random struct types, read by the framework and by the schema
       # reader, which must agree on the panic or the columns.
       - name: Fuzz the schema reader against the framework
-        run: go test -tags schemaoracle -count=1 -v ./internal/schema
+        run: go test -tags schemaoracle -count=1 -v ./internal/model/schema
 
   proof:
     name: Proof

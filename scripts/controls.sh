@@ -36,39 +36,39 @@ control() {
 
 rebuild_lean() { (cd proof && lake build lglmodel >/dev/null 2>&1); }
 
-control "dedupe keeps the deeper column" internal/schema/column.go \
+control "dedupe keeps the deeper column" internal/model/schema/column.go \
     's/case c\.depth < kept\[i\]\.depth:/case c.depth > kept[i].depth:/' \
-    go test -tags schemaoracle -count=1 -run TestReaderAgreesWithTheFramework ./internal/schema
-control "embed columns lose their prefix" internal/schema/column.go \
+    go test -tags schemaoracle -count=1 -run TestReaderAgreesWithTheFramework ./internal/model/schema
+control "embed columns lose their prefix" internal/model/schema/column.go \
     's/column\{name \+ "_" \+ c\.name, c\.index, depth\}/column{c.name, c.index, depth}/' \
-    go test -tags schemaoracle -count=1 -run TestReaderAgreesWithTheFramework ./internal/schema
-control "a struct reached twice keeps its key" internal/schema/column.go \
+    go test -tags schemaoracle -count=1 -run TestReaderAgreesWithTheFramework ./internal/model/schema
+control "a struct reached twice keeps its key" internal/model/schema/column.go \
     's/if count\[at\] > 1 \|\| ok \{/if ok {/' \
     go test -count=1 ./modelcolumn
-control "a transposition costs 2" internal/check/check.go \
+control "a transposition costs 2" internal/suggest/suggest.go \
     's/d\[i-2\]\[j-2\]\+1\)/d[i-2][j-2]+2)/' \
-    go test -tags leanmodel -count=1 -run Lean ./internal/check
-control "ties pick the first name" internal/check/check.go \
+    go test -tags leanmodel -count=1 -run Lean ./internal/suggest
+control "ties pick the first name" internal/suggest/suggest.go \
     's/case d == bestDistance:\n\t\t\ttie = true/case d == bestDistance:\n\t\t\ttie = false/' \
-    go test -tags leanmodel -count=1 -run Lean ./internal/check
-control "the Lean model's transposition costs 2" proof/LaravelGoLint/Name.lean \
+    go test -tags leanmodel -count=1 -run Lean ./internal/suggest
+control "the Lean model's transposition costs 2" proof/LaravelGoLint/Core/Name.lean \
     's/min base \(osa xs\x27 ys\x27 \+ 1\)/min base (osa xs\x27 ys\x27 + 2)/' \
-    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags leanmodel -count=1 -run Lean ./internal/check'
-control "an option may have an empty value" internal/schema/relation.go \
+    bash -c 'cd proof && lake build lglmodel >/dev/null 2>&1 && cd .. && go test -tags leanmodel -count=1 -run Lean ./internal/suggest'
+control "an option may have an empty value" internal/model/schema/relation.go \
     's/if !slices\.Contains\(takes, key\) \|\| value == "" \{/if !slices.Contains(takes, key) {/' \
-    go test -tags leanmodel -count=1 -run Lean ./internal/schema
-control "has_one loses of_many" internal/schema/relation.go \
+    go test -tags leanmodel -count=1 -run Lean ./internal/model/schema
+control "has_one loses of_many" internal/model/schema/relation.go \
     's/HasOne:         \{"foreign_key", "local_key", "of_many", "scope"\}/HasOne:         {"foreign_key", "local_key", "scope"}/' \
-    go test -tags leanmodel -count=1 -run Lean ./internal/schema
-control "a struct queued twice at one depth still counts once" internal/schema/column.go \
+    go test -tags leanmodel -count=1 -run Lean ./internal/model/schema
+control "a struct queued twice at one depth still counts once" internal/model/schema/column.go \
     's/nextCount\[k\] = 2\n/nextCount[k] = 1\n/' \
-    go test -tags leanmodel -count=1 -run TestFieldByNameAgreesWithLean ./internal/schema
-control "dedupe keeps a later column as deep" internal/schema/column.go \
+    go test -tags leanmodel -count=1 -run TestFieldByNameAgreesWithLean ./internal/model/schema
+control "dedupe keeps a later column as deep" internal/model/schema/column.go \
     's/case c\.depth < kept\[i\]\.depth:/case c.depth <= kept[i].depth:/' \
-    go test -tags leanmodel -count=1 -run TestDedupeColumnsAgreesWithLean ./internal/schema
-control "a fix candidate is judged by its own kind" internal/check/check.go \
+    go test -tags leanmodel -count=1 -run TestDedupeColumnsAgreesWithLean ./internal/model/schema
+control "a fix candidate is judged by its own kind" internal/model/check/check.go \
     's/found := m\.Relation\(r\.Name\); \(last \|\| found\.Kind != schema\.MorphTo\)/found := r; (last || found.Kind != schema.MorphTo)/' \
-    go test -tags leanmodel -count=1 -run TestFixableAgreesWithLean ./internal/check
+    go test -tags leanmodel -count=1 -run TestFixableAgreesWithLean ./internal/model/check
 control "the README shows a report the analyzer doesn't give" README.md \
     's/its relationships are user, comments \(did you mean "comments"\?\)<\/code>/its relationships are user, comments<\/code>/' \
     go test -count=1 ./internal/readme
@@ -81,16 +81,16 @@ control "the README names another framework version" README.md \
 control "testdata requires another framework version" testdata/go.mod \
     's/go\.laravel\.com v0\.3\.0/go.laravel.com v0.2.0/' \
     go test -count=1 -run Version ./internal/readme
-control "a second want has no case of its own" testdata/column/column.go \
+control "a second want has no case of its own" testdata/model/column/column.go \
     's/"name", "nme"\) \}, (\s*\/\/ want `User has no column "emal"[^`]*`) `User has no column "nme"/"name", "nmz") }, $1 `User has no column "nmz"/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "the README's Overview shows another column" README.md \
     's/app\/app\.go:27:8:/app\/app.go:27:9:/' \
     go test -count=1 -run Overview ./internal/readme
-control "a role is added without a case in column" internal/calls/calls.go \
+control "a role is added without a case in column" internal/model/calls/calls.go \
     's/\tCountOperator\n\)/\tCountOperator\n\tLaterRole\n)/' \
-    go test -count=1 -run TestEveryRoleIsKnown ./internal/check
-control "a statement no test runs" internal/check/check.go \
+    go test -count=1 -run TestEveryRoleIsKnown ./internal/model/check
+control "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh
 rebuild_lean

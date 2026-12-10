@@ -1,0 +1,21 @@
+package analyzers_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/mpyw/laravel-go-lint/analyzers"
+)
+
+// TestAllKeepsItsOrder pins the list, so that an analyzer can't drop out
+// of the command and the plugin, or move, unnoticed.
+func TestAllKeepsItsOrder(t *testing.T) {
+	var names []string
+	for _, a := range analyzers.All {
+		names = append(names, a.Name)
+	}
+	want := []string{"modelrelation", "modelcolumn", "modeltag"}
+	if !slices.Equal(names, want) {
+		t.Errorf("analyzers.All is %v, want %v", names, want)
+	}
+}

@@ -191,8 +191,8 @@ class RewriteTests(unittest.TestCase):
 
     def test_repo_file_link_goes_to_github(self):
         errors: list[str] = []
-        out = b.rewrite_links("[m](testdata/models/models.go#L1)\n", {}, from_readme=True, err=errors.append)
-        self.assertIn("](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/models/models.go#L1)", out)
+        out = b.rewrite_links("[m](testdata/model/models/models.go#L1)\n", {}, from_readme=True, err=errors.append)
+        self.assertIn("](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/model/models/models.go#L1)", out)
         self.assertEqual(errors, [])
 
     def test_missing_repo_file_link_is_an_error(self):

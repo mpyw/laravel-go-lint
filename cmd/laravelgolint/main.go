@@ -7,11 +7,9 @@ package main
 import (
 	"golang.org/x/tools/go/analysis/multichecker"
 
-	"github.com/mpyw/laravel-go-lint/modelcolumn"
-	"github.com/mpyw/laravel-go-lint/modelrelation"
-	"github.com/mpyw/laravel-go-lint/modeltag"
+	"github.com/mpyw/laravel-go-lint/analyzers"
 )
 
 func main() {
-	multichecker.Main(modelrelation.Analyzer, modelcolumn.Analyzer, modeltag.Analyzer)
+	multichecker.Main(analyzers.All...)
 }

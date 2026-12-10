@@ -15,8 +15,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
-	"github.com/mpyw/laravel-go-lint/internal/schema"
-	"github.com/mpyw/laravel-go-lint/internal/tables"
+	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 )
 
 // Analyzer reports model and db struct tags that the framework would panic

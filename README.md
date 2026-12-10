@@ -70,7 +70,7 @@ Each message is the framework's own panic message, without its `model: ` prefix,
 | [`modelcolumn`](#modelcolumn) | Column names that calls pass, and types passed as models that aren't models |
 | [`modeltag`](#modeltag) | `model` and `db` struct tags the framework can't read, and tags that name a column or relationship the models don't have |
 
-The examples below call into a package `models` that holds these models, from [`testdata/models`](testdata/models/models.go). Each report is the output of `laravelgolint` on the example:
+The examples below call into a package `models` that holds these models, from [`testdata/model/models`](testdata/model/models/models.go). Each report is the output of `laravelgolint` on the example:
 
 ```go
 type User struct {
@@ -439,7 +439,7 @@ The analyzers read schemas the way the framework's reflection reads them. Names 
 | --- | --- |
 | [`analysistest`](https://pkg.go.dev/golang.org/x/tools/go/analysis/analysistest) over [`testdata`](testdata) | Each analyzer reports exactly the `// want` comments, against the real `go.laravel.com` module, not a stub |
 | The oracle, [`testdata/oracle`](testdata/oracle) | Every case of those tests runs against the framework itself, on SQLite. A case with a `// want` comment must make the framework panic with one of its messages, whole, and a case without one must not make it panic. A call with several mistakes panics at the first, so each other want must be the panic of a case of its own |
-| The schema oracle, [`internal/schema/oracle_test.go`](internal/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
+| The schema oracle, [`internal/model/schema/oracle_test.go`](internal/model/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
 | Lean proofs, [`proof`](proof) | A model of the checks is sound: a report is a check that fails, and stays one when the call's other mistakes are fixed. With every model readable, every panic is reported. [`INVARIANTS.md`](proof/INVARIANTS.md) lists what each invariant is checked by |
 | Differential tests, `-tags leanmodel` | Where Lean has a copy of a Go algorithm, such as the name suggestion, the key search, and the tag options, the copy and the Go code give the same answer on generated inputs |
 | [`internal/readme`](internal/readme) | Each example in this README reports what it shows |

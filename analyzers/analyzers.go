@@ -1,0 +1,19 @@
+// Package analyzers lists every analyzer of laravel-go-lint, for the
+// command and the golangci-lint plugin.
+package analyzers
+
+import (
+	"golang.org/x/tools/go/analysis"
+
+	"github.com/mpyw/laravel-go-lint/modelcolumn"
+	"github.com/mpyw/laravel-go-lint/modelrelation"
+	"github.com/mpyw/laravel-go-lint/modeltag"
+)
+
+// All is every analyzer, grouped by area. The order is stable: add a new
+// area's analyzers after the last area's.
+var All = []*analysis.Analyzer{
+	modelrelation.Analyzer,
+	modelcolumn.Analyzer,
+	modeltag.Analyzer,
+}

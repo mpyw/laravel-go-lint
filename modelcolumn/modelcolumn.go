@@ -7,8 +7,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
-	"github.com/mpyw/laravel-go-lint/internal/check"
-	"github.com/mpyw/laravel-go-lint/internal/tables"
+	"github.com/mpyw/laravel-go-lint/internal/model/check"
+	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 )
 
 // Analyzer reports column names that the framework would panic on.
