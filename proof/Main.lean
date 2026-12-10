@@ -189,6 +189,185 @@ def factoryRuntime (w : Factory.World) (f : Factory.Method) (m : Nat) (n : Strin
   | .panic msg => Json.mkObj [("outcome", "panic"), ("message", toJson (factoryMessage w msg)),
       ("msg", toJson (msgName msg)), tailed]
 
+/-! The schedule area. A chain is `{"ctor": M, "methods": [M]}`, where `M`
+is `{"name": the Go method's name, "args": [...]}`: each argument a
+string, an integer, or a list of either, or `null` for one the analyzer
+can't read. A variadic method's arguments are one list. -/
+
+open Schedule in
+/-- A Go string, as the model's runes. -/
+def schedStr (s : String) : Schedule.Str := s.toList
+
+open Schedule in
+/-- An argument, `none` for `null`. -/
+def schedArg {α} [Lean.FromJson α] (args : List Json) (i : Nat) : Except String (Option α) :=
+  match args[i]? with
+  | none => throw s!"no argument {i}"
+  | some Json.null => pure none
+  | some j => some <$> Lean.fromJson? j
+
+def schedS (args : List Json) (i : Nat) : Except String (Option Schedule.Str) :=
+  return (← schedArg (α := String) args i).map schedStr
+
+def schedSs (args : List Json) (i : Nat) : Except String (Option (List Schedule.Str)) :=
+  return (← schedArg (α := List String) args i).map (·.map schedStr)
+
+def schedI (args : List Json) (i : Nat) : Except String (Option Int) := schedArg args i
+
+def schedIs (args : List Json) (i : Nat) : Except String (Option (List Int)) := schedArg args i
+
+def schedPlain : String → Option Schedule.Plain
+  | "EveryMinute" => some .everyMinute | "EverySecond" => some .everySecond
+  | "EveryTwoSeconds" => some .everyTwoSeconds | "EveryFiveSeconds" => some .everyFiveSeconds
+  | "EveryTenSeconds" => some .everyTenSeconds | "EveryFifteenSeconds" => some .everyFifteenSeconds
+  | "EveryTwentySeconds" => some .everyTwentySeconds | "EveryThirtySeconds" => some .everyThirtySeconds
+  | "EveryTwoMinutes" => some .everyTwoMinutes | "EveryThreeMinutes" => some .everyThreeMinutes
+  | "EveryFourMinutes" => some .everyFourMinutes | "EveryFiveMinutes" => some .everyFiveMinutes
+  | "EveryTenMinutes" => some .everyTenMinutes | "EveryFifteenMinutes" => some .everyFifteenMinutes
+  | "EveryThirtyMinutes" => some .everyThirtyMinutes | "Hourly" => some .hourly
+  | "EveryTwoHours" => some .everyTwoHours | "EveryThreeHours" => some .everyThreeHours
+  | "EveryFourHours" => some .everyFourHours | "EverySixHours" => some .everySixHours
+  | "Daily" => some .daily | "Weekly" => some .weekly | "Weekdays" => some .weekdays
+  | "Weekends" => some .weekends | "Mondays" => some .mondays | "Tuesdays" => some .tuesdays
+  | "Wednesdays" => some .wednesdays | "Thursdays" => some .thursdays | "Fridays" => some .fridays
+  | "Saturdays" => some .saturdays | "Sundays" => some .sundays | "Monthly" => some .monthly
+  | "Quarterly" => some .quarterly | "Yearly" => some .yearly
+  | "WithoutOverlapping" => some .withoutOverlapping
+  | "Blocking" | "OnOneRunner" | "Environments" | "When" | "Skip" | "Before" | "After"
+  | "OnSuccess" | "OnFailure" => some .inert
+  | _ => none
+
+def schedMethod (j : Json) : Except String (Schedule.Method Option) := do
+  let a ← j.getObjValAs? (List Json) "args"
+  match (← j.getObjValAs? String "name") with
+  | "Name" => return .name (← schedS a 0)
+  | "OnQueue" => return .onQueue (← schedS a 0)
+  | "OnConnection" => return .onConnection (← schedS a 0)
+  | "SendOutputTo" => return .sendOutputTo (← schedS a 0)
+  | "AppendOutputTo" => return .appendOutputTo (← schedS a 0)
+  | "WithoutOverlappingFor" => return .withoutOverlappingFor (← schedI a 0)
+  | "Between" => return .between (← schedS a 0) (← schedS a 1)
+  | "UnlessBetween" => return .unlessBetween (← schedS a 0) (← schedS a 1)
+  | "Cron" => return .cron (← schedS a 0)
+  | "At" => return .atTime (← schedS a 0)
+  | "DailyAt" => return .dailyAt (← schedS a 0)
+  | "HourlyAt" => return .hourlyAt (← schedI a 0)
+  | "TwiceDaily" => return .twiceDaily (← schedI a 0) (← schedI a 1)
+  | "TwiceDailyAt" => return .twiceDailyAt (← schedI a 0) (← schedI a 1) (← schedI a 2)
+  | "WeeklyOn" => return .weeklyOn (← schedI a 0) (← schedS a 1)
+  | "Days" => return .days (← schedIs a 0)
+  | "MonthlyOn" => return .monthlyOn (← schedI a 0) (← schedS a 1)
+  | "DaysOfMonth" => return .daysOfMonth (← schedIs a 0)
+  | "TwiceMonthly" => return .twiceMonthly (← schedI a 0) (← schedI a 1) (← schedS a 2)
+  | "LastDayOfMonth" => return .lastDayOfMonth (← schedS a 0)
+  | "QuarterlyOn" => return .quarterlyOn (← schedI a 0) (← schedS a 1)
+  | "YearlyOn" => return .yearlyOn (← schedI a 0) (← schedI a 1) (← schedS a 2)
+  | n => match schedPlain n with
+    | some p => return .plain p
+    | none => throw s!"unknown Task method {n}"
+
+def schedCtor (j : Json) : Except String (Schedule.Ctor Option) := do
+  let a ← j.getObjValAs? (List Json) "args"
+  match (← j.getObjValAs? String "name") with
+  | "Call" => return .call (← schedS a 0)
+  | "Command" => return .command (← schedS a 0) (← schedSs a 1)
+  | "Exec" => return .exec (← schedS a 0) (← schedSs a 1)
+  | "Shell" => return .shell (← schedS a 0)
+  | "Job" => return .job (← schedS a 0)
+  | n => throw s!"unknown Schedule method {n}"
+
+def schedChain (j : Json) : Except String (Schedule.Chain Option) := do
+  return { ctor := ← schedCtor (← j.getObjValAs? Json "ctor"),
+           methods := ← (← j.getObjValAs? (List Json) "methods").mapM schedMethod }
+
+/-- Every argument, or an error when one is `null`: the runtime runs a
+program, whose arguments all have values. -/
+def schedKnown {α} (o : Option α) : Except String α :=
+  match o with
+  | some v => pure v
+  | none => throw "the runtime needs every argument"
+
+def schedCtorId : Schedule.Ctor Option → Except String (Schedule.Ctor Id)
+  | .call n => return .call (← schedKnown n)
+  | .command l as => return .command (← schedKnown l) (← schedKnown as)
+  | .exec p as => return .exec (← schedKnown p) (← schedKnown as)
+  | .shell s => return .shell (← schedKnown s)
+  | .job t => return .job (← schedKnown t)
+
+def schedMethodId : Schedule.Method Option → Except String (Schedule.Method Id)
+  | .name s => return .name (← schedKnown s)
+  | .onQueue s => return .onQueue (← schedKnown s)
+  | .onConnection s => return .onConnection (← schedKnown s)
+  | .sendOutputTo s => return .sendOutputTo (← schedKnown s)
+  | .appendOutputTo s => return .appendOutputTo (← schedKnown s)
+  | .withoutOverlappingFor d => return .withoutOverlappingFor (← schedKnown d)
+  | .between a b => return .between (← schedKnown a) (← schedKnown b)
+  | .unlessBetween a b => return .unlessBetween (← schedKnown a) (← schedKnown b)
+  | .cron e => return .cron (← schedKnown e)
+  | .atTime s => return .atTime (← schedKnown s)
+  | .dailyAt s => return .dailyAt (← schedKnown s)
+  | .hourlyAt m => return .hourlyAt (← schedKnown m)
+  | .twiceDaily a b => return .twiceDaily (← schedKnown a) (← schedKnown b)
+  | .twiceDailyAt a b m => return .twiceDailyAt (← schedKnown a) (← schedKnown b) (← schedKnown m)
+  | .weeklyOn d s => return .weeklyOn (← schedKnown d) (← schedKnown s)
+  | .days ds => return .days (← schedKnown ds)
+  | .monthlyOn d s => return .monthlyOn (← schedKnown d) (← schedKnown s)
+  | .daysOfMonth ds => return .daysOfMonth (← schedKnown ds)
+  | .twiceMonthly a b s => return .twiceMonthly (← schedKnown a) (← schedKnown b) (← schedKnown s)
+  | .lastDayOfMonth s => return .lastDayOfMonth (← schedKnown s)
+  | .quarterlyOn d s => return .quarterlyOn (← schedKnown d) (← schedKnown s)
+  | .yearlyOn m d s => return .yearlyOn (← schedKnown m) (← schedKnown d) (← schedKnown s)
+  | .plain p => return .plain p
+
+def schedChainId (c : Schedule.Chain Option) : Except String (Schedule.Chain Id) := do
+  return { ctor := ← schedCtorId c.ctor, methods := ← c.methods.mapM schedMethodId }
+
+def schedText (s : Schedule.Str) : Json := toJson (String.ofList s)
+
+/-- A problem: `kind` is fields, step, value, backward, or time, with
+`expr`, `field`, and `text` as it holds them. The Go side words it from
+the framework's formats. -/
+def schedProblem : Schedule.Problem → Json
+  | .fields e => Json.mkObj [("kind", "fields"), ("expr", schedText e)]
+  | .cron e i fe =>
+    let (k, t) := match fe with
+      | .step t => ("step", t)
+      | .value t => ("value", t)
+      | .backward t => ("backward", t)
+    Json.mkObj [("kind", k), ("expr", schedText e), ("field", toJson i), ("text", schedText t)]
+  | .time t => Json.mkObj [("kind", "time"), ("text", schedText t)]
+
+/-- `Analyze.analyze`: the call reported at, the task's name, and the
+problem, or `null`. -/
+def schedAnalyze (c : Schedule.Chain Option) : Json :=
+  match Schedule.Analyze.analyze c with
+  | none => Json.null
+  | some (call, n, p) => Json.mkObj [("call", toJson call), ("name", schedText n), ("problem", schedProblem p)]
+
+/-- Why `runtime` gives other: `why` names it, and `arg` is what its
+message holds, a nanosecond count for overlap. -/
+def schedOther : Schedule.Other → List (String × Json)
+  | .invalid (.ours p) => [("why", "invalid ours"), ("arg", schedProblem p)]
+  | .invalid (.overlap d) => [("why", "overlap"), ("arg", toJson d)]
+  | .invalid (.line l) => [("why", "line"), ("arg", schedText l)]
+  | .invalid .emptyLine => [("why", "emptyLine")]
+  | .needsName => [("why", "needsName")]
+  | .output => [("why", "output")]
+  | .queue => [("why", "queue")]
+  | .scheduler => [("why", "scheduler")]
+  | .noCommand c => [("why", "noCommand"), ("arg", schedText c)]
+
+/-- `Schedule.runtime` with ASCII's letters and digits for `quoted`'s
+classes, which the generators' quoted arguments keep to: `outcome` is ok,
+ours, other, or panic, with the task's `name`, and the `problem`, or
+`why` and `arg` for other (`schedOther`). -/
+def schedRuntime (commands : List String) (c : Schedule.Chain Id) : Json :=
+  match Schedule.runtime Schedule.Analyze.asciiCls (commands.map schedStr) c with
+  | .ok => Json.mkObj [("outcome", "ok")]
+  | .ours n p => Json.mkObj [("outcome", "ours"), ("name", schedText n), ("problem", schedProblem p)]
+  | .other n o => Json.mkObj ([("outcome", Json.str "other"), ("name", schedText n)] ++ schedOther o)
+  | .panic => Json.mkObj [("outcome", "panic")]
+
 def call (j : Json) : Except String Json := do
   let fn ← j.getObjValAs? String "fn"
   match fn with
@@ -224,6 +403,9 @@ def call (j : Json) : Except String Json := do
   | "factoryRuntime" =>
     return factoryRuntime (← factoryWorld j) (← methodOf (← j.getObjValAs? String "method"))
       (← j.getObjValAs? Nat "m") (← j.getObjValAs? String "n") (← j.getObjValAs? Nat "r")
+  | "scheduleAnalyze" => return schedAnalyze (← schedChain j)
+  | "scheduleRuntime" =>
+    return schedRuntime (← j.getObjValAs? (List String) "commands") (← schedChainId (← schedChain j))
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do
