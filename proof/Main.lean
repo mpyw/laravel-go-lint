@@ -156,6 +156,29 @@ def factoryMessage (w : Factory.World) : Factory.Msg → String
     let mn := (w.model m).name
     s!"{viaName v} writes a join table, but {mn}'s {n} is a {kindName k} relationship, not belongs_to_many, morph_to_many, or morphed_by_many"
 
+def msgName : Factory.Msg → String
+  | .problem _ => "problem"
+  | .takesModel (.via _) _ => "takesModel"
+  | .takesModel .create _ => "takesModel Create"
+  | .noRelation .. => "noRelation"
+  | .notParent .. => "notParent"
+  | .relateParent .. => "relateParent"
+  | .through .. => "through"
+  | .wrongModel .. => "wrongModel"
+  | .notJoined .. => "notJoined"
+
+/-- What `Factory.runtime` does, with a tail that returns: `outcome` is
+ok, other, or panic, `message` the panic's words and `msg` its kind, and
+`tailed` is `Factory.reachesTail`, past which `runtime` is the tail's. -/
+def factoryRuntime (w : Factory.World) (f : Factory.Method) (m : Nat) (n : String) (r : Nat) : Json :=
+  let res := Factory.runtime w (fun _ => .ok) f m n r
+  let tailed := ("tailed", toJson (Factory.reachesTail w f m n r))
+  match res with
+  | .ok => Json.mkObj [("outcome", "ok"), tailed]
+  | .other => Json.mkObj [("outcome", "other"), tailed]
+  | .panic msg => Json.mkObj [("outcome", "panic"), ("message", toJson (factoryMessage w msg)),
+      ("msg", toJson (msgName msg)), tailed]
+
 def call (j : Json) : Except String Json := do
   let fn ← j.getObjValAs? String "fn"
   match fn with
@@ -188,6 +211,9 @@ def call (j : Json) : Except String Json := do
     let r := Factory.analyze w f (← j.getObjValAs? Nat "m") (← j.getObjValAs? String "n")
       (← j.getObjValAs? Nat "r") (← j.getObjValAs? Bool "rKnown")
     return toJson ((r.map (factoryMessage w)).getD "")
+  | "factoryRuntime" =>
+    return factoryRuntime (← factoryWorld j) (← methodOf (← j.getObjValAs? String "method"))
+      (← j.getObjValAs? Nat "m") (← j.getObjValAs? String "n") (← j.getObjValAs? Nat "r")
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do
