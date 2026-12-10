@@ -62,6 +62,9 @@ var Unsure = []func(){
 	func() { <-queue },
 	func() { S.UseCache(nil) },
 	func() { time.Now().Day() },
+	func() { time.Sleep(0) },
+	func() { _ = run(nil) },
+	func() { run(nil) },
 	// A command the application doesn't register fails first with "the
 	// application has no command named reports:missing". Analyze.sound
 	// takes the registry as holding the task's command, and

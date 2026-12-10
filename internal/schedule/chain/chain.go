@@ -628,14 +628,13 @@ func opsOf(a args, call *ast.CallExpr) ([]op, bool) {
 	case "YearlyOn":
 		return []op{set(2, a.itoa(x[1])), timeOf(x[2]), set(3, a.itoa(x[0]))}, true
 	}
+	// A method of neither, which the framework doesn't have today, has no
+	// writes, and isn't ok.
 	writes, ok := plainWrites[methodName(call)]
-	if !ok {
-		return nil, false
-	}
 	steps := make([]op, len(writes))
 	for i, w := range writes {
 		steps[i] = set(int(w[0][0]-'0'), known(w[1]))
 	}
 
-	return steps, true
+	return steps, ok
 }
