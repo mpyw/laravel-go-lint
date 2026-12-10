@@ -14,7 +14,7 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, modelrelation.Analyzer, "example.com/app/relation")
+	analysistest.Run(t, dir, modelrelation.Analyzer, "example.com/app/model/relation")
 }
 
 // TestSuggestedFixes applies the fixes to fix/relation and compares the
@@ -24,5 +24,5 @@ func TestSuggestedFixes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.RunWithSuggestedFixes(t, dir, modelrelation.Analyzer, "example.com/app/fix/relation")
+	analysistest.RunWithSuggestedFixes(t, dir, modelrelation.Analyzer, "example.com/app/model/fix/relation")
 }

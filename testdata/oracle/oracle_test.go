@@ -22,34 +22,37 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
-
-	"example.com/app/column"
-	fixcolumn "example.com/app/fix/column"
-	fixrelation "example.com/app/fix/relation"
-	"example.com/app/relation"
 )
 
+// An area is the cases of one area's fixtures, by group, and what readies
+// them to run. Each area declares its own in a file of its own.
+type area struct {
+	groups map[string][]func()
+	// use gives the cases the context they run with, which holds a
+	// connection to an empty in-memory database.
+	use func(ctx context.Context)
+}
+
+// areas is every area whose cases the oracle runs.
+var areas = []area{modelArea}
+
 func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
-	groups := map[string][]func(){
-		"relation.Names":      relation.Names,
-		"relation.Related":    relation.Related,
-		"relation.Kinds":      relation.Kinds,
-		"relation.Aggregates": relation.Aggregates,
-		"column.Columns":      column.Columns,
-		"column.Writes":       column.Writes,
-		"column.Rules":        column.Rules,
-		"column.Models":       column.Models,
-		"fix/relation.Names":  fixrelation.Names,
-		"fix/column.Columns":  fixcolumn.Columns,
-	}
 	conn, err := db.Open(db.Config{URL: "sqlite::memory:"}, sqlite.Driver)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 	ctx := conn.Context(context.Background())
-	relation.Use(ctx)
-	column.Use(ctx)
+	groups := map[string][]func(){}
+	for _, a := range areas {
+		for name, cases := range a.groups {
+			if _, ok := groups[name]; ok {
+				t.Fatalf("two areas name a group %s", name)
+			}
+			groups[name] = cases
+		}
+		a.use(ctx)
+	}
 
 	wants := map[string]map[int][]*regexp.Regexp{}
 	// A case with several wants makes the framework panic with only one of

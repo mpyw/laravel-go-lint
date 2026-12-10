@@ -67,7 +67,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
-	. "example.com/app/models"
+	. "example.com/app/model/models"
 )
 
 var (

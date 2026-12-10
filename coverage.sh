@@ -20,14 +20,14 @@ module=$(go list -m)
 packages=$(go list ./... | grep -v -x "$module/internal/leanmodel" | paste -sd, -)
 go test -count=1 -coverpkg="$packages" -coverprofile="$profile" ./... > /dev/null || exit 1
 
-# The command exits 3 when it reports, as it must on the column fixtures.
+# The command exits 3 when it reports, as it must on the model column fixtures.
 deps=$(go list -deps ./cmd/laravelgolint | grep "^$module" | paste -sd, -)
 go build -cover -coverpkg="$deps" -o "$work/laravelgolint" ./cmd/laravelgolint || exit 1
 mkdir "$work/counters"
-(cd testdata && GOCOVERDIR="$work/counters" "$work/laravelgolint" ./column > /dev/null 2>&1)
+(cd testdata && GOCOVERDIR="$work/counters" "$work/laravelgolint" ./model/column > /dev/null 2>&1)
 status=$?
 if [ "$status" -ne 3 ]; then
-	echo "laravelgolint ./column exited $status, want 3"
+	echo "laravelgolint ./model/column exited $status, want 3"
 	exit 1
 fi
 go tool covdata textfmt -i="$work/counters" -o "$work/command" || exit 1

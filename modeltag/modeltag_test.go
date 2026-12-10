@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, modeltag.Analyzer, "example.com/app/tag", "example.com/app/models")
+	analysistest.Run(t, dir, modeltag.Analyzer, "example.com/app/model/tag", "example.com/app/model/models")
 }

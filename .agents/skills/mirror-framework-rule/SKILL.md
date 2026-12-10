@@ -1,6 +1,6 @@
 ---
 name: mirror-framework-rule
-description: "Add or change a check in laravel-go-lint: a new model function or Builder method, a new tag option, a changed framework message, or a framework upgrade. Read before editing internal/schema, internal/calls, internal/check or modeltag, and before acting on a false report."
+description: "Add or change a check in laravel-go-lint: a new model function or Builder method, a new tag option, a changed framework message, or a framework upgrade. Read before editing internal/model/schema, internal/model/calls, internal/model/check or modeltag, and before acting on a false report."
 ---
 
 # Mirroring a framework rule
@@ -45,13 +45,13 @@ Stay silent unless you can show that the framework panics. A missed mistake cost
 
 ## Dependent checks
 
-A check that presupposes another is reported only when that other passes. A count field presupposes its relationship. An aggregate's column presupposes the aggregate's field. A column of a relationship's model presupposes the relationship. Without the guard, the report vanishes once the user fixes the first mistake, and so it was false. `proof/LaravelGoLint/Check.lean` shows why the guard is needed.
+A check that presupposes another is reported only when that other passes. A count field presupposes its relationship. An aggregate's column presupposes the aggregate's field. A column of a relationship's model presupposes the relationship. Without the guard, the report vanishes once the user fixes the first mistake, and so it was false. `proof/LaravelGoLint/Core/Check.lean` shows why the guard is needed.
 
 ## A change is done when
 
 1. A case in `testdata` has a `// want` with the framework's whole message, quoted for regexp, and a case beside it that must stay silent.
 2. The oracle passes. It runs each case against the framework.
-3. If the change reads schemas, the schema oracle passes: `go test -tags schemaoracle ./internal/schema`.
+3. If the change reads schemas, the schema oracle passes: `go test -tags schemaoracle ./internal/model/schema`.
 4. If the change alters an algorithm that `proof/` ports, update the port, and pass both the proofs and the differential test. The [lean-proofs](../lean-proofs/SKILL.md) skill covers this.
 
 The oracles and the analyzer tests run the framework's code. Run them only in the network-blocked sandbox.

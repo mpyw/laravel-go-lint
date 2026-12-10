@@ -7,12 +7,12 @@
 package plugin
 
 import (
+	"slices"
+
 	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/mpyw/laravel-go-lint/modelcolumn"
-	"github.com/mpyw/laravel-go-lint/modelrelation"
-	"github.com/mpyw/laravel-go-lint/modeltag"
+	"github.com/mpyw/laravel-go-lint/analyzers"
 )
 
 func init() {
@@ -25,9 +25,9 @@ func newPlugin(any) (register.LinterPlugin, error) {
 	return plugin{}, nil
 }
 
-// BuildAnalyzers gives the three analyzers.
+// BuildAnalyzers gives every analyzer, as analyzers.All lists them.
 func (plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
-	return []*analysis.Analyzer{modelrelation.Analyzer, modelcolumn.Analyzer, modeltag.Analyzer}, nil
+	return slices.Clone(analyzers.All), nil
 }
 
 // GetLoadMode asks for type information, which the analyzers read models
