@@ -12,9 +12,9 @@ import (
 // scheduleArea is the cases of go.laravel.com/schedule's tasks, whose
 // problems Schedule.Check returns as a fixed error that stops the
 // application from booting. Each case is a schedule function, which a
-// case of the group calls on cron.S. cron.Unsure and cron.Receivers aren't
-// here: the analyzer is silent on them, which the framework rejects (see
-// their comments).
+// case of the group calls on cron.S. cron.Unsure, cron.Receivers, and
+// cron.Closures aren't here: the analyzer is silent on them, which the
+// framework rejects (see their comments).
 var scheduleArea = func() area {
 	a := area{
 		groups:  map[string][]func(){},
@@ -29,6 +29,7 @@ var scheduleArea = func() area {
 		"schedule/cron.Names":       cron.Names,
 		"schedule/cron.Kinds":       cron.Kinds,
 		"schedule/cron.Chains":      cron.Chains,
+		"schedule/cron.Later":       cron.Later,
 	} {
 		for _, c := range cases {
 			a.groups[name] = append(a.groups[name], func() { c(context.Background(), cron.S) })

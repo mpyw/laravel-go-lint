@@ -25,8 +25,8 @@ func (Kernel) Schedule(_ context.Context, s *schedule.Schedule) {
 // function of another shape. Check may never run on them, so the analyzer
 // is silent. The oracle doesn't run them, since on S Check rejects each.
 var Receivers = []func(Ctx, *Sched){
-	func(Ctx, *Sched) { S.Command("emails:send").Cron("0 0 * * 8") },
-	func(Ctx, *Sched) { schedule.New(schedule.Config{}).Command("emails:send").Cron("0 0 * * 8") },
+	func(_ Ctx, s *Sched) { S.Command("emails:send").Cron("0 0 * * 8") },
+	func(_ Ctx, s *Sched) { schedule.New(schedule.Config{}).Command("emails:send").Cron("0 0 * * 8") },
 	func(_ Ctx, s *Sched) {
 		s = S
 		s.Command("emails:send").Cron("0 0 * * 8")

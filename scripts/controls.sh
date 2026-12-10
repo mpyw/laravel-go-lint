@@ -225,7 +225,13 @@ control "a method the table doesn't hold writes nothing" internal/schedule/chain
     's/steps, ok := opsOf\(a, call\)\n\t\tif !ok \{/steps, ok := opsOf(a, call)\n\t\tif !ok \&\& false {/' \
     go test -count=1 -run TestAnalyzeIsSilentPastAMethodTheTableDoesntHold ./internal/schedule/chain
 control "a chain on any schedule is read" internal/schedule/chain/chain.go \
-    's/if !ok \|\| !schedules\[receiver\(pass\.TypesInfo, calls\[0\]\)\] \{/if !ok || schedules == nil {/' \
+    's/if !ok \|\| receiver\(pass\.TypesInfo, calls\[0\]\) != s \{/if !ok {/' \
+    go test -count=1 ./schedule
+control "a chain in a closure of the schedule function is read" internal/schedule/chain/chain.go \
+    's/\t\t\tcase \*ast\.FuncLit:\n\t\t\t\treturn false\n//' \
+    go test -count=1 ./schedule
+control "a deferred chain isn't read" internal/schedule/chain/chain.go \
+    's/\t\t\tcase \*ast\.DeferStmt:\n\t\t\t\tcall = n\.Call\n//' \
     go test -count=1 ./schedule
 control "a schedule parameter the function assigns is read" internal/schedule/chain/chain.go \
     's/\n\treturn found\n\}/\n\treturn false\n}/' \

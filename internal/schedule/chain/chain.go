@@ -32,39 +32,17 @@ const pkgPath = "go.laravel.com/schedule"
 // out "model: ".
 const taskFormat = "the task %s: %s"
 
-// Run reports each task chain that Schedule.Check rejects.
+// Run reports each task chain of a schedule function that Schedule.Check
+// rejects.
+//
+// laravel.New calls each schedule function once, then Check once
+// (schedule_commands.go:59-69). So Check sees the tasks the function adds
+// before it returns: its own statements, and the calls it defers, which
+// run as it returns. A closure in it, such as a task's run function, a
+// hook, or a goroutine, may add its task after Check, which then never
+// sees it, so the analyzer reads no statement inside one.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	schedules := scheduleParams(pass.TypesInfo, in)
-	in.Preorder([]ast.Node{(*ast.ExprStmt)(nil)}, func(n ast.Node) {
-		call, ok := ast.Unparen(n.(*ast.ExprStmt).X).(*ast.CallExpr)
-		if !ok {
-			return
-		}
-		calls, ok := read(pass.TypesInfo, call)
-		if !ok || !schedules[receiver(pass.TypesInfo, calls[0])] {
-			return
-		}
-		if at, name, p, ok := analyze(pass.TypesInfo, calls); ok {
-			pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, p.Message())
-		}
-	})
-}
-
-// scheduleParams are the schedules that laravel.New checks, as far as the
-// analyzer can tell: the *schedule.Schedule parameter of each function or
-// method shaped func(context.Context, *schedule.Schedule), the shape that
-// Options.Schedule and Registrar.Schedule take. laravel.New calls those
-// with the schedule it then checks (schedule_commands.go:31-70). A
-// parameter the function assigns, or takes the address of, may be
-// another schedule by the time a chain uses it, so it isn't one.
-//
-// Whether the function is registered can't be seen from its package, so
-// the analyzer takes the shape as a schedule function. A schedule made by
-// schedule.New, or held anywhere else, may never be checked, and is left
-// alone.
-func scheduleParams(info *types.Info, in *inspector.Inspector) map[*types.Var]bool {
-	params := map[*types.Var]bool{}
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)}, func(n ast.Node) {
 		var typ *ast.FuncType
 		var body *ast.BlockStmt
@@ -74,25 +52,72 @@ func scheduleParams(info *types.Info, in *inspector.Inspector) map[*types.Var]bo
 		case *ast.FuncLit:
 			typ, body = f.Type, f.Body
 		}
-		var names []*ast.Ident
-		for _, field := range typ.Params.List {
-			names = append(names, field.Names...)
-		}
-		if len(names) != 2 || body == nil || typ.Results.NumFields() != 0 {
+		s := scheduleParam(pass.TypesInfo, typ, body)
+		if s == nil {
 			return
 		}
-		v, ok := info.Defs[names[1]].(*types.Var)
-		if !ok || !isNamed(info.TypeOf(typ.Params.List[0].Type), "context", "Context") {
-			return
-		}
-		ptr, ok := types.Unalias(v.Type()).(*types.Pointer)
-		if !ok || !isNamed(ptr.Elem(), pkgPath, "Schedule") || changes(info, body, v) {
-			return
-		}
-		params[v] = true
-	})
+		ast.Inspect(body, func(n ast.Node) bool {
+			var call *ast.CallExpr
+			switch n := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.ExprStmt:
+				call, _ = ast.Unparen(n.X).(*ast.CallExpr)
+			case *ast.DeferStmt:
+				call = n.Call
+			}
+			if call != nil {
+				check(pass, s, call)
+			}
 
-	return params
+			return true
+		})
+	})
+}
+
+// check reports the chain whose last call is call, when it is a task
+// built on s that Check rejects.
+func check(pass *analysis.Pass, s *types.Var, call *ast.CallExpr) {
+	calls, ok := read(pass.TypesInfo, call)
+	if !ok || receiver(pass.TypesInfo, calls[0]) != s {
+		return
+	}
+	if at, name, p, ok := analyze(pass.TypesInfo, calls); ok {
+		pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, p.Message())
+	}
+}
+
+// scheduleParam is the schedule that laravel.New checks, as far as the
+// analyzer can tell, of a function with the type typ and the body body,
+// or nil: its *schedule.Schedule parameter when it is shaped
+// func(context.Context, *schedule.Schedule), the shape that
+// Options.Schedule and Registrar.Schedule take. laravel.New calls those
+// with the schedule it then checks (schedule_commands.go:31-70). A
+// parameter the function assigns, or takes the address of, may be
+// another schedule by the time a chain uses it, so it isn't one.
+//
+// Whether the function is registered can't be seen from its package, so
+// the analyzer takes the shape as a schedule function. A schedule made by
+// schedule.New, or held anywhere else, may never be checked, and is left
+// alone.
+func scheduleParam(info *types.Info, typ *ast.FuncType, body *ast.BlockStmt) *types.Var {
+	var names []*ast.Ident
+	for _, field := range typ.Params.List {
+		names = append(names, field.Names...)
+	}
+	if len(names) != 2 || body == nil || typ.Results.NumFields() != 0 {
+		return nil
+	}
+	v, ok := info.Defs[names[1]].(*types.Var)
+	if !ok || !isNamed(info.TypeOf(typ.Params.List[0].Type), "context", "Context") {
+		return nil
+	}
+	ptr, ok := types.Unalias(v.Type()).(*types.Pointer)
+	if !ok || !isNamed(ptr.Elem(), pkgPath, "Schedule") || changes(info, body, v) {
+		return nil
+	}
+
+	return v
 }
 
 // isNamed reports whether t is the type path.name.
