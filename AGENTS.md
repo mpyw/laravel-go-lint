@@ -28,10 +28,10 @@ Keep the README and the analyzers' behavior in sync: each report the README show
 
 ## Running the checks
 
-Most checks run the framework's code: `go test`, the oracles, the `leanmodel` tests, `coverage.sh`, and `controls.sh`. Run them only with the network blocked. `scripts/sandboxed.sh` downloads the modules, then runs `./test_all.sh` under `sandbox-exec -f ~/.claude/hooks/nonet.sb` with `GOPROXY=off`, and prints a PASS or FAIL line for each check. To run one check, wrap it the same way:
+Most checks run the framework's code: `go test`, the oracles, the `leanmodel` tests, `coverage.sh`, and `controls.sh`. Run them only with the network blocked. `scripts/sandboxed.sh` downloads the modules, then runs `./test_all.sh` under `sandbox-exec -f scripts/nonet.sb` with `GOPROXY=off`. It first checks that the profile blocks the network, and prints a PASS or FAIL line for each check. To run one check, wrap it the same way:
 
 ```bash
-sandbox-exec -f ~/.claude/hooks/nonet.sb env GOPROXY=off go test ./modelcolumn
+sandbox-exec -f scripts/nonet.sb env GOPROXY=off go test ./modelcolumn
 ```
 
 These run no framework code, so they may run anywhere: `go build`, `go vet`, `go mod download`, `golangci-lint`, `declscope`, `lake build`, `./proof/verify.sh`, and the Python scripts under `scripts/` and `.github/scripts/`.

@@ -1,6 +1,6 @@
 ---
 name: area-delivery
-description: "Plan and deliver an area of Laravel for Go in laravel-go-lint: survey the framework's source, verify the candidates, file the area's issue, and ship it in PRs. Read before surveying a go.laravel.com package, before writing or editing an area issue (#2 to #15), and before choosing the words of a new kind of report."
+description: "Plan and deliver an area of Laravel for Go in laravel-go-lint: survey the framework's source, verify the candidates, file the area's issue, and ship it in PRs. Read before surveying a go.laravel.com package, before writing or editing an area issue (one linked from #1's table), and before choosing the words of a new kind of report."
 ---
 
 # Delivering an area

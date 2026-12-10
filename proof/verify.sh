@@ -2,20 +2,13 @@
 # Builds the proofs, and fails when a theorem rests on an axiom beyond
 # Lean's standard three, such as sorryAx. Before that, it fails on a file
 # under LaravelGoLint/ that LaravelGoLint.lean doesn't import, which lake
-# never builds, and on the escape hatches below.
+# never builds, and on the escape hatches below, in every Lean file,
+# Main.lean included, since lglmodel is built from it.
 
 set -euo pipefail
 cd "$(dirname "$0")"
 
 status=0
-while read -r f; do
-    module=$(sed -e 's|/|.|g' -e 's|\.lean$||' <<<"$f")
-    if ! grep -qx "import $module" LaravelGoLint.lean; then
-        echo "LaravelGoLint.lean doesn't import $module, so lake build never checks $f" >&2
-        status=1
-    fi
-done < <(find LaravelGoLint -name '*.lean' | sort)
-
 # Prints a Lean file with its comments and string contents blanked, and
 # its lines kept, so prose may name what the check below bans.
 code_of() {
@@ -37,6 +30,16 @@ code_of() {
                 $depth--;
                 $out .= "  ";
                 $i += 2;
+            } elsif ($depth == 0 && $c eq "r" && ($i == 0 || substr($_, $i - 1, 1) !~ /[\w.\x27]/) && substr($_, $i) =~ /^r(#*)"/) {
+                my $close = "\"" . $1;
+                my $j = index($_, $close, $i + 2 + length $1);
+                $j = $n if $j < 0;
+                (my $s = substr($_, $i, $j - $i)) =~ s/[^\n]/ /g;
+                $out .= $s . (" " x length $close);
+                $i = $j + length $close;
+            } elsif ($depth == 0 && $c eq "\x27" && ($i == 0 || substr($_, $i - 1, 1) !~ /[\w.\x27]/) && substr($_, $i) =~ /^(\x27(?:\\.|[^\\\x27\n])\x27)/) {
+                $out .= " " x length $1;
+                $i += length $1;
             } elsif ($depth == 0 && $c eq "\"") {
                 my $j = $i + 1;
                 $j += substr($_, $j, 1) eq "\\" ? 2 : 1 while $j < $n && substr($_, $j, 1) ne "\"";
@@ -51,6 +54,14 @@ code_of() {
         print $out;' "$1"
 }
 
+while read -r f; do
+    module=$(sed -e 's|/|.|g' -e 's|\.lean$||' <<<"$f")
+    if ! code_of LaravelGoLint.lean | grep -qx "import $module"; then
+        echo "LaravelGoLint.lean doesn't import $module, so lake build never checks $f" >&2
+        status=1
+    fi
+done < <(find LaravelGoLint -name '*.lean' | sort)
+
 # A declared axiom that no theorem uses yet escapes the axiom check below.
 # implemented_by, extern, and unsafe give a definition compiled code that
 # no proof is about, and lglmodel, which the differential tests run, is
@@ -62,7 +73,7 @@ while read -r f; do
         while IFS= read -r hit; do echo "$f:$hit" >&2; done <<<"$hits"
         status=1
     fi
-done < <(find LaravelGoLint -name '*.lean' | sort; echo LaravelGoLint.lean)
+done < <(find LaravelGoLint -name '*.lean' | sort; echo LaravelGoLint.lean; echo Main.lean; echo Axioms.lean)
 if [ "$status" -ne 0 ]; then
     echo "verify.sh: the proofs above are not checked as written" >&2
     exit 1
