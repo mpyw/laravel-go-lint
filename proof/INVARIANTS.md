@@ -329,7 +329,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 37 controls were caught when run in the sandbox on 0cdc444. The schedule controls, from "a cron step of zero is taken" on, have not been run in the sandbox yet. Each was checked offline: its bug changes the analyzer's output on the fixtures, or the Lean model's answers. The script names the check for each.
+All 37 controls of `main` were caught when run in the sandbox on 0cdc444, and the 21 schedule controls on the schedule branch before its rebase onto 7e35c19. The 12 controls this branch added since, from "the scheduling page shows a report the analyzer doesn't give" to "the Lean model's atoi reads a number past the largest int", have not been run in the sandbox yet. Each was checked offline: its bug applies and compiles, and each but "the oracle cuts the task's name at its first colon" changes the analyzer's output on the fixtures or a unit test's chain, the docs pages' examples, or the Lean model's answers. The script names the check for each.
 
 | control |
 | --- |
