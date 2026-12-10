@@ -62,8 +62,8 @@ ASSETS = {
 # it right after the page named by `after` (a built README/doc page filename).
 # Same-group entries stay contiguous, so literate-nav renders one parent; within
 # a group they follow this dict's key order, not the alphabetical discovery order.
-# The areas of Laravel for Go, one page each, follow the README's own sections on
-# how the analyzers work and come before Install.
+# The areas of Laravel for Go, one page each, follow the README's "What it checks",
+# which lists them, and come before "How it is checked".
 _AREAS = [
     "models.md",
     "routes.md",
@@ -83,7 +83,7 @@ _AREAS = [
     "json.md",
 ]
 DOC_NAV: dict[str, dict[str, str]] = {
-    name: {"group": "Areas", "after": "how-it-is-checked.md"} for name in _AREAS
+    name: {"group": "Areas", "after": "what-it-checks.md"} for name in _AREAS
 }
 
 # A README link to a repository file the site does not carry (neither a docs/

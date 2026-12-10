@@ -119,17 +119,17 @@ class ComposeNavTests(unittest.TestCase):
         self.assertEqual([g for _n, _t, g in nav if g], ["Command Details"] * 4)
         self.assertEqual(errors, [])
 
-    def test_areas_group_sits_between_how_it_is_checked_and_install(self):
+    def test_areas_group_sits_between_what_it_checks_and_how_it_is_checked(self):
         readme_nav = [
             ("index.md", "Home", None),
+            ("what-it-checks.md", "What it checks", None),
             ("how-it-is-checked.md", "How it is checked", None),
-            ("install.md", "Install", None),
         ]
         doc_entries = [(n, n, b.DOC_NAV[n]["group"], b.DOC_NAV[n]["after"]) for n in b.DOC_NAV]
         errors: list[str] = []
         nav = b.compose_nav(readme_nav, doc_entries, errors.append)
         names = [n for n, _t, _g in nav]
-        self.assertEqual(names, ["index.md", "how-it-is-checked.md", *b.DOC_NAV, "install.md"])
+        self.assertEqual(names, ["index.md", "what-it-checks.md", *b.DOC_NAV, "how-it-is-checked.md"])
         self.assertEqual(names[2], "models.md")
         self.assertEqual(errors, [])
 
