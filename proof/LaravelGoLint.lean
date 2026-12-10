@@ -10,3 +10,8 @@ import LaravelGoLint.Model.Table
 import LaravelGoLint.Model.Tag
 import LaravelGoLint.Model.Fields
 import LaravelGoLint.Factory.Relation
+import LaravelGoLint.Schedule.Text
+import LaravelGoLint.Schedule.Cron
+import LaravelGoLint.Schedule.Time
+import LaravelGoLint.Schedule.Task
+import LaravelGoLint.Schedule.Analyze

@@ -274,6 +274,12 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Path.empty_panics
 #print axioms LaravelGoLint.Path.sound
 #print axioms LaravelGoLint.Path.sound_check
+#print axioms LaravelGoLint.Schedule.digitVal_lt
+#print axioms LaravelGoLint.Schedule.getnum_fixed
+#print axioms LaravelGoLint.Schedule.getnum_loose
+#print axioms LaravelGoLint.Schedule.parseTime_iff
+#print axioms LaravelGoLint.Schedule.parseTime_lt
+#print axioms LaravelGoLint.Schedule.parseTime_some
 #print axioms LaravelGoLint.Table.completeWhere
 #print axioms LaravelGoLint.Table.generic_none
 #print axioms LaravelGoLint.Table.joinRow_generic_wrong
