@@ -236,6 +236,9 @@ control "the day of the week ends at 6" internal/schedule/cron/cron.go \
 control "the oracle takes any error of Check as the schedule area's" testdata/oracle/schedule_test.go \
     's/return got, strings\.HasPrefix\(problem, "the cron expression "\) \|\| strings\.HasPrefix\(problem, "the time "\)/return got, len(problem) >= 0/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the oracle cuts the task's name at its first colon" testdata/oracle/schedule_test.go \
+    's/problem, ok := strings\.CutPrefix\(got, "the task "\+tasks\[0\]\.Name\+": "\)/_, problem, ok := strings.Cut(strings.TrimPrefix(got, "the task "), ": ")/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The Lean model of the scheduler. Each bug builds: the proofs hold for
 # any space table, name list, check order, or registry, since both sides
 # share them. Only the runtime oracle, which runs the framework, sees it.

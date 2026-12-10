@@ -43,8 +43,10 @@ var scheduleArea = func() area {
 // cron.Commands, and returns Schedule.Check's error without "schedule: ",
 // or the panic of the case or of Check, such as the runtime error of a
 // cron step that passes the largest int. Each case adds one task, so the
-// error is its task's. Its message is this area's when the problem after
-// the task's name is a cron expression's or a time's.
+// error is Task.check's, "the task %s: %s" (schedule/task.go:287), with
+// that task's name. Its message is this area's when the problem after the
+// name is a cron expression's or a time's. A message of any other shape is
+// taken as this area's, so that a case without a want fails on it.
 func scheduleOutcome(run func()) (string, bool) {
 	cron.S = schedule.New(schedule.Config{Commands: cron.Commands})
 	var err error
@@ -58,9 +60,12 @@ func scheduleOutcome(run func()) (string, bool) {
 		return "", false
 	}
 	got := strings.TrimPrefix(err.Error(), "schedule: ")
-	_, problem, _ := strings.Cut(strings.TrimPrefix(got, "the task "), ": ")
-	if strings.Contains(got, "\n") {
-		// Two tasks: no case adds more than one.
+	tasks := cron.S.Tasks()
+	if len(tasks) != 1 {
+		return got, true
+	}
+	problem, ok := strings.CutPrefix(got, "the task "+tasks[0].Name+": ")
+	if !ok {
 		return got, true
 	}
 

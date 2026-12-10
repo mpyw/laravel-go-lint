@@ -124,6 +124,8 @@ var Names = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { s.Job(&Digest{}).HourlyAt(60) },                                 // want `the task \*cron\.Digest: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
 	func(_ Ctx, s *Sched) { s.Call("report", run).Name("renamed").HourlyAt(60) },            // want `the task renamed: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
 	func(_ Ctx, s *Sched) { s.Call("report", run).HourlyAt(60).Name("later") },              // want `the task later: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
+	// A name may hold ": ", which the message gives as it is.
+	func(_ Ctx, s *Sched) { s.Call("a: b", run).HourlyAt(60) }, // want `the task a: b: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
 	// The framework splits the line into words, which command and kind
 	// checks read, and names the task by the line.
 	func(_ Ctx, s *Sched) { s.Command(`emails:send  "a \"b\" \d" 'x y' e\ f # note`).HourlyAt(60) }, // want `the task emails:send  "a \\"b\\" \\d" 'x y' e\\ f # note: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
@@ -146,6 +148,7 @@ var Kinds = []func(Ctx, *Sched){
 	},
 	func(_ Ctx, s *Sched) { s.Call("", run).HourlyAt(60) },
 	func(_ Ctx, s *Sched) { s.Call("report", run).SendOutputTo("report.log").HourlyAt(60) },
+	func(_ Ctx, s *Sched) { s.Call("a: the time b", run).SendOutputTo("report.log").HourlyAt(60) },
 	func(_ Ctx, s *Sched) { s.Job(Digest{}).SendOutputTo("digest.log").HourlyAt(60) },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").OnQueue("emails").HourlyAt(60) },
 	func(_ Ctx, s *Sched) { s.Shell("true").OnConnection("redis").HourlyAt(60) },
