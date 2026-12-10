@@ -304,7 +304,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 26 controls the script held at 68276a1 were caught when run in the sandbox on that commit. The two added since, "a uuid.UUID key is taken as a driver.Valuer" and "the Lean model's Associated reads a join row", haven't run yet. The script names the check for each.
+All 28 controls were caught when run in the sandbox on 0cd3489. The script names the check for each.
 
 | control |
 | --- |
@@ -332,9 +332,9 @@ All 26 controls the script held at 68276a1 were caught when run in the sandbox o
 | the factory chain goes on past a call that may panic |
 | a null local key stops HasWith at Relate |
 | a driver.Valuer key is taken as known |
-| a uuid.UUID key is taken as a driver.Valuer (not run yet) |
+| a uuid.UUID key is taken as a driver.Valuer |
 | the Lean model's factory words differ from the framework's |
-| the Lean model's Associated reads a join row (not run yet) |
+| the Lean model's Associated reads a join row |
 | a statement no test runs |
 
 ## Missed reports still open
