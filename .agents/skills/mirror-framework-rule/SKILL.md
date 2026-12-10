@@ -47,6 +47,14 @@ Stay silent unless you can show that the framework panics. A missed mistake cost
 
 A check that presupposes another is reported only when that other passes. A count field presupposes its relationship. An aggregate's column presupposes the aggregate's field. A column of a relationship's model presupposes the relationship. Without the guard, the report vanishes once the user fixes the first mistake, and so it was false. `proof/LaravelGoLint/Core/Check.lean` shows why the guard is needed.
 
+## Tests that can fail
+
+`coverage.sh` shows that a test ran a branch. It doesn't show that a test fails when the branch is wrong.
+
+- For each branch you add, add a control to `scripts/controls.sh` that deletes or flips it, and name the test that must then fail. A fixture added only to reach 100% coverage often passes with its branch removed.
+- Put a fixture that confirms a report in a case function that the area's oracle lists in `groups`, such as `column.Columns` in `testdata/oracle/model_test.go`. A case outside those functions is checked by `analysistest` only, which holds the analyzer to its own wants.
+- Moving a fixture to another package changes the package path in the framework's messages, such as `example.com/app/model/tag.Post`. Update the wants, and run the oracle, which compares them with the framework.
+
 ## A change is done when
 
 1. A case in `testdata` has a `// want` with the framework's whole message, quoted for regexp, and a case beside it that must stay silent.
@@ -54,4 +62,6 @@ A check that presupposes another is reported only when that other passes. A coun
 3. If the change reads schemas, the schema oracle passes: `go test -tags schemaoracle ./internal/model/schema`.
 4. If the change alters an algorithm that `proof/` ports, update the port, and pass both the proofs and the differential test. The [lean-proofs](../lean-proofs/SKILL.md) skill covers this.
 
-The oracles and the analyzer tests run the framework's code. Run them only in the network-blocked sandbox.
+5. Each new branch has a control in `scripts/controls.sh`, and the control is caught.
+
+The oracles and the analyzer tests run the framework's code. Run them only in the sandbox that [AGENTS.md](../../../AGENTS.md) names.

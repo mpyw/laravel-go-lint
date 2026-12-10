@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Runs every check CI runs. Use it before committing.
+# Runs every check CI runs. Use it before committing. Most checks run
+# go.laravel.com's code, so run it through scripts/sandboxed.sh, which
+# blocks the network.
 
 set -o pipefail
 
@@ -8,6 +10,7 @@ GREEN='\033[0;32m'
 NC='\033[0m'
 
 declare -a failed_tests=()
+declare -a results=()
 
 run_test() {
     local name="$1"
@@ -16,9 +19,11 @@ run_test() {
     echo "=== $name ==="
     if "$@"; then
         echo -e "${GREEN}[$name] OK${NC}"
+        results+=("${GREEN}PASS${NC}  $name")
     else
         echo -e "${RED}[$name] FAILED${NC}"
         failed_tests+=("$name")
+        results+=("${RED}FAIL${NC}  $name")
     fi
 }
 
@@ -34,6 +39,11 @@ run_test "declscope" declscope ./...
 run_test "oracle" bash -c 'cd testdata && go test -count=1 ./oracle'
 run_test "schema oracle" go test -tags schemaoracle -count=1 ./internal/model/schema
 run_test "proof" ./proof/verify.sh
+# The docs pages link only to site pages and README sections, and the Pages
+# workflow's unit tests pass. Neither needs MkDocs.
+run_test "docs" bash -c 'python3 -I .github/scripts/check-docs-links.py && python3 -I .github/scripts/test-docs-pipeline.py'
+# INVARIANTS.md's Counts table matches its rows, in every family.
+run_test "invariants" python3 -I scripts/check-invariants.py
 run_test "lean model" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags leanmodel -count=1 ./...
 # The framework runs generated factory calls, and must do what the Lean
 # model's port of it says. It needs the Lean model built, as above.
@@ -43,12 +53,7 @@ run_test "controls" ./scripts/controls.sh
 
 echo ""
 echo "===== Summary ====="
-if [ ${#failed_tests[@]} -eq 0 ]; then
-    echo -e "${GREEN}All checks passed!${NC}"
-    exit 0
-fi
-echo -e "${RED}Failed:${NC}"
-for t in "${failed_tests[@]}"; do
-    echo -e "  ${RED}- $t${NC}"
+for r in "${results[@]}"; do
+    echo -e "$r"
 done
-exit 1
+[ ${#failed_tests[@]} -eq 0 ]

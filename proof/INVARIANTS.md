@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, and P of the factory area, `go.laravel.com/factory`. A later area adds its own families after them, each with a letter of its own, and adds those letters to the recount command below.
+The families A to N are of the model area, `go.laravel.com/model`, and P of the factory area, `go.laravel.com/factory`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -36,11 +36,7 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 | Open | 0 |
 | Total | 146 |
 
-This command recounts them. It skips the violations table.
-
-```bash
-awk -F'|' '/^\| [ABCDEFGHINPS][0-9]/ {gsub(/^ +| +$/, "", $4); print $4}' proof/INVARIANTS.md | sort | uniq -c
-```
+`scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
 ## How the links chain
 
@@ -304,7 +300,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 29 controls were caught when run in the sandbox on 7f3f533. The script names the check for each.
+All 32 controls were caught when run in the sandbox on 02f6609. The script names the check for each.
 
 | control |
 | --- |
@@ -337,6 +333,9 @@ All 29 controls were caught when run in the sandbox on 7f3f533. The script names
 | the Lean model's Associated reads a join row |
 | the Lean model's read passes a Problem off as unread |
 | a statement no test runs |
+| a proof skips the kernel's check |
+| a proof file is not imported |
+| INVARIANTS.md states another total |
 
 ## Missed reports still open
 

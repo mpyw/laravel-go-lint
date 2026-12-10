@@ -1,6 +1,6 @@
 # Repository instructions
 
-laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on. Today they cover `go.laravel.com/model`: the names and tags it checks with reflection. A report must be a panic the framework raises, in the framework's words. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
+laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on. Today they cover `go.laravel.com/model`: the names and tags it checks with reflection. A report must be a panic the framework raises, in the framework's words. Issue #1 widens this to fixed errors and silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
 
 The code is grouped by area of the framework. Each area has its own folder at each level, next to the folders that every area shares.
 
@@ -24,13 +24,28 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 
 When the framework changes a rule, change the mirror in `internal/model/schema` or `internal/model/calls`, then add a case with a `// want` comment. The want holds the framework's whole message, quoted for regexp. The oracle fails when a want matches only a part of it.
 
-The oracle and the analyzer tests run the framework's code. Run them only where running it is allowed.
+Keep the README and the analyzers' behavior in sync: each report the README shows is the output of `laravelgolint`.
 
-Run `go test ./...` for Go changes and `./test_all.sh` before claiming the full gate passes. Keep the README and the analyzers' behavior in sync: each report the README shows is the output of `laravelgolint`.
+## Running the checks
+
+Most checks run the framework's code: `go test`, the oracles, the `leanmodel` tests, `coverage.sh`, and `controls.sh`. Run them only with the network blocked. `scripts/sandboxed.sh` downloads the modules, then runs `./test_all.sh` under `sandbox-exec -f scripts/nonet.sb` with `GOPROXY=off`. It first checks that the profile blocks the network, and prints a PASS or FAIL line for each check. To run one check, wrap it the same way:
+
+```bash
+sandbox-exec -f scripts/nonet.sb env GOPROXY=off go test ./modelcolumn
+```
+
+These run no framework code, so they may run anywhere: `go build`, `go vet`, `go mod download`, `golangci-lint`, `declscope`, `lake build`, `./proof/verify.sh`, and the Python scripts under `scripts/` and `.github/scripts/`.
+
+Before claiming the full gate passes, run `scripts/sandboxed.sh`.
+
+## Working as an agent
+
+- Every PR gets a review before merge from a reviewer that didn't write it. Green CI is not that review.
+- Give each fix round to a new agent, with the original brief and the review's report.
 
 ## Adding an area
 
-An area is one part of the framework, such as `go.laravel.com/route`. The tracking issue is #1. For an area named `route`, add these:
+An area is one part of the framework, such as `go.laravel.com/route`. The tracking issue is #1. The [area-delivery](.agents/skills/area-delivery/SKILL.md) skill covers the survey and the issue that come first. For an area named `route`, add these:
 
 | What | Where |
 | --- | --- |
@@ -40,4 +55,5 @@ An area is one part of the framework, such as `go.laravel.com/route`. The tracki
 | Fixtures | `testdata/route/...`, imported as `example.com/app/route/...` |
 | Oracle | `testdata/oracle/route_test.go`, which declares a `routeArea` of the area's cases. Add it to `areas` in `testdata/oracle/oracle_test.go` |
 | Lean | `proof/LaravelGoLint/Route/`, imported from `proof/LaravelGoLint.lean`. It may import `Core/`, and `Core/` must not import it. Then rerun `./theorems.sh` into `proof/Axioms.lean`, below its header |
-| Invariants | A family in `proof/INVARIANTS.md` after the model area's, with a letter of its own, added to the recount command |
+| Invariants | A family in `proof/INVARIANTS.md` after the model area's, with a letter of its own. `scripts/check-invariants.py` finds the family by its heading and checks the Counts table |
+| Docs | The area's page, `docs/routes.md`, which holds the coming-soon shape until the first check ships. Link a fixture or a source file by its GitHub URL, since the site serves only the docs pages and the README. `.github/scripts/check-docs-links.py` checks the links |
