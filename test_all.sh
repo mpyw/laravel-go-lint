@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Runs every check CI runs. Use it before committing.
+# Runs every check CI runs. Use it before committing. Most checks run
+# go.laravel.com's code, so run it through scripts/sandboxed.sh, which
+# blocks the network.
 
 set -o pipefail
 
@@ -8,6 +10,7 @@ GREEN='\033[0;32m'
 NC='\033[0m'
 
 declare -a failed_tests=()
+declare -a results=()
 
 run_test() {
     local name="$1"
@@ -16,9 +19,11 @@ run_test() {
     echo "=== $name ==="
     if "$@"; then
         echo -e "${GREEN}[$name] OK${NC}"
+        results+=("${GREEN}PASS${NC}  $name")
     else
         echo -e "${RED}[$name] FAILED${NC}"
         failed_tests+=("$name")
+        results+=("${RED}FAIL${NC}  $name")
     fi
 }
 
@@ -48,12 +53,7 @@ run_test "controls" ./scripts/controls.sh
 
 echo ""
 echo "===== Summary ====="
-if [ ${#failed_tests[@]} -eq 0 ]; then
-    echo -e "${GREEN}All checks passed!${NC}"
-    exit 0
-fi
-echo -e "${RED}Failed:${NC}"
-for t in "${failed_tests[@]}"; do
-    echo -e "  ${RED}- $t${NC}"
+for r in "${results[@]}"; do
+    echo -e "$r"
 done
-exit 1
+[ ${#failed_tests[@]} -eq 0 ]
