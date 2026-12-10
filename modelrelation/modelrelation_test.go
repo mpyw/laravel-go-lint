@@ -14,7 +14,7 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, modelrelation.Analyzer, "example.com/app/model/relation")
+	analysistest.Run(t, dir, modelrelation.Analyzer, "example.com/app/model/relation", "example.com/app/factory/relation")
 }
 
 // TestSuggestedFixes applies the fixes to fix/relation and compares the

@@ -2,6 +2,7 @@ package calls
 
 import (
 	"fmt"
+	"go/ast"
 	"go/types"
 	"reflect"
 	"slices"
@@ -346,6 +347,157 @@ func TestMethodSpecsAreOfBuilderAndRules(t *testing.T) {
 	for key := range rule {
 		if !slices.Contains(has[key], "UniqueRule") && !slices.Contains(has[key], "ExistsRule") {
 			t.Errorf("rule[%q] isn't a method of UniqueRule or ExistsRule", key)
+		}
+	}
+}
+
+// modelCalls are the model functions that a factory method calls with its
+// relation parameter: those it makes at the call, and those it makes in a
+// function that it passes to its child method, which Create runs.
+type modelCalls struct {
+	now, atCreate []string
+}
+
+// factoryCalls reads the model calls of the method of Factory called name
+// from its body, following a call of another exported method of the
+// receiver, as HasOne's of Has.
+func factoryCalls(t *testing.T, methods map[string]*ast.FuncDecl, name string) modelCalls {
+	t.Helper()
+	decl := methods[name]
+	relation := decl.Type.Params.List[0].Names[0].Name
+	var out modelCalls
+	var visit func(n ast.Node, atCreate bool)
+	visit = func(n ast.Node, atCreate bool) {
+		ast.Inspect(n, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.FuncLit:
+				// A function literal runs only where it is passed, which
+				// is the child method's create for Attach and AttachWith.
+				return false
+			case *ast.CallExpr:
+				sel, ok := n.Fun.(*ast.SelectorExpr)
+				if !ok {
+					return true
+				}
+				x, _ := sel.X.(*ast.Ident)
+				switch {
+				case x != nil && x.Name == "model":
+					if len(n.Args) > 0 && slices.ContainsFunc(n.Args, func(a ast.Expr) bool {
+						id, ok := a.(*ast.Ident)
+						return ok && id.Name == relation
+					}) {
+						if atCreate {
+							out.atCreate = append(out.atCreate, sel.Sel.Name)
+						} else {
+							out.now = append(out.now, sel.Sel.Name)
+						}
+					}
+				case x != nil && x.Name == decl.Recv.List[0].Names[0].Name && sel.Sel.Name == "child":
+					for _, a := range n.Args {
+						if lit, ok := a.(*ast.FuncLit); ok {
+							visit(lit.Body, true)
+						}
+					}
+				case x != nil && x.Name == decl.Recv.List[0].Names[0].Name && ast.IsExported(sel.Sel.Name):
+					inner := factoryCalls(t, methods, sel.Sel.Name)
+					out.now = append(out.now, inner.now...)
+					out.atCreate = append(out.atCreate, inner.atCreate...)
+				}
+			}
+			return true
+		})
+	}
+	visit(decl.Body, false)
+
+	return out
+}
+
+// The factory table holds each method of Factory that passes its relation
+// parameter to a model function, and no other: each lists the model
+// functions in the order the method calls them, and is atCreate when it
+// calls them only in its child's create. Its name finds the method, since
+// no other function or method of the package has one of its names.
+func TestFactoryRowsAreTheFrameworksCalls(t *testing.T) {
+	pkg := framework.Factory(t)
+	methods := map[string]*ast.FuncDecl{}
+	for _, f := range pkg.Syntax {
+		for _, d := range f.Decls {
+			if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv != nil {
+				methods[fn.Name.Name] = fn
+			}
+		}
+	}
+	scope := pkg.Types.Scope()
+	for _, n := range scope.Names() {
+		if _, ok := factory[n]; ok {
+			t.Errorf("the factory package declares %s, which has a row's name", n)
+		}
+		named, ok := scope.Lookup(n).(*types.TypeName)
+		if !ok || n == "Factory" {
+			continue
+		}
+		if nt, ok := named.Type().(*types.Named); ok {
+			for m := range nt.Methods() {
+				if _, ok := factory[m.Name()]; ok {
+					t.Errorf("%s has a method %s, which has a row's name", n, m.Name())
+				}
+			}
+		}
+	}
+	factoryType := scope.Lookup("Factory").Type().(*types.Named)
+	for m := range factoryType.Methods() {
+		params := m.Signature().Params()
+		takes := params.Len() > 0 && params.At(0).Name() == "relation"
+		row, inTable := factory[m.Name()]
+		switch {
+		case !m.Exported() || !takes && !inTable:
+			continue
+		case takes && !inTable:
+			t.Errorf("Factory.%s takes a relation, but has no row", m.Name())
+			continue
+		case !takes:
+			t.Errorf("factory[%q] is a method whose first parameter isn't relation", m.Name())
+			continue
+		}
+		got := factoryCalls(t, methods, m.Name())
+		want := modelCalls{now: row.calls}
+		if row.atCreate {
+			want = modelCalls{atCreate: row.calls}
+		}
+		if !slices.Equal(got.now, want.now) || !slices.Equal(got.atCreate, want.atCreate) {
+			t.Errorf("Factory.%s calls %v at the call and %v at Create, but its row says %v and %v", m.Name(), got.now, got.atCreate, want.now, want.atCreate)
+		}
+	}
+	for key := range factory {
+		if obj, _, _ := types.LookupFieldOrMethod(types.NewPointer(factoryType), false, pkg.Types, key); obj == nil {
+			t.Errorf("factory[%q] isn't a method of Factory", key)
+		}
+	}
+}
+
+// A factory row's model function checks one relationship name and nothing
+// else, so the spec it gets with the name at the method's first argument
+// makes every check the model function makes.
+func TestFactoryCallsCheckOnlyTheName(t *testing.T) {
+	for key, row := range factory {
+		for _, fn := range row.calls {
+			spec, ok := functions[fn]
+			if !ok {
+				t.Errorf("factory[%q] calls %s, which has no row in functions", key, fn)
+				continue
+			}
+			if len(spec.Args) != 1 || spec.Args[0].Role != RelationName || spec.Args[0].Shape != One {
+				t.Errorf("functions[%q] has Args %v, not one relationship name", fn, spec.Args)
+			}
+			if spec.Parent != 0 || spec.Operator != 0 || spec.Value != 0 || spec.NilValue != 0 || spec.Compares != "" || spec.Aggregate != "" || spec.Adds {
+				t.Errorf("functions[%q] checks an argument besides the name: %+v", fn, spec)
+			}
+			via := viaFactory(fn)
+			want := spec
+			want.Args = []Arg{{0, RelationName, One}}
+			if !slices.Equal(via.Args, want.Args) || via.Want != want.Want || via.Related != want.Related {
+				t.Errorf("viaFactory(%q) = %+v, want %+v", fn, *via, want)
+			}
 		}
 	}
 }

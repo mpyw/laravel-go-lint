@@ -1,6 +1,7 @@
 // Package calls finds the calls into go.laravel.com/model that take
 // relationship and column names as strings, and says what the framework
-// does with each one.
+// does with each one. It finds the methods of go.laravel.com/factory's
+// Factory that pass a relationship name to model functions too.
 package calls
 
 import (
@@ -14,6 +15,9 @@ import (
 
 // modelPath is the import path of the framework's model package.
 const modelPath = "go.laravel.com/model"
+
+// factoryPath is the import path of the framework's factory package.
+const factoryPath = "go.laravel.com/factory"
 
 // A Role is how the framework checks a string argument.
 type Role int
@@ -308,6 +312,40 @@ var functions = map[string]Spec{
 	"Exists":         {Args: []Arg{{0, Field, Variadic}}},
 }
 
+// A factoryMethod is a method of *factory.Factory[M] that checks a
+// relationship name.
+type factoryMethod struct {
+	// calls are the model functions the method calls on a new(M), in
+	// order, with its first argument as the relationship. Each checks what
+	// its row in functions says.
+	calls []string
+	// atCreate reports that the method calls them only when Create runs,
+	// once model.Create[M] has inserted the model.
+	atCreate bool
+}
+
+// factory are the methods of *factory.Factory[M] that pass a relationship
+// name to model functions, by name (factory/factory.go of go.laravel.com
+// v0.3.0).
+var factory = map[string]factoryMethod{
+	"For": {calls: []string{"Associated"}},
+	"Has": {calls: []string{"Relate"}},
+	// HasOne calls Has.
+	"HasOne":     {calls: []string{"Relate"}},
+	"HasWith":    {calls: []string{"Relate", "AttachWith"}},
+	"Attach":     {calls: []string{"Attach"}, atCreate: true},
+	"AttachWith": {calls: []string{"AttachWith"}, atCreate: true},
+}
+
+// viaFactory returns the spec of the model function fn as a factory
+// method calls it: with the relationship as the method's first argument.
+func viaFactory(fn string) *Spec {
+	spec := functions[fn]
+	spec.Args = []Arg{name(0)}
+
+	return &spec
+}
+
 // A Call is a call into the model package.
 type Call struct {
 	Expr *ast.CallExpr
@@ -325,13 +363,18 @@ type Call struct {
 	// Interface is the type argument I, which FindMorph takes as a
 	// morph_to relationship's interface, or nil.
 	Interface types.Type
+	// AtCreate reports that a factory method makes the call only when
+	// Create runs, after model.Create[T] has inserted the model.
+	AtCreate bool
 }
 
-// Of returns the call into the model package that call is, if it is one.
-func Of(info *types.Info, call *ast.CallExpr) (Call, bool) {
+// Of returns the calls into the model package that call makes, in the
+// order it makes them: one for a call into the model package, those of
+// its row in factory for a factory method, and none for another call.
+func Of(info *types.Info, call *ast.CallExpr) []Call {
 	fn, ok := typeutil.Callee(info, call).(*types.Func)
-	if !ok || fn.Pkg() == nil || fn.Pkg().Path() != modelPath {
-		return Call{}, false
+	if !ok || fn.Pkg() == nil {
+		return nil
 	}
 	fn = fn.Origin()
 	c := Call{Expr: call, Name: fn.Name()}
@@ -347,10 +390,30 @@ func Of(info *types.Info, call *ast.CallExpr) (Call, bool) {
 	args := typeArgs(info, call, fn)
 	c.Model, c.Related, c.Interface = args["T"], args["R"], args["I"]
 
-	c.Method = fn.Signature().Recv() != nil
-	c.Spec = specOf(fn)
+	switch fn.Pkg().Path() {
+	case modelPath:
+		c.Method = fn.Signature().Recv() != nil
+		c.Spec = specOf(fn)
 
-	return c, true
+		return []Call{c}
+	case factoryPath:
+		// Only Factory's methods have these names in the package.
+		method, ok := factory[fn.Name()]
+		if !ok {
+			return nil
+		}
+		// Factory's type parameter is M, and Has's R is its children's.
+		c.Model, c.AtCreate = args["M"], method.atCreate
+		var out []Call
+		for _, name := range method.calls {
+			c.Name, c.Spec = name, viaFactory(name)
+			out = append(out, c)
+		}
+
+		return out
+	}
+
+	return nil
 }
 
 // specOf returns what fn, a function or method of the model package, checks,

@@ -1,6 +1,7 @@
-// Package framework loads go.laravel.com/model, at the version go.mod pins,
-// for the tests that compare the analyzers' tables with the framework's. It
-// parses and type-checks the framework's source, and runs none of it.
+// Package framework loads go.laravel.com/model and go.laravel.com/factory,
+// at the version go.mod pins, for the tests that compare the analyzers'
+// tables with the framework's. It parses and type-checks the framework's
+// source, and runs none of it.
 package framework
 
 import (
@@ -19,16 +20,21 @@ import (
 // framework is compiled either. It loads from the testdata module, whose
 // go.sum holds the framework's dependencies, which the root module's
 // doesn't.
-var load = sync.OnceValues(func() ([]*packages.Package, error) {
+var (
+	load        = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/model") })
+	loadFactory = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/factory") })
+)
+
+func testdata() string {
 	_, file, _, _ := runtime.Caller(0)
 
-	return loadFrom(filepath.Join(filepath.Dir(file), "..", "..", "testdata"))
-})
+	return filepath.Join(filepath.Dir(file), "..", "..", "testdata")
+}
 
-func loadFrom(dir string) ([]*packages.Package, error) {
+func loadFrom(dir, path string) ([]*packages.Package, error) {
 	mode := packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedTypes | packages.NeedImports | packages.NeedDeps
 
-	return packages.Load(&packages.Config{Mode: mode, Dir: dir}, "go.laravel.com/model")
+	return packages.Load(&packages.Config{Mode: mode, Dir: dir}, path)
 }
 
 // Model returns the model package, parsed and type-checked.
@@ -36,6 +42,13 @@ func Model(t testing.TB) *packages.Package {
 	t.Helper()
 
 	return model(t, load)
+}
+
+// Factory returns the factory package, parsed and type-checked.
+func Factory(t testing.TB) *packages.Package {
+	t.Helper()
+
+	return model(t, loadFactory)
 }
 
 func model(t testing.TB, load func() ([]*packages.Package, error)) *packages.Package {

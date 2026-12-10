@@ -1,0 +1,55 @@
+package relation
+
+import (
+	"go.laravel.com/factory"
+
+	. "example.com/app/model/models"
+)
+
+// keyLocal's books read a local key it has no field for.
+type keyLocal struct {
+	ID    int64
+	Books []Book `model:"has_many,local_key=nope"`
+}
+
+// keyForeign's tags read a key_foreign_id that Tag has no field for.
+type keyForeign struct {
+	ID   int64
+	Tags []Tag `model:"has_many"`
+}
+
+// morphNone's image names an inverse that Image doesn't have.
+type morphNone struct {
+	ID    int64
+	Image *Image `model:"morph_one,name=nope"`
+}
+
+// morphKind's posts name Post's user, which isn't morph_to.
+type morphKind struct {
+	ID    int64
+	Posts []Post `model:"morph_many,name=user"`
+}
+
+// notImageable's image is an Imageable's, which *notImageable isn't.
+type notImageable struct {
+	ID    int64
+	Image *Image `model:"morph_one,name=imageable"`
+}
+
+func newOf[M any]() *factory.Factory[M] {
+	return factory.New(func(*factory.Faker) M { return *new(M) })
+}
+
+// KeysUnsure holds HasWiths on which Relate panics reading a key, after
+// the checks the analyzer makes and before AttachWith's, and a factory
+// of a join row, which Create panics on before Attach. The analyzer
+// reports none of them. The oracle doesn't run it.
+func KeysUnsure() {
+	newOf[keyLocal]().HasWith("books", 1, books, pinned)
+	newOf[keyForeign]().HasWith("tags", 1, tags, pinned)
+	newOf[morphNone]().HasWith("image", 1, images, pinned)
+	newOf[morphKind]().HasWith("posts", 1, posts, pinned)
+	newOf[notImageable]().HasWith("image", 1, images, pinned)
+	_, _ = userRoles.Attach("posts", 1).Create(ctx)
+	_, _ = userRoles.AttachWith("posts", links).Create(ctx)
+}
