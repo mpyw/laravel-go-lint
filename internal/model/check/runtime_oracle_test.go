@@ -243,11 +243,13 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 					t.Errorf("%s: the Lean model panics at %s, in the framework's words %q, but the framework %q (error %q)", at, lean.Why, want, g.Panic, g.Err)
 				}
 				counts["other "+lean.Why]++
-			default:
+			case lean.Outcome == "ok":
 				if g.Panic != "" {
 					t.Errorf("%s: the Lean model returns, but the framework panics with %q", at, g.Panic)
 				}
 				counts["ok"]++
+			default:
+				t.Errorf("%s: the Lean model's outcome is %q, not ok, panic, or other", at, lean.Outcome)
 			}
 		}
 		if t.Failed() {
