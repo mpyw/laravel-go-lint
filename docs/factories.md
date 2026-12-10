@@ -4,12 +4,12 @@ The `go.laravel.com/factory` package's relationship methods are checked today, b
 
 | Method | Calls | Checked by |
 | --- | --- | --- |
-| `For` | `model.Associated` | [`modelrelation`](../README.md#modelrelation), [`modelcolumn`](../README.md#modelcolumn) |
-| `Has`, `HasOne` | `model.Relate` | [`modelrelation`](../README.md#modelrelation), [`modelcolumn`](../README.md#modelcolumn) |
-| `HasWith` | `model.Relate`, then `model.AttachWith` | [`modelrelation`](../README.md#modelrelation), [`modelcolumn`](../README.md#modelcolumn) |
-| `Attach`, `AttachWith` | `model.Attach`, `model.AttachWith`, when `Create` runs | [`modelrelation`](../README.md#modelrelation), [`modelcolumn`](../README.md#modelcolumn) |
+| `For` | `model.Associated` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `Has`, `HasOne` | `model.Relate` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `HasWith` | `model.Relate`, then `model.AttachWith` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `Attach`, `AttachWith` | `model.Attach`, `model.AttachWith`, when `Create` runs | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
 
-Each method passes its relationship name to the model function, so it gets that function's checks, and the report is the framework's panic, in its words. A factory of a model the framework can't read, or of a join row in a write, gets the [`modelcolumn`](../README.md#modelcolumn) report of the model function.
+Each method passes its relationship name to the model function, so it gets that function's checks, and the report is the framework's panic, in its words. A factory of a model the framework can't read, or of a join row in a write, gets the [`modelcolumn`](models.md#modelcolumn) report of the model function.
 
 ## What it reports
 
