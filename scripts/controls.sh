@@ -93,11 +93,14 @@ control "dedupe keeps a later column as deep" internal/model/schema/column.go \
 control "a fix candidate is judged by its own kind" internal/model/check/check.go \
     's/found := m\.Relation\(r\.Name\); \(last \|\| found\.Kind != schema\.MorphTo\)/found := r; (last || found.Kind != schema.MorphTo)/' \
     go test -tags leanmodel -count=1 -run TestFixableAgreesWithLean ./internal/model/check
-control "the README shows a report the analyzer doesn't give" README.md \
+control "the models page shows a report the analyzer doesn't give" docs/models.md \
     's/its relationships are user, comments \(did you mean "comments"\?\)<\/code>/its relationships are user, comments<\/code>/' \
     go test -count=1 ./internal/readme
-control "the README lists a silent example that reports" README.md \
+control "the models page lists a silent example that reports" docs/models.md \
     's/model\.Query\[User\]\(\)\.With\(name\)/model.Query[User]().With("nope")/' \
+    go test -count=1 ./internal/readme
+control "the factories page shows a report the analyzer doesn't give" docs/factories.md \
+    's/but Relate was given a models\.Comment<\/code>/but Relate was given a models.Post<\/code>/' \
     go test -count=1 ./internal/readme
 control "the README names another framework version" README.md \
     's/mirror `go\.laravel\.com` `v0\.3\.0`/mirror `go.laravel.com` `v0.2.0`/' \
