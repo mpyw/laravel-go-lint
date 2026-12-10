@@ -300,7 +300,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 29 controls before the last three were caught when run in the sandbox on 7f3f533. The last three are added later and are run below. The script names the check for each.
+All 32 controls were caught when run in the sandbox on 02f6609. The script names the check for each.
 
 | control |
 | --- |
