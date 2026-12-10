@@ -70,7 +70,7 @@ Each area of Laravel for Go has a page. The page of a checked area gives every r
 | --- | --- | --- |
 | [Models](docs/models.md) | [`modelrelation`](docs/models.md#modelrelation), [`modelcolumn`](docs/models.md#modelcolumn), [`modeltag`](docs/models.md#modeltag) | The relationship and column names that `go.laravel.com/model` checks only at run time, and the struct tags that declare them |
 | [Factories](docs/factories.md) | [`modelrelation`](docs/models.md#modelrelation), [`modelcolumn`](docs/models.md#modelcolumn) | The relationship methods of `go.laravel.com/factory` |
-| [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#what-it-reports) | The cron expressions, times of day, and numeric frequencies of `go.laravel.com/schedule` tasks that the scheduler can't parse |
+| [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#what-it-reports) | The `go.laravel.com/schedule` tasks that `Schedule.Check` rejects: cron expressions, times of day, and numeric frequencies the scheduler can't parse, command lines it can't split, and options the task's kind doesn't take |
 
 These areas are planned. Each page lists what it will check:
 
