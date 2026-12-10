@@ -15,3 +15,4 @@ import LaravelGoLint.Schedule.Cron
 import LaravelGoLint.Schedule.Time
 import LaravelGoLint.Schedule.Task
 import LaravelGoLint.Schedule.Analyze
+import LaravelGoLint.Schedule.Field
