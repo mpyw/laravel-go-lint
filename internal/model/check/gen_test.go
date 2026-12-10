@@ -139,9 +139,10 @@ func genKeys(types []*genType, m *genType, kind, local, foreign, morph string, t
 // columns of a table for each model, so that Create can insert one. A
 // world that isn't runnable has either Loop.
 //
-// A model's columns and whether *T implements Ownable are in the world
-// for the runtime oracle, which renders the framework's panics past the
-// checks with them. The Lean model doesn't read them.
+// A model's columns, its key's type, whether *T implements Ownable, and
+// the bad-tag Loop's tag are in the world for the runtime oracle, which
+// renders the framework's panics past the checks with them. The Lean
+// model doesn't read them.
 func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any) {
 	types := make([]*genType, genTypeNum)
 	for i := range genModels {
@@ -319,7 +320,7 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 		}
 		w := map[string]any{"name": t.name, "type": pkg + "." + t.name, "schema": "model", "seen": i != genParam, "rels": rels}
 		if i < genModels {
-			w["columns"], w["owns"] = slices.Sorted(maps.Keys(t.cols)), t.owns
+			w["columns"], w["owns"], w["key"] = slices.Sorted(maps.Keys(t.cols)), t.owns, t.colTypes["id"]
 		}
 		switch i {
 		case genLink:

@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"go/ast"
-	"maps"
 	"math/rand/v2"
 	"os"
 	"os/exec"
@@ -116,8 +115,8 @@ type leanRuntime struct {
 //
 // Where Factory.reachesTail holds, every check the model ports passed,
 // and the model leaves what follows to the tail (Factory.reachesTail_ok).
-// There the framework must do one of what tailPanics allows: return, or
-// panic in words the analyzer leaves to the framework. Elsewhere the
+// There the framework must do what tailPanic predicts from the world:
+// return, or panic in words the analyzer leaves to the framework. Elsewhere the
 // model's answer is the same whatever the tail (Factory.not_reachesTail),
 // so the comparison is exact. Calls on the type parameter P are left out:
 // the program can't run them.
@@ -224,10 +223,9 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 			at := fmt.Sprintf("seed %d %s", seed, codes[i])
 			switch {
 			case lean.Tailed:
-				allowed := tailPanics(formats, requests[i])
-				kind, ok := allowed[g.Panic]
-				if !ok {
-					t.Errorf("%s: the Lean model reaches the tail, where the framework returns or panics only with one of %q, but it panics with %q (error %q)", at, slices.Sorted(maps.Keys(allowed)), g.Panic, g.Err)
+				want, kind := tailPanic(formats, requests[i])
+				if g.Panic != want {
+					t.Errorf("%s: the Lean model reaches the tail, where the framework's %s gives the panic %q, but the framework %q (error %q)", at, kind, want, g.Panic, g.Err)
 				}
 				counts["tailed"]++
 				counts["tail "+kind]++
@@ -262,11 +260,13 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	t.Logf("outcomes: %v", counts)
 	// A generator that drifts so that some outcome never happens, or every
 	// call reaches the tail, would pass while comparing too little. Each
-	// step that gives other, and each thing tailPanics allows, must happen.
+	// step that gives other, and each branch of tailPanic, must happen.
 	for _, k := range []string{
 		"ok", "other unread", "other localKey", "other foreign", "problem", "takesModel", "takesModel Create",
 		"noRelation", "notParent", "relateParent", "through", "wrongModel", "notJoined",
-		"tail return", "tail problem", "tail keyField", "tail modelValue",
+		"tail For problem", "tail For unread", "tail For keyField belongs_to", "tail For keyField morph_to",
+		"tail For modelValue", "tail HasWith requireID",
+		"tail Attach requireID", "tail Attach problem", "tail Attach unread", "tail Attach return",
 	} {
 		if counts[k] == 0 {
 			t.Errorf("no generated call has the outcome %s: %v", k, counts)
@@ -279,12 +279,12 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 		}
 	}
 	if exact < counts["tailed"] {
-		t.Errorf("more calls reach the tail than are compared exactly: %v", counts)
+		t.Errorf("more calls reach the tail than are compared with the Lean model: %v", counts)
 	}
 }
 
 // runtimeFormats returns the framework's format of each panic that
-// otherPanic and tailPanics render, read from its source by
+// otherPanic and tailPanic render, read from its source by
 // frameworkPanics. It checks the expressions each passes, in order, which
 // the oracle supplies the values of.
 func runtimeFormats(t *testing.T) map[string]string {
@@ -422,56 +422,69 @@ func otherPanic(formats map[string]string, request map[string]any, why string, t
 	return "", fmt.Errorf("the Lean model's other is %s, which no runnable world reaches", why)
 }
 
-// tailPanics returns what the framework may do on a call that reaches the
-// tail, each with its name for the counts: "" is a return, which may be
-// an error, and the rest are panics that the analyzer leaves to the
-// framework, the scoped silence of P20 in proof/INVARIANTS.md:
+// tailPanic returns what the framework does on a call that reaches the
+// tail, and the oracle's branch that predicts it, for the counts. The
+// panic is "" for a return, which may be an error. The rest are panics
+// that the analyzer leaves to the framework, the scoped silence of P20 in
+// proof/INVARIANTS.md:
 //
 //   - For: Associated reads the parent's key (model/associate.go:59-72):
 //     a belongs_to relationship's model, which panics with its Problem or
 //     on an unread type's tag, then the key's keyField, or a morph_to
 //     relationship's type and key columns. Then modelValue panics on the
-//     nil parent (factory/factory.go:605-618). So For panics with exactly
-//     one of them, and never returns.
+//     nil parent (factory/factory.go:605-618). So For never returns.
 //   - HasWith: AttachWith on a new(M) returns requireID's error.
-//   - Attach and AttachWith, at Create: joinOf reads the relationship's
-//     model (model/attach.go:455), which may panic with its Problem or on
-//     its tag. What follows returns its errors.
-func tailPanics(formats map[string]string, request map[string]any) map[string]string {
+//   - Attach and AttachWith, at Create: joinOf runs requireID on the M
+//     that Create inserted (model/attach.go:451), then reads the
+//     relationship's model (:455), which panics with its Problem or on its
+//     tag. What follows returns its errors. Create leaves a zero key out of
+//     the insert (model/write.go:256), so a string or Ref key is the
+//     table's default, the empty string, and requireID returns its error
+//     before the model is read. SQLite fills an int64 or *int64 key, and
+//     the framework a uuid.UUID key (genTables).
+func tailPanic(formats map[string]string, request map[string]any) (string, string) {
 	world := request["models"].([]map[string]any)
 	m, n := world[request["m"].(int)], request["n"].(string)
 	rel := findRel(m, n)
 	target := world[rel["target"].(int)]
-	unread, isUnread := unreadPanic(formats, target)
+	// targetPanic is schemaFor's panic on the relationship's model, and
+	// whether it is a Problem or an unread type's, or "" for neither.
+	targetPanic := func() (string, string) {
+		if target["schema"] == "problem" {
+			return "model: " + target["problem"].(string), "problem"
+		}
+		if want, ok := unreadPanic(formats, target); ok {
+			return want, "unread"
+		}
+
+		return "", ""
+	}
 	switch request["method"] {
 	case "For":
+		kind := rel["kind"].(string)
 		columns := []string{n + "_type", n + "_id"}
-		if rel["kind"] == "belongs_to" {
-			switch {
-			case target["schema"] == "problem":
-				return map[string]string{"model: " + target["problem"].(string): "problem"}
-			case isUnread:
-				return map[string]string{unread: "problem"}
+		if kind == "belongs_to" {
+			if want, branch := targetPanic(); branch != "" {
+				return want, "For " + branch
 			}
 			columns = []string{n + "_id"}
 		}
 		for _, c := range columns {
 			if !hasColumn(m, c) {
-				return map[string]string{keyField(formats, n, m, c): "keyField"}
+				return keyField(formats, n, m, c), "For keyField " + kind
 			}
 		}
 
-		return map[string]string{fmt.Sprintf(formats["modelValue"], "For", nil): "modelValue"}
+		return fmt.Sprintf(formats["modelValue"], "For", nil), "For modelValue"
 	case "HasWith":
-		return map[string]string{"": "return"}
+		return "", "HasWith requireID"
 	}
-	allowed := map[string]string{"": "return"}
-	switch {
-	case target["schema"] == "problem":
-		allowed["model: "+target["problem"].(string)] = "problem"
-	case isUnread:
-		allowed[unread] = "problem"
+	if key := m["key"]; key == "string" || key == "Ref" {
+		return "", "Attach requireID"
+	}
+	if want, branch := targetPanic(); branch != "" {
+		return want, "Attach " + branch
 	}
 
-	return allowed
+	return "", "Attach return"
 }
