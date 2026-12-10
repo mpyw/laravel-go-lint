@@ -64,3 +64,5 @@ In each case, report only what the framework does on every run, and stay silent 
 ## The area's page
 
 `docs/<area>.md` keeps the coming-soon shape until the first check ships. `.github/scripts/check-docs-links.py` enforces that shape and the page's links.
+
+When the first check ships, the page takes the shape of `docs/models.md` and `docs/factories.md`: a `Code`/`Report` table and a `Code`/`Why it isn't checked` table. `internal/readme` runs every row, so add the page's source to `settings` in `internal/readme/readme_test.go`. The area's reports go on its page, not in the README. In the README, move the area from the planned list to the table in "What it checks".
