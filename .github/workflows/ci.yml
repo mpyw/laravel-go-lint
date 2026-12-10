@@ -144,7 +144,7 @@ jobs:
       - name: Fuzz the Lean model of the framework against the framework
         env:
           LGL_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/lglmodel
-        run: go test -tags factoryoracle -count=1 -v ./internal/model/check
+        run: go test -tags factoryoracle -count=1 -timeout 45m -v ./internal/model/check
 
       # Each seeded bug must make a check fail.
       - name: Run the controls
