@@ -304,7 +304,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 28 controls before "the Lean model's read passes a Problem off as unread" were caught when run in the sandbox on 0cd3489. That one was added after, and hasn't run yet. The script names the check for each.
+All 29 controls were caught when run in the sandbox on 7f3f533. The script names the check for each.
 
 | control |
 | --- |
