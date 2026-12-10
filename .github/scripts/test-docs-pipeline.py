@@ -28,6 +28,7 @@ def _load(mod_name: str, filename: str):
 
 b = _load("build_docs_site", "build-docs-site.py")
 c = _load("check_site_links", "check-site-links.py")
+d = _load("check_docs_links", "check-docs-links.py")
 
 
 def resolve(page: str, url: str, existing: set[str]):
@@ -372,6 +373,55 @@ class ResolveTests(unittest.TestCase):
     def test_external_is_skipped(self):
         self.assertEqual(resolve("index.html", "https://example.com/x", set()), "EXTERNAL")
         self.assertEqual(resolve("index.html", "mailto:x@y.z", set()), "EXTERNAL")
+
+
+COMING_SOON = (
+    "# Routes\n\n> [!NOTE]\n"
+    "> Coming soon. The plan is in [mpyw/laravel-go-lint#7](https://github.com/mpyw/laravel-go-lint/issues/7).\n"
+    "\n## What it will check\n\n- A route\n\nThe issue lists every planned check, in order of value.\n"
+)
+
+
+class DocsLinkTests(unittest.TestCase):
+    PAGES = {"models.md", "routes.md"}
+
+    def errors(self, text: str) -> list[str]:
+        return d.page_errors("models.md", text, self.PAGES)
+
+    def test_site_pages_readme_sections_and_urls_pass(self):
+        text = (
+            "[a](routes.md) [b](./routes.md#x) [c](../README.md#overview) [d](../README.md)\n"
+            "[e](#here) [f](https://github.com/mpyw/laravel-go-lint/blob/main/go.mod) [g](mailto:x@y.z)\n"
+        )
+        self.assertEqual(self.errors(text), [])
+
+    def test_a_repository_file_needs_a_github_url(self):
+        errors = self.errors("See [the fixture](../testdata/model/column/column.go#L3).\n")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("models.md:1", errors[0])
+        self.assertIn("https://github.com/mpyw/laravel-go-lint/blob/main/testdata/model/column/column.go", errors[0])
+
+    def test_html_reference_and_image_links_are_checked(self):
+        for text in ('<img src="logo.png">\n', "[ref]: ../go.mod\n", "![x](../.github/assets/icon.png)\n"):
+            self.assertEqual(len(self.errors(text)), 1, text)
+
+    def test_a_missing_page_and_a_bare_readme_fail(self):
+        self.assertIn("there is no docs/nope.md", self.errors("[x](nope.md)\n")[0])
+        self.assertIn("there is no docs/README.md", self.errors("[x](README.md#a)\n")[0])
+
+    def test_links_in_code_are_ignored(self):
+        self.assertEqual(self.errors("`[x](../go.mod)`\n```\n[y](../go.mod)\n```\n"), [])
+
+    def test_the_coming_soon_shape(self):
+        self.assertEqual(self.errors(COMING_SOON), [])
+        self.assertEqual(len(self.errors(COMING_SOON + "\nMore prose.\n")), 1)
+        self.assertEqual(len(self.errors(COMING_SOON.replace("issues/7", "issues/8"))), 1)
+        self.assertEqual(len(self.errors(COMING_SOON.replace("## What it will check", "## Checks"))), 1)
+
+    def test_the_repository_docs_pass(self):
+        pages = {f.name for f in d.DOCS.glob("*.md")}
+        for f in sorted(d.DOCS.glob("*.md")):
+            self.assertEqual(d.page_errors(f.name, f.read_text(encoding="utf-8"), pages), [], f.name)
 
 
 if __name__ == "__main__":
