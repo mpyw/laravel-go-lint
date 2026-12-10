@@ -316,6 +316,14 @@ control "a proof file is not imported" proof/LaravelGoLint.lean \
 control "INVARIANTS.md states another total" proof/INVARIANTS.md \
     's/\| Total \| (\d+) \|/"| Total | ".($1+1)." |"/e' \
     python3 -I scripts/check-invariants.py
+# The SITES.md controls also fix its Counts table, so that only the check
+# of the sites can catch them.
+control "a site has no row in SITES.md" proof/SITES.md \
+    's/^\| `model\/relation\.go:952` .*\n//m; s/^(\| `model` \| )(\d+)( \| \d+ \| \d+ \| \d+ \| )(\d+)/$1.($2-1).$3.($4-1)/me; s/^(\| total \| )(\d+)( \| \d+ \| \d+ \| \d+ \| )(\d+)/$1.($2-1).$3.($4-1)/me' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "SITES.md has a row for a site that isn't there" proof/SITES.md \
+    's/^(\| `model\/relation\.go:952` .*\n)/$1| `model\/relation.go:953` | panic | `"x"` | Internal | none |\n/m; s/^(\| `model` \| \d+ \| \d+ \| \d+ \| )(\d+)( \| )(\d+)/$1.($2+1).$3.($4+1)/me; s/^(\| total \| \d+ \| \d+ \| \d+ \| )(\d+)( \| )(\d+)/$1.($2+1).$3.($4+1)/me' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The verify.sh controls build the proofs with their bug. Leave lglmodel
 # built from the real files.
 rebuild_lean

@@ -60,7 +60,7 @@ Each link checks one step from the framework to a report.
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | S0 | Each diagnostic names a check that fails: with the call's other mistakes fixed, every order the framework may take panics with it, in the framework's words. The first diagnostic of a call is the first panic of some run. A later one need not be (`With("a", "b")` with both wrong). When unsure, the analyzer stays silent. | Oracle | `Check.genuine_run`, `Check.head_reports_run`, `Check.stopped_genuine`; `Check.s0_too_strong` refutes "every diagnostic is a first panic". `TestFrameworkPanicsExactlyWhereTheAnalyzersReport`, `TestFrameworkPanicsOnExactlyTheTagsReported`, `TestReaderAgreesWithTheFramework`. |
-| S1 | Every panic and fixed error of `model`, `factory`, and `schedule` has one row in `proof/SITES.md`: Reported by an analyzer, under rows of this file; Missed, under an item of "Missed reports still open" or an issue; Out of scope; or Internal, each with its reason. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, and a Reported row that no want of its analyzer's fixtures gives the words of. |
+| S1 | Every panic and fixed error of `model`, `factory`, and `schedule` has one row in `proof/SITES.md`: Reported by an analyzer, under rows of this file; Missed, under an item of "Missed reports still open" or an issue; Out of scope; or Internal, each with its reason. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, and a Reported row that no want of its analyzer's fixtures gives the words of. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there". |
 
 ## A. Columns
 
@@ -331,7 +331,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 76 controls were caught when run in the sandbox on d70f36d. The script names the check for each.
+All 76 controls of main were caught when run in the sandbox on d70f36d. The controls this branch adds haven't been run in the sandbox on its rebased head yet. The script names the check for each.
 
 | control |
 | --- |
@@ -378,6 +378,8 @@ All 76 controls were caught when run in the sandbox on d70f36d. The script names
 | a proof skips the kernel's check |
 | a proof file is not imported |
 | INVARIANTS.md states another total |
+| a site has no row in SITES.md |
+| SITES.md has a row for a site that isn't there |
 | a cron step of zero is taken |
 | a step to the largest int panics |
 | the day field keeps its L |
