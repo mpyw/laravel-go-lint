@@ -1,5 +1,5 @@
-// Package framework loads go.laravel.com/model and go.laravel.com/factory,
-// at the version go.mod pins, for the tests that compare the analyzers'
+// Package framework loads go.laravel.com/model, go.laravel.com/factory, and
+// go.laravel.com/schedule, at the version go.mod pins, for the tests that compare the analyzers'
 // tables with the framework's. It parses and type-checks the framework's
 // source, and runs none of it.
 package framework
@@ -21,8 +21,9 @@ import (
 // go.sum holds the framework's dependencies, which the root module's
 // doesn't.
 var (
-	load        = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/model") })
-	loadFactory = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/factory") })
+	load         = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/model") })
+	loadFactory  = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/factory") })
+	loadSchedule = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/schedule") })
 )
 
 func testdata() string {
@@ -49,6 +50,13 @@ func Factory(t testing.TB) *packages.Package {
 	t.Helper()
 
 	return model(t, loadFactory)
+}
+
+// Schedule returns the schedule package, parsed and type-checked.
+func Schedule(t testing.TB) *packages.Package {
+	t.Helper()
+
+	return model(t, loadSchedule)
 }
 
 func model(t testing.TB, load func() ([]*packages.Package, error)) *packages.Package {

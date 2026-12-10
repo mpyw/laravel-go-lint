@@ -1,0 +1,239 @@
+// Package cron tells whether go.laravel.com/schedule accepts a task's five
+// cron fields and its times of day, and why not, in the framework's words.
+// It mirrors the validator of proof/LaravelGoLint/Schedule/Analyze.lean,
+// which checks each field without building its set, as the framework's
+// parseExpression (schedule/cron.go:38-151) would parse it.
+package cron
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// A Kind is what a Problem gets wrong.
+type Kind int
+
+const (
+	// Fields is an expression without five fields.
+	Fields Kind = iota
+	// Step is a field's step that isn't a whole number above zero.
+	Step
+	// Value is a field's value outside its range, or not a number.
+	Value
+	// Backward is a field's range whose low end is above its high end.
+	Backward
+	// Time is a time of day that time.Parse("15:04") refuses.
+	Time
+)
+
+// A Problem is why the scheduler rejects a task's schedule.
+type Problem struct {
+	Kind Kind
+	// Expr is the expression, for every Kind but Time.
+	Expr string
+	// Field is the field the problem is in, from 0 for the minute to 4 for
+	// the day of the week, for Step, Value, and Backward.
+	Field int
+	// Text is the step, the value, the range, or the time.
+	Text string
+}
+
+// The framework's words, which TestScheduleMessagesAreTheFrameworks reads
+// from its source.
+const (
+	fieldsFormat   = "the cron expression %q needs five fields, such as */5 8-17 * * MON-FRI"
+	cronFormat     = "the cron expression %q: %w"
+	stepFormat     = "the %s step %q isn't a whole number above zero"
+	valueFormat    = "the %s %q isn't from %d to %d"
+	backwardFormat = "the %s range %q runs backward"
+	timeFormat     = "the time %q isn't a time of day such as 13:00"
+)
+
+// Message is the problem in the framework's words.
+func (p Problem) Message() string {
+	f := fields[p.Field]
+	var err error
+	switch p.Kind {
+	case Fields:
+		return fmt.Sprintf(fieldsFormat, p.Expr)
+	case Time:
+		return fmt.Sprintf(timeFormat, p.Text)
+	case Step:
+		err = fmt.Errorf(stepFormat, f.name, p.Text)
+	case Value:
+		err = fmt.Errorf(valueFormat, f.name, p.Text, f.min, f.max)
+	default:
+		err = fmt.Errorf(backwardFormat, f.name, p.Text)
+	}
+
+	return fmt.Errorf(cronFormat, p.Expr, err).Error()
+}
+
+// field is a field of a cron expression (schedule/cron.go:22-34).
+type field struct {
+	name     string
+	min, max int
+	names    []string
+}
+
+var fields = [5]field{
+	{name: "minute", min: 0, max: 59},
+	{name: "hour", min: 0, max: 23},
+	{name: "day of the month", min: 1, max: 31},
+	{name: "month", min: 1, max: 12, names: []string{"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}},
+	{name: "day of the week", min: 0, max: 7, names: []string{"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"}},
+}
+
+// errPanics is a field whose parse panics: an item's low end plus its
+// step passes math.MaxInt, so the framework's loop variable wraps negative
+// and the next shift panics, before any later field's problem.
+var errPanics = errors.New("the parse panics")
+
+// value is the analyzer's value: a name, or a number from min to max.
+func (f field) value(text string) (int, bool) {
+	for i, name := range f.names {
+		if strings.EqualFold(text, name) {
+			return i + f.min, true
+		}
+	}
+	n, err := strconv.Atoi(text)
+	if err != nil || n < f.min || n > f.max {
+		return 0, false
+	}
+
+	return n, true
+}
+
+// low is the low end of an item's span, once its values are checked.
+func (f field) low(span string) (int, *Problem) {
+	if span == "*" {
+		return f.min, nil
+	}
+	from, to, ranged := strings.Cut(span, "-")
+	if !ranged {
+		l, ok := f.value(span)
+		if !ok {
+			return 0, &Problem{Kind: Value, Text: span}
+		}
+
+		return l, nil
+	}
+	l, ok := f.value(from)
+	if !ok {
+		return 0, &Problem{Kind: Value, Text: from}
+	}
+	h, ok := f.value(to)
+	if !ok {
+		return 0, &Problem{Kind: Value, Text: to}
+	}
+	if l > h {
+		return 0, &Problem{Kind: Backward, Text: span}
+	}
+
+	return l, nil
+}
+
+// item checks one item of a field's list: its step, then its span.
+func (f field) item(item string) (*Problem, error) {
+	span, stepText, stepped := strings.Cut(item, "/")
+	step := 1
+	if stepped {
+		n, err := strconv.Atoi(stepText)
+		if err != nil || n < 1 {
+			return &Problem{Kind: Step, Text: stepText}, nil
+		}
+		step = n
+	}
+	l, p := f.low(span)
+	if p != nil {
+		return p, nil
+	}
+	if step > math.MaxInt-l {
+		return nil, errPanics
+	}
+
+	return nil, nil
+}
+
+// check checks the field at i: its items in order, up to the first that
+// isn't ok. The day of the month leaves out its L items, as withoutLast
+// does (schedule/cron.go:80-92).
+func check(i int, part string) (*Problem, error) {
+	if i == 2 {
+		var kept []string
+		for item := range strings.SplitSeq(part, ",") {
+			if !strings.EqualFold(item, "L") {
+				kept = append(kept, item)
+			}
+		}
+		part = strings.Join(kept, ",")
+		if part == "" {
+			return nil, nil
+		}
+	}
+	for item := range strings.SplitSeq(part, ",") {
+		if p, err := fields[i].item(item); p != nil || err != nil {
+			if p != nil {
+				p.Field = i
+			}
+
+			return p, err
+		}
+	}
+
+	return nil, nil
+}
+
+// Expression checks the five fields that the scheduler joins with spaces
+// and parses (schedule/task.go:293-295), none of which holds a space. It
+// returns the field that the problem is in, with the problem, or nil when
+// the framework parses the fields. ok is false when the parse panics
+// before any problem: the framework's message is then a runtime error,
+// and not its words.
+func Expression(texts [5]string) (at int, p *Problem, ok bool) {
+	expr := strings.Join(texts[:], " ")
+	for i, text := range texts {
+		if text == "" {
+			return i, &Problem{Kind: Fields, Expr: expr}, true
+		}
+	}
+	for i, text := range texts {
+		p, err := check(i, text)
+		if err != nil {
+			return 0, nil, false
+		}
+		if p != nil {
+			p.Expr = expr
+
+			return i, p, true
+		}
+	}
+
+	return 0, nil, true
+}
+
+// Split is Cron's: the expression's five fields, or its problem
+// (schedule/cron.go:70-77, schedule/frequencies.go:37-45).
+func Split(expr string) ([5]string, *Problem) {
+	parts := strings.Fields(expr)
+	if len(parts) != 5 {
+		return [5]string{}, &Problem{Kind: Fields, Expr: expr}
+	}
+
+	return [5]string(parts), nil
+}
+
+// ParseTime is the framework's parseTime (schedule/task.go:377-384): the
+// minutes after midnight of a time such as 13:00, or its problem.
+func ParseTime(text string) (int, *Problem) {
+	at, err := time.Parse("15:04", text)
+	if err != nil {
+		return 0, &Problem{Kind: Time, Text: text}
+	}
+
+	return at.Hour()*60 + at.Minute(), nil
+}
