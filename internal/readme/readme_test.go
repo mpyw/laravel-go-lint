@@ -26,6 +26,10 @@ type example struct {
 }
 
 var (
+	// Any table or row tag, with attributes or not, so a table the test
+	// can't read is counted and fails it.
+	tableTag      = regexp.MustCompile(`<table\b`)
+	rowTag        = regexp.MustCompile(`<tr\b`)
 	tablePattern  = regexp.MustCompile(`(?s)<table>\s*<thead>\s*<tr>(.*?)</tr>\s*</thead>\s*<tbody>(.*?)</tbody>\s*</table>`)
 	rowPattern    = regexp.MustCompile("(?s)<td>\\s*```go\\n(.*?)```\\s*</td>\\s*<td>(.*?)</td>")
 	reportPattern = regexp.MustCompile(`^<code>(.*?)</code>`)
@@ -65,13 +69,13 @@ func examples(t *testing.T) []example {
 		}
 		text, page := string(b), filepath.Base(path)
 		tables := tablePattern.FindAllStringSubmatch(text, -1)
-		if n := strings.Count(text, "<table>"); n != len(tables) {
+		if n := len(tableTag.FindAllStringIndex(text, -1)); n != len(tables) {
 			t.Fatalf("%s has %d tables, but the test reads only %d", page, n, len(tables))
 		}
 		for _, table := range tables {
 			header, body := table[1], table[2]
 			rows := rowPattern.FindAllStringSubmatch(body, -1)
-			if n := strings.Count(body, "<tr>"); n != len(rows) {
+			if n := len(rowTag.FindAllStringIndex(body, -1)); n != len(rows) {
 				t.Fatalf("a table of %s has %d rows, but only %d hold Go code and a cell", page, n, len(rows))
 			}
 			for _, m := range rows {
