@@ -331,7 +331,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 76 controls of main were caught when run in the sandbox on d70f36d. The controls this branch adds haven't been run in the sandbox on its rebased head yet. The script names the check for each.
+All 81 controls were caught when run in the sandbox on e4a727a. Since then this branch adds ten, which haven't been run in the sandbox yet: "the site list leaves out the root package", "a recorder of a format parameter isn't found", "a recorder through fmt.Sprint isn't found", "an Error method's words aren't sites", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", and "a wrapper's inner words aren't checked". The script names the check for each.
 
 | control |
 | --- |
@@ -382,7 +382,17 @@ All 76 controls of main were caught when run in the sandbox on d70f36d. The cont
 | SITES.md has a row for a site that isn't there |
 | a want is the words of no row of SITES.md |
 | the site list leaves out the imported packages |
+| the site list leaves out the root package |
 | a recorder's call isn't a site |
+| a recorder of a format parameter isn't found |
+| a recorder through fmt.Sprint isn't found |
+| an Error method's words aren't sites |
+| a local declaration ends a function's holders |
+| a var declaration doesn't start a holder |
+| a multiple assignment to a recorder's field is allowed |
+| a composite literal may set a recorder's field |
+| a want's second pattern isn't read |
+| a wrapper's inner words aren't checked |
 | a cron step of zero is taken |
 | a step to the largest int panics |
 | the day field keeps its L |
