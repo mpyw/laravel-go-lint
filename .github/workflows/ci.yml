@@ -170,3 +170,7 @@ jobs:
           # than the Go it was built with. v2.13.0+ is built with Go 1.27.
           version: v2.13.1
           args: --timeout=5m
+
+      # The Counts table matches the rows, whatever families the areas add.
+      - name: Check INVARIANTS.md's counts
+        run: python3 -I scripts/check-invariants.py

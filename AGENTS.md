@@ -40,4 +40,4 @@ An area is one part of the framework, such as `go.laravel.com/route`. The tracki
 | Fixtures | `testdata/route/...`, imported as `example.com/app/route/...` |
 | Oracle | `testdata/oracle/route_test.go`, which declares a `routeArea` of the area's cases. Add it to `areas` in `testdata/oracle/oracle_test.go` |
 | Lean | `proof/LaravelGoLint/Route/`, imported from `proof/LaravelGoLint.lean`. It may import `Core/`, and `Core/` must not import it. Then rerun `./theorems.sh` into `proof/Axioms.lean`, below its header |
-| Invariants | A family in `proof/INVARIANTS.md` after the model area's, with a letter of its own, added to the recount command |
+| Invariants | A family in `proof/INVARIANTS.md` after the model area's, with a letter of its own. `scripts/check-invariants.py` finds the family by its heading and checks the Counts table |

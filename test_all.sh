@@ -37,6 +37,8 @@ run_test "proof" ./proof/verify.sh
 # The docs pages link only to site pages and README sections, and the Pages
 # workflow's unit tests pass. Neither needs MkDocs.
 run_test "docs" bash -c 'python3 -I .github/scripts/check-docs-links.py && python3 -I .github/scripts/test-docs-pipeline.py'
+# INVARIANTS.md's Counts table matches its rows, in every family.
+run_test "invariants" python3 -I scripts/check-invariants.py
 run_test "lean model" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags leanmodel -count=1 ./...
 # The framework runs generated factory calls, and must do what the Lean
 # model's port of it says. It needs the Lean model built, as above.

@@ -136,6 +136,9 @@ control "a proof skips the kernel's check" proof/LaravelGoLint/Core/Outcome.lean
 control "a proof file is not imported" proof/LaravelGoLint.lean \
     's/import LaravelGoLint\.Model\.Fields\n//' \
     ./proof/verify.sh
+control "INVARIANTS.md states another total" proof/INVARIANTS.md \
+    's/\| Total \| (\d+) \|/"| Total | ".($1+1)." |"/e' \
+    python3 -I scripts/check-invariants.py
 rebuild_lean
 
 exit $failed
