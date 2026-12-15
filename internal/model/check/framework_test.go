@@ -1,5 +1,10 @@
 //go:build leanmodel || factoryoracle
 
+// The framework's words that the check tests hold the Lean model to. The
+// package has one subject, check.go, so the helpers join its namespace.
+//
+//declscope:namespace check
+
 package check
 
 import (

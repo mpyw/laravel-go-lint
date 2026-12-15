@@ -1,5 +1,10 @@
 //go:build leanmodel || factoryoracle
 
+// The generator serves the check tests alone, so it joins check.go's
+// namespace.
+//
+//declscope:namespace check
+
 package check
 
 import (

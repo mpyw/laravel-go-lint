@@ -1,5 +1,10 @@
 //go:build factoryoracle
 
+// The oracle holds the Lean model of the factory methods that check.go
+// reports on to the framework, so it joins check.go's namespace.
+//
+//declscope:namespace check
+
 package check
 
 import (
