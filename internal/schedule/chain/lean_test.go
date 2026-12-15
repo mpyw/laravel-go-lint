@@ -1,5 +1,10 @@
 //go:build leanmodel
 
+// The test holds chain.go's reports to the Lean model, so it joins its
+// namespace.
+//
+//declscope:namespace chain
+
 package chain
 
 import (

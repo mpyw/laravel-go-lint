@@ -1,5 +1,10 @@
 //go:build leanmodel || scheduleoracle
 
+// The generator serves the chain tests alone, so it joins chain.go's
+// namespace.
+//
+//declscope:namespace chain
+
 package chain
 
 import (

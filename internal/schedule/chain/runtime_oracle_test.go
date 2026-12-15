@@ -1,5 +1,10 @@
 //go:build scheduleoracle
 
+// The oracle holds the Lean model of the scheduler that chain.go reports
+// on to the framework, in chain.go's words, so it joins its namespace.
+//
+//declscope:namespace chain
+
 package chain
 
 import (

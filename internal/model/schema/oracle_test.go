@@ -5,7 +5,6 @@ package schema
 import (
 	"encoding/json"
 	"fmt"
-	"go/types"
 	"math/rand/v2"
 	"os"
 	"os/exec"
@@ -249,7 +248,7 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 			case want.Panic == "" && !slices.Equal(m.Columns, want.Columns):
 				t.Errorf("seed %d %s: the framework reads the columns %q, but the Reader reads %q", seed, name, want.Columns, m.Columns)
 			case want.Panic == "":
-				if got := oracleIndices(m.Type); !slices.EqualFunc(got, want.Indices, slices.Equal) {
+				if got := columnIndices(m.Type); !slices.EqualFunc(got, want.Indices, slices.Equal) {
 					t.Errorf("seed %d %s: the framework's columns %q have the indices %v, but the Reader's have %v", seed, name, want.Columns, want.Indices, got)
 				}
 			}
@@ -274,16 +273,4 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 			t.Errorf("no generated field is a %s, as the coverage asks: %v", shape, shapes)
 		}
 	}
-}
-
-// oracleIndices returns the index of each of t's columns, read the way
-// columnsOf reads them.
-func oracleIndices(t types.Type) [][]int {
-	columns, _, _ := fieldColumns(t, nil, 0, nil)
-	var indices [][]int
-	for _, c := range dedupeColumns(columns) {
-		indices = append(indices, c.index)
-	}
-
-	return indices
 }

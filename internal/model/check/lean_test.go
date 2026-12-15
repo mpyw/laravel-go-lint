@@ -1,5 +1,11 @@
 //go:build leanmodel
 
+// The tests hold check.go's fixable and the analyzer's reports to the Lean
+// model, and the model's words to the framework's. The package has one
+// subject, check.go, so they join its namespace.
+//
+//declscope:namespace check
+
 package check
 
 import (
