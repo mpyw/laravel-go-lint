@@ -11,11 +11,10 @@ cd "$(dirname "$0")/.."
 
 export LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel"
 export LGL_ORACLE_SEEDS=3
-failed=0
 
 # LGL_CONTROLS_SHARD=k/n runs only the controls whose place in this file
 # is k modulo n, counting from 1, so n runs, one per k, run each control
-# once. Each control edits a file in place, so shards run in parallel
+# once. Some controls edit a file in place, so shards run in parallel
 # only in checkouts of their own, as CI's jobs are. Unset, all run.
 shard=${LGL_CONTROLS_SHARD:-1/1}
 if ! [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || [ "${BASH_REMATCH[1]}" -gt "${BASH_REMATCH[2]}" ]; then
@@ -24,8 +23,32 @@ if ! [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || [ "${BASH_REMATCH[1]}" -gt
 fi
 shard_k=${BASH_REMATCH[1]} shard_n=${BASH_REMATCH[2]}
 place=0 ran=0
+# LGL_CONTROLS_FILTER, a bash regex, runs only the controls of the shard whose
+# name, file, bug or command it matches, such as suggest\.go|Name\.lean.
+filter=${LGL_CONTROLS_FILTER:-}
+# LGL_CONTROLS_JOBS is how many controls on Go files run at once. The
+# default is the number of CPUs.
+jobs_max=${LGL_CONTROLS_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}
+if ! [[ $jobs_max =~ ^[1-9][0-9]*$ ]]; then
+    echo "LGL_CONTROLS_JOBS is $jobs_max, not a positive number" >&2
+    exit 2
+fi
 
-# control [--lean] <name> <file> <perl substitution> <command that must fail>
+# Each control writes its outcome to a file named by its place, and the outcomes
+# are printed in the order of this file once all have run.
+work=$(mktemp -d)
+
+# control [--lean | --in-place] <name> <file> <perl substitution> <command that must fail>
+#
+# A bug in a Go file is never written to the checkout. The edited copy reaches
+# the go command through -overlay, set in GOFLAGS so that the go commands the
+# tests start build it too. So controls on Go files run in parallel.
+#
+# A bug in any other file is written in place, so it runs alone: the running
+# controls finish first, and later ones wait for it. So is a bug in a Go file
+# marked --in-place, whose check reads the file from disk rather than building
+# it, which -overlay doesn't reach: a fixture whose want comments the analyzers
+# and the oracle read, a file a test parses, or a file coverage.sh measures.
 #
 # With --lean, the bug is in the Lean model. lglmodel is built with it,
 # and the bug must still build, so that the command catches it, not lake
@@ -36,44 +59,105 @@ control() {
     if [ $(((place - 1) % shard_n + 1)) -ne "$shard_k" ]; then
         return
     fi
-    ran=$((ran + 1))
-    local lean=false
-    if [ "$1" = --lean ]; then
-        lean=true
-        shift
-    fi
-    local name="$1" file="$2" subst="$3"
-    shift 3
-    if [ ! -f "$file" ]; then
-        echo "BROKEN $name: no file $file"
-        failed=1
+    if [ -n "$filter" ] && ! [[ "$*" =~ $filter ]]; then
         return
     fi
-    local backup
-    backup=$(mktemp)
-    cp "$file" "$backup"
-    perl -0pi -e "$subst" "$file"
-    if cmp -s "$file" "$backup"; then
+    ran=$((ran + 1))
+    local lean=false in_place=false
+    case "$1" in
+    --lean)
+        lean=true in_place=true
+        shift
+        ;;
+    --in-place)
+        in_place=true
+        shift
+        ;;
+    esac
+    if ! $in_place && [[ $2 == *.go ]]; then
+        while [ "$(jobs -rp | wc -l)" -ge "$jobs_max" ]; do
+            sleep 0.2
+        done
+        overlay_control "$@" >"$work/$place" 2>&1 &
+    else
+        wait
+        in_place_control "$lean" "$@" >"$work/$place" 2>&1
+    fi
+}
+
+# seed <name> <file> <perl substitution> <copy> writes the file with the bug to
+# copy. It prints why the control proves nothing when the bug does not apply.
+seed() {
+    local name="$1" file="$2" subst="$3" copy="$4"
+    if [ ! -f "$file" ]; then
+        echo "BROKEN $name: no file $file"
+        return 1
+    fi
+    cp "$file" "$copy"
+    perl -0pi -e "$subst" "$copy"
+    if cmp -s "$file" "$copy"; then
         echo "INCONCLUSIVE $name: the bug no longer applies to $file"
-        failed=1
-    elif $lean && ! rebuild_lean; then
-        echo "BROKEN $name: the Lean model doesn't build with the bug, so lake build catches it, not the check"
-        failed=1
-    elif "$@" >/dev/null 2>&1; then
+        return 1
+    fi
+}
+
+overlay_control() {
+    local name="$1" file="$2" subst="$3"
+    shift 3
+    local dir copy
+    dir=$(mktemp -d "$work/overlay.XXXXXX")
+    copy="$dir/$(basename "$file")"
+    seed "$name" "$file" "$subst" "$copy" || return
+    printf '{"Replace":{"%s":"%s"}}\n' "$PWD/$file" "$copy" >"$dir/overlay.json"
+    export GOFLAGS="${GOFLAGS:+$GOFLAGS }-overlay=$dir/overlay.json"
+    if "$@" >/dev/null 2>&1; then
         echo "MISSED $name: the check passed with the bug seeded"
-        failed=1
     else
         echo "caught $name"
     fi
-    cp "$backup" "$file"
-    rm -f "$backup"
+}
+
+in_place_control() {
+    local lean="$1" name="$2" file="$3" subst="$4"
+    shift 4
+    local seeded
+    seeded=$(mktemp "$work/seeded.XXXXXX")
+    seed "$name" "$file" "$subst" "$seeded" || return
+    pending_file=$file pending_backup=$(mktemp "$work/backup.XXXXXX")
+    cp "$file" "$pending_backup"
+    cp "$seeded" "$file"
+    if $lean && ! rebuild_lean; then
+        echo "BROKEN $name: the Lean model doesn't build with the bug, so lake build catches it, not the check"
+    elif "$@" >/dev/null 2>&1; then
+        echo "MISSED $name: the check passed with the bug seeded"
+    else
+        echo "caught $name"
+    fi
+    restore_pending
     if $lean && ! rebuild_lean; then
         echo "BROKEN $name: the Lean model doesn't build once $file is restored"
-        failed=1
     fi
 }
 
 rebuild_lean() { (cd proof && lake build lglmodel >/dev/null 2>&1); }
+
+# restore_pending puts back the file a control edits in place. The trap runs it
+# when the script stops, so an interrupted run leaves no bug seeded.
+pending_file= pending_backup=
+restore_pending() {
+    if [ -n "$pending_file" ]; then
+        cp "$pending_backup" "$pending_file"
+        pending_file= pending_backup=
+    fi
+}
+cleanup() {
+    restore_pending
+    if [ -n "$work" ] && [ -d "$work" ]; then
+        rm -r -- "$work"
+    fi
+}
+trap cleanup EXIT
+trap 'kill $(jobs -p) 2>/dev/null; wait; cleanup; exit 130' INT TERM
 
 control "dedupe keeps the deeper column" internal/model/schema/column.go \
     's/case c\.depth < kept\[i\]\.depth:/case c.depth > kept[i].depth:/' \
@@ -137,13 +221,13 @@ control "the README names another framework version" README.md \
 control "testdata requires another framework version" testdata/go.mod \
     's/go\.laravel\.com v0\.3\.0/go.laravel.com v0.2.0/' \
     go test -count=1 -run Version ./internal/readme
-control "a second want has no case of its own" testdata/model/column/column.go \
+control --in-place "a second want has no case of its own" testdata/model/column/column.go \
     's/"name", "nme"\) \}, (\s*\/\/ want `User has no column "emal"[^`]*`) `User has no column "nme"/"name", "nmz") }, $1 `User has no column "nmz"/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "the README's Overview shows another column" README.md \
     's/app\/app\.go:27:8:/app\/app.go:27:9:/' \
     go test -count=1 -run Overview ./internal/readme
-control "a role is added without a case in column" internal/model/calls/calls.go \
+control --in-place "a role is added without a case in column" internal/model/calls/calls.go \
     's/\tCountOperator\n\)/\tCountOperator\n\tLaterRole\n)/' \
     go test -count=1 -run TestEveryRoleIsKnown ./internal/model/check
 control "HasWith goes on past Relate without its keys" internal/model/check/check.go \
@@ -345,7 +429,7 @@ control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
 control "the tag oracle skips a struct type in parentheses" testdata/oracle/model_tag_test.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsOnExactlyTheTagsReported ./oracle'
-control "a statement no test runs" internal/model/check/check.go \
+control --in-place "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh
 control "a proof skips the kernel's check" proof/LaravelGoLint/Core/Outcome.lean \
@@ -357,9 +441,22 @@ control "a proof file is not imported" proof/LaravelGoLint.lean \
 control "INVARIANTS.md states another total" proof/INVARIANTS.md \
     's/\| Total \| (\d+) \|/"| Total | ".($1+1)." |"/e' \
     python3 -I scripts/check-invariants.py
+wait
 # The verify.sh controls build the proofs with their bug. Leave lglmodel
 # built from the real files.
 rebuild_lean
 
+if [ "$ran" -eq 0 ]; then
+    echo "no control ran in shard $shard" >&2
+    exit 2
+fi
+failed=0
+for ((p = 1; p <= place; p++)); do
+    [ -f "$work/$p" ] || continue
+    cat "$work/$p"
+    if [ ! -s "$work/$p" ] || grep -qv '^caught ' "$work/$p"; then
+        failed=1
+    fi
+done
 echo "ran $ran of $place controls (shard $shard)"
 exit $failed
