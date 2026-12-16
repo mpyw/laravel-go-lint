@@ -2,6 +2,8 @@
 # Seeds known bugs one at a time and requires a check to catch each one.
 # A check that still passes with its bug seeded proves nothing, so this
 # fails when one does, or when a bug no longer applies to the code.
+# It prints a line as each control finishes, with its time, then the
+# outcomes in file order. A check that times out is INCONCLUSIVE, not caught.
 #
 # It runs the framework's code, through the tests. Run it where that is
 # allowed. It needs the Lean model built: cd proof && lake build.
@@ -22,7 +24,6 @@ if ! [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || [ "${BASH_REMATCH[1]}" -gt
     exit 2
 fi
 shard_k=${BASH_REMATCH[1]} shard_n=${BASH_REMATCH[2]}
-place=0 ran=0
 # LGL_CONTROLS_FILTER, a bash regex, runs only the controls of the shard whose
 # name, file, bug or command it matches, such as suggest\.go|Name\.lean.
 filter=${LGL_CONTROLS_FILTER:-}
@@ -34,9 +35,18 @@ if ! [[ $jobs_max =~ ^[1-9][0-9]*$ ]]; then
     exit 2
 fi
 
-# Each control writes its outcome to a file named by its place, and the outcomes
-# are printed in the order of this file once all have run.
+# Colors on a terminal and in GitHub Actions, unless NO_COLOR is set.
+c_green= c_red= c_yellow= c_dim= c_off=
+if [ -z "${NO_COLOR:-}" ] && { [ -t 1 ] || [ "${GITHUB_ACTIONS:-}" = true ]; }; then
+    c_green=$'\033[32m' c_red=$'\033[1;31m' c_yellow=$'\033[33m' c_dim=$'\033[2m' c_off=$'\033[0m'
+fi
+
+# Each control writes its outcome to $work/<place>, then the seconds it took to
+# $work/<place>.secs. A line is printed as each finishes, and the outcomes in
+# the order of this file once all have.
 work=$(mktemp -d)
+place=0 ran=0 counting=false finished=0 start=$SECONDS
+running=()
 
 # control [--lean | --in-place] <name> <file> <perl substitution> <command that must fail>
 #
@@ -63,6 +73,9 @@ control() {
         return
     fi
     ran=$((ran + 1))
+    if $counting; then
+        return
+    fi
     local lean=false in_place=false
     case "$1" in
     --lean)
@@ -76,13 +89,67 @@ control() {
     esac
     if ! $in_place && [[ $2 == *.go ]]; then
         while [ "$(jobs -rp | wc -l)" -ge "$jobs_max" ]; do
+            print_finished
             sleep 0.2
         done
-        overlay_control "$@" >"$work/$place" 2>&1 &
+        timed overlay_control "$@" &
+        running+=("$place")
     else
+        if [ ${#running[@]} -gt 0 ]; then
+            progress "${c_dim}waiting     ${c_off}" "for $(jobs -rp | wc -l | tr -d " ") running controls, to run $1 alone"
+            while [ ${#running[@]} -gt 0 ]; do
+                print_finished
+                sleep 0.2
+            done
+        fi
         wait
-        in_place_control "$lean" "$@" >"$work/$place" 2>&1
+        running+=("$place")
+        timed in_place_control "$lean" "$@"
+        print_finished
     fi
+}
+
+# timed <function> <args> runs a control, writing its outcome and the seconds
+# it took.
+timed() {
+    local t0=$SECONDS
+    "$@" >"$work/$place" 2>&1
+    echo $((SECONDS - t0)) >"$work/$place.secs"
+}
+
+# print_finished prints a line for each running control that has finished.
+print_finished() {
+    local p line still=()
+    for p in ${running[@]+"${running[@]}"}; do
+        if [ ! -f "$work/$p.secs" ]; then
+            still+=("$p")
+            continue
+        fi
+        finished=$((finished + 1))
+        if [ ! -s "$work/$p" ]; then
+            echo "BROKEN control $p: it wrote no outcome" >"$work/$p"
+        fi
+        while IFS= read -r line; do
+            progress "$(colored "${line%% *}")" "${line#* }  ${c_dim}$(cat "$work/$p.secs")s${c_off}"
+        done <"$work/$p"
+    done
+    running=(${still[@]+"${still[@]}"})
+}
+
+# progress <kind> <text> prints a line with the count of finished controls and
+# the time since the start.
+progress() {
+    local secs=$((SECONDS - start))
+    printf '%s%*d/%d  %d:%02d%s  %-12s  %s\n' "$c_dim" "${#total}" "$finished" "$total" \
+        $((secs / 60)) $((secs % 60)) "$c_off" "$1" "$2"
+}
+
+colored() {
+    case $1 in
+    caught) printf '%s%-12s%s' "$c_green" "$1" "$c_off" ;;
+    MISSED) printf '%s%-12s%s' "$c_red" "$1" "$c_off" ;;
+    *) printf '%s%-12s%s' "$c_yellow" "$1" "$c_off" ;;
+    esac
 }
 
 # seed <name> <file> <perl substitution> <copy> writes the file with the bug to
@@ -101,6 +168,20 @@ seed() {
     fi
 }
 
+# check <name> <log> <command> runs the command that must fail. A test that
+# times out also fails, but proves nothing about the bug.
+check() {
+    local name="$1" log="$2"
+    shift 2
+    if "$@" >"$log" 2>&1; then
+        echo "MISSED $name: the check passed with the bug seeded"
+    elif grep -q 'test timed out after' "$log"; then
+        echo "INCONCLUSIVE $name: the check timed out, so it proves nothing"
+    else
+        echo "caught $name"
+    fi
+}
+
 overlay_control() {
     local name="$1" file="$2" subst="$3"
     shift 3
@@ -110,11 +191,7 @@ overlay_control() {
     seed "$name" "$file" "$subst" "$copy" || return
     printf '{"Replace":{"%s":"%s"}}\n' "$PWD/$file" "$copy" >"$dir/overlay.json"
     export GOFLAGS="${GOFLAGS:+$GOFLAGS }-overlay=$dir/overlay.json"
-    if "$@" >/dev/null 2>&1; then
-        echo "MISSED $name: the check passed with the bug seeded"
-    else
-        echo "caught $name"
-    fi
+    check "$name" "$dir/log" "$@"
 }
 
 in_place_control() {
@@ -128,10 +205,8 @@ in_place_control() {
     cp "$seeded" "$file"
     if $lean && ! rebuild_lean; then
         echo "BROKEN $name: the Lean model doesn't build with the bug, so lake build catches it, not the check"
-    elif "$@" >/dev/null 2>&1; then
-        echo "MISSED $name: the check passed with the bug seeded"
     else
-        echo "caught $name"
+        check "$name" "$seeded.log" "$@"
     fi
     restore_pending
     if $lean && ! rebuild_lean; then
@@ -158,6 +233,8 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'kill $(jobs -p) 2>/dev/null; wait; cleanup; exit 130' INT TERM
+
+controls() {
 
 control "dedupe keeps the deeper column" internal/model/schema/column.go \
     's/case c\.depth < kept\[i\]\.depth:/case c.depth > kept[i].depth:/' \
@@ -441,22 +518,41 @@ control "a proof file is not imported" proof/LaravelGoLint.lean \
 control "INVARIANTS.md states another total" proof/INVARIANTS.md \
     's/\| Total \| (\d+) \|/"| Total | ".($1+1)." |"/e' \
     python3 -I scripts/check-invariants.py
+}
+
+# Count the controls this run takes, so that each line can say how far it is.
+counting=true
+controls
+total=$ran
+if [ "$total" -eq 0 ]; then
+    echo "no control ran in shard $shard" >&2
+    exit 2
+fi
+place=0 ran=0 counting=false
+controls
+while [ ${#running[@]} -gt 0 ]; do
+    print_finished
+    sleep 0.2
+done
 wait
 # The verify.sh controls build the proofs with their bug. Leave lglmodel
 # built from the real files.
 rebuild_lean
 
-if [ "$ran" -eq 0 ]; then
-    echo "no control ran in shard $shard" >&2
-    exit 2
-fi
-failed=0
+echo
+echo "== $total controls, in file order"
+missed=0
 for ((p = 1; p <= place; p++)); do
     [ -f "$work/$p" ] || continue
-    cat "$work/$p"
-    if [ ! -s "$work/$p" ] || grep -qv '^caught ' "$work/$p"; then
-        failed=1
+    while IFS= read -r line; do
+        printf '%s  %s\n' "$(colored "${line%% *}")" "${line#* }"
+    done <"$work/$p"
+    if grep -qv '^caught ' "$work/$p"; then
+        missed=$((missed + 1))
     fi
 done
-echo "ran $ran of $place controls (shard $shard)"
-exit $failed
+if [ "$missed" -ne 0 ]; then
+    echo "$missed of $total controls not caught (shard $shard, $place controls in all)"
+    exit 1
+fi
+echo "all $total controls caught (shard $shard, $place controls in all)"
