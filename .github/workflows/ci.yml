@@ -120,8 +120,9 @@ jobs:
   # The proof checks run as parallel jobs, since each needs only the Lean
   # model, which builds in under a minute: the proofs and the diff tests,
   # the two oracles of the Lean model of the framework, and the controls
-  # in four shards. Each control edits a file in place, so a shard needs a
-  # checkout of its own, which a job is.
+  # in four shards. Within a shard, controls on Go files run in parallel,
+  # their bug passed to go through -overlay. The others edit a file in
+  # place, so a shard needs a checkout of its own, which a job is.
   proof:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
