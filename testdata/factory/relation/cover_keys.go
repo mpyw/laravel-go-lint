@@ -125,16 +125,32 @@ type stamped struct {
 // keyed holds an ID.
 type keyed struct{ ID int64 }
 
+// late's ID is its second field.
+type late struct {
+	UserID int64
+	ID     int64
+}
+
+// coded's ID is a string.
+type coded struct{ ID string }
+
 // ZeroParent passes For a literal model whose ID is zero, on which For's
 // modelValue panics before it finds the relationship, so the analyzer
 // reports neither the wrong names nor the wrong parents. A literal whose
 // ID is set is checked. The oracle doesn't run it.
-func ZeroParent() {
+func ZeroParent(id int64, parent any) {
 	posts.For(User{}, "usr")
 	posts.For(&User{ID: 0}, "usr")
 	posts.For(Comment{0, 1, "", nil}, "user")
 	newOf[stamped]().For(stamped{}, "usr")
 	posts.For(stamped{keyed: keyed{ID: 1}}, "user")
+	posts.For(User{Name: "x"}, "usr")
+	posts.For(coded{ID: ""}, "user")
+	posts.For(late{1, 0}, "user")
+	posts.For(parent, "usr")
+	posts.For(User{ID: id}, "usr")    // want `Post has no relationship "usr": its relationships are user, comments \(did you mean "user"\?\)`
+	posts.For(coded{ID: "a"}, "user") // want `Post's user refers to a models\.User, but factory\.For was given a relation\.coded`
+	posts.For(late{0, 1}, "user")     // want `Post's user refers to a models\.User, but factory\.For was given a relation\.late`
 	posts.For(User{ID: 1}, "usr")     // want `Post has no relationship "usr": its relationships are user, comments \(did you mean "user"\?\)`
 	posts.For(Comment{ID: 1}, "user") // want `Post's user refers to a models\.User, but factory\.For was given a models\.Comment`
 }

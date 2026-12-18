@@ -72,3 +72,16 @@ func ChkUnsure() {
 	_ = model.CreateRelated(ctx, &chkThrough{ID: 1}, &c, "comments")
 	_ = model.CreateRelated(ctx, &chkThrough{ID: 1}, &c, "items")
 }
+
+// ChkRelatedUnsure holds calls the analyzer can't decide: Related reads
+// R's schema first, which panics on chkBadTag's tag and can't be read for
+// a type parameter, the number of names spread into a call is known only
+// at run time, and a parent whose type argument is a struct literal prints in
+// words the analysis doesn't spell. The oracle doesn't run it.
+func ChkRelatedUnsure[V any](names []string) {
+	model.Related[chkBadTag](&u, "nope")
+	model.Related[V](&u, "nope")
+	model.Related[Post](&u, names...)
+	post := p
+	model.Associate(&post, Strs[struct{ X int }]{}, "user")
+}

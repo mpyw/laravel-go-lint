@@ -702,11 +702,9 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 	if c.Spec.Related == calls.ParentModel {
 		// hooks.FactoryRelation's acceptsParent, which reads no schema.
 		accepts := types.Identical(c.Related, r.Related)
-		if r.Kind == schema.MorphTo {
-			iface, ok := r.Related.Underlying().(*types.Interface)
-			if !ok {
-				return false
-			}
+		// A morph_to relationship holds an interface, or the model has
+		// a Problem.
+		if iface, ok := r.Related.Underlying().(*types.Interface); ok && r.Kind == schema.MorphTo {
 			accepts = types.Implements(types.NewPointer(c.Related), iface)
 		}
 		if !accepts {
@@ -756,11 +754,9 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 // after it need.
 func (ch *checker) parentArg(m *schema.Model) bool {
 	c := ch.call
-	i := c.Spec.ParentIndex()
-	if i < 0 || i >= len(c.Expr.Args) {
-		return false
-	}
-	arg := c.Expr.Args[i]
+	// The parent comes before the name, which may be variadic, so it is
+	// there.
+	arg := c.Expr.Args[c.Spec.ParentIndex()]
 	t := ch.pass.TypesInfo.TypeOf(arg)
 	null := isNil(ch.pass.TypesInfo, arg)
 	if t == nil || !null && (types.IsInterface(t) || schema.HasTypeParam(t)) {
@@ -795,11 +791,10 @@ func (ch *checker) parent(m *schema.Model, r *schema.Relation, name string) bool
 	if !c.Spec.Parent {
 		return true
 	}
+	// before has run parentArg, which passes only a struct or a pointer
+	// to one.
 	arg := c.Expr.Args[c.Spec.ParentIndex()]
 	t := ch.pass.TypesInfo.TypeOf(arg)
-	if t == nil || types.IsInterface(t) || schema.HasTypeParam(t) || isNil(ch.pass.TypesInfo, arg) {
-		return false
-	}
 	p, pointer := t.Underlying().(*types.Pointer)
 	if c.Method {
 		// parentArg has checked that t is a pointer to a struct.

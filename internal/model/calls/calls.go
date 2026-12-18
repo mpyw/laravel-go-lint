@@ -10,6 +10,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/types/typeutil"
 
@@ -149,19 +150,15 @@ type Spec struct {
 	Struct bool
 }
 
-// ParentIndex returns the index of the call's parent argument, or -1 for
-// a spec without one.
+// ParentIndex returns the index of the call's parent argument, which comes
+// just before the relationship name, or -1 for a spec without one.
 func (s *Spec) ParentIndex() int {
-	if !s.Parent {
+	i := slices.IndexFunc(s.Args, func(a Arg) bool { return a.Role == RelationName })
+	if !s.Parent || i < 0 {
 		return -1
 	}
-	for _, a := range s.Args {
-		if a.Role == RelationName {
-			return a.Index - 1
-		}
-	}
 
-	return -1
+	return s.Args[i].Index - 1
 }
 
 // RelatedCheck is how a function checks R.
@@ -522,11 +519,9 @@ func Of(info *types.Info, call *ast.CallExpr) []Call {
 // the relationship. A model is taken to have one, as a pointer in a
 // variable is taken to be non-nil, since For's checks after it need it.
 func parentModel(info *types.Info, call *ast.CallExpr) types.Type {
-	if len(call.Args) == 0 {
-		return nil
-	}
+	// For's first parameter isn't variadic, so the argument is there.
 	t := info.TypeOf(call.Args[0])
-	if t == nil || types.IsInterface(t) {
+	if types.IsInterface(t) {
 		return nil
 	}
 	if p, ok := types.Unalias(t).(*types.Pointer); ok {
@@ -574,16 +569,12 @@ func mayHaveZeroID(info *types.Info, arg ast.Expr, t types.Type) bool {
 		} else if i != index[0] {
 			continue
 		}
-		switch v := info.Types[value].Value; {
-		case v == nil:
-			return false
-		case v.Kind() == constant.String:
+		v := info.Types[value].Value
+		if v != nil && v.Kind() == constant.String {
 			return constant.StringVal(v) == ""
-		case v.Kind() == constant.Int, v.Kind() == constant.Float:
-			return constant.Sign(v) == 0
 		}
-
-		return false
+		// ToComplex makes any other constant Unknown, whose sign is 1.
+		return v != nil && constant.Sign(constant.ToComplex(v)) == 0
 	}
 
 	return true
