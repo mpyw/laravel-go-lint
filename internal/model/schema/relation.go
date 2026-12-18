@@ -115,7 +115,7 @@ func relationsOf(owner string, st *types.Struct) ([]*Relation, []Issue) {
 			if !strings.HasPrefix(problem, "'s ") {
 				problem = " " + problem
 			}
-			issues = append(issues, Issue{f, owner + "." + f.Name() + problem, !typeSpellable(f.Type())})
+			issues = append(issues, Issue{f, owner + "." + f.Name() + problem, !TypeSpellable(f.Type())})
 			broken = append(broken, r.Name)
 			continue
 		}
@@ -175,26 +175,26 @@ func relatedTypeOfRelation(f *types.Var, kind Kind) (types.Type, string) {
 	switch kind {
 	case MorphTo:
 		if !types.IsInterface(t) {
-			return nil, fmt.Sprintf("is a morph_to relationship, so it's an interface that its models implement, such as Commentable, but it's a %s", typeString(t))
+			return nil, fmt.Sprintf("is a morph_to relationship, so it's an interface that its models implement, such as Commentable, but it's a %s", TypeString(t))
 		}
 		return t, ""
 	case BelongsTo, HasOne, MorphOne, HasOneThrough:
 		p, ok := t.Underlying().(*types.Pointer)
-		if !ok || !isStruct(p.Elem()) {
-			return nil, fmt.Sprintf("is a %s relationship, so it's a pointer to a model, but it's a %s", kind, typeString(t))
+		if !ok || !isStructType(p.Elem()) {
+			return nil, fmt.Sprintf("is a %s relationship, so it's a pointer to a model, but it's a %s", kind, TypeString(t))
 		}
 		related = p.Elem()
 	case HasMany, BelongsToMany, MorphMany, MorphToMany, MorphedByMany, HasManyThrough:
 		s, ok := t.Underlying().(*types.Slice)
-		if !ok || !isStruct(s.Elem()) {
-			return nil, fmt.Sprintf("is a %s relationship, so it's a slice of models, but it's a %s", kind, typeString(t))
+		if !ok || !isStructType(s.Elem()) {
+			return nil, fmt.Sprintf("is a %s relationship, so it's a slice of models, but it's a %s", kind, TypeString(t))
 		}
 		related = s.Elem()
 	default:
 		return nil, fmt.Sprintf("'s tag is model:%q, but a model tag is belongs_to, has_one, has_many, belongs_to_many, morph_to, morph_one, morph_many, morph_to_many, morphed_by_many, has_one_through, has_many_through, count, or an aggregate such as sum=posts.votes", kind)
 	}
 	if !kind.Joined() && holdsJoinRow(related) {
-		return nil, fmt.Sprintf("is a %s relationship, but %s holds a join row, which only a belongs_to_many relationship has", kind, typeString(related))
+		return nil, fmt.Sprintf("is a %s relationship, but %s holds a join row, which only a belongs_to_many relationship has", kind, TypeString(related))
 	}
 
 	return related, ""

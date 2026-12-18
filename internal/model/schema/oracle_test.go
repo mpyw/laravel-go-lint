@@ -5,6 +5,7 @@ package schema
 import (
 	"encoding/json"
 	"fmt"
+	"go/types"
 	"math/rand/v2"
 	"os"
 	"os/exec"
@@ -25,6 +26,18 @@ import (
 //
 // It runs the framework, so it builds with the schemaoracle tag and needs
 // go.laravel.com in the module cache. testdata/go.sum pins the version.
+
+// oracleColumnIndices returns the index of each of t's columns, read the way
+// columnsOf reads them.
+func oracleColumnIndices(t types.Type) [][]int {
+	columns, _, _ := fieldColumns(t, nil, 0, nil)
+	var indices [][]int
+	for _, c := range dedupeColumns(columns) {
+		indices = append(indices, c.index)
+	}
+
+	return indices
+}
 
 // oracleNames are field names, chosen so that their columns collide in
 // snake case, and so that some are the key.
@@ -267,7 +280,7 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 			case want.Panic == "" && !slices.Equal(m.Columns, want.Columns):
 				t.Errorf("seed %d %s: the framework reads the columns %q, but the Reader reads %q", seed, name, want.Columns, m.Columns)
 			case want.Panic == "":
-				if got := columnIndices(m.Type); !slices.EqualFunc(got, want.Indices, slices.Equal) {
+				if got := oracleColumnIndices(m.Type); !slices.EqualFunc(got, want.Indices, slices.Equal) {
 					t.Errorf("seed %d %s: the framework's columns %q have the indices %v, but the Reader's have %v", seed, name, want.Columns, want.Indices, got)
 				}
 			}
