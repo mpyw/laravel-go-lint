@@ -35,7 +35,7 @@ func embedsOf(t types.Type, path []types.Type) ([]embed, bool) {
 		switch {
 		case slices.Contains(strings.Split(options, ","), "embed"):
 			e := embed{column: cmp.Or(tag, str.Snake(f.Name()))}
-			if isStruct(f.Type()) {
+			if isStructType(f.Type()) {
 				if first := firstColumnOf(f.Type()); first != "" {
 					e.first = e.column + "_" + first
 				}
@@ -46,7 +46,7 @@ func embedsOf(t types.Type, path []types.Type) ([]embed, bool) {
 			if p, ok := inner.Underlying().(*types.Pointer); ok {
 				inner = p.Elem()
 			}
-			if !isStruct(inner) || isTime(inner) {
+			if !isStructType(inner) || isTimeType(inner) {
 				continue
 			}
 			if slices.ContainsFunc(path, func(p types.Type) bool { return types.Identical(p, inner) }) {

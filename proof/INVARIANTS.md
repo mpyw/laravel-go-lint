@@ -326,7 +326,7 @@ Commits are on `main`.
 | V23 | Aggregate and of_many column messages printed the raw tag column. | 02618ed: they print the column looked up. | Oracle: `tag.go:439`, `:450`. |
 | V24 | A scope on a generic model was reported. | 02618ed: silent when the related model can't be read. | Oracle: `tag.go:463`. |
 | V25 | An unnamed related type and a Builder of a pointer got the scope message. | 02618ed: silent, and the pointer's own problem. | Oracle: `tag.go:468`. Test: `tag.go:476`. |
-| L1 | `Table.joinRow_generic_wrong`: a join row that embeds `Box[int]` got the table of `Box`. | 25f266f: `nameOf` writes reflect's names, so the table is `box_ints`. | Oracle: `column.go:89-91`. |
+| L1 | `Table.joinRow_generic_wrong`: a join row that embeds `Box[int]` got the table of `Box`. | 25f266f: `typeName` writes reflect's names, so the table is `box_ints`. | Oracle: `column.go:89-91`. |
 | L2 | `Fix.oldFixable_needs_distinct`: of two relationships with one name, `fixable` judged the one it was at, not the one a lookup finds. A fix could stop a path at a morph_to. | 13dc8ca: judge the name by `m.Relation`. | Lean + diff: `Fix.fix_not_morph_to`, `TestFixableAgreesWithLean`. Control "a fix candidate is judged by its own kind". Oracle: `relation.go:45`. |
 
 ## Controls

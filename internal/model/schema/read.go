@@ -134,14 +134,14 @@ func (r *reading) add(issues []Issue) {
 
 // readModel mirrors the framework's readSchema, step by step.
 func (r *Reader) readModel(t types.Type) *Model {
-	m := &reading{Model: &Model{Type: t, Model: t, Name: nameOf(t)}}
-	if p, ok := t.Underlying().(*types.Pointer); ok && isStruct(p.Elem()) {
-		m.stop(fmt.Sprintf("a model is a struct value with an ID field, not a pointer: use %s instead of %s", typeString(p.Elem()), typeString(t)), typeSpellable(t))
+	m := &reading{Model: &Model{Type: t, Model: t, Name: typeName(t)}}
+	if p, ok := t.Underlying().(*types.Pointer); ok && isStructType(p.Elem()) {
+		m.stop(fmt.Sprintf("a model is a struct value with an ID field, not a pointer: use %s instead of %s", TypeString(p.Elem()), TypeString(t)), TypeSpellable(t))
 		return m.Model
 	}
 	st, ok := t.Underlying().(*types.Struct)
 	if !ok {
-		m.stop(fmt.Sprintf("a model is a struct with an ID field, but %s is a %s", typeString(t), ReadKind(t)), typeSpellable(t))
+		m.stop(fmt.Sprintf("a model is a struct with an ID field, but %s is a %s", TypeString(t), ReadKind(t)), TypeSpellable(t))
 		return m.Model
 	}
 
@@ -149,10 +149,10 @@ func (r *Reader) readModel(t types.Type) *Model {
 	if holdsJoinRow(t) {
 		embedded, join, ok := joinRowModel(st)
 		if !ok {
-			m.stop(fmt.Sprintf("%s holds a join row, so it embeds the related model and has one other field, a struct tagged model:\"join\", as in struct { Role; Join Membership `model:\"join\"` }", typeString(t)), typeSpellable(t))
+			m.stop(fmt.Sprintf("%s holds a join row, so it embeds the related model and has one other field, a struct tagged model:\"join\", as in struct { Role; Join Membership `model:\"join\"` }", TypeString(t)), TypeSpellable(t))
 			return m.Model
 		}
-		m.JoinRow, m.Model.Model, m.Name = true, embedded.Type(), nameOf(embedded.Type())
+		m.JoinRow, m.Model.Model, m.Name = true, embedded.Type(), typeName(embedded.Type())
 		relationsFrom = embedded.Type()
 		// The framework reads the join row's columns with db.Fields.
 		_, issues, ok := fieldColumns(join.Type(), nil, 0, nil)
@@ -181,11 +181,11 @@ func (r *Reader) readModel(t types.Type) *Model {
 	if key != nil {
 		field, tag := columnFieldByIndex(st, key)
 		m.Key = field.Type()
-		if issue, ok := readKeyIssue(nameOf(t), field, tag); ok {
+		if issue, ok := readKeyIssue(typeName(t), field, tag); ok {
 			m.add([]Issue{issue})
 		}
 	} else {
-		m.stop(fmt.Sprintf("a model's key is its ID field, but %s has no ID column", typeString(t)), typeSpellable(t))
+		m.stop(fmt.Sprintf("a model's key is its ID field, but %s has no ID column", TypeString(t)), TypeSpellable(t))
 	}
 
 	r.routeColumn(m)
@@ -213,14 +213,14 @@ func readKeyIssue(model string, f *types.Var, tag string) (Issue, bool) {
 	case uuid && ulid:
 		message = fmt.Sprintf("%s.%s can't be tagged with both uuid and ulid", model, f.Name())
 	case ulid && !isString:
-		message = fmt.Sprintf("%s.%s is tagged db:\",ulid\", so its type must be string (or a defined string type), not %s", model, f.Name(), typeString(f.Type()))
+		message = fmt.Sprintf("%s.%s is tagged db:\",ulid\", so its type must be string (or a defined string type), not %s", model, f.Name(), TypeString(f.Type()))
 	case uuid && !isUUID && !isString:
-		message = fmt.Sprintf("%s.%s is tagged db:\",uuid\", so its type must be uuid.UUID or string, not %s", model, f.Name(), typeString(f.Type()))
+		message = fmt.Sprintf("%s.%s is tagged db:\",uuid\", so its type must be uuid.UUID or string, not %s", model, f.Name(), TypeString(f.Type()))
 	default:
 		return Issue{}, false
 	}
 
-	return Issue{f, message, !typeSpellable(f.Type())}, true
+	return Issue{f, message, !TypeSpellable(f.Type())}, true
 }
 
 // routeColumn mirrors the framework's routeColumn, which panics when the

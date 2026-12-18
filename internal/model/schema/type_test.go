@@ -51,8 +51,8 @@ func TestTypeStringIsReflects(t *testing.T) {
 
 func TestNameOfError(t *testing.T) {
 	// reflect.TypeFor[error]().Name() is "error".
-	if got := nameOf(types.Universe.Lookup("error").Type()); got != "error" {
-		t.Errorf("nameOf(error) = %q", got)
+	if got := typeName(types.Universe.Lookup("error").Type()); got != "error" {
+		t.Errorf("typeName(error) = %q", got)
 	}
 }
 

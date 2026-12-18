@@ -78,7 +78,7 @@ func aggregateOfAny(a aggregateTag, names []string) bool {
 //declscope:shared // relation.go gives each aggregate to its relationship with it
 func attachAggregate(owner string, a aggregateTag, relations []*Relation) (Issue, bool) {
 	if problem := aggregateProblem(owner, a, relations); problem != "" {
-		return Issue{a.field, problem, !typeSpellable(a.field.Type())}, true
+		return Issue{a.field, problem, !TypeSpellable(a.field.Type())}, true
 	}
 
 	return Issue{}, false
@@ -106,7 +106,7 @@ func aggregateProblem(owner string, a aggregateTag, relations []*Relation) strin
 		return fmt.Sprintf("%s.%s aggregates a morph_to relationship, which refers to one model: filter with Has instead", owner, a.field.Name())
 	}
 	if !fitsAggregate(a.fn, a.field.Type()) {
-		return fmt.Sprintf("%s.%s is tagged model:%q, so it's %s or a pointer to one, but it's a %s", owner, a.field.Name(), a.tag, aggregateKinds[a.fn], typeString(a.field.Type()))
+		return fmt.Sprintf("%s.%s is tagged model:%q, so it's %s or a pointer to one, but it's a %s", owner, a.field.Name(), a.tag, aggregateKinds[a.fn], TypeString(a.field.Type()))
 	}
 	relations[i].Aggregates = append(relations[i].Aggregates, Aggregate{a.fn, a.column, a.field})
 

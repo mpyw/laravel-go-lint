@@ -50,8 +50,8 @@ func checkHooks(t types.Type) (string, bool) {
 			params = append(params, p)
 		}
 		method := types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), sig.Variadic())
-		spelled = spelled && typeSpellable(t) && typeSpellable(method)
-		problems = append(problems, fmt.Sprintf("%s's %s method is %s, but a hook is %s, so it would never run", typeString(t), h.name, typeString(method), h.want))
+		spelled = spelled && TypeSpellable(t) && TypeSpellable(method)
+		problems = append(problems, fmt.Sprintf("%s's %s method is %s, but a hook is %s, so it would never run", TypeString(t), h.name, TypeString(method), h.want))
 	}
 	if len(problems) == 0 {
 		return "", true
