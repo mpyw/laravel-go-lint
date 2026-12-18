@@ -45,7 +45,7 @@ var chkJoinRow UserRole
 
 // Cases for the paths through the call checks that the other cases miss:
 // an explicit list of type arguments, a join row's model, a path through
-// a model that can't be read, R's join row, the function that OrWhereHas
+// a model that can't be read, R's join row, the function that OrHasWhere
 // names, and a parent of an interface type.
 func init() {
 	Names = append(Names,
@@ -53,14 +53,14 @@ func init() {
 		func() { model.Query[chkShelf]().With("boxes.post") },
 	)
 	Related = append(Related,
-		func() { model.Query[chkTeam]().WhereHas("roles", userRoles) }, // want `models.UserRole holds a join row, but chkTeam's roles is a has_many relationship, which has none`
-		func() { model.Query[User]().OrWhereHas("posts", comments) },   // want `User's posts are models.Post models, but WhereHas was given a function of a \*model.Builder\[models.Comment\]`
+		func() { model.Query[chkTeam]().HasWhere("roles", userRoles) }, // want `models.UserRole holds a join row, but chkTeam's roles is a has_many relationship, which has none`
+		func() { model.Query[User]().OrHasWhere("posts", comments) },   // want `User's posts are models.Post models, but HasWhere was given a function of a \*model.Builder\[models.Comment\]`
 	)
 	Kinds = append(Kinds,
-		func() { _ = model.AttachWith[User, int](ctx, &u, "posts", nil) }, // want `AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
+		func() { _ = model.AttachWith[User, int](ctx, &u, nil, "posts") }, // want `AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
 		func() {
 			post := p
-			model.Associate(&post, "user", parent)
+			model.Associate(&post, parent, "user")
 		},
 	)
 }
@@ -69,6 +69,19 @@ func init() {
 // a tag that modeltag reports where it is declared, before the check a
 // report would name. The oracle doesn't run it.
 func ChkUnsure() {
-	_ = model.CreateRelated(ctx, &chkThrough{ID: 1}, "comments", &c)
-	_ = model.CreateRelated(ctx, &chkThrough{ID: 1}, "items", &c)
+	_ = model.CreateRelated(ctx, &chkThrough{ID: 1}, &c, "comments")
+	_ = model.CreateRelated(ctx, &chkThrough{ID: 1}, &c, "items")
+}
+
+// ChkRelatedUnsure holds calls the analyzer can't decide: Related reads
+// R's schema first, which panics on chkBadTag's tag and can't be read for
+// a type parameter, the number of names spread into a call is known only
+// at run time, and a parent whose type argument is a struct literal prints in
+// words the analysis doesn't spell. The oracle doesn't run it.
+func ChkRelatedUnsure[V any](names []string) {
+	model.Related[chkBadTag](&u, "nope")
+	model.Related[V](&u, "nope")
+	model.Related[Post](&u, names...)
+	post := p
+	model.Associate(&post, Strs[struct{ X int }]{}, "user")
 }

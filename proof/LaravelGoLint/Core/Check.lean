@@ -50,12 +50,12 @@ tell every check and it stops only at a check that fails (`stopped_complete`).
 The framework doesn't make every check in a fixed order. It walks a
 `db.Values` literal in Go's map order: `expand` (`model/embed.go:80-95`)
 for each embedded struct's value, then, for each column, `touched`
-(`model/query.go:830-833`), `updating` after an Updating hook
-(`model/write.go:418-421`), and `FirstOrCreate`'s values
-(`model/write.go:610-613`). `checkHooks` (`model/hooks.go:60-70`) walks
+(`model/query.go:859-862`), `updating` after an Updating hook
+(`model/write.go:424-427`), and `FirstOrCreate`'s values
+(`model/write.go:633-636`). `checkHooks` (`model/hooks.go:60-70`) walks
 a map of hooks too, which is why the schema reader marks a model with two
 wrong hooks opaque. `FirstOrCreate` compares its attributes one by one in
-sorted order (`model/write.go:607-609`), which the analyzer copies
+sorted order (`model/write.go:630-632`), which the analyzer copies
 (`check.go:697-708`). So `Update(db.Values{"a": 1, "b": 2})`
 with two wrong columns panics on either, and no run panics on both.
 

@@ -16,10 +16,10 @@ func init() {
 		func() { _, _ = model.FindMorph[*Post](ctx, "post", 1) }, // want `FindMorph's type argument is a morph_to relationship's interface, such as Commentable, but \*models\.Post is a ptr`
 	)
 	Related = append(Related,
-		func() { _ = model.Relate(&u, "posts", &c) }, // want `User's posts are models\.Post models, but Relate was given a models\.Comment`
+		func() { _ = model.Relate(&u, &c, "posts") }, // want `User's posts are models\.Post models, but Relate was given a models\.Comment`
 		func() {
 			comment := c
-			_ = model.Relate(&p, "comments", &comment)
+			_ = model.Relate(&p, &comment, "comments")
 		},
 	)
 }

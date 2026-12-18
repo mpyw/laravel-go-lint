@@ -116,11 +116,11 @@ func isAny(t types.Type) bool {
 	return ok && i.Empty()
 }
 
-var shapeNames = map[Shape]string{One: "string", Variadic: "...string", List: "[]string", Keys: "db.Values", FullText: "db.FullText"}
+var shapeNames = map[Shape]string{One: "string", Variadic: "...string", List: "[]string", Keys: "db.Values", FullText: "db.FullText", Last: "...string"}
 
 // paramNames are the names the framework gives a parameter of each role.
 var paramNames = map[Role][]string{
-	RelationName:    {"relation", "relations"},
+	RelationName:    {"relation", "relations", "name"},
 	RelationPath:    {"relation", "relations"},
 	Column:          {"column", "columns", "first", "second", "search"},
 	WhereColumn:     {"column", "attributes"},
@@ -152,6 +152,10 @@ func checkSpec(sig *types.Signature, spec *Spec) []string {
 		}
 		seen[a.Index] = true
 		shape, ok := paramShape(sig, a.Index)
+		if shape == Variadic && a.Shape == Last {
+			// A Last is a ...string whose strings the framework counts.
+			shape = Last
+		}
 		switch {
 		case a.Index >= params.Len():
 			problems = append(problems, fmt.Sprintf("Arg %d isn't a parameter", a.Index))
@@ -172,8 +176,8 @@ func checkSpec(sig *types.Signature, spec *Spec) []string {
 		field string
 		index int
 		name  string
-	}{{"Value", spec.Value, "value"}, {"NilValue", spec.NilValue, "value"}, {"Parent", spec.Parent, "parent"}} {
-		if at.index == 0 {
+	}{{"Value", spec.Value, "value"}, {"NilValue", spec.NilValue, "value"}, {"Parent", spec.ParentIndex(), "parent"}} {
+		if at.index == 0 && at.field != "Parent" || at.index < 0 {
 			continue
 		}
 		if at.index >= params.Len() || !isAny(params.At(at.index).Type()) || param(at.index) != at.name {
@@ -215,16 +219,19 @@ func TestSpecsFitTheFrameworksSignatures(t *testing.T) {
 // unchecked are the parameters named like a column or a relationship that
 // have no Arg, and why the framework doesn't check them.
 var unchecked = map[string]string{
-	"Builder.Having.column":   "Having passes it to db.Query as it is, since a HAVING names an aggregate's alias as often as a column",
-	"Builder.OrHaving.column": "OrHaving passes it to db.Query as it is, as Having does",
-	"RouteKey.column":         "RouteKey returns an error for a column the model lacks, and doesn't panic",
-	"Updated.Changed.column":  "Changed looks the column up among the update's changes, and checks nothing",
-	"UpdateJoinRow.values":    "UpdateJoinRow writes the values to the join table as they are, and the database checks their columns",
+	"Builder.Having.column":          "Having passes it to db.Query as it is, since a HAVING names an aggregate's alias as often as a column",
+	"Builder.OrHaving.column":        "OrHaving passes it to db.Query as it is, as Having does",
+	"RouteKey.column":                "RouteKey returns an error for a column the model lacks, and doesn't panic",
+	"Updated.Changed.column":         "Changed looks the column up among the update's changes, and checks nothing",
+	"UpdateJoinRow.values":           "UpdateJoinRow writes the values to the join table as they are, and the database checks their columns",
+	"Builder.WhereContainsIf.column": "WhereContainsIf checks the column only when its condition, known at run time, is true",
+	"Builder.WhereEqIf.column":       "WhereEqIf checks the column only when its condition, known at run time, is true",
+	"FindMorph.name":                 "FindMorph's name is a morph type that laravel.Options.Morphs lists, which the analyzer can't see",
 }
 
 // nameParams are the parameter names that may hold a column or a
 // relationship.
-var nameParams = []string{"column", "columns", "relation", "relations", "first", "second", "unique", "update", "attributes", "values", "search"}
+var nameParams = []string{"column", "columns", "relation", "relations", "name", "first", "second", "unique", "update", "attributes", "values", "search"}
 
 // Every parameter of the framework that holds strings, under a name that
 // says it is a column or a relationship, either has an Arg in its
@@ -276,7 +283,7 @@ func allSpecs() map[string]Spec {
 // RelatedColumn it compares, in place of the operator a Compares gives.
 func TestParentAndOperatorFitTheirSpecs(t *testing.T) {
 	for name, spec := range allSpecs() {
-		if spec.Parent != 0 && spec.Want != Parent {
+		if spec.Parent && spec.Want != Parent {
 			t.Errorf("%s has a Parent index, but wants %d, not Parent", name, spec.Want)
 		}
 		if spec.Operator != 0 {
@@ -351,29 +358,82 @@ func TestMethodSpecsAreOfBuilderAndRules(t *testing.T) {
 	}
 }
 
-// modelCalls are the model functions that a factory method calls with its
-// relation parameter: those it makes at the call, and those it makes in a
-// function that it passes to its child method, which Create runs.
+// D13: the strings that the framework counts have the name its messages
+// give the call, and only a column has a default.
+func TestLastArgsHaveACaller(t *testing.T) {
+	for name, spec := range allSpecs() {
+		last := false
+		for _, a := range spec.Args {
+			if a.Shape != Last {
+				continue
+			}
+			last = true
+			if spec.Caller == "" {
+				t.Errorf("%s counts its strings, but has no Caller", name)
+			}
+			if (spec.Default != "") != (a.Role == Column) {
+				t.Errorf("%s has a Last %v with Default %q: only a column has one", name, a.Role, spec.Default)
+			}
+		}
+		if !last && (spec.Caller != "" || spec.Default != "") {
+			t.Errorf("%s has a Caller or a Default, but counts no strings", name)
+		}
+	}
+}
+
+// modelCalls are what a factory method calls: hooks.FactoryRelation, as
+// factory.<method> with the method it is given, and the model functions
+// given the relationship it returns, at the call or in a function that the
+// method passes to its child method, which Create runs.
 type modelCalls struct {
 	now, atCreate []string
 }
 
-// factoryCalls reads the model calls of the method of Factory called name
-// from its body, following a call of another exported method of the
-// receiver, as HasOne's of Has.
-func factoryCalls(t *testing.T, methods map[string]*ast.FuncDecl, name string) modelCalls {
+// factoryCalls reads the calls of the method of Factory called name from
+// its body. It follows a call of another method of the receiver, as
+// HasOne's of has, with the hooks constants it passes for the callee's
+// parameters, and takes an if on such a parameter, as has's
+// method == hooks.HasWith, only when it holds.
+func factoryCalls(t *testing.T, methods map[string]*ast.FuncDecl, name string, consts map[string]string) modelCalls {
 	t.Helper()
 	decl := methods[name]
-	relation := decl.Type.Params.List[0].Names[0].Name
+	recv := decl.Recv.List[0].Names[0].Name
 	var out modelCalls
+	isRelation := func(a ast.Expr) bool {
+		switch a := a.(type) {
+		case *ast.Ident:
+			return a.Name == "relation"
+		case *ast.SelectorExpr:
+			return a.Sel.Name == "relation"
+		}
+		return false
+	}
+	hook := func(e ast.Expr) string {
+		switch e := e.(type) {
+		case *ast.SelectorExpr:
+			if x, ok := e.X.(*ast.Ident); ok && x.Name == "hooks" {
+				return e.Sel.Name
+			}
+		case *ast.Ident:
+			return consts[e.Name]
+		}
+		return ""
+	}
 	var visit func(n ast.Node, atCreate bool)
 	visit = func(n ast.Node, atCreate bool) {
 		ast.Inspect(n, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.FuncLit:
 				// A function literal runs only where it is passed, which
-				// is the child method's create for Attach and AttachWith.
+				// is the child method's create for AttachTo and AttachWith.
 				return false
+			case *ast.IfStmt:
+				if b, ok := n.Cond.(*ast.BinaryExpr); ok && b.Op.String() == "==" && hook(b.X) != "" && hook(b.Y) != "" {
+					if hook(b.X) == hook(b.Y) {
+						visit(n.Body, atCreate)
+					}
+					return false
+				}
 			case *ast.CallExpr:
 				sel, ok := n.Fun.(*ast.SelectorExpr)
 				if !ok {
@@ -381,25 +441,35 @@ func factoryCalls(t *testing.T, methods map[string]*ast.FuncDecl, name string) m
 				}
 				x, _ := sel.X.(*ast.Ident)
 				switch {
+				case x != nil && x.Name == "hooks" && sel.Sel.Name == "FactoryRelation":
+					out.now = append(out.now, "factory."+hook(n.Args[2]))
 				case x != nil && x.Name == "model":
-					if len(n.Args) > 0 && slices.ContainsFunc(n.Args, func(a ast.Expr) bool {
-						id, ok := a.(*ast.Ident)
-						return ok && id.Name == relation
-					}) {
+					if slices.ContainsFunc(n.Args, isRelation) {
 						if atCreate {
 							out.atCreate = append(out.atCreate, sel.Sel.Name)
 						} else {
 							out.now = append(out.now, sel.Sel.Name)
 						}
 					}
-				case x != nil && x.Name == decl.Recv.List[0].Names[0].Name && sel.Sel.Name == "child":
+				case x != nil && x.Name == recv && sel.Sel.Name == "child":
 					for _, a := range n.Args {
 						if lit, ok := a.(*ast.FuncLit); ok {
 							visit(lit.Body, true)
 						}
 					}
-				case x != nil && x.Name == decl.Recv.List[0].Names[0].Name && ast.IsExported(sel.Sel.Name):
-					inner := factoryCalls(t, methods, sel.Sel.Name)
+				case x != nil && x.Name == recv && methods[sel.Sel.Name] != nil:
+					callee := methods[sel.Sel.Name]
+					passed := map[string]string{}
+					i := 0
+					for _, field := range callee.Type.Params.List {
+						for _, p := range field.Names {
+							if i < len(n.Args) && hook(n.Args[i]) != "" {
+								passed[p.Name] = hook(n.Args[i])
+							}
+							i++
+						}
+					}
+					inner := factoryCalls(t, methods, sel.Sel.Name, passed)
 					out.now = append(out.now, inner.now...)
 					out.atCreate = append(out.atCreate, inner.atCreate...)
 				}
@@ -412,11 +482,28 @@ func factoryCalls(t *testing.T, methods map[string]*ast.FuncDecl, name string) m
 	return out
 }
 
-// The factory table holds each method of Factory that passes its relation
-// parameter to a model function, and no other: each lists the model
-// functions in the order the method calls them, and is atCreate when it
-// calls them only in its child's create. Its name finds the method, since
-// no other function or method of the package has one of its names.
+// nameParam returns the index of the parameter of sig that holds a
+// relationship name, a relation string or a name ...string, with its
+// Shape, or -1.
+func nameParam(sig *types.Signature) (int, Shape) {
+	params := sig.Params()
+	for i := range params.Len() {
+		switch p := params.At(i); {
+		case p.Name() == "relation" && isString(p.Type()):
+			return i, One
+		case p.Name() == "name" && sig.Variadic() && i == params.Len()-1:
+			return i, Last
+		}
+	}
+
+	return -1, 0
+}
+
+// The factory table holds each method of Factory that takes a
+// relationship name or finds a relationship, and no other: its name is the
+// method's name parameter, and it lists what the method calls in order,
+// at the call and when Create runs. Its name finds the method, since no
+// other function or method of the package has one of its names.
 func TestFactoryRowsAreTheFrameworksCalls(t *testing.T) {
 	pkg := framework.Factory(t)
 	methods := map[string]*ast.FuncDecl{}
@@ -446,26 +533,25 @@ func TestFactoryRowsAreTheFrameworksCalls(t *testing.T) {
 	}
 	factoryType := scope.Lookup("Factory").Type().(*types.Named)
 	for m := range factoryType.Methods() {
-		params := m.Signature().Params()
-		takes := params.Len() > 0 && params.At(0).Name() == "relation"
+		if !m.Exported() {
+			continue
+		}
+		got := factoryCalls(t, methods, m.Name(), nil)
 		row, inTable := factory[m.Name()]
+		index, shape := nameParam(m.Signature())
 		switch {
-		case !m.Exported() || !takes && !inTable:
+		case !inTable && (index >= 0 || slices.ContainsFunc(got.now, func(c string) bool { return strings.HasPrefix(c, "factory.") })):
+			t.Errorf("Factory.%s takes a relationship name or finds one, but has no row", m.Name())
 			continue
-		case takes && !inTable:
-			t.Errorf("Factory.%s takes a relation, but has no row", m.Name())
+		case !inTable:
 			continue
-		case !takes:
-			t.Errorf("factory[%q] is a method whose first parameter isn't relation", m.Name())
-			continue
+		case index < 0 && row.name.Role != 0:
+			t.Errorf("factory[%q] has a name, but the method takes none", m.Name())
+		case index >= 0 && (row.name != Arg{index, RelationName, shape}):
+			t.Errorf("factory[%q] has name %v, but the method's is parameter %d, a %s", m.Name(), row.name, index, shapeNames[shape])
 		}
-		got := factoryCalls(t, methods, m.Name())
-		want := modelCalls{now: row.calls}
-		if row.atCreate {
-			want = modelCalls{atCreate: row.calls}
-		}
-		if !slices.Equal(got.now, want.now) || !slices.Equal(got.atCreate, want.atCreate) {
-			t.Errorf("Factory.%s calls %v at the call and %v at Create, but its row says %v and %v", m.Name(), got.now, got.atCreate, want.now, want.atCreate)
+		if !slices.Equal(got.now, row.calls) || !slices.Equal(got.atCreate, row.atCreate) {
+			t.Errorf("Factory.%s calls %v at the call and %v at Create, but its row says %v and %v", m.Name(), got.now, got.atCreate, row.calls, row.atCreate)
 		}
 	}
 	for key := range factory {
@@ -476,28 +562,48 @@ func TestFactoryRowsAreTheFrameworksCalls(t *testing.T) {
 }
 
 // A factory row's model function checks one relationship name and nothing
-// else, so the spec it gets with the name at the method's first argument
-// makes every check the model function makes.
+// else, so the spec it gets with the method's name makes every check the
+// model function makes. A row of relationOf is the framework's
+// hooks.FactoryRelation, which names the method in its messages.
 func TestFactoryCallsCheckOnlyTheName(t *testing.T) {
 	for key, row := range factory {
-		for _, fn := range row.calls {
-			spec, ok := functions[fn]
-			if !ok {
-				t.Errorf("factory[%q] calls %s, which has no row in functions", key, fn)
+		for _, fn := range append(slices.Clone(row.calls), row.atCreate...) {
+			if spec, ok := relationOf[fn]; ok {
+				if spec.Caller != fn || len(spec.Args) != 0 {
+					t.Errorf("relationOf[%q] = %+v: its Caller is its name, and the method gives the name", fn, spec)
+				}
 				continue
 			}
-			if len(spec.Args) != 1 || spec.Args[0].Role != RelationName || spec.Args[0].Shape != One {
+			spec, ok := functions[fn]
+			if !ok {
+				t.Errorf("factory[%q] calls %s, which has no row in functions or relationOf", key, fn)
+				continue
+			}
+			if len(spec.Args) != 1 || spec.Args[0].Role != RelationName {
 				t.Errorf("functions[%q] has Args %v, not one relationship name", fn, spec.Args)
 			}
-			if spec.Parent != 0 || spec.Operator != 0 || spec.Value != 0 || spec.NilValue != 0 || spec.Compares != "" || spec.Aggregate != "" || spec.Adds {
+			if spec.Parent || spec.Operator != 0 || spec.Value != 0 || spec.NilValue != 0 || spec.Compares != "" || spec.Aggregate != "" || spec.Adds {
 				t.Errorf("functions[%q] checks an argument besides the name: %+v", fn, spec)
 			}
-			via := viaFactory(fn)
+			via := viaFactory(fn, row.name)
 			want := spec
-			want.Args = []Arg{{0, RelationName, One}}
+			want.Args = []Arg{row.name}
+			if row.name.Role == 0 {
+				// Attach gives AttachTo the relationship it inferred.
+				want.Args = nil
+			}
 			if !slices.Equal(via.Args, want.Args) || via.Want != want.Want || via.Related != want.Related {
 				t.Errorf("viaFactory(%q) = %+v, want %+v", fn, *via, want)
 			}
+		}
+	}
+	for fn := range relationOf {
+		used := false
+		for _, row := range factory {
+			used = used || slices.Contains(row.calls, fn)
+		}
+		if !used {
+			t.Errorf("relationOf[%q] is called by no factory method", fn)
 		}
 	}
 }

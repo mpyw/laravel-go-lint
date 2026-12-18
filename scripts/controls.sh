@@ -293,10 +293,10 @@ control "a page writes two spaces that HTML shows as one" docs/scheduling.md \
     's/"0 0 &nbsp;\* \*" needs five fields/"0 0  * *" needs five fields/' \
     go test -count=1 ./internal/readme
 control "the README names another framework version" README.md \
-    's/mirror `go\.laravel\.com` `v0\.3\.0`/mirror `go.laravel.com` `v0.2.0`/' \
+    's/mirror `go\.laravel\.com` `v0\.4\.0`/mirror `go.laravel.com` `v0.3.0`/' \
     go test -count=1 -run Version ./internal/readme
 control "testdata requires another framework version" testdata/go.mod \
-    's/go\.laravel\.com v0\.3\.0/go.laravel.com v0.2.0/' \
+    's/go\.laravel\.com v0\.4\.0/go.laravel.com v0.3.0/' \
     go test -count=1 -run Version ./internal/readme
 control --in-place "a second want has no case of its own" testdata/model/column/column.go \
     's/"name", "nme"\) \}, (\s*\/\/ want `User has no column "emal"[^`]*`) `User has no column "nme"/"name", "nmz") }, $1 `User has no column "nmz"/' \
@@ -308,13 +308,13 @@ control --in-place "a role is added without a case in column" internal/model/cal
     's/\tCountOperator\n\)/\tCountOperator\n\tLaterRole\n)/' \
     go test -count=1 -run TestEveryRoleIsKnown ./internal/model/check
 control "HasWith goes on past Relate without its keys" internal/model/check/check.go \
-    's/return passed && c\.Name == "Relate" && ch\.relates\(m, first\)/return passed \&\& c.Name == "Relate"/' \
+    's/return passed && ch\.relates\(m, first\)/return passed/' \
     go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
 control "a factory of a join row is checked at Create" internal/model/check/check.go \
     's/ \|\| c\.AtCreate && m\.JoinRow \{/ {/' \
     go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
 control "HasWith calls only Relate" internal/model/calls/calls.go \
-    's/"HasWith":    \{calls: \[\]string\{"Relate", "AttachWith"\}\}/"HasWith":    {calls: []string{"Relate"}}/' \
+    's/"HasWith": \{name: last\(3\), calls: \[\]string\{"factory\.HasWith", "Relate", "AttachWith"\}\}/"HasWith": {name: last(3), calls: []string{"factory.HasWith", "Relate"}}/' \
     go test -count=1 -run TestFactoryRowsAreTheFrameworksCalls ./internal/model/calls
 control "the factory chain goes on past a call that may panic" internal/model/check/check.go \
     's/(if !ch\.run\(\) \{\n\t+)break/${1}continue/' \
@@ -331,6 +331,17 @@ control "a uuid.UUID key is taken as a driver.Valuer" internal/model/check/check
 control --lean "the Lean model's factory words differ from the framework's" proof/Main.lean \
     's/but a through relationship only reads/but a through relationship reads/' \
     go test -tags leanmodel -count=1 -run TestFactoryMessagesAreTheFrameworks ./internal/model/check
+control "the factory lookup waits for the relationship's model" internal/model/check/check.go \
+    's/if !known && !strings\.HasPrefix\(c\.Name, "factory\."\) \{/if !known {/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "For checks a parent whose ID is zero" internal/model/calls/calls.go \
+    's/if _, ok := t\.Underlying\(\)\.\(\*types\.Struct\); !ok \|\| mayHaveZeroID\(info, call\.Args\[0\], t\) \{/if _, ok := t.Underlying().(*types.Struct); !ok {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+# The proofs build with this bug, since both sides read accepts: only the
+# diff test, which holds the Lean model to the analyzer, catches it.
+control --lean "the Lean model's morph_to takes any parent" proof/LaravelGoLint/Factory/Relation.lean \
+    's/else \(w\.model r\)\.owns/else true/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
 control --lean "the Lean model's Associated reads a join row" proof/LaravelGoLint/Factory/Relation.lean \
     's/  \| \.associated \| \.relate => true/  | .relate => true/' \
     go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check

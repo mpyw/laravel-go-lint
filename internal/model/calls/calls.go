@@ -5,8 +5,12 @@
 package calls
 
 import (
+	"cmp"
 	"go/ast"
+	"go/constant"
+	"go/token"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/types/typeutil"
 
@@ -68,6 +72,10 @@ const (
 	// FullText is a db.FullText parameter, whose literal's Columns list
 	// has its literal's elements checked.
 	FullText
+	// Last is a ...string parameter that takes at most one string. With
+	// none, the framework picks the relationship that fits the call's
+	// types, or the Spec's Default column. With more than one, it panics.
+	Last
 )
 
 // An Arg is a parameter whose strings the framework checks.
@@ -105,9 +113,10 @@ type Spec struct {
 	// Aggregate is the aggregate function whose field the relationship
 	// needs, as in count, or "".
 	Aggregate string
-	// Parent is the index of a parent argument that WhereBelongsTo or
-	// Associate checks against the relationship, or 0 for none.
-	Parent int
+	// Parent reports that the argument just before the relationship name
+	// is a parent model, which WhereBelongsTo and Associate check against
+	// the relationship.
+	Parent bool
 	// Operator is the index of the operator that a WhereColumn or a
 	// RelatedColumn naming an embedded struct is compared with, which must
 	// be =, or 0 for none.
@@ -125,6 +134,31 @@ type Spec struct {
 	// check the WhereColumn as one of T's columns even when it names an
 	// embedded struct, or 0 for none.
 	NilValue int
+	// Caller is the name that the framework's messages give the call when
+	// they count a Last argument, as in model.Relate, or "".
+	Caller string
+	// Default is the column that a Column given as Last with no string
+	// names, or "".
+	Default string
+	// Infers is the name that the framework's message gives the call when
+	// it is passed no relationship name and the related values aren't
+	// models, so it can't infer a join-table relationship, as in
+	// model.AttachTo. "" for a call that doesn't infer one.
+	Infers string
+	// Struct reports that the call's Parent must be a struct or a pointer
+	// to one, as Associate checks before anything else.
+	Struct bool
+}
+
+// ParentIndex returns the index of the call's parent argument, which comes
+// just before the relationship name, or -1 for a spec without one.
+func (s *Spec) ParentIndex() int {
+	i := slices.IndexFunc(s.Args, func(a Arg) bool { return a.Role == RelationName })
+	if !s.Parent || i < 0 {
+		return -1
+	}
+
+	return s.Args[i].Index - 1
 }
 
 // RelatedCheck is how a function checks R.
@@ -140,6 +174,10 @@ const (
 	// ExactModel is Relate's and CreateRelated's check: R is the
 	// relationship's model itself.
 	ExactModel
+	// ParentModel is factory.For's check: a belongs_to relationship's type
+	// is R itself, and for a morph_to relationship *R implements its
+	// interface.
+	ParentModel
 )
 
 func path(i int) Arg      { return Arg{i, RelationPath, One} }
@@ -154,21 +192,22 @@ func write(i int) Arg     { return Arg{i, WriteColumn, One} }
 func writes(i int) Arg    { return Arg{i, WriteColumn, Keys} }
 func related(i int) Arg   { return Arg{i, RelatedColumn, One} }
 func aggregate(i int) Arg { return Arg{i, AggregateColumn, One} }
+func last(i int) Arg      { return Arg{i, RelationName, Last} }
 
 // builder are the methods of *Builder[T], by name.
 var builder = map[string]Spec{
 	"With":                        {Args: []Arg{paths(0)}},
-	"WithQuery":                   {Args: []Arg{path(0)}, Related: SameModel},
+	"WithWhere":                   {Args: []Arg{path(0)}, Related: SameModel},
 	"Has":                         {Args: []Arg{path(0)}},
 	"OrHas":                       {Args: []Arg{path(0)}},
 	"DoesntHave":                  {Args: []Arg{path(0)}},
 	"OrDoesntHave":                {Args: []Arg{path(0)}},
 	"HasCount":                    {Args: []Arg{path(0), {1, CountOperator, One}}},
-	"WhereHas":                    {Args: []Arg{path(0)}, Related: SameModel},
-	"OrWhereHas":                  {Args: []Arg{path(0)}, Related: SameModel},
-	"WhereDoesntHave":             {Args: []Arg{path(0)}, Related: SameModel},
-	"OrWhereDoesntHave":           {Args: []Arg{path(0)}, Related: SameModel},
-	"WhereHasCount":               {Args: []Arg{path(0), {1, CountOperator, One}}, Related: SameModel},
+	"HasWhere":                    {Args: []Arg{path(0)}, Related: SameModel},
+	"OrHasWhere":                  {Args: []Arg{path(0)}, Related: SameModel},
+	"DoesntHaveWhere":             {Args: []Arg{path(0)}, Related: SameModel},
+	"OrDoesntHaveWhere":           {Args: []Arg{path(0)}, Related: SameModel},
+	"HasCountWhere":               {Args: []Arg{path(0), {1, CountOperator, One}}, Related: SameModel},
 	"WhereRelation":               {Args: []Arg{path(0), related(1)}, Operator: 2, Value: 3},
 	"OrWhereRelation":             {Args: []Arg{path(0), related(1)}, Operator: 2, Value: 3},
 	"WhereDoesntHaveRelation":     {Args: []Arg{path(0), related(1)}, Operator: 2, Value: 3},
@@ -178,7 +217,7 @@ var builder = map[string]Spec{
 	"WhereDoesntHaveRelationEq":   {Args: []Arg{path(0), related(1)}, Compares: "=", Value: 2},
 	"OrWhereDoesntHaveRelationEq": {Args: []Arg{path(0), related(1)}, Compares: "=", Value: 2},
 	"WithCount":                   {Args: []Arg{names(0)}, Want: NotMorphTo, Aggregate: "count"},
-	"WithCountQuery":              {Args: []Arg{name(0)}, Want: NotMorphTo, Aggregate: "count", Related: SameModel},
+	"WithCountWhere":              {Args: []Arg{name(0)}, Want: NotMorphTo, Aggregate: "count", Related: SameModel},
 	"WithSum":                     {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo, Aggregate: "sum"},
 	"WithAvg":                     {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo, Aggregate: "avg"},
 	"WithMin":                     {Args: []Arg{name(0), aggregate(1)}, Want: NotMorphTo, Aggregate: "min"},
@@ -186,8 +225,12 @@ var builder = map[string]Spec{
 	"WithExists":                  {Args: []Arg{names(0)}, Want: NotMorphTo, Aggregate: "exists"},
 	"OrderByCount":                {Args: []Arg{name(0)}, Want: NotMorphTo},
 	"OrderByCountDesc":            {Args: []Arg{name(0)}, Want: NotMorphTo},
-	"WhereBelongsTo":              {Args: []Arg{name(0)}, Want: Parent, Parent: 1},
-	"OrWhereBelongsTo":            {Args: []Arg{name(0)}, Want: Parent, Parent: 1},
+	"WhereBelongsTo":              {Args: []Arg{last(1)}, Want: Parent, Parent: true, Caller: "WhereBelongsTo"},
+	"OrWhereBelongsTo":            {Args: []Arg{last(1)}, Want: Parent, Parent: true, Caller: "OrWhereBelongsTo"},
+	// WithRequired calls Has, then With.
+	"WithRequired": {Args: []Arg{path(0)}},
+	// WithRequiredWhere calls HasWhere, then WithWhere.
+	"WithRequiredWhere": {Args: []Arg{path(0)}, Related: SameModel},
 
 	"Where":   {Args: []Arg{where(0)}, Operator: 1, Value: 2},
 	"OrWhere": {Args: []Arg{where(0)}, Operator: 1, Value: 2},
@@ -260,8 +303,9 @@ var builder = map[string]Spec{
 	"OrderByDirection":          {Args: []Arg{column(0)}},
 	"OrderByVectorDistance":     {Args: []Arg{column(0)}},
 	"InOrderOf":                 {Args: []Arg{column(0)}},
-	"Latest":                    {Args: []Arg{column(0)}},
-	"Oldest":                    {Args: []Arg{column(0)}},
+	"Latest":                    {Args: []Arg{{0, Column, Last}}, Caller: "model.Latest", Default: "created_at"},
+	"Oldest":                    {Args: []Arg{{0, Column, Last}}, Caller: "model.Oldest", Default: "created_at"},
+	"WhereContains":             {Args: []Arg{column(0)}},
 }
 
 // rule are the methods of UniqueRule[T] and ExistsRule[T], by name.
@@ -279,24 +323,31 @@ var functions = map[string]Spec{
 	"LoadMany":          {Args: []Arg{paths(2)}},
 	"LoadMissing":       {Args: []Arg{paths(2)}},
 	"LoadManyMissing":   {Args: []Arg{paths(2)}},
-	"LoadQuery":         {Args: []Arg{path(2)}, Related: SameModel},
-	"LoadManyQuery":     {Args: []Arg{path(2)}, Related: SameModel},
+	"LoadWhere":         {Args: []Arg{path(2)}, Related: SameModel},
+	"LoadManyWhere":     {Args: []Arg{path(2)}, Related: SameModel},
 	"LoadCount":         {Args: []Arg{names(2)}, Want: NotMorphTo, Aggregate: "count"},
 	"LoadExists":        {Args: []Arg{names(2)}, Want: NotMorphTo, Aggregate: "exists"},
 	"LoadSum":           {Args: []Arg{name(2), aggregate(3)}, Want: NotMorphTo, Aggregate: "sum"},
 	"LoadAvg":           {Args: []Arg{name(2), aggregate(3)}, Want: NotMorphTo, Aggregate: "avg"},
 	"LoadMin":           {Args: []Arg{name(2), aggregate(3)}, Want: NotMorphTo, Aggregate: "min"},
 	"LoadMax":           {Args: []Arg{name(2), aggregate(3)}, Want: NotMorphTo, Aggregate: "max"},
-	"Related":           {Args: []Arg{name(1)}, Want: NotMorphTo, Related: SameModel},
-	"Associate":         {Args: []Arg{name(1)}, Want: Parent, Parent: 2},
+	"Related":           {Args: []Arg{last(1)}, Want: NotMorphTo, Related: SameModel, Caller: "model.Related"},
+	"Associate":         {Args: []Arg{last(2)}, Want: Parent, Parent: true, Struct: true, Caller: "model.Associate"},
 	"Associated":        {Args: []Arg{name(1)}, Want: Parent},
-	"Relate":            {Args: []Arg{name(1)}, Want: Child, Related: ExactModel},
-	"CreateRelated":     {Args: []Arg{name(2)}, Want: Child, Related: ExactModel},
-	"CreateManyRelated": {Args: []Arg{name(2)}, Want: Child, Related: ExactModel},
-	"Attach":            {Args: []Arg{name(2)}, Want: JoinTable},
-	"AttachWith":        {Args: []Arg{name(2)}, Want: JoinTable},
-	"UpdateJoinRow":     {Args: []Arg{name(2)}, Want: JoinTable},
-	"Detach":            {Args: []Arg{name(2)}, Want: JoinTable},
+	"Relate":            {Args: []Arg{last(2)}, Want: Child, Related: ExactModel, Caller: "model.Relate"},
+	"CreateRelated":     {Args: []Arg{last(3)}, Want: Child, Related: ExactModel, Caller: "model.CreateRelated"},
+	"CreateManyRelated": {Args: []Arg{last(3)}, Want: Child, Related: ExactModel, Caller: "model.CreateManyRelated"},
+	// Attach, Detach, and AttachMissing take no name, and infer the
+	// relationship from the models they are given.
+	"Attach":            {Want: JoinTable, Infers: "model.AttachTo"},
+	"Detach":            {Want: JoinTable, Infers: "model.DetachFrom"},
+	"AttachMissing":     {Want: JoinTable, Infers: "model.AttachMissingTo"},
+	"AttachTo":          {Args: []Arg{name(2)}, Want: JoinTable},
+	"DetachFrom":        {Args: []Arg{name(2)}, Want: JoinTable},
+	"AttachMissingTo":   {Args: []Arg{name(2)}, Want: JoinTable},
+	"AttachWith":        {Args: []Arg{last(3)}, Want: JoinTable, Caller: "model.AttachWith", Infers: "model.AttachWith"},
+	"AttachMissingWith": {Args: []Arg{last(3)}, Want: JoinTable, Caller: "model.AttachMissingWith", Infers: "model.AttachMissingWith"},
+	"UpdateJoinRow":     {Args: []Arg{last(4)}, Want: JoinTable, Caller: "model.UpdateJoinRow", Infers: "model.UpdateJoinRow"},
 	"Sync":              {Args: []Arg{name(2)}, Want: JoinTable},
 	"SyncWith":          {Args: []Arg{name(2)}, Want: JoinTable},
 	"Toggle":            {Args: []Arg{name(2)}, Want: JoinTable},
@@ -315,33 +366,60 @@ var functions = map[string]Spec{
 // A factoryMethod is a method of *factory.Factory[M] that checks a
 // relationship name.
 type factoryMethod struct {
-	// calls are the model functions the method calls on a new(M), in
-	// order, with its first argument as the relationship. Each checks what
-	// its row in functions says.
+	// name is the method's relationship name, or the zero Arg for Attach,
+	// which takes none.
+	name Arg
+	// calls are what the method calls when it is called, in order: a row
+	// of relationOf for the framework's hooks.FactoryRelation, which
+	// finds the relationship, then model functions on a new(M) with the
+	// relationship it found. Each checks what its row says.
 	calls []string
-	// atCreate reports that the method calls them only when Create runs,
-	// once model.Create[M] has inserted the model.
-	atCreate bool
+	// atCreate are the model functions the method calls when Create
+	// runs, once model.Create[M] has inserted the model.
+	atCreate []string
 }
 
 // factory are the methods of *factory.Factory[M] that pass a relationship
 // name to model functions, by name (factory/factory.go of go.laravel.com
-// v0.3.0).
+// v0.4.0).
 var factory = map[string]factoryMethod{
-	"For": {calls: []string{"Associated"}},
-	"Has": {calls: []string{"Relate"}},
-	// HasOne calls Has.
-	"HasOne":     {calls: []string{"Relate"}},
-	"HasWith":    {calls: []string{"Relate", "AttachWith"}},
-	"Attach":     {calls: []string{"Attach"}, atCreate: true},
-	"AttachWith": {calls: []string{"AttachWith"}, atCreate: true},
+	"For": {name: last(1), calls: []string{"factory.For", "Associated"}},
+	// Has, HasOne, and HasWith call has.
+	"Has":     {name: last(2), calls: []string{"factory.Has", "Relate"}},
+	"HasOne":  {name: last(1), calls: []string{"factory.HasOne", "Relate"}},
+	"HasWith": {name: last(3), calls: []string{"factory.HasWith", "Relate", "AttachWith"}},
+	// Attach finds the relationship as AttachTo, then calls AttachTo.
+	"Attach":     {calls: []string{"factory.AttachTo"}, atCreate: []string{"AttachTo"}},
+	"AttachTo":   {name: name(0), atCreate: []string{"AttachTo"}},
+	"AttachWith": {name: last(1), calls: []string{"factory.AttachWith"}, atCreate: []string{"AttachWith"}},
 }
 
-// viaFactory returns the spec of the model function fn as a factory
-// method calls it: with the relationship as the method's first argument.
-func viaFactory(fn string) *Spec {
-	spec := functions[fn]
-	spec.Args = []Arg{name(0)}
+// relationOf is what the framework's hooks.FactoryRelation
+// (model/reflected.go of go.laravel.com v0.4.0) checks for each factory
+// method, by the name its messages give the method. Given a name, it
+// finds the relationship by it, and for For checks its kind and that it
+// accepts the parent. Given none, it picks the one relationship that fits
+// the types, which the analyzer doesn't mirror.
+var relationOf = map[string]Spec{
+	"factory.For":        {Want: Parent, Related: ParentModel, Caller: "factory.For"},
+	"factory.Has":        {Caller: "factory.Has"},
+	"factory.HasOne":     {Caller: "factory.HasOne"},
+	"factory.HasWith":    {Caller: "factory.HasWith"},
+	"factory.AttachTo":   {Caller: "factory.AttachTo", Infers: "factory.AttachTo"},
+	"factory.AttachWith": {Caller: "factory.AttachWith", Infers: "factory.AttachWith"},
+}
+
+// viaFactory returns the spec of fn, a row of relationOf or a model
+// function, as a factory method calls it: with the method's name.
+func viaFactory(fn string, name Arg) *Spec {
+	spec, ok := relationOf[fn]
+	if !ok {
+		spec = functions[fn]
+	}
+	spec.Args = nil
+	if name.Role != 0 {
+		spec.Args = []Arg{name}
+	}
 
 	return &spec
 }
@@ -363,6 +441,9 @@ type Call struct {
 	// Interface is the type argument I, which FindMorph takes as a
 	// morph_to relationship's interface, or nil.
 	Interface types.Type
+	// Key is the type of the related values that a call which infers a
+	// join-table relationship is given: its type argument K, or else R.
+	Key types.Type
 	// AtCreate reports that a factory method makes the call only when
 	// Create runs, after model.Create[T] has inserted the model.
 	AtCreate bool
@@ -389,6 +470,7 @@ func Of(info *types.Info, call *ast.CallExpr) []Call {
 	}
 	args := typeArgs(info, call, fn)
 	c.Model, c.Related, c.Interface = args["T"], args["R"], args["I"]
+	c.Key = cmp.Or(args["K"], args["R"])
 
 	switch fn.Pkg().Path() {
 	case modelPath:
@@ -403,10 +485,23 @@ func Of(info *types.Info, call *ast.CallExpr) []Call {
 			return nil
 		}
 		// Factory's type parameter is M, and Has's R is its children's.
-		c.Model, c.AtCreate = args["M"], method.atCreate
+		c.Model = args["M"]
+		if fn.Name() == "For" {
+			// For takes a model or a factory, and panics on anything else
+			// before it finds the relationship.
+			c.Related = parentModel(info, c.Expr)
+			if c.Related == nil {
+				return nil
+			}
+		}
 		var out []Call
 		for _, name := range method.calls {
-			c.Name, c.Spec = name, viaFactory(name)
+			c.Name, c.Spec = name, viaFactory(name, method.name)
+			out = append(out, c)
+		}
+		c.AtCreate = true
+		for _, name := range method.atCreate {
+			c.Name, c.Spec = name, viaFactory(name, method.name)
 			out = append(out, c)
 		}
 
@@ -414,6 +509,75 @@ func Of(info *types.Info, call *ast.CallExpr) []Call {
 	}
 
 	return nil
+}
+
+// parentModel returns the parent model that the first argument of call,
+// a call of Factory's For, gives: M for a *factory.Factory[M], or the
+// struct of a struct or a pointer to one. It returns nil for any other
+// argument, on which For panics or may. For's modelValue
+// (factory/factory.go) panics on a model whose ID is zero before it finds
+// the relationship. A model is taken to have one, as a pointer in a
+// variable is taken to be non-nil, since For's checks after it need it.
+func parentModel(info *types.Info, call *ast.CallExpr) types.Type {
+	// For's first parameter isn't variadic, so the argument is there.
+	t := info.TypeOf(call.Args[0])
+	if types.IsInterface(t) {
+		return nil
+	}
+	if p, ok := types.Unalias(t).(*types.Pointer); ok {
+		t = p.Elem()
+		n, ok := types.Unalias(t).(*types.Named)
+		if ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == factoryPath && n.Obj().Name() == "Factory" && n.TypeArgs().Len() == 1 {
+			return n.TypeArgs().At(0)
+		}
+	}
+	if _, ok := t.Underlying().(*types.Struct); !ok || mayHaveZeroID(info, call.Args[0], t) {
+		return nil
+	}
+
+	return t
+}
+
+// mayHaveZeroID reports whether arg, a struct of type t or a pointer to
+// one, is a composite literal whose ID modelValue may find zero: one that
+// leaves out an ID of t's own or sets it to a constant zero, or any literal
+// of a t that gets its ID from an embedded struct. The ID of any other
+// argument is taken to be set.
+func mayHaveZeroID(info *types.Info, arg ast.Expr, t types.Type) bool {
+	arg = ast.Unparen(arg)
+	if u, ok := arg.(*ast.UnaryExpr); ok && u.Op == token.AND {
+		arg = ast.Unparen(u.X)
+	}
+	lit, ok := arg.(*ast.CompositeLit)
+	if !ok {
+		return false
+	}
+	obj, index, _ := types.LookupFieldOrMethod(t, false, nil, "ID")
+	if _, field := obj.(*types.Var); !field {
+		return false
+	}
+	if len(index) > 1 {
+		return true
+	}
+	for i, elt := range lit.Elts {
+		value := elt
+		if kv, ok := elt.(*ast.KeyValueExpr); ok {
+			if key, ok := kv.Key.(*ast.Ident); !ok || key.Name != "ID" {
+				continue
+			}
+			value = kv.Value
+		} else if i != index[0] {
+			continue
+		}
+		v := info.Types[value].Value
+		if v != nil && v.Kind() == constant.String {
+			return constant.StringVal(v) == ""
+		}
+		// ToComplex makes any other constant Unknown, whose sign is 1.
+		return v != nil && constant.Sign(constant.ToComplex(v)) == 0
+	}
+
+	return true
 }
 
 // specOf returns what fn, a function or method of the model package, checks,

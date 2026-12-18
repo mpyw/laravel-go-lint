@@ -8,11 +8,11 @@ unknown or right. This file takes that assumption away: it ports how the
 framework picks a model's table and how the analyzer reads it, and proves
 the analyzer's table is unknown or the framework's.
 
-The framework (`model/model.go:214-234`, `readSchema`) starts from
+The framework (`model/model.go:228-249`, `readSchema`) starts from
 `db.TableName` of the reflect name: the model's, or for a type that holds a
-join row, the embedded model's (`model.go:222-226`). It then calls
+join row, the embedded model's (`model.go:236-241`). It then calls
 `TableName` when `*T` implements `interface{ TableName() string }`
-(`model.go:232-234`).
+(`model.go:247-249`).
 
 The analyzer (`internal/model/schema/read.go`, `Reader.Read` and `Reader.table`)
 gives up on a generic instance or a type that holds a type parameter. It
@@ -24,7 +24,7 @@ an instance. For a `TableName` method of the `func() string` signature
 `return <constant string>`. `check.go` treats the table `""` as unknown.
 
 `db.TableName` is `str.Plural(str.Snake(name))` on both sides
-(`db/schema_blueprint.go:1192-1194`, `read.go`'s `table`), the same Go
+(`db/schema_blueprint.go:1211-1213`, `read.go`'s `table`), the same Go
 code, so it is the parameter `plural` here.
 
 Both sides take the name from the same `Named`, its `reflectName`, so the
@@ -76,7 +76,7 @@ structure Model where
 join row, else the type itself. -/
 def Model.named (t : Model) : Named := t.joinRowOf.getD t.self
 
-/-- The framework's table, `model.go:222-234`. -/
+/-- The framework's table, `model.go:236-249`. -/
 def runtime (plural : String → String) (t : Model) : String :=
   match t.method with
   | some m => if m.funcString then m.value else plural t.named.reflectName

@@ -59,18 +59,18 @@ model.Query[Image]().
 ```
 
 </td>
-<td><code>Image's imageable is a morph_to relationship, so "imageable.posts" can't load past it: load each model's relationships with WithQuery("imageable", func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) })</code></td>
+<td><code>Image's imageable is a morph_to relationship, so "imageable.posts" can't load past it: load each model's relationships with WithWhere("imageable", func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) })</code></td>
 </tr>
 <tr>
 <td>
 
 ```go
 model.Query[User]().
-	WhereHas("posts", comments)
+	HasWhere("posts", comments)
 ```
 
 </td>
-<td><code>User's posts are models.Post models, but WhereHas was given a function of a *model.Builder[models.Comment]</code></td>
+<td><code>User's posts are models.Post models, but HasWhere was given a function of a *model.Builder[models.Comment]</code></td>
 </tr>
 <tr>
 <td>
@@ -86,11 +86,21 @@ model.Related[Comment](&u, "posts")
 <td>
 
 ```go
-model.Attach(ctx, &u, "posts", 1)
+model.AttachTo(ctx, &u, "posts", 1)
 ```
 
 </td>
-<td><code>Attach writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+<td><code>AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+model.Attach(ctx, &u, "roles", "admin")
+```
+
+</td>
+<td><code>pass a relationship name to model.AttachTo when using keys of type string</code>. <code>Attach</code> takes no name, so both strings are keys</td>
 </tr>
 <tr>
 <td>
@@ -108,7 +118,7 @@ model.Query[User]().
 
 ```go
 model.Query[Post]().
-	WhereBelongsTo("user", &c)
+	WhereBelongsTo(&c, "user")
 ```
 
 </td>
@@ -129,17 +139,17 @@ model.Query[User]().
 <td>
 
 ```go
-posts.For("comments", u)
+posts.For(u, "comments")
 ```
 
 </td>
-<td><code>Associated reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to</code></td>
+<td><code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to</code></td>
 </tr>
 <tr>
 <td>
 
 ```go
-users.HasWith("posts", 1, posts, nil)
+users.HasWith(1, posts, nil, "posts")
 ```
 
 </td>
@@ -148,7 +158,9 @@ users.HasWith("posts", 1, posts, nil)
 </tbody>
 </table>
 
-The last two are factories of `go.laravel.com/factory`, whose `users` and `posts` are a `*factory.Factory[User]` and a `*factory.Factory[Post]`. A factory method that takes a relationship name calls a model function with it, so it gets that function's checks, in its words. `For` calls `Associated`, `Has` and `HasOne` call `Relate`, and `HasWith` calls `Relate`, then `AttachWith`. `Attach` and `AttachWith` call the model functions of their names when `Create` runs, and are reported where they are called. See [Factories](factories.md).
+The last two are factories of `go.laravel.com/factory`, whose `users` and `posts` are a `*factory.Factory[User]` and a `*factory.Factory[Post]`. A factory method that takes a relationship name finds the relationship by it, then calls model functions with it, so it gets their checks, in their words. `For` also checks that the relationship accepts the parent, then calls `Associated`. `Has` and `HasOne` call `Relate`, and `HasWith` calls `Relate`, then `AttachWith`. `AttachTo` and `AttachWith` call the model functions of their names when `Create` runs, and are reported where they are called. See [Factories](factories.md).
+
+A relationship name is the last argument of most calls, as in `model.Relate(&u, &p, "posts")`. Without it, the framework picks the one relationship that fits the models' types, and panics when none or several do. The analyzers don't check that choice yet, and check only how many names a call passes: more than one panics.
 
 ### modelcolumn
 
@@ -212,6 +224,16 @@ model.Update(ctx, &u, db.Values{
 
 </td>
 <td><code>User has no column "emal": its columns are id, name, email, country_id, address_street, address_city (did you mean "email"?)</code>. The keys of a <code>db.Values</code> literal are checked</td>
+</tr>
+<tr>
+<td>
+
+```go
+model.Query[User]().Latest()
+```
+
+</td>
+<td><code>User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city</code>. <code>Latest</code> and <code>Oldest</code> order by <code>created_at</code> when they are given no column</td>
 </tr>
 <tr>
 <td>
@@ -317,6 +339,8 @@ type Owner struct {
 
 The tags above are split across lines to fit here. In Go, a tag is one literal.
 
+modeltag checks a struct type that declares a field tagged `model:` or `db:`, since it reports only on those fields. The framework's base struct, `model.Model`, has only unexported fields. Embedding it, by value or by pointer, adds no column and no relationship, so the analyzers read the model as they would without it.
+
 ## When it stays silent
 
 A report has to be a panic the framework would raise. Where the analyzers can't be sure of that, they say nothing:
@@ -396,7 +420,7 @@ model.Query[Broken]().With("posts")
 <td>
 
 ```go
-shops.For("owner", nil)
+shops.For(Nokey{}, "owner")
 ```
 
 </td>
@@ -406,11 +430,32 @@ shops.For("owner", nil)
 <td>
 
 ```go
-userRoles.Attach("posts", 1)
+userRoles.AttachTo("posts", 1)
 ```
 
 </td>
-<td><code>UserRole</code> holds a join row, so <code>Create</code> panics on it before it makes the <code>Attach</code></td>
+<td><code>UserRole</code> holds a join row, so <code>Create</code> panics on it before it makes the <code>AttachTo</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+model.Related[Post](&u)
+```
+
+</td>
+<td>Without a name, the framework picks the relationship that holds <code>Post</code>, which the analyzers don't mirror yet</td>
+</tr>
+<tr>
+<td>
+
+```go
+model.Query[User]().
+	WhereEqIf(false, "nmae", 1)
+```
+
+</td>
+<td>The <code>If</code> methods check the column only when the condition, known at run time, is true</td>
 </tr>
 </tbody>
 </table>
@@ -425,4 +470,4 @@ The checks every area has are in [How it is checked](../README.md#how-it-is-chec
 | --- | --- |
 | The schema oracle, [`internal/model/schema/oracle_test.go`](https://github.com/mpyw/laravel-go-lint/blob/main/internal/model/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
 
-The analyzers also ran over the framework's own repository at `v0.3.0`. Its 795 calls into `model` outside the `model` package give no report. Its own tests give 63, each one inside a test that expects that panic.
+The analyzers also ran over the framework's own repository at `v0.4.0`. Its 184 calls into `model` from other packages, tests included, give no report. The `model` package's own tests give 65, each one inside a test that expects that panic.

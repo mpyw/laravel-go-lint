@@ -3,6 +3,7 @@ package relation
 import (
 	"context"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	. "example.com/app/model/models"
@@ -42,7 +43,7 @@ var Names = []func(){
 	func() { model.Query[User]().With("zzz") },              // want `User has no relationship "zzz": its relationships are country, posts, roles, image, comments$`
 	func() { model.Query[Country]().With("users") },         // want `Country has no relationship "users": it has none, so tag a field such as model:"has_many"`
 	func() { model.Query[Dup]().With("ownr_id.posts") },     // want `Dup has no relationship "ownr_id": its relationships are owner_id, owner_id$`
-	func() { model.Query[Image]().With("imageable.posts") }, // want `Image's imageable is a morph_to relationship, so "imageable\.posts" can't load past it: load each model's relationships with WithQuery\("imageable", func\(q \*model\.Builder\[M\]\) \*model\.Builder\[M\] \{ return q\.With\(\.\.\.\) \}\)`
+	func() { model.Query[Image]().With("imageable.posts") }, // want `Image's imageable is a morph_to relationship, so "imageable\.posts" can't load past it: load each model's relationships with WithWhere\("imageable", func\(q \*model\.Builder\[M\]\) \*model\.Builder\[M\] \{ return q\.With\(\.\.\.\) \}\)`
 	func() { model.Query[User]().With(name) },
 	func() { model.Query[User]().With(names...) },
 	func() { model.Query[User]().Has("posts.comments").DoesntHave("roles").OrHas("image") },
@@ -50,64 +51,99 @@ var Names = []func(){
 	func() { model.Query[User]().OrderByCount("posts") },
 	func() { model.Query[User]().HasCount("posts", ">=", 2).HasCount("posts", "!=", 0) },
 	func() { model.Query[User]().HasCount("posts", "like", 2) },           // want `a count compares with =, <>, <, <=, >, or >=, not "like"`
-	func() { model.Query[User]().WhereHasCount("posts", "=>", 2, posts) }, // want `a count compares with =, <>, <, <=, >, or >=, not "=>"`
+	func() { model.Query[User]().HasCountWhere("posts", "=>", 2, posts) }, // want `a count compares with =, <>, <, <=, >, or >=, not "=>"`
 	func() { _ = model.Load(ctx, &u, "posts.comments", "comment") },       // want `User has no relationship "comment": its relationships are country, posts, roles, image, comments \(did you mean "comments"\?\)`
 	func() { _ = model.LoadMany(ctx, []User{u}, "roles") },
+	// WithRequired calls Has, then With, and WithRequiredWhere calls
+	// HasWhere, then WithWhere.
+	func() { model.Query[User]().WithRequired("posts").WithRequiredWhere("posts", posts) },
+	func() { model.Query[User]().WithRequired("postz") },                // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments \(did you mean "posts"\?\)`
+	func() { model.Query[User]().WithRequiredWhere("posts", comments) }, // want `User's posts are models.Post models, but HasWhere was given a function of a \*model.Builder\[models.Comment\]`
 }
 
 // Related are the cases that each run one call.
 var Related = []func(){
-	func() { model.Query[User]().WhereHas("posts", posts) },
-	func() { model.Query[User]().WhereHas("posts.comments", comments) },
-	func() { model.Query[User]().WhereHas("posts", comments) }, // want `User's posts are models.Post models, but WhereHas was given a function of a \*model.Builder\[models.Comment\]`
-	func() { model.Query[User]().WhereHas("roles", roles) },
-	func() { model.Query[User]().WhereHas("roles", userRoles) },
-	func() { model.Query[Image]().WhereHas("imageable", users) },
-	func() { model.Query[Image]().WhereHas("imageable", comments) },                               // want `the imageable relationship holds a models.Imageable, but WhereHas was given a function of a \*model.Builder\[models.Comment\], and \*models.Comment doesn't implement models.Imageable`
-	func() { model.Query[User]().WithQuery("posts", posts).OrWhereDoesntHave("posts", comments) }, // want `User's posts are models.Post models, but WhereDoesntHave was given a function of a \*model.Builder\[models.Comment\]`
-	func() { _ = model.LoadQuery(ctx, &u, "posts", comments) },                                    // want `User's posts are models.Post models, but WithQuery was given a function of a \*model.Builder\[models.Comment\]`
+	func() { model.Query[User]().HasWhere("posts", posts) },
+	func() { model.Query[User]().HasWhere("posts.comments", comments) },
+	func() { model.Query[User]().HasWhere("posts", comments) }, // want `User's posts are models.Post models, but HasWhere was given a function of a \*model.Builder\[models.Comment\]`
+	func() { model.Query[User]().HasWhere("roles", roles) },
+	func() { model.Query[User]().HasWhere("roles", userRoles) },
+	func() { model.Query[Image]().HasWhere("imageable", users) },
+	func() { model.Query[Image]().HasWhere("imageable", comments) },                               // want `the imageable relationship holds a models.Imageable, but HasWhere was given a function of a \*model.Builder\[models.Comment\], and \*models.Comment doesn't implement models.Imageable`
+	func() { model.Query[User]().WithWhere("posts", posts).OrDoesntHaveWhere("posts", comments) }, // want `User's posts are models.Post models, but DoesntHaveWhere was given a function of a \*model.Builder\[models.Comment\]`
+	func() { _ = model.LoadWhere(ctx, &u, "posts", comments) },                                    // want `User's posts are models.Post models, but WithWhere was given a function of a \*model.Builder\[models.Comment\]`
 	func() {},
 	func() { model.Related[Post](&u, "posts") },
 	func() { model.Related[Comment](&u, "posts") },  // want `User's posts are models.Post models, but Related was given a function of a \*model.Builder\[models.Comment\]`
 	func() { model.Related[User](&i, "imageable") }, // want `Image's imageable is a morph_to relationship, which Related can't query: load it with model\.Load, or read it with model\.FindMorph`
 	func() { model.Related[Comment](&u, "comments") },
 	func() {},
-	func() { _ = model.CreateRelated(ctx, &u, "posts", &p) },
-	func() { _ = model.CreateRelated(ctx, &u, "posts", &c) },     // want `User's posts are models.Post models, but CreateRelated was given a models.Comment`
-	func() { _ = model.CreateRelated(ctx, &p, "user", &u) },      // want `CreateRelated creates a model whose row refers to the Post, but Post's user is the Post's foreign key: create the User with model.Create, then set the key`
-	func() { _ = model.CreateRelated(ctx, &i, "imageable", &u) }, // want `CreateRelated creates a model whose row refers to the Image, but Image's imageable is the Image's own type and key columns: create the parent with model\.Create, then set it with model\.Associate`
-	func() { _ = model.Relate(&p, "user", &u) },                  // want `Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate`
-	func() { _ = model.Relate(&u, "posts", &p) },
+	func() { _ = model.CreateRelated(ctx, &u, &p, "posts") },
+	func() { _ = model.CreateRelated(ctx, &u, &c, "posts") },     // want `User's posts are models.Post models, but CreateRelated was given a models.Comment`
+	func() { _ = model.CreateRelated(ctx, &p, &u, "user") },      // want `CreateRelated creates a model whose row refers to the Post, but Post's user is the Post's foreign key: create the User with model.Create, then set the key`
+	func() { _ = model.CreateRelated(ctx, &i, &u, "imageable") }, // want `CreateRelated creates a model whose row refers to the Image, but Image's imageable is the Image's own type and key columns: create the parent with model\.Create, then set it with model\.Associate`
+	func() { _ = model.Relate(&p, &u, "user") },                  // want `Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate`
+	func() { _ = model.Relate(&u, &p, "posts") },
+	// Without a name, the framework picks the relationship that holds R.
+	func() { model.Related[Post](&u) },
+	func() { _ = model.Relate(&u, &p) },
+	func() { _ = model.CreateRelated(ctx, &u, &p) },
+	func() { model.Related[Post](&u, "posts", "posts") },                    // want `pass at most one relationship name to model\.Related`
+	func() { _ = model.Relate(&u, &p, "posts", "posts") },                   // want `pass at most one relationship name to model\.Relate`
+	func() { _ = model.CreateRelated(ctx, &u, &p, "posts", "posts") },       // want `pass at most one relationship name to model\.CreateRelated`
+	func() { _ = model.CreateManyRelated(ctx, &u, []Post{p}, "posts", "") }, // want `pass at most one relationship name to model\.CreateManyRelated`
 }
 
 // Kinds are the cases that each run one call.
 var Kinds = []func(){
-	func() { _ = model.Attach(ctx, &u, "roles", 1) },
-	func() { _ = model.Attach(ctx, &u, "posts", 1) },            // want `Attach writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
-	func() { _, _ = model.Sync(ctx, &u, "comments", []int{1}) }, // want `Sync writes a join table, but User's comments is a has_many_through relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
+	func() { _ = model.AttachTo(ctx, &u, "roles", 1) },
+	func() { _ = model.AttachTo(ctx, &u, "posts", 1) },           // want `AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
+	func() { _, _ = model.DetachFrom(ctx, &u, "posts", 1) },      // want `DetachFrom writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
+	func() { _, _ = model.AttachMissingTo(ctx, &u, "posts", 1) }, // want `AttachMissingTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
+	// Without a name, the framework infers the relationship from the
+	// models it is given, which keys aren't.
+	func() { _ = model.Attach(ctx, &u, Role{ID: 1}) },
+	func() { _ = model.AttachWith(ctx, &u, map[*Role]db.Values{{ID: 1}: {}}) },
+	func() { _ = model.Attach(ctx, &u, 1) },                                          // want `pass a relationship name to model\.AttachTo when using keys of type int`
+	func() { _, _ = model.Detach(ctx, &u, "roles") },                                 // want `pass a relationship name to model\.DetachFrom when using keys of type string`
+	func() { _, _ = model.AttachMissing(ctx, &u, int64(1)) },                         // want `pass a relationship name to model\.AttachMissingTo when using keys of type int64`
+	func() { _ = model.AttachWith(ctx, &u, map[int]db.Values{1: {}}) },               // want `pass a relationship name to model\.AttachWith when using keys of type int`
+	func() { _, _ = model.AttachMissingWith(ctx, &u, map[int]db.Values{1: {}}) },     // want `pass a relationship name to model\.AttachMissingWith when using keys of type int`
+	func() { _ = model.UpdateJoinRow(ctx, &u, 1, db.Values{}) },                      // want `pass a relationship name to model\.UpdateJoinRow when using keys of type int`
+	func() { _ = model.AttachWith(ctx, &u, map[int]db.Values{1: {}}, "roles", "x") }, // want `pass at most one relationship name to model\.AttachWith`
+	func() { _, _ = model.Sync(ctx, &u, "comments", []int{1}) },                      // want `Sync writes a join table, but User's comments is a has_many_through relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
 	func() {},
-	func() { model.Associate(&p, "user", &u) },
-	func() { model.Associate(&p, "user", u) },
-	func() { model.Associate(&p, "comments", &c) }, // want `Associate reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to`
-	func() { model.Associate(&p, "user", &c) },     // want `Post's user is a models.User, but Associate was given a \*models.Comment`
-	func() { model.Associate(&i, "imageable", &u) },
-	func() { model.Associate(&i, "imageable", p) },
-	func() { model.Associate(&i, "imageable", &c) }, // want `Image's imageable holds a models.Imageable, but Associate was given a \*models.Comment, which doesn't implement it`
+	func() { model.Associate(&p, &u, "user") },
+	func() { model.Associate(&p, u, "user") },
+	func() { model.Associate(&p, &c, "comments") }, // want `Associate reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to`
+	func() { model.Associate(&p, &c, "user") },     // want `Post's user is a models.User, but Associate was given a \*models.Comment`
+	func() { model.Associate(&i, &u, "imageable") },
+	func() { model.Associate(&i, p, "imageable") },
+	func() { model.Associate(&i, &c, "imageable") }, // want `Image's imageable holds a models.Imageable, but Associate was given a \*models.Comment, which doesn't implement it`
 	func() { _ = model.Associated(&u, "posts") },    // want `Associated reads a foreign key of the User, but User's posts is a has_many relationship, not belongs_to or morph_to`
+	// Associate checks the parent before it finds the relationship.
+	func() { model.Associate(&p, &u) },
+	func() { model.Associate(&p, 1, "user") },          // want `Associate takes a model or a non-nil pointer to a model, but was given int`
+	func() { model.Associate(&p, nil, "zzz") },         // want `Associate takes a model or a non-nil pointer to a model, but was given <nil>`
+	func() { model.Associate(&p, &u, "user", "user") }, // want `pass at most one relationship name to model\.Associate`
 	func() {},
-	func() { model.Query[Post]().WhereBelongsTo("user", &u) },
-	func() { model.Query[Post]().WhereBelongsTo("user", u) },        // want `WhereBelongsTo takes a pointer to the model that Post's user refers to, not models.User`
-	func() { model.Query[Post]().WhereBelongsTo("user", &c) },       // want `Post's user refers to a models.User, not a models.Comment`
-	func() { model.Query[Post]().OrWhereBelongsTo("comments", &c) }, // want `OrWhereBelongsTo keeps models by a belongs_to or morph_to relationship, but Post's comments is has_many: query the related models with model\.Related`
-	func() { model.Query[Image]().WhereBelongsTo("imageable", &u) },
-	func() { model.Query[Image]().WhereBelongsTo("imageable", &c) }, // want `Image's imageable refers to a models.Imageable, which \*models.Comment doesn't implement`
-	func() { model.Query[Post]().WhereBelongsTo("user", parent) },
-	func() { model.Query[Post]().WhereBelongsTo("user", nil) }, // want `WhereBelongsTo takes a pointer to the model that Post's user refers to, not <nil>`
-	func() { model.Query[Image]().OrderByCount("imageable") },  // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count to order by`
+	func() { model.Query[Post]().WhereBelongsTo(&u, "user") },
+	func() { model.Query[Post]().WhereBelongsTo(u, "user") },        // want `WhereBelongsTo takes a non-nil pointer to a parent model, but was given models.User`
+	func() { model.Query[Post]().WhereBelongsTo(&c, "user") },       // want `Post's user refers to a models.User, not a models.Comment`
+	func() { model.Query[Post]().OrWhereBelongsTo(&c, "comments") }, // want `OrWhereBelongsTo keeps models by a belongs_to or morph_to relationship, but Post's comments is has_many: query the related models with model\.Related`
+	func() { model.Query[Image]().WhereBelongsTo(&u, "imageable") },
+	func() { model.Query[Image]().WhereBelongsTo(&c, "imageable") }, // want `Image's imageable refers to a models.Imageable, which \*models.Comment doesn't implement`
+	func() { model.Query[Post]().WhereBelongsTo(parent, "user") },
+	func() { model.Query[Post]().WhereBelongsTo(nil, "user") }, // want `WhereBelongsTo takes a non-nil pointer to a parent model, but was given <nil>`
+	// WhereBelongsTo checks the parent before it finds the relationship.
+	func() { model.Query[Post]().WhereBelongsTo(&u) },
+	func() { model.Query[Post]().WhereBelongsTo(u, "zzz") },             // want `WhereBelongsTo takes a non-nil pointer to a parent model, but was given models.User`
+	func() { model.Query[Post]().OrWhereBelongsTo(&u, "user", "user") }, // want `pass at most one relationship name to OrWhereBelongsTo`
+	func() { model.Query[Image]().OrderByCount("imageable") },           // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count to order by`
 	// Both of Twin's relationships are user_id, and the framework finds
 	// the last, a belongs_to_many.
-	func() { _ = model.Attach(ctx, &twin, "user_id", 1) },
-	func() { model.Associate(&twin, "user_id", &u) }, // want `Associate reads a foreign key of the Twin, but Twin's user_id is a belongs_to_many relationship, not belongs_to or morph_to`
+	func() { _ = model.AttachTo(ctx, &twin, "user_id", 1) },
+	func() { model.Associate(&twin, &u, "user_id") }, // want `Associate reads a foreign key of the Twin, but Twin's user_id is a belongs_to_many relationship, not belongs_to or morph_to`
 }
 
 // Twin has two relationships whose names are user_id in snake case.
@@ -127,8 +163,8 @@ var Aggregates = []func(){
 	func() { model.Query[User]().WithAvg("posts", "votes") }, // want `User has no field for the avg of its posts: add a field tagged model:"avg=posts.votes"`
 	func() { model.Query[User]().WithExists("posts") },       // want `User has no field for the exists of its posts: add a field tagged model:"exists=posts"`
 	func() { model.Query[User]().WithSum("posts", column) },
-	func() { model.Query[User]().WithCountQuery("posts", posts) },
-	func() { model.Query[User]().WithCountQuery("posts", comments) }, // want `User's posts are models\.Post models, but WithCountQuery was given a function of a \*model\.Builder\[models\.Comment\]`
+	func() { model.Query[User]().WithCountWhere("posts", posts) },
+	func() { model.Query[User]().WithCountWhere("posts", comments) }, // want `User's posts are models\.Post models, but WithCountWhere was given a function of a \*model\.Builder\[models\.Comment\]`
 	func() { model.Query[Image]().WithCount("imageable") },           // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead`
 	func() { _ = model.LoadCount(ctx, &u, "posts", "roles") },        // want "User's roles has no count field: add RolesCount \\*int `json:\"roles_count,omitzero\" model:\"count\"`"
 	func() { _ = model.LoadSum(ctx, &u, "posts", "votes") },
@@ -156,19 +192,19 @@ func Generic[T any](ctx context.Context, m *T) {
 // operator, and the fix of a segment before a morph_to relationship.
 func init() {
 	Kinds = append(Kinds,
-		func() { model.Query[Post]().WhereBelongsTo("comments", 1) },   // want `WhereBelongsTo takes a pointer to the model that Post's comments refers to, not int`
-		func() { model.Query[Post]().OrWhereBelongsTo("comments", c) }, // want `OrWhereBelongsTo takes a pointer to the model that Post's comments refers to, not models.Comment`
-		func() { model.Query[Image]().WhereBelongsTo("imageable", &p) },
-		func() { _ = model.CreateRelated(ctx, &u, "comments", &c) },           // want `CreateRelated writes through User's comments, but a through relationship only reads: write through Post's comments relationship instead`
-		func() { _ = model.Relate(&u, "comments", &p) },                       // want `Relate writes through User's comments, but a through relationship only reads: write through Post's comments relationship instead`
-		func() { model.Query[Image]().WhereRelationEq("imageable", "id", 1) }, // want `Image's imageable is a morph_to relationship, which can point to different tables: filter it with WhereHas\[Model\]\("imageable", \.\.\.\)`
+		func() { model.Query[Post]().WhereBelongsTo(1, "comments") },   // want `WhereBelongsTo takes a non-nil pointer to a parent model, but was given int`
+		func() { model.Query[Post]().OrWhereBelongsTo(c, "comments") }, // want `OrWhereBelongsTo takes a non-nil pointer to a parent model, but was given models.Comment`
+		func() { model.Query[Image]().WhereBelongsTo(&p, "imageable") },
+		func() { _ = model.CreateRelated(ctx, &u, &c, "comments") },           // want `CreateRelated writes through User's comments, but a through relationship only reads: write through Post's comments relationship instead`
+		func() { _ = model.Relate(&u, &p, "comments") },                       // want `Relate writes through User's comments, but a through relationship only reads: write through Post's comments relationship instead`
+		func() { model.Query[Image]().WhereRelationEq("imageable", "id", 1) }, // want `Image's imageable is a morph_to relationship, which can point to different tables: filter it with HasWhere\[Model\]\("imageable", \.\.\.\)`
 		func() { model.Query[User]().WhereRelation("posts.user", "name", "=", "x") },
 	)
 	Names = append(Names,
 		func() { model.Query[Image]().HasCount("imageable", ">", 0) },              // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead`
 		func() { model.Query[Image]().HasCount("imageable", "like", 0) },           // want `a count compares with =, <>, <, <=, >, or >=, not "like"`
-		func() { model.Query[Image]().WhereHasCount("imageable", ">=", 1, users) }, // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead`
-		func() { model.Query[User]().WhereHasCount("posts", "like", 2, comments) }, // want `User's posts are models.Post models, but WhereHasCount was given a function of a \*model.Builder\[models.Comment\]`
+		func() { model.Query[Image]().HasCountWhere("imageable", ">=", 1, users) }, // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead`
+		func() { model.Query[User]().HasCountWhere("posts", "like", 2, comments) }, // want `User's posts are models.Post models, but HasCountWhere was given a function of a \*model.Builder\[models.Comment\]`
 		func() { model.Query[Image]().With("imageabl.posts") },                     // want `Image has no relationship "imageabl": its relationships are imageable$`
 		func() { model.Query[Image]().With("imageabl") },                           // want `Image has no relationship "imageabl": its relationships are imageable \(did you mean "imageable"\?\)`
 	)
@@ -192,14 +228,14 @@ type orderBadTag struct {
 // The oracle doesn't run it.
 func OrderUnsure[R any](r *R) {
 	var joinRow UserRole
-	model.Associate(&joinRow, "nope", &u)
+	model.Associate(&joinRow, &u, "nope")
 	_ = model.Associated(&joinRow, "nope")
-	_ = model.Relate(&joinRow, "nope", &p)
-	_ = model.CreateRelated(ctx, &joinRow, "nope", &p)
-	_ = model.CreateRelated(ctx, &p, "user", r)
-	_ = model.CreateRelated(ctx, &orderDraft{ID: 1}, "owner", &NoID{})
-	model.Query[User]().WhereHas("posts", func(q *model.Builder[orderBadTag]) *model.Builder[orderBadTag] { return q })
+	_ = model.Relate(&joinRow, &p, "nope")
+	_ = model.CreateRelated(ctx, &joinRow, &p, "nope")
+	_ = model.CreateRelated(ctx, &p, r, "user")
+	_ = model.CreateRelated(ctx, &orderDraft{ID: 1}, &NoID{}, "owner")
+	model.Query[User]().HasWhere("posts", func(q *model.Builder[orderBadTag]) *model.Builder[orderBadTag] { return q })
 	model.Query[User]().HasCount(name, "like", 2)
-	model.Query[User]().WhereHasCount("posts", "like", 2, func(q *model.Builder[R]) *model.Builder[R] { return q })
-	model.Query[Post]().WhereBelongsTo("comments", parent)
+	model.Query[User]().HasCountWhere("posts", "like", 2, func(q *model.Builder[R]) *model.Builder[R] { return q })
+	model.Query[Post]().WhereBelongsTo(parent, "comments")
 }
