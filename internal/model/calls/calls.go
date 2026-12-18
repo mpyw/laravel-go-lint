@@ -7,6 +7,8 @@ package calls
 import (
 	"cmp"
 	"go/ast"
+	"go/constant"
+	"go/token"
 	"go/types"
 
 	"golang.org/x/tools/go/types/typeutil"
@@ -534,11 +536,57 @@ func parentModel(info *types.Info, call *ast.CallExpr) types.Type {
 			return n.TypeArgs().At(0)
 		}
 	}
-	if _, ok := t.Underlying().(*types.Struct); !ok {
+	if _, ok := t.Underlying().(*types.Struct); !ok || mayHaveZeroID(info, call.Args[0], t) {
 		return nil
 	}
 
 	return t
+}
+
+// mayHaveZeroID reports whether arg, a struct of type t or a pointer to
+// one, is a composite literal whose ID modelValue may find zero: one that
+// leaves out an ID of t's own or sets it to a constant zero, or any literal
+// of a t that gets its ID from an embedded struct. The ID of any other
+// argument is taken to be set.
+func mayHaveZeroID(info *types.Info, arg ast.Expr, t types.Type) bool {
+	arg = ast.Unparen(arg)
+	if u, ok := arg.(*ast.UnaryExpr); ok && u.Op == token.AND {
+		arg = ast.Unparen(u.X)
+	}
+	lit, ok := arg.(*ast.CompositeLit)
+	if !ok {
+		return false
+	}
+	obj, index, _ := types.LookupFieldOrMethod(t, false, nil, "ID")
+	if _, field := obj.(*types.Var); !field {
+		return false
+	}
+	if len(index) > 1 {
+		return true
+	}
+	for i, elt := range lit.Elts {
+		value := elt
+		if kv, ok := elt.(*ast.KeyValueExpr); ok {
+			if key, ok := kv.Key.(*ast.Ident); !ok || key.Name != "ID" {
+				continue
+			}
+			value = kv.Value
+		} else if i != index[0] {
+			continue
+		}
+		switch v := info.Types[value].Value; {
+		case v == nil:
+			return false
+		case v.Kind() == constant.String:
+			return constant.StringVal(v) == ""
+		case v.Kind() == constant.Int, v.Kind() == constant.Float:
+			return constant.Sign(v) == 0
+		}
+
+		return false
+	}
+
+	return true
 }
 
 // specOf returns what fn, a function or method of the model package, checks,

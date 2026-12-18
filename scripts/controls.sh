@@ -334,6 +334,9 @@ control --lean "the Lean model's factory words differ from the framework's" proo
 control "the factory lookup waits for the relationship's model" internal/model/check/check.go \
     's/if !known && !strings\.HasPrefix\(c\.Name, "factory\."\) \{/if !known {/' \
     go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "For checks a parent whose ID is zero" internal/model/calls/calls.go \
+    's/if _, ok := t\.Underlying\(\)\.\(\*types\.Struct\); !ok \|\| mayHaveZeroID\(info, call\.Args\[0\], t\) \{/if _, ok := t.Underlying().(*types.Struct); !ok {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
 # The proofs build with this bug, since both sides read accepts: only the
 # diff test, which holds the Lean model to the analyzer, catches it.
 control --lean "the Lean model's morph_to takes any parent" proof/LaravelGoLint/Factory/Relation.lean \

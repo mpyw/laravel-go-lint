@@ -129,7 +129,7 @@ The cases are in [`testdata/factory`](https://github.com/mpyw/laravel-go-lint/tr
 > The framework calls `model.AttachTo` and `model.AttachWith` only when `Create` runs, after it inserts the model. They are reported where the factory method is called.
 
 > [!NOTE]
-> `For` reads a model's ID before it finds the relationship, and panics when the ID is zero. The analyzers take a model passed to `For` to have one, as they take a pointer in a variable to be non-nil.
+> `For` reads a model's ID before it finds the relationship, and panics when the ID is zero. The analyzers take a model passed to `For` to have one, as they take a pointer in a variable to be non-nil. A literal such as `User{}`, which leaves the ID out or sets it to zero, panics there, so the analyzers say nothing about that call.
 
 > [!NOTE]
 > `Relate` returns an error, which `HasWith` drops, when the local key of a new model is null. A new `Rack`'s `Code` is nil, so `Relate` never reads `rack_id`, and `AttachWith` runs.

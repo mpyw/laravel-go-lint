@@ -114,3 +114,27 @@ func TargetUnread() {
 	_, _ = newOf[shop]().AttachTo("tags", 1).Create(ctx)
 	_, _ = newOf[shop]().AttachWith(links, "tags").Create(ctx)
 }
+
+// stamped gets its ID from an embedded struct.
+type stamped struct {
+	keyed
+	UserID int64
+	User   *User `model:"belongs_to"`
+}
+
+// keyed holds an ID.
+type keyed struct{ ID int64 }
+
+// ZeroParent passes For a literal model whose ID is zero, on which For's
+// modelValue panics before it finds the relationship, so the analyzer
+// reports neither the wrong names nor the wrong parents. A literal whose
+// ID is set is checked. The oracle doesn't run it.
+func ZeroParent() {
+	posts.For(User{}, "usr")
+	posts.For(&User{ID: 0}, "usr")
+	posts.For(Comment{0, 1, "", nil}, "user")
+	newOf[stamped]().For(stamped{}, "usr")
+	posts.For(stamped{keyed: keyed{ID: 1}}, "user")
+	posts.For(User{ID: 1}, "usr")     // want `Post has no relationship "usr": its relationships are user, comments \(did you mean "user"\?\)`
+	posts.For(Comment{ID: 1}, "user") // want `Post's user refers to a models\.User, but factory\.For was given a models\.Comment`
+}

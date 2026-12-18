@@ -244,7 +244,7 @@ The factory area, `go.laravel.com/factory`. Its methods that take a relationship
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | P1 | For finds the relationship and checks that it accepts the parent, then calls Associated; Has and HasOne find the relationship, then call Relate; HasWith finds it, then calls Relate, then AttachWith; AttachTo calls AttachTo when Create runs; AttachWith finds the relationship, then calls AttachWith when Create runs; Attach infers the relationship, then calls AttachTo when Create runs. The finding is `hooks.FactoryRelation`, a `factory.` pseudo-call in `calls.go`. No other method of Factory takes a relationship name. | Test | `TestFactoryRowsAreTheFrameworksCalls` parses `factory/factory.go` and compares its calls, `hooks.FactoryRelation` with its method included, with `calls.go`'s `factory` table. Control "HasWith calls only Relate". |
-| P2 | A factory call checks only its relationship name, and For's lookup the parent's type: the model function's spec, with no Parent, Operator, Value, Compares, Aggregate, or Adds role. A name the method doesn't take, as Attach's, gives the call no name to check. | Test | `TestFactoryCallsCheckOnlyTheName`. |
+| P2 | A factory call checks only its relationship name, and For's lookup the parent's type, once For's `modelValue` returns: a factory, or a model that isn't a literal whose ID may be zero: the model function's spec, with no Parent, Operator, Value, Compares, Aggregate, or Adds role. A name the method doesn't take, as Attach's, gives the call no name to check. | Test | `TestFactoryCallsCheckOnlyTheName`. `relation/cover_keys.go` ZeroParent (analysistest only; its panics were checked on the framework by hand). Control "For checks a parent whose ID is zero". |
 | P3 | A report on a factory call is the panic that call makes when the program reaches it, in its words, whatever the model functions do past the checks the analyzer makes. In a chain, a method before it may panic first (P17). | Oracle | `Factory.sound`, from `Factory.via_sound`, `Factory.vias_sound`, `Factory.vias_returns`, `Factory.later_sound`, `Factory.analyzeVias_create`, `Factory.checkVia_create`, `Factory.checkFound_sound`, `Factory.lookup_sound`, `Factory.read_known`, `Factory.Method.later_writes`. `Factory.create_sound` is one call at Create. `relation/relation.go:92-174`, `column/column.go:27-29`. `TestFactoryAgreesWithLean` on the analyzer's side, `TestLeanRuntimeAgreesWithTheFramework` on the framework's. |
 | P4 | When the analyzer reads what the call reads (`Factory.Reads`: M, and for Relate the relationship's model, or a through relationship's first relationship and its model), and R, for HasWith no `driver.Valuer` decides the local key's null, M isn't a join row where Create comes, and the model functions do nothing past the checks, every panic of a factory method is reported. Types the call doesn't read, such as a type parameter elsewhere, don't matter. | Lean + diff | `Factory.complete`, from `Factory.vias_complete`, `Factory.via_complete`, `Factory.lookup_complete`, `Factory.checkFound_complete`, `Factory.found_returns_complete`, `Factory.returns_complete`, `Factory.analyze_of_later_nil`, `Factory.runtime_of_later_nil`, `Factory.analyzeVias_create`, `Factory.read_known`, `Factory.Keys.run_ne_panic`, `Factory.Keys.run_relates`. `Factory.complete_applies` applies it to a world with an unread type. `Factory.read_of_usable`. `TestFactoryAgreesWithLean` on the analyzer's side, `TestLeanRuntimeAgreesWithTheFramework` on the framework's. |
 | P5 | One call of a factory method is checked as `checker.run` checks it: T's Problem, a join-row T in a write, the lookup, then the kind, then for For's lookup the parent's type, and for Relate a through relationship and R. For's lookup and the other methods' check the parent and the kind without the relationship's model, as `hooks.FactoryRelation` reads no schema but M's. | Lean + diff | `Factory.via_sound`, `Factory.via_complete`. `TestFactoryAgreesWithLean`. Control "the factory lookup waits for the relationship's model". |
@@ -332,7 +332,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-All 89 controls before go.laravel.com v0.4.0 were caught when run in the sandbox on a92073e. The 2 added with v0.4.0 were checked by hand, and CI runs them all. The script names the check for each.
+All 89 controls before go.laravel.com v0.4.0 were caught when run in the sandbox on a92073e. The 3 added with v0.4.0 were checked by hand, and CI runs them all. The script names the check for each.
 
 | control |
 | --- |
@@ -364,6 +364,7 @@ All 89 controls before go.laravel.com v0.4.0 were caught when run in the sandbox
 | HasWith calls only Relate |
 | the factory chain goes on past a call that may panic |
 | the factory lookup waits for the relationship's model |
+| For checks a parent whose ID is zero |
 | a null local key stops HasWith at Relate |
 | a driver.Valuer key is taken as known |
 | a uuid.UUID key is taken as a driver.Valuer |
