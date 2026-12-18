@@ -339,6 +339,8 @@ type Owner struct {
 
 The tags above are split across lines to fit here. In Go, a tag is one literal.
 
+modeltag checks a struct type that declares a field tagged `model:` or `db:`, since it reports only on those fields. The framework's base struct, `model.Model`, has only unexported fields. Embedding it, by value or by pointer, adds no column and no relationship, so the analyzers read the model as they would without it.
+
 ## When it stays silent
 
 A report has to be a panic the framework would raise. Where the analyzers can't be sure of that, they say nothing:
