@@ -73,9 +73,9 @@ type CoverMorphOwnLocalKey struct {
 func (*CoverMorphOwnLocalKey) isImageable() {}
 
 func init() {
-	Triggers["CoverForeignKey"] = func(context.Context) { _ = model.Relate(&CoverForeignKey{ID: 1}, "posts", &Post{}) }
-	Triggers["CoverOneForeignKey"] = func(context.Context) { _ = model.Relate(&CoverOneForeignKey{ID: 1}, "post", &Post{}) }
-	Triggers["CoverOwnForeignKey"] = func(context.Context) { _ = model.Relate(&CoverOwnForeignKey{ID: 1}, "posts", &Post{}) }
+	Triggers["CoverForeignKey"] = func(context.Context) { _ = model.Relate(&CoverForeignKey{ID: 1}, &Post{}, "posts") }
+	Triggers["CoverOneForeignKey"] = func(context.Context) { _ = model.Relate(&CoverOneForeignKey{ID: 1}, &Post{}, "post") }
+	Triggers["CoverOwnForeignKey"] = func(context.Context) { _ = model.Relate(&CoverOwnForeignKey{ID: 1}, &Post{}, "posts") }
 	Triggers["CoverDefaultForeignKey"] = func(context.Context) { model.Related[Post](&CoverDefaultForeignKey{ID: 1}, "posts") }
 	Triggers["CoverMorphNoType"] = func(context.Context) { model.Associated(&CoverMorphNoType{}, "imageable") }
 	Triggers["CoverMorphNoID"] = func(context.Context) { model.Associated(&CoverMorphNoID{}, "imageable") }

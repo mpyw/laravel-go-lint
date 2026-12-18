@@ -388,7 +388,7 @@ var Triggers = map[string]func(ctx context.Context){
 
 	"MissingForeignKey": func(context.Context) { model.Related[Owner](&MissingForeignKey{ID: 1}, "owner") },
 	"MissingOwnerKey": func(context.Context) {
-		model.Query[MissingOwnerKey]().WhereBelongsTo("owner", &Owner{ID: 1})
+		model.Query[MissingOwnerKey]().WhereBelongsTo(&Owner{ID: 1}, "owner")
 	},
 	"MissingLocalKey":        func(context.Context) { model.Related[Post](&MissingLocalKey{ID: 1}, "posts") },
 	"MissingHop":             func(context.Context) { model.Related[Comment](&MissingHop{ID: 1}, "comments") },

@@ -77,18 +77,17 @@ func newOf[M any]() *factory.Factory[M] {
 // the checks the analyzer makes and before AttachWith's, one whose key
 // rests on a driver.Valuer the analyzer doesn't run, one whose uuid.UUID
 // key is set, and a factory
-// of a join row, which Create panics on before Attach. The analyzer
+// of a join row, which Create panics on before AttachTo. The analyzer
 // reports none of them. The oracle doesn't run it.
 func KeysUnsure() {
-	newOf[keyLocal]().HasWith("books", 1, books, pinned)
-	newOf[keyForeign]().HasWith("tags", 1, tags, pinned)
-	newOf[morphNone]().HasWith("image", 1, images, pinned)
-	newOf[morphKind]().HasWith("posts", 1, posts, pinned)
-	newOf[notImageable]().HasWith("image", 1, images, pinned)
-	newOf[valuerKey]().HasWith("books", 1, books, pinned)
-	newOf[uuidKey]().HasWith("books", 1, books, pinned)
-	_, _ = userRoles.Attach("posts", 1).Create(ctx)
-	_, _ = userRoles.AttachWith("posts", links).Create(ctx)
+	newOf[keyLocal]().HasWith(1, books, pinned, "books")
+	newOf[keyForeign]().HasWith(1, tags, pinned, "tags")
+	newOf[morphNone]().HasWith(1, images, pinned, "image")
+	newOf[morphKind]().HasWith(1, posts, pinned, "posts")
+	newOf[notImageable]().HasWith(1, images, pinned, "image")
+	newOf[valuerKey]().HasWith(1, books, pinned, "books")
+	newOf[uuidKey]().HasWith(1, books, pinned, "books")
+	_, _ = userRoles.AttachTo("posts", 1).Create(ctx)
 }
 
 // noID has no ID, so the framework panics reading it as a model.
@@ -105,12 +104,13 @@ type shop struct {
 
 // TargetUnread holds calls whose relationship's model has a Problem,
 // which the framework panics on past the checks the analyzer makes: in
-// Associated's read of the keys, in Relate's read of the model, and in
-// joinOf's read of the model once Create has inserted the shop. The
-// analyzer reports none of them. The oracle doesn't run it.
+// Associated's read of the keys, once factory.For has found the owner, in
+// Relate's read of the model, and in joinOf's read of the model once
+// Create has inserted the shop. The analyzer reports none of them. The
+// oracle doesn't run it.
 func TargetUnread() {
-	newOf[shop]().For("owner", nil)
-	newOf[shop]().Has("items", 1, newOf[noID]())
-	_, _ = newOf[shop]().Attach("tags", 1).Create(ctx)
-	_, _ = newOf[shop]().AttachWith("tags", links).Create(ctx)
+	newOf[shop]().For(noID{}, "owner")
+	newOf[shop]().Has(1, newOf[noID](), "items")
+	_, _ = newOf[shop]().AttachTo("tags", 1).Create(ctx)
+	_, _ = newOf[shop]().AttachWith(links, "tags").Create(ctx)
 }

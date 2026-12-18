@@ -105,9 +105,16 @@ func (ch *checker) run() bool {
 	if !c.Method && (c.Spec != nil || readsModel[c.Name]) && ch.modelProblem(m) {
 		return false
 	}
+	if c.Name == "FromRoute" {
+		ch.routeParameters(m)
+		return false
+	}
 	// A factory makes its call at Create after model.Create[T], which
 	// panics first on a T that holds a join row.
 	if !m.Usable() || c.Spec == nil || c.AtCreate && m.JoinRow {
+		return false
+	}
+	if !ch.before(m) {
 		return false
 	}
 
@@ -202,8 +209,97 @@ func (ch *checker) run() bool {
 		}
 	}
 
-	// Relate returns once its checks pass, unless reading the keys panics.
-	return passed && c.Name == "Relate" && ch.relates(m, first)
+	switch {
+	case c.Name == "Relate":
+		// Relate returns once its checks pass, unless reading the keys
+		// panics.
+		return passed && ch.relates(m, first)
+	case strings.HasPrefix(c.Name, "factory."):
+		// hooks.FactoryRelation returns the relationship once its checks
+		// pass.
+		return passed
+	}
+
+	return false
+}
+
+// before runs the checks that the framework makes before it finds the
+// call's relationship by name, and reports whether they are known to pass
+// and a name is given, so that the framework goes on to find it.
+func (ch *checker) before(m *schema.Model) bool {
+	c := ch.call
+	if c.Spec.Parent && !ch.parentArg(m) {
+		return false
+	}
+	if c.Name == "Related" && !c.Method {
+		// Related reads R's schema first, and panics on its problem or the
+		// first mistake in its tags.
+		if !calls.Usable(c.Related) {
+			return false
+		}
+		if r := ch.reader.Read(c.Related); r == nil || !r.Usable() {
+			return false
+		}
+	}
+	for _, arg := range c.Spec.Args {
+		if arg.Shape != calls.Last {
+			continue
+		}
+		if c.Expr.Ellipsis.IsValid() {
+			// The number of strings is known only at run time.
+			return false
+		}
+		n := max(len(c.Expr.Args)-arg.Index, 0)
+		switch {
+		case n > 1 && arg.Role == calls.RelationName:
+			ch.reportRelations(c.Expr.Fun, "pass at most one relationship name to %s", c.Spec.Caller)
+			return false
+		case n > 1:
+			if ch.cat&Columns != 0 {
+				ch.report(c.Expr.Fun, "%s accepts at most one column, got %d; chain calls to break ties", c.Spec.Caller, n)
+			}
+			return false
+		case n == 0 && arg.Role == calls.RelationName:
+			// The framework picks the relationship that fits the types,
+			// which isn't mirrored.
+			ch.inferred(m)
+			return false
+		}
+	}
+	if c.Spec.Infers != "" && !slices.ContainsFunc(c.Spec.Args, func(a calls.Arg) bool { return a.Role == calls.RelationName }) {
+		ch.inferred(m)
+		return false
+	}
+
+	return true
+}
+
+// inferred reports a call given no relationship name, which infers a
+// join-table relationship, whose related values aren't models, so that the
+// framework can't infer one (model/relation.go's joinRelation).
+func (ch *checker) inferred(m *schema.Model) {
+	c := ch.call
+	if c.Spec.Infers == "" || !calls.Usable(c.Key) {
+		return
+	}
+	t := c.Key
+	if p, ok := t.Underlying().(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	if isStruct(t) || !schema.TypeSpellable(t) {
+		return
+	}
+	ch.reportRelations(c.Expr.Fun, "pass a relationship name to %s when using keys of type %s", c.Spec.Infers, typeString(t))
+}
+
+// routeParameters reports a FromRoute given more than one route
+// parameter, which it counts once Query[T] has read T.
+func (ch *checker) routeParameters(m *schema.Model) {
+	c := ch.call
+	if ch.cat&Columns == 0 || !m.Usable() || m.JoinRow || c.Expr.Ellipsis.IsValid() || len(c.Expr.Args) <= 2 {
+		return
+	}
+	ch.report(c.Expr.Fun, "model.FromRoute accepts at most one route parameter; pass the name that identifies the model")
 }
 
 // checks runs the checks of the relationship r that s names, once the
@@ -211,11 +307,6 @@ func (ch *checker) run() bool {
 // are all known to pass.
 func (ch *checker) checks(m *schema.Model, r *schema.Relation, s str, known bool) bool {
 	c := ch.call
-	// WhereBelongsTo checks that its parent is a pointer to a struct
-	// before it checks the relationship's kind.
-	if c.Method && c.Spec.Parent != 0 && !ch.parentPointer(m, s.value) {
-		return false
-	}
 	if !ch.kind(m, r, s.value) {
 		return false
 	}
@@ -271,13 +362,18 @@ type str struct {
 func (ch *checker) strings(arg calls.Arg) []str {
 	args := ch.call.Expr.Args
 	if arg.Index >= len(args) {
+		if arg.Shape == calls.Last && ch.call.Spec.Default != "" && !ch.call.Expr.Ellipsis.IsValid() {
+			// The framework names its default column, which the call
+			// doesn't spell, so the report goes on the call.
+			return []str{{ch.call.Spec.Default, ch.call.Expr}}
+		}
 		return nil
 	}
 	var exprs []ast.Expr
 	switch arg.Shape {
 	case calls.One:
 		exprs = args[arg.Index : arg.Index+1]
-	case calls.Variadic:
+	case calls.Variadic, calls.Last:
 		if ch.call.Expr.Ellipsis.IsValid() {
 			return nil
 		}
@@ -350,7 +446,7 @@ func (ch *checker) relation(m *schema.Model, s str, dotted bool) (r *schema.Rela
 		if r.Kind == schema.MorphTo {
 			if !last {
 				if ch.cat&Relations != 0 {
-					ch.report(s.expr, "%s's %s is a morph_to relationship, so %q can't load past it: load each model's relationships with WithQuery(%q, func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) })", cur.Name, segment, s.value, strings.Join(segments[:i+1], "."))
+					ch.report(s.expr, "%s's %s is a morph_to relationship, so %q can't load past it: load each model's relationships with WithWhere(%q, func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) })", cur.Name, segment, s.value, strings.Join(segments[:i+1], "."))
 				}
 				return nil, nil, false
 			}
@@ -454,7 +550,7 @@ func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
 		if r.Kind != schema.MorphTo || !hasRole(c.Spec, calls.RelatedColumn) {
 			return true
 		}
-		problem = fmt.Sprintf("%s's %s is a morph_to relationship, which can point to different tables: filter it with WhereHas[Model](%q, ...)", m.Name, r.Name, name)
+		problem = fmt.Sprintf("%s's %s is a morph_to relationship, which can point to different tables: filter it with HasWhere[Model](%q, ...)", m.Name, r.Name, name)
 	}
 	if ch.cat&Relations != 0 {
 		ch.report(ch.call.Expr, "%s", problem)
@@ -601,6 +697,21 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 	if !calls.Usable(c.Related) {
 		return false
 	}
+	if c.Spec.Related == calls.ParentModel {
+		// hooks.FactoryRelation's acceptsParent, which reads no schema.
+		accepts := types.Identical(c.Related, r.Related)
+		if r.Kind == schema.MorphTo {
+			iface, ok := r.Related.Underlying().(*types.Interface)
+			if !ok {
+				return false
+			}
+			accepts = types.Implements(types.NewPointer(c.Related), iface)
+		}
+		if !accepts {
+			ch.reportRelations(c.Expr, "%s's %s refers to a %s, but %s was given a %s", m.Name, s.value, typeString(r.Related), c.Name, typeString(c.Related))
+		}
+		return accepts
+	}
 	if c.Spec.Related == calls.ExactModel {
 		if ch.wrongModel(r) {
 			ch.reportRelations(c.Expr, "%s's %s are %s models, but %s was given a %s", m.Name, s.value, typeString(ch.reader.ModelOf(r.Related)), c.Name, typeString(c.Related))
@@ -635,24 +746,40 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 	return true
 }
 
-// parentPointer reports a parent argument of WhereBelongsTo that isn't a
-// pointer to a struct, which it checks before the relationship's kind. It
-// reports whether the argument is known to be one.
-//
-// The call passes the relationship's name as a constant, so it passes each
-// argument on its own, not as the results of one call, and the parent is
-// there.
-func (ch *checker) parentPointer(m *schema.Model, name string) bool {
+// parentArg reports a parent argument that the framework rejects before it
+// finds the relationship: for WhereBelongsTo, one that isn't a non-nil
+// pointer to a struct, and for Associate, one that isn't a struct or a
+// pointer to one. It reports whether the argument is known to pass. A
+// pointer in a variable is taken to be non-nil, as the framework's checks
+// after it need.
+func (ch *checker) parentArg(m *schema.Model) bool {
 	c := ch.call
-	arg := c.Expr.Args[c.Spec.Parent]
-	t := ch.pass.TypesInfo.TypeOf(arg)
-	if t == nil || !isNil(ch.pass.TypesInfo, arg) && (types.IsInterface(t) || schema.HasTypeParam(t)) {
+	i := c.Spec.ParentIndex()
+	if i < 0 || i >= len(c.Expr.Args) {
 		return false
 	}
-	if p, ok := t.Underlying().(*types.Pointer); ok && !isNil(ch.pass.TypesInfo, arg) && isStruct(p.Elem()) {
+	arg := c.Expr.Args[i]
+	t := ch.pass.TypesInfo.TypeOf(arg)
+	null := isNil(ch.pass.TypesInfo, arg)
+	if t == nil || !null && (types.IsInterface(t) || schema.HasTypeParam(t)) {
+		return false
+	}
+	p, pointer := t.Underlying().(*types.Pointer)
+	switch {
+	case null:
+	case c.Spec.Struct && (isStruct(t) || pointer && isStruct(p.Elem())):
+		return true
+	case !c.Spec.Struct && pointer && isStruct(p.Elem()):
 		return true
 	}
-	ch.reportRelations(arg, "%s takes a pointer to the model that %s's %s refers to, not %s", c.Name, m.Name, name, typeString(t))
+	if !schema.TypeSpellable(t) {
+		return false
+	}
+	if c.Spec.Struct {
+		ch.reportRelations(arg, "%s takes a model or a non-nil pointer to a model, but was given %s", c.Name, typeString(t))
+	} else {
+		ch.reportRelations(arg, "%s takes a non-nil pointer to a parent model, but was given %s", c.Name, typeString(t))
+	}
 
 	return false
 }
@@ -663,17 +790,17 @@ func (ch *checker) parentPointer(m *schema.Model, name string) bool {
 // morph_to.
 func (ch *checker) parent(m *schema.Model, r *schema.Relation, name string) bool {
 	c := ch.call
-	if c.Spec.Parent == 0 {
+	if !c.Spec.Parent {
 		return true
 	}
-	arg := c.Expr.Args[c.Spec.Parent]
+	arg := c.Expr.Args[c.Spec.ParentIndex()]
 	t := ch.pass.TypesInfo.TypeOf(arg)
 	if t == nil || types.IsInterface(t) || schema.HasTypeParam(t) || isNil(ch.pass.TypesInfo, arg) {
 		return false
 	}
 	p, pointer := t.Underlying().(*types.Pointer)
 	if c.Method {
-		// parentPointer has checked that t is a pointer to a struct.
+		// parentArg has checked that t is a pointer to a struct.
 		switch r.Kind {
 		case schema.BelongsTo:
 			if !types.Identical(p.Elem(), r.Related) {
@@ -802,12 +929,12 @@ func (ch *checker) givenNil() bool {
 // message names, which is another for the functions that call it.
 func said(name string) string {
 	switch name {
-	case "OrWhereHas":
-		return "WhereHas"
-	case "OrWhereDoesntHave":
-		return "WhereDoesntHave"
-	case "LoadQuery", "LoadManyQuery":
-		return "WithQuery"
+	case "OrHasWhere", "WithRequiredWhere":
+		return "HasWhere"
+	case "OrDoesntHaveWhere":
+		return "DoesntHaveWhere"
+	case "LoadWhere", "LoadManyWhere":
+		return "WithWhere"
 	}
 
 	return name
