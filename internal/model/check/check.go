@@ -313,7 +313,9 @@ func (ch *checker) checks(m *schema.Model, r *schema.Relation, s str, known bool
 	if c.Spec.Aggregate != "" && !ch.aggregate(m, r, s.value) {
 		return false
 	}
-	if !known {
+	// hooks.FactoryRelation reads no schema but M's, so its checks don't
+	// need the relationship's model.
+	if !known && !strings.HasPrefix(c.Name, "factory.") {
 		return false
 	}
 
@@ -603,12 +605,12 @@ func (ch *checker) wrongModel(r *schema.Relation) bool {
 
 // relates reports whether the framework's Relate returns once its checks
 // of r pass. For a join table it returns before it reads a key. Otherwise
-// relater (model/write.go:205-216) reads r's keys with r.keys
+// relater (model/write.go:211-222) reads r's keys with r.keys
 // (model/relation.go:377-394), which first checks a morph_one or
 // morph_many relationship's inverse (model/morph.go:114-122), and keyField
 // panics on a key column that a model has no field for. It reads the
 // local key first, and on a null one returns an error, which Has and
-// HasWith drop (factory/factory.go:178, :203), before it reads the rest.
+// HasWith drop (factory/factory.go:220, :222), before it reads the rest.
 // The checks have read the related model and found it Usable.
 func (ch *checker) relates(m *schema.Model, r *schema.Relation) bool {
 	if r.Kind.Joined() {
@@ -785,7 +787,7 @@ func (ch *checker) parentArg(m *schema.Model) bool {
 }
 
 // parent reports a parent argument that the relationship doesn't refer to.
-// It reports whether the argument is known to pass. As in parentPointer,
+// It reports whether the argument is known to pass. As in parentArg,
 // the parent is there, and kind has passed, so r is belongs_to or
 // morph_to.
 func (ch *checker) parent(m *schema.Model, r *schema.Relation, name string) bool {

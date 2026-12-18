@@ -60,7 +60,7 @@ var (
 	// genMorphs are the names that morph relationships give their
 	// inverse, whose columns some models have.
 	genMorphs  = []string{"owner", "links"}
-	genMethods = []string{"For", "Has", "HasOne", "HasWith", "Attach", "AttachWith"}
+	genMethods = []string{"For", "Has", "HasOne", "HasWith", "AttachTo", "AttachWith"}
 )
 
 // genLoopTag is a Loop's field whose tag has an option has_many doesn't
@@ -345,7 +345,8 @@ func genWorld(r *rand.Rand, pkg string, runnable bool) (string, []map[string]any
 		}
 		switch i {
 		case genLink:
-			w["name"], w["schema"], w["embedded"] = "Alpha", "joinRow", 0
+			// *AlphaLink has the methods of the Alpha it embeds.
+			w["name"], w["schema"], w["embedded"], w["owns"] = "Alpha", "joinRow", 0, types[0].owns
 		case genNokey:
 			w["schema"], w["problem"] = "problem", fmt.Sprintf("a model's key is its ID field, but %s.Nokey has no ID column", pkg)
 		case genIface:
@@ -395,25 +396,39 @@ func genCall(r *rand.Rand, world []map[string]any) (string, map[string]any) {
 		found := rels[r.IntN(len(rels))]
 		name = found["name"].(string)
 		// Mostly the relationship's model, whose checks go on past
-		// Relate's.
+		// Relate's, and For's lookup's on a belongs_to relationship. For
+		// a morph_to one, mostly a type whose pointer implements the
+		// interface, which For's lookup goes on past.
 		if r.IntN(3) != 0 {
 			rel = found["target"].(int)
+			if found["kind"] == "morph_to" {
+				var owners []int
+				for t := range genLink + 1 {
+					if owns, _ := world[t]["owns"].(bool); owns {
+						owners = append(owners, t)
+					}
+				}
+				if len(owners) > 0 {
+					rel = owners[r.IntN(len(owners))]
+				}
+			}
 		}
 	}
+	// For's parent is a factory of R, which For reads no ID of.
 	var code string
 	switch method {
 	case "For":
-		code = fmt.Sprintf("%s.For(%q, nil)", genFactories[m], name)
+		code = fmt.Sprintf("%s.For(%s, %q)", genFactories[m], genFactories[rel], name)
 	case "Has":
-		code = fmt.Sprintf("%s.Has(%q, 1, %s)", genFactories[m], name, genFactories[rel])
+		code = fmt.Sprintf("%s.Has(1, %s, %q)", genFactories[m], genFactories[rel], name)
 	case "HasOne":
-		code = fmt.Sprintf("%s.HasOne(%q, %s)", genFactories[m], name, genFactories[rel])
+		code = fmt.Sprintf("%s.HasOne(%s, %q)", genFactories[m], genFactories[rel], name)
 	case "HasWith":
-		code = fmt.Sprintf("%s.HasWith(%q, 1, %s, nil)", genFactories[m], name, genFactories[rel])
-	case "Attach":
-		code = fmt.Sprintf("%s.Attach(%q, 1)", genFactories[m], name)
+		code = fmt.Sprintf("%s.HasWith(1, %s, nil, %q)", genFactories[m], genFactories[rel], name)
+	case "AttachTo":
+		code = fmt.Sprintf("%s.AttachTo(%q, 1)", genFactories[m], name)
 	case "AttachWith":
-		code = fmt.Sprintf("%s.AttachWith(%q, links)", genFactories[m], name)
+		code = fmt.Sprintf("%s.AttachWith(links, %q)", genFactories[m], name)
 	}
 	request := map[string]any{"fn": "factory", "models": world, "method": method, "m": m, "n": name, "r": rel, "rKnown": rel != genParam}
 
@@ -426,7 +441,7 @@ const genCalls = 40
 // genTables declares Tables, each model's columns for a CREATE TABLE.
 // SQLite takes columns without a type. An int64 or *int64 key is an
 // INTEGER PRIMARY KEY, which SQLite fills in. The framework generates only
-// a key of the standard library's uuid.UUID (model/model.go:329), not
+// a key of the standard library's uuid.UUID (model/model.go:344), not
 // github.com/google/uuid's, so a uuid.UUID key that Create leaves out is
 // NULL, and a string or Ref key the empty string.
 func genTables(models []*genType) string {

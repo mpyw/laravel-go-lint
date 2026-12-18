@@ -4,7 +4,7 @@
 Two algorithms that the analyzer mirrors from the framework.
 
 * **Duplicate columns.** The framework's `db.fieldsOf`
-  (`go.laravel.com@v0.3.0/db/scan.go:59-78`) keeps one field per column
+  (`go.laravel.com@v0.4.0/db/scan.go:60-79`) keeps one field per column
   name: the shallowest, or the first of those as shallow. The analyzer's
   `dedupeColumns` (`internal/model/schema/column.go:129-142`) does the same with
   a linear search. Both are ported here, proved equal, and the result is
@@ -22,7 +22,7 @@ namespace LaravelGoLint.Fields
 
 /-! ## Part 1: duplicate columns -/
 
-/-- A column the framework collects (`rankedField`, `scan.go:53-56`): its
+/-- A column the framework collects (`rankedField`, `scan.go:54-57`): its
 name, the depth of embedding it was found at, and its field index. -/
 abbrev Column := String × Nat × List Nat
 
@@ -34,7 +34,7 @@ def posOf : List String → String → Option Nat
   | [], _ => none
   | m :: ms, n => if m = n then some 0 else (posOf ms n).map (· + 1)
 
-/-- The framework's `fieldsOf` (`scan.go:59-78`) after `collectFields`:
+/-- The framework's `fieldsOf` (`scan.go:60-79`) after `collectFields`:
 `ranked` is what `collectFields` returns. The Go map `at` from a column's
 name to its position in `kept` is an association list here, looked up with
 `List.lookup`; a name is inserted only when absent, so consing it on is
@@ -44,7 +44,7 @@ kept name replaces it only when strictly shallower. -/
 def fieldsOf (ranked : List Column) : List (String × List Nat) :=
   go [] [] [] ranked
 where
-  /-- The loop of `fieldsOf` (`scan.go:64-75`). -/
+  /-- The loop of `fieldsOf` (`scan.go:65-76`). -/
   go (at_ : List (String × Nat)) (kept : List (String × List Nat)) (depths : List Nat) :
       List Column → List (String × List Nat)
     | [] => kept

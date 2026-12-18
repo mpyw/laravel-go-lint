@@ -38,7 +38,7 @@ const taskFormat = "the task %s: %s"
 // rejects.
 //
 // laravel.New calls each schedule function once, then Check once
-// (schedule_commands.go:59-69). So Check sees the tasks the function adds
+// (schedule_commands.go:58-68). So Check sees the tasks the function adds
 // before it returns: its own statements, and the calls it defers, which
 // run as it returns. A closure in it, such as a task's run function, a
 // hook, or a goroutine, may add its task after Check, which then never
@@ -94,7 +94,7 @@ func check(pass *analysis.Pass, s *types.Var, call *ast.CallExpr) {
 // or nil: its *schedule.Schedule parameter when it is shaped
 // func(context.Context, *schedule.Schedule), the shape that
 // Options.Schedule and Registrar.Schedule take. laravel.New calls those
-// with the schedule it then checks (schedule_commands.go:31-70). A
+// with the schedule it then checks (schedule_commands.go:30-69). A
 // parameter the function assigns, or takes the address of, may be
 // another schedule by the time a chain uses it, so it isn't one.
 //

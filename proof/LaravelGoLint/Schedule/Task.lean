@@ -4,7 +4,7 @@ import LaravelGoLint.Schedule.Time
 /-!
 # The framework's tasks
 
-A port of what `go.laravel.com/schedule` v0.3.0 does to a task between
+A port of what `go.laravel.com/schedule` v0.4.0 does to a task between
 the call that makes it and `Schedule.Check`: the constructors
 (`schedule/schedule.go:128-198`), every method of `*Task` that writes
 what `Task.check` reads (`schedule/task.go`, `schedule/frequencies.go`),

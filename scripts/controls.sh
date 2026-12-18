@@ -331,6 +331,14 @@ control "a uuid.UUID key is taken as a driver.Valuer" internal/model/check/check
 control --lean "the Lean model's factory words differ from the framework's" proof/Main.lean \
     's/but a through relationship only reads/but a through relationship reads/' \
     go test -tags leanmodel -count=1 -run TestFactoryMessagesAreTheFrameworks ./internal/model/check
+control "the factory lookup waits for the relationship's model" internal/model/check/check.go \
+    's/if !known && !strings\.HasPrefix\(c\.Name, "factory\."\) \{/if !known {/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+# The proofs build with this bug, since both sides read accepts: only the
+# diff test, which holds the Lean model to the analyzer, catches it.
+control --lean "the Lean model's morph_to takes any parent" proof/LaravelGoLint/Factory/Relation.lean \
+    's/else \(w\.model r\)\.owns/else true/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
 control --lean "the Lean model's Associated reads a join row" proof/LaravelGoLint/Factory/Relation.lean \
     's/  \| \.associated \| \.relate => true/  | .relate => true/' \
     go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check

@@ -111,7 +111,8 @@ var For = []func(){
 	func() { (*factory.Factory[Post]).For(posts, users, "comments") }, // want `factory\.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to`
 }
 
-// Has are the cases of Has and HasOne, which call model.Relate.
+// Has are the cases of Has and HasOne, which find the relationship, then
+// call model.Relate.
 var Has = []func(){
 	func() { users.Has(2, posts, "posts") },
 	func() { users.HasOne(images, "image") },
@@ -128,10 +129,16 @@ var Has = []func(){
 	func() { users.HasOne(images) },
 	func() { users.Has(2, posts, "posts", "posts") },  // want `pass at most one relationship name to factory\.Has`
 	func() { users.HasOne(images, "image", "image") }, // want `pass at most one relationship name to factory\.HasOne`
+	// A factory of a join row finds the relationship in the model it
+	// embeds before Associated or Relate refuses the join row. Role has
+	// none.
+	func() { userRoles.For(users, "user") },     // want `Role has no relationship "user": it has none, so tag a field such as model:"has_many"`
+	func() { userRoles.Has(1, roles, "posts") }, // want `Role has no relationship "posts": it has none, so tag a field such as model:"has_many"`
+	func() { userRoles.HasOne(roles, "posts") }, // want `Role has no relationship "posts": it has none, so tag a field such as model:"has_many"`
 }
 
-// HasWith are the cases of HasWith, which calls model.Relate, then
-// model.AttachWith once Relate returns.
+// HasWith are the cases of HasWith, which finds the relationship, then
+// calls model.Relate, then model.AttachWith once Relate returns.
 var HasWith = []func(){
 	func() { users.HasWith(1, roles, pinned, "roles") },
 	func() { users.HasWith(1, posts, pinned, "posts") },       // want `AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
@@ -169,6 +176,6 @@ var Attach = []func(){
 // Generic passes a factory of a type parameter, whose model the analyzer
 // can't read. The oracle doesn't run it.
 func Generic[M any](f *factory.Factory[M]) {
-	f.For(nil, "anything")
+	f.For(users, "anything")
 	users.Has(1, factory.New(func(*factory.Faker) M { return *new(M) }), "posts")
 }
