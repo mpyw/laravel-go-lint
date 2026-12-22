@@ -13,102 +13,25 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/packages"
-	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/database/call"
 	"github.com/mpyw/laravel-go-lint/internal/framework"
 )
-
-// builders gives the packages that declare the two builders: model, and
-// the db package that it imports.
-func builders(t *testing.T) []*packages.Package {
-	t.Helper()
-	model := framework.Model(t)
-
-	return []*packages.Package{model.Imports["go.laravel.com/db"], model}
-}
-
-// declared gives each function and method that pkgs declare.
-func declared(pkgs []*packages.Package) map[*types.Func]*ast.FuncDecl {
-	out := map[*types.Func]*ast.FuncDecl{}
-	for _, pkg := range pkgs {
-		for _, f := range pkg.Syntax {
-			for _, decl := range f.Decls {
-				if fd, ok := decl.(*ast.FuncDecl); ok {
-					out[pkg.TypesInfo.Defs[fd.Name].(*types.Func)] = fd
-				}
-			}
-		}
-	}
-
-	return out
-}
-
-// checked follows checkOperator's argument back through the calls of pkgs.
-// It gives the place of each parameter that a function hands on, as it is,
-// to checkOperator or to a function that does.
-func checked(pkgs []*packages.Package) map[*types.Func]map[int]bool {
-	decls := declared(pkgs)
-	places := map[*types.Func]map[int]bool{}
-	for fn := range decls {
-		if fn.FullName() == "go.laravel.com/db.checkOperator" {
-			places[fn] = map[int]bool{0: true}
-		}
-	}
-	for grew := true; grew; {
-		grew = false
-		for _, pkg := range pkgs {
-			for fn, fd := range decls {
-				if fn.Pkg() != pkg.Types || fd.Body == nil {
-					continue
-				}
-				params := fn.Signature().Params()
-				ast.Inspect(fd.Body, func(n ast.Node) bool {
-					call, ok := n.(*ast.CallExpr)
-					if !ok {
-						return true
-					}
-					callee := typeutil.StaticCallee(pkg.TypesInfo, call)
-					if callee == nil {
-						return true
-					}
-					for place := range places[callee.Origin()] {
-						id, ok := ast.Unparen(call.Args[place]).(*ast.Ident)
-						if !ok {
-							continue
-						}
-						for i := range params.Len() {
-							if pkg.TypesInfo.Uses[id] == params.At(i) && !places[fn][i] {
-								if places[fn] == nil {
-									places[fn] = map[int]bool{}
-								}
-								places[fn][i], grew = true, true
-							}
-						}
-					}
-
-					return true
-				})
-			}
-		}
-	}
-
-	return places
-}
 
 // counted are the methods whose operator compares a number of related
 // models, which another function checks, in words of its own. modelrelation
 // reports it.
-var counted = []string{builder + ".HasCount", builder + ".HasCountWhere"}
+var counted = []string{call.Builder + ".HasCount", call.Builder + ".HasCountWhere"}
 
 // TestPlacesAreTheFrameworks holds places to the framework's source: it has
 // each exported function and method that hands a parameter to checkOperator,
 // with that parameter's place, and no other. Each exported one with a
 // parameter named operator is in places, or in counted.
 func TestPlacesAreTheFrameworks(t *testing.T) {
-	pkgs := builders(t)
-	reached := checked(pkgs)
+	pkgs := framework.Builders(t)
+	reached := framework.Handed(pkgs, "go.laravel.com/db.checkOperator", 0)
 	got, want := map[string]int{}, map[string]int{}
-	for fn := range declared(pkgs) {
+	for fn := range framework.Declared(pkgs) {
 		if !fn.Exported() {
 			continue
 		}
@@ -159,7 +82,7 @@ func TestCheckIsTheFrameworks(t *testing.T) {
 	return op, nil
 }`, "db: "+refusedFormat),
 	}
-	db := builders(t)[0]
+	db := framework.Builders(t)[0]
 	source := func(n ast.Node) string {
 		var b bytes.Buffer
 		if err := format.Node(&b, db.Fset, n); err != nil {
@@ -198,9 +121,9 @@ func TestCheckIsTheFrameworks(t *testing.T) {
 // checkOperator opens with it, and keeps its error, so that no other mistake
 // of the call is found before it.
 func TestTheOperatorComesFirst(t *testing.T) {
-	db := builders(t)[0]
+	db := framework.Builders(t)[0]
 	var callers []string
-	for fn, fd := range declared([]*packages.Package{db}) {
+	for fn, fd := range framework.Declared([]*packages.Package{db}) {
 		calls := false
 		ast.Inspect(fd, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)

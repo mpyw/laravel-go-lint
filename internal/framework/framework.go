@@ -9,6 +9,7 @@ package framework
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -16,6 +17,7 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 // load type-checks every package from source, so that nothing of the
@@ -116,6 +118,83 @@ func model(t testing.TB, load func() ([]*packages.Package, error)) *packages.Pac
 	}
 
 	return pkgs[0]
+}
+
+// Builders returns the packages that declare the two query builders: db,
+// and model, which imports it.
+func Builders(t testing.TB) []*packages.Package {
+	t.Helper()
+	model := Model(t)
+
+	return []*packages.Package{model.Imports["go.laravel.com/db"], model}
+}
+
+// Declared returns each function and method that pkgs declare.
+func Declared(pkgs []*packages.Package) map[*types.Func]*ast.FuncDecl {
+	out := map[*types.Func]*ast.FuncDecl{}
+	for _, pkg := range pkgs {
+		for _, f := range pkg.Syntax {
+			for _, decl := range f.Decls {
+				if fd, ok := decl.(*ast.FuncDecl); ok {
+					out[pkg.TypesInfo.Defs[fd.Name].(*types.Func)] = fd
+				}
+			}
+		}
+	}
+
+	return out
+}
+
+// Handed follows an argument of the function called name, by its place, back
+// through the calls of pkgs. It returns the place of each parameter that a
+// function hands on, as it is, to that function or to one that does.
+func Handed(pkgs []*packages.Package, name string, place int) map[*types.Func]map[int]bool {
+	decls := Declared(pkgs)
+	places := map[*types.Func]map[int]bool{}
+	for fn := range decls {
+		if fn.FullName() == name {
+			places[fn] = map[int]bool{place: true}
+		}
+	}
+	for grew := true; grew; {
+		grew = false
+		for _, pkg := range pkgs {
+			for fn, fd := range decls {
+				if fn.Pkg() != pkg.Types || fd.Body == nil {
+					continue
+				}
+				params := fn.Signature().Params()
+				ast.Inspect(fd.Body, func(n ast.Node) bool {
+					call, ok := n.(*ast.CallExpr)
+					if !ok {
+						return true
+					}
+					callee := typeutil.StaticCallee(pkg.TypesInfo, call)
+					if callee == nil {
+						return true
+					}
+					for place := range places[callee.Origin()] {
+						id, ok := ast.Unparen(call.Args[place]).(*ast.Ident)
+						if !ok {
+							continue
+						}
+						for i := range params.Len() {
+							if pkg.TypesInfo.Uses[id] == params.At(i) && !places[fn][i] {
+								if places[fn] == nil {
+									places[fn] = map[int]bool{}
+								}
+								places[fn][i], grew = true, true
+							}
+						}
+					}
+
+					return true
+				})
+			}
+		}
+	}
+
+	return places
 }
 
 // StringMap returns the entries of the model package's variable name, a

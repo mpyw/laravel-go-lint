@@ -265,6 +265,8 @@ var (
 const databasePreamble = `package %s
 
 import (
+	"context"
+
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
@@ -272,11 +274,13 @@ import (
 )
 
 var (
+	ctx        context.Context
+	id         int64
 	ids        []int64
 	posts      *db.Query
 	op, column string
 	_          *model.Builder[User]
-	_          = []any{ids, posts, op, column}
+	_          = []any{ctx, id, ids, posts, op, column}
 )
 `
 
