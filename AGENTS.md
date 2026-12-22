@@ -22,10 +22,12 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output |
 | `internal/sites` | Holds each panic and fixed error of the checked framework packages, the framework packages they import, and the root package `go.laravel.com` to a row of `proof/SITES.md` |
 | `testdata/model` | The model area's fixtures, in the `example.com/app` module |
+| `testdata/factory` | The fixtures of factory relationships |
 | `testdata/schedule` | The schedule area's fixtures |
 | `testdata/oracle` | Runs every test case of every area against the framework |
 | `proof/LaravelGoLint/Core` | Lean: what a report means and the name suggestion, for every area |
 | `proof/LaravelGoLint/Model` | Lean: proofs that the model area's checks are sound and complete, over a model of them |
+| `proof/LaravelGoLint/Factory` | Lean: the same for factory relationships |
 | `proof/LaravelGoLint/Schedule` | Lean: the same for the schedule area's checks of tasks and ticks |
 | `proof/INVARIANTS.md` | Every invariant the analyzers rely on, by area and family, with how each is checked |
 | `proof/SITES.md` | Every panic and fixed error of the checked framework packages, the framework packages they import, and the root package, each reported, missed, out of scope, or internal |

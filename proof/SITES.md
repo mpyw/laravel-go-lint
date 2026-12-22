@@ -45,12 +45,13 @@ It reads the source without its types, so it doesn't see words written in any ot
 - `web.Abortf` hands its words on to `web.Errorf`. Only `middleware` and `routing` call it, and they aren't listed.
 - `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:157`).
 - `web.InputError`'s returns the message of the one field that failed, which the field's rule wrote (`web/error.go:210`).
+- The `telemetry.Failure` that a request's trace span gets for a status of 500 or more has the phrase of that status, from `net/http` (`web/tracing.go:47`).
 
 The shapes are:
 
 - a function that hands its parameter on to a recorder, or formats it in a variable first. The call it makes is a site, but not its callers' words,
 - a function that writes its parameter to a field through a call other than `fmt.Sprintf`, such as `fmt.Sprint`. When the call is `fmt.Errorf` or `errors.New` and the parameter is in its first argument, the function is a recorder all the same,
-- an `Error` method that returns words it gets, without a string literal of its own, from a call other than another error's `Error()`, such as `reason.Phrase(e.Status)`, or from an element of a slice,
+- an `Error` method that returns words it gets, without a string literal of its own, from a call other than another error's `Error()`, such as `reason.Phrase(e.Status)`, or from an element of a slice, and a field that such a method returns, given words in the same way,
 - a recorder used as a value, or called through a variable that has the name of an imported package,
 - an element of a slice or a map of errors that leaves out its type, such as `[]*Failure{{Message: "x"}}`.
 
@@ -640,7 +641,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `httpclient/client.go:292` | error | `"httpclient: give the URL parameters as names and values in pairs"` | Missed | #3 |
 | `httpclient/client.go:311` | error | `"httpclient: the JSON body can't be encoded: %w"` | Missed | #15 |
 | `httpclient/response.go:106` | error | `"httpclient: the request to %s failed: %s"` | Missed | MR45 |
-| `httpclient/response.go:129` | error | `"httpclient: the request to %s returned %d %s"` | Out of scope | `StatusError` reports a status outside 2xx, which the other server, or a test's fake, answers. |
+| `httpclient/response.go:129` | error | `"httpclient: the request to %s returned %d %s"` | Out of scope | `StatusError` reports a status outside 2xx, which the other server answers. A test's fake that answers one does so on purpose, which isn't a mistake. |
 | `httpclient/response.go:131` | error | `": %v"` | Out of scope | `StatusError` adds the start of the body that came with the status. |
 | `httpclient/response.go:175` | error | `"httpclient: the response from %s (%d) can't be decoded as %s (%s): %v"` | Missed | MR45 |
 | `httpclient/send.go:27` | error | `"timed out"` | Internal | `errTimedOut`, the cause of an attempt's context, which reaches no user: `connectionError` (`send.go:266`) and `idleBody.Read` (`:349`) give `context.DeadlineExceeded` in its place. |
