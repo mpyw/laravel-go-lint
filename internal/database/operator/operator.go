@@ -80,8 +80,11 @@ func Run(pass *analysis.Pass) {
 		if !ok {
 			return
 		}
+		// Only a selector names a method.
+		method := pass.TypesInfo.Selections[ast.Unparen(call.Fun).(*ast.SelectorExpr)]
 		args := call.Args
-		if takesReceiver(pass.TypesInfo, call) {
+		if method.Kind() == types.MethodExpr {
+			// The receiver comes first, as in (*db.Query).Where(q, ...).
 			args = args[1:]
 		}
 		// The arguments may be one call of several results, as in
@@ -93,28 +96,16 @@ func Run(pass *analysis.Pass) {
 		if value == nil || !refused(constant.StringVal(value)) {
 			return
 		}
-		if receiver == builder && !namesPass(pass, reader, call, fn) {
+		if receiver == builder && !namesPass(pass, reader, call, method) {
 			return
 		}
 		pass.ReportRangef(args[place], refusedFormat, constant.StringVal(value), strings.Join(operators, ", "))
 	})
 }
 
-// takesReceiver reports whether call calls a method expression, such as
-// (*db.Query).Where, whose first argument is the receiver.
-func takesReceiver(info *types.Info, call *ast.CallExpr) bool {
-	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	s, ok := info.Selections[sel]
-
-	return ok && s.Kind() == types.MethodExpr
-}
-
 // namesPass reports whether the framework is known to reach the operator of
-// call, a call of the Builder method fn, past the names that call gives.
-func namesPass(pass *analysis.Pass, reader *schema.Reader, call *ast.CallExpr, fn *types.Func) bool {
+// call, a call of a Builder's method, past the names that call gives.
+func namesPass(pass *analysis.Pass, reader *schema.Reader, call *ast.CallExpr, method *types.Selection) bool {
 	c := calls.Of(pass.TypesInfo, call)[0]
 	if c.Spec == nil {
 		// Having, OrHaving, and WhereSub check no name.
@@ -122,7 +113,8 @@ func namesPass(pass *analysis.Pass, reader *schema.Reader, call *ast.CallExpr, f
 	}
 	// The method's own receiver gives the model, also when the Builder is
 	// embedded in the type that the call selects the method from.
-	c.Model = fn.Signature().Recv().Type().(*types.Pointer).Elem().(*types.Named).TypeArgs().At(0)
+	// typeutil's callee is the generic method, whose receiver holds T.
+	c.Model = method.Obj().(*types.Func).Signature().Recv().Type().(*types.Pointer).Elem().(*types.Named).TypeArgs().At(0)
 
 	return check.Passes(pass, reader, c)
 }

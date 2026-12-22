@@ -641,7 +641,7 @@ control "a method of any type with the builder's names is read" internal/databas
     's/receiver := strings\.TrimSuffix\(.*\)\n/receiver := query\n/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "the receiver of a method expression is its first argument" internal/database/operator/operator.go \
-    's/ok && s\.Kind\(\) == types\.MethodExpr/ok \&\& s.Kind() == types.FieldVal/' \
+    's/method\.Kind\(\) == types\.MethodExpr/method.Kind() == types.FieldVal/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "an operator is reported at its call" internal/database/operator/operator.go \
     's/ReportRangef\(args\[place\], /ReportRangef(call, /' \
