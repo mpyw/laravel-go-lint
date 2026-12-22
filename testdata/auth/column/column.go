@@ -157,6 +157,9 @@ var Providers = []func() laravel.UserProvider{
 		return laravel.Users[Member](Of[Member]{Username: "login"}) // want `Member has no column "login": its columns are id, handle, email, options, address_street, address_city`
 	},
 	func() laravel.UserProvider {
+		return laravel.Users[Member](Of[Member]{ModelUsers: Members{Username: "login"}}) // want `Member has no column "login": its columns are id, handle, email, options, address_street, address_city`
+	},
+	func() laravel.UserProvider {
 		return laravel.Users[Member](Renamed{auth.ModelUsers[Member]{Username: "login"}, "handle"}) // want `Member has no column "login": its columns are id, handle, email, options, address_street, address_city`
 	},
 	func() laravel.UserProvider {
