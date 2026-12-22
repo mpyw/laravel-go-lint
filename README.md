@@ -117,7 +117,7 @@ A report has to be a panic the framework would raise, or a fixed error it would 
 laravelgolint ./...
 ```
 
-Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`.
+Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn one off with `=false`, as in `laravelgolint -builderresult=false ./...`.
 
 <details>
 <summary>Pin a version, run through <code>go vet</code> or golangci-lint, or install from an archive</summary>
@@ -181,7 +181,11 @@ linters:
     custom:
       laravelgolint:
         type: module
+        settings:
+          builderresult: false  # turns one analyzer off
 ```
+
+Without `settings`, every analyzer runs.
 
 Then build and run it:
 

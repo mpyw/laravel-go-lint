@@ -2,12 +2,15 @@
 // module plugin.
 //
 // Import it from .custom-gcl.yml to build a golangci-lint binary that holds
-// them, and enable the laravelgolint linter in .golangci.yml. It takes no
-// settings.
+// them, and enable the laravelgolint linter in .golangci.yml. Its settings
+// map an analyzer's name to whether it runs. One left out runs.
 package plugin
 
 import (
+	"fmt"
+	"maps"
 	"slices"
+	"strings"
 
 	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
@@ -19,15 +22,34 @@ func init() {
 	register.Plugin("laravelgolint", newPlugin)
 }
 
-type plugin struct{}
+// plugin holds the analyzers that the settings leave on.
+type plugin struct{ on []*analysis.Analyzer }
 
-func newPlugin(any) (register.LinterPlugin, error) {
-	return plugin{}, nil
+func newPlugin(settings any) (register.LinterPlugin, error) {
+	unread, err := register.DecodeSettings[map[string]bool](settings)
+	if err != nil {
+		return nil, fmt.Errorf("reading settings: %w", err)
+	}
+	var p plugin
+	var names []string
+	for _, a := range analyzers.All {
+		names = append(names, a.Name)
+		if on, ok := unread[a.Name]; on || !ok {
+			p.on = append(p.on, a)
+		}
+		delete(unread, a.Name)
+	}
+	if len(unread) > 0 {
+		return nil, fmt.Errorf("settings: no analyzer is named %s: the names are %s", strings.Join(slices.Sorted(maps.Keys(unread)), ", "), strings.Join(names, ", "))
+	}
+
+	return p, nil
 }
 
-// BuildAnalyzers gives every analyzer, as analyzers.All lists them.
-func (plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
-	return slices.Clone(analyzers.All), nil
+// BuildAnalyzers gives the analyzers that are on, in the order of
+// analyzers.All.
+func (p plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
+	return p.on, nil
 }
 
 // GetLoadMode asks for type information, which the analyzers read models
