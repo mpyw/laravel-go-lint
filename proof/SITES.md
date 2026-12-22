@@ -723,7 +723,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `storage/s3.go:339` | error | `"storage: S3 answered a range request for %s with %d"` | Out of scope | It depends on what the S3 server answers. |
 | `storage/s3.go:356` | error | `"storage: can't seek %s without a Content-Length from S3: %w"` | Out of scope | It depends on what the S3 server answers. |
 | `storage/s3.go:365` | error | `"storage: seek before the start of the file"` | Missed | MR48 |
-| `storage/s3.go:439` | error | `"storage: S3 takes at most 10,000 parts of 8 MiB in one upload"` | Out of scope | How long the stream is, 80,000 MiB or less, is known only once it's read. |
+| `storage/s3.go:439` | error | `"storage: S3 takes at most 10,000 parts of 8 MiB in one upload"` | Out of scope | Whether the stream is longer than the 80,000 MiB that S3 takes in one upload is known only once it's read. |
 | `storage/s3.go:475` | error | `"storage: reading S3's answer: %w"` | Out of scope | It depends on what the S3 server answers. |
 | `storage/s3.go:649` | error | `"storage: S3 signs URLs for a second to a week, not %s"` | Missed | MR48 |
 | `storage/s3.go:654` | error | `"storage: S3: %w"` | Out of scope | It wraps the error of finding credentials to sign the URL with, which the process environment and the machine decide. |
