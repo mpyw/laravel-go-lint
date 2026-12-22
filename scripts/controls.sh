@@ -452,20 +452,20 @@ control "a method the table doesn't hold writes nothing" internal/schedule/chain
 control "a chain on any schedule is read" internal/schedule/chain/chain.go \
     's/if !ok \|\| receiver\(pass\.TypesInfo, calls\[0\]\) != s \{/if !ok {/' \
     go test -count=1 ./schedule
-control "a chain in a closure of the schedule function is read" internal/schedule/chain/chain.go \
+control "a chain in a closure of the schedule function is read" internal/schedule/boot/boot.go \
     's/\t\t\tcase \*ast\.FuncLit:\n\t\t\t\treturn false\n//' \
     go test -count=1 ./schedule
-control "a deferred chain isn't read" internal/schedule/chain/chain.go \
+control "a deferred chain isn't read" internal/schedule/boot/boot.go \
     's/\t\t\tcase \*ast\.DeferStmt:\n\t\t\t\tcall = n\.Call\n//' \
     go test -count=1 ./schedule
-control "a schedule parameter the function assigns is read" internal/schedule/chain/chain.go \
+control "a schedule parameter the function assigns is read" internal/schedule/boot/boot.go \
     's/\n\treturn found\n\}/\n\treturn false\n}/' \
     go test -count=1 ./schedule
-control "a schedule the function overwrites through its parameter is read" internal/schedule/chain/chain.go \
+control "a schedule the function overwrites through its parameter is read" internal/schedule/boot/boot.go \
     's/if star, ok := ast\.Unparen\(e\)\.\(\*ast\.StarExpr\); ok \{/if star, ok := ast.Unparen(e).(*ast.StarExpr); ok \&\& false {/' \
     go test -count=1 ./schedule
 control "a function of any two parameters is a schedule function" internal/schedule/chain/chain.go \
-    's/if !ok \|\| !isNamed\(info\.TypeOf\(typ\.Params\.List\[0\]\.Type\), "context", "Context"\) \{/if !ok {/' \
+    's/\t\t!boot\.IsNamed\(params\.At\(0\)\.Type\(\), "context", "Context"\) \|\|\n//' \
     go test -count=1 ./schedule
 control "the table drops Blocking" internal/schedule/chain/chain.go \
     's/"Blocking":           nil, //' \

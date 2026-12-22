@@ -10,10 +10,7 @@ package chain
 import (
 	"fmt"
 	"go/ast"
-	"go/constant"
-	"go/token"
 	"go/types"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,9 +18,8 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/inspect"
-	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/mpyw/laravel-go-lint/internal/schedule/boot"
 	"github.com/mpyw/laravel-go-lint/internal/schedule/cron"
 )
 
@@ -35,46 +31,11 @@ const pkgPath = "go.laravel.com/schedule"
 const taskFormat = "the task %s: %s"
 
 // Run reports each task chain of a schedule function that Schedule.Check
-// rejects.
-//
-// laravel.New calls each schedule function once, then Check once
-// (schedule_commands.go:58-68). So Check sees the tasks the function adds
-// before it returns: its own statements, and the calls it defers, which
-// run as it returns. A closure in it, such as a task's run function, a
-// hook, or a goroutine, may add its task after Check, which then never
-// sees it, so the analyzer reads no statement inside one.
+// rejects. laravel.New calls each schedule function once, then Check once
+// (schedule_commands.go:58-68), so Check sees the tasks of the calls that
+// boot.Calls gives.
 func Run(pass *analysis.Pass) {
-	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)}, func(n ast.Node) {
-		var typ *ast.FuncType
-		var body *ast.BlockStmt
-		switch f := n.(type) {
-		case *ast.FuncDecl:
-			typ, body = f.Type, f.Body
-		case *ast.FuncLit:
-			typ, body = f.Type, f.Body
-		}
-		s := scheduleParam(pass.TypesInfo, typ, body)
-		if s == nil {
-			return
-		}
-		ast.Inspect(body, func(n ast.Node) bool {
-			var call *ast.CallExpr
-			switch n := n.(type) {
-			case *ast.FuncLit:
-				return false
-			case *ast.ExprStmt:
-				call, _ = ast.Unparen(n.X).(*ast.CallExpr)
-			case *ast.DeferStmt:
-				call = n.Call
-			}
-			if call != nil {
-				check(pass, s, call)
-			}
-
-			return true
-		})
-	})
+	boot.Calls(pass, scheduleParam, func(s *types.Var, call *ast.CallExpr) { check(pass, s, call) })
 }
 
 // check reports the chain whose last call is call, when it is a task
@@ -89,76 +50,21 @@ func check(pass *analysis.Pass, s *types.Var, call *ast.CallExpr) {
 	}
 }
 
-// scheduleParam is the schedule that laravel.New checks, as far as the
-// analyzer can tell, of a function with the type typ and the body body,
-// or nil: its *schedule.Schedule parameter when it is shaped
+// scheduleParam is the schedule parameter of a function shaped
 // func(context.Context, *schedule.Schedule), the shape that
-// Options.Schedule and Registrar.Schedule take. laravel.New calls those
-// with the schedule it then checks (schedule_commands.go:30-69). A
-// parameter the function assigns, or takes the address of, may be
-// another schedule by the time a chain uses it, so it isn't one.
-//
-// Whether the function is registered can't be seen from its package, so
-// the analyzer takes the shape as a schedule function. A schedule made by
-// schedule.New, or held anywhere else, may never be checked, and is left
-// alone.
-func scheduleParam(info *types.Info, typ *ast.FuncType, body *ast.BlockStmt) *types.Var {
-	var names []*ast.Ident
-	for _, field := range typ.Params.List {
-		names = append(names, field.Names...)
-	}
-	if len(names) != 2 || body == nil || typ.Results.NumFields() != 0 {
-		return nil
-	}
-	v, ok := info.Defs[names[1]].(*types.Var)
-	if !ok || !isNamed(info.TypeOf(typ.Params.List[0].Type), "context", "Context") {
-		return nil
-	}
-	ptr, ok := types.Unalias(v.Type()).(*types.Pointer)
-	if !ok || !isNamed(ptr.Elem(), pkgPath, "Schedule") || changes(info, body, v) {
+// Options.Schedule and Registrar.Schedule take, or nil. laravel.New calls
+// those with the schedule it then checks (schedule_commands.go:30-69). A
+// schedule made by schedule.New, or held anywhere else, may never be
+// checked, and is left alone.
+func scheduleParam(sig *types.Signature) *types.Var {
+	params := sig.Params()
+	if params.Len() != 2 || sig.Results().Len() != 0 ||
+		!boot.IsNamed(params.At(0).Type(), "context", "Context") ||
+		!boot.IsPointerTo(params.At(1).Type(), pkgPath, "Schedule") {
 		return nil
 	}
 
-	return v
-}
-
-// isNamed reports whether t is the type path.name.
-func isNamed(t types.Type, path, name string) bool {
-	named, ok := types.Unalias(t).(*types.Named)
-
-	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == path && named.Obj().Name() == name
-}
-
-// changes reports whether body assigns v, assigns the schedule it points
-// to (*v = ...), which drops the tasks added before, or takes v's
-// address, which lets other code assign it.
-func changes(info *types.Info, body *ast.BlockStmt, v *types.Var) bool {
-	is := func(e ast.Expr) bool {
-		id, ok := ast.Unparen(e).(*ast.Ident)
-
-		return ok && info.Uses[id] == v
-	}
-	found := false
-	ast.Inspect(body, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.AssignStmt:
-			found = found || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool {
-				if star, ok := ast.Unparen(e).(*ast.StarExpr); ok {
-					e = star.X
-				}
-
-				return is(e)
-			})
-		case *ast.RangeStmt:
-			found = found || n.Tok == token.ASSIGN && (n.Key != nil && is(n.Key) || n.Value != nil && is(n.Value))
-		case *ast.UnaryExpr:
-			found = found || n.Op == token.AND && is(n.X)
-		}
-
-		return !found
-	})
-
-	return found
+	return params.At(1)
 }
 
 // receiver is the variable a chain's constructor is called on, as in
@@ -584,29 +490,16 @@ type args struct{ info *types.Info }
 // str is the string constant e, when it is valid UTF-8, which every
 // string of the Lean model is.
 func (a args) str(e ast.Expr) maybe[string] {
-	tv := a.info.Types[e]
-	if tv.Value == nil || tv.Value.Kind() != constant.String {
-		return maybe[string]{}
-	}
-	s := constant.StringVal(tv.Value)
-	if !utf8.ValidString(s) {
-		return maybe[string]{}
-	}
+	s, ok := boot.String(a.info, e)
 
-	return known(s)
+	return maybe[string]{s, ok}
 }
 
 // int is the integer constant e.
 func (a args) int(e ast.Expr) maybe[int64] {
-	tv := a.info.Types[e]
-	if tv.Value == nil {
-		return maybe[int64]{}
-	}
-	// The argument is an int or a time.Duration, so a constant that
-	// compiles is a whole number that fits in an int64.
-	n, _ := constant.Int64Val(constant.ToInt(tv.Value))
+	n, ok := boot.Int(a.info, e)
 
-	return known(n)
+	return maybe[int64]{n, ok}
 }
 
 // itoa is strconv.Itoa of the integer constant e, as a field's text.
