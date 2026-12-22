@@ -936,6 +936,64 @@ control "the analyzer's words of db.In differ from the framework's" internal/dat
 control --in-place "a list's want isn't what the framework says" testdata/database/list/list.go \
     's/it was given int32`/it was given rune`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The destinations of rows, dbquery's third check.
+control "a pointer to a slice is refused" internal/database/destination/destination.go \
+    's/; ok \|\| needed != rows \{/; ok \&\& needed != rows {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a pointer to anything is a slice" internal/database/destination/destination.go \
+    's/ok \|\| needed != rows \{/ok || true {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a destination of an interface type is refused" internal/database/destination/destination.go \
+    's/\tcase \*types\.Interface:\n\t\treturn ""\n//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a nil destination is given by its type" internal/database/destination/destination.go \
+    's/if value\.IsNil\(\) \{/if false \&\& value.IsNil() {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a nil given to a write has reflect's words" internal/database/destination/destination.go \
+    's/case returned:\n[^\n]*\n\t\t\treturn ""\n\t\tcase row:/case row, returned:/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a nil's kind isn't zero" internal/database/destination/destination.go \
+    's/Sprintf\(elemFormat, "zero"\)/Sprintf(elemFormat, "invalid")/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "SoleInto gives scanSet's words" internal/database/destination/destination.go \
+    's/sole: soleFormat/sole: rowsFormat/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a destination that %T prints in a way of its own is named" internal/database/destination/destination.go \
+    's/!schema\.TypeSpellable\(value\.Type\) \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a destination's type declared in a function is given by its bare name" internal/database/destination/destination.go \
+    's/ \|\| schema\.TypeMentionsLocal\(value\.Type\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a call of several results has a destination" internal/database/destination/destination.go \
+    's/ \|\| place >= len\(c\.Args\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a slice of destinations in a variable is read" internal/database/destination/destination.go \
+    's/if !ok \{\n\t\treturn nil/if !ok \&\& false {\n\t\treturn nil/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a destination with an index isn't read" internal/database/destination/destination.go \
+    's/elt = kv\.Value/_ = kv.Value/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a destination is reported at its call" internal/database/destination/destination.go \
+    's/ReportRangef\(value, /ReportRangef(n, /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method of db.DB that scans has no need" internal/database/destination/destination.go \
+    's/\n\tcall\.Conn: [^\n]*//' \
+    go test -count=1 -run TestNeedsAreTheFrameworks ./internal/database/destination
+control "a method that finds a row by its id has no need" internal/database/destination/destination.go \
+    's/, "FindInto": row//' \
+    go test -count=1 -run TestNeedsAreTheFrameworks ./internal/database/destination
+control "a write's destination is a row's" internal/database/destination/destination.go \
+    's/"DeleteReturningInto": returned/"DeleteReturningInto": row/' \
+    go test -count=1 -run TestNeedsAreTheFrameworks ./internal/database/destination
+control "the analyzer's words of a destination differ from the framework's" internal/database/destination/destination.go \
+    's/a pointer to a slice, but/a slice pointer, but/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/destination
+control "the analyzer's words of SoleInto differ from the framework's" internal/database/destination/destination.go \
+    's/"Sole needs a pointer,/"Sole takes a pointer,/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/destination
+control --in-place "a destination's want isn't what the framework says" testdata/database/destination/destination.go \
+    's/on uint8 Value`/on byte Value`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
     's/ContainsAny\(uri, " \\t"\)/ContainsAny(uri, "\\t")/' \
@@ -1090,7 +1148,25 @@ control "a literal pattern of the framework's own is a site" internal/sites/site
     's/ && !literal\(n\.Args\[0\]\)/ \&\& (true || !literal(n.Args[0]))/' \
     go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
 control "a report leaves out the prefix of regexp's panic" internal/sites/sites_test.go \
-    's/if format != mustCompile \{/if true {/' \
+    's/if format != mustCompile && /if /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "an Elem that reflect panics in isn't a site" internal/sites/sites_test.go \
+    's/case bare\[/case false \&\& bare[/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a variable that holds a parameter's value isn't followed" internal/sites/sites_test.go \
+    's/out\[types\.ExprString\(n\.Lhs\[0\]\)\] = true/_ = n/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "an Elem behind a check of the kind is a site" internal/sites/sites_test.go \
+    's/n\.Sel\.Name == "Kind" \|\| //' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "an Elem behind a check of the type is a site" internal/sites/sites_test.go \
+    's/ \|\| n\.Sel\.Name == "Type"//' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "an Elem behind a check of the parameter's type is a site" internal/sites/sites_test.go \
+    's/if types\.ExprString\(n\.Fun\) == "reflect\.TypeOf" /if false /' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a report leaves out the prefix of reflect's panic" internal/sites/sites_test.go \
+    's/ && format != bareElem / /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a recorder's format doesn't wrap an err" internal/sites/sites_test.go \
     's/append\(holders, "err"\)/holders/' \

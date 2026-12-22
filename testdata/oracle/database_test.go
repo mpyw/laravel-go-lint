@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"example.com/app/database/destination"
 	"example.com/app/database/list"
 	"example.com/app/database/operator"
 )
@@ -11,9 +12,11 @@ import (
 // databaseArea is the cases of go.laravel.com/db's query builder. The
 // builder keeps its first error, which the method that runs the query
 // returns. Each case gives a query, and the oracle asks for its SQL, which
-// returns the error in the same way and runs no statement.
-// The Unsure of each package, and its later and list's generic and unbound,
-// aren't here (see their comments).
+// returns the error in the same way and runs no statement. A case of a
+// destination runs its query on a table of its own, since the framework
+// panics on a destination once the query has succeeded.
+// The Unsure of each package, its later, list's generic and unbound, and
+// destination's generic and failing, aren't here (see their comments).
 var databaseArea = func() area {
 	ctx := context.Background()
 	var built operator.Built
@@ -23,6 +26,7 @@ var databaseArea = func() area {
 		use: func(c context.Context) {
 			ctx = c
 			list.Use(c)
+			destination.Use(c)
 		},
 		outcome: func(run func()) (string, bool) {
 			var err error
@@ -35,17 +39,21 @@ var databaseArea = func() area {
 			}
 			got = strings.TrimPrefix(got, "db: ")
 
-			return got, strings.Contains(got, " isn't an operator: ") || strings.Contains(got, "In needs a slice")
+			return got, strings.Contains(got, " isn't an operator: ") || strings.Contains(got, "In needs a slice") ||
+				strings.Contains(got, " needs a pointer") || strings.HasPrefix(got, "reflect: call of ")
 		},
 	}
 	for name, cases := range map[string][]func() operator.Built{
-		"database/operator.Queries":  operator.Queries,
-		"database/operator.Builders": operator.Builders,
-		"database/operator.Panics":   operator.Panics,
-		"database/list.Queries":      list.Queries,
-		"database/list.Builders":     list.Builders,
-		"database/list.Ins":          list.Ins,
-		"database/list.Panics":       list.Panics,
+		"database/operator.Queries":    operator.Queries,
+		"database/operator.Builders":   operator.Builders,
+		"database/operator.Panics":     operator.Panics,
+		"database/list.Queries":        list.Queries,
+		"database/list.Builders":       list.Builders,
+		"database/list.Ins":            list.Ins,
+		"database/list.Panics":         list.Panics,
+		"database/destination.Queries": destination.Queries,
+		"database/destination.Conns":   destination.Conns,
+		"database/destination.Sets":    destination.Sets,
 	} {
 		for _, c := range cases {
 			a.groups[name] = append(a.groups[name], func() { built = c() })

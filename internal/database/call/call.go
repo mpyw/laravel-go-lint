@@ -1,6 +1,6 @@
 // Package call reads the calls that dbquery checks: those of functions of
-// go.laravel.com/db and go.laravel.com/model, and of the methods of their
-// query builders.
+// go.laravel.com/db and go.laravel.com/model, and of the methods of db.DB and
+// of their query builders.
 package call
 
 import (
@@ -20,6 +20,7 @@ import (
 // a method's receiver as types.Func.FullName writes it.
 const (
 	DB      = "go.laravel.com/db"
+	Conn    = "(*go.laravel.com/db.DB)"
 	Query   = "(*go.laravel.com/db.Query)"
 	Model   = "go.laravel.com/model"
 	Builder = "(*go.laravel.com/model.Builder[T])"

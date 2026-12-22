@@ -41,6 +41,9 @@ type site struct {
 //   - every call of panic, fmt.Errorf, and errors.New,
 //   - every call of regexp.MustCompile given anything but a literal, whose
 //     panic is in mustCompile's words,
+//   - every call of reflect.Value.Elem on the value of a parameter of type
+//     any, in a function that reads neither its kind nor its type, whose
+//     panic is in bareElem's words,
 //   - every call of a recorder: a function of any go.laravel.com package
 //     that writes the words of its own string parameter, as the scheduler's
 //     Task.fail writes them to Task.invalid, and console.Usagef to the
@@ -106,7 +109,7 @@ func enumerate(pkg *packages.Package, w words) (sites []site, wraps map[site]boo
 					}
 				}
 			}
-			holders, carried, called := []string{}, w.carried(in, d), map[ast.Expr]bool{}
+			holders, carried, called, bare := []string{}, w.carried(in, d), map[ast.Expr]bool{}, bareValues(d)
 			// assign handles lhs = rhs, and lhs += rhs, with a nil rhs
 			// when one call gives several values.
 			assign := func(n ast.Node, lhs, rhs ast.Expr) {
@@ -181,6 +184,8 @@ func enumerate(pkg *packages.Package, w words) (sites []site, wraps map[site]boo
 						add(n, "panic", n.Args[0], nil, holders)
 					case callee == "regexp.MustCompile" && !literal(n.Args[0]):
 						sites = append(sites, site{position(pkg, n, name), "panic", mustCompile})
+					case bare[strings.TrimSuffix(callee, ".Elem")] && strings.HasSuffix(callee, ".Elem"):
+						sites = append(sites, site{position(pkg, n, name), "panic", bareElem})
 					case callee == "fmt.Errorf" || callee == "errors.New":
 						add(n, "error", n, nil, holders)
 					case w.errorTypes[in.key(n.Fun)] && len(n.Args) == 1 && message(n.Args[0]):
@@ -208,6 +213,52 @@ func enumerate(pkg *packages.Package, w words) (sites []site, wraps map[site]boo
 // mustCompile is the format of regexp.MustCompile's panic. The standard
 // library writes its words, so no call of panic in the framework does.
 const mustCompile = "regexp: Compile(%v): %v"
+
+// bareElem is the format of the panic of reflect.Value.Elem on a value that
+// isn't a pointer or an interface, which reflect writes.
+const bareElem = "reflect: call of reflect.Value.Elem on %v Value"
+
+// bareValues gives the text of each reflect.ValueOf(p) in d, where p is a
+// parameter of type any, and of each variable that starts from one, unless d
+// reads the value's Kind or its Type, or reflect.TypeOf(p).
+func bareValues(d ast.Decl) map[string]bool {
+	out := map[string]bool{}
+	fd, ok := d.(*ast.FuncDecl)
+	if !ok {
+		return out
+	}
+	for _, field := range fd.Type.Params.List {
+		for _, id := range field.Names {
+			if types.ExprString(field.Type) == "any" {
+				out["reflect.ValueOf("+id.Name+")"] = true
+			}
+		}
+	}
+	checked := []string{}
+	ast.Inspect(d, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			if len(n.Lhs) == 1 && out[types.ExprString(n.Rhs[0])] {
+				out[types.ExprString(n.Lhs[0])] = true
+			}
+		case *ast.SelectorExpr:
+			if n.Sel.Name == "Kind" || n.Sel.Name == "Type" {
+				checked = append(checked, types.ExprString(n.X))
+			}
+		case *ast.CallExpr:
+			if types.ExprString(n.Fun) == "reflect.TypeOf" {
+				checked = append(checked, "reflect.ValueOf("+types.ExprString(n.Args[0])+")")
+			}
+		}
+
+		return true
+	})
+	for _, value := range checked {
+		delete(out, value)
+	}
+
+	return out
+}
 
 func literal(e ast.Expr) bool {
 	_, ok := e.(*ast.BasicLit)
@@ -683,17 +734,18 @@ func invariants(text string) (rows, missed map[string]bool) {
 // analysistest runs it, by the package's last path element, as the
 // analyzers' tests name them.
 var fixtures = map[string]string{
-	"column":   "modelcolumn",
-	"relation": "modelrelation",
-	"tag":      "modeltag",
-	"models":   "modeltag",
-	"cron":     "schedule",
-	"tick":     "schedule",
-	"task":     "schedule",
-	"regex":    "validation",
-	"operator": "dbquery",
-	"list":     "dbquery",
-	"path":     "routetable",
+	"column":      "modelcolumn",
+	"relation":    "modelrelation",
+	"tag":         "modeltag",
+	"models":      "modeltag",
+	"cron":        "schedule",
+	"tick":        "schedule",
+	"task":        "schedule",
+	"regex":       "validation",
+	"operator":    "dbquery",
+	"list":        "dbquery",
+	"destination": "dbquery",
+	"path":        "routetable",
 }
 
 // patternRE matches one pattern of a want, and wantRE a want: its
@@ -742,10 +794,10 @@ var prefixRE = regexp.MustCompile(`^[a-z]+: `)
 
 // instance gives a regexp that matches the words of format with any
 // values, without the package's prefix, such as "db: ", which the reports
-// leave out. They keep that of mustCompile, which names no package of the
-// framework.
+// leave out. They keep that of mustCompile and of bareElem, which names no
+// package of the framework.
 func instance(format string) *regexp.Regexp {
-	if format != mustCompile {
+	if format != mustCompile && format != bareElem {
 		format = prefixRE.ReplaceAllString(format, "")
 	}
 	var b strings.Builder
@@ -1200,6 +1252,24 @@ func compiled(pattern string) *regexp.Regexp {
 	_ = regexp.MustCompile("bb")
 	return regexp.MustCompile(pattern)
 }
+
+func scan(dst, checked, typed, described any, kept *int) {
+	value := reflect.ValueOf(dst)
+	_ = value.Elem()
+	_ = reflect.ValueOf(dst).Elem()
+	target := reflect.ValueOf(checked)
+	if target.Kind() == reflect.Pointer {
+		_ = target.Elem()
+	}
+	_ = reflect.ValueOf(kept).Elem()
+	if reflect.TypeOf(typed) == reflect.TypeFor[*int]() {
+		_ = reflect.ValueOf(typed).Elem()
+	}
+	v := reflect.ValueOf(described)
+	if v.Type() == reflect.TypeFor[*int]() {
+		_ = v.Elem()
+	}
+}
 `
 
 // consoleSource is a package that recorderSource imports, with recorders
@@ -1255,6 +1325,7 @@ func TestEnumerateFindsRecorders(t *testing.T) {
 		at(83, "error", "r %d"), at(83, "error", "s"), at(83, "error", "t"), at(83, "error", "u"),
 		at(89, "error", "v"), at(91, "error", "w %d: %v"), at(92, "error", "x %q %s"), at(99, "error", "y"), at(101, "error", "z"),
 		at(108, "error", "q %q before it"), at(114, "error", "aa %d"), at(117, "error", ": %v"), at(124, "panic", "regexp: Compile(%v): %v"),
+		at(129, "panic", "reflect: call of reflect.Value.Elem on %v Value"), at(130, "panic", "reflect: call of reflect.Value.Elem on %v Value"),
 	}
 	if !slices.Equal(sites, want) {
 		t.Errorf("the sites are %v, want %v", sites, want)
