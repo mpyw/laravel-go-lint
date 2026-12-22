@@ -1,16 +1,19 @@
-// Package validation defines an analyzer that reports two mistakes in a form,
-// each of which panics on every request.
+// Package validation defines an analyzer that reports three mistakes in a
+// form, each of which panics on every request.
 //
 // One is a rule of go.laravel.com/validation/rule that panics when it is
 // built: Regex or NotRegex given a constant pattern that doesn't compile, such
 // as one with a lookahead, which Go's regular expressions don't have. A form's
 // Rules method builds its rules on every request.
 //
-// The other is a validation.Sometimes that isn't the type of a struct's named
+// Another is a validation.Sometimes that isn't the type of a struct's named
 // field, such as []validation.Sometimes[string], in the type of a form that
 // web.Request binds or that validation.Validate checks.
 //
-// The framework compiles the pattern with regexp.MustCompile, and so does
+// The third is a rule.Each on a field that holds no items, such as a string,
+// among the rules that validation.For and the like are given.
+//
+// The framework compiles a pattern with regexp.MustCompile, and so does
 // the analyzer. The Go version that built the analyzer decides which
 // patterns compile, and the words of the report.
 package validation
@@ -25,16 +28,18 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/validation/each"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
 const rulePath = "go.laravel.com/validation/rule"
 
 // Analyzer reports constant patterns of rule.Regex and rule.NotRegex that
-// don't compile, and forms with a misplaced validation.Sometimes.
+// don't compile, forms with a misplaced validation.Sometimes, and each
+// rule.Each on a field that holds no items.
 var Analyzer = &analysis.Analyzer{
 	Name:     "validation",
-	Doc:      "report go.laravel.com/validation/rule's Regex and NotRegex given a constant pattern that doesn't compile, which panic when the rule is built, and a form's validation.Sometimes that isn't a struct field's type, which binding and validation panic on",
+	Doc:      "report go.laravel.com/validation/rule's Regex and NotRegex given a constant pattern that doesn't compile, which panic when the rule is built, a form's validation.Sometimes that isn't a struct field's type, which binding and validation panic on, and rule.Each on a field that isn't a slice, an array, or a map with string keys, which validation.For panics on",
 	URL:      "https://mpyw.github.io/laravel-go-lint/validation/#what-it-reports",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
@@ -57,6 +62,7 @@ var Analyzer = &analysis.Analyzer{
 			}
 		})
 		entry.Run(pass)
+		each.Run(pass)
 
 		return nil, nil
 	},

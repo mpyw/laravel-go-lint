@@ -7,14 +7,16 @@ import (
 
 	"go.laravel.com/web"
 
+	"example.com/app/validation/each"
 	"example.com/app/validation/regex"
 	"example.com/app/validation/sometimes"
 )
 
 // validationArea is the cases of the rules of go.laravel.com/validation/rule
-// that panic when they are built, and of the forms with a misplaced
-// validation.Sometimes. regex.Unsure and sometimes.Unsure aren't here: the
-// analyzer is silent on them, and the framework panics. Neither is
+// that panic when they are built, of the forms with a misplaced
+// validation.Sometimes, and of the rule.Each given to a field without items.
+// regex.Unsure, sometimes.Unsure, and each.Unsure aren't here: the analyzer is
+// silent on them, and the framework panics. Neither is
 // sometimes.Once, whose wants are outside its cases.
 var validationArea = func() area {
 	a := area{
@@ -26,15 +28,18 @@ var validationArea = func() area {
 		use:     func(context.Context) {},
 		outcome: func(run func()) (string, bool) {
 			got := panicOf(run)
-			form := strings.HasSuffix(got, " can only be used as a direct struct field")
-			if form {
-				got = strings.TrimPrefix(got, "validation: ")
+			rest, ok := strings.CutPrefix(got, "validation: ")
+			if ok && (strings.HasSuffix(rest, " can only be used as a direct struct field") || strings.HasPrefix(rest, "rule.Each on ")) {
+				return rest, true
 			}
 
-			return got, form || strings.HasPrefix(got, "regexp: ")
+			return got, strings.HasPrefix(got, "regexp: ")
 		},
 	}
 	for name, cases := range map[string][]func(*web.Request){
+		"validation/each.Calls":          each.Calls,
+		"validation/each.Rules":          each.Rules,
+		"validation/each.Fields":         each.Fields,
 		"validation/sometimes.Calls":     sometimes.Calls,
 		"validation/sometimes.Places":    sometimes.Places,
 		"validation/sometimes.Validates": sometimes.Validates,

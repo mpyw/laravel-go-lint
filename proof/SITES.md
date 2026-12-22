@@ -131,11 +131,11 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 0 | 31 | 10 | 2 | 43 |
 | `urls` | 0 | 21 | 1 | 0 | 22 |
-| `validation` | 1 | 29 | 3 | 0 | 33 |
+| `validation` | 2 | 28 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 121 | 554 | 205 | 51 | 931 |
+| total | 122 | 553 | 205 | 51 | 931 |
 
 ## Sites
 
@@ -948,7 +948,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `urls/urls.go:482` | error | `"the domain parameter %q must be one host label, such as acme, not %q"` | Missed | MR49 |
 | `validation/for.go:55` | panic | `"validation: For requires a non-nil pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:59` | panic | `"validation: For requires a pointer to a struct, not %T"` | Missed | #5 |
-| `validation/for.go:148` | panic | `"validation: rule.Each on %s.%s requires a slice, array, or map field, not %s"` | Missed | #5 |
+| `validation/for.go:148` | panic | `"validation: rule.Each on %s.%s requires a slice, array, or map field, not %s"` | Reported | validation: K10 |
 | `validation/for.go:252` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5 |
 | `validation/for.go:367` | panic | `"validation: field reference on %s cannot be nil"` | Missed | MR32 |
 | `validation/for.go:371` | panic | `"validation: field reference on %s must be a non-nil pointer to a struct field, not %T"` | Missed | MR32 |

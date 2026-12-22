@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 29 |
-| Oracle | 122 |
-| Test | 51 |
+| Oracle | 125 |
+| Test | 52 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 228 |
+| Total | 232 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -332,7 +332,7 @@ The auth area, `go.laravel.com/auth`. `ModelUsers` finds the user of a login wit
 
 ## K. Validation
 
-The validation area, `go.laravel.com/validation` and its package `rule`. Fixture paths in this family are under `testdata/validation/`. K1 to K3 are of `rule.Regex` and `rule.NotRegex`, which the `validation` analyzer checks one call at a time, against one condition: it gives the pattern to `regexp.MustCompile`, as the framework does. So there is no order of checks to prove, no words to mirror, and no Lean port. K4 to K9 are of a `validation.Sometimes` in a form that isn't the type of a struct's named field, such as `[]validation.Sometimes[string]`. The framework finds it with a walk over the form's type, which `internal/validation/form` mirrors, and `Validation/Walk.lean` is a port of both.
+The validation area, `go.laravel.com/validation` and its package `rule`. Fixture paths in this family are under `testdata/validation/`. K1 to K3 are of `rule.Regex` and `rule.NotRegex`, which the `validation` analyzer checks one call at a time, against one condition: it gives the pattern to `regexp.MustCompile`, as the framework does. So there is no order of checks to prove, no words to mirror, and no Lean port. K4 to K9 are of a `validation.Sometimes` in a form that isn't the type of a struct's named field, such as `[]validation.Sometimes[string]`. The framework finds it with a walk over the form's type, which `internal/validation/form` mirrors, and `Validation/Walk.lean` is a port of both. K10 to K13 are of a `rule.Each` on a field that holds no items, such as a string.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -344,7 +344,11 @@ The validation area, `go.laravel.com/validation` and its package `rule`. Fixture
 | K6 | For a form without a type parameter, a binding call panics on a Sometimes exactly when the walk finds one. When the walk ends without one, no Sometimes in the form is misplaced, at any depth. | Lean + diff | `Validation.Walk.bind_exact`, `Validation.Walk.bind_complete`, `Validation.Walk.clean`. `TestWalkAgreesWithLean`. |
 | K7 | The analyzer is silent where another end of the walk may come first: at a type parameter, and in `validation.Validate` at a struct with another problem of `checkSchema`, or at a type that holds itself without a struct between, on which the framework's stack overflows. It doubts more structs than the framework refuses, such as one that embeds an interface with a `Rules` method. | Lean + diff | `Validation.Walk.open_needed`, `Validation.Walk.doubt_needed`, `Validation.Walk.loop_needed` show what each guard is for. `sometimes/sometimes.go` (`Validates`), `sometimes/unsure.go` (analysistest only). Controls "a type parameter holds nothing", "a map keyed by a type parameter holds nothing", "Validate's walk of a tree ends", "the Rules method of a type that reads text is no problem", "two fields of one name are no problem", "path syntax in a name is no problem", "a name may hold a dot", "a name may be an asterisk", "a Rules method that Validate can't call is no problem", "a Rules method may take a parameter", "a Rules method may give two results", "a Rules method may give anything", "an embedded list may have a Rules method", "an unexported embedded struct may have a Rules method", "an embedded struct tagged - may have a Rules method", "a type with two embedded Rules methods has none". |
 | K8 | The calls that the analyzer reads are the exported functions of `web` and `validation` that walk a form's type, but for `(validation.Validator).Validate`. `validation.For` walks none. The form is the function's type argument, or what its argument points to, when the call shows its type. All but `Bind` and `BindInto` first refuse one that isn't a struct, in other words. | Test | `TestPointsAreTheFrameworks` follows the walks through the framework's source. `sometimes/sometimes.go` (`Calls`), which the oracle runs. `sometimes/unsure.go`. Controls "a function that walks a form isn't read", "a form is another argument", "Validate walks as a binding call does", "a form that isn't a struct is walked by every call", "a binding function through a variable has a callee", "a method of any type with a request's names is read", "the receiver of a method expression is its form", "a call of several results has a form", "a form in an interface is known". |
-| K9 | A mistake gets one report in a package: at the field that is declared with it, when the package declares the field, and otherwise at the first call that meets it. When a type argument puts the Sometimes in a generic type's field, the mistake is at the field that gives the argument. When no field does, the form's type itself has the mistake, and the first call that gives that type is reported. The report names the Sometimes as reflection prints it, and there is none when the analyzer can't tell that, as for a type declared in a function. | Test | `sometimes/once.go`, `sometimes/sometimes.go`, `sometimes/unsure.go`, `command/command.go`. Controls "a mistake is reported at each call", "a form that is a mistake itself is reported at each call", "a generic type's mistake is reported for each instance", "a mistake is reported in another package", "a mistake in a field is reported at the call", "a type argument's mistake is at the generic type's field", "a generic type's own mistake is at the field around it", "a generic type's well-placed Sometimes has its argument's mistake", "a type parameter hides what a generic type declares after it", "a type whose words aren't known is reported". |
+| K9 | A mistake gets one report in a package: at the field that is declared with it, when the package declares the field, and otherwise at the first call that meets it. When a type argument puts the Sometimes in a generic type's field, the mistake is at the field that gives the argument. When no field does, the form's type itself has the mistake, and the first call that gives that type is reported. The report names the Sometimes as reflection prints it, and there is none when the analyzer can't tell that, as for a type declared in a function. | Test | `sometimes/once.go`, `sometimes/sometimes.go`, `sometimes/unsure.go`, `command/command.go`. Controls "a mistake is reported at each call", "a form that is a mistake itself is reported at each call", "a generic type's mistake is reported for each instance", "a mistake is reported in another package", "a mistake in a field is reported at the call", "a type argument's mistake is at the generic type's field", "a generic type's own mistake is at the field around it", "a generic type's well-placed Sometimes has its argument's mistake", "a type parameter hides what a generic type declares after it", "a generic type's map of any string keys holds nothing", "a type whose words aren't known is reported". |
+| K10 | A report of a `rule.Each` is the panic of the call that gives the form's rules, without its `validation: ` prefix: `elementType`'s (`validation/for.go:148`), for a field, or an item of one, that is no slice, array, or map with string keys once pointers and `Sometimes` are taken off. An interface may hold items, so it isn't refused. `For` takes the fields, and the rules of each, in order, and panics at the first mistake. So of two reports in one call the second is what the call says once the first is fixed, as is a report after a mistake that the analyzer doesn't read, such as a wrong pointer. As I2 says, a report assumes that the run reaches the check. | Oracle | `each/each.go` (`Fields`, `Rules`), which the oracle runs. `each/unsure.go` (analysistest only: the framework panics on most, and never returns on a type that points to itself). Controls "an Each in an Each is of the field", "a pointer to a list holds no items", "a Sometimes of a list holds no items", "an interface holds no items", "a type that points to itself holds no items", "a refused Each's want isn't what the framework says". No Lean model: the check is one condition on one type, with no order that another check of ours depends on. |
+| K11 | A field is reported only when `For` is known to take its pointer (`validation/for.go:242`, `:365`), since it looks the pointer up before it reads the rules. The pointer is `&f.A.B`, where `f` is the form's variable. The analyzer finds the field by its place, as `walkType` does (`validation/for.go:188`), with the names that `dot.Fields` gives: also in a plain struct field, or in an embedded struct, and there only at the least depth. It leaves out a field that input can't name, one with path syntax in its path, one in a `Sometimes`, in a struct that reads text, or past a pointer, and one without a size, which may share its address. | Oracle | `each/each.go` (`Calls`, `Fields`): the oracle holds each silent case to another panic, or to none. `each/unsure.go`. Controls "a pointer to another variable's field is the form's", "a pointer from a channel is a field's", "a field without a size has an address of its own", "a pointer to a field whose name has a dot is taken", "a pointer to a field past an embedded pointer is taken", "only the last embedded pointer counts", "a pointer to a Sometimes's Value is taken", "a pointer into a struct that reads text is taken", "a pointer past a field's pointer is taken", "an embedded struct is one of its fields", "a field of an embedded struct has the place it has there", "a field of a struct in the form has no path". |
+| K12 | The rules that the analyzer reads are those the framework gets: each `rule.Each` written in `rule.Field`'s arguments, past `Label` and `Invalid`, and in `rule.Message`, which keeps an `Each` (`validation/rule/rule.go:248`), `rule.When`, and `rule.Each` there. A `When` whose condition is false drops its rules before `For` sees them (`:225`). So a report in a `When` is of the runs where its condition is true, and there is none when the condition is the constant `false`. | Oracle | `each/each.go` (`Rules`; `unmet`, whose condition may be false, is analysistest only), `each/unsure.go`. Controls "a function that builds a rule, through a variable, has a callee", "a When that is false has rules", "a When whose condition isn't known has no rules", "Message hides an Each", "a field with a Label isn't read", "a field with an Invalid isn't read", "an Each with a Label isn't read", "an Each with an Invalid isn't read", "the Each of any package is the framework's". |
+| K13 | The calls that the analyzer reads are the exported functions of `web` and `validation` that take a list of `FieldRules`, and the form is the argument before it: a variable, or a variable's address. Each gives them to `forTarget` (`validation/for.go:52`). `validation.For` and `validation.Validate` do so before they read anything else of the form. A call of `web.Request` first checks the form's type and authorizes the request, and reads its input, so it panics on each request that gets past those. The analyzer is silent when it can't tell how reflection prints the form's type or the field's, such as a type parameter's or a type's declared in a function. | Test | `TestTargetsAreTheFrameworks` reads the functions from the framework's source. `each/each.go` (`Calls`), which the oracle runs, `each/unsure.go`. Controls "a function that takes rules isn't read", "a form is another argument than the one before its rules", "a call of several results has a form and rules", "a function that takes rules, through a variable, has a callee", "a form given with rules in an interface is known", "a pointer to a pointer is a form", "a part of a variable is the variable", "a form whose name isn't known is named", "a form that isn't a variable is known", "a field's type whose text isn't known is given". |
 
 ## Q. Database queries
 
@@ -424,7 +428,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 394 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 433 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -711,6 +715,7 @@ CI runs all 394 controls and fails when one isn't caught. The script names the c
 | a generic type's own mistake is at the field around it |
 | a generic type's well-placed Sometimes has its argument's mistake |
 | a type parameter hides what a generic type declares after it |
+| a generic type's map of any string keys holds nothing |
 | a map of any keys is walked |
 | a map of named string keys isn't walked |
 | pointers aren't walked |
@@ -754,6 +759,44 @@ CI runs all 394 controls and fails when one isn't caught. The script names the c
 | a misplaced Sometimes's want isn't what the framework says |
 | the validation page shows a report the analyzer doesn't give |
 | the validation page lists a silent example that reports |
+| a function that takes rules isn't read |
+| a form is another argument than the one before its rules |
+| a call of several results has a form and rules |
+| a function that takes rules, through a variable, has a callee |
+| a function that builds a rule, through a variable, has a callee |
+| a form given with rules in an interface is known |
+| a pointer to a pointer is a form |
+| a part of a variable is the variable |
+| a form whose name isn't known is named |
+| a form that isn't a variable is known |
+| a pointer to another variable's field is the form's |
+| a pointer from a channel is a field's |
+| a field without a size has an address of its own |
+| a When that is false has rules |
+| a When whose condition isn't known has no rules |
+| Message hides an Each |
+| an Each in an Each is of the field |
+| a field's type whose text isn't known is given |
+| a field with a Label isn't read |
+| a field with an Invalid isn't read |
+| an Each with a Label isn't read |
+| an Each with an Invalid isn't read |
+| the Each of any package is the framework's |
+| a pointer to a field whose name has a dot is taken |
+| a pointer to a field past an embedded pointer is taken |
+| only the last embedded pointer counts |
+| a pointer to a Sometimes's Value is taken |
+| a pointer into a struct that reads text is taken |
+| a pointer past a field's pointer is taken |
+| an embedded struct is one of its fields |
+| a field of an embedded struct has the place it has there |
+| a field of a struct in the form has no path |
+| a pointer to a list holds no items |
+| a Sometimes of a list holds no items |
+| an interface holds no items |
+| a type that points to itself holds no items |
+| a refused Each's want isn't what the framework says |
+| the validation page shows an Each in words the analyzer doesn't give |
 | an operator in capitals is refused |
 | an operator with spaces around it is refused |
 | not like isn't an operator |
@@ -888,6 +931,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR71 | A rule whose own `Validate` method is called, outside `validation.For`, panics whatever its arguments: `rule.Each(...)` and `rule.When(...)` (`validation/rule/rule.go:218`, `:238`), and a rule given a field pointer, such as `rule.Same(&f.Email)` (`:96`). A custom rule that wraps one does this. No analyzer reads it, and #5 lists it as not planned. |
 | MR72 | `rule.Regex` and `rule.NotRegex` given a pattern that doesn't compile and isn't a constant, such as one in a variable that is never assigned again, or called through a variable, panic and aren't reported (K2). |
 | MR73 | A form with a misplaced `validation.Sometimes` that the framework panics on, and the analyzer leaves alone: one given to `(validation.Validator).Validate` in an `Input`, or in an interface, a type parameter, or the results of a call; one of a Sometimes whose type argument reflection prints in a way the analyzer can't tell, such as a type declared in a function; and one given to `validation.Validate` past a struct that the analyzer doubts and the framework accepts, such as one that embeds an interface with a `Rules` method (K7 to K9). |
+| MR75 | A `rule.Each` on a field without items that the framework panics on, and the analyzer leaves alone: one that isn't written in the call, such as one in a variable or in a list given with `...`; one of a field pointer or a form that isn't written with the form's variable, or of a form in an interface; one in the `Fields` of a `validation.Input`; one called through a variable or a method expression; one of a form whose type is generic or declared in a function; one of a field that an embedded pointer leads to; and one of a field without a size that shares its address with no other (K10 to K13). |
 | MR80 | An operator that the builder refuses isn't reported when it isn't a constant, or in a call through a variable or an interface (Q4). In a `model.Builder` method that checks a name it isn't either when the name isn't a constant, when T is a type parameter or an instance such as `Box[int]`, or when the column may be of a table whose name isn't known (Q2). |
 | MR83 | A value that `WhereIn`, `WhereNotIn`, `FindMany`, or `db.In` refuses as a list isn't reported when its type is an interface, a type parameter, or one whose text isn't known (Q7), or in a call that Q2 and Q4 leave out: of a `model.Builder` whose column isn't known to pass, of `model.FindMany` with a T that the analyzer doesn't read, or through a variable or an interface. |
 | MR84 | A destination that the framework panics on isn't reported when its type is an interface, a type parameter, or, where the words name it, one whose text isn't known (Q13), when it is a nil pointer, as a `*[]User` variable that nothing sets, when it is a nil given to a write that returns rows (Q11), when it is in a slice given to `SelectSets` that isn't a literal in the call, or in a call through a variable or an interface (Q4). |
