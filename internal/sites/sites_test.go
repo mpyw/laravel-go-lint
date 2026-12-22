@@ -683,17 +683,19 @@ func invariants(text string) (rows, missed map[string]bool) {
 // analysistest runs it, by the package's last path element, as the
 // analyzers' tests name them.
 var fixtures = map[string]string{
-	"column":   "modelcolumn",
-	"relation": "modelrelation",
-	"tag":      "modeltag",
-	"models":   "modeltag",
-	"cron":     "schedule",
-	"tick":     "schedule",
-	"task":     "schedule",
-	"regex":    "validation",
-	"operator": "dbquery",
-	"list":     "dbquery",
-	"path":     "routetable",
+	"column":    "modelcolumn",
+	"relation":  "modelrelation",
+	"tag":       "modeltag",
+	"models":    "modeltag",
+	"cron":      "schedule",
+	"tick":      "schedule",
+	"task":      "schedule",
+	"regex":     "validation",
+	"sometimes": "validation",
+	"operator":  "dbquery",
+	"command":   "validation",
+	"list":      "dbquery",
+	"path":      "routetable",
 }
 
 // patternRE matches one pattern of a want, and wantRE a want: its

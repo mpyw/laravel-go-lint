@@ -1,0 +1,557 @@
+/-!
+# The walk over a form's type
+
+Before the framework reads any input, it walks the type of a form and
+panics on a `validation.Sometimes` that isn't the type of a struct's named
+field. It has two such walks: `checkSometimes`
+(`internal/dot/struct.go:214-248`), for a binding call of `web.Request`, and
+`checkSchema` (`validation/structs.go:446-499`), for `validation.Validate`.
+The second looks for other problems too, and panics on the first of all.
+
+The analyzer's `walk` (`internal/validation/form/form.go`) is a port of both.
+So `walk` here is one port for all three, and `Guards` holds where they
+differ. `runtime` is the framework, and `analyze` the analyzer, which stops
+where the framework stops, or may, in other words.
+
+`sound`: a report is the panic of the framework, in the same words, so also
+the first. `clean`: when the analyzer's walk ends without one, so does the
+framework's. `bind_exact`: a binding call with every type known panics
+exactly when it is reported. `found_misplaced` and `bind_complete` say what
+the walk itself finds, without its order.
+
+`TestWalkAgreesWithLean` holds the analyzer to `analyze`, and
+`TestWalkAgreesWithTheFramework` the analyzer to the framework, both on
+generated types.
+-/
+
+namespace LaravelGoLint.Validation.Walk
+
+/-- A struct type, as the walks read it. Types are numbers. -/
+structure Struct where
+  /-- The types of the embedded structs without a json tag. A pointer to a
+  struct is a type of its own. -/
+  embeds : List Nat
+  /-- The types of `dot.Fields`: the fields that input names, those of the
+  embedded structs included. -/
+  fields : List Nat
+  /-- Whether it reads text, so that `checkSchema` takes it as a scalar. -/
+  text : Bool
+  /-- Whether `checkSchema` panics on the struct itself: on a name of its
+  fields, or on a `Rules` method. The framework checks the name of each
+  field only when it comes to it. `fails` puts all of them first, so for a
+  name with path syntax it is what the framework does only when no field
+  before has a problem. The analyzer is silent on both. -/
+  fails : Bool
+  /-- Whether the analyzer thinks that it may: `duplicate`,
+  `hasPathSyntax`, and `mayRefuseRules`. -/
+  doubt : Bool
+  /-- Whether `checkSchema` panics on it as a scalar, for a `Rules` method of
+  its own or of a struct it embeds: `structOrEmbedHasRules`. -/
+  scalarFails : Bool
+  /-- Whether the analyzer thinks that it may: `mayHaveRules`. -/
+  scalarDoubt : Bool
+  deriving DecidableEq
+
+inductive Node where
+  /-- A type that holds no other, such as a string or an interface, or a
+  map whose keys aren't strings. -/
+  | leaf
+  /-- A type parameter, which the analyzer meets, and the framework
+  doesn't. -/
+  | open_
+  | sometimes (value : Nat)
+  /-- A pointer, a slice, an array, or a map with string keys. -/
+  | wrap (elem : Nat)
+  | struct (s : Struct)
+  deriving DecidableEq
+
+abbrev World := Nat → Node
+
+/-- A call of the walk that is still to come: the type, whether it is a
+named field's, and the wrappers around it since the last struct. -/
+structure Item where
+  t : Nat
+  direct : Bool
+  wraps : List Nat
+
+inductive Outcome where
+  /-- The walk ends without a panic. -/
+  | clean
+  /-- The panic on a misplaced Sometimes, which names its type. -/
+  | found (t : Nat)
+  /-- The framework panics in other words. For the analyzer, it may. -/
+  | other
+  /-- The walk isn't over yet. The framework's stack overflows when it
+  never is. -/
+  | stuck
+  deriving DecidableEq
+
+structure Guards where
+  /-- `checkSchema`, not `checkSometimes`. -/
+  schema : Bool
+  /-- The structs that the walk stops at in other words, taken as a scalar
+  or not. -/
+  stop : Bool → Struct → Bool
+  /-- Whether the walk stops at a type that holds itself without a struct
+  between, on which `checkSchema` never ends. -/
+  loops : Bool
+
+/-- Where the framework's walk stops. -/
+def fails (scalar : Bool) (s : Struct) : Bool := if scalar then s.scalarFails else s.fails
+
+/-- Where the analyzer's does. -/
+def doubts (scalar : Bool) (s : Struct) : Bool := if scalar then s.scalarDoubt else s.doubt
+
+/-- What a struct adds to the walk: its embedded structs, then its named
+fields. -/
+def Struct.items (s : Struct) : List Item :=
+  s.embeds.map (⟨·, false, []⟩) ++ s.fields.map (⟨·, true, []⟩)
+
+/-- The walk, for `n` steps. The functions in Go call themselves for each
+type inside a type. Nothing happens after such a call, so the calls still to
+come are a list here. -/
+def walk (g : Guards) (w : World) : Nat → List Nat → List Item → Outcome
+  | 0, _, _ => .stuck
+  | _ + 1, _, [] => .clean
+  | n + 1, seen, i :: rest =>
+    match w i.t with
+    | .sometimes v => if i.direct then walk g w n seen (⟨v, false, i.wraps⟩ :: rest) else .found i.t
+    | .open_ => .other
+    | .struct s =>
+      if g.schema && !seen.isEmpty && s.text then
+        if g.stop true s then .other else walk g w n seen rest
+      else if i.t ∈ seen then walk g w n seen rest
+      else if g.schema && g.stop false s then .other
+      else walk g w n (i.t :: seen) (s.items ++ rest)
+    | .leaf =>
+      if g.schema || decide (i.t ∈ seen) then walk g w n seen rest
+      else walk g w n (i.t :: seen) rest
+    | .wrap e =>
+      if g.schema then
+        if g.loops && decide (i.t ∈ i.wraps) then .other
+        else walk g w n seen (⟨e, false, i.t :: i.wraps⟩ :: rest)
+      else if i.t ∈ seen then walk g w n seen rest
+      else walk g w n (i.t :: seen) (⟨e, false, i.t :: i.wraps⟩ :: rest)
+
+/-- The framework's walk of a form of type `root`. `checkSchema` is told
+whether a struct is inside another. Its form is a struct, so that is whether
+it has seen one. -/
+def runtime (schema : Bool) (w : World) (root n : Nat) : Outcome :=
+  walk ⟨schema, fails, false⟩ w n [] [⟨root, false, []⟩]
+
+/-- The analyzer's: `form.Bound`, or, with `schema`, `form.Validated`. -/
+def analyze (schema : Bool) (w : World) (root n : Nat) : Outcome :=
+  walk ⟨schema, doubts, true⟩ w n [] [⟨root, false, []⟩]
+
+/-! ## A report is the framework's panic -/
+
+/-- `w'` is `w` with something in the place of each type parameter. -/
+def Fills (w w' : World) : Prop := ∀ t, w t ≠ .open_ → w' t = w t
+
+/-- The analyzer doubts every struct that the framework panics on. No proof
+covers it: `TestWalkAgreesWithTheFramework` generates such structs. -/
+def Doubts (w : World) : Prop := ∀ t s scalar, w t = .struct s → fails scalar s = true → doubts scalar s = true
+
+theorem lockstep {schema : Bool} {w w' : World} (hw : Fills w w') (hd : Doubts w) :
+    ∀ n seen todo r, (r = .clean ∨ ∃ t, r = .found t) →
+      walk ⟨schema, doubts, true⟩ w n seen todo = r →
+      walk ⟨schema, fails, false⟩ w' n seen todo = r := by
+  intro n
+  induction n with
+  | zero =>
+    intro seen todo r hr h
+    simp only [walk] at h
+    subst h
+    simp at hr
+  | succ n ih =>
+    intro seen todo r hr h
+    cases todo with
+    | nil => simpa [walk] using h
+    | cons i rest =>
+      have other : r ≠ .other := by
+        rintro rfl
+        simp at hr
+      by_cases ho : w i.t = .open_
+      · simp only [walk, ho] at h
+        exact absurd h.symm other
+      have hi := hw i.t ho
+      simp only [walk, hi] at h ⊢
+      cases hn : w i.t with
+      | open_ => exact absurd hn ho
+      | leaf =>
+        simp only [hn] at h ⊢
+        split at h <;> rename_i c <;> simp only [c] <;> exact ih _ _ _ hr h
+      | sometimes v =>
+        simp only [hn] at h ⊢
+        split at h <;> rename_i c <;> simp only [c]
+        · exact ih _ _ _ hr h
+        · exact h
+      | wrap e =>
+        simp only [hn] at h ⊢
+        cases schema
+        · simp only [Bool.false_eq_true, ite_false] at h ⊢
+          split at h <;> rename_i c <;> simp only [c, ite_true, ite_false] <;> exact ih _ _ _ hr h
+        · simp only [ite_true] at h ⊢
+          split at h
+          · exact absurd h.symm other
+          · simpa using ih _ _ _ hr h
+      | struct s =>
+        simp only [hn] at h ⊢
+        split at h <;> rename_i c <;> simp only [c]
+        · split at h
+          · exact absurd h.symm other
+          · rename_i c
+            have : fails true s = false := by
+              have := hd _ _ true hn
+              cases hf : fails true s <;> simp_all
+            simp only [this]
+            exact ih _ _ _ hr h
+        · split at h <;> rename_i c <;> simp only [c]
+          · exact ih _ _ _ hr h
+          · split at h
+            · exact absurd h.symm other
+            · rename_i c
+              have : (schema && fails false s) = false := by
+                have := hd _ _ false hn
+                cases schema <;> cases hf : fails false s <;> simp_all
+              simp only [this]
+              exact ih _ _ _ hr h
+
+/-- A report is the framework's panic, on the same Sometimes, for whatever
+types take the places of the type parameters. -/
+theorem sound {schema : Bool} {w w' : World} {root n t : Nat} (hw : Fills w w') (hd : Doubts w)
+    (h : analyze schema w root n = .found t) : runtime schema w' root n = .found t :=
+  lockstep hw hd _ _ _ _ (.inr ⟨t, rfl⟩) h
+
+/-- When the analyzer's walk ends, the framework finds nothing either. -/
+theorem clean {schema : Bool} {w w' : World} {root n : Nat} (hw : Fills w w') (hd : Doubts w)
+    (h : analyze schema w root n = .clean) : runtime schema w' root n = .clean :=
+  lockstep hw hd _ _ _ _ (.inl rfl) h
+
+/-- Without type parameters, the walk of a binding call is the framework's
+own, step by step. -/
+theorem bind_exact {w : World} (root n : Nat) :
+    analyze false w root n = runtime false w root n := by
+  have : ∀ n seen todo, walk ⟨false, doubts, true⟩ w n seen todo =
+      walk ⟨false, fails, false⟩ w n seen todo := by
+    intro n
+    induction n with
+    | zero => intros; rfl
+    | succ n ih =>
+      intro seen todo
+      cases todo with
+      | nil => rfl
+      | cons i rest => simp [walk, ih]
+  exact this _ _ _
+
+/-! ## What the walk finds -/
+
+/-- The types that a type holds, and whether each is a named field's. -/
+def children (w : World) (t : Nat) : List (Nat × Bool) :=
+  match w t with
+  | .sometimes v => [(v, false)]
+  | .wrap e => [(e, false)]
+  | .struct s => s.embeds.map (·, false) ++ s.fields.map (·, true)
+  | _ => []
+
+/-- The places in a form, at any depth. -/
+inductive Reach (w : World) (root : Nat) : Nat → Bool → Prop where
+  | root : Reach w root root false
+  | step {t d c} : Reach w root t d → c ∈ children w t → Reach w root c.1 c.2
+
+/-- A Sometimes in a place other than a struct's named field. -/
+def Misplaced (w : World) (root t : Nat) : Prop := Reach w root t false ∧ ∃ v, w t = .sometimes v
+
+theorem walk_found {g : Guards} {w : World} {root t : Nat} :
+    ∀ n seen todo, (∀ i ∈ todo, Reach w root i.t i.direct) →
+      walk g w n seen todo = .found t → Misplaced w root t := by
+  intro n
+  induction n with
+  | zero => intro _ _ _ h; simp [walk] at h
+  | succ n ih =>
+    intro seen todo ht h
+    cases todo with
+    | nil => simp [walk] at h
+    | cons i rest =>
+      have hi := ht i (by simp)
+      have hrest : ∀ j ∈ rest, Reach w root j.t j.direct := fun j hj => ht j (by simp [hj])
+      have grow {js : List Item} (hj : ∀ j ∈ js, (j.t, j.direct) ∈ children w i.t) :
+          ∀ j ∈ js ++ rest, Reach w root j.t j.direct := by
+        intro j h
+        rcases List.mem_append.mp h with h | h
+        · exact .step hi (hj j h)
+        · exact hrest j h
+      simp only [walk] at h
+      cases hn : w i.t with
+      | open_ => simp [hn] at h
+      | leaf =>
+        simp only [hn] at h
+        split at h <;> exact ih _ _ hrest h
+      | sometimes v =>
+        simp only [hn] at h
+        split at h
+        · exact ih _ _ (grow (js := [_]) (by simp [children, hn])) h
+        · rename_i c
+          cases h
+          refine ⟨?_, v, hn⟩
+          have : i.direct = false := by simpa using c
+          exact this ▸ hi
+      | wrap e =>
+        simp only [hn] at h
+        split at h
+        · split at h
+          · simp at h
+          · exact ih _ _ (grow (js := [_]) (by simp [children, hn])) h
+        · split at h
+          · exact ih _ _ hrest h
+          · exact ih _ _ (grow (js := [_]) (by simp [children, hn])) h
+      | struct s =>
+        simp only [hn] at h
+        split at h
+        · split at h
+          · simp at h
+          · exact ih _ _ hrest h
+        · split at h
+          · exact ih _ _ hrest h
+          · split at h
+            · simp at h
+            · refine ih _ _ (grow ?_) h
+              intro j hj
+              simp only [Struct.items, List.mem_append, List.mem_map] at hj
+              simp only [children, hn, List.mem_append, List.mem_map]
+              rcases hj with ⟨a, ha, rfl⟩ | ⟨a, ha, rfl⟩
+              · exact .inl ⟨a, ha, rfl⟩
+              · exact .inr ⟨a, ha, rfl⟩
+
+/-- A report names a Sometimes that is misplaced in the form. -/
+theorem found_misplaced {schema : Bool} {w : World} {root n t : Nat}
+    (h : analyze schema w root n = .found t) : Misplaced w root t :=
+  walk_found _ _ _ (by simp; exact .root) h
+
+/-- A place that the walk is done with, or will come to: its type was seen,
+or it is still to come, or it is a well-placed Sometimes around such a
+place. -/
+def Covered (w : World) (seen : List Nat) (todo : List Item) (t : Nat) (d : Bool) : Prop :=
+  let here t d := t ∈ seen ∨ ∃ i ∈ todo, i.t = t ∧ i.direct = d
+  here t d ∨ d = true ∧ ∃ v, w t = .sometimes v ∧ here v false
+
+/-- The walk has seen no Sometimes, and covers each place in what it saw. -/
+def Closed (w : World) (seen : List Nat) (todo : List Item) : Prop :=
+  ∀ t ∈ seen, (∀ v, w t ≠ .sometimes v) ∧ ∀ c ∈ children w t, Covered w seen todo c.1 c.2
+
+theorem Covered.mono {w : World} {seen seen' : List Nat} {todo todo' : List Item} {t : Nat} {d : Bool}
+    (hs : ∀ t ∈ seen, t ∈ seen')
+    (ht : ∀ i ∈ todo, i.t ∈ seen' ∨ ∃ j ∈ todo', j.t = i.t ∧ j.direct = i.direct)
+    (h : Covered w seen todo t d) : Covered w seen' todo' t d := by
+  have here : ∀ t d, (t ∈ seen ∨ ∃ i ∈ todo, i.t = t ∧ i.direct = d) →
+      (t ∈ seen' ∨ ∃ i ∈ todo', i.t = t ∧ i.direct = d) := by
+    rintro t d (h | ⟨i, hi, rfl, rfl⟩)
+    · exact .inl (hs t h)
+    · exact ht i hi
+  rcases h with h | ⟨hd, v, hv, h⟩
+  · exact .inl (here _ _ h)
+  · exact .inr ⟨hd, v, hv, here _ _ h⟩
+
+/-- A place that is covered when nothing is left to come holds no misplaced
+Sometimes, and neither does anything inside it. -/
+theorem reach_covered {w : World} {root : Nat} {seen : List Nat} (hc : Closed w seen [])
+    (hr : Covered w seen [] root false) {t : Nat} {d : Bool} (h : Reach w root t d) :
+    Covered w seen [] t d := by
+  induction h with
+  | root => exact hr
+  | step _ hm ih =>
+    rename_i t d c _
+    rcases ih with (h | ⟨_, hi, _⟩) | ⟨_, v, hv, h | ⟨_, hi, _⟩⟩
+    · exact (hc t h).2 c hm
+    · simp at hi
+    · simp only [children, hv, List.mem_singleton] at hm
+      subst hm
+      exact .inl (.inl h)
+    · simp at hi
+
+theorem walk_clean {stop : Bool → Struct → Bool} {loops : Bool} {w : World} {root : Nat} :
+    ∀ n seen todo, Closed w seen todo → Covered w seen todo root false →
+      walk ⟨false, stop, loops⟩ w n seen todo = .clean →
+      ∃ seen', Closed w seen' [] ∧ Covered w seen' [] root false := by
+  intro n
+  induction n with
+  | zero => intro _ _ _ _ h; simp [walk] at h
+  | succ n ih =>
+    intro seen todo hc hr h
+    cases todo with
+    | nil => exact ⟨seen, hc, hr⟩
+    | cons i rest =>
+      -- The type of `i` was seen before.
+      have skip (hs : i.t ∈ seen) (h : walk ⟨false, stop, loops⟩ w n seen rest = .clean) :
+          ∃ seen', Closed w seen' [] ∧ Covered w seen' [] root false := by
+        have mono {t d} : Covered w seen (i :: rest) t d → Covered w seen rest t d :=
+          Covered.mono (fun _ h => h) (by
+            intro j hj
+            rcases List.mem_cons.mp hj with rfl | hj
+            · exact .inl hs
+            · exact .inr ⟨j, hj, rfl, rfl⟩)
+        exact ih _ _ (fun t ht => ⟨(hc t ht).1, fun c hm => mono ((hc t ht).2 c hm)⟩) (mono hr) h
+      -- It is seen now, and what it holds is still to come.
+      have enter (js : List Item) (hn : ∀ v, w i.t ≠ .sometimes v)
+          (hj : ∀ c ∈ children w i.t, ∃ j ∈ js, j.t = c.1 ∧ j.direct = c.2)
+          (h : walk ⟨false, stop, loops⟩ w n (i.t :: seen) (js ++ rest) = .clean) :
+          ∃ seen', Closed w seen' [] ∧ Covered w seen' [] root false := by
+        have mono {t d} : Covered w seen (i :: rest) t d → Covered w (i.t :: seen) (js ++ rest) t d :=
+          Covered.mono (fun _ h => List.mem_cons_of_mem _ h) (by
+            intro j hj
+            rcases List.mem_cons.mp hj with rfl | hj
+            · exact .inl (by simp)
+            · exact .inr ⟨j, by simp [hj], rfl, rfl⟩)
+        refine ih _ _ ?_ (mono hr) h
+        intro t ht
+        rcases List.mem_cons.mp ht with rfl | ht
+        · refine ⟨hn, fun c hm => ?_⟩
+          obtain ⟨j, hj, h1, h2⟩ := hj c hm
+          exact .inl (.inr ⟨j, by simp [hj], h1, h2⟩)
+        · exact ⟨(hc t ht).1, fun c hm => mono ((hc t ht).2 c hm)⟩
+      simp only [walk, Bool.false_and, Bool.false_or, Bool.false_eq_true, ite_false, decide_eq_true_eq] at h
+      cases hn : w i.t with
+      | open_ => simp [hn] at h
+      | leaf =>
+        simp only [hn] at h
+        split at h
+        · rename_i c; exact skip c h
+        · exact enter [] (by simp [hn]) (by simp [children, hn]) h
+      | wrap e =>
+        simp only [hn] at h
+        split at h
+        · rename_i c; exact skip c h
+        · exact enter [_] (by simp [hn]) (by simp [children, hn]) h
+      | struct s =>
+        simp only [hn] at h
+        split at h
+        · rename_i c; exact skip c h
+        · refine enter s.items (by simp [hn]) ?_ h
+          intro c hm
+          simp only [children, hn, List.mem_append, List.mem_map] at hm
+          simp only [Struct.items, List.mem_append, List.mem_map]
+          rcases hm with ⟨a, ha, rfl⟩ | ⟨a, ha, rfl⟩
+          · exact ⟨_, .inl ⟨a, ha, rfl⟩, rfl, rfl⟩
+          · exact ⟨_, .inr ⟨a, ha, rfl⟩, rfl, rfl⟩
+      | sometimes v =>
+        simp only [hn] at h
+        split at h
+        · rename_i hd
+          -- A place at `i` is now covered through its value.
+          have mono {t d} (hcov : Covered w seen (i :: rest) t d) :
+              Covered w seen (⟨v, false, i.wraps⟩ :: rest) t d := by
+            have value : ∃ j ∈ (⟨v, false, i.wraps⟩ :: rest : List Item), j.t = v ∧ j.direct = false :=
+              ⟨_, List.mem_cons_self, rfl, rfl⟩
+            rcases hcov with (h | ⟨j, hj, rfl, rfl⟩) | ⟨hd', u, hu, h | ⟨j, hj, h1, h2⟩⟩
+            · exact .inl (.inl h)
+            · rcases List.mem_cons.mp hj with rfl | hj
+              · exact .inr ⟨hd, v, hn, .inr value⟩
+              · exact .inl (.inr ⟨j, by simp [hj], rfl, rfl⟩)
+            · exact .inr ⟨hd', u, hu, .inl h⟩
+            · rcases List.mem_cons.mp hj with rfl | hj
+              · simp [hd] at h2
+              · exact .inr ⟨hd', u, hu, .inr ⟨j, by simp [hj], h1, h2⟩⟩
+          exact ih _ _ (fun t ht => ⟨(hc t ht).1, fun c hm => mono ((hc t ht).2 c hm)⟩) (mono hr) h
+        · simp at h
+
+/-- When the walk of a binding call ends without a report, no Sometimes in
+the form is misplaced, however deep. A walk that skips a type it saw before
+misses nothing in it. -/
+theorem bind_complete {w : World} {root n : Nat} (h : analyze false w root n = .clean) :
+    ∀ t, ¬ Misplaced w root t := by
+  obtain ⟨seen, hc, hr⟩ := walk_clean (root := root) _ _ _
+    (by intro t ht; simp at ht) (.inl (.inr ⟨_, List.mem_cons_self, rfl, rfl⟩)) h
+  rintro t ⟨hreach, v, hv⟩
+  rcases reach_covered hc hr hreach with (h | ⟨_, hi, _⟩) | ⟨hd, _⟩
+  · exact (hc t h).1 v hv
+  · simp at hi
+  · simp at hd
+
+/-! ## Each guard is needed -/
+
+/-- A struct without problems. -/
+def plain (embeds fields : List Nat) : Struct := ⟨embeds, fields, false, false, false, false, false⟩
+
+/-- `struct{ Tree Tree; Tags []Sometimes[string] }`, with `type Tree []Tree`. -/
+def treeForm : World
+  | 0 => .struct (plain [] [1, 2])
+  | 1 => .wrap 1
+  | 2 => .wrap 3
+  | 3 => .sometimes 4
+  | _ => .leaf
+
+/-- `checkSchema` never ends on the tree, so it never comes to the tags.
+The analyzer is silent. A binding call panics on the tags. -/
+theorem loop_needed : (∀ n, runtime true treeForm 0 n = .stuck) ∧
+    analyze true treeForm 0 4 = .other ∧ runtime false treeForm 0 6 = .found 3 := by
+  refine ⟨?_, by decide, by decide⟩
+  have tree : ∀ n wraps rest, walk ⟨true, fails, false⟩ treeForm n [0] (⟨1, false, wraps⟩ :: rest) = .stuck := by
+    intro n
+    induction n with
+    | zero => intros; rfl
+    | succ n ih => intro wraps rest; simp [walk, treeForm, ih]
+  intro n
+  match n with
+  | 0 => rfl
+  | 1 => rfl
+  | n + 2 => simp [runtime, walk, treeForm, plain, fails, Struct.items, tree]
+
+/-- A form whose own names are wrong, with a misplaced Sometimes. -/
+def doubtful : World
+  | 0 => .struct { plain [] [1] with fails := true, doubt := true }
+  | 1 => .wrap 2
+  | 2 => .sometimes 3
+  | _ => .leaf
+
+/-- A walk that doesn't ask about the struct's other problems reports the
+Sometimes, and the framework panics in other words. -/
+theorem doubt_needed : walk ⟨true, fun _ _ => false, true⟩ doubtful 5 [] [⟨0, false, []⟩] = .found 2 ∧
+    runtime true doubtful 0 5 = .other ∧ analyze true doubtful 0 5 = .other := by decide
+
+/-- `struct{ Items []T; Tags []Sometimes[string] }`. -/
+def generic : World
+  | 0 => .struct (plain [] [1, 3])
+  | 1 => .wrap 2
+  | 2 => .open_
+  | 3 => .wrap 4
+  | 4 => .sometimes 5
+  | _ => .leaf
+
+/-- The same with `Sometimes[int]` for `T`. -/
+def filled : World
+  | 2 => .sometimes 5
+  | t => generic t
+
+/-- Going on past a type parameter names another Sometimes than the
+framework, which panics on what takes its place. -/
+theorem open_needed : Fills generic filled ∧ runtime false filled 0 9 = .found 2 ∧
+    analyze false generic 0 9 = .other ∧
+    walk ⟨false, doubts, true⟩ (fun t => if t = 2 then .leaf else generic t) 9 [] [⟨0, false, []⟩] = .found 4 := by
+  refine ⟨?_, by decide, by decide, by decide⟩
+  intro t h
+  match t with
+  | 2 => exact absurd rfl h
+  | 0 | 1 | 3 | 4 | _ + 5 => rfl
+
+/-- A form that `validation.Validate` walks: an embedded struct, a field
+that reads text, and a misplaced Sometimes after them. -/
+def witness : World
+  | 0 => .struct (plain [1] [2, 3])
+  | 1 => .struct (plain [] [4])
+  | 2 => .struct { plain [] [3] with text := true }
+  | 3 => .wrap 5
+  | 5 => .sometimes 4
+  | _ => .leaf
+
+/-- The hypotheses of `sound` can be met, by both walks, which find the same
+Sometimes in different places. -/
+theorem sound_witness : runtime true witness 0 9 = .found 5 ∧ runtime false witness 0 9 = .found 5 := by
+  have fills : Fills witness witness := fun _ _ => rfl
+  have doubts : Doubts witness := by
+    intro t s scalar h hf
+    match t with
+    | 0 | 1 | 2 => simp only [witness, Node.struct.injEq] at h; subst h; cases scalar <;> simp [fails, plain] at hf
+    | 3 | 4 | 5 | _ + 6 => simp [witness] at h
+  exact ⟨sound fills doubts (by decide), sound fills doubts (by decide)⟩
+
+end LaravelGoLint.Validation.Walk

@@ -1,0 +1,284 @@
+//go:build leanmodel || schemaoracle
+
+// The generator serves the tests of form.go alone, so it joins its
+// namespace.
+//
+//declscope:namespace form
+
+package form
+
+import (
+	"fmt"
+	"go/types"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"golang.org/x/tools/go/packages"
+)
+
+// The generator of forms that TestWalkAgreesWithLean and
+// TestWalkAgreesWithTheFramework share. It writes a package of struct types
+// that hold one another, with a Sometimes in the wrong place now and then.
+
+const (
+	genForms    = 60
+	genGenerics = 10
+	genTrees    = 5
+)
+
+// genDecls declares what the generated types use, besides one another.
+const genDecls = `
+type key string
+
+type Tree []Tree
+
+type Box[T any] struct {
+	One   T
+	Items []T
+}
+
+type Placed[T any] struct {
+	Value validation.Sometimes[T]
+}
+`
+
+// A gen writes types to src. The struct types are named F0, F1, and so on,
+// or f3 when unexported.
+type gen struct {
+	r      *rand.Rand
+	src    strings.Builder
+	names  []string
+	shapes map[string]int
+}
+
+func (g *gen) oneIn(n int) bool { return g.r.IntN(n) == 0 }
+
+// genTyp writes a type. A type that a struct holds by value must be declared
+// before it, at a place before limit. open is a type parameter that the
+// type may use, or "".
+func (g *gen) genTyp(limit int, byValue bool, depth int, open string) string {
+	if depth > 0 && g.oneIn(25) {
+		g.shapes["misplaced"]++
+		return "validation.Sometimes[" + g.genTyp(limit, byValue, depth+1, open) + "]"
+	}
+	if open != "" && g.oneIn(5) {
+		return open
+	}
+	inner := func(byValue bool) string {
+		if depth > 3 {
+			return "int"
+		}
+		return g.genTyp(limit, byValue, depth+1, open)
+	}
+	switch g.r.IntN(16) {
+	case 0, 1:
+		return "*" + inner(false)
+	case 2, 3:
+		return "[]" + inner(false)
+	case 4:
+		return "[2]" + inner(byValue)
+	case 5:
+		return "map[string]" + inner(false)
+	case 6:
+		return "map[key]" + inner(false)
+	case 7:
+		return "map[int]" + inner(false)
+	case 8, 9:
+		if limit > 0 {
+			return g.names[g.r.IntN(limit)]
+		}
+	case 10:
+		if !byValue {
+			return g.names[g.r.IntN(len(g.names))]
+		}
+	case 11:
+		return "Box[" + inner(byValue) + "]"
+	case 12:
+		return "Placed[" + inner(byValue) + "]"
+	}
+
+	return []string{"string", "int", "any", "time.Time", "[]byte"}[g.r.IntN(5)]
+}
+
+// genFields writes the fields of the struct type at place i.
+func (g *gen) genFields(i int, open string) {
+	used := map[string]bool{}
+	embed := func(names ...string) {
+		for _, name := range names {
+			used[name] = true
+			g.src.WriteString("\t" + name + "\n")
+		}
+	}
+	switch {
+	case i == 0:
+		g.src.WriteString("\tE int\n")
+	case i < 3:
+		embed("F0")
+	case g.oneIn(8):
+		// The struct holds F0 twice at one depth, so E has two claims.
+		g.shapes["embedded twice"]++
+		embed("F1", "F2")
+	}
+	for range 1 + g.r.IntN(5) {
+		var name, typ string
+		switch k := g.r.IntN(12); {
+		case k < 2 && i > 0:
+			typ = g.names[g.r.IntN(i)]
+			name = typ
+		case k == 2 && open == "":
+			typ = g.names[g.r.IntN(len(g.names))]
+			name, typ = typ, "*"+typ
+		case k == 3 && g.oneIn(4):
+			name, typ = "Sometimes", "validation.Sometimes[string]"
+			g.shapes["embedded Sometimes"]++
+		case k == 4 && g.oneIn(3):
+			name, typ = "Ruled", "Ruled"
+			g.shapes["embedded Ruled"]++
+		default:
+			name = []string{"A", "B", "C", "D", "a"}[g.r.IntN(5)]
+			typ = g.genTyp(i, true, 0, open)
+			if g.oneIn(4) {
+				typ = "validation.Sometimes[" + g.genTyp(i, true, 1, open) + "]"
+			}
+			typ = name + " " + typ
+		}
+		if used[name] {
+			continue
+		}
+		used[name] = true
+		tag := ""
+		switch g.r.IntN(24) {
+		case 0:
+			tag = " `json:\"-\"`"
+		case 1, 2, 3:
+			tag = fmt.Sprintf(" `json:%q`", []string{"A", "B", "x", "y,omitzero"}[g.r.IntN(4)])
+		case 4:
+			tag = " `json:\",omitzero\"`"
+		case 5:
+			if g.oneIn(3) {
+				tag = fmt.Sprintf(" `json:%q`", []string{"a.b", "*"}[g.r.IntN(2)])
+			}
+		}
+		fmt.Fprintf(&g.src, "\t%s%s\n", typ, tag)
+	}
+}
+
+// genMethods gives the struct type name the methods that the walks ask for,
+// now and then.
+func (g *gen) genMethods(name string) {
+	switch g.r.IntN(30) {
+	case 0, 1, 2:
+		fmt.Fprintf(&g.src, "func (*%s) Rules() validation.Rules { return validation.Rules{} }\n\n", name)
+	case 3:
+		g.shapes["refused Rules"]++
+		fmt.Fprintf(&g.src, "func (%s) Rules() []validation.Rule { return nil }\n\n", name)
+	}
+	if g.oneIn(12) {
+		fmt.Fprintf(&g.src, "func (*%s) UnmarshalText([]byte) error { return nil }\n\n", name)
+	}
+}
+
+// A genForm is a form's type, and the type that gives it to the framework,
+// which for a generic one is an instance.
+type genForm struct {
+	name, instance string
+	// loops is whether validation.Validate never ends on it.
+	loops bool
+}
+
+// write writes a package of forms.
+func (g *gen) write() []genForm {
+	for i := range genForms {
+		name := fmt.Sprintf("F%d", i)
+		if i%5 == 4 {
+			name = fmt.Sprintf("f%d", i)
+		}
+		g.names = append(g.names, name)
+	}
+	g.src.WriteString("package forms\n\nimport (\n\t\"time\"\n\n\t\"go.laravel.com/validation\"\n)\n\nvar _ time.Time\n" + genDecls)
+	g.src.WriteString("\n// Ruled isn't a struct.\ntype Ruled []int\n\nfunc (Ruled) Rules() validation.Rules { return validation.Rules{} }\n\n")
+	var forms []genForm
+	for i, name := range g.names {
+		fmt.Fprintf(&g.src, "type %s struct {\n", name)
+		g.genFields(i, "")
+		g.src.WriteString("}\n\n")
+		g.genMethods(name)
+		forms = append(forms, genForm{name, name, false})
+	}
+	for i := range genGenerics {
+		name := fmt.Sprintf("G%d", i)
+		fmt.Fprintf(&g.src, "type %s[T any] struct {\n", name)
+		g.genFields(genForms, "T")
+		g.src.WriteString("}\n\n")
+		arg := []string{"int", "validation.Sometimes[bool]", g.names[g.r.IntN(genForms)]}[g.r.IntN(3)]
+		forms = append(forms, genForm{name, name + "[" + arg + "]", false})
+	}
+	for i := range genTrees {
+		name := fmt.Sprintf("T%d", i)
+		fmt.Fprintf(&g.src, "type %s struct {\n\tTree Tree\n", name)
+		g.genFields(genForms, "")
+		g.src.WriteString("}\n\n")
+		forms = append(forms, genForm{name, name, true})
+	}
+
+	return forms
+}
+
+// genModule makes a module in dir that can import the framework, with the
+// package of g's forms, to which it adds more. It returns the type of each
+// form.
+func genModule(t *testing.T, dir string, g *gen, forms []genForm, more string) []types.Type {
+	t.Helper()
+	for _, f := range []string{"go.mod", "go.sum"} {
+		b, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, f), b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "forms"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, src := range map[string]string{"forms.go": g.src.String(), "more.go": "package forms\n" + more} {
+		if err := os.WriteFile(filepath.Join(dir, "forms", name), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	env := append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.NeedTypes | packages.NeedName | packages.NeedSyntax | packages.NeedTypesInfo | packages.NeedImports, Dir: dir, Env: env}, "./forms")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pkgs) != 1 || len(pkgs[0].Errors) > 0 {
+		t.Fatalf("loading the generated package: %v\n%s", pkgs[0].Errors, g.src.String())
+	}
+	out := make([]types.Type, len(forms))
+	for i, f := range forms {
+		out[i] = pkgs[0].Types.Scope().Lookup(f.name).Type()
+	}
+
+	return out
+}
+
+// genSeed is a generator for a seed, which counts into shapes.
+func genSeed(seed uint64, shapes map[string]int) *gen {
+	return &gen{r: rand.New(rand.NewPCG(seed, 41)), shapes: shapes}
+}
+
+// genFloor fails the test when a kind of outcome or of field came up less
+// than once for each seed on average, since the test would then compare less
+// than it claims.
+func genFloor(t *testing.T, seeds int, counts map[string]int, kinds ...string) {
+	t.Helper()
+	t.Logf("generated: %v", counts)
+	for _, k := range kinds {
+		if counts[k] < seeds {
+			t.Errorf("the generator gave only %d of %q: %v", counts[k], k, counts)
+		}
+	}
+}
