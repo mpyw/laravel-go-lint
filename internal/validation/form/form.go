@@ -54,6 +54,9 @@ func Validated(t types.Type) *Misplaced {
 // schema is set, of checkSchema.
 type walk struct {
 	schema bool
+	// declared is set for a look into the type that a generic type declares
+	// a field with. A type parameter then holds nothing.
+	declared bool
 	// seen holds the types that the framework doesn't walk twice: structs,
 	// and in checkSometimes every type but Sometimes.
 	seen  []types.Type
@@ -73,7 +76,7 @@ func (w *walk) visit(t types.Type, direct bool, wraps []types.Type, field *types
 		return w.visit(value, false, wraps, field)
 	}
 	if isOpen(t) {
-		return true
+		return !w.declared
 	}
 	if st, ok := t.Underlying().(*types.Struct); ok {
 		return w.visitStruct(t, st, field)
@@ -114,12 +117,12 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 	}
 	for i := range st.NumFields() {
 		f := st.Field(i)
-		if name, ok := fieldName(f, st.Tag(i)); ok && name == "" && w.visit(f.Type(), false, nil, holder(f, false, field)) {
+		if name, ok := fieldName(f, st.Tag(i)); ok && name == "" && w.visit(f.Type(), false, nil, w.holder(f, false, field)) {
 			return true
 		}
 	}
 	for _, f := range fields {
-		if w.visit(f.v.Type(), true, nil, holder(f.v, true, field)) {
+		if w.visit(f.v.Type(), true, nil, w.holder(f.v, true, field)) {
 			return true
 		}
 	}
@@ -129,23 +132,17 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 
 // holder returns the field that a Sometimes inside f's type is written in: f,
 // or outer, the field around f's struct, when a type argument of the struct
-// gives f's type, as in Page[validation.Sometimes[string]], whose field is
-// declared as Items []T.
-func holder(f *types.Var, direct bool, outer *types.Var) *types.Var {
-	origin := f.Origin()
-	if origin == f {
+// gives it, as in Page[validation.Sometimes[string]], whose field is declared
+// as Items []T. It is f's when f's type as it is declared has a misplaced
+// one, whatever the type parameters stand for.
+func (w *walk) holder(f *types.Var, direct bool, outer *types.Var) *types.Var {
+	if w.declared || f.Origin() == f {
 		return f
 	}
-	for t := origin.Type(); t != nil; direct = false {
-		inner := sometimesValue(t)
-		if inner != nil && !direct {
-			return f
-		}
-		// Another named type is declared elsewhere.
-		if _, named := types.Unalias(t).(*types.Named); !named {
-			inner = element(t)
-		}
-		t = inner
+	d := walk{schema: w.schema, declared: true}
+	d.visit(f.Origin().Type(), direct, nil, nil)
+	if d.found != nil {
+		return f
 	}
 
 	return outer

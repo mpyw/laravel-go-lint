@@ -18,6 +18,9 @@ type Settings struct {
 // Tags is a mistake outside any field.
 type Tags []validation.Sometimes[string]
 
+// Codes is one too.
+type Codes []validation.Sometimes[int]
+
 // Period reads text, so validation.Validate takes a field of it as a
 // scalar, and never walks to Ends. A binding call does.
 type Period struct {
@@ -46,6 +49,12 @@ func (*Stay) UnmarshalText([]byte) error { return nil }
 // Sometimes isn't the framework's.
 type Sometimes[T any] struct {
 	Value T `json:"value"`
+}
+
+// Pair has no mistake of its own.
+type Pair[A, B any] struct {
+	First  []A `json:"first"`
+	Second []B `json:"second"`
 }
 
 // Page has no mistake of its own.

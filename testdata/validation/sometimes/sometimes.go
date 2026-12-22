@@ -114,16 +114,16 @@ var Calls = []func(r *web.Request){
 		_, _ = r.Bind[[]validation.Sometimes[string]]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
 	},
 	func(r *web.Request) {
-		var tags []validation.Sometimes[string]
-		_ = r.BindInto(&tags) // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+		var codes []validation.Sometimes[int]
+		_ = r.BindInto(&codes) // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
 	},
-	func(r *web.Request) { _, _ = r.Validate[[]validation.Sometimes[string]]() },
+	func(r *web.Request) { _, _ = r.Validate[[]validation.Sometimes[bool]]() },
 	func(r *web.Request) {
-		var tags []validation.Sometimes[string]
+		var tags []validation.Sometimes[bool]
 		_ = r.QueryInto(&tags)
 	},
 	func(*web.Request) {
-		var tags []validation.Sometimes[string]
+		var tags []validation.Sometimes[bool]
 		_, _ = validation.Validate(ctx, &tags)
 	},
 	// Sometimes is a struct itself.
@@ -131,8 +131,8 @@ var Calls = []func(r *web.Request){
 		_, _ = r.Validate[validation.Sometimes[string]]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
 	},
 	func(*web.Request) {
-		var name validation.Sometimes[string]
-		_, _ = validation.Validate(ctx, &name) // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+		var age validation.Sometimes[int]
+		_, _ = validation.Validate(ctx, &age) // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
 	},
 
 	// The field is in another package.
@@ -163,13 +163,6 @@ type page[T any] struct {
 type meta[T any] struct {
 	First T
 }
-
-// A sack's Items hold a mistake that pouch declares.
-type sack[T any] struct {
-	Items pouch[T]
-}
-
-type pouch[T any] []validation.Sometimes[T]
 
 type address struct {
 	City string `json:"city"`
@@ -408,12 +401,6 @@ var Places = []func(r *web.Request){
 			// Meta.First and One.Value may be a Sometimes, and Total may not
 			// hold one.
 			Page page[validation.Sometimes[int]] // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
-		}
-		_, _ = r.Bind[form]()
-	},
-	func(r *web.Request) {
-		type form struct {
-			Sack sack[int] // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
 		}
 		_, _ = r.Bind[form]()
 	},

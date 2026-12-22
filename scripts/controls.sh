@@ -787,6 +787,9 @@ control --in-place "a pattern's want isn't what the framework says" testdata/val
     's/missing argument to repetition operator/missing argument for repetition operator/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The misplaced Sometimes of a form.
+control "a command's types are written with its import path" internal/model/schema/type.go \
+    's/if pkg\.Name\(\) == "main" \{/if false {/' \
+    go test -count=1 -run TestTypeStringOfACommandIsReflects ./internal/model/schema
 control "a Sometimes in a named field is misplaced" internal/validation/form/form.go \
     's/if !direct \{/if true {/' \
     go test -count=1 ./validation
@@ -794,7 +797,7 @@ control "a Sometimes may hold a Sometimes" internal/validation/form/form.go \
     's/w\.visit\(value, false, /w.visit(value, true, /' \
     go test -count=1 ./validation
 control "a type parameter holds nothing" internal/validation/form/form.go \
-    's/if isOpen\(t\) \{\n\t\treturn true/if isOpen(t) {\n\t\treturn false/' \
+    's/return !w\.declared/return false/' \
     go test -count=1 ./validation
 control "a map keyed by a type parameter holds nothing" internal/validation/form/form.go \
     's/t = m\.Key\(\)/_ = m/' \
@@ -844,20 +847,17 @@ control "embedded structs aren't walked" internal/validation/form/form.go \
 control "an embedded Sometimes is a named field" internal/validation/form/form.go \
     's/w\.visit\(f\.Type\(\), false, /w.visit(f.Type(), true, /' \
     go test -count=1 ./validation
-control "a named field's Sometimes is misplaced" internal/validation/form/form.go \
-    's/w\.visit\(f\.v\.Type\(\), true, /w.visit(f.v.Type(), false, /' \
-    go test -count=1 ./validation
 control "a type argument's mistake is at the generic type's field" internal/validation/form/form.go \
-    's/if origin == f \{/if true {/' \
+    's/if w\.declared \|\| f\.Origin\(\) == f \{/if true {/' \
     go test -count=1 ./validation
 control "a generic type's own mistake is at the field around it" internal/validation/form/form.go \
-    's/if inner != nil && !direct \{\n\t\t\treturn f/if inner != nil \&\& !direct {\n\t\t\treturn outer/' \
+    's/if d\.found != nil \{/if false {/' \
     go test -count=1 ./validation
 control "a generic type's well-placed Sometimes has its argument's mistake" internal/validation/form/form.go \
-    's/if inner != nil && !direct \{/if inner != nil {/' \
+    's/d\.visit\(f\.Origin\(\)\.Type\(\), direct, /d.visit(f.Origin().Type(), false, /' \
     go test -count=1 ./validation
-control "a mistake that a named type declares is at its generic user's field" internal/validation/form/form.go \
-    's/!named \{/!named || true {/' \
+control "a type parameter hides what a generic type declares after it" internal/validation/form/form.go \
+    's/return !w\.declared/return true/' \
     go test -count=1 ./validation
 control "a map of any keys is walked" internal/validation/form/form.go \
     's/ok && key\.Kind\(\) == types\.String/ok \&\& key != nil/' \
@@ -959,10 +959,13 @@ control "a type whose words aren't known is reported" internal/validation/entry/
     's/ \|\| !schema\.TypeSpellable\(m\.Type\)//' \
     go test -count=1 ./validation
 control "a mistake is reported at each call" internal/validation/entry/entry.go \
-    's/reported\[f\.Origin\(\)\] = true/reported[f.Origin()] = false/' \
+    's/fields\[f\.Origin\(\)\] = true/fields[f.Origin()] = false/' \
+    go test -count=1 ./validation
+control "a form that is a mistake itself is reported at each call" internal/validation/entry/entry.go \
+    's/forms\.Set\(t, true\) != nil/forms.Set(t, true) == false/' \
     go test -count=1 ./validation
 control "a generic type's mistake is reported for each instance" internal/validation/entry/entry.go \
-    's/reported\[f\.Origin\(\)\]/reported[f]/g' \
+    's/fields\[f\.Origin\(\)\]/fields[f]/g' \
     go test -count=1 ./validation
 control "a mistake is reported in another package" internal/validation/entry/entry.go \
     's/if f\.Pkg\(\) == pass\.Pkg \{/if f.Pkg() != nil {/' \

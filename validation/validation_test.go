@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, validation.Analyzer, "example.com/app/validation/regex", "example.com/app/validation/shared", "example.com/app/validation/sometimes")
+	analysistest.Run(t, dir, validation.Analyzer, "example.com/app/validation/command", "example.com/app/validation/regex", "example.com/app/validation/shared", "example.com/app/validation/sometimes")
 }

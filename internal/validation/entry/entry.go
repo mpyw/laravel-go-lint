@@ -54,10 +54,12 @@ var points = map[string]point{
 
 // Run reports each misplaced Sometimes in a form that a call gives, once: at
 // the field declared with it, when this package declares the field, and
-// otherwise at the first call that meets it.
+// otherwise at the first call that meets it. Without a field, as for
+// []validation.Sometimes[string], the form's type itself has the mistake.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	reported := map[*types.Var]bool{}
+	fields := map[*types.Var]bool{}
+	var forms typeutil.Map
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
@@ -82,13 +84,15 @@ func Run(pass *analysis.Pass) {
 		}
 		var at analysis.Range = call
 		if f := m.Field; f != nil {
-			if reported[f.Origin()] {
+			if fields[f.Origin()] {
 				return
 			}
-			reported[f.Origin()] = true
+			fields[f.Origin()] = true
 			if f.Pkg() == pass.Pkg {
 				at = field{f}
 			}
+		} else if forms.Set(t, true) != nil {
+			return
 		}
 		pass.ReportRangef(at, "%s can only be used as a direct struct field", schema.TypeString(m.Type))
 	})

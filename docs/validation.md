@@ -157,12 +157,12 @@ The report is the framework's panic message, without its `validation: ` prefix. 
 | Question | Answer |
 | --- | --- |
 | Which calls are read | `Bind`, `BindInto`, `Validate`, `ValidateInto`, `ValidateIn`, `ValidateIntoBag`, `Query`, and `QueryInto` of `web.Request`, and `validation.Validate` |
-| Where the report is | At the field, when the package that makes the call declares it. Otherwise at the call |
+| Where the report is | At the field, when the package that makes the call declares it. Otherwise at the first call |
 | How many reports a mistake gets | One for each package, however many calls bind the form |
 | Which mistake is reported when a form has several | The one that the framework panics on, which is the first it meets. The next is reported once that one is fixed |
 
 > [!NOTE]
-> `validation.Validate` first resolves the field pointers of the rules it is given. When one of them is wrong too, the call panics on that one first.
+> Two other panics can come first. Each call that takes a pointer to the form refuses a nil one, in other words. And `validation.Validate` first resolves the field pointers of the rules it is given, and panics on a wrong one.
 
 ## When it stays silent
 
