@@ -1,6 +1,6 @@
 # Sites
 
-This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, and `go.laravel.com/auth`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, and `go.laravel.com/validation/rule`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
 Each site has one row, which says whether an analyzer reports it, and if not, why not.
 `TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
 
@@ -31,6 +31,7 @@ A site is a place in a non-test file of a listed package that writes the words o
 The test finds each one in the source, so the list isn't chosen by hand. It lists:
 
 - every call of `panic`, `fmt.Errorf`, and `errors.New`, wherever the error goes,
+- every call of `regexp.MustCompile` given anything but a literal, as `rule.Regex` gives it the user's pattern. The standard library writes the words of its panic, so the row's format is those of `regexp`, not of the line. A literal is the framework's own pattern, and compiles,
 - every call of a recorder: a function of any `go.laravel.com` package, listed or not, that writes words its caller gives. It passes a string parameter of its own to `fmt.Sprintf` and writes the result to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`. Or it passes the parameter in the first argument of `fmt.Errorf`, `errors.New`, or `fmt.Sprintf`, for an error or a panic, as `console.Usagef` gives `&UsageError{fmt.Sprintf(format, args...)}`. Or it writes the parameter itself to a field that an `Error` method returns, in a composite literal, as `validation`'s `Field.Fail` does,
 - every message assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid`, or from `""` when an error or a panic ends with a verb that takes it, as `laravel/ticks.go:148` takes `checkTicks`'s `problem`. When the words go on after the verb, as `urls/urls.go:452`'s do, the variable holds a value, not words,
 - every message that an `Error() string` method returns, as `db.NotFoundError`'s does, or gives or appends to a variable that it returns whole, as `httpclient.StatusError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, given without a key to a composite literal of a type with such a method, or converted to such a type.
@@ -59,7 +60,7 @@ The shapes are:
 - an element of a slice or a map of errors that leaves out its type, such as `[]*Failure{{Message: "x"}}`.
 
 The list includes errors that no boundary the analyzers check returns, such as `Schedule.Run`'s. Their rows say so.
-A runtime panic that no `panic` call raises, such as the shift of T3, isn't a site.
+A panic that the standard library or the runtime raises, such as the shift of T3, isn't a site, except that of `regexp.MustCompile`.
 
 ## Dispositions
 
@@ -94,16 +95,17 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | package | Reported | Missed | Out of scope | Internal | total |
 | --- | --- | --- | --- | --- | --- |
 | `model` | 72 | 23 | 1 | 1 | 97 |
-| `factory` | 0 | 23 | 1 | 0 | 24 |
+| `factory` | 2 | 21 | 1 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `auth` | 0 | 12 | 6 | 0 | 18 |
+| `validation/rule` | 2 | 6 | 0 | 0 | 8 |
 | `laravel` | 6 | 118 | 20 | 4 | 148 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 2 | 81 | 48 | 9 | 140 |
+| `db` | 2 | 81 | 49 | 9 | 141 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
 | `head` | 0 | 6 | 0 | 0 | 6 |
@@ -126,7 +128,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation` | 0 | 30 | 3 | 0 | 33 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 103 | 473 | 190 | 42 | 808 |
+| total | 107 | 477 | 191 | 42 | 817 |
 
 ## Sites
 
@@ -233,8 +235,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `model/write.go:811` | error | `"model: %s writes a %s that exists, but this one's ID is zero: insert it with model.Create"` | Missed | MR14 |
 | `factory/factory.go:422` | error | `"factory: InsertMany doesn't create related models, but the %s factory has a Has or Attach: use CreateMany"` | Missed | #9 |
 | `factory/factory.go:503` | error | `"factory: InsertMany can't create a %s for the %s relationship: pass For a model that exists, or Recycle one"` | Missed | #9 |
-| `factory/factory.go:627` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Missed | #9 |
-| `factory/factory.go:630` | panic | `"factory: %s takes a %s that exists, but its ID is zero: create it first"` | Missed | #9 |
+| `factory/factory.go:627` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Reported | modelrelation: P21 |
+| `factory/factory.go:630` | panic | `"factory: %s takes a %s that exists, but its ID is zero: create it first"` | Reported | modelrelation: P21 |
 | `factory/faker.go:185` | panic | `"factory: Words requires a non-negative count"` | Missed | #9 |
 | `factory/faker.go:235` | panic | `"factory: Paragraphs requires a non-negative count"` | Missed | #9 |
 | `factory/faker.go:252` | panic | `"factory: Number requires low to be less than or equal to high"` | Missed | #9 |
@@ -302,6 +304,14 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/verification.go:124` | error | `"auth: VerifyEmail stores the verification with the application's Users, but %T has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers"` | Missed | #6 |
 | `auth/verification.go:145` | error | `"This link has expired."` | Out of scope | It depends on the link that the user followed, and when. |
 | `auth/verification.go:147` | error | `"Invalid signature."` | Out of scope | It depends on the link that the user followed, and when. |
+| `validation/rule/date.go:131` | panic | `"validation: rule.%s requires a valid date.Date (pass &f.Field to compare against another field)"` | Missed | #5, MR70 |
+| `validation/rule/date.go:138` | panic | `"validation: rule.%s requires a non-zero time.Time (pass &f.Field to compare against another field)"` | Missed | #5 |
+| `validation/rule/date.go:150` | panic | `"validation: rule.%s takes a field pointer, date.Date, or time.Time, not %T"` | Missed | #5, MR70 |
+| `validation/rule/format.go:238` | panic | `"regexp: Compile(%v): %v"` | Reported | validation: K1 |
+| `validation/rule/format.go:244` | panic | `"regexp: Compile(%v): %v"` | Reported | validation: K1 |
+| `validation/rule/rule.go:96` | panic | `"validation: rule.%s must be used inside validation.For"` | Missed | MR71 |
+| `validation/rule/rule.go:218` | panic | `"validation: rule.Each must be used inside validation.For"` | Missed | MR71 |
+| `validation/rule/rule.go:238` | panic | `"validation: rule.When must be used directly inside validation.For"` | Missed | MR71 |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
@@ -594,6 +604,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/schema_dump.go:152` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
 | `db/schema_dump.go:253` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
 | `db/schema_dump.go:323` | error | `"db: sqlite3 can't open an in-memory database, so it can't dump one"` | Missed | MR27 |
+| `db/schema_dump.go:338` | panic | `"regexp: Compile(%v): %v"` | Out of scope | The pattern quotes the name of a table that the framework read from the database. It fails to compile only for a name that isn't valid UTF-8 or is too long. |
 | `db/schema_dump.go:389` | error | ``"db: schema dumps need `%s`, which isn't installed; install %s"`` | Out of scope | Whether the database's command-line client is installed is a fact of the machine at run time. |
 | `db/schema_dump.go:398` | error | ``"db: `%s` failed: %s"`` | Out of scope | It carries the command-line client's own failure, at run time. |
 | `db/schema_grammar.go:195` | error | `"db: the schema command %d has no SQL"` | Internal | Unreachable: `alterSQL`'s switch has a case for each of the 13 `commandKind` constants (`schema_blueprint.go:62-75`), so no user sees it. |

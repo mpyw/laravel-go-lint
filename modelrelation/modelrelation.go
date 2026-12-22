@@ -2,7 +2,9 @@
 // that calls into go.laravel.com/model pass and the framework would panic
 // on: a name the model has no relationship by, a path past a morph_to
 // relationship, a kind the call can't take, a model type that isn't the
-// relationship's, and an aggregate without the field it fills.
+// relationship's, and an aggregate without the field it fills. It also
+// reports a parent given to go.laravel.com/factory's For or Recycle that
+// can't be a model that exists.
 package modelrelation
 
 import (

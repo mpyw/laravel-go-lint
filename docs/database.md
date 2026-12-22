@@ -169,7 +169,7 @@ func Find[T any]() *model.Builder[T] {
 
 On a model's builder, a call with a wrong column or relationship gets only the [`modelcolumn`](models.md#modelcolumn) or [`modelrelation`](models.md#modelrelation) report. The framework panics on that name before it reads the operator. A comparison of an [embedded struct](models.md#modelcolumn) gets only `modelcolumn`'s report too, since it takes no operator but `=`.
 
-A call through an interface isn't read, and neither is one whose arguments are one call of several results, as in `Where(condition())`.
+A call through an interface isn't read, and neither is one whose arguments are one call of several results, as in `Where(condition())`. On a `model.Builder`, a call that names a column isn't read when the model is an instance of a generic type, such as `Box[int]`, or when the column has a table's name before it and the model's `TableName` doesn't return a constant.
 
 The cases are in [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/unsure.go).
 

@@ -10,6 +10,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
 	"github.com/mpyw/laravel-go-lint/schedule"
+	"github.com/mpyw/laravel-go-lint/validation"
 )
 
 // All is every analyzer, grouped by area. The order is stable: add a new
@@ -19,5 +20,6 @@ var All = []*analysis.Analyzer{
 	modelcolumn.Analyzer,
 	modeltag.Analyzer,
 	schedule.Analyzer,
+	validation.Analyzer,
 	dbquery.Analyzer,
 }
