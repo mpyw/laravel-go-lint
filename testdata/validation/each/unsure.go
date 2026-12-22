@@ -120,10 +120,6 @@ var Unsure = []func(r *web.Request){
 		var f note
 		_ = for_(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
 	},
-	func(r *web.Request) {
-		var f note
-		_ = (*web.Request).ValidateInto(r, &f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
-	},
 	func(*web.Request) {
 		var f note
 		_, _ = validation.Validator{}.Validate(ctx, validation.Input{
@@ -140,6 +136,10 @@ var Unsure = []func(r *web.Request){
 	func(*web.Request) {
 		f := stamped{Stamp: &Stamp{}}
 		_ = validation.For(&f, rule.Field(&f.Color, rule.Each(rule.Max(10))))
+	},
+	func(*web.Request) {
+		f := post{Editor: &author{}}
+		_ = validation.For(&f, rule.Field(&f.Editor.Name, rule.Each(rule.Max(10))))
 	},
 	// Another field without a size may have the field's address.
 	func(*web.Request) {

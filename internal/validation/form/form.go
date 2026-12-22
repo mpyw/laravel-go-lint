@@ -50,42 +50,14 @@ func Validated(t types.Type) *Misplaced {
 	return w.found
 }
 
-// Resolve returns the path and the type of the field of the struct type t
-// that index leads to, as types.Selection's Index does. It mirrors how
-// validation.For looks a field pointer up (validation/for.go:188, :242). It
-// reports false when For refuses the pointer, or may: when input can't name
-// the field, a name on the way has path syntax, or the way crosses a pointer.
-func Resolve(t types.Type, index []int) (path string, field types.Type, ok bool) {
-	fields, _ := inputFields(t)
-	for _, f := range fields {
-		n := len(f.index)
-		if len(index) < n || !slices.Equal(f.index, index[:n]) {
-			continue
-		}
-		if f.pointer || f.hasPathSyntax() {
-			return "", nil, false
-		}
-		if len(index) == n {
-			return f.name, f.v.Type(), true
-		}
-		// For looks into a plain struct only (validation/paths.go:697).
-		inner := f.v.Type()
-		if _, ok := inner.Underlying().(*types.Struct); !ok || sometimesValue(inner) != nil || readsText(inner) {
-			return "", nil, false
-		}
-		path, field, ok := Resolve(inner, index[n:])
-
-		return f.name + "." + path, field, ok
-	}
-
-	return "", nil, false
-}
-
 // Item mirrors elementType (validation/for.go:132): it returns the type of
 // the items that rule.Each gives its rules to in a field of type t, or nil
-// when it isn't known, as in an interface. refused is whether validation.For
-// panics, since t holds no items.
+// when it isn't known, as in an interface, or when t isn't. refused is whether
+// validation.For panics, since t holds no items.
 func Item(t types.Type) (item types.Type, refused bool) {
+	if t == nil {
+		return nil, false
+	}
 	var seen []types.Type
 	for !contains(seen, t) {
 		seen = append(seen, t)

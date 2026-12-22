@@ -80,6 +80,10 @@ var Calls = []func(r *web.Request){
 		f := &note{}
 		_ = (validation.For[note])((f), (rule.Field[string])((&(f).Title), (rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
 	},
+	func(r *web.Request) {
+		var f note
+		_ = (*web.Request).ValidateInto(r, &f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+	},
 	func(*web.Request) {
 		var f struct{ Name string }
 		_ = validation.For(&f, rule.Field(&f.Name, rule.Each(rule.Max(10)))) // want `rule\.Each on struct \{ Name string \}\.Name requires a slice, array, or map field, not string`
@@ -90,14 +94,14 @@ var Calls = []func(r *web.Request){
 		f := &note{}
 		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
 	},
-	// The rules are of another form.
+	// The rules are of another form, which is what the report says.
 	func(*web.Request) {
 		var f, g note
-		_ = validation.For(&f, rule.Field(&g.Title, rule.Each(rule.Max(10))))
+		_ = validation.For(&f, rule.Field(&g.Title, rule.Each(rule.Max(10)))) // want `field pointer of type \*string does not point to a field of each\.note \(pass pointers to fields of the struct given to validation\.For\)`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f.Author, rule.Field(&f.Title, rule.Each(rule.Max(10))))
+		_ = validation.For(&f.Author, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `field pointer of type \*string does not point to a field of each\.author \(pass pointers to fields of the struct given to validation\.For\)`
 	},
 	// Rules that no form gets do nothing.
 	func(*web.Request) {
@@ -253,6 +257,18 @@ type stamped struct {
 	Title string
 }
 
+// Ring is a form whose Inner may point to it.
+type Ring struct {
+	Title string
+	Inner Hub
+}
+
+// Hub hides the Inner of the Ring that it embeds.
+type Hub struct {
+	*Ring
+	Label string `json:"Inner"`
+}
+
 type page[T any] struct {
 	Total int
 	Items []T
@@ -329,43 +345,46 @@ var Fields = []func(r *web.Request){
 		var f stamped
 		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.stamped\.Title requires a slice, array, or map field, not string`
 	},
+	// The embedded pointer leads back to the form, whose Title the framework
+	// then finds twice, and refuses in other words.
+	func(*web.Request) {
+		var f Ring
+		f.Inner.Ring = &f
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
+	},
 	func(*web.Request) {
 		var f page[title]
 		_ = validation.For(&f, rule.Field(&f.Total, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.page\[example\.com/app/validation/each\.title\]\.Total requires a slice, array, or map field, not int`
 	},
 
-	// The framework refuses the pointer first, in other words.
+	// The framework refuses the pointer first, so the report is of the pointer.
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Secret, rule.Each(rule.Max(10))))
+		_ = validation.For(&f, rule.Field(&f.Secret, rule.Each(rule.Max(10)))) // want `field pointer of type \*string on each\.post refers to an unexported or json:"-" field`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.City, rule.Each(rule.Max(10))))
+		_ = validation.For(&f, rule.Field(&f.City, rule.Each(rule.Max(10)))) // want `JSON name "address\.city" in each\.post\.address\.city contains validation path syntax; use a JSON name without dots or a literal \*`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Address.Name, rule.Each(rule.Max(10))))
+		_ = validation.For(&f, rule.Field(&f.Address.Name, rule.Each(rule.Max(10)))) // want `JSON name "home\.address" in each\.post\.home\.address\.name contains validation path syntax; use a JSON name without dots or a literal \*`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Base, rule.Each(rule.Max(10))))
+		_ = validation.For(&f, rule.Field(&f.Base, rule.Each(rule.Max(10)))) // want `field pointer of type \*each\.Base on each\.post refers to an unexported or json:"-" field`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Left.Base.Slug, rule.Each(rule.Max(10))))
+		_ = validation.For(&f, rule.Field(&f.Left.Base.Slug, rule.Each(rule.Max(10)))) // want `field pointer of type \*string on each\.post refers to an unexported or json:"-" field`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Name.Value, rule.Each(rule.Max(10))))
+		_ = validation.For(&f, rule.Field(&f.Name.Value, rule.Each(rule.Max(10)))) // want `field pointer of type \*string on each\.post refers to an unexported or json:"-" field`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Due.Year, rule.Each(rule.Max(10))))
-	},
-	func(*web.Request) {
-		f := post{Editor: &author{}}
-		_ = validation.For(&f, rule.Field(&f.Editor.Name, rule.Each(rule.Max(10))))
+		_ = validation.For(&f, rule.Field(&f.Due.Year, rule.Each(rule.Max(10)))) // want `cannot reference subfield inside scalar field each\.post\.Due \(date\.Date\); validate each\.post\.Due directly`
 	},
 	func(*web.Request) {
 		var f struct {

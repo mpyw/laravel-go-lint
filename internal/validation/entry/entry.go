@@ -98,6 +98,16 @@ func Run(pass *analysis.Pass) {
 	})
 }
 
+// Args returns the arguments of call, without the receiver, which comes first
+// in a method expression, as in (*web.Request).BindInto(r, &form).
+func Args(info *types.Info, call *ast.CallExpr) []ast.Expr {
+	if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && info.Selections[sel] != nil && info.Selections[sel].Kind() == types.MethodExpr {
+		return call.Args[1:]
+	}
+
+	return call.Args
+}
+
 // form returns the type of the form that call gives, or nil when it isn't
 // known, or when the framework refuses it before it walks it.
 func (p point) form(info *types.Info, call *ast.CallExpr) types.Type {
@@ -107,11 +117,7 @@ func (p point) form(info *types.Info, call *ast.CallExpr) types.Type {
 		// No argument has the type, so the call names it.
 		t = info.TypeOf(fun.(*ast.IndexExpr).Index)
 	} else {
-		args := call.Args
-		if sel, ok := fun.(*ast.SelectorExpr); ok && info.Selections[sel] != nil && info.Selections[sel].Kind() == types.MethodExpr {
-			// The receiver comes first, as in (*web.Request).BindInto(r, &form).
-			args = args[1:]
-		}
+		args := Args(info, call)
 		// The arguments may be one call of several results.
 		if p.target >= len(args) {
 			return nil
