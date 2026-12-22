@@ -14,18 +14,18 @@ import (
 	"example.com/app/validation/sometimes"
 )
 
-// validationWords matches the panics of package validation that the analyzer
-// reports. It leaves out the one of a JSON name with path syntax, which the
-// analyzer reports at a field pointer, since validation.Validate says the same
-// of a form's type, which it doesn't report.
+// validationWords matches the panics of package validation that the analyzers
+// report. It leaves out the one of a JSON name with path syntax, which
+// validationrule reports at a field pointer, since validation.Validate says the
+// same of a form's type, which no analyzer reports.
 var validationWords = regexp.MustCompile(` can only be used as a direct struct field$|^rule\.Each on |^cannot reference |^field pointer of type .* (does not point to|refers to an unexported)`)
 
 // validationArea is the cases of the rules of go.laravel.com/validation/rule
 // that panic when they are built, of the forms with a misplaced
 // validation.Sometimes, of the rule.Each given to a field without items, and
 // of the pointers that aren't of a form's field. regex.Unsure,
-// sometimes.Unsure, each.Unsure, and pointer.Unsure aren't here: the analyzer
-// is silent on them, and the framework panics. Neither is sometimes.Once,
+// sometimes.Unsure, each.Unsure, and pointer.Unsure aren't here: the analyzers
+// are silent on them, and the framework panics. Neither is sometimes.Once,
 // whose wants are outside its cases.
 var validationArea = func() area {
 	a := area{

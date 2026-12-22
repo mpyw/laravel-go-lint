@@ -1,5 +1,5 @@
 // Package pointer holds the cases of field pointers that validation.For
-// refuses, which the validation analyzer reports. The oracle runs each case
+// refuses, which the validationrule analyzer reports. The oracle runs each case
 // of Refused, Outside, Rules, and Taken, given a request without input, and
 // holds its panic to the case's want.
 package pointer

@@ -1,88 +1,17 @@
 # Validation
 
-The `validation` analyzer checks four things in a form: the patterns of its rules, the places of `validation.Sometimes` in its type, the field pointers that its rules are given, and the fields that `rule.Each` is given to. Each mistake panics on every request to the route, and the analyzer reports that panic before the program runs.
+The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Each mistake panics on every request to the route, and the analyzers report that panic before the program runs.
+
+| Analyzer | Checks | Reports |
+| --- | --- | --- |
+| [`validationform`](#validationform) | How a form's struct is built | A `validation.Sometimes` that isn't the type of a struct's named field |
+| [`validationrule`](#validationrule) | How a form's rules are written | [Patterns](#patterns) that don't compile, [field pointers](#field-pointers) that `validation.For` refuses, and a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items |
 
 ## What it reports
 
-### Patterns
+### validationform
 
-`rule.Regex` and `rule.NotRegex`, of `go.laravel.com/validation/rule`, compile their pattern with `regexp.MustCompile`, which panics on one that isn't a Go regular expression. A form's `Rules` method builds its rules on every request.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-func (f *StoreProduct) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.SKU,
-			rule.Required,
-			rule.Regex("^[A-Z"),
-		),
-	)
-}
-```
-
-</td>
-<td><code>regexp: Compile(`^[A-Z`): error parsing regexp: missing closing ]: `[A-Z`</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-rule.Regex(`^(?=.*\d).+$`)
-```
-
-</td>
-<td><code>regexp: Compile(`^(?=.*\d).+$`): error parsing regexp: invalid or unsupported Perl syntax: `(?=`</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-rule.NotRegex(`(a)\1`)
-```
-
-</td>
-<td><code>regexp: Compile(`(a)\1`): error parsing regexp: invalid escape sequence: `\1`</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-const letters = "[a-z"
-rule.Regex("^" + letters + "+$")
-```
-
-</td>
-<td><code>regexp: Compile(`^[a-z+$`): error parsing regexp: missing closing ]: `[a-z+$`</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-rule.When(false, rule.Regex("a**"))
-```
-
-</td>
-<td><code>regexp: Compile(`a**`): error parsing regexp: invalid nested repetition operator: `**`</code></td>
-</tr>
-</tbody>
-</table>
-
-The report is the whole panic message, at the pattern. Go's [`regexp` syntax](https://pkg.go.dev/regexp/syntax) has no lookarounds and no backreferences, so a pattern copied from PHP or JavaScript may not compile.
-
-> [!NOTE]
-> Each function compiles its pattern before anything else, so the call panics also in a `rule.When` whose condition is false. The analyzer reports it wherever the call is, also in code that never runs, or that recovers from the panic.
-
-> [!IMPORTANT]
-> The analyzer compiles the pattern itself, so the Go version that built `laravelgolint` decides which patterns compile, and the words of the report. The application's Go version decides what the framework does. Build both with the same Go version when a report seems wrong: a later one may accept more patterns.
-
-### Misplaced `Sometimes`
+#### Misplaced `Sometimes`
 
 `validation.Sometimes[T]` tells an omitted field from an empty one. It works only as the type of a struct's named field. The framework looks at the type of a form before it reads any input, and panics when a `Sometimes` is anywhere else: in a pointer, a slice, an array, or a map, inside another `Sometimes`, or embedded without a `json` tag. So every request to the route panics.
 
@@ -167,7 +96,87 @@ The report is the framework's panic message, without its `validation: ` prefix. 
 > [!NOTE]
 > The report names a type inside another's brackets by its import path, and a type of `package main` there by `main`, as in `validation.Sometimes[main.Address]`. That is what the built command prints. `go test` compiles the package under its import path, so the same panic in its tests has that path in place of `main`.
 
-### Field pointers
+### validationrule
+
+#### Patterns
+
+`rule.Regex` and `rule.NotRegex`, of `go.laravel.com/validation/rule`, compile their pattern with `regexp.MustCompile`, which panics on one that isn't a Go regular expression. A form's `Rules` method builds its rules on every request.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func (f *StoreProduct) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.SKU,
+			rule.Required,
+			rule.Regex("^[A-Z"),
+		),
+	)
+}
+```
+
+</td>
+<td><code>regexp: Compile(`^[A-Z`): error parsing regexp: missing closing ]: `[A-Z`</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.Regex(`^(?=.*\d).+$`)
+```
+
+</td>
+<td><code>regexp: Compile(`^(?=.*\d).+$`): error parsing regexp: invalid or unsupported Perl syntax: `(?=`</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.NotRegex(`(a)\1`)
+```
+
+</td>
+<td><code>regexp: Compile(`(a)\1`): error parsing regexp: invalid escape sequence: `\1`</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+const letters = "[a-z"
+rule.Regex("^" + letters + "+$")
+```
+
+</td>
+<td><code>regexp: Compile(`^[a-z+$`): error parsing regexp: missing closing ]: `[a-z+$`</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.When(false, rule.Regex("a**"))
+```
+
+</td>
+<td><code>regexp: Compile(`a**`): error parsing regexp: invalid nested repetition operator: `**`</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the whole panic message, at the pattern. Go's [`regexp` syntax](https://pkg.go.dev/regexp/syntax) has no lookarounds and no backreferences, so a pattern copied from PHP or JavaScript may not compile.
+
+> [!NOTE]
+> Each function compiles its pattern before anything else, so the call panics also in a `rule.When` whose condition is false. The analyzer reports it wherever the call is, also in code that never runs, or that recovers from the panic.
+
+> [!IMPORTANT]
+> The analyzer compiles the pattern itself, so the Go version that built `laravelgolint` decides which patterns compile, and the words of the report. The application's Go version decides what the framework does. Build both with the same Go version when a report seems wrong: a later one may accept more patterns.
+
+#### Field pointers
 
 `validation.For` finds the field of each `rule.Field` by its pointer. It panics when the pointer isn't of a field of the form that input can name. The pointer that a rule such as `rule.Same` or `rule.After` takes is found in the same way.
 
@@ -272,7 +281,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 > [!NOTE]
 > When the pointer goes through a field that is nil, as `&form.Address.City` does in a new form, the program panics in Go's words before `validation.For` runs. The advice of the report is the same: define the rules on the struct that the field points to.
 
-### `rule.Each` on a field without items
+#### `rule.Each` on a field without items
 
 `rule.Each` gives its rules to each item of a slice, an array, or a map with string keys. `validation.For` panics when the field holds anything else. A form's `Rules` method calls `For` on every request.
 
@@ -555,7 +564,7 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 ## What is still planned
 
-- A `Rules` method with a signature the validator can't call
-- A pattern with the delimiters of PHP, such as `"/^x$/"`
+- In `validationform`, a `Rules` method with a signature the validator can't call
+- In `validationrule`, a pattern with the delimiters of PHP, such as `"/^x$/"`
 
 The plan is in [mpyw/laravel-go-lint#5](https://github.com/mpyw/laravel-go-lint/issues/5), which lists every planned check, in order of value.

@@ -20,7 +20,7 @@ Together they hold all the framework code that a call into a checked package can
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
 `dbquery` checks calls of `db`, and `builderresult` calls of `web` and `view`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
-The `validation` analyzer checks calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
+`validationform` and `validationrule` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
 
@@ -314,8 +314,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/rule/date.go:131` | panic | `"validation: rule.%s requires a valid date.Date (pass &f.Field to compare against another field)"` | Missed | #5, MR70 |
 | `validation/rule/date.go:138` | panic | `"validation: rule.%s requires a non-zero time.Time (pass &f.Field to compare against another field)"` | Missed | #5 |
 | `validation/rule/date.go:150` | panic | `"validation: rule.%s takes a field pointer, date.Date, or time.Time, not %T"` | Missed | #5, MR70 |
-| `validation/rule/format.go:238` | panic | `"regexp: Compile(%v): %v"` | Reported | validation: K1 |
-| `validation/rule/format.go:244` | panic | `"regexp: Compile(%v): %v"` | Reported | validation: K1 |
+| `validation/rule/format.go:238` | panic | `"regexp: Compile(%v): %v"` | Reported | validationrule: K1 |
+| `validation/rule/format.go:244` | panic | `"regexp: Compile(%v): %v"` | Reported | validationrule: K1 |
 | `validation/rule/rule.go:96` | panic | `"validation: rule.%s must be used inside validation.For"` | Missed | MR71 |
 | `validation/rule/rule.go:218` | panic | `"validation: rule.Each must be used inside validation.For"` | Missed | MR71 |
 | `validation/rule/rule.go:238` | panic | `"validation: rule.When must be used directly inside validation.For"` | Missed | MR71 |
@@ -828,7 +828,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `internal/aws/sts.go:104` | error | `"aws: STS %s for %s: %w"` | Out of scope | It depends on what AWS's token service answers, for a role that the environment or the machine's AWS config names. |
 | `internal/aws/sts.go:118` | error | `"aws: reading STS's answer to %s: %w"` | Out of scope | It depends on what AWS's token service answers, for a role that the environment or the machine's AWS config names. |
 | `internal/aws/sts.go:122` | error | `"aws: STS answered %s without credentials"` | Out of scope | It depends on what AWS's token service answers, for a role that the environment or the machine's AWS config names. |
-| `internal/dot/struct.go:220` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validation: K4 |
+| `internal/dot/struct.go:220` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validationform: K4 |
 | `internal/fake/fake.go:110` | panic | `"%v needs a test client, such as the one tests.New returns: pass the client, not t.Context() or context.Background()"` | Missed | MR41 |
 | `internal/queryarg/queryarg.go:17` | panic | `"%s accepts at most one column, got %d; chain calls to break ties"` | Reported | modelcolumn: E24 |
 | `internal/routepattern/routepattern.go:40` | error | `"a path can't have an empty segment"` | Reported | routetable: R1, R4 |
@@ -948,19 +948,19 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `urls/urls.go:482` | error | `"the domain parameter %q must be one host label, such as acme, not %q"` | Missed | MR49 |
 | `validation/for.go:55` | panic | `"validation: For requires a non-nil pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:59` | panic | `"validation: For requires a pointer to a struct, not %T"` | Missed | #5 |
-| `validation/for.go:148` | panic | `"validation: rule.Each on %s.%s requires a slice, array, or map field, not %s"` | Reported | validation: K10 |
-| `validation/for.go:252` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Reported | validation: K14 |
+| `validation/for.go:148` | panic | `"validation: rule.Each on %s.%s requires a slice, array, or map field, not %s"` | Reported | validationrule: K10 |
+| `validation/for.go:252` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Reported | validationrule: K14 |
 | `validation/for.go:367` | panic | `"validation: field reference on %s cannot be nil"` | Missed | MR32 |
 | `validation/for.go:371` | panic | `"validation: field reference on %s must be a non-nil pointer to a struct field, not %T"` | Missed | MR32 |
 | `validation/for.go:378` | panic | `"validation: field pointer of type %T on %s is ambiguous (multiple zero-sized fields share the same address)"` | Missed | MR21 |
 | `validation/for.go:382` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5, MR76 |
-| `validation/for.go:389` | panic | `"validation: cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When"` | Reported | validation: K14 |
-| `validation/for.go:394` | panic | `"validation: cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly"` | Reported | validation: K14 |
-| `validation/for.go:398` | panic | `"validation: field pointer of type %T on %s refers to an unexported or json:\"-\" field"` | Reported | validation: K14 |
-| `validation/for.go:401` | panic | `"validation: field pointer of type %T does not point to a field of %s (pass pointers to fields of the struct given to validation.For)"` | Reported | validation: K14 |
+| `validation/for.go:389` | panic | `"validation: cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When"` | Reported | validationrule: K14 |
+| `validation/for.go:394` | panic | `"validation: cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly"` | Reported | validationrule: K14 |
+| `validation/for.go:398` | panic | `"validation: field pointer of type %T on %s refers to an unexported or json:\"-\" field"` | Reported | validationrule: K14 |
+| `validation/for.go:401` | panic | `"validation: field pointer of type %T does not point to a field of %s (pass pointers to fields of the struct given to validation.For)"` | Reported | validationrule: K14 |
 | `validation/structs.go:310` | panic | `"validation: embedded interface %s on %s defines Rules, which cannot run on a nil interface; initialize it before validating or define Rules on %s"` | Missed | MR32 |
 | `validation/structs.go:385` | panic | `"validation: embedded pointer struct *%s on %s embeds interface %s on %s defining Rules, which cannot run on a nil pointer; embed by value or initialize it before validating"` | Missed | MR32 |
-| `validation/structs.go:452` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validation: K4 |
+| `validation/structs.go:452` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validationform: K4 |
 | `validation/structs.go:472` | panic | `"validation: nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"` | Missed | #5 |
 | `validation/structs.go:485` | panic | `"validation: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Missed | #5 |
 | `validation/structs.go:494` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5 |

@@ -1,4 +1,4 @@
-// Package regex holds the cases of the patterns that the validation analyzer
+// Package regex holds the cases of the patterns that the validationrule analyzer
 // checks. The oracle runs each case of Patterns and Imports, which hold one
 // mistake each, since the first panic ends a case.
 package regex
