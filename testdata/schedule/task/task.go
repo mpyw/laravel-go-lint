@@ -74,19 +74,21 @@ var Calls = []func(){
 	func() { _, _ = task.First(firstArgs()) },
 	// Run waits for no functions, and doesn't panic.
 	func() { _ = task.Run(Ctx) },
-}
 
-// A report is at the limit, or at the call that gives no functions.
-func at() {
-	_, _ = task.Map(
-		Ctx,
-		items,
-		0, // want `task\.Map: the limit is 0, but it must be at least 1, such as 5`
-		double,
-	)
-	_, _ = task.First[int]( // want `task\.First: pass at least one function`
-		Ctx,
-	)
+	// A report is at the limit, or at the call that gives no functions.
+	func() {
+		_, _ = task.Map(
+			Ctx,
+			items,
+			0, // want `task\.Map: the limit is 0, but it must be at least 1, such as 5`
+			double,
+		)
+	},
+	func() {
+		_, _ = task.First[int]( // want `task\.First: pass at least one function`
+			Ctx,
+		)
+	},
 }
 
 // The analyzer reports a call wherever it is, though the run may never

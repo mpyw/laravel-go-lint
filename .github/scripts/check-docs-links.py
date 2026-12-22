@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Check the links and the shape of docs/*.md, without building the site.
 
-Each docs page becomes a site page beside the README's pages, so a relative
-link may name only another docs page (x.md) or a README section
-(../README.md#anchor). A link to any other file, such as a fixture, must be a
-full GitHub URL. MkDocs' strict build fails on such a link too, but only in the
-Pages workflow. This runs in well under a second, with the standard library.
+Each docs page becomes a site page beside the README's pages, so none can be in
+a subfolder, and a relative link may name only another docs page (x.md) or a
+README section (../README.md#anchor). A link to any other file, such as a
+fixture, must be a full GitHub URL. MkDocs' strict build fails on such a link
+too, but only in the Pages workflow. This runs in well under a second, with the
+standard library.
 
 A page of an area that isn't implemented has the coming-soon shape: a title, a
 note that links the area's issue, and a short "What it will check" list.
@@ -38,7 +39,13 @@ def _load_build():
 _b = _load_build()
 
 # A Markdown link or image target, a reference definition, or an HTML src/href.
-LINK_RE = re.compile(r'\]\(\s*<?([^)\s>]+)|^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)|\b(?:src|href)\s*=\s*"([^"]+)"', re.IGNORECASE)
+# A definition's target may be on the line after its label.
+LINK_RE = re.compile(
+    r"""\]\(\s*<?([^)\s>]+)
+    |^[ ]{0,3}\[[^\]]+\]:[ \t]*\n?[ \t]*<?(\S+?)>?(?:\s|$)
+    |\b(?:src|href)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'=<>`]+))""",
+    re.IGNORECASE | re.MULTILINE | re.VERBOSE,
+)
 SCHEME_RE = re.compile(r"[a-z][a-z0-9+.-]*:", re.IGNORECASE)
 
 COMING_SOON_RE = re.compile(
@@ -60,14 +67,16 @@ def link_error(target: str, pages: set[str]) -> str | None:
     if SCHEME_RE.match(target) or target.startswith("#"):
         return None
     path = target.split("#", 1)[0]
-    if path.startswith("./"):
-        path = path[2:]
+    # The site builder rewrites this spelling only, not ./../README.md.
     if path == "../README.md":
         return None
+    path = path.removeprefix("./")
     if "/" not in path and path.endswith(".md"):
         return None if path in pages else f"there is no docs/{path}"
     repo_path = Path("docs", path)
     resolved = (REPO / repo_path).resolve()
+    if resolved == REPO / "README.md":
+        return "write it as ../README.md"
     if REPO in resolved.parents:
         hint = f"use {REPO_BLOB}{resolved.relative_to(REPO).as_posix()}"
     else:
@@ -75,23 +84,23 @@ def link_error(target: str, pages: set[str]) -> str | None:
     return f"the site serves only docs pages and README sections: {hint}"
 
 
+def without_code(text: str) -> str:
+    """text with its fenced and inline code blanked, each line kept in place."""
+    fences = _b.Fences()
+    lines = ("" if fences.is_code(line) else _b.CODE_SPAN_RE.sub(" ", line) for line in text.splitlines())
+    return "\n".join(lines)
+
+
 def page_errors(name: str, text: str, pages: set[str]) -> list[str]:
     """Every problem with the docs page called name, whose text is text."""
     errors: list[str] = []
-    fences = _b.Fences()
-    for lineno, line in enumerate(text.splitlines(), start=1):
-        if fences.is_code(line, lineno):
-            continue
-
-        def scan(part: str) -> str:
-            for m in LINK_RE.finditer(part):
-                target = next(g for g in m.groups() if g is not None)
-                why = link_error(target, pages)
-                if why:
-                    errors.append(f"docs/{name}:{lineno}: {target}: {why}")
-            return part
-
-        _b.apply_outside_code(line, scan)
+    prose = without_code(text)
+    for m in LINK_RE.finditer(prose):
+        target = m.group(m.lastindex)
+        why = link_error(target, pages)
+        if why:
+            lineno = prose.count("\n", 0, m.start(m.lastindex)) + 1
+            errors.append(f"docs/{name}:{lineno}: {target}: {why}")
     if "Coming soon" in text:
         m = COMING_SOON_RE.fullmatch(text)
         if not m:
@@ -104,15 +113,26 @@ def page_errors(name: str, text: str, pages: set[str]) -> list[str]:
     return errors
 
 
+def docs_errors(docs: Path) -> tuple[int, list[str]]:
+    """The number of pages under docs, and every problem with them."""
+    files = sorted(docs.rglob("*.md"))
+    pages = {f.name for f in files if f.parent == docs}
+    errors: list[str] = []
+    for f in files:
+        name = f.relative_to(docs).as_posix()
+        if "/" in name:
+            errors.append(f"docs/{name}: the site serves no page in a subfolder: move it to docs/")
+        errors += page_errors(name, f.read_text(encoding="utf-8"), pages)
+    return len(files), errors
+
+
 def main() -> int:
-    files = sorted(DOCS.glob("*.md"))
-    pages = {f.name for f in files}
-    errors = [e for f in files for e in page_errors(f.name, f.read_text(encoding="utf-8"), pages)]
+    count, errors = docs_errors(DOCS)
     for e in errors:
         print(e, file=sys.stderr)
     if errors:
         return 1
-    print(f"checked the links and shape of {len(files)} docs pages")
+    print(f"checked the links and shape of {count} docs pages")
     return 0
 
 

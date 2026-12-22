@@ -1,0 +1,178 @@
+package oracle_test
+
+import (
+	"flag"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"maps"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"testing"
+)
+
+// unrun are the declarations whose wants no case runs, by the reason. Only
+// the analyzers' own tests check these wants, so a declaration belongs here
+// only when the oracle can't run it.
+var unrun = map[string][]string{
+	"it is generic, so it can't be a case of a group": {
+		"database/destination.generic", "database/list.generic", "database/operator.generic", "schedule/task.race",
+	},
+	"the framework fails for another reason first": {
+		"database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "schedule/cron.Unsure",
+	},
+	"no query returns its error":                  {"database/list.unbound"},
+	"its panic is recovered, or its call skipped": {"schedule/task.unreached", "validation/regex.unreached"},
+	"its call panics only for some arguments":     {"validation/each.unmet"},
+	"it ends the process":                         {"schedule/tick.Main"},
+	"no package can import a command":             {"validation/command.form"},
+	"its report is at a field, or at the first of the calls that share it": {
+		"validation/sometimes.Contact", "validation/sometimes.List", "validation/sometimes.Nested",
+		"validation/sometimes.Once", "validation/sometimes.Paired", "validation/sometimes.Sack",
+		"validation/sometimes.Table", "validation/sometimes.Wrapper",
+	},
+}
+
+// A place is a line of a fixture on which a case starts.
+type place struct {
+	file string
+	line int
+}
+
+var (
+	// fileWants caches readWants.
+	fileWants = map[string]map[int][]*regexp.Regexp{}
+	// ran holds the place of each case whose wants a test asked for.
+	ran = map[place]bool{}
+)
+
+// wantsAt returns the wants of the case that starts on a line of file. Every
+// test gets its wants here, so that TestMain knows the wants that none got.
+func wantsAt(t *testing.T, file string, line int) []*regexp.Regexp {
+	t.Helper()
+	if fileWants[file] == nil {
+		wants, err := readWants(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fileWants[file] = wants
+	}
+	ran[place{file, line}] = true
+
+	return fileWants[file][line]
+}
+
+// TestMain fails when unrun isn't exactly the declarations whose wants no
+// test asked for. A run of some of the tests can't tell, and skips this.
+func TestMain(m *testing.M) {
+	code := m.Run()
+	filtered := slices.ContainsFunc([]string{"test.run", "test.skip", "test.list"}, func(name string) bool {
+		return flag.Lookup(name).Value.String() != ""
+	})
+	if code == 0 && !filtered {
+		for _, problem := range unrunProblems() {
+			fmt.Println(problem)
+			code = 1
+		}
+	}
+	os.Exit(code)
+}
+
+func unrunProblems() (problems []string) {
+	found, err := findUnrun()
+	if err != nil {
+		return []string{err.Error()}
+	}
+	named := slices.Concat(slices.Collect(maps.Values(unrun))...)
+	for name, at := range found {
+		if !slices.Contains(named, name) {
+			problems = append(problems, fmt.Sprintf("%s:%d: no case runs this want of %s: add a case to a group, or name it in unrun", at.file, at.line, name))
+		}
+	}
+	for _, name := range named {
+		if _, ok := found[name]; !ok {
+			problems = append(problems, fmt.Sprintf("unrun names %s, which has no want that isn't run", name))
+		}
+	}
+
+	return problems
+}
+
+// findUnrun returns each declaration of a fixture with a want that no test
+// asked for, such as database/list.later, and the place of one.
+func findUnrun() (map[string]place, error) {
+	found := map[string]place{}
+	root, err := filepath.Abs("..")
+	if err != nil {
+		return nil, err
+	}
+	err = filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case d.IsDir() && file == filepath.Join(root, "oracle"):
+			return filepath.SkipDir
+		case filepath.Ext(file) != ".go":
+			return nil
+		}
+		wants, err := readWants(file)
+		if err != nil {
+			return err
+		}
+		dir, err := filepath.Rel(root, filepath.Dir(file))
+		if err != nil {
+			return err
+		}
+		for line := range wants {
+			if at := (place{file, line}); !ran[at] {
+				name, err := declaredAt(at)
+				if err != nil {
+					return err
+				}
+				found[filepath.ToSlash(dir)+"."+name] = at
+			}
+		}
+
+		return nil
+	})
+
+	return found, err
+}
+
+// declaredAt returns the name of the package-level declaration at a place.
+func declaredAt(at place) (string, error) {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, at.file, nil, 0)
+	if err != nil {
+		return "", err
+	}
+	holds := func(n ast.Node) bool {
+		return fset.Position(n.Pos()).Line <= at.line && at.line <= fset.Position(n.End()).Line
+	}
+	for _, decl := range f.Decls {
+		switch decl := decl.(type) {
+		case *ast.FuncDecl:
+			if holds(decl) {
+				return decl.Name.Name, nil
+			}
+		case *ast.GenDecl:
+			for _, spec := range decl.Specs {
+				if !holds(spec) {
+					continue
+				}
+				switch spec := spec.(type) {
+				case *ast.TypeSpec:
+					return spec.Name.Name, nil
+				case *ast.ValueSpec:
+					return spec.Names[0].Name, nil
+				}
+			}
+		}
+	}
+
+	return "", fmt.Errorf("%s:%d: a want outside any declaration", at.file, at.line)
+}

@@ -212,6 +212,7 @@ jobs:
           version: v2.13.1
           args: --timeout=5m
 
-      # The Counts table matches the rows, whatever families the areas add.
-      - name: Check INVARIANTS.md's counts
-        run: python3 -I scripts/check-invariants.py
+      # The Counts table matches the rows, whatever families the areas add,
+      # and the Controls table matches controls.sh, whose controls are whole.
+      - name: Check INVARIANTS.md and the controls
+        run: python3 -I scripts/check-invariants.py && python3 -I scripts/test-check-invariants.py

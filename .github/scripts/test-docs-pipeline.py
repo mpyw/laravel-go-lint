@@ -11,6 +11,7 @@ README/docs restructuring.
 from __future__ import annotations
 
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -402,8 +403,23 @@ class DocsLinkTests(unittest.TestCase):
         self.assertIn("https://github.com/mpyw/laravel-go-lint/blob/main/testdata/model/column/column.go", errors[0])
 
     def test_html_reference_and_image_links_are_checked(self):
-        for text in ('<img src="logo.png">\n', "[ref]: ../go.mod\n", "![x](../.github/assets/icon.png)\n"):
+        for text in (
+            '<img src="logo.png">\n',
+            "<img src='logo.png'>\n",
+            "<img src=logo.png>\n",
+            "<a href = ../go.mod>x</a>\n",
+            "[ref]: ../go.mod\n",
+            "[ref]:\n  ../go.mod\n",
+            "[`ref`]: <../go.mod>\n",
+            "![x](../.github/assets/icon.png)\n",
+        ):
             self.assertEqual(len(self.errors(text)), 1, text)
+
+    def test_an_error_names_the_line_of_its_target(self):
+        self.assertIn("models.md:5: ../go.mod", self.errors("```\nx\n```\n[ref]:\n../go.mod\n")[0])
+
+    def test_a_readme_link_has_the_spelling_the_builder_rewrites(self):
+        self.assertIn("write it as ../README.md", self.errors("[x](./../README.md#overview)\n")[0])
 
     def test_a_missing_page_and_a_bare_readme_fail(self):
         self.assertIn("there is no docs/nope.md", self.errors("[x](nope.md)\n")[0])
@@ -419,9 +435,19 @@ class DocsLinkTests(unittest.TestCase):
         self.assertEqual(len(self.errors(COMING_SOON.replace("## What it will check", "## Checks"))), 1)
 
     def test_the_repository_docs_pass(self):
-        pages = {f.name for f in d.DOCS.glob("*.md")}
-        for f in sorted(d.DOCS.glob("*.md")):
-            self.assertEqual(d.page_errors(f.name, f.read_text(encoding="utf-8"), pages), [], f.name)
+        count, errors = d.docs_errors(d.DOCS)
+        self.assertGreater(count, 0)
+        self.assertEqual(errors, [])
+
+    def test_a_page_in_a_subfolder_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = Path(tmp)
+            (docs / "sub").mkdir()
+            (docs / "models.md").write_text("[x](x.md)\n", encoding="utf-8")
+            (docs / "sub" / "x.md").write_text("[y](../go.mod)\n", encoding="utf-8")
+            count, errors = d.docs_errors(docs)
+        self.assertEqual(count, 2)
+        self.assertEqual([e.split(": ")[0] for e in errors], ["docs/models.md:1", "docs/sub/x.md", "docs/sub/x.md:1"])
 
 
 if __name__ == "__main__":

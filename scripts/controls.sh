@@ -371,7 +371,7 @@ control "a nil embedded pointer holds a zero ID" internal/model/calls/parent.go 
 control "an embedded pointer left out holds a zero ID" internal/model/calls/parent.go \
     's/(if !ok \{\n\t+)return parentIDUnknown/$1return parentIDZero/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
-control "a pointer to a literal isn't read" internal/model/calls/parent.go \
+control "a parent that is a pointer to a literal isn't read" internal/model/calls/parent.go \
     's/if e\.Op == token\.AND \{/if e.Op == token.ARROW {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
 control "a dereferenced parent isn't read" internal/model/calls/parent.go \
@@ -1463,6 +1463,12 @@ control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
 control "the tag oracle skips a struct type in parentheses" testdata/oracle/model_tag_test.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsOnExactlyTheTagsReported ./oracle'
+control "an area leaves out a group of cases" testdata/oracle/database_test.go \
+    's/"database\/list\.Ins": .*\n//' \
+    sh -c 'cd testdata && go test -count=1 ./oracle'
+control "a declaration whose wants all run is named in unrun" testdata/oracle/wants_test.go \
+    's/"database\/list\.later"/$&, "database\/list.Ins"/' \
+    sh -c 'cd testdata && go test -count=1 ./oracle'
 control --in-place "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh

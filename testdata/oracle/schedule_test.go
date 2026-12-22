@@ -30,12 +30,15 @@ var scheduleArea = func() area {
 		"schedule/cron.Kinds":       cron.Kinds,
 		"schedule/cron.Chains":      cron.Chains,
 		"schedule/cron.Later":       cron.Later,
+		"schedule/cron.Schedule":    {cron.Schedule},
 	} {
 		for _, c := range cases {
 			a.groups[name] = append(a.groups[name], func() { c(context.Background(), cron.S) })
 			a.origins[name] = append(a.origins[name], c)
 		}
 	}
+	a.groups["schedule/cron.Kernel"] = []func(){func() { cron.Kernel{}.Schedule(context.Background(), cron.S) }}
+	a.origins["schedule/cron.Kernel"] = []any{cron.Kernel.Schedule}
 
 	return a
 }()
