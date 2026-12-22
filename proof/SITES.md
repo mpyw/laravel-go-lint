@@ -1,6 +1,6 @@
 # Sites
 
-This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, and `go.laravel.com/auth`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, and `go.laravel.com/routing`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
 Each site has one row, which says whether an analyzer reports it, and if not, why not.
 `TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
 
@@ -16,9 +16,7 @@ Together they hold all the framework code that a call into a checked package can
 - code of packages that aren't listed, which the root package's implementations and listeners call, such as:
   - `redis`, whose `Connections.Client` errors `laravel/caches.go:79` wraps for `cache.Use("redis")`,
   - `queue`, whose errors a listener that `laravel.ListenQueued` makes returns to `event.Dispatch`, such as for a job that can't be encoded,
-  - `broadcast`, whose errors `event.Dispatch` returns for an event that the application broadcasts, such as for a channel name with a space. #4 plans the check of those names,
   - `search`, whose listener reports, and doesn't return, a failed sync of the index after a model is written,
-  - `routing`, whose route table gives the errors that #7 plans, such as for a path that `internal/routepattern` can't parse,
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as MR9 says.
@@ -40,10 +38,11 @@ The test finds the recorders, holders, and error types too. It fails on these, s
 - a holder given anything but a message, the field it starts from, or an error's `Error()`,
 - `fmt` or `errors` imported under another name, and `fmt.Errorf` or `errors.New` used as a value.
 
-It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For `auth` and the packages that it and `task` import, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program:
+It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For `auth`, `routing`, and the packages that they and `task` import, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program:
 
 - `auth.Denial`'s `Error` method returns the policy's message, or the phrase of an HTTP status (`auth/policy.go:67`).
-- `web.Abortf` hands its words on to `web.Errorf`. Only `middleware` and `routing` call it, and they aren't listed.
+- `web.Abortf` hands its words on to `web.Errorf`. `middleware`, which isn't listed, and `routing` call it. `routing`'s words answer a request that isn't a well-formed broadcast authorization (`routing/channels.go:214`, `:251`), or a live validation that the route doesn't take (`routing/table.go:249`).
+- `http.ServeMux` writes the words of the panic that `routing/table.go:234` turns into an error.
 - `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:157`).
 - `web.InputError`'s returns the message of the one field that failed, which the field's rule wrote (`web/error.go:210`).
 - The `telemetry.Failure` that a request's trace span gets for a status of 500 or more has the phrase of that status, from `net/http` (`web/tracing.go:47`).
@@ -96,22 +95,26 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `auth` | 0 | 12 | 6 | 0 | 18 |
+| `routing` | 4 | 12 | 2 | 4 | 22 |
 | `laravel` | 6 | 118 | 20 | 4 | 148 |
+| `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
 | `db` | 1 | 82 | 48 | 9 | 140 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
+| `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
 | `head` | 0 | 6 | 0 | 0 | 6 |
 | `httpclient` | 0 | 16 | 5 | 1 | 22 |
+| `inertia` | 0 | 15 | 3 | 0 | 18 |
 | `internal/authguard` | 0 | 1 | 0 | 0 | 1 |
 | `internal/aws` | 0 | 0 | 45 | 0 | 45 |
 | `internal/dot` | 0 | 1 | 0 | 0 | 1 |
 | `internal/fake` | 0 | 1 | 0 | 0 | 1 |
 | `internal/queryarg` | 1 | 0 | 0 | 0 | 1 |
-| `internal/routepattern` | 0 | 3 | 0 | 0 | 3 |
+| `internal/routepattern` | 3 | 0 | 0 | 0 | 3 |
 | `internal/scope` | 0 | 3 | 3 | 0 | 6 |
 | `internal/values` | 0 | 1 | 1 | 0 | 2 |
 | `mail` | 0 | 25 | 1 | 0 | 26 |
@@ -122,9 +125,10 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `storage` | 0 | 31 | 10 | 2 | 43 |
 | `urls` | 0 | 21 | 1 | 0 | 22 |
 | `validation` | 0 | 30 | 3 | 0 | 33 |
+| `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 102 | 474 | 190 | 42 | 808 |
+| total | 109 | 551 | 199 | 51 | 910 |
 
 ## Sites
 
@@ -300,6 +304,28 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/verification.go:124` | error | `"auth: VerifyEmail stores the verification with the application's Users, but %T has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers"` | Missed | #6 |
 | `auth/verification.go:145` | error | `"This link has expired."` | Out of scope | It depends on the link that the user followed, and when. |
 | `auth/verification.go:147` | error | `"Invalid signature."` | Out of scope | It depends on the link that the user followed, and when. |
+| `routing/channels.go:129` | error | `"unauthenticated"` | Internal | `errUnauthenticated`, which `Channels.authorize` answers with a 403 and logs in other words (`channels.go:228`), so no user sees it. |
+| `routing/channels.go:140` | panic | `"routing: the broadcast channel %s is registered twice"` | Missed | #4, #7 |
+| `routing/channels.go:150` | panic | `"routing: the broadcast channel %s isn't a channel name with {parameters}"` | Missed | #4, #7 |
+| `routing/channels.go:156` | panic | `"routing: the broadcast channel %s has an invalid or repeated parameter %s"` | Missed | #4, #7 |
+| `routing/channels.go:231` | error | `"the channel's callback refused it: %w"` | Out of scope | It wraps the error that the application's own channel callback returns for a request. |
+| `routing/constraint.go:92` | panic | `"routing.Matches: %v"` | Missed | #7 |
+| `routing/constraint.go:146` | error | `"it restricts the parameter %q, but the route has no such parameter"` | Missed | #7 |
+| `routing/limits.go:88` | error | `"routing: %s took longer than %s to answer"` | Out of scope | It reports a handler that takes longer than its route's timeout, which depends on what the handler does when it runs. |
+| `routing/pattern.go:20` | error | `"a route's path can't contain spaces"` | Reported | routetable: R1, R4 |
+| `routing/pattern.go:45` | error | `"only the last parameters of a path may be optional, and %q follows one"` | Reported | routetable: R1, R4 |
+| `routing/pattern.go:47` | error | `"%q matches the rest of the path, so it must come last"` | Reported | routetable: R1, R4 |
+| `routing/pattern.go:52` | error | `"the parameter %q appears twice"` | Reported | routetable: R1, R4 |
+| `routing/pattern.go:103` | error | `"%q isn't a domain parameter: write {name}"` | Missed | #7 |
+| `routing/pattern.go:111` | error | `"the domain %q must be host labels or {parameters}, without a scheme or a port"` | Missed | #7 |
+| `routing/pattern.go:192` | error | `"it redirects to %q, but the route has no %q parameter"` | Missed | #7 |
+| `routing/table.go:29` | error | `"%s: %s: %w"` | Internal | It wraps the route's own problem, which has a row of its own, and adds only the route and its place. |
+| `routing/table.go:37` | error | `"%s: %s: the name %q already belongs to %s"` | Missed | #7 |
+| `routing/table.go:45` | error | `"%s: %s: %w"` | Internal | It wraps the fallback's own problem, which has a row of its own, and adds only the fallback and its place. |
+| `routing/table.go:49` | error | `"routing: %d of the routes can't be registered:\n%w"` | Internal | It counts the routes that can't be registered, and lists the problem of each, which has a row of its own. |
+| `routing/table.go:183` | error | `"the handler is nil"` | Missed | #7 |
+| `routing/table.go:197` | error | `"the parameter %q is in both the domain and the path"` | Missed | #7 |
+| `routing/table.go:234` | error | `"%v"` | Missed | #7, MR90 |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
@@ -448,6 +474,25 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/workflows.go:326` | error | `"give either the IDs of the runs to cancel or filters, not both"` | Missed | MR30 |
 | `laravel/workflows.go:332` | error | `` "give the IDs of the runs to cancel, or select them with `--status`, `--name`, or `--attribute`" `` | Missed | MR30 |
 | `laravel/workflows.go:334` | error | `"a run that has completed, failed, or been cancelled can't be cancelled"` | Missed | MR30 |
+| `broadcast/broadcast.go:145` | error | `"broadcast: the channel %q must contain ASCII letters, digits, or _ - = @ , . ;, up to 200 bytes with its prefix"` | Missed | #4, MR91 |
+| `broadcast/broadcast.go:484` | error | `"broadcast: the payload of %s doesn't encode as JSON: %w"` | Missed | #15 |
+| `broadcast/broadcast.go:487` | error | `"broadcast: the payload of %s must be a JSON object, not %s"` | Missed | #4 |
+| `broadcast/broadcast.go:508` | error | `"broadcast: there's no connection named %q: add it to config.Broadcasting.Connections"` | Missed | MR91 |
+| `broadcast/broadcast.go:541` | error | `"broadcast: the Inertia props of %s don't encode as JSON: %w"` | Missed | #15 |
+| `broadcast/broadcast.go:545` | error | `"broadcast: the Inertia props of %s must be a JSON object, not %s"` | Missed | MR91 |
+| `broadcast/broadcast.go:552` | error | `"broadcast: the payload of %s: %w"` | Internal | Unreachable: `prepare` gives `withProps` only the JSON object that `json.Marshal` made of the payload (`broadcast.go:482-490`), which decodes as a map, so no user sees it. |
+| `broadcast/broadcast.go:555` | error | `"broadcast: the payload of %s has a %s field, which Inertia's live props use: rename it"` | Missed | MR91 |
+| `broadcast/broadcast.go:571` | error | `"broadcast: the event name %q needs 1 to 200 bytes, no control characters, and no pusher: prefix"` | Missed | #4 |
+| `broadcast/broadcast.go:614` | error | `"broadcast: the connection %q can't authorize subscriptions: only a Reverb connection can"` | Missed | MR91 |
+| `broadcast/broadcast.go:620` | error | `"broadcast: a presence channel's member needs an ID"` | Missed | #4, MR91 |
+| `broadcast/broadcast.go:627` | error | `"broadcast: the member's information doesn't encode as JSON: %w"` | Missed | MR91 |
+| `broadcast/connection.go:53` | error | `"broadcast: Reverb needs an application ID of ASCII letters, digits, underscores, or hyphens: set REVERB_APP_ID"` | Missed | MR91 |
+| `broadcast/connection.go:56` | error | `"broadcast: Reverb needs the application's key and secret: set REVERB_APP_KEY and REVERB_APP_SECRET"` | Missed | MR91 |
+| `broadcast/connection.go:60` | error | `"broadcast: Reverb's URL must be an HTTP or HTTPS origin, such as http://localhost:8080: check REVERB_SCHEME, REVERB_HOST, and REVERB_PORT"` | Missed | MR91 |
+| `broadcast/connection.go:102` | error | `"broadcast: Reverb's URL is invalid: %w"` | Internal | Unreachable: `Publish` calls `Validate` first (`connection.go:69`), which takes only a URL that parses and is an origin, and the path and the query that follow it are the framework's own, so no user sees it. |
+| `broadcast/connection.go:112` | error | `"broadcast: publishing to Reverb failed: %w"` | Out of scope | It reports a request to the Reverb server that failed, which depends on the network. |
+| `broadcast/connection.go:122` | error | `"%v"` | Out of scope | It reports the status and the body that the Reverb server answered with. |
+| `broadcast/socket.go:63` | error | `"A broadcast socket ID must have the form digits.digits."` | Missed | #4, MR91 |
 | `cache/cache.go:95` | error | `"cache: the value isn't an integer"` | Out of scope | `Increment` returns it when the value stored under the key isn't a whole number, which is data in the cache. |
 | `cache/cache.go:551` | error | `"cache: the value of %s isn't a %T: %w"` | Missed | #15 |
 | `cache/cache.go:576` | error | `"cache: encoding the value of %s: %w"` | Missed | #15 |
@@ -643,6 +688,22 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/write.go:716` | error | `"db: %s has no returning clause for %s statements: run the %[2]s, then read the rows"` | Missed | MR28 |
 | `event/event.go:237` | error | `"event: a listener of %T panicked: %v"` | Out of scope | It reports a panic in one of the application's own listeners when it runs. |
 | `event/event.go:256` | panic | `"event: Dispatch needs an event, such as OrderPlaced{OrderID: 42}, but got nil"` | Missed | #4 |
+| `feature/check.go:79` | error | `"feature: deciding %s for %s: %w"` | Out of scope | It wraps the error that the feature's own function returns when it decides a scope. |
+| `feature/check.go:81` | error | `"%v"` | Internal | It gives `encode` the feature's name, for the words of `feature/check.go:227` and `:230`, which have rows of their own. |
+| `feature/check.go:113` | error | `"%v"` | Internal | It gives `encode` the feature's name, for the words of `feature/check.go:227` and `:230`, which have rows of their own. |
+| `feature/check.go:141` | error | `"feature: %s can't change for a guest, since it doesn't run for guests: call ForGuests where it's defined"` | Missed | #11 |
+| `feature/check.go:206` | error | `"The value doesn't fit the %s feature: %v"` | Missed | MR92 |
+| `feature/check.go:227` | error | `"feature: encoding the value of %s: %w"` | Missed | #11, #15 |
+| `feature/check.go:230` | error | `"feature: the value of %v encodes as false, which the store keeps as inactive"` | Missed | #11 |
+| `feature/features.go:51` | error | `"feature: a feature needs a name"` | Missed | #11 |
+| `feature/features.go:53` | error | `"feature: two features are named %s: give one of them another name"` | Missed | #11 |
+| `feature/features.go:98` | error | `"feature: %s is checked for %s, not <nil>"` | Missed | MR92 |
+| `feature/features.go:114` | error | `"feature: %s is checked for %s, not %s"` | Missed | MR92 |
+| `feature/features.go:148` | panic | `"feature: %s isn't one of the application's features: add it to laravel.Options.Features, or to Registrar.Features in the package that defines it"` | Missed | #11 |
+| `feature/features.go:361` | error | `"feature: %s can't activate with the zero value, which is inactive: call Deactivate"` | Missed | #11 |
+| `feature/features.go:476` | error | `"feature: %s is checked for %s, not %s"` | Missed | MR92 |
+| `feature/features.go:530` | error | `"%v"` | Internal | It gives `encode` the feature's name, for the words of `feature/check.go:227` and `:230`, which have rows of their own. |
+| `feature/store.go:209` | error | `"feature: can't store the value of %s for %s: another process keeps deleting it"` | Out of scope | It reports a row that other processes keep deleting, which depends on the database. |
 | `hash/hash.go:59` | error | `"The password may not be longer than 72 bytes."` | Missed | MR23 |
 | `hash/hash.go:93` | error | `"The :attribute field must not be greater than :max bytes."` | Out of scope | `hash.Password`'s message for a password that is too long reports input that a rule rejects, the result validation exists to give, not a mistake in the program. |
 | `hash/hash.go:149` | error | `"hash: %w"` | Missed | MR23 |
@@ -675,6 +736,24 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `httpclient/url.go:39` | error | `"httpclient: the URL %s has no host"` | Missed | MR45 |
 | `httpclient/url.go:73` | error | `"httpclient: the URL has a {%s} placeholder without a value: give it one with URLParameters"` | Missed | #3 |
 | `httpclient/url.go:80` | error | `"httpclient: the URL parameter %s can't be %q"` | Missed | MR45 |
+| `inertia/inertia.go:104` | error | `"inertia.%s: %s %s has no Inertia: add inertia.Middleware to its route's middleware"` | Missed | MR93 |
+| `inertia/inertia.go:115` | panic | `"%v"` | Missed | MR93 |
+| `inertia/inertia.go:268` | error | `"inertia: the %s prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Missed | #8 |
+| `inertia/page.go:102` | panic | `"inertia: RenderPage needs a struct Page, not %T"` | Missed | #8 |
+| `inertia/page.go:156` | error | `"inertia: encoding the props of %s: %w"` | Missed | #8, MR93 |
+| `inertia/page.go:160` | error | `"inertia: encoding the flash data of %s: %w"` | Out of scope | It encodes the flash data that the session kept, which `inertia.Flash` encoded before (`page.go:343`), so it fails only for data that the session's store changed. |
+| `inertia/page.go:168` | error | `"inertia: encoding the props of %s: %w"` | Missed | #8, MR93 |
+| `inertia/page.go:345` | panic | `"inertia.Flash: the %T flashed as %q can't encode as JSON: %v"` | Missed | #15 |
+| `inertia/page.go:370` | panic | `"inertia.Share: the shared prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Missed | #8 |
+| `inertia/page.go:446` | error | `"inertia: server-side rendering at %s failed, so the page renders in the browser: %w"` | Out of scope | It reports a request to the server-side rendering server that failed, which depends on that server. |
+| `inertia/page.go:482` | error | `"the server answered %s"` | Out of scope | It reports the status that the server-side rendering server answered with. |
+| `inertia/props.go:179` | error | `"Live needs at least one event"` | Missed | #8 |
+| `inertia/props.go:184` | error | `"%s broadcasts on no channels, so the prop can't listen for it: return its channels from BroadcastOn, or name one with LiveOn"` | Missed | MR93 |
+| `inertia/props.go:204` | error | `"LiveOn needs at least one event"` | Missed | #8 |
+| `inertia/resolve.go:215` | error | `"inertia: the scroll prop %s is a %T, which isn't a page of items: pass a paginator, such as a query's CursorPaginate returns"` | Missed | #8 |
+| `inertia/resolve.go:373` | error | `"inertia: the live prop %s: %w"` | Missed | #4, #8, MR93 |
+| `inertia/resolve.go:375` | error | `"inertia: the prop %s has a Throttle but isn't live: give it Live or LiveOn"` | Missed | #8 |
+| `inertia/resolve.go:378` | error | `"inertia: the prop %s is live, and live props can't merge"` | Missed | #8 |
 | `internal/authguard/pages.go:33` | error | `"auth: the route named %s is %s, so %s can't fill its {%s} parameter: give it a path such as %s"` | Missed | #6, #7 |
 | `internal/aws/chain.go:20` | error | `"aws: no credentials found"` | Out of scope | `ErrNoCredentials`, which `chain.go:145` wraps when neither the process environment, the machine's files, nor its metadata services hold AWS credentials. |
 | `internal/aws/chain.go:101` | error | `"aws: %v"` | Out of scope | `notLoaded` says why one place holds no credentials, which the process environment and the machine decide. `required` (`chain.go:112`) gives its words to the caller. |
@@ -724,9 +803,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `internal/dot/struct.go:220` | panic | `"validation: %s can only be used as a direct struct field"` | Missed | #5 |
 | `internal/fake/fake.go:110` | panic | `"%v needs a test client, such as the one tests.New returns: pass the client, not t.Context() or context.Background()"` | Missed | MR41 |
 | `internal/queryarg/queryarg.go:17` | panic | `"%s accepts at most one column, got %d; chain calls to break ties"` | Reported | modelcolumn: E24 |
-| `internal/routepattern/routepattern.go:40` | error | `"a path can't have an empty segment"` | Missed | #7 |
-| `internal/routepattern/routepattern.go:46` | error | `"%q mixes text and a parameter: a parameter fills a whole segment, as in /users/{user}"` | Missed | #7 |
-| `internal/routepattern/routepattern.go:57` | error | `"%q isn't a parameter: write {name}, {name?}, {name...}, or {name:field}, where name and field have letters, digits, and underscores"` | Missed | #7 |
+| `internal/routepattern/routepattern.go:40` | error | `"a path can't have an empty segment"` | Reported | routetable: R1, R4 |
+| `internal/routepattern/routepattern.go:46` | error | `"%q mixes text and a parameter: a parameter fills a whole segment, as in /users/{user}"` | Reported | routetable: R1, R4 |
+| `internal/routepattern/routepattern.go:57` | error | `"%q isn't a parameter: write {name}, {name?}, {name...}, or {name:field}, where name and field have letters, digits, and underscores"` | Reported | routetable: R1, R4 |
 | `internal/scope/finish.go:80` | panic | `"%v: callback must not be nil"` | Missed | MR39 |
 | `internal/scope/finish.go:87` | panic | `"%s needs a unit of work owned by Laravel (a request, command, job, scheduled task, tick, background task, or client.Context() in a test); contexts from app.Context() have no finish lifecycle"` | Out of scope | Whether a ctx that carries the application belongs to a unit of work depends on the call that made it, such as `App.Context`, whose result is a value at run time. A ctx without the application panics at `internal/scope/scope.go:54` first. |
 | `internal/scope/finish.go:94` | panic | `"%s cannot register a callback after its unit of work has already finished; wait for spawned goroutines before returning or start independent work with laravel.Background"` | Out of scope | It depends on whether the unit of work has finished when `laravel.OnFinish` or `laravel.OnFinishFor` runs, as in a goroutine that outlives it, which is state at run time. |
@@ -872,6 +951,33 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/validation.go:302` | panic | `"validation: Input.Target must be a non-nil pointer to a struct, not %T"` | Missed | #5 |
 | `validation/validation.go:707` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
 | `validation/validation.go:732` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
+| `view/auth.go:40` | error | `"view: the ability must be an auth.Ability or an auth.GuestAbility, such as a policy returns, not a %T"` | Missed | MR94 |
+| `view/feature.go:17` | error | `"view: feature %q takes at most one scope, got %d"` | Missed | MR94 |
+| `view/feature.go:22` | error | `"view: there is no feature named %s"` | Missed | MR94 |
+| `view/feature.go:35` | error | `"view: feature %q needs a scope or a request with authentication middleware; pass a scope such as {{feature %q .User}}"` | Missed | MR94 |
+| `view/format.go:26` | error | `"date takes a time, after an optional layout and location, as in {{date .CreatedAt}} or {{date \"Jan 2, 15:04\" .CreatedAt}}, but has %d arguments"` | Missed | MR94 |
+| `view/format.go:37` | error | `"the layout must be a string, such as \"Jan 2, 15:04\", not %T"` | Missed | MR94 |
+| `view/format.go:44` | error | `"%v isn't a location, such as UTC or America/Chicago"` | Missed | MR94 |
+| `view/format.go:101` | error | `"a time.Time or date.Date is needed, not %T"` | Missed | MR94 |
+| `view/format.go:128` | error | `"round takes a number, after an optional number of decimals, but has %d arguments"` | Missed | MR94 |
+| `view/format.go:134` | error | `"the number of decimals must be an integer, not %T"` | Missed | MR94 |
+| `view/format.go:145` | error | `"round needs a number, not %T"` | Missed | MR94 |
+| `view/lists.go:37` | error | `"a list is needed, not %T"` | Missed | MR94 |
+| `view/lists.go:66` | error | `"the field must be a string, not %T"` | Missed | MR94 |
+| `view/lists.go:72` | error | `"a list is needed, after an optional field, but there are %d arguments"` | Missed | MR94 |
+| `view/lists.go:89` | error | `"%s has no exported field %s"` | Missed | MR94 |
+| `view/lists.go:94` | error | `"%s has no field %s, because its keys aren't strings"` | Missed | MR94 |
+| `view/lists.go:98` | error | `"%s has no field %s"` | Missed | MR94 |
+| `view/lists.go:226` | error | `"%s values can't be compared, so unique can't find duplicates"` | Missed | MR94 |
+| `view/lists.go:270` | error | `"%s values can't be compared, so groupBy can't group by %s"` | Missed | MR94 |
+| `view/lists.go:287` | error | `"a batch's size must be at least 1, not %d"` | Missed | MR94 |
+| `view/lists.go:346` | error | `"sum adds numbers, not %s"` | Missed | MR94 |
+| `view/lists.go:351` | error | `"sum can't add a float to a numeric.Decimal exactly, so make every number a Decimal"` | Missed | MR94 |
+| `view/lists.go:407` | error | `"seq takes a last number, a first and a last, or a first, a step, and a last, but has %d arguments"` | Missed | MR94 |
+| `view/lists.go:410` | error | `"seq's step can't be 0"` | Missed | MR94 |
+| `view/lists.go:456` | error | `"%s and %s can't be compared"` | Missed | MR94 |
+| `view/markup.go:37` | error | `"view: %q isn't a valid attribute name"` | Missed | MR94 |
+| `view/view.go:214` | panic | `"view: the function needs the request, but the view isn't rendering for one: render it with web.View, or view.Render with the request, and leave it out of mail views"` | Missed | MR94 |
 | `vite/vite.go:38` | error | ``"vite: the manifest can't be read: run `npm run build`, or `npm run dev` for the development server"`` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `vite/vite.go:187` | error | `"vite: %s isn't in the manifest %s: add it to the plugin's input and build again"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `vite/vite.go:276` | error | `"vite: %s isn't in the manifest %s: add it to the plugin's assets and build again"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |

@@ -670,6 +670,91 @@ control "the auth page shows a report the analyzer doesn't give" docs/auth.md \
 control "the auth page lists a silent example that reports" docs/auth.md \
     's/auth\.ModelUsers\[Member\]\{Username: column\}/auth.ModelUsers[Member]{Username: "login"}/' \
     go test -count=1 ./internal/readme
+# The paths of routes, the routetable analyzer's first check.
+control "a space in a route's path passes" internal/route/uri/uri.go \
+    's/ContainsAny\(uri, " \\t"\)/ContainsAny(uri, "\\t")/' \
+    go test -count=1 ./routetable
+control "an empty segment passes" internal/route/uri/uri.go \
+    's/if part == "" \{/if part == "-" {/' \
+    go test -count=1 ./routetable
+control "a brace on one side of a segment is a parameter" internal/route/uri/uri.go \
+    's/if (!strings\.HasPrefix\(part, "\{"\)) \|\| /if $1 \&\& /' \
+    go test -count=1 ./routetable
+control "a parameter's name may have a hyphen" internal/route/uri/uri.go \
+    's/\[A-Za-z0-9_\]\*\$/[A-Za-z0-9_-]*\$/' \
+    go test -count=1 ./routetable
+control "the rest of a path may name a field" internal/route/uri/uri.go \
+    's/hasField && \(kind == wildcard \|\| !isName\(field\)\)/hasField \&\& !isName(field)/' \
+    go test -count=1 ./routetable
+control "a parameter's field may be empty" internal/route/uri/uri.go \
+    's/hasField && \(kind == wildcard \|\| !isName\(field\)\)/hasField \&\& kind == wildcard/' \
+    go test -count=1 ./routetable
+control "a segment may follow an optional parameter" internal/route/uri/uri.go \
+    's/case required < len\(segments\):/case required < 0:/' \
+    go test -count=1 ./routetable
+control "a segment may follow the rest of the path" internal/route/uri/uri.go \
+    's/i < len\(segments\)-1:/i > len(segments):/' \
+    go test -count=1 ./routetable
+control "a parameter may appear twice" internal/route/uri/uri.go \
+    's/if slices\.Contains\(params, name\) \{/if false \&\& slices.Contains(params, name) {/' \
+    go test -count=1 ./routetable
+control "a prefix and a path keep the slashes between them" internal/route/uri/uri.go \
+    's/ \+ "\/" \+ strings\.Trim\(uri, "\/"\)/ + "\/" + uri/' \
+    go test -count=1 ./routetable
+control --in-place "the parser's words differ from the framework's" internal/route/uri/uri.go \
+    's/so it must come last/so it has to come last/' \
+    go test -count=1 -run TestTheParserIsTheFrameworks ./internal/route/uri
+control --lean "the Lean model calls a wildcard before the end one after an optional parameter" proof/Main.lean \
+    's/\.notLast s\) => of "notLast" s/.notLast s) => of "followsOptional" s/' \
+    go test -tags leanmodel -count=1 -run TestProblemAgreesWithLean ./internal/route/uri
+control "the path of a route without a handler is reported" internal/route/registration/registration.go \
+    's/ \|\| m\.handler && /  || false \&\& m.handler \&\& /' \
+    go test -count=1 ./routetable
+control "Handle's method is a part of its path" internal/route/registration/registration.go \
+    's/if name == "Handle" \{/if name == "handle" {/' \
+    go test -count=1 ./routetable
+control "the spaces after Handle's method are a part of its path" internal/route/registration/registration.go \
+    's/return strings\.TrimSpace\(path\)/return path/' \
+    go test -count=1 ./routetable
+control "a call of several results has a path" internal/route/registration/registration.go \
+    's/if m\.path >= len\(call\.Args\) \{/if false \&\& m.path >= len(call.Args) {/' \
+    go test -count=1 ./routetable
+control "the prefix of a fallback isn't read" internal/route/registration/registration.go \
+    's/\n\t"Fallback": [^\n]*//' \
+    go test -count=1 ./routetable
+control "a path it can't read is empty" internal/route/registration/registration.go \
+    's/(value == nil \{\n\t\treturn "", )false/$1true/' \
+    go test -count=1 ./routetable
+control "a prefix it can't read is skipped" internal/route/registration/registration.go \
+    's/(prefix, ok := [^\n]*\n\t+if !ok \{\n\t+)break/$1router = on\n\t\t\t\tcontinue/' \
+    go test -count=1 ./routetable
+control "a router's other settings drop its prefix" internal/route/registration/registration.go \
+    's/if name == "" \{\n\t\t\tbreak/if name != "Prefix" {\n\t\t\tbreak/' \
+    go test -count=1 ./routetable
+control "a prefix is read after the ones before it" internal/route/registration/registration.go \
+    's/\n\tslices\.Reverse\(args\)\n\tslices\.Reverse\(parts\)//; s/\n\t"slices"//' \
+    go test -count=1 ./routetable
+control "a method of any type with a router's names is read" internal/route/registration/registration.go \
+    's/name, ok = strings\.CutPrefix\(fn\.FullName\(\), router\)/name, ok = fn.Name(), true/' \
+    go test -count=1 ./routetable
+control "a function in a field is a router's method" internal/route/registration/registration.go \
+    's/(\.\(\*types\.Func\)\n\tif )!ok \{/$1false \&\& !ok {/' \
+    go test -count=1 ./routetable
+control "a wrong prefix is reported at the path" internal/route/registration/registration.go \
+    's/at := 0\n[^}]*\}/at := len(args) - 1/' \
+    go test -count=1 ./routetable
+control "a redirect's path is its destination" internal/route/registration/registration.go \
+    's/"Redirect": +\{0, false\}/"Redirect": {1, false}/' \
+    go test -count=1 -run TestMethodsAreTheFrameworks ./internal/route/registration
+control --in-place "a route's want isn't what the framework says" testdata/route/path/path.go \
+    's/a route.s path can.t contain spaces/a path can'"'"'t contain spaces/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the routes page shows a report the analyzer doesn't give" docs/routes.md \
+    's/the parameter "team" appears twice/the parameter "team" is there twice/' \
+    go test -count=1 ./internal/readme
+control "the routes page lists a silent example that reports" docs/routes.md \
+    's/route\.Get\(path, show\)/route.Get("\/a\/\/b", show)/' \
+    go test -count=1 ./internal/readme
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     go test -count=1 ./modeltag

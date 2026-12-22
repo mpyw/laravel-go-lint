@@ -6,6 +6,7 @@
 // fields, times, and options of go.laravel.com/schedule tasks, and
 // laravel.Tick literals, which stop the application from booting, and the
 // calls of go.laravel.com/task that panic for a limit below 1 or no functions.
+// It checks the paths of go.laravel.com/routing routes, which stop the boot too.
 package main
 
 import (

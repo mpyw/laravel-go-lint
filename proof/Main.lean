@@ -397,6 +397,21 @@ def tickErrors (es : List (Option (Schedule.Str × Schedule.Tick.Problem))) : Js
         | .jitter j e => ("jitter", j, e)
       Json.mkObj [("name", schedText n), ("kind", kind), ("jitter", toJson jitter), ("every", toJson every)])
 
+/-- What the framework says of a route's path, `routeProblem` in
+`internal/route/uri/lean_test.go`: a `kind`, with the segment or the name
+in its message, or `null`. -/
+def routeProblem (p : Option Route.Path.Problem) : Json :=
+  let of (kind : String) (text : Route.Path.Str) := Json.mkObj [("kind", kind), ("text", String.ofList text)]
+  match p with
+  | none => Json.null
+  | some .spaces => of "spaces" []
+  | some .empty => of "empty" []
+  | some (.mixes s) => of "mixes" s
+  | some (.notParameter s) => of "notParameter" s
+  | some (.followsOptional s) => of "followsOptional" s
+  | some (.notLast s) => of "notLast" s
+  | some (.twice n) => of "twice" n
+
 def call (j : Json) : Except String Json := do
   let fn ← j.getObjValAs? String "fn"
   match fn with
@@ -440,6 +455,8 @@ def call (j : Json) : Except String Json := do
     return tickErrors (Schedule.Tick.runtime [] (← (← tickList j).mapM fun t => do
       return { name := ← schedKnown t.name, run := ← schedKnown t.run,
                every := ← schedKnown t.every, jitter := ← schedKnown t.jitter }))
+  | "routePath" =>
+    return routeProblem (Route.Path.analyze ((← j.getObjValAs? (List String) "parts").map String.toList))
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do

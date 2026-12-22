@@ -241,6 +241,25 @@ var (
 )
 `
 
+// The routes preamble declares what the routes page's examples use, but for
+// the router, which the function around an example is given.
+const routesPreamble = `package %s
+
+import (
+	"net/http"
+
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+)
+
+var (
+	path    string
+	show    web.Handler
+	metrics http.Handler
+	_       routing.Resource
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
@@ -311,6 +330,7 @@ var (
 	}, ""},
 	"auth.md":       {authPreamble, nil, ""},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
+	"routes.md":     {routesPreamble, nil, "func _(route *routing.Router) {\n"},
 }
 
 // split cuts an example into the declarations it opens with and the
