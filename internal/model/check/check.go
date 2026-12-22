@@ -91,6 +91,10 @@ var writes = map[string]string{
 // known to return from the call without a panic.
 func (ch *checker) run() bool {
 	c := ch.call
+	if len(c.Refused) > 0 {
+		ch.refused()
+		return false
+	}
 	if !c.Method && c.Name == "FindMorph" {
 		ch.findMorph()
 		return false
@@ -745,6 +749,18 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 	}
 
 	return true
+}
+
+// refused reports the parents that a factory's For or Recycle panics on,
+// in the words of the framework's modelValue (factory/factory.go:621-634).
+func (ch *checker) refused() {
+	for _, p := range ch.call.Refused {
+		if p.ZeroID {
+			ch.reportRelations(p.Expr, "%s takes a %s that exists, but its ID is zero: create it first", ch.call.Name, typeString(p.Type))
+			continue
+		}
+		ch.reportRelations(p.Expr, "%s takes a model or a factory, but was given a %s", ch.call.Name, typeString(p.Type))
+	}
 }
 
 // parentArg reports a parent argument that the framework rejects before it

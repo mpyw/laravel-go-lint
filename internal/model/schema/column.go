@@ -248,3 +248,10 @@ func columnFieldByName(t types.Type, name string) ([]int, bool) {
 
 	return nil, false
 }
+
+// ColumnID returns the index of the field that reflect's FieldByName finds
+// for ID in t, a struct, whether or not it is a column. The framework's
+// factories read a parent's ID with it.
+func ColumnID(t types.Type) ([]int, bool) {
+	return columnFieldByName(t, "ID")
+}

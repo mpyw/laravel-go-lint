@@ -334,9 +334,97 @@ control --lean "the Lean model's factory words differ from the framework's" proo
 control "the factory lookup waits for the relationship's model" internal/model/check/check.go \
     's/if !known && !strings\.HasPrefix\(c\.Name, "factory\."\) \{/if !known {/' \
     go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
-control "For checks a parent whose ID is zero" internal/model/calls/calls.go \
-    's/if _, ok := t\.Underlying\(\)\.\(\*types\.Struct\); !ok \|\| mayHaveZeroID\(info, call\.Args\[0\], t\) \{/if _, ok := t.Underlying().(*types.Struct); !ok {/' \
+# For's and Recycle's check of the parents they are given.
+control "For checks a parent whose ID is zero" internal/model/calls/parent.go \
+    's/if id == parentIDSet \{/if id != parentNotModel {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
+control "a struct that embeds a factory is a model to For" internal/model/calls/parent.go \
+    's/(return n\.TypeArgs\(\)\.At\(0\), nil\n\t\t\}\n)\t\treturn nil, nil\n/$1/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "For reads the first argument of a method expression given one call" internal/model/calls/parent.go \
+    's/if len\(call\.Args\) == 0 \{/if false {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "Recycle checks a spread nil" internal/model/calls/parent.go \
+    's/if call\.Ellipsis\.IsValid\(\) \{/if false {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "Recycle checks a slice as a model" internal/model/calls/parent.go \
+    's/\.\(\*types\.Slice\); slice \{/.(*types.Slice); slice \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a parent of a type that holds a type parameter is refused" internal/model/calls/parent.go \
+    's/ \|\| schema\.HasTypeParam\(t\)//' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a parent whose type can't be spelled is refused" internal/model/calls/parent.go \
+    's/ \|\| !schema\.TypeSpellable\(t\)//' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a parent of an interface type isn't a model" internal/model/calls/parent.go \
+    's/\tif types\.IsInterface\(t\) \{\n\t\treturn nil, parentIDUnknown/\tif false {\n\t\treturn nil, parentIDUnknown/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a nil pointer is a parent" internal/model/calls/parent.go \
+    's/; !ok \|\| parentNil\(info, parentOperand\(info, arg\)\) \{/; !ok {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a parent without an ID has a zero one" internal/model/calls/parent.go \
+    's/return model, parentIDSet/return model, parentIDZero/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a nil embedded pointer holds a zero ID" internal/model/calls/parent.go \
+    's/(if parentNil\(info, e\) \{\n\t+)return parentIDUnknown/$1return parentIDZero/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an embedded pointer left out holds a zero ID" internal/model/calls/parent.go \
+    's/(if !ok \{\n\t+)return parentIDUnknown/$1return parentIDZero/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a pointer to a literal isn't read" internal/model/calls/parent.go \
+    's/if e\.Op == token\.AND \{/if e.Op == token.ARROW {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a dereferenced parent isn't read" internal/model/calls/parent.go \
+    's/case \*ast\.StarExpr:\n\t\treturn parentIDAt\(info, e\.X, index\)/case *ast.StarExpr:\n\t\treturn parentIDSet/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a parent made by new isn't read" internal/model/calls/parent.go \
+    's/b\.Name\(\) != "new" \{/b.Name() == "new" {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "new of a value isn't read" internal/model/calls/parent.go \
+    's/return parentIDAt\(info, e\.Args\[0\], index\)/return parentIDSet/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a literal that leaves out its ID is taken" internal/model/calls/parent.go \
+    's/case value == nil:\n\t\t\treturn parentZeroAt\(info\.TypeOf\(e\), index\)/case value == nil:\n\t\t\treturn parentIDSet/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an embedded struct's ID isn't read" internal/model/calls/parent.go \
+    's/return parentIDAt\(info, value, index\[1:\]\)/return parentIDSet/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a literal without keys gives its ID first" internal/model/calls/parent.go \
+    's/if at == i \{/if at == 0 {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an interface that holds a zero is a zero ID" internal/model/calls/parent.go \
+    's/if types\.IsInterface\(t\) \{\n\t\treturn parentNil/if false {\n\t\treturn parentNil/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an empty string is an ID" internal/model/calls/parent.go \
+    's/return constant\.StringVal\(v\) == ""/return false/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a constant zero is an ID" internal/model/calls/parent.go \
+    's/return constant\.Sign\(constant\.ToComplex\(v\)\) == 0/return false/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an empty slice is a zero ID" internal/model/calls/parent.go \
+    's/case \*types\.Struct, \*types\.Array:/case *types.Struct, *types.Array, *types.Slice:/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an array literal with elements is a zero ID" internal/model/calls/parent.go \
+    's/return len\(lit\.Elts\) == 0/return true/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a nil isn't a zero ID" internal/model/calls/parent.go \
+    's/\treturn parentNil\(info, e\)\n\}/\treturn false\n}/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a converted parent isn't read" internal/model/calls/parent.go \
+    's/if !ok \|\| !info\.Types\[call\.Fun\]\.IsType\(\) \{/if true || !ok || !info.Types[call.Fun].IsType() {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a type parameter's literal is read as a struct" internal/model/calls/parent.go \
+    's/if !ok \{(\n\t\t\t\/\/ A type parameter)/if false \&\& !ok {$1/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a value behind an unsafe.Pointer is read as the model" internal/model/calls/parent.go \
+    's/ok && b\.Kind\(\) == types\.UnsafePointer/ok \&\& b == nil/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a zero ID is reported as no model" internal/model/check/check.go \
+    's/if p\.ZeroID \{/if !p.ZeroID {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "modelcolumn reports a refused parent" internal/model/check/check.go \
+    's/ch\.reportRelations\(p\.Expr, "%s takes a model or/ch.report(p.Expr, "%s takes a model or/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
 # The proofs build with this bug, since both sides read accepts: only the
 # diff test, which holds the Lean model to the analyzer, catches it.
 control --lean "the Lean model's morph_to takes any parent" proof/LaravelGoLint/Factory/Relation.lean \

@@ -6,9 +6,9 @@ package relation
 // oracle doesn't run it: the framework stops at the chain's first panic,
 // which here comes before a reported one or is the first of two.
 func Chains() {
-	// For panics on the nil parent in words no analyzer gives, before it
-	// finds the relationship, so Has never runs.
-	posts.For(nil, "user").Has(1, comments, "zzz") // want `Post has no relationship "zzz": its relationships are user, comments`
+	// Both are reported. For panics on the nil parent before it finds the
+	// relationship, so Has never runs.
+	posts.For(nil, "user").Has(1, comments, "zzz") // want `For takes a model or a factory, but was given a <nil>` `Post has no relationship "zzz": its relationships are user, comments`
 	// Both are reported. The framework panics on the first.
 	users.Has(1, posts, "zzz").Has(1, posts, "yyy") // want `User has no relationship "zzz": its relationships are country, posts, roles, image, comments` `User has no relationship "yyy": its relationships are country, posts, roles, image, comments`
 }
