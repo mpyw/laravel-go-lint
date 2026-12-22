@@ -43,24 +43,28 @@ const (
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	reader := schema.NewReader(pass.ResultOf[tables.Analyzer].(tables.Tables).Lookup)
-	// given holds the values read so far. Each place refuses what db.In
-	// returns, as in WhereIn("id", db.In(id)), and drops the error it keeps.
+	// given holds the values refused so far. Each place refuses what db.In
+	// returns, as in WhereIn("id", db.In(id)), and drops the error it keeps. A
+	// subquery that WhereIn takes isn't one: its error is WhereIn's too.
 	given := map[ast.Expr]bool{}
 	// Preorder gives a call before its arguments.
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		expr := n.(*ast.CallExpr)
 		c := call.Of(pass.TypesInfo, expr)
 		place, ok := places[c.Owner][c.Name]
-		if !ok || place >= len(c.Args) || given[expr] {
+		if !ok || place >= len(c.Args) {
 			return
 		}
 		value, format := c.Args[place], inFormat
 		if c.Owner != call.DB {
 			format = whereInFormat
 		}
-		given[ast.Unparen(value)] = true
 		name, ok := refused(pass.TypesInfo.Types[value], c.Owner != call.DB)
-		if !ok || !c.ReachesQuery(pass, reader) {
+		if !ok {
+			return
+		}
+		given[ast.Unparen(value)] = true
+		if given[expr] || !c.ReachesQuery(pass, reader) {
 			return
 		}
 		pass.ReportRangef(value, format, name)

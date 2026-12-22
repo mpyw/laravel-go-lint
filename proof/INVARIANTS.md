@@ -352,7 +352,7 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 | Q5 | Each call of a chain is reported on its own, as S0 says of a call's mistakes. A query returns its first error, and a chain of a `model.Builder` panics at the first wrong name, so a mistake in an earlier call comes first, and the report is what the framework says once that one is fixed. | Test | `operator/operator.go` (the chain with two refused operators, which the oracle runs, and which returns the first). `operator/unsure.go` (`later`, analysistest only: a `WhereIn` of a number and a wrong column before the operator). |
 | Q6 | A report on the value of `WhereIn`, `WhereNotIn`, or `FindMany` is the error that the call gives its query, `"db: WhereIn needs a slice or a subquery, but it was given %T"` without its prefix, whatever the value is at run time. `whereIn` takes a `*db.Query` before anything else, then a value whose kind is slice or array, and checks the column later (`db/query.go:668-685`, `db/expand.go:32`). `Builder.FindMany` gives its keys to `WhereIn` with the model's key, which is one of its columns (`model/query.go:645`). In a method of `model.Builder`, the column comes first, as Q2 says. `model.FindMany` starts with `model.Query[T]`, so it is reported only when T's schema reads and T holds no join row. The calls are read as Q4 says. | Oracle | `list/list.go` (`Queries`, `Builders`, and `Panics`, on which the framework panics in the model's words). `TestNoCallGetsTwoReports`. Controls "a slice isn't a list", "an array isn't a list", "WhereIn refuses a subquery", "a type defined as a *db.Query is a subquery", "a pointer to any type named Query is a subquery", "a pointer to any type of db is a subquery", "a call of several results has a list", "a list is reported at its call", "a list is reported past a wrong column", "FindMany reads any model", "FindMany reads a model without an ID", "FindMany reads a model with its join row", "a list's want isn't what the framework says". |
 | Q7 | The type in a report is the one that `%T` prints: the value's static type, which is the dynamic one since it isn't an interface, and `<nil>` for nil. The analyzer is silent on a value whose type is an interface or a type parameter, on a type that `schema.TypeSpellable` doesn't know (family G), and on one that names a type declared in a function. The compiler adds the type arguments of a generic function to the name of a type declared in it, as in `app.row[int]`. | Oracle | `list/list.go` (`Queries`), `list/unsure.go` (`Unsure`, `generic`, analysistest only: the framework refuses the values). Controls "a value of an interface type is refused as a list", "a nil is given by its type", "a type that %T prints in a way of its own is named", "a type declared in a function is given by its bare name". |
-| Q8 | A report on `db.In` is the error that the `db.Expr` it returns holds, `"db: In needs a slice, but it was given %T"` without its prefix, on every run of the call. A query that binds the value to a `?`, or compares with it, returns the error (`db/expand.go:187`, `db/query.go:526`). A report assumes that one does, as I2 says of the call itself: when nothing uses the value, or it has no `?`, nothing returns the error. `db.In` takes no subquery. A call of it that is itself the value of `WhereIn`, `FindMany`, or `db.In` isn't reported, since each refuses a `db.Expr` and drops its error. | Oracle | `list/list.go` (`Ins`, and the calls of `db.In` in `Queries`), `list/unsure.go` (`unbound`, analysistest only). Controls "db.In takes a subquery", "db.In gives WhereIn's words", "the error of a db.In that WhereIn refuses is reported". |
+| Q8 | A report on `db.In` is the error that the `db.Expr` it returns holds, `"db: In needs a slice, but it was given %T"` without its prefix, on every run of the call. A query that binds the value to a `?`, or compares with it, returns the error (`db/expand.go:187`, `db/query.go:526`). A report assumes that one does, as I2 says of the call itself: when nothing uses the value, or it has no `?`, nothing returns the error. `db.In` takes no subquery. A call of it that is itself the value of `WhereIn`, `FindMany`, or `db.In` isn't reported, since each refuses a `db.Expr` and drops its error. A subquery that `WhereIn` takes keeps its error, so a list in it is reported. | Oracle | `list/list.go` (`Ins`, and the calls of `db.In` in `Queries`), `list/unsure.go` (`unbound`, analysistest only). Controls "db.In takes a subquery", "db.In gives WhereIn's words", "the error of a db.In that WhereIn refuses is reported", "a subquery that WhereIn takes hides its own list". |
 | Q9 | What counts as a list, the words, and the places of the lists among the arguments are the framework's. Each exported function and method of `db` and `model` that hands a parameter of an interface type to `elements`, directly or through others, has a place, and no other does. `go.laravel.com/search`'s `WhereIn` has a check and words of its own (`search/filter.go:51`), which #2 plans. | Test | `TestPlacesAreTheFrameworks`, `TestCheckIsTheFrameworks` (`internal/database/list`). Controls "a function that takes a list has no place", "a method that takes a list has no place", "the analyzer's words of a list differ from the framework's", "the analyzer's words of db.In differ from the framework's". |
 
 ## R. Routes
@@ -409,7 +409,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 258 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 283 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -671,6 +671,31 @@ CI runs all 258 controls and fails when one isn't caught. The script names the c
 | a relationship's operator is its column |
 | the analyzer's words of an operator differ from the framework's |
 | an operator's want isn't what the framework says |
+| a slice isn't a list |
+| an array isn't a list |
+| a value of an interface type is refused as a list |
+| a nil is given by its type |
+| WhereIn refuses a subquery |
+| db.In takes a subquery |
+| a type defined as a *db.Query is a subquery |
+| a pointer to any type named Query is a subquery |
+| a pointer to any type of db is a subquery |
+| a type that %T prints in a way of its own is named |
+| a type declared in a function is given by its bare name |
+| the error of a db.In that WhereIn refuses is reported |
+| a subquery that WhereIn takes hides its own list |
+| a call of several results has a list |
+| db.In gives WhereIn's words |
+| a list is reported at its call |
+| a list is reported past a wrong column |
+| FindMany reads any model |
+| FindMany reads a model without an ID |
+| FindMany reads a model with its join row |
+| a function that takes a list has no place |
+| a method that takes a list has no place |
+| the analyzer's words of a list differ from the framework's |
+| the analyzer's words of db.In differ from the framework's |
+| a list's want isn't what the framework says |
 
 ## Missed reports still open
 

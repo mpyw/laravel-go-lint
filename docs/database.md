@@ -198,7 +198,7 @@ The report is at the value, and it ends with the value's type. The framework say
 > For one value, use `WhereEq` or `WhereNe`. For a slice, give it to `WhereIn` without `db.In`, which is for raw SQL. For a model's query, choose its column with `Select`, which returns a `*db.Query`.
 
 > [!NOTE]
-> `db.In` keeps its error in the value it returns, and a query that binds the value returns the error. The analyzer reports the call without looking for that query.
+> `db.In` keeps its error in the value it returns, and a query that binds the value returns the error. The analyzer reports the call without looking for that query. As with operators, a mistake in an earlier call of the chain comes first.
 
 ## When it stays silent
 

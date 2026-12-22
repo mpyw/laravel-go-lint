@@ -895,7 +895,10 @@ control "a type declared in a function is given by its bare name" internal/datab
     's/ && !schema\.TypeMentionsLocal\(value\.Type\)//' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "the error of a db.In that WhereIn refuses is reported" internal/database/list/list.go \
-    's/ \|\| given\[expr\]//' \
+    's/given\[expr\] \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a subquery that WhereIn takes hides its own list" internal/database/list/list.go \
+    's/\t\tname, ok := refused\(/\t\tgiven[ast.Unparen(value)] = true\n\t\tname, ok := refused(/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a call of several results has a list" internal/database/list/list.go \
     's/ \|\| place >= len\(c\.Args\)//' \

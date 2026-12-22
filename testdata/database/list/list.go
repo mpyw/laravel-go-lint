@@ -123,6 +123,11 @@ var Queries = []func() Built{
 	func() Built { return users().WhereIn("id", db.In(id)) },     // want `WhereIn needs a slice or a subquery, but it was given db\.Expr`
 	func() Built { return users().WhereNotIn("id", (db.In(1))) }, // want `WhereIn needs a slice or a subquery, but it was given db\.Expr`
 
+	// WhereIn takes a subquery, and returns the error that it keeps.
+	func() Built { return users().WhereIn("id", posts().WhereIn("id", id)) },         // want `WhereIn needs a slice or a subquery, but it was given int64`
+	func() Built { return users().WhereIn("id", posts().WhereIn("id", db.In(ids))) }, // want `WhereIn needs a slice or a subquery, but it was given db\.Expr`
+	func() Built { return users().WhereIn("id", posts().WhereIn("id", ids)) },
+
 	// A column that isn't a constant, since the builder checks it later.
 	func() Built { return users().WhereIn(column, id) }, // want `WhereIn needs a slice or a subquery, but it was given int64`
 
@@ -192,6 +197,7 @@ var Ins = []func() Built{
 	func() Built { return users().WhereRaw("id in (?)", db.In(posts())) },                                // want `In needs a slice, but it was given \*db\.Query`
 	func() Built { return users().WhereRaw("id in (?)", db.In(db.In(ids))) },                             // want `In needs a slice, but it was given db\.Expr`
 	func() Built { return users().WhereRaw("id in (?)", db.In(db.In(id))) },                              // want `In needs a slice, but it was given db\.Expr`
+	func() Built { return users().WhereRaw("id in (?)", db.In(db.In(db.In(id)))) },                       // want `In needs a slice, but it was given db\.Expr`
 	func() Built { return users().Where("id", "=", db.In(id)) },                                          // want `In needs a slice, but it was given int64`
 	func() Built { return users().SelectRaw("id in (?) as known", db.In(id)) },                           // want `In needs a slice, but it was given int64`
 	func() Built { return users().WhereEq("id", db.Raw("any (?)", db.In(id))) },                          // want `In needs a slice, but it was given int64`
