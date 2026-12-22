@@ -1,9 +1,9 @@
 // Package framework loads go.laravel.com/model, go.laravel.com/factory,
-// go.laravel.com/schedule, go.laravel.com/task, go.laravel.com/auth, and
-// go.laravel.com/routing, at the version go.mod pins, for the tests that
-// compare the analyzers' tables with the framework's, and the root package
-// go.laravel.com for the site list. It parses and type-checks the
-// framework's source, and runs none of it.
+// go.laravel.com/schedule, go.laravel.com/task, go.laravel.com/auth,
+// go.laravel.com/validation/rule, and go.laravel.com/routing, at the version
+// go.mod pins, for the tests that compare the analyzers' tables with the
+// framework's, and the root package go.laravel.com for the site list. It
+// parses and type-checks the framework's source, and runs none of it.
 package framework
 
 import (
@@ -28,6 +28,7 @@ var (
 	loadSchedule = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/schedule") })
 	loadTask     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/task") })
 	loadAuth     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/auth") })
+	loadRule     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/validation/rule") })
 	loadRouting  = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/routing") })
 	loadRoot     = sync.OnceValues(func() ([]*packages.Package, error) {
 		return packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedImports | packages.NeedDeps, Dir: testdata()}, "go.laravel.com")
@@ -79,6 +80,13 @@ func Auth(t testing.TB) *packages.Package {
 	t.Helper()
 
 	return model(t, loadAuth)
+}
+
+// Rule returns the validation/rule package, parsed and type-checked.
+func Rule(t testing.TB) *packages.Package {
+	t.Helper()
+
+	return model(t, loadRule)
 }
 
 // Routing returns the routing package, parsed and type-checked.

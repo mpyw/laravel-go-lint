@@ -241,6 +241,26 @@ var (
 )
 `
 
+// The validation preamble declares what the validation page's examples use:
+// a form, whose Rules method an example declares, and a pattern.
+const validationPreamble = `package %s
+
+import (
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+)
+
+type StoreProduct struct {
+	SKU string
+}
+
+var (
+	pattern string
+	_       validation.Rules
+	_       rule.Check
+)
+`
+
 // The routes preamble declares what the routes page's examples use, but for
 // the router, which the function around an example is given.
 const routesPreamble = `package %s
@@ -331,6 +351,7 @@ var (
 	"auth.md":       {authPreamble, nil, ""},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md":     {routesPreamble, nil, "func _(route *routing.Router) {\n"},
+	"validation.md": {validationPreamble, nil, ""},
 }
 
 // split cuts an example into the declarations it opens with and the
