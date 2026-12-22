@@ -283,7 +283,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `task/task.go:242` | panic | `"task.First: pass at least one function"` | Reported | schedule: T32, T33 |
 | `task/task.go:314` | error | `"task: the work didn't finish within %s"` | Missed | MR43 |
 | `auth/auth.go:76` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6 |
-| `auth/auth.go:134` | error | `"Unauthenticated."` | Out of scope | `ErrUnauthenticated` answers a guest who asks for what needs a user. Whether a request is a guest's depends on what the client sent. |
+| `auth/auth.go:134` | error | `"Unauthenticated."` | Out of scope | `ErrUnauthenticated` answers a guest who asks for what needs a user. Whether a request is a guest's depends on what the client sent, or on the user that the application gives `WithUser`. |
 | `auth/auth.go:153` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6 |
 | `auth/auth.go:164` | panic | `"auth: ctx has no authentication for %s: on a route, append auth.Session[%[1]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via; %s"` | Missed | #6, MR53 |
 | `auth/auth.go:173` | panic | `"auth: ctx has no authentication: on a route, append auth.Session to the web middleware group, after StartSession, or protect the route with auth.Via; %v"` | Missed | #6, MR53 |

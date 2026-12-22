@@ -179,6 +179,8 @@ func Login[U auth.Authenticatable](ctx context.Context) {
 </tbody>
 </table>
 
+A provider that wraps an `auth.Users` rather than an `auth.ModelUsers` isn't read, and neither is a user type that is a generic instance or a join row.
+
 An empty `Username` means `email`. A user model without an `email` column isn't reported yet.
 
 The cases are in [`column.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/column/column.go), which the oracle runs against the framework, and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/column/unsure.go). For each provider, the oracle builds an application and checks a login in a request. The checks every area has are in [How it is checked](../README.md#how-it-is-checked).
