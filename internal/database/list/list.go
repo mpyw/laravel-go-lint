@@ -90,7 +90,7 @@ func refused(value types.TypeAndValue, subquery bool) (string, bool) {
 		return "", false
 	}
 
-	return schema.TypeString(value.Type), schema.TypeSpellable(value.Type) && !schema.TypeMentionsLocal(value.Type)
+	return schema.TypeString(value.Type), schema.TypeSpellable(value.Type)
 }
 
 // isQuery reports whether t is *db.Query itself, and not a type defined as it.

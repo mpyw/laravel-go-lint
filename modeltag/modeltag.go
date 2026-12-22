@@ -6,7 +6,6 @@ package modeltag
 
 import (
 	"cmp"
-	"fmt"
 	"go/ast"
 	"go/types"
 	"strings"
@@ -206,7 +205,7 @@ func (t *tags) through(r *schema.Relation) {
 	}
 	got, want := t.reader.ModelOf(second.Related), t.reader.ModelOf(r.Related)
 	if got != nil && want != nil && !types.Identical(got, want) {
-		t.report(r.Field, "%s.%s reads %s models, but %s's %s reads %s models", t.model.Name, r.Field.Name(), typeString(want), intermediate.Name, second.Name, typeString(second.Related))
+		t.report(r.Field, "%s.%s reads %s models, but %s's %s reads %s models", t.model.Name, r.Field.Name(), want, intermediate.Name, second.Name, second.Related)
 	}
 }
 
@@ -247,7 +246,7 @@ func (t *tags) inverse(r *schema.Relation) {
 	default:
 		iface, ok := inverse.Related.Underlying().(*types.Interface)
 		if ok && !types.Implements(types.NewPointer(t.model.Model), iface) {
-			t.report(r.Field, "%s's %s reads %s's %s, which holds a %s, but *%s doesn't implement %[5]s", t.model.Name, r.Name, related.Name, name, typeString(inverse.Related), typeString(t.model.Model))
+			t.report(r.Field, "%s's %s reads %s's %s, which holds a %s, but *%s doesn't implement %[5]s", t.model.Name, r.Name, related.Name, name, inverse.Related, t.model.Model)
 		}
 	}
 }
@@ -376,18 +375,17 @@ func (t *tags) read(typ types.Type) *schema.Model {
 	return m
 }
 
+// report reports the field v, when the type declares it, and reports nothing
+// when it isn't known how reflect writes a type among args.
 func (t *tags) report(v *types.Var, format string, args ...any) {
 	f, ok := t.fields[v]
-	if !ok {
+	words := schema.TypeWords(format, args...)
+	if !ok || words == "" {
 		return
 	}
 	var at ast.Node = f
 	if f.Tag != nil {
 		at = f.Tag
 	}
-	t.pass.Report(analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: fmt.Sprintf(format, args...)})
-}
-
-func typeString(t types.Type) string {
-	return schema.TypeString(t)
+	t.pass.Report(analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: words})
 }

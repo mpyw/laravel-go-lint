@@ -22,6 +22,7 @@ Each of these has caused a wrong report here. A fixture now holds each one, but 
 | reflect | go/types | Do |
 | --- | --- | --- |
 | Names an instance `Box[int]`, with its type arguments, also as the model a join row embeds | `Obj().Name()` gives `Box` | Name types with `TypeString`, and leave the model unknown where reflect's name can't be written |
+| Adds a generic function's type arguments to the name of a type declared in it, as in `row[int]` | `Obj().Name()` gives `row` | Write a message with `TypeWords`, which gives none when a type's text isn't known |
 | Prints `byte` as `uint8`, `rune` as `int32`, and literals with its own spacing, such as `struct { X int }` | Keeps the alias and its own spacing | Print types with `TypeString` |
 | `FieldByName` counts how often a struct is reached at one depth, and tells structs apart by type | `LookupFieldOrMethod` finds methods too | Use `columnFieldByName` |
 | `TableName` counts only as `interface{ TableName() string }` | A method of any signature is found | Check the signature |

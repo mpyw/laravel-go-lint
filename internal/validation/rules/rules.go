@@ -167,11 +167,12 @@ func (c *check) rules(list []ast.Expr, field *form.Field) {
 				continue
 			}
 			item, refused := form.Item(field.Type)
-			switch {
-			case !refused:
+			if !refused {
 				c.rules(call.Args, &form.Field{Path: field.Path + ".*", Type: item})
-			case form.Spelled(field.Type):
-				c.pass.ReportRangef(call, "rule.Each on %s.%s requires a slice, array, or map field, not %s", schema.TypeString(c.form.Type), field.Path, schema.TypeString(field.Type))
+				continue
+			}
+			if words := schema.TypeWords("rule.Each on %s.%s requires a slice, array, or map field, not %s", c.form.Type, field.Path, field.Type); words != "" {
+				c.pass.ReportRangef(call, "%s", words)
 			}
 		default:
 			if comparisons[name] {

@@ -543,7 +543,7 @@ func (f *StorePage[T]) Rules() validation.Rules {
 ```
 
 </td>
-<td>The message names the form's type, which depends on <code>T</code>. The same goes for a form whose type is declared in a function.</td>
+<td>The message names the form's type, which depends on <code>T</code>. The same goes for a form whose type is declared in a generic function, or in a method of a generic type.</td>
 </tr>
 </tbody>
 </table>

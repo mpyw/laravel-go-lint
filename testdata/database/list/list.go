@@ -117,6 +117,15 @@ var Queries = []func() Built{
 	func() Built { return users().WhereIn("id", model.Query[Post]()) },           // want `WhereIn needs a slice or a subquery, but it was given \*model\.Builder\[example\.com/app/model/models\.Post\]`
 	func() Built { return users().WhereIn("id", db.Raw("select 1")) },            // want `WhereIn needs a slice or a subquery, but it was given db\.Expr`
 	func() Built { return users().WhereIn("id", func() []int64 { return ids }) }, // want `WhereIn needs a slice or a subquery, but it was given func\(\) \[\]int64`
+	// A type declared in a function is named as any other.
+	func() Built {
+		type row struct{ ID int64 }
+		return users().WhereIn("id", row{1}) // want `WhereIn needs a slice or a subquery, but it was given list\.row`
+	},
+	func() Built {
+		type row struct{ ID int64 }
+		return users().WhereIn("id", &row{1}) // want `WhereIn needs a slice or a subquery, but it was given \*list\.row`
+	},
 
 	// WhereIn refuses what db.In returns, whatever In was given.
 	func() Built { return users().WhereIn("id", db.In(ids)) },    // want `WhereIn needs a slice or a subquery, but it was given db\.Expr`

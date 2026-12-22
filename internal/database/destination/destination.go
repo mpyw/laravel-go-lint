@@ -129,12 +129,9 @@ func refused(needed need, value types.TypeAndValue) string {
 			return ""
 		}
 	}
-	switch {
-	case formats[needed] == elemFormat:
+	if formats[needed] == elemFormat {
 		return fmt.Sprintf(elemFormat, schema.ReadKind(value.Type))
-	case !schema.TypeSpellable(value.Type) || schema.TypeMentionsLocal(value.Type):
-		return ""
 	}
 
-	return fmt.Sprintf(formats[needed], schema.TypeString(value.Type))
+	return schema.TypeWords(formats[needed], value.Type)
 }

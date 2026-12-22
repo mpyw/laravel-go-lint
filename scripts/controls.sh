@@ -353,8 +353,8 @@ control "Recycle checks a slice as a model" internal/model/calls/parent.go \
 control "a parent of a type that holds a type parameter is refused" internal/model/calls/parent.go \
     's/ \|\| schema\.HasTypeParam\(t\)//' \
     go test -count=1 -run TestAnalyzer ./modelrelation
-control "a parent whose type can't be spelled is refused" internal/model/calls/parent.go \
-    's/ \|\| !schema\.TypeSpellable\(t\)//' \
+control "a parent whose type can't be spelled is refused" internal/model/check/check.go \
+    's/TypeWords\(format, args\.\.\.\); words != "" \{/TypeWords(format, args...); true {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
 control "a parent of an interface type isn't a model" internal/model/calls/parent.go \
     's/\tif types\.IsInterface\(t\) \{\n\t\treturn nil, parentIDUnknown/\tif false {\n\t\treturn nil, parentIDUnknown/' \
@@ -790,6 +790,52 @@ control --in-place "a pattern's want isn't what the framework says" testdata/val
 control "a command's types are written with its import path" internal/model/schema/type.go \
     's/if pkg\.Name\(\) == "main" \{/if false {/' \
     go test -count=1 -run TestTypeStringOfACommandIsReflects ./internal/model/schema
+# The name of a type declared in a function.
+control "a type declared in a generic function is given by its bare name" internal/model/schema/type.go \
+    's/\(w\.link \|\| typeInGeneric\(obj\)\)/w.link/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the link name of a type declared in a function has no number" internal/model/schema/type.go \
+    's/\(w\.link \|\| typeInGeneric\(obj\)\)/typeInGeneric(obj)/' \
+    go test -count=1 -run TestTypeStringIsReflects ./internal/model/schema
+control "any function around a type is generic" internal/model/schema/type.go \
+    's/sig\.RecvTypeParams\(\)\.Len\(\) == 0/sig.RecvTypeParams().Len() < 0/' \
+    go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+control "a function's own type parameters aren't its types'" internal/model/schema/type.go \
+    's/if sig\.TypeParams\(\)\.Len\(\) == 0 && /if /' \
+    go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+control "a receiver's type parameters aren't its method's types'" internal/model/schema/type.go \
+    's/ && sig\.RecvTypeParams\(\)\.Len\(\) == 0 \{/ {/' \
+    go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+control "a generic function anywhere holds every type" internal/model/schema/type.go \
+    's/if s == fn\.Scope\(\) \{/if true {/' \
+    go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+control "a type in a closure isn't in the function around it" internal/model/schema/type.go \
+    's/s != nil; s = s\.Parent\(\)/s == obj.Parent(); s = s.Parent()/' \
+    go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+control "no function holds a type" internal/model/schema/type.go \
+    's/if holds\(o\) \{/if holds(o) \&\& false {/' \
+    go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+control "no method holds a type" internal/model/schema/type.go \
+    's/; ok && slices\.ContainsFunc\(/; ok \&\& false \&\& slices.ContainsFunc(/' \
+    go test -count=1 -run TestTypeStringOfALocalTypeIsReflects ./internal/model/schema
+control "a model declared in a generic function is read" internal/model/schema/read.go \
+    's/ \|\| !TypeSpellable\(n\)\)/)/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a join row whose name isn't known is named" internal/model/schema/read.go \
+    's/if !TypeSpellable\(t\) \|\| /if /' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a join row's model whose name isn't known is named" internal/model/schema/read.go \
+    's/ \|\| !TypeSpellable\(embedded\.Type\(\)\) \{/ {/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "an embed is given a type whose name isn't known" internal/model/check/check.go \
+    's/return schema\.TypeString\(t\), schema\.TypeSpellable\(t\)/return schema.TypeString(t), true/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a nil parent is given by its type" internal/model/check/check.go \
+    's/\tif null \{/\tif false {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a tag's words with a type that isn't known are reported" modeltag/modeltag.go \
+    's/if !ok \|\| words == "" \{/if !ok {/' \
+    go test -count=1 -run TestAnalyzer ./modeltag
 control "a Sometimes in a named field is misplaced" internal/validation/form/form.go \
     's/if !direct \{/if true {/' \
     go test -count=1 ./validationform
@@ -1018,7 +1064,7 @@ control "a part of a variable is the variable" internal/validation/rules/rules.g
     's/if len\(index\) > 0 \{/if len(index) > 99 {/' \
     go test -count=1 ./validationrule
 control "a form whose name isn't known is named" internal/validation/form/pointer.go \
-    's/if !Spelled\(at\.around\[0\]\) \|\| /if /' \
+    's/if !schema\.TypeSpellable\(at\.around\[0\]\) \|\| /if /' \
     go test -count=1 ./validationrule
 control "a form that is a part of a variable is one of its own" internal/validation/rules/rules.go \
     's/Value: root != nil && x != nil/Value: x != nil/' \
@@ -1045,7 +1091,7 @@ control "an Each in an Each is of the field" internal/validation/rules/rules.go 
     's/c\.rules\(call\.Args, &form\.Field\{[^}]*\}\)/_ = item\n\t\t\t\tc.rules(call.Args, field)/' \
     go test -count=1 ./validationrule
 control "a field's type whose text isn't known is given" internal/validation/rules/rules.go \
-    's/case form\.Spelled\(field\.Type\):/default:/' \
+    's/field\.Type\); words != "" \{/field.Type); true {/' \
     go test -count=1 ./validationrule
 control "a field with a Label isn't read" internal/validation/rules/rules.go \
     's/"\(" \+ rulePath \+ "\.FieldRules\)\.Label", //' \
@@ -1188,8 +1234,8 @@ control "a scalar field holds every place after it" internal/validation/form/poi
 control "a place is found from the struct around it alone" internal/validation/form/pointer.go \
     's/offset \+= sizes/offset = sizes/' \
     go test -count=1 ./validationrule
-control "a type in the words is spelled as Go does" internal/validation/form/pointer.go \
-    's/if !Spelled\(t\) \{/if false {/' \
+control "a type in the words is spelled as Go does" internal/model/schema/type.go \
+    's/s, ok := typeSpell\(t\)\n\t\t\tif !ok \{/s, _ := typeSpell(t)\n\t\t\tif false {/' \
     go test -count=1 ./validationrule
 control "a struct behind a hidden pointer is behind the field of its place" internal/validation/form/pointer.go \
     's/if at\.inForm \{\n\t\t\t\tnext/if true {\n\t\t\t\tnext/' \
@@ -1333,10 +1379,7 @@ control "a pointer to any type of db is a subquery" internal/database/list/list.
     's/n\.Obj\(\)\.Name\(\) == "Query" && //' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a type that %T prints in a way of its own is named" internal/database/list/list.go \
-    's/schema\.TypeSpellable\(value\.Type\) && //' \
-    go test -count=1 -run TestAnalyzer ./dbquery
-control "a type declared in a function is given by its bare name" internal/database/list/list.go \
-    's/ && !schema\.TypeMentionsLocal\(value\.Type\)//' \
+    's/, schema\.TypeSpellable\(value\.Type\)/, true/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "the error of a db.In that WhereIn refuses is reported" internal/database/list/list.go \
     's/given\[expr\] \|\| //' \
@@ -1403,10 +1446,7 @@ control "SoleInto gives scanSet's words" internal/database/destination/destinati
     's/sole: soleFormat/sole: rowsFormat/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a destination that %T prints in a way of its own is named" internal/database/destination/destination.go \
-    's/!schema\.TypeSpellable\(value\.Type\) \|\| //' \
-    go test -count=1 -run TestAnalyzer ./dbquery
-control "a destination's type declared in a function is given by its bare name" internal/database/destination/destination.go \
-    's/ \|\| schema\.TypeMentionsLocal\(value\.Type\)//' \
+    's/schema\.TypeWords\(formats\[needed\], value\.Type\)/fmt.Sprintf(formats[needed], schema.TypeString(value.Type))/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a call of several results has a destination" internal/database/destination/destination.go \
     's/ \|\| place >= len\(c\.Args\)//' \

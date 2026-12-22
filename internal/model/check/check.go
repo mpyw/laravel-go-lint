@@ -329,10 +329,10 @@ func (ch *checker) inferred(m *schema.Model) {
 	if p, ok := t.Underlying().(*types.Pointer); ok {
 		t = p.Elem()
 	}
-	if isStruct(t) || !schema.TypeSpellable(t) {
+	if isStruct(t) {
 		return
 	}
-	ch.reportRelations(c.Expr.Fun, "pass a relationship name to %s when using keys of type %s", c.Spec.Infers, typeString(t))
+	ch.reportRelations(c.Expr.Fun, "pass a relationship name to %s when using keys of type %s", c.Spec.Infers, t)
 }
 
 // routeParameters reports a FromRoute given more than one route
@@ -381,11 +381,11 @@ func (ch *checker) modelProblem(m *schema.Model) bool {
 	case !m.JoinRow:
 		return false
 	case c.Name == "Unique" || c.Name == "Exists":
-		problem = fmt.Sprintf("%s[%s] requires a model type, not a join-row wrapper", c.Name, typeString(m.Type))
+		problem = fmt.Sprintf("%s[%s] requires a model type, not a join-row wrapper", c.Name, schema.TypeString(m.Type))
 	case queries[c.Name]:
-		problem = fmt.Sprintf("%s holds a %s with its join row, so it's read through the relationship that joins them, with model.Related[%[1]s] or With", typeString(m.Type), m.Name)
+		problem = fmt.Sprintf("%s holds a %s with its join row, so it's read through the relationship that joins them, with model.Related[%[1]s] or With", schema.TypeString(m.Type), m.Name)
 	case writes[c.Name] != "":
-		problem = fmt.Sprintf("%s takes a model, but %s holds a %s with its join row: pass the %[3]s it embeds, such as &x.%[3]s", writes[c.Name], typeString(m.Type), m.Name)
+		problem = fmt.Sprintf("%s takes a model, but %s holds a %s with its join row: pass the %[3]s it embeds, such as &x.%[3]s", writes[c.Name], schema.TypeString(m.Type), m.Name)
 	default:
 		return false
 	}
@@ -751,13 +751,13 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 			accepts = types.Implements(types.NewPointer(c.Related), iface)
 		}
 		if !accepts {
-			ch.reportRelations(c.Expr, "%s's %s refers to a %s, but %s was given a %s", m.Name, s.value, typeString(r.Related), c.Name, typeString(c.Related))
+			ch.reportRelations(c.Expr, "%s's %s refers to a %s, but %s was given a %s", m.Name, s.value, r.Related, c.Name, c.Related)
 		}
 		return accepts
 	}
 	if c.Spec.Related == calls.ExactModel {
 		if ch.wrongModel(r) {
-			ch.reportRelations(c.Expr, "%s's %s are %s models, but %s was given a %s", m.Name, s.value, typeString(ch.reader.ModelOf(r.Related)), c.Name, typeString(c.Related))
+			ch.reportRelations(c.Expr, "%s's %s are %s models, but %s was given a %s", m.Name, s.value, ch.reader.ModelOf(r.Related), c.Name, c.Related)
 			return false
 		}
 		return ch.reader.ModelOf(r.Related) != nil
@@ -765,7 +765,7 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 	if r.Kind == schema.MorphTo {
 		iface, _ := r.Related.Underlying().(*types.Interface)
 		if _, isStruct := c.Related.Underlying().(*types.Struct); !isStruct || iface == nil || !types.Implements(types.NewPointer(c.Related), iface) {
-			ch.reportRelations(c.Expr, "the %s relationship holds a %s, but %s was given a function of a *model.Builder[%s], and *%[4]s doesn't implement %[2]s", r.Name, typeString(r.Related), said(c.Name), typeString(c.Related))
+			ch.reportRelations(c.Expr, "the %s relationship holds a %s, but %s was given a function of a *model.Builder[%s], and *%[4]s doesn't implement %[2]s", r.Name, r.Related, said(c.Name), c.Related)
 			return false
 		}
 		return true
@@ -778,11 +778,11 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 		return false
 	}
 	if !types.Identical(got.Model, want) {
-		ch.reportRelations(c.Expr, "%s's %s are %s models, but %s was given a function of a *model.Builder[%s]", m.Name, s.value, typeString(r.Related), said(c.Name), typeString(c.Related))
+		ch.reportRelations(c.Expr, "%s's %s are %s models, but %s was given a function of a *model.Builder[%s]", m.Name, s.value, r.Related, said(c.Name), c.Related)
 		return false
 	}
 	if got.JoinRow && !r.Kind.Joined() {
-		ch.reportRelations(c.Expr, "%s holds a join row, but %s's %s is a %s relationship, which has none", typeString(c.Related), m.Name, s.value, r.Kind)
+		ch.reportRelations(c.Expr, "%s holds a join row, but %s's %s is a %s relationship, which has none", c.Related, m.Name, s.value, r.Kind)
 		return false
 	}
 
@@ -794,10 +794,10 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 func (ch *checker) refused() {
 	for _, p := range ch.call.Refused {
 		if p.ZeroID {
-			ch.reportRelations(p.Expr, "%s takes a %s that exists, but its ID is zero: create it first", ch.call.Name, typeString(p.Type))
+			ch.reportRelations(p.Expr, "%s takes a %s that exists, but its ID is zero: create it first", ch.call.Name, p.Type)
 			continue
 		}
-		ch.reportRelations(p.Expr, "%s takes a model or a factory, but was given a %s", ch.call.Name, typeString(p.Type))
+		ch.reportRelations(p.Expr, "%s takes a model or a factory, but was given a %s", ch.call.Name, p.Type)
 	}
 }
 
@@ -825,13 +825,15 @@ func (ch *checker) parentArg(m *schema.Model) bool {
 	case !c.Spec.Struct && pointer && isStruct(p.Elem()):
 		return true
 	}
-	if !schema.TypeSpellable(t) {
-		return false
+	var given any = t
+	if null {
+		// The framework's %T of a nil interface.
+		given = "<nil>"
 	}
 	if c.Spec.Struct {
-		ch.reportRelations(arg, "%s takes a model or a non-nil pointer to a model, but was given %s", c.Name, typeString(t))
+		ch.reportRelations(arg, "%s takes a model or a non-nil pointer to a model, but was given %s", c.Name, given)
 	} else {
-		ch.reportRelations(arg, "%s takes a non-nil pointer to a parent model, but was given %s", c.Name, typeString(t))
+		ch.reportRelations(arg, "%s takes a non-nil pointer to a parent model, but was given %s", c.Name, given)
 	}
 
 	return false
@@ -856,12 +858,12 @@ func (ch *checker) parent(m *schema.Model, r *schema.Relation, name string) bool
 		switch r.Kind {
 		case schema.BelongsTo:
 			if !types.Identical(p.Elem(), r.Related) {
-				ch.reportRelations(arg, "%s's %s refers to a %s, not a %s", m.Name, name, typeString(r.Related), typeString(p.Elem()))
+				ch.reportRelations(arg, "%s's %s refers to a %s, not a %s", m.Name, name, r.Related, p.Elem())
 				return false
 			}
 		case schema.MorphTo:
 			if iface, ok := r.Related.Underlying().(*types.Interface); ok && !types.Implements(t, iface) {
-				ch.reportRelations(arg, "%s's %s refers to a %s, which %s doesn't implement", m.Name, name, typeString(r.Related), typeString(t))
+				ch.reportRelations(arg, "%s's %s refers to a %s, which %s doesn't implement", m.Name, name, r.Related, t)
 				return false
 			}
 		}
@@ -874,13 +876,13 @@ func (ch *checker) parent(m *schema.Model, r *schema.Relation, name string) bool
 	if r.Kind == schema.MorphTo {
 		iface, ok := r.Related.Underlying().(*types.Interface)
 		if ok && (!isStruct(value) || !types.Implements(types.NewPointer(value), iface)) {
-			ch.reportRelations(arg, "%s's %s holds a %s, but Associate was given a %s, which doesn't implement it", m.Name, r.Name, typeString(r.Related), typeString(t))
+			ch.reportRelations(arg, "%s's %s holds a %s, but Associate was given a %s, which doesn't implement it", m.Name, r.Name, r.Related, t)
 			return false
 		}
 		return ok
 	}
 	if model := ch.reader.ModelOf(r.Related); model != nil && !types.Identical(value, model) {
-		ch.reportRelations(arg, "%s's %s is a %s, but Associate was given a %s", m.Name, name, typeString(model), typeString(t))
+		ch.reportRelations(arg, "%s's %s is a %s, but Associate was given a %s", m.Name, name, model, t)
 		return false
 	}
 
@@ -916,10 +918,10 @@ func (ch *checker) ignore(m *schema.Model) {
 // which it checks before anything else.
 func (ch *checker) findMorph() {
 	t := ch.call.Interface
-	if ch.cat&Relations == 0 || !calls.Usable(t) || types.IsInterface(t) || !schema.TypeSpellable(t) {
+	if ch.cat&Relations == 0 || !calls.Usable(t) || types.IsInterface(t) {
 		return
 	}
-	ch.report(ch.call.Expr.Fun, "FindMorph's type argument is a morph_to relationship's interface, such as Commentable, but %s is a %s", typeString(t), schema.ReadKind(t))
+	ch.report(ch.call.Expr.Fun, "FindMorph's type argument is a morph_to relationship's interface, such as Commentable, but %s is a %s", t, schema.ReadKind(t))
 }
 
 // column reports a column that the framework would panic on for role.
@@ -1187,7 +1189,7 @@ func plainTypeString(t types.Type) (string, bool) {
 		if t.TypeArgs().Len() > 0 {
 			return "", false
 		}
-		return typeString(t), true
+		return schema.TypeString(t), schema.TypeSpellable(t)
 	case *types.Pointer:
 		if s, ok := plainTypeString(t.Elem()); ok {
 			return "*" + s, true
@@ -1222,8 +1224,12 @@ func listRelations(m *schema.Model) string {
 	return "its relationships are " + strings.Join(m.RelationNames(), ", ")
 }
 
+// report reports at at. It writes a type among args as the framework's %s
+// and %T of a reflect type do, and reports nothing when that isn't known.
 func (ch *checker) report(at ast.Node, format string, args ...any) {
-	ch.pass.Report(analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: fmt.Sprintf(format, args...)})
+	if words := schema.TypeWords(format, args...); words != "" {
+		ch.pass.Report(analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: words})
+	}
 }
 
 // reportName reports a name that isn't one of names. When one of names is
@@ -1251,14 +1257,4 @@ func isNil(info *types.Info, e ast.Expr) bool {
 func isStruct(t types.Type) bool {
 	_, ok := t.Underlying().(*types.Struct)
 	return ok
-}
-
-// typeString writes t as the framework's %s and %T of a reflect type do.
-// The framework's %T of a nil interface is <nil>.
-func typeString(t types.Type) string {
-	if b, ok := t.(*types.Basic); ok && b.Kind() == types.UntypedNil {
-		return "<nil>"
-	}
-
-	return schema.TypeString(t)
 }

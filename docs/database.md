@@ -449,7 +449,7 @@ On a model's builder, a call with a wrong column or relationship gets only the [
 
 A call through an interface isn't read, and neither is one whose arguments are one call of several results, as in `Where(condition())`. On a `model.Builder`, a call that names a column isn't read when the model is an instance of a generic type, such as `Box[int]`, or when the column has a table's name before it and the model's `TableName` doesn't return a constant. `model.FindMany` isn't read either when its model is an instance or a type parameter.
 
-A value whose type is declared in a function isn't reported, since Go prints such a type in another way when the function is generic. Neither is one with a struct type written out in a type argument, such as `Box[struct{ X int }]`. Where the report is `reflect`'s, it names only the kind, so both are reported.
+A value whose type is declared in a generic function isn't reported, since Go adds the function's type arguments to the type's name, as in `app.row[int]`. Neither is one with a struct type written out in a type argument, such as `Box[struct{ X int }]`, or a type declared in a function there, such as `Box[row]`. Where the report is `reflect`'s, it names only the kind, so both are reported.
 
 A nil given to `InsertReturningInto`, `UpdateReturningInto`, or `DeleteReturningInto` isn't reported. The framework crashes on it with a nil pointer dereference, which says nothing of the mistake.
 

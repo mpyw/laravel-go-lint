@@ -387,6 +387,20 @@ model.Query[Box[int]]().
 <td>
 
 ```go
+func Search[F any](filter F) {
+	type row struct{ ID int64 }
+	model.Query[row]().
+		Where("nmae", "=", filter)
+}
+```
+
+</td>
+<td>The model is declared in a generic function, so its name in the framework's message holds the type arguments, as in <code>row[int]</code>. One declared in any other function is checked</td>
+</tr>
+<tr>
+<td>
+
+```go
 model.Query[User]().
 	Where("posts.whatever", "=", 1)
 ```

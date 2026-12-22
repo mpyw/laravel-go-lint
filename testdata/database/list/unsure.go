@@ -34,10 +34,10 @@ var Unsure = []func() Built{
 
 	// The words aren't known: a struct literal in a type argument.
 	func() Built { return users().WhereIn("id", box[struct{ X int }]{}) },
-	// A type declared in a function, which may be a generic one.
+	// A type declared in a function has a number of the compiler's there.
 	func() Built {
 		type row struct{ ID int64 }
-		return users().WhereIn("id", row{1})
+		return users().WhereIn("id", box[row]{})
 	},
 
 	// The column may be wrong.
@@ -56,6 +56,7 @@ func generic[T any](value T) []Built {
 		users().WhereIn("id", value),
 		users().WhereIn("id", &value),
 		users().WhereIn("id", []T{value}),
+		users().WhereIn("id", row{1}),
 		users().WhereIn("id", &row{1}),
 		users().WhereIn("id", id), // want `WhereIn needs a slice or a subquery, but it was given int64`
 		model.Query[T]().WhereIn("id", id),
