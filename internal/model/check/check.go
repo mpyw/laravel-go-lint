@@ -146,9 +146,10 @@ func (ch *checker) run() bool {
 		ch.routeParameters(m)
 		return false
 	}
-	// A factory makes its call at Create after model.Create[T], which
-	// panics first on a T that holds a join row.
-	if !m.Usable() || c.Spec == nil || c.AtCreate && m.JoinRow {
+	// A factory makes its call at Create after model.Create[T], and
+	// FindForLogin its Where after model.Query[T], which panics first on a
+	// T that holds a join row.
+	if !m.Usable() || c.Spec == nil || (c.AtCreate || c.Name == "FindForLogin") && m.JoinRow {
 		return false
 	}
 	if !ch.before(m) {
@@ -997,7 +998,10 @@ func (ch *checker) embedCondition(m *schema.Model, s str) {
 		return
 	}
 	if operator == "=" {
-		if c.Spec.Value != 0 && c.Spec.Value < len(c.Expr.Args) {
+		switch {
+		case c.Spec.Gives != "":
+			ch.embedGiven(m, s.value, s.expr, c.Spec.Gives)
+		case c.Spec.Value != 0 && c.Spec.Value < len(c.Expr.Args):
 			ch.embedValue(m, s.value, c.Expr.Args[c.Spec.Value])
 		}
 		return

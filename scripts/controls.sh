@@ -311,7 +311,7 @@ control "HasWith goes on past Relate without its keys" internal/model/check/chec
     's/return passed && ch\.relates\(m, first\)/return passed/' \
     go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
 control "a factory of a join row is checked at Create" internal/model/check/check.go \
-    's/ \|\| c\.AtCreate && m\.JoinRow \{/ {/' \
+    's/\(c\.AtCreate \|\| c\.Name == "FindForLogin"\) && m\.JoinRow/c.Name == "FindForLogin" \&\& m.JoinRow/' \
     go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
 control "HasWith calls only Relate" internal/model/calls/calls.go \
     's/"HasWith": \{name: last\(3\), calls: \[\]string\{"factory\.HasWith", "Relate", "AttachWith"\}\}/"HasWith": {name: last(3), calls: []string{"factory.HasWith", "Relate"}}/' \
@@ -618,6 +618,58 @@ control "the analyzer's words of a limit differ from the framework's" internal/s
 control --in-place "a task call's want isn't what the framework says" testdata/schedule/task/task.go \
     's/the limit is -4/the limit is -5/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The Username of auth.ModelUsers, which modelcolumn checks.
+control "a provider's Username isn't read" internal/model/calls/calls.go \
+    's/case fn\.FullName\(\) == rootPath\+"\.Users":/case false:/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a FindForLogin call's Username isn't read" internal/model/calls/calls.go \
+    's/case findsForLogin\(fn\):/case false:/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "every method of ModelUsers reads Username" internal/model/calls/calls.go \
+    's/fn\.Name\(\) != "FindForLogin" \|\| //' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a ModelUsers of any package is auth's" internal/model/calls/calls.go \
+    's/ \|\| fn\.Pkg\(\)\.Path\(\) != authPath \{/ {/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "the FindForLogin of any type of auth is ModelUsers's" internal/model/calls/calls.go \
+    's/return ok && n\.Obj\(\)\.Name\(\) == "ModelUsers"/return ok \&\& n.Obj().Name() != ""/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a provider's own FindForLogin reads Username" internal/model/calls/calls.go \
+    's/if !findsForLogin\(method\) \{/if method == nil {/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "an empty Username is a column" internal/model/calls/calls.go \
+    's/ \|\| value\.ExactString\(\) == `""`//' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a pointer to a literal isn't read" internal/model/calls/calls.go \
+    's/ok && u\.Op == token\.AND \{\n\t\te = /ok \&\& u.Op == token.MUL {\n\t\te = /' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a key that names a promoted field isn't read" internal/model/calls/calls.go \
+    's/at := slices\.Index\(path, field\.Origin\(\)\); at >= 0/at := slices.Index(path, field.Origin()); at == 0/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a field of a generic struct isn't its origin's" internal/model/calls/calls.go \
+    's/slices\.Index\(path, field\.Origin\(\)\)/slices.Index(path, field)/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a literal without keys gives only its first field" internal/model/calls/calls.go \
+    's/structOf\(info\.TypeOf\(lit\)\)\.Field\(i\)/structOf(info.TypeOf(lit)).Field(0 * i)/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "the login of a join row is checked" internal/model/check/check.go \
+    's/\(c\.AtCreate \|\| c\.Name == "FindForLogin"\) && m\.JoinRow/c.AtCreate \&\& m.JoinRow/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a login may name an embedded struct" internal/model/calls/calls.go \
+    's/Compares: "=", Gives: "string"\}/Compares: "="}/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a login's Where differs from the framework's" internal/model/calls/calls.go \
+    's/Compares: "=", Gives: "string"\}/Compares: "!=", Gives: "string"}/' \
+    go test -count=1 -run TestLoginIsTheFrameworksWhere ./internal/model/calls
+control --in-place "a provider's want isn't what the framework says" testdata/auth/column/column.go \
+    's/(Members\{Username: \("login"\)\}\) \/\/ want `Member has no column )"login"/$1"logon"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the auth page shows a report the analyzer doesn't give" docs/auth.md \
+    's/Member has no column "login"/Member has no column "logon"/' \
+    go test -count=1 ./internal/readme
+control "the auth page lists a silent example that reports" docs/auth.md \
+    's/auth\.ModelUsers\[Member\]\{Username: column\}/auth.ModelUsers[Member]{Username: "login"}/' \
+    go test -count=1 ./internal/readme
 # The operators of queries, the dbquery analyzer's check.
 control "an operator in capitals is refused" internal/database/operator/operator.go \
     's/strings\.ToLower\(strings\.TrimSpace\(operator\)\)/strings.TrimSpace(operator)/' \
