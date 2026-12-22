@@ -51,6 +51,11 @@ type Sack[T any] struct {
 // Pouch is a mistake outside any field.
 type Pouch[T any] []validation.Sometimes[T]
 
+// Table has the mistake in a map whose key is any string.
+type Table[K ~string] struct {
+	Items map[K]validation.Sometimes[int] // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+}
+
 // Unbound has a mistake. The calls that give it are in Unsure.
 type Unbound struct {
 	Tags []validation.Sometimes[string] `json:"tags"`
@@ -75,6 +80,7 @@ var Once = []func(r *web.Request){
 	},
 	func(r *web.Request) { _, _ = r.Bind[Paired[string]]() },
 	func(r *web.Request) { _, _ = r.Bind[Sack[int]]() },
+	func(r *web.Request) { _, _ = r.Bind[Table[string]]() },
 	func(r *web.Request) { _, _ = r.Bind[shared.Codes]() }, // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
 	func(r *web.Request) { _, _ = r.Bind[shared.Codes]() },
 	func(r *web.Request) { _, _ = r.Bind[shared.Settings]() }, // want `validation\.Sometimes\[bool\] can only be used as a direct struct field`

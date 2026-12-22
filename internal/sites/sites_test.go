@@ -745,6 +745,7 @@ var fixtures = map[string]string{
 	"sometimes":   "validation",
 	"operator":    "dbquery",
 	"command":     "validation",
+	"each":        "validation",
 	"list":        "dbquery",
 	"destination": "dbquery",
 	"path":        "routetable",

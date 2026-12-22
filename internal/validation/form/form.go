@@ -50,12 +50,71 @@ func Validated(t types.Type) *Misplaced {
 	return w.found
 }
 
+// Resolve returns the path and the type of the field of the struct type t
+// that index leads to, as types.Selection's Index does. It mirrors how
+// validation.For looks a field pointer up (validation/for.go:188, :242). It
+// reports false when For refuses the pointer, or may: when input can't name
+// the field, a name on the way has path syntax, or the way crosses a pointer.
+func Resolve(t types.Type, index []int) (path string, field types.Type, ok bool) {
+	fields, _ := inputFields(t)
+	for _, f := range fields {
+		n := len(f.index)
+		if len(index) < n || !slices.Equal(f.index, index[:n]) {
+			continue
+		}
+		if f.pointer || f.hasPathSyntax() {
+			return "", nil, false
+		}
+		if len(index) == n {
+			return f.name, f.v.Type(), true
+		}
+		// For looks into a plain struct only (validation/paths.go:697).
+		inner := f.v.Type()
+		if _, ok := inner.Underlying().(*types.Struct); !ok || sometimesValue(inner) != nil || readsText(inner) {
+			return "", nil, false
+		}
+		path, field, ok := Resolve(inner, index[n:])
+
+		return f.name + "." + path, field, ok
+	}
+
+	return "", nil, false
+}
+
+// Item mirrors elementType (validation/for.go:132): it returns the type of
+// the items that rule.Each gives its rules to in a field of type t, or nil
+// when it isn't known, as in an interface. refused is whether validation.For
+// panics, since t holds no items.
+func Item(t types.Type) (item types.Type, refused bool) {
+	var seen []types.Type
+	for !contains(seen, t) {
+		seen = append(seen, t)
+		if value := sometimesValue(t); value != nil {
+			t = value
+			continue
+		}
+		switch u := t.Underlying().(type) {
+		case *types.Pointer:
+			t = u.Elem()
+		case *types.Interface:
+			return nil, false
+		default:
+			item = element(t)
+			return item, item == nil
+		}
+	}
+
+	// The framework never gets out of a type such as type P *P.
+	return nil, false
+}
+
 // A walk is one run of checkSometimes (internal/dot/struct.go:214), or, when
 // schema is set, of checkSchema.
 type walk struct {
 	schema bool
 	// declared is set for a look into the type that a generic type declares
-	// a field with. A type parameter then holds nothing.
+	// a field with. A type parameter then holds nothing, and one that is a
+	// map's key may be a string.
 	declared bool
 	// seen holds the types that the framework doesn't walk twice: structs,
 	// and in checkSometimes every type but Sometimes.
@@ -75,8 +134,8 @@ func (w *walk) visit(t types.Type, direct bool, wraps []types.Type, field *types
 		}
 		return w.visit(value, false, wraps, field)
 	}
-	if isOpen(t) {
-		return !w.declared
+	if isOpen(t) && !w.declared {
+		return true
 	}
 	if st, ok := t.Underlying().(*types.Struct); ok {
 		return w.visitStruct(t, st, field)
@@ -160,7 +219,8 @@ func isOpen(t types.Type) bool {
 }
 
 // element returns the type that the framework walks to from a pointer, a
-// slice, an array, or a map with string keys, or nil for any other type.
+// slice, an array, or a map with string keys, or nil for any other type. A
+// map whose key is a type parameter counts, since the key may be a string.
 func element(t types.Type) types.Type {
 	switch u := t.Underlying().(type) {
 	case *types.Pointer:
@@ -170,7 +230,7 @@ func element(t types.Type) types.Type {
 	case *types.Array:
 		return u.Elem()
 	case *types.Map:
-		if key, ok := u.Key().Underlying().(*types.Basic); ok && key.Kind() == types.String {
+		if key, ok := u.Key().Underlying().(*types.Basic); isOpen(u) || ok && key.Kind() == types.String {
 			return u.Elem()
 		}
 	}
@@ -200,6 +260,11 @@ func isDeclared(t types.Type, name string) bool {
 type inputField struct {
 	name string
 	v    *types.Var
+	// index leads to the field from the struct, through the embedded structs
+	// that hold it, as reflect's does. pointer is whether one of those is
+	// embedded by a pointer.
+	index   []int
+	pointer bool
 }
 
 // hasPathSyntax mirrors hasPathSyntax (validation/for.go:219), of a name that
@@ -214,12 +279,14 @@ func (f inputField) hasPathSyntax() bool {
 // one depth claim one name. Those two are left out.
 func inputFields(t types.Type) (fields []inputField, duplicate bool) {
 	type embedded struct {
-		t     types.Type
-		count int
+		t       types.Type
+		count   int
+		index   []int
+		pointer bool
 	}
 	hidden := map[string]bool{}
 	var visited []types.Type
-	for level := []embedded{{t, 1}}; len(level) > 0; {
+	for level := []embedded{{t: t, count: 1}}; len(level) > 0; {
 		var next []embedded
 		var found []inputField
 		named := map[string]int{}
@@ -231,6 +298,7 @@ func inputFields(t types.Type) (fields []inputField, duplicate bool) {
 			for i := range st.NumFields() {
 				f := st.Field(i)
 				name, ok := fieldName(f, st.Tag(i))
+				index := append(slices.Clip(at.index), i)
 				switch {
 				case !ok:
 				case name == "":
@@ -238,11 +306,11 @@ func inputFields(t types.Type) (fields []inputField, duplicate bool) {
 					if j := slices.IndexFunc(next, func(e embedded) bool { return types.Identical(e.t, inner) }); j >= 0 {
 						next[j].count = 2
 					} else {
-						next = append(next, embedded{inner, at.count})
+						next = append(next, embedded{inner, at.count, index, at.pointer || !types.Identical(inner, f.Type())})
 					}
 				case !hidden[name]:
 					if named[name] == 0 {
-						found = append(found, inputField{name, f})
+						found = append(found, inputField{name, f, index, at.pointer})
 					}
 					named[name] += at.count
 				}

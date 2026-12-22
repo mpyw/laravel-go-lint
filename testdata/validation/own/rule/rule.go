@@ -1,9 +1,14 @@
 // Package rule is the application's own. Its functions have the names of
-// go.laravel.com/validation/rule's, but take any text.
+// go.laravel.com/validation/rule's, but take any text, and any field.
 package rule
+
+import "go.laravel.com/validation"
 
 // Regex returns the pattern as it is.
 func Regex(pattern string) string { return pattern }
 
 // NotRegex returns the pattern as it is.
 func NotRegex(pattern string) string { return pattern }
+
+// Each gives no rule.
+func Each(...validation.Rule) validation.Rule { return nil }

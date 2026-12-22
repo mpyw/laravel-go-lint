@@ -1,6 +1,6 @@
 # Validation
 
-The `validation` analyzer checks two things in a form: the patterns of its rules, and the places of `validation.Sometimes` in its type. Each mistake panics on every request to the route, and the analyzer reports that panic before the program runs.
+The `validation` analyzer checks three things in a form: the patterns of its rules, the places of `validation.Sometimes` in its type, and the fields that `rule.Each` is given to. Each mistake panics on every request to the route, and the analyzer reports that panic before the program runs.
 
 ## What it reports
 
@@ -164,6 +164,74 @@ The report is the framework's panic message, without its `validation: ` prefix. 
 > [!NOTE]
 > Two other panics can come first. Each call that takes a pointer to the form refuses a nil one, in other words. And `validation.Validate` first resolves the field pointers of the rules it is given, and panics on a wrong one.
 
+> [!NOTE]
+> The report names a type inside another's brackets by its import path, and a type of `package main` there by `main`, as in `validation.Sometimes[main.Address]`. That is what the built command prints. `go test` compiles the package under its import path, so the same panic in its tests has that path in place of `main`.
+
+### `rule.Each` on a field without items
+
+`rule.Each` gives its rules to each item of a slice, an array, or a map with string keys. `validation.For` panics when the field holds anything else. A form's `Rules` method calls `For` on every request.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+var form struct{ Title string }
+validation.For(&form,
+	rule.Field(&form.Title, rule.Each(rule.Max(10))),
+)
+```
+
+</td>
+<td><code>rule.Each on struct { Title string }.Title requires a slice, array, or map field, not string</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Tags []string }
+r.ValidateInto(&form,
+	rule.Field(&form.Tags, rule.Each(rule.Each(rule.Max(10)))),
+)
+```
+
+</td>
+<td><code>rule.Each on struct { Tags []string }.Tags.* requires a slice, array, or map field, not string</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Scores map[int]int }
+urgent := r.URL.Path == "/urgent"
+r.QueryInto(&form,
+	rule.Field(&form.Scores,
+		rule.When(urgent, rule.Each(rule.Max(10))),
+	),
+)
+```
+
+</td>
+<td><code>rule.Each on struct { Scores map[int]int }.Scores requires a slice, array, or map field, not map[int]int</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's panic message, without its `validation: ` prefix, at the `rule.Each`. It names the form's type, such as `requests.StorePost`, the field as input names it, and the field's type. `.*` in the field's name stands for its items.
+
+| Question | Answer |
+| --- | --- |
+| Which calls are read | `validation.For` and `validation.Validate`, and `ValidateInto`, `ValidateIntoBag`, and `QueryInto` of `web.Request` |
+| Which rules are read | Each `rule.Each` written in the call: among the rules of a `rule.Field`, or inside a `rule.Each`, a `rule.When`, or a `rule.Message` there |
+| Which fields hold items | A slice, an array, and a map with string keys, also behind pointers or in a `validation.Sometimes`. A field of an interface type may hold a list, so it isn't reported |
+
+> [!NOTE]
+> A `rule.When` drops its rules when its condition is false, so a `rule.Each` inside panics only on the requests where it is true. The analyzer reports it unless the condition is the constant `false`. In the same way, a call of `web.Request` panics only on a request that is authorized and whose input can be read.
+
 ## When it stays silent
 
 <table>
@@ -274,16 +342,77 @@ func (f *UpdateProfile) Rules() validation.Rules {
 </td>
 <td><code>validation.For</code> doesn't look at the form's type. A call that binds or validates the form is reported.</td>
 </tr>
+<tr>
+<td>
+
+```go
+var form struct{ Title string }
+items := rule.Each(rule.Max(10))
+validation.For(&form, rule.Field(&form.Title, items))
+```
+
+</td>
+<td>The <code>rule.Each</code> isn't written in the call.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Title string }
+validation.For(&form,
+	rule.Field(&form.Title,
+		rule.When(false, rule.Each(rule.Max(10))),
+	),
+)
+```
+
+</td>
+<td>The condition is a constant that is false, so the framework never sees the rule.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct {
+	Title string `json:"-"`
+}
+validation.For(&form,
+	rule.Field(&form.Title, rule.Each(rule.Max(10))),
+)
+```
+
+</td>
+<td>The framework panics on the field's pointer first, in other words, since input can't name the field. A check of this is planned.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type StorePage[T any] struct {
+	Total int
+	Items []T
+}
+
+func (f *StorePage[T]) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Total, rule.Each(rule.Max(10))),
+	)
+}
+```
+
+</td>
+<td>The message names the form's type, which depends on <code>T</code>. The same goes for a form whose type is declared in a function.</td>
+</tr>
 </tbody>
 </table>
 
-The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go).
+The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go).
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
 | [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes` that the analyzer finds, and on none when it finds none. |
 | [Lean proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Walk.lean) | A report is the framework's first panic. A form that a binding call accepts has no misplaced `Sometimes` at any depth. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
@@ -293,7 +422,6 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 ## What is still planned
 
 - A field pointer that is not a JSON-visible field of the `For` target
-- `rule.Each` on a field that is not a slice, array, or string-keyed map
 - A `Rules` method with a signature the validator can't call
 - A pattern with the delimiters of PHP, such as `"/^x$/"`
 
