@@ -691,6 +691,7 @@ var fixtures = map[string]string{
 	"tick":     "schedule",
 	"task":     "schedule",
 	"regex":    "validation",
+	"operator": "dbquery",
 	"path":     "routetable",
 }
 

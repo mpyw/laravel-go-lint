@@ -28,3 +28,7 @@ var Models = []func(){
 	func() { noIDs.For(u, "user") },                      // want `a model's key is its ID field, but models\.NoID has no ID column`
 	func() { _, _ = noIDs.AttachTo("x", 1).Create(ctx) }, // want `a model's key is its ID field, but models\.NoID has no ID column`
 }
+
+// Refused passes For a value that isn't a model, which modelrelation
+// reports and modelcolumn doesn't. The oracle doesn't run it.
+func Refused() { users.For(1) }

@@ -1,0 +1,66 @@
+package dbquery_test
+
+import (
+	"fmt"
+	"path/filepath"
+	"testing"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/analysistest"
+
+	"github.com/mpyw/laravel-go-lint/dbquery"
+	"github.com/mpyw/laravel-go-lint/modelcolumn"
+	"github.com/mpyw/laravel-go-lint/modelrelation"
+)
+
+const operators = "example.com/app/database/operator"
+
+func TestAnalyzer(t *testing.T) {
+	analysistest.Run(t, testdata(t), dbquery.Analyzer, operators)
+}
+
+// unheld takes the mismatches of another analyzer's reports with the want
+// comments, which are dbquery's.
+type unheld struct{}
+
+func (unheld) Errorf(string, ...any) {}
+
+// TestNoCallGetsTwoReports holds that dbquery is silent on each call of
+// model.Builder that modelcolumn or modelrelation reports, since the
+// framework panics there before it reaches the operator. Each call of the
+// fixtures is on lines of its own.
+func TestNoCallGetsTwoReports(t *testing.T) {
+	dir := testdata(t)
+	reports := func(a *analysis.Analyzer) map[string]string {
+		out := map[string]string{}
+		for _, r := range analysistest.Run(unheld{}, dir, a, operators, "example.com/app/model/column", "example.com/app/model/relation") {
+			for _, d := range r.Action.Diagnostics {
+				pos := r.Action.Package.Fset.Position(d.Pos)
+				out[fmt.Sprintf("%s:%d", pos.Filename, pos.Line)] = d.Message
+			}
+		}
+		if len(out) == 0 {
+			t.Errorf("%s reports nothing in the fixtures", a.Name)
+		}
+
+		return out
+	}
+	mine := reports(dbquery.Analyzer)
+	for _, a := range []*analysis.Analyzer{modelcolumn.Analyzer, modelrelation.Analyzer} {
+		for at, message := range reports(a) {
+			if refused, ok := mine[at]; ok {
+				t.Errorf("%s: dbquery reports %q, and %s %q", at, refused, a.Name, message)
+			}
+		}
+	}
+}
+
+func testdata(t *testing.T) string {
+	t.Helper()
+	dir, err := filepath.Abs("../testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return dir
+}

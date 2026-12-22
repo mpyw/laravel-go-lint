@@ -1,6 +1,6 @@
 # Repository instructions
 
-laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on, area by area. Today they cover `go.laravel.com/model`, the names and tags it checks with reflection, the relationship methods of `go.laravel.com/factory`, the tasks of `go.laravel.com/schedule`, `laravel.Tick` literals, the calls of `go.laravel.com/task`, the `Username` of `go.laravel.com/auth`'s `ModelUsers`, the patterns of `go.laravel.com/validation/rule`, and the paths of `go.laravel.com/routing`'s routes. A report must be a panic the framework raises, in the framework's words. Issue #1 widens this to fixed errors and silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
+laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on, area by area. Today they cover `go.laravel.com/model`, the names and tags it checks with reflection, the relationship methods of `go.laravel.com/factory` and the parents its `For` and `Recycle` take, the tasks of `go.laravel.com/schedule`, `laravel.Tick` literals, the calls of `go.laravel.com/task`, the `Username` of `go.laravel.com/auth`'s `ModelUsers`, the patterns of `go.laravel.com/validation/rule`, the operators of `go.laravel.com/db` queries, and the paths of `go.laravel.com/routing`'s routes. A report must be a panic the framework raises, or a fixed error it returns, in the framework's words. Issue #1 widens this to silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
 
 The code is grouped by area of the framework. Each area has its own folder at each level, next to the folders that every area shares.
 
@@ -9,6 +9,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `modelrelation`, `modelcolumn`, `modeltag` | The model area's analyzers. `modelcolumn` checks the auth area's `ModelUsers` too, since its `Username` is a column. Users import these paths, so they stay at the top level |
 | `schedule` | The schedule area's analyzer, at the top level for the same reason |
 | `validation` | The validation area's analyzer, with the check of `rule.Regex` and `rule.NotRegex` patterns |
+| `dbquery` | The database area's analyzer of queries, at the top level for the same reason |
 | `routetable` | The route area's analyzer |
 | `analyzers` | `All`, the list of every analyzer, which `cmd/laravelgolint` and `plugin` use |
 | `internal/model/schema` | A model's schema read from its Go type, mirroring the framework's reflection |
@@ -18,10 +19,11 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/schedule/chain`, `internal/schedule/cron` | The check of a task built in one statement, and of its cron fields and times of day |
 | `internal/schedule/tick`, `internal/schedule/task` | The checks of `laravel.Tick` literals, and of calls of `go.laravel.com/task` |
 | `internal/schedule/boot` | What the schedule area's checks share, such as reading constants |
+| `internal/database/operator` | The check of the operators that the query builder refuses, in `db.Query`'s methods and `model.Builder`'s |
 | `internal/route/registration` | Which calls register a route, and the constant prefixes and path that each gives |
 | `internal/route/uri` | The framework's parser of a route's path, copied. A test compares it with the framework's source |
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |
-| `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, and `internal/model/check` with the framework |
+| `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, `internal/model/check`, and `internal/database/operator` with the framework |
 | `internal/leanmodel` | Runs the Lean model for the differential tests |
 | `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output |
 | `internal/sites` | Holds each panic and fixed error of the checked framework packages, the framework packages they import, and the root package `go.laravel.com` to a row of `proof/SITES.md` |
@@ -30,6 +32,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `testdata/schedule` | The schedule area's fixtures |
 | `testdata/auth` | The auth area's fixtures |
 | `testdata/validation` | The validation area's fixtures |
+| `testdata/database` | The database area's fixtures |
 | `testdata/route` | The route area's fixtures |
 | `testdata/oracle` | Runs every test case of every area against the framework |
 | `proof/LaravelGoLint/Core` | Lean: what a report means and the name suggestion, for every area |

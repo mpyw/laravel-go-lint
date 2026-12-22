@@ -112,7 +112,7 @@ A report is at the argument that holds the mistake, the path or a prefix. It lea
 > A path with a mistake has one under any prefix, so the analyzer reports it without knowing the prefix. It also reports it inside an `if`, or in a helper that is given the router: no application that registers the route boots.
 
 > [!NOTE]
-> The framework gives only the first mistake of a path, and so does the analyzer. When the prefix that it can't see has a mistake too, the framework may give that one first.
+> The framework gives only the first mistake of a path, and so does the analyzer. When the prefix that it can't see has a mistake, or can't come before this path, such as one that holds a parameter of the same name, the framework may give that one first.
 
 ## When it stays silent
 

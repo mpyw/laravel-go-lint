@@ -261,6 +261,25 @@ var (
 )
 `
 
+// The database preamble declares what the database page's examples use.
+const databasePreamble = `package %s
+
+import (
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	. "example.com/app/model/models"
+)
+
+var (
+	ids        []int64
+	posts      *db.Query
+	op, column string
+	_          *model.Builder[User]
+	_          = []any{ids, posts, op, column}
+)
+`
+
 // The routes preamble declares what the routes page's examples use, but for
 // the router, which the function around an example is given.
 const routesPreamble = `package %s
@@ -352,6 +371,7 @@ var (
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md":     {routesPreamble, nil, "func _(route *routing.Router) {\n"},
 	"validation.md": {validationPreamble, nil, ""},
+	"database.md":   {databasePreamble, nil, ""},
 }
 
 // split cuts an example into the declarations it opens with and the

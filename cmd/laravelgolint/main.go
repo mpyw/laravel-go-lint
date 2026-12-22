@@ -6,10 +6,11 @@
 // fields, times, and options of go.laravel.com/schedule tasks, and
 // laravel.Tick literals, which stop the application from booting, and the
 // calls of go.laravel.com/task that panic for a limit below 1 or no functions.
-// And it checks the patterns of go.laravel.com/validation/rule's Regex and
+// It checks the patterns of go.laravel.com/validation/rule's Regex and
 // NotRegex, which panic on one that doesn't compile.
-// It checks the paths of go.laravel.com/routing routes, one of which stops the
-// boot when the router can't read it.
+// It checks the operators that go.laravel.com/db's query builder refuses.
+// And it checks the paths of go.laravel.com/routing routes, one of which
+// stops the boot when the router can't read it.
 package main
 
 import (

@@ -19,6 +19,8 @@ Together they hold all the framework code that a call into a checked package can
   - `search`, whose listener reports, and doesn't return, a failed sync of the index after a model is written,
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
+`dbquery` checks calls of `db`. It is listed with the imported packages, since `model` imports it.
+
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as MR9 says.
 
 ## Which sites are listed
@@ -92,7 +94,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | package | Reported | Missed | Out of scope | Internal | total |
 | --- | --- | --- | --- | --- | --- |
 | `model` | 72 | 23 | 1 | 1 | 97 |
-| `factory` | 0 | 23 | 1 | 0 | 24 |
+| `factory` | 2 | 21 | 1 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `auth` | 0 | 12 | 6 | 0 | 18 |
@@ -104,7 +106,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 1 | 82 | 49 | 9 | 141 |
+| `db` | 2 | 81 | 49 | 9 | 141 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -130,7 +132,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 111 | 557 | 200 | 51 | 919 |
+| total | 114 | 554 | 200 | 51 | 919 |
 
 ## Sites
 
@@ -237,8 +239,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `model/write.go:811` | error | `"model: %s writes a %s that exists, but this one's ID is zero: insert it with model.Create"` | Missed | MR14 |
 | `factory/factory.go:422` | error | `"factory: InsertMany doesn't create related models, but the %s factory has a Has or Attach: use CreateMany"` | Missed | #9 |
 | `factory/factory.go:503` | error | `"factory: InsertMany can't create a %s for the %s relationship: pass For a model that exists, or Recycle one"` | Missed | #9 |
-| `factory/factory.go:627` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Missed | #9 |
-| `factory/factory.go:630` | panic | `"factory: %s takes a %s that exists, but its ID is zero: create it first"` | Missed | #9 |
+| `factory/factory.go:627` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Reported | modelrelation: P21 |
+| `factory/factory.go:630` | panic | `"factory: %s takes a %s that exists, but its ID is zero: create it first"` | Reported | modelrelation: P21 |
 | `factory/faker.go:185` | panic | `"factory: Words requires a non-negative count"` | Missed | #9 |
 | `factory/faker.go:235` | panic | `"factory: Paragraphs requires a non-negative count"` | Missed | #9 |
 | `factory/faker.go:252` | panic | `"factory: Number requires low to be less than or equal to high"` | Missed | #9 |
@@ -609,7 +611,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/paginate.go:395` | error | `"a row holds NULL in it, and a cursor can't place a row past NULL: order by columns that can't be NULL"` | Internal | The sentinel `errNullCursor`, which reaches no user on its own: `paginate.go:340` wraps it, and `cursorValueOf` returns it only to `paginate.go:344`, which wraps it. |
 | `db/prepared.go:88` | error | `"db: a prepared statement's connection only runs the statement"` | Internal | `errPrepared` is returned only by `preparer.Begin` and `prepared.Exec` and `Query`, which database/sql never calls: no one begins a transaction on the private pools of preparers, and database/sql runs a statement through its `ExecContext` and `QueryContext`. |
 | `db/query.go:407` | error | `"db: a %s needs a condition: add one in the function, or use CrossJoin"` | Missed | #10 |
-| `db/query.go:433` | error | `"db: %q isn't an operator: use one of %s"` | Missed | #10 |
+| `db/query.go:433` | error | `"db: %q isn't an operator: use one of %s"` | Reported | dbquery: Q1, Q3 |
 | `db/query.go:685` | error | `"db: WhereIn needs a slice or a subquery, but it was given %T"` | Missed | #10 |
 | `db/query.go:1210` | error | `"db: %s isn't an aggregate: only count takes *"` | Missed | #10 |
 | `db/query.go:1305` | error | `"db: the sort direction must be asc or desc, but it was %q"` | Missed | MR26 |

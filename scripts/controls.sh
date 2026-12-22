@@ -334,9 +334,97 @@ control --lean "the Lean model's factory words differ from the framework's" proo
 control "the factory lookup waits for the relationship's model" internal/model/check/check.go \
     's/if !known && !strings\.HasPrefix\(c\.Name, "factory\."\) \{/if !known {/' \
     go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
-control "For checks a parent whose ID is zero" internal/model/calls/calls.go \
-    's/if _, ok := t\.Underlying\(\)\.\(\*types\.Struct\); !ok \|\| mayHaveZeroID\(info, call\.Args\[0\], t\) \{/if _, ok := t.Underlying().(*types.Struct); !ok {/' \
+# For's and Recycle's check of the parents they are given.
+control "For checks a parent whose ID is zero" internal/model/calls/parent.go \
+    's/if id == parentIDSet \{/if id != parentNotModel {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
+control "a struct that embeds a factory is a model to For" internal/model/calls/parent.go \
+    's/(return n\.TypeArgs\(\)\.At\(0\), nil\n\t\t\}\n)\t\treturn nil, nil\n/$1/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "For reads the first argument of a method expression given one call" internal/model/calls/parent.go \
+    's/if len\(call\.Args\) == 0 \{/if false {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "Recycle checks a spread nil" internal/model/calls/parent.go \
+    's/if call\.Ellipsis\.IsValid\(\) \{/if false {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "Recycle checks a slice as a model" internal/model/calls/parent.go \
+    's/\.\(\*types\.Slice\); slice \{/.(*types.Slice); slice \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a parent of a type that holds a type parameter is refused" internal/model/calls/parent.go \
+    's/ \|\| schema\.HasTypeParam\(t\)//' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a parent whose type can't be spelled is refused" internal/model/calls/parent.go \
+    's/ \|\| !schema\.TypeSpellable\(t\)//' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a parent of an interface type isn't a model" internal/model/calls/parent.go \
+    's/\tif types\.IsInterface\(t\) \{\n\t\treturn nil, parentIDUnknown/\tif false {\n\t\treturn nil, parentIDUnknown/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a nil pointer is a parent" internal/model/calls/parent.go \
+    's/; !ok \|\| parentNil\(info, parentOperand\(info, arg\)\) \{/; !ok {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a parent without an ID has a zero one" internal/model/calls/parent.go \
+    's/return model, parentIDSet/return model, parentIDZero/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a nil embedded pointer holds a zero ID" internal/model/calls/parent.go \
+    's/(if parentNil\(info, e\) \{\n\t+)return parentIDUnknown/$1return parentIDZero/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an embedded pointer left out holds a zero ID" internal/model/calls/parent.go \
+    's/(if !ok \{\n\t+)return parentIDUnknown/$1return parentIDZero/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a pointer to a literal isn't read" internal/model/calls/parent.go \
+    's/if e\.Op == token\.AND \{/if e.Op == token.ARROW {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a dereferenced parent isn't read" internal/model/calls/parent.go \
+    's/case \*ast\.StarExpr:\n\t\treturn parentIDAt\(info, e\.X, index\)/case *ast.StarExpr:\n\t\treturn parentIDSet/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a parent made by new isn't read" internal/model/calls/parent.go \
+    's/b\.Name\(\) != "new" \{/b.Name() == "new" {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "new of a value isn't read" internal/model/calls/parent.go \
+    's/return parentIDAt\(info, e\.Args\[0\], index\)/return parentIDSet/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a literal that leaves out its ID is taken" internal/model/calls/parent.go \
+    's/case value == nil:\n\t\t\treturn parentZeroAt\(info\.TypeOf\(e\), index\)/case value == nil:\n\t\t\treturn parentIDSet/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an embedded struct's ID isn't read" internal/model/calls/parent.go \
+    's/return parentIDAt\(info, value, index\[1:\]\)/return parentIDSet/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a literal without keys gives its ID first" internal/model/calls/parent.go \
+    's/if at == i \{/if at == 0 {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an interface that holds a zero is a zero ID" internal/model/calls/parent.go \
+    's/if types\.IsInterface\(t\) \{\n\t\treturn parentNil/if false {\n\t\treturn parentNil/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an empty string is an ID" internal/model/calls/parent.go \
+    's/return constant\.StringVal\(v\) == ""/return false/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a constant zero is an ID" internal/model/calls/parent.go \
+    's/return constant\.Sign\(constant\.ToComplex\(v\)\) == 0/return false/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an empty slice is a zero ID" internal/model/calls/parent.go \
+    's/case \*types\.Struct, \*types\.Array:/case *types.Struct, *types.Array, *types.Slice:/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "an array literal with elements is a zero ID" internal/model/calls/parent.go \
+    's/return len\(lit\.Elts\) == 0/return true/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a nil isn't a zero ID" internal/model/calls/parent.go \
+    's/\treturn parentNil\(info, e\)\n\}/\treturn false\n}/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a converted parent isn't read" internal/model/calls/parent.go \
+    's/if !ok \|\| !info\.Types\[call\.Fun\]\.IsType\(\) \{/if true || !ok || !info.Types[call.Fun].IsType() {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a type parameter's literal is read as a struct" internal/model/calls/parent.go \
+    's/if !ok \{(\n\t\t\t\/\/ A type parameter)/if false \&\& !ok {$1/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a value behind an unsafe.Pointer is read as the model" internal/model/calls/parent.go \
+    's/ok && b\.Kind\(\) == types\.UnsafePointer/ok \&\& b == nil/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a zero ID is reported as no model" internal/model/check/check.go \
+    's/if p\.ZeroID \{/if !p.ZeroID {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "modelcolumn reports a refused parent" internal/model/check/check.go \
+    's/ch\.reportRelations\(p\.Expr, "%s takes a model or/ch.report(p.Expr, "%s takes a model or/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
 # The proofs build with this bug, since both sides read accepts: only the
 # diff test, which holds the Lean model to the analyzer, catches it.
 control --lean "the Lean model's morph_to takes any parent" proof/LaravelGoLint/Factory/Relation.lean \
@@ -697,6 +785,79 @@ control "a pattern is compiled as POSIX" validation/validation.go \
     go test -count=1 ./validation
 control --in-place "a pattern's want isn't what the framework says" testdata/validation/regex/regex.go \
     's/missing argument to repetition operator/missing argument for repetition operator/' \
+
+# The operators of queries, the dbquery analyzer's check.
+control "an operator in capitals is refused" internal/database/operator/operator.go \
+    's/strings\.ToLower\(strings\.TrimSpace\(operator\)\)/strings.TrimSpace(operator)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an operator with spaces around it is refused" internal/database/operator/operator.go \
+    's/strings\.ToLower\(strings\.TrimSpace\(operator\)\)/strings.ToLower(operator)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "not like isn't an operator" internal/database/operator/operator.go \
+    's/, "like", "not like"\}/, "like"}/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an operator in a variable is read as empty" internal/database/operator/operator.go \
+    's/if value == nil \|\| !refused/if value == nil {\n\t\t\tvalue = constant.MakeString("")\n\t\t}\n\t\tif !refused/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a call of several results has an operator" internal/database/operator/operator.go \
+    's/if place >= len\(args\) \{/if false \&\& place >= len(args) {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query method through a variable has a callee" internal/database/operator/operator.go \
+    's/if fn == nil \{/if false \&\& fn == nil {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method of any type with the builder's names is read" internal/database/operator/operator.go \
+    's/receiver := strings\.TrimSuffix\(.*\)\n/receiver := query\n/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the receiver of a method expression is its first argument" internal/database/operator/operator.go \
+    's/method\.Kind\(\) == types\.MethodExpr/method.Kind() == types.FieldVal/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an operator is reported at its call" internal/database/operator/operator.go \
+    's/ReportRangef\(args\[place\], /ReportRangef(call, /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an operator is reported past a wrong column" internal/database/operator/operator.go \
+    's/receiver == builder && !namesPass/receiver == builder \&\& false \&\& !namesPass/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "a method that checks no column waits for one" internal/database/operator/operator.go \
+    's/(OrHaving, and WhereSub check no name\.\n\t\treturn )true/$1false/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an embedded builder has no model" internal/database/operator/operator.go \
+    's/\n\tc\.Model = [^\n]*\n/\n\tif c.Model == nil {\n\t\treturn false\n\t}\n/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a model that can't be read passes" internal/model/check/check.go \
+    's/m == nil \|\| !m\.Usable\(\) \|\| len\(ss\) == 0/m == nil || len(ss) == 0/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a column in a variable passes" internal/model/check/check.go \
+    's/if m == nil \|\| !m\.Usable\(\) \|\| len\(ss\) == 0 \{/if len(ss) == 0 {\n\t\t\tcontinue\n\t\t}\n\t\tif m == nil || !m.Usable() {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a relationship that isn't there passes" internal/model/check/check.go \
+    's/(r, _, _ := ch\.relation\(m, ss\[0\], true\)\n\t\t\tif r == nil \{\n\t\t\t\treturn )false/$1true/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "a related model's column is looked up in the first model" internal/model/check/check.go \
+    's/m = reader\.Read\(r\.Related\)\n\t\t\tcontinue/_ = r\n\t\t\tcontinue/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a column that names an embedded struct passes" internal/model/check/check.go \
+    's/if m\.HasEmbed\(column\) \|\| read/if read/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "a column the model lacks passes" internal/model/check/check.go \
+    's/ \|\| read && !m\.HasColumn\(name\) \|\|/ || name == "-" ||/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "another table's column doesn't pass" internal/model/check/check.go \
+    's/ \|\| !read && m\.Table\(\) == ""/ || !read/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a column of a table that isn't known passes" internal/model/check/check.go \
+    's/ \|\| !read && m\.Table\(\) == ""//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method that takes an operator has no place" internal/database/operator/operator.go \
+    's/"JoinSub": 3, //' \
+    go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/operator
+control "a relationship's operator is its column" internal/database/operator/operator.go \
+    's/"WhereRelation": 2/"WhereRelation": 1/' \
+    go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/operator
+control "the analyzer's words of an operator differ from the framework's" internal/database/operator/operator.go \
+    's/%q isn.t an operator/%q is no operator/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/operator
+control --in-place "an operator's want isn't what the framework says" testdata/database/operator/operator.go \
+    's/want `"ILIKE"/want `"ilike"/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
