@@ -1,5 +1,5 @@
 // Package framework loads go.laravel.com/model, go.laravel.com/factory,
-// go.laravel.com/schedule, go.laravel.com/task, and
+// go.laravel.com/schedule, go.laravel.com/task, go.laravel.com/auth, and
 // go.laravel.com/validation/rule, at the version go.mod pins, for the tests
 // that compare the analyzers' tables with the framework's, and the root
 // package go.laravel.com for the site list. It parses and type-checks the
@@ -27,6 +27,7 @@ var (
 	loadFactory  = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/factory") })
 	loadSchedule = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/schedule") })
 	loadTask     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/task") })
+	loadAuth     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/auth") })
 	loadRule     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/validation/rule") })
 	loadRoot     = sync.OnceValues(func() ([]*packages.Package, error) {
 		return packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedImports | packages.NeedDeps, Dir: testdata()}, "go.laravel.com")
@@ -71,6 +72,13 @@ func Task(t testing.TB) *packages.Package {
 	t.Helper()
 
 	return model(t, loadTask)
+}
+
+// Auth returns the auth package, parsed and type-checked.
+func Auth(t testing.TB) *packages.Package {
+	t.Helper()
+
+	return model(t, loadAuth)
 }
 
 // Rule returns the validation/rule package, parsed and type-checked.

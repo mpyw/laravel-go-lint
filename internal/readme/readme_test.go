@@ -214,6 +214,33 @@ var (
 )
 `
 
+// The auth preamble declares what the auth page's examples use: Member and
+// Accounts, which the page shows, and the rest.
+const authPreamble = `package %s
+
+import (
+	"context"
+
+	"go.laravel.com"
+	"go.laravel.com/auth"
+
+	fixtures "example.com/app/auth/column"
+)
+
+type (
+	Member   = fixtures.Member
+	Accounts = fixtures.Accounts
+)
+
+var (
+	ctx    context.Context
+	login  string
+	column string
+	_      laravel.UserProvider
+	_      auth.Users[Member] = Accounts{}
+)
+`
+
 // The validation preamble declares what the validation page's examples use:
 // a form, whose Rules method an example declares, and a pattern.
 const validationPreamble = `package %s
@@ -302,6 +329,7 @@ var (
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
+	"auth.md":       {authPreamble, nil, ""},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"validation.md": {validationPreamble, nil, ""},
 }
