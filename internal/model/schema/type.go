@@ -35,7 +35,7 @@ func TypeMentionsLocal(t types.Type) bool {
 // typeSpell writes t as reflect's String does, and reports whether it knows
 // that reflect writes it so. The compiler writes the string, as its
 // NameString, and writes an instance's type arguments as link names, with
-// each package's path. A struct or interface literal, or a type declared
+// each package's path, which for a command is main. A struct or interface literal, or a type declared
 // in a function, is written there in a way spell doesn't follow.
 func typeSpell(t types.Type) (string, bool) {
 	var w typeWriter
@@ -116,7 +116,7 @@ func (w *typeWriter) named(t *types.Named) {
 		// The link name of a type declared in a function ends in a
 		// number that the compiler gives it.
 		w.unknown = w.unknown || local
-		w.WriteString(typePathPrefix(obj.Pkg().Path()))
+		w.WriteString(typePathPrefix(typeLinkPath(obj.Pkg())))
 	} else {
 		w.WriteString(obj.Pkg().Name())
 	}
@@ -244,6 +244,19 @@ func (w *typeWriter) interfaceType(t *types.Interface) {
 		w.signature(m.Signature())
 	}
 	w.WriteString(" }")
+}
+
+// typeLinkPath is the path that the go command compiles pkg with, which its
+// link names hold: main for a command, whatever its import path
+// ($GOROOT/src/cmd/go/internal/work/gc.go:45, Go 1.27.3). The command's own
+// tests, and a plugin, are compiled with another path, so their messages
+// differ from the command's.
+func typeLinkPath(pkg *types.Package) string {
+	if pkg.Name() == "main" {
+		return "main"
+	}
+
+	return pkg.Path()
 }
 
 // typePathPrefix mirrors the linker's PathToPrefix, which escapes a package

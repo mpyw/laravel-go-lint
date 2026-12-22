@@ -7,7 +7,8 @@
 // laravel.Tick literals, which stop the application from booting, and the
 // calls of go.laravel.com/task that panic for a limit below 1 or no functions.
 // It checks the patterns of go.laravel.com/validation/rule's Regex and
-// NotRegex, which panic on one that doesn't compile.
+// NotRegex, which panic on one that doesn't compile, and the forms that web
+// and validation are given, which panic on a misplaced validation.Sometimes.
 // It checks the operators that go.laravel.com/db's query builder refuses, the
 // values that it can't read as a list, and the destinations that it can't scan
 // rows into.

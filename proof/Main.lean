@@ -412,6 +412,33 @@ def routeProblem (p : Option Route.Path.Problem) : Json :=
   | some (.notLast s) => of "notLast" s
   | some (.twice n) => of "twice" n
 
+/-- A type of a form, `formTypes` in `internal/validation/form/lean_test.go`:
+its `kind`, with the type it holds, `of`, or what the walk reads of a
+struct. `analyze` doesn't read what the framework does with the struct's other
+problems, `fails` and `scalarFails`. -/
+def formNode (j : Json) : Except String Validation.Walk.Node := do
+  match (← j.getObjValAs? String "kind") with
+  | "leaf" => return .leaf
+  | "open" => return .open_
+  | "sometimes" => return .sometimes (← j.getObjValAs? Nat "of")
+  | "wrap" => return .wrap (← j.getObjValAs? Nat "of")
+  | "struct" =>
+    return .struct { embeds := ← j.getObjValAs? (List Nat) "embeds", fields := ← j.getObjValAs? (List Nat) "fields",
+                     text := ← j.getObjValAs? Bool "text", fails := false, doubt := ← j.getObjValAs? Bool "doubt",
+                     scalarFails := false, scalarDoubt := ← j.getObjValAs? Bool "scalarDoubt" }
+  | other => throw s!"unknown kind of type {other}"
+
+/-- `Validation.Walk.analyze` on a form of type 0: clean, other, or stuck, or
+the number of the misplaced Sometimes. -/
+def formWalk (j : Json) : Except String Json := do
+  let types := (← (← j.getObjValAs? (List Json) "types").mapM formNode).toArray
+  let w : Validation.Walk.World := fun t => types.getD t .leaf
+  return match Validation.Walk.analyze (← j.getObjValAs? Bool "schema") w 0 (← j.getObjValAs? Nat "steps") with
+    | .clean => "clean"
+    | .found t => toJson t
+    | .other => "other"
+    | .stuck => "stuck"
+
 def call (j : Json) : Except String Json := do
   let fn ← j.getObjValAs? String "fn"
   match fn with
@@ -457,6 +484,7 @@ def call (j : Json) : Except String Json := do
                every := ← schedKnown t.every, jitter := ← schedKnown t.jitter }))
   | "routePath" =>
     return routeProblem (Route.Path.analyze ((← j.getObjValAs? (List String) "parts").map String.toList))
+  | "formWalk" => formWalk j
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do

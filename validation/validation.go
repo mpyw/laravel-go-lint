@@ -1,8 +1,14 @@
-// Package validation defines an analyzer that reports a rule of
-// go.laravel.com/validation/rule that panics when it is built: Regex or
-// NotRegex given a constant pattern that doesn't compile, such as one with a
-// lookahead, which Go's regular expressions don't have. A form's Rules
-// method builds its rules on every request, so every request panics.
+// Package validation defines an analyzer that reports two mistakes in a form,
+// each of which panics on every request.
+//
+// One is a rule of go.laravel.com/validation/rule that panics when it is
+// built: Regex or NotRegex given a constant pattern that doesn't compile, such
+// as one with a lookahead, which Go's regular expressions don't have. A form's
+// Rules method builds its rules on every request.
+//
+// The other is a validation.Sometimes that isn't the type of a struct's named
+// field, such as []validation.Sometimes[string], in the type of a form that
+// web.Request binds or that validation.Validate checks.
 //
 // The framework compiles the pattern with regexp.MustCompile, and so does
 // the analyzer. The Go version that built the analyzer decides which
@@ -18,15 +24,17 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
 const rulePath = "go.laravel.com/validation/rule"
 
 // Analyzer reports constant patterns of rule.Regex and rule.NotRegex that
-// don't compile.
+// don't compile, and forms with a misplaced validation.Sometimes.
 var Analyzer = &analysis.Analyzer{
 	Name:     "validation",
-	Doc:      "report go.laravel.com/validation/rule's Regex and NotRegex given a constant pattern that doesn't compile, which panic when the rule is built",
+	Doc:      "report go.laravel.com/validation/rule's Regex and NotRegex given a constant pattern that doesn't compile, which panic when the rule is built, and a form's validation.Sometimes that isn't a struct field's type, which binding and validation panic on",
 	URL:      "https://mpyw.github.io/laravel-go-lint/validation/#what-it-reports",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
@@ -48,6 +56,7 @@ var Analyzer = &analysis.Analyzer{
 				}
 			}
 		})
+		entry.Run(pass)
 
 		return nil, nil
 	},

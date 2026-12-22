@@ -11,7 +11,7 @@ The families A to N are of the model area, `go.laravel.com/model`, P of the fact
 | --- | --- |
 | Lean | A theorem in `proof/LaravelGoLint` states it: in `Core/` for what every area shares, in `Model/` for the model area, in `Factory/` for the factory area. The model is a port, tied to Go by reading only. |
 | Lean + diff | A theorem states it, and a `leanmodel` test compares the port with the Go code. The model program is `proof/Main.lean`. |
-| Oracle | The real framework checks it. Either `testdata/oracle` runs each case and requires the framework's panic to match one of its want comments in full, and every want to be the panic of some case (for a tag, the panic of some type under that type's name), or `TestReaderAgreesWithTheFramework` (build tag `schemaoracle`) compares the Reader with the framework on random struct types, or `TestLeanRuntimeAgreesWithTheFramework` (build tag `factoryoracle`) compares the Lean model of the framework's factory methods, `Factory.runtime`, with the framework on generated calls. |
+| Oracle | The real framework checks it. Either `testdata/oracle` runs each case and requires the framework's panic to match one of its want comments in full, and every want to be the panic of some case (for a tag, the panic of some type under that type's name), or `TestReaderAgreesWithTheFramework` (build tag `schemaoracle`) compares the Reader with the framework on random struct types, or `TestWalkAgreesWithTheFramework` (build tag `schemaoracle`) compares the walk over a form's type with the framework's on random forms, or `TestLeanRuntimeAgreesWithTheFramework` (build tag `factoryoracle`) compares the Lean model of the framework's factory methods, `Factory.runtime`, with the framework on generated calls. |
 | Test | Only a Go test that doesn't run the framework checks it: an `analysistest` fixture, or a test that type-checks or parses the framework's source through `internal/framework`. |
 | Out of scope | Not checkable here, for the reason given. |
 | Open | Nothing checks it. The row says what would. |
@@ -29,12 +29,12 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | Status | Rows |
 | --- | --- |
 | Lean | 24 |
-| Lean + diff | 26 |
-| Oracle | 119 |
-| Test | 48 |
+| Lean + diff | 29 |
+| Oracle | 120 |
+| Test | 50 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 219 |
+| Total | 225 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -43,7 +43,7 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 Each link checks one step from the framework to a report.
 
 1. **Lean proves the model.** A theorem shows that a port of the analyzer agrees with a port of the framework. Some prove a property instead, such as strict progress. `proof/verify.sh` builds every file and fails when a theorem in `proof/Axioms.lean` rests on an axiom beyond Lean's standard three.
-2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, `internal/model/schema/lean_column_test.go`, `internal/model/schema/lean_relation_test.go`, `internal/schedule/chain/lean_test.go`, `internal/schedule/tick/lean_test.go`, and `internal/route/uri/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
+2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, `internal/model/schema/lean_column_test.go`, `internal/model/schema/lean_relation_test.go`, `internal/schedule/chain/lean_test.go`, `internal/schedule/tick/lean_test.go`, `internal/route/uri/lean_test.go`, and `internal/validation/form/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
 3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with want comments must panic with a message one of them matches in full, and each want must be the panic of some case, since a call with several mistakes panics at only one. A case without one must not panic with the framework's own message. `internal/model/schema/oracle_test.go` does the same for schema reading on random types, `internal/model/check/runtime_oracle_test.go` for `Factory.runtime`, the Lean model of the framework's factory methods, on generated calls, and `internal/schedule/chain/runtime_oracle_test.go` for `Schedule.runtime`, the Lean model of the scheduler's `Check`, on generated chains. `internal/schedule/tick/runtime_oracle_test.go` does so for `Tick.runtime`, the Lean model of `checkTicks`, on generated lists of ticks. A schedule case must make `Check` fail with an error a want matches in full, in place of a panic, and a case of ticks must make `laravel.New` fail with every want, and no other error of a tick.
 4. **Controls show each check can fail.** `scripts/controls.sh` seeds a known bug, runs the check, and fails if the check still passes.
 
@@ -53,6 +53,7 @@ Each link checks one step from the framework to a report.
 > Factory's model is tested on both sides: `TestFactoryAgreesWithLean` holds the analyzer to `Factory.analyze`, and `TestLeanRuntimeAgreesWithTheFramework` holds the framework to `Factory.runtime`, on one generator. It compares a call exactly where `Factory.reachesTail` is false. A panic in words the analyzer doesn't give, `.other`, carries the step that panics (`Factory.Other`), and must be the framework's panic at that step, rendered from the framework's format. A call that reaches a model function's tail, which the model leaves open, must do what the oracle predicts from the world, in the scoped silence of P20. Its unread type is a Loop whose tag the framework panics on, which the analyzer's side reads too, so `Schema.unread` is tested on both sides.
 > The scheduler's model is tested on both sides too: `TestScheduleAgreesWithLean` holds the analyzer to `Analyze.analyze`, and `TestLeanRuntimeAgreesWithTheFramework` in `internal/schedule/chain` holds `Check` to `Schedule.runtime`, on one generator, exactly on every chain. Every problem of `Check` is this area's, rendered from the framework's format, but for the unregistered command, `.noCommand`, which the analyzer leaves out (T14).
 > The model of a route's path is one port for both sides, since the analyzer's parser is the framework's own: `TestTheParserIsTheFrameworks` holds `internal/route/uri` to the framework's source, and `TestProblemAgreesWithLean` holds the model to `internal/route/uri`.
+> The model of the walk over a form's type is one port for both sides too, but for where each stops: `TestWalkAgreesWithLean` holds it to `internal/validation/form`, and `TestWalkAgreesWithTheFramework` holds `internal/validation/form` to the framework.
 > No other test runs Lean's model of the framework: every other framework-side definition is tied to go.laravel.com by reading.
 > For those, the oracle fixtures named in the row are the only run-time link to the framework.
 
@@ -195,7 +196,7 @@ Each link checks one step from the framework to a report.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
-| G1 | `TypeString` writes a type as reflect's `String` does. A type it can't spell leaves the model Opaque. | Oracle | `tag.go:258`, `:302`, `:322`, `:327`, `:332`, `:337`, `:346`. `column.go:104-105`. reflect is outside the Lean model. |
+| G1 | `TypeString` writes a type as reflect's `String` does. A type it can't spell leaves the model Opaque. In an instance's type arguments, a type of a command has the path `main`, as the go command compiles it. The command's own tests are compiled with its import path, and print that. | Oracle | `tag.go:258`, `:302`, `:322`, `:327`, `:332`, `:337`, `:346`. `column.go:104-105`. reflect is outside the Lean model. `TestTypeStringOfACommandIsReflects` runs a command. Control "a command's types are written with its import path". |
 | G2 | Untyped nil prints `<nil>`. | Oracle | `relation.go:137`, `column.go:142`. |
 | G3 | `any` prints `interface {}`. | Oracle | `tag.go:258`. `type.go` now writes types itself, so the audit's whole-word rewrite is gone. |
 
@@ -331,13 +332,19 @@ The auth area, `go.laravel.com/auth`. `ModelUsers` finds the user of a login wit
 
 ## K. Validation
 
-The validation area, `go.laravel.com/validation` and its package `rule`. Fixture paths in this family are under `testdata/validation/`. K1 to K3 are of `rule.Regex` and `rule.NotRegex`, which the `validation` analyzer checks one call at a time, against one condition: it gives the pattern to `regexp.MustCompile`, as the framework does. So there is no order of checks to prove, no words to mirror, and no Lean port.
+The validation area, `go.laravel.com/validation` and its package `rule`. Fixture paths in this family are under `testdata/validation/`. K1 to K3 are of `rule.Regex` and `rule.NotRegex`, which the `validation` analyzer checks one call at a time, against one condition: it gives the pattern to `regexp.MustCompile`, as the framework does. So there is no order of checks to prove, no words to mirror, and no Lean port. K4 to K9 are of a `validation.Sometimes` in a form that isn't the type of a struct's named field, such as `[]validation.Sometimes[string]`. The framework finds it with a walk over the form's type, which `internal/validation/form` mirrors, and `Validation/Walk.lean` is a port of both.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | K1 | A report on a call of `rule.Regex` or `rule.NotRegex` is the panic the call makes each time it runs, whole, with its `regexp: ` prefix: `regexp.MustCompile`'s, for a constant pattern that doesn't compile. Each function compiles its pattern before anything else (`validation/rule/format.go:238`, `:244`), so a `rule.When` around the call, whose condition is false, doesn't stop it. As I2 says, a report assumes that the run reaches the call, and it doesn't look for a `recover`. | Oracle | `regex/regex.go` (`Patterns`, one mistake for each case; `unreached`, a call that never runs, is analysistest only). Controls "a pattern that compiles is reported", "a pattern is compiled as POSIX", "a pattern is reported at its call", "a pattern's want isn't what the framework says". |
 | K2 | The analyzer reads a call that names the function of `go.laravel.com/validation/rule`: in parentheses, or with the package under another name or a dot import. It leaves out a function of the same name in another package named `rule`, the package's other functions, and a call through a variable. It is silent on a pattern that isn't a constant. | Oracle | `regex/imports.go`, `regex/regex.go`, `regex/unsure.go` (analysistest only: the framework panics). Controls "the patterns of Regex aren't read", "the patterns of NotRegex aren't read", "the functions of any package named rule are read", "a rule called through a variable has a callee", "a pattern it can't read is one that doesn't compile". |
 | K3 | The Go version that built the analyzer, and the one that builds the application, compile the same patterns and give the same words. | Out of scope | The analyzer can't see which Go builds the application. Both are at least 1.27, which each `go.mod` requires. A later Go that accepts more patterns would make a report false until the analyzer is built with it. `docs/validation.md` says so. |
+| K4 | A report of a `validation.Sometimes` is the panic of the call that gives the form, without its `validation: ` prefix. It is on the first misplaced one that the framework's walk of the form's type meets, whatever types take the places of type parameters. A binding call of `web.Request` walks before anything else, so nothing comes before. `validation.Validate` first resolves the field pointers of the rules it is given, so a wrong one of those comes first, and the report is what the call says once they are right. A pointer that is nil when the call runs is refused first too. As I2 says, a report assumes that the run reaches the call. | Lean + diff | `Validation.Walk.sound`, whose hypothesis `Doubts` K5's test covers, with `sound_witness`. `Validation.Walk.found_misplaced`. `TestWalkAgreesWithLean`. `sometimes/sometimes.go`, which the oracle runs. Controls "the Lean model walks into a field that reads text", "a misplaced Sometimes's want isn't what the framework says". |
+| K5 | The analyzer's walk is the framework's: the order, the fields that input names, and the places it goes to, in `dot.CheckSometimes` (`internal/dot/struct.go:201`) for a binding call and `checkSchema` (`validation/structs.go:446`) for `validation.Validate`. The two differ on a struct that reads text, and `checkSchema` looks for other problems on its way. | Oracle | `TestWalkAgreesWithTheFramework` (build tag `schemaoracle`) gives generated forms to `BindInto` and `Validate`. `sometimes/sometimes.go`. Controls "a Sometimes in a named field is misplaced", "a Sometimes may hold a Sometimes", "a pointer or a list seen before ends the walk", "a struct seen before ends the walk", "Validate walks into a field that reads text", "Validate takes a form that reads text as a scalar", "a binding call takes a field that reads text as a scalar", "a binding call looks for other problems", "embedded structs aren't walked", "an embedded Sometimes is a named field", "a map of any keys is walked", "a map of named string keys isn't walked", "pointers aren't walked", "slices aren't walked", "arrays aren't walked", "the Sometimes of any package is validation's", "a field that an outer one hides is the form's", "a struct embedded twice claims its names once", "one of two fields of one name is the form's", "a struct that embeds itself has no fields", "an unexported field has a name", "a field tagged - has a name", "an embedded struct has no name of its own", "an embedded interface has a name", "the options of a json tag are a name", "a type reads text only by value", "generated forms pass with a struct embedded twice claiming its names once". |
+| K6 | For a form without a type parameter, a binding call panics on a Sometimes exactly when the walk finds one. When the walk ends without one, no Sometimes in the form is misplaced, at any depth. | Lean + diff | `Validation.Walk.bind_exact`, `Validation.Walk.bind_complete`, `Validation.Walk.clean`. `TestWalkAgreesWithLean`. |
+| K7 | The analyzer is silent where another end of the walk may come first: at a type parameter, and in `validation.Validate` at a struct with another problem of `checkSchema`, or at a type that holds itself without a struct between, on which the framework's stack overflows. It doubts more structs than the framework refuses, such as one that embeds an interface with a `Rules` method. | Lean + diff | `Validation.Walk.open_needed`, `Validation.Walk.doubt_needed`, `Validation.Walk.loop_needed` show what each guard is for. `sometimes/sometimes.go` (`Validates`), `sometimes/unsure.go` (analysistest only). Controls "a type parameter holds nothing", "a map keyed by a type parameter holds nothing", "Validate's walk of a tree ends", "the Rules method of a type that reads text is no problem", "two fields of one name are no problem", "path syntax in a name is no problem", "a name may hold a dot", "a name may be an asterisk", "a Rules method that Validate can't call is no problem", "a Rules method may take a parameter", "a Rules method may give two results", "a Rules method may give anything", "an embedded list may have a Rules method", "an unexported embedded struct may have a Rules method", "an embedded struct tagged - may have a Rules method", "a type with two embedded Rules methods has none". |
+| K8 | The calls that the analyzer reads are the exported functions of `web` and `validation` that walk a form's type, but for `(validation.Validator).Validate`. `validation.For` walks none. The form is the function's type argument, or what its argument points to, when the call shows its type. All but `Bind` and `BindInto` first refuse one that isn't a struct, in other words. | Test | `TestPointsAreTheFrameworks` follows the walks through the framework's source. `sometimes/sometimes.go` (`Calls`), which the oracle runs. `sometimes/unsure.go`. Controls "a function that walks a form isn't read", "a form is another argument", "Validate walks as a binding call does", "a form that isn't a struct is walked by every call", "a binding function through a variable has a callee", "a method of any type with a request's names is read", "the receiver of a method expression is its form", "a call of several results has a form", "a form in an interface is known". |
+| K9 | A mistake gets one report in a package: at the field that is declared with it, when the package declares the field, and otherwise at the first call that meets it. When a type argument puts the Sometimes in a generic type's field, the mistake is at the field that gives the argument. When no field does, the form's type itself has the mistake, and the first call that gives that type is reported. The report names the Sometimes as reflection prints it, and there is none when the analyzer can't tell that, as for a type declared in a function. | Test | `sometimes/once.go`, `sometimes/sometimes.go`, `sometimes/unsure.go`, `command/command.go`. Controls "a mistake is reported at each call", "a form that is a mistake itself is reported at each call", "a generic type's mistake is reported for each instance", "a mistake is reported in another package", "a mistake in a field is reported at the call", "a type argument's mistake is at the generic type's field", "a generic type's own mistake is at the field around it", "a generic type's well-placed Sometimes has its argument's mistake", "a type parameter hides what a generic type declares after it", "a type whose words aren't known is reported". |
 
 ## Q. Database queries
 
@@ -414,7 +421,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 308 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 375 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -658,6 +665,73 @@ CI runs all 308 controls and fails when one isn't caught. The script names the c
 | a pattern is reported at its call |
 | a pattern is compiled as POSIX |
 | a pattern's want isn't what the framework says |
+| a command's types are written with its import path |
+| a Sometimes in a named field is misplaced |
+| a Sometimes may hold a Sometimes |
+| a type parameter holds nothing |
+| a map keyed by a type parameter holds nothing |
+| Validate's walk of a tree ends |
+| a pointer or a list seen before ends the walk |
+| a struct seen before ends the walk |
+| Validate walks into a field that reads text |
+| Validate takes a form that reads text as a scalar |
+| a binding call takes a field that reads text as a scalar |
+| the Rules method of a type that reads text is no problem |
+| two fields of one name are no problem |
+| path syntax in a name is no problem |
+| a name may hold a dot |
+| a name may be an asterisk |
+| a Rules method that Validate can't call is no problem |
+| a binding call looks for other problems |
+| embedded structs aren't walked |
+| an embedded Sometimes is a named field |
+| a type argument's mistake is at the generic type's field |
+| a generic type's own mistake is at the field around it |
+| a generic type's well-placed Sometimes has its argument's mistake |
+| a type parameter hides what a generic type declares after it |
+| a map of any keys is walked |
+| a map of named string keys isn't walked |
+| pointers aren't walked |
+| slices aren't walked |
+| arrays aren't walked |
+| the Sometimes of any package is validation's |
+| a field that an outer one hides is the form's |
+| a struct embedded twice claims its names once |
+| one of two fields of one name is the form's |
+| a struct that embeds itself has no fields |
+| an unexported field has a name |
+| a field tagged - has a name |
+| an embedded struct has no name of its own |
+| an embedded interface has a name |
+| the options of a json tag are a name |
+| a Rules method may take a parameter |
+| a Rules method may give two results |
+| a Rules method may give anything |
+| an embedded list may have a Rules method |
+| an unexported embedded struct may have a Rules method |
+| an embedded struct tagged - may have a Rules method |
+| a type with two embedded Rules methods has none |
+| a type reads text only by value |
+| a function that walks a form isn't read |
+| a form is another argument |
+| Validate walks as a binding call does |
+| a form that isn't a struct is walked by every call |
+| a binding function through a variable has a callee |
+| a method of any type with a request's names is read |
+| the receiver of a method expression is its form |
+| a call of several results has a form |
+| a form in an interface is known |
+| a type whose words aren't known is reported |
+| a mistake is reported at each call |
+| a form that is a mistake itself is reported at each call |
+| a generic type's mistake is reported for each instance |
+| a mistake is reported in another package |
+| a mistake in a field is reported at the call |
+| the Lean model walks into a field that reads text |
+| generated forms pass with a struct embedded twice claiming its names once |
+| a misplaced Sometimes's want isn't what the framework says |
+| the validation page shows a report the analyzer doesn't give |
+| the validation page lists a silent example that reports |
 | an operator in capitals is refused |
 | an operator with spaces around it is refused |
 | not like isn't an operator |
@@ -791,6 +865,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR70 | `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, and `rule.DateEquals` panic when given a `date.Date` literal that is no day of the calendar, such as `date.Date{Year: 2026, Month: 13, Day: 1}` (`validation/rule/date.go:131`), or a typed nil pointer such as `(*date.Date)(nil)` (`:150`). No analyzer reads them, and #5's VALIDATION-13 plans only the empty literals, the untyped nil, and arguments of another type. |
 | MR71 | A rule whose own `Validate` method is called, outside `validation.For`, panics whatever its arguments: `rule.Each(...)` and `rule.When(...)` (`validation/rule/rule.go:218`, `:238`), and a rule given a field pointer, such as `rule.Same(&f.Email)` (`:96`). A custom rule that wraps one does this. No analyzer reads it, and #5 lists it as not planned. |
 | MR72 | `rule.Regex` and `rule.NotRegex` given a pattern that doesn't compile and isn't a constant, such as one in a variable that is never assigned again, or called through a variable, panic and aren't reported (K2). |
+| MR73 | A form with a misplaced `validation.Sometimes` that the framework panics on, and the analyzer leaves alone: one given to `(validation.Validator).Validate` in an `Input`, or in an interface, a type parameter, or the results of a call; one of a Sometimes whose type argument reflection prints in a way the analyzer can't tell, such as a type declared in a function; and one given to `validation.Validate` past a struct that the analyzer doubts and the framework accepts, such as one that embeds an interface with a `Rules` method (K7 to K9). |
 | MR80 | An operator that the builder refuses isn't reported when it isn't a constant, or in a call through a variable or an interface (Q4). In a `model.Builder` method that checks a name it isn't either when the name isn't a constant, when T is a type parameter or an instance such as `Box[int]`, or when the column may be of a table whose name isn't known (Q2). |
 | MR83 | A value that `WhereIn`, `WhereNotIn`, `FindMany`, or `db.In` refuses as a list isn't reported when its type is an interface, a type parameter, or one whose text isn't known (Q7), or in a call that Q2 and Q4 leave out: of a `model.Builder` whose column isn't known to pass, of `model.FindMany` with a T that the analyzer doesn't read, or through a variable or an interface. |
 | MR84 | A destination that the framework panics on isn't reported when its type is an interface, a type parameter, or, where the words name it, one whose text isn't known (Q13), when it is a nil pointer, as a `*[]User` variable that nothing sets, when it is a nil given to a write that returns rows (Q11), when it is in a slice given to `SelectSets` that isn't a literal in the call, or in a call through a variable or an interface (Q4). |

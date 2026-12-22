@@ -315,7 +315,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 > Give the address of the variable, as in `GetInto(ctx, &users)`. Or use the method that returns the rows, as in `Get[User](ctx)`.
 
 > [!NOTE]
-> Where the panic comes after the query, it needs a query that succeeds. It doesn't need a row. When the query fails, the method returns the query's error, and the framework panics once you fix that. `SelectSets` reaches a later destination only when the query returns that many result sets.
+> Where the panic comes after the query, it needs a query that succeeds. It doesn't need a row. When the query fails, as a returning clause does on MySQL, the method returns the query's error, and the framework panics once you fix that. `SelectSets` reaches a later destination only when the query returns that many result sets.
 
 ## When it stays silent
 
@@ -440,7 +440,7 @@ db.Table("users").
 ```
 
 </td>
-<td>A pointer to a slice is a pointer. The framework doesn't panic, and the query returns an error of <code>database/sql</code>.</td>
+<td>A pointer to a slice is a pointer. The framework doesn't panic. The method returns an error: of <code>database/sql</code>, or that no row was found.</td>
 </tr>
 </tbody>
 </table>

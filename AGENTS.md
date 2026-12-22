@@ -1,6 +1,6 @@
 # Repository instructions
 
-laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on, area by area. Today they cover `go.laravel.com/model`, the names and tags it checks with reflection, the relationship methods of `go.laravel.com/factory` and the parents its `For` and `Recycle` take, the tasks of `go.laravel.com/schedule`, `laravel.Tick` literals, the calls of `go.laravel.com/task`, the `Username` of `go.laravel.com/auth`'s `ModelUsers`, the patterns of `go.laravel.com/validation/rule`, the operators, lists, and scan destinations of `go.laravel.com/db` queries, and the paths of `go.laravel.com/routing`'s routes. A report must be a panic the framework raises, or a fixed error it returns, in the framework's words. Issue #1 widens this to silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
+laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on, area by area. Today they cover `go.laravel.com/model`, the names and tags it checks with reflection, the relationship methods of `go.laravel.com/factory` and the parents its `For` and `Recycle` take, the tasks of `go.laravel.com/schedule`, `laravel.Tick` literals, the calls of `go.laravel.com/task`, the `Username` of `go.laravel.com/auth`'s `ModelUsers`, the patterns of `go.laravel.com/validation/rule`, the `validation.Sometimes` fields of the forms that `go.laravel.com/web` and `go.laravel.com/validation` are given, the operators, lists, and scan destinations of `go.laravel.com/db` queries, and the paths of `go.laravel.com/routing`'s routes. A report must be a panic the framework raises, or a fixed error it returns, in the framework's words. Issue #1 widens this to silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
 
 The code is grouped by area of the framework. Each area has its own folder at each level, next to the folders that every area shares.
 
@@ -23,6 +23,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/database/list` | The check of the values that `WhereIn`, `FindMany`, and `db.In` refuse as a list |
 | `internal/database/destination` | The check of the values that `GetInto` and the other functions that scan rows into one panic on |
 | `internal/database/call` | What the database area's checks share: reading a call, and whether the framework gets past the names it gives |
+| `internal/validation/form` | The framework's walk over the type of a form, mirrored. Tests compare it with the Lean model and with the framework |
+| `internal/validation/entry` | Which calls give the framework a form, and the report of a misplaced `validation.Sometimes` in it |
 | `internal/route/registration` | Which calls register a route, and the constant prefixes and path that each gives |
 | `internal/route/uri` | The framework's parser of a route's path, copied. A test compares it with the framework's source |
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |
@@ -43,6 +45,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `proof/LaravelGoLint/Factory` | Lean: the same for factory relationships |
 | `proof/LaravelGoLint/Schedule` | Lean: the same for the schedule area's checks of tasks and ticks |
 | `proof/LaravelGoLint/Route` | Lean: what a report on a route's path says when the router's prefix isn't known |
+| `proof/LaravelGoLint/Validation` | Lean: the walk over a form's type, and what the analyzer's end of it says of the framework's |
 | `proof/INVARIANTS.md` | Every invariant the analyzers rely on, by area and family, with how each is checked |
 | `proof/SITES.md` | Every panic and fixed error of the checked framework packages, the framework packages they import, and the root package, each reported, missed, out of scope, or internal |
 
