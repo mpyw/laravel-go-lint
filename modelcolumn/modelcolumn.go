@@ -1,6 +1,7 @@
 // Package modelcolumn defines an analyzer that reports column names that
 // calls into go.laravel.com/model pass and the framework would panic on,
-// and types passed as models that it can't read as one.
+// types passed as models that it can't read as one, and the Username of an
+// auth.ModelUsers that names no column of its user type.
 package modelcolumn
 
 import (

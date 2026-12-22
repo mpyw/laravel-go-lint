@@ -1,6 +1,6 @@
 # Sites
 
-This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, and `go.laravel.com/task`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, and `go.laravel.com/validation/rule`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
 Each site has one row, which says whether an analyzer reports it, and if not, why not.
 `TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
 
@@ -29,6 +29,7 @@ A site is a place in a non-test file of a listed package that writes the words o
 The test finds each one in the source, so the list isn't chosen by hand. It lists:
 
 - every call of `panic`, `fmt.Errorf`, and `errors.New`, wherever the error goes,
+- every call of `regexp.MustCompile` given anything but a literal, as `rule.Regex` gives it the user's pattern. The standard library writes the words of its panic, so the row's format is those of `regexp`, not of the line. A literal is the framework's own pattern, and compiles,
 - every call of a recorder: a function of any `go.laravel.com` package, listed or not, that writes words its caller gives. It passes a string parameter of its own to `fmt.Sprintf` and writes the result to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`. Or it passes the parameter in the first argument of `fmt.Errorf`, `errors.New`, or `fmt.Sprintf`, for an error or a panic, as `console.Usagef` gives `&UsageError{fmt.Sprintf(format, args...)}`. Or it writes the parameter itself to a field that an `Error` method returns, in a composite literal, as `validation`'s `Field.Fail` does,
 - every message assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid`, or from `""` when an error or a panic ends with a verb that takes it, as `laravel/ticks.go:148` takes `checkTicks`'s `problem`. When the words go on after the verb, as `urls/urls.go:452`'s do, the variable holds a value, not words,
 - every message that an `Error() string` method returns, as `db.NotFoundError`'s does, or gives or appends to a variable that it returns whole, as `httpclient.StatusError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, given without a key to a composite literal of a type with such a method, or converted to such a type.
@@ -40,8 +41,9 @@ The test finds the recorders, holders, and error types too. It fails on these, s
 - a holder given anything but a message, the field it starts from, or an error's `Error()`,
 - `fmt` or `errors` imported under another name, and `fmt.Errorf` or `errors.New` used as a value.
 
-It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For the packages that `task` imports, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program:
+It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For `auth` and the packages that it and `task` import, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program:
 
+- `auth.Denial`'s `Error` method returns the policy's message, or the phrase of an HTTP status (`auth/policy.go:67`).
 - `web.Abortf` hands its words on to `web.Errorf`. Only `middleware` and `routing` call it, and they aren't listed.
 - `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:157`).
 - `web.InputError`'s returns the message of the one field that failed, which the field's rule wrote (`web/error.go:210`).
@@ -56,7 +58,7 @@ The shapes are:
 - an element of a slice or a map of errors that leaves out its type, such as `[]*Failure{{Message: "x"}}`.
 
 The list includes errors that no boundary the analyzers check returns, such as `Schedule.Run`'s. Their rows say so.
-A runtime panic that no `panic` call raises, such as the shift of T3, isn't a site.
+A panic that the standard library or the runtime raises, such as the shift of T3, isn't a site, except that of `regexp.MustCompile`.
 
 ## Dispositions
 
@@ -94,12 +96,14 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `factory` | 2 | 21 | 1 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
+| `auth` | 0 | 12 | 6 | 0 | 18 |
+| `validation/rule` | 2 | 6 | 0 | 0 | 8 |
 | `laravel` | 6 | 118 | 20 | 4 | 148 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 1 | 82 | 48 | 9 | 140 |
+| `db` | 1 | 82 | 49 | 9 | 141 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
 | `head` | 0 | 6 | 0 | 0 | 6 |
@@ -112,15 +116,17 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `internal/routepattern` | 0 | 3 | 0 | 0 | 3 |
 | `internal/scope` | 0 | 3 | 3 | 0 | 6 |
 | `internal/values` | 0 | 1 | 1 | 0 | 2 |
+| `mail` | 0 | 25 | 1 | 0 | 26 |
 | `numeric` | 0 | 3 | 2 | 0 | 5 |
 | `pagination` | 0 | 2 | 0 | 0 | 2 |
+| `rate` | 0 | 2 | 2 | 0 | 4 |
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 0 | 31 | 10 | 2 | 43 |
 | `urls` | 0 | 21 | 1 | 0 | 22 |
 | `validation` | 0 | 30 | 3 | 0 | 33 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 104 | 433 | 181 | 42 | 760 |
+| total | 106 | 478 | 191 | 42 | 817 |
 
 ## Sites
 
@@ -146,7 +152,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `model/belongs.go:58` | panic | `"model: %s's %s refers to a %s, which *%s doesn't implement"` | Reported | modelrelation: D6, E12 |
 | `model/belongs.go:71` | panic | `"model: %s keeps models by a belongs_to or morph_to relationship, but %s's %s is %s: query the related models with model.Related"` | Reported | modelrelation: D6, E12 |
 | `model/clauses.go:229` | error | `"model: Cursor can't read the join-row columns of %T; use LazyByID"` | Missed | MR11 |
-| `model/embed.go:64` | panic | `"model: %s's %s is a %s, which spans the columns %s_*, but it was given a %T"` | Reported | modelcolumn: E14, E15 |
+| `model/embed.go:64` | panic | `"model: %s's %s is a %s, which spans the columns %s_*, but it was given a %T"` | Reported | modelcolumn: E14, E15, U4 |
 | `model/embed.go:101` | panic | `"model: %s's %s spans several columns, so a condition on it compares with =, not %s: compare one of its columns, such as %s_%s"` | Reported | modelcolumn: E14, N5 |
 | `model/hooks.go:69` | panic | `"model: %s's %s method is %s, but a hook is %s, so it would never run"` | Reported | modelcolumn: B11 |
 | `model/hooks.go:86` | error | `"model: %s's Creating hook needs a %s, but the value for %s can't fill it: %w"` | Missed | MR12 |
@@ -158,7 +164,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `model/model.go:332` | panic | `"model: %s.%s is tagged db:\",ulid\", so its type must be string (or a defined string type), not %s"` | Reported | modeltag: B11 |
 | `model/model.go:339` | panic | `"model: %s.%s is tagged db:\",uuid\", so its type must be uuid.UUID or string, not %s"` | Reported | modeltag: B11 |
 | `model/model.go:389` | panic | `` "model: %s holds a join row, so it embeds the related model and has one other field, a struct tagged model:\"join\", as in struct { Role; Join Membership `model:\"join\"` }" `` | Reported | modelcolumn: B5b |
-| `model/model.go:472` | panic | `"model: %s has no column %q: its columns are %s"` | Reported | modelcolumn: E13, E16; modeltag: H7 |
+| `model/model.go:472` | panic | `"model: %s has no column %q: its columns are %s"` | Reported | modelcolumn: E13, E16, U1, U4; modeltag: H7 |
 | `model/morph.go:44` | panic | `"model: FindMorph's type argument is a morph_to relationship's interface, such as Commentable, but %s is a %s"` | Reported | modelrelation: N8 |
 | `model/morph.go:92` | panic | `"model: %s and %s both implement %s and have the morph name %q: give one a MorphName method"` | Missed | MR4 |
 | `model/morph.go:97` | panic | `"model: %s reads the models that implement %s, but laravel.Options.Morphs lists none: add them, such as models.Post{}"` | Missed | MR4 |
@@ -278,6 +284,32 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `task/task.go:221` | panic | `"task.Each: the limit is %d, but it must be at least 1, such as 5"` | Reported | schedule: T32, T33 |
 | `task/task.go:242` | panic | `"task.First: pass at least one function"` | Reported | schedule: T32, T33 |
 | `task/task.go:314` | error | `"task: the work didn't finish within %s"` | Missed | MR43 |
+| `auth/auth.go:76` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6 |
+| `auth/auth.go:134` | error | `"Unauthenticated."` | Out of scope | `ErrUnauthenticated` answers a guest who asks for what needs a user. Whether a request is a guest's depends on what the client sent, or on the user that the application gives `WithUser`. |
+| `auth/auth.go:153` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6 |
+| `auth/auth.go:164` | panic | `"auth: ctx has no authentication for %s: on a route, append auth.Session[%[1]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via; %s"` | Missed | #6, MR53 |
+| `auth/auth.go:173` | panic | `"auth: ctx has no authentication: on a route, append auth.Session to the web middleware group, after StartSession, or protect the route with auth.Via; %v"` | Missed | #6, MR53 |
+| `auth/guard.go:84` | error | `"auth: Session[%s] needs a session: append it to the web middleware group, after StartSession"` | Missed | #6 |
+| `auth/guard.go:128` | error | `"auth: Via[%s].OrSession() needs a session guard: move the route to the web group, add auth.Session[%[1]s]{} after StartSession, or remove .OrSession() on stateless routes"` | Missed | MR53 |
+| `auth/guard.go:134` | error | `"auth: Via[%s].OrSession() needs auth.Session[%[1]s]{}, but this route's session guard logs in %s"` | Missed | MR53 |
+| `auth/guard.go:646` | panic | `"auth: RequireVerifiedEmail reads whether %s verified their email, but %[1]s doesn't implement auth.MustVerifyEmail: add HasVerifiedEmail and EmailForVerification methods with value receivers"` | Missed | #6 |
+| `auth/guard.go:716` | error | `"auth: %s needs a session, but this request uses a request guard or auth.WithUser instead of auth.Session"` | Missed | MR53 |
+| `auth/middleware.go:72` | error | `"Your email address is not verified."` | Out of scope | It answers a user who hasn't verified their email address, which the database says. |
+| `auth/middleware.go:97` | panic | `"auth: Via requires a non-nil guard function"` | Missed | MR53 |
+| `auth/middleware.go:117` | panic | `"auth: RequestGuard.Or requires a non-nil guard function"` | Missed | MR53 |
+| `auth/policy.go:84` | error | `"%v"` | Out of scope | `Allow` gives `Deny` the words that a denied user sees. A denial is a policy's answer, not a mistake in the program. |
+| `auth/verification.go:25` | error | `"This verification link is invalid."` | Out of scope | It depends on the link that the user followed, and when. |
+| `auth/verification.go:124` | error | `"auth: VerifyEmail stores the verification with the application's Users, but %T has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers"` | Missed | #6 |
+| `auth/verification.go:145` | error | `"This link has expired."` | Out of scope | It depends on the link that the user followed, and when. |
+| `auth/verification.go:147` | error | `"Invalid signature."` | Out of scope | It depends on the link that the user followed, and when. |
+| `validation/rule/date.go:131` | panic | `"validation: rule.%s requires a valid date.Date (pass &f.Field to compare against another field)"` | Missed | #5, MR70 |
+| `validation/rule/date.go:138` | panic | `"validation: rule.%s requires a non-zero time.Time (pass &f.Field to compare against another field)"` | Missed | #5 |
+| `validation/rule/date.go:150` | panic | `"validation: rule.%s takes a field pointer, date.Date, or time.Time, not %T"` | Missed | #5, MR70 |
+| `validation/rule/format.go:238` | panic | `"regexp: Compile(%v): %v"` | Reported | validation: K1 |
+| `validation/rule/format.go:244` | panic | `"regexp: Compile(%v): %v"` | Reported | validation: K1 |
+| `validation/rule/rule.go:96` | panic | `"validation: rule.%s must be used inside validation.For"` | Missed | MR71 |
+| `validation/rule/rule.go:218` | panic | `"validation: rule.Each must be used inside validation.For"` | Missed | MR71 |
+| `validation/rule/rule.go:238` | panic | `"validation: rule.When must be used directly inside validation.For"` | Missed | MR71 |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
@@ -570,6 +602,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/schema_dump.go:152` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
 | `db/schema_dump.go:253` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
 | `db/schema_dump.go:323` | error | `"db: sqlite3 can't open an in-memory database, so it can't dump one"` | Missed | MR27 |
+| `db/schema_dump.go:338` | panic | `"regexp: Compile(%v): %v"` | Out of scope | The pattern quotes the name of a table that the framework read from the database. It fails to compile only for a name that isn't valid UTF-8 or is too long. |
 | `db/schema_dump.go:389` | error | ``"db: schema dumps need `%s`, which isn't installed; install %s"`` | Out of scope | Whether the database's command-line client is installed is a fact of the machine at run time. |
 | `db/schema_dump.go:398` | error | ``"db: `%s` failed: %s"`` | Out of scope | It carries the command-line client's own failure, at run time. |
 | `db/schema_grammar.go:195` | error | `"db: the schema command %d has no SQL"` | Internal | Unreachable: `alterSQL`'s switch has a case for each of the 13 `commandKind` constants (`schema_blueprint.go:62-75`), so no user sees it. |
@@ -713,6 +746,32 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `internal/scope/scope.go:54` | panic | `"%v needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()"` | Missed | #14 |
 | `internal/values/codec.go:68` | error | `"context values are a JSON %s, not an object"` | Out of scope | `decodeObject` reads the context values that a job or a workflow run stored, read back from the queue or the store at run time. Only `queue` and `workflow` call `values.Restore`, which reaches it, and neither is listed. |
 | `internal/values/values.go:173` | error | `` "the hidden context value `%s` can't be encoded as JSON: %w" `` | Missed | #15 |
+| `mail/attachment.go:184` | error | `"the disk %s isn't open: send the email with a mailer that has disks"` | Missed | MR54 |
+| `mail/attachment.go:195` | error | `"mail: couldn't read the attachment %s: %w"` | Missed | MR54 |
+| `mail/attachment.go:228` | error | `"%s answered %s"` | Out of scope | It depends on the answer of the server that `AttachURL` names. |
+| `mail/attachment.go:251` | error | `"mail: the attachment %s is on the disk %s, but the mailer has no disks"` | Missed | MR54 |
+| `mail/attachment.go:255` | error | `"mail: the attachment %s is on the disk %s: %w"` | Missed | MR54 |
+| `mail/attachment.go:276` | error | `"mail: the attachment %s reads from an fs.FS, which can't be encoded: attach it with AttachDisk, AttachFile, or AttachData"` | Missed | #15 |
+| `mail/attachment.go:304` | error | `"mail: the attachment %s has the content type %q, which isn't valid: %w"` | Missed | #4 |
+| `mail/attachment.go:314` | error | `"mail: the attachment %s must use HTTPS and can't include credentials in its URL"` | Missed | #4 |
+| `mail/attachment.go:322` | error | `"mail: the attachment %s takes the email's attachments over %d MiB"` | Missed | MR54 |
+| `mail/email.go:87` | error | `"mail: couldn't read the transport option %s: %w"` | Missed | MR54 |
+| `mail/email.go:144` | error | `"mail: couldn't encode the transport option %s: %w"` | Missed | #15 |
+| `mail/email.go:201` | error | `"mail: the email has no recipients: add them with To, or in the message"` | Missed | #4 |
+| `mail/mail.go:164` | error | `"mail: the failover mailer names %q, which isn't a mailer: use one of %s"` | Missed | MR29 |
+| `mail/mail.go:172` | error | `"laravel: MAIL_MAILER is set to %q, which isn't a mailer: use one of %s"` | Missed | MR29 |
+| `mail/mail.go:284` | panic | `"mail: there's no mailer named %q: use one of %s"` | Missed | MR54 |
+| `mail/mail.go:432` | error | `"mail: the mailer has no views, so it can't render the email's view: set mail.Options.Views"` | Missed | MR54 |
+| `mail/mail.go:451` | error | `"mail: the email's view failed to render: %w"` | Missed | MR54 |
+| `mail/mail.go:484` | error | `"mail: the %s mailer didn't send the email: %w"` | Missed | MR29 |
+| `mail/message.go:67` | error | `"mail: the %s address %q isn't a valid email address"` | Missed | #4 |
+| `mail/message.go:172` | error | `"mail: the header name %q must be printable ASCII without spaces or colons"` | Missed | #4 |
+| `mail/message.go:175` | error | `"mail: the %s header comes from the message's own fields, so it can't be set as a header"` | Missed | #4 |
+| `mail/message.go:207` | error | `"mail: %s %q can't contain line breaks or control characters"` | Missed | MR54 |
+| `mail/message.go:220` | error | `"mail: %s %q must be 1 to 256 ASCII letters, digits, _, or -"` | Missed | #4 |
+| `mail/queue.go:106` | error | `"mail: the email can't be queued: %w"` | Missed | #15 |
+| `mail/queue.go:120` | error | `"mail: Queue needs Options.Queue, which laravel.New sets"` | Missed | MR54 |
+| `mail/transport.go:69` | error | `"the %s mailer: %w"` | Missed | MR29 |
 | `numeric/numeric.go:113` | error | `"numeric: %q isn't a decimal number, such as 19.99"` | Missed | #3 |
 | `numeric/numeric.go:121` | panic | `"%v"` | Missed | #3 |
 | `numeric/numeric.go:193` | panic | `"numeric: division by zero"` | Missed | #3 |
@@ -720,6 +779,10 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `numeric/numeric.go:366` | error | `"numeric: a Decimal can't hold the column's %T"` | Out of scope | The Go type the driver gives for the column is a value at run time. |
 | `pagination/cursor.go:36` | error | `"pagination: the text isn't a cursor"` | Missed | MR25 |
 | `pagination/cursor.go:129` | panic | `"pagination: a cursor holds a value JSON can't encode: %v"` | Missed | MR25 |
+| `rate/rate.go:78` | panic | `"rate: a limit must allow at least one attempt, but it was given %d"` | Missed | #7 |
+| `rate/rate.go:81` | panic | `"rate: a limit's span must be at least a millisecond, but it was given %s"` | Missed | #7 |
+| `rate/rate.go:122` | error | `"Too Many Attempts."` | Out of scope | It refuses an attempt over its limit, which depends on the attempts made before it. |
+| `rate/rate.go:282` | error | `"rate: the count %s kept changing while it was counted"` | Out of scope | It depends on how often other attempts change the count at the same moment. |
 | `session/session.go:231` | panic | `"session: a %T can't be stored: %v"` | Missed | #15 |
 | `session/store.go:274` | error | `"session: invalid session ID"` | Missed | MR46 |
 | `storage/local.go:150` | error | `"is a directory: use DeleteDirectory"` | Out of scope | Whether the path is a directory depends on the disk's files at run time. |
