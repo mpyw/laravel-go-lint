@@ -1,7 +1,8 @@
 // Package calls finds the calls into go.laravel.com/model that take
 // relationship and column names as strings, and says what the framework
 // does with each one. It finds the methods of go.laravel.com/factory's
-// Factory that pass a relationship name to model functions too.
+// Factory that pass a relationship name to model functions too, and the
+// auth.ModelUsers values that log a user in by a column.
 package calls
 
 import (
@@ -22,6 +23,12 @@ const modelPath = "go.laravel.com/model"
 
 // factoryPath is the import path of the framework's factory package.
 const factoryPath = "go.laravel.com/factory"
+
+// authPath is the import path of the framework's auth package.
+const authPath = "go.laravel.com/auth"
+
+// rootPath is the import path of the framework's root package, laravel.
+const rootPath = "go.laravel.com"
 
 // A Role is how the framework checks a string argument.
 type Role int
@@ -127,6 +134,9 @@ type Spec struct {
 	// Value is the index of the value that the comparison gives an
 	// embedded struct, which must be of its type, or 0 for none.
 	Value int
+	// Gives is the type of the value that the function itself compares an
+	// embedded struct with, in place of a Value argument, or "".
+	Gives string
 	// Adds reports that the function writes column + by, a db.Expr, to
 	// its WriteColumn, as Increment and Decrement do.
 	Adds bool
@@ -424,8 +434,15 @@ func viaFactory(fn string, name Arg) *Spec {
 	return &spec
 }
 
+// login is what ModelUsers.FindForLogin (auth/users.go:81-85 of
+// go.laravel.com v0.4.0) checks: it calls Where on a Query[U] with
+// Username, =, and the login, a string.
+var login = Spec{Args: []Arg{where(0)}, Compares: "=", Gives: "string"}
+
 // A Call is a call into the model package.
 type Call struct {
+	// Expr is the call. The one argument of FindForLogin's is the value
+	// of Username, wherever the call's source gives it.
 	Expr *ast.CallExpr
 	// Name is the function's name, or the method's.
 	Name string
@@ -451,7 +468,8 @@ type Call struct {
 
 // Of returns the calls into the model package that call makes, in the
 // order it makes them: one for a call into the model package, those of
-// its row in factory for a factory method, and none for another call.
+// its row in factory for a factory method, FindForLogin's for a call that
+// loginColumn reads, and none for another call.
 func Of(info *types.Info, call *ast.CallExpr) []Call {
 	fn, ok := typeutil.Callee(info, call).(*types.Func)
 	if !ok || fn.Pkg() == nil {
@@ -506,9 +524,119 @@ func Of(info *types.Info, call *ast.CallExpr) []Call {
 		}
 
 		return out
+	case authPath, rootPath:
+		column, user := loginColumn(info, call, fn)
+		if column == nil {
+			return nil
+		}
+		given := *call
+		given.Args = []ast.Expr{column}
+
+		return []Call{{Expr: &given, Name: "FindForLogin", Method: true, Spec: &login, Model: user}}
 	}
 
 	return nil
+}
+
+// loginColumn returns the constant that Username holds in the
+// auth.ModelUsers whose FindForLogin runs for call, a call of fn, and the
+// user type it queries. It returns nil unless call gives the framework
+// that value as it is written: it calls FindForLogin on it, or passes it
+// to laravel.Users, whose value the framework finds each login with. An
+// empty Username, which means email, gives nil too.
+//
+// The value is a literal of auth.ModelUsers, or of a struct that embeds
+// one, or a pointer to either. A struct whose FindForLogin is another
+// method, such as its own, doesn't read Username for a login.
+func loginColumn(info *types.Info, call *ast.CallExpr, fn *types.Func) (ast.Expr, types.Type) {
+	var users ast.Expr
+	switch {
+	case fn.FullName() == rootPath+".Users":
+		users = call.Args[0]
+	case findsForLogin(fn):
+		// A method expression's X is a type, which holds no Username.
+		users = ast.Unparen(call.Fun).(*ast.SelectorExpr).X
+	default:
+		return nil, nil
+	}
+	t := info.TypeOf(users)
+	method, index, _ := types.LookupFieldOrMethod(t, true, nil, "FindForLogin")
+	if !findsForLogin(method) {
+		return nil, nil
+	}
+	// path is the fields from t to the ModelUsers that the method is
+	// promoted from, then Username.
+	var path []*types.Var
+	for _, i := range index[:len(index)-1] {
+		field := structOf(t).Field(i)
+		path, t = append(path, field.Origin()), field.Type()
+	}
+	path = append(path, structOf(t).Field(0).Origin())
+	column := users
+	for len(path) > 0 {
+		column, path = follow(info, column, path)
+	}
+	if value := info.Types[column].Value; value == nil || value.ExactString() == `""` {
+		return nil, nil
+	}
+
+	return column, types.Unalias(deref(t)).(*types.Named).TypeArgs().At(0)
+}
+
+// findsForLogin reports whether obj is the FindForLogin of auth.ModelUsers.
+func findsForLogin(obj types.Object) bool {
+	fn, ok := obj.(*types.Func)
+	if !ok || fn.Name() != "FindForLogin" || fn.Pkg().Path() != authPath {
+		return false
+	}
+	// The package's Users is an interface with a method of this name.
+	n, ok := types.Unalias(deref(fn.Signature().Recv().Type())).(*types.Named)
+
+	return ok && n.Obj().Name() == "ModelUsers"
+}
+
+// follow returns the value that e, a struct literal or a pointer to one,
+// gives to a field of path, and the path after that field. A key can name
+// a field that the struct promotes, further along path. It returns nil and
+// no path when e isn't a literal, or gives none of path's fields a value.
+func follow(info *types.Info, e ast.Expr, path []*types.Var) (ast.Expr, []*types.Var) {
+	lit := structLiteral(e)
+	if lit == nil {
+		return nil, nil
+	}
+	for i, elt := range lit.Elts {
+		var field *types.Var
+		value := elt
+		if kv, ok := elt.(*ast.KeyValueExpr); ok {
+			// A key of a struct literal is a field's name.
+			field, value = info.Uses[kv.Key.(*ast.Ident)].(*types.Var), kv.Value
+		} else {
+			field = structOf(info.TypeOf(lit)).Field(i)
+		}
+		if at := slices.Index(path, field.Origin()); at >= 0 {
+			return value, path[at+1:]
+		}
+	}
+
+	return nil, nil
+}
+
+// structLiteral returns the composite literal that e is, or that it takes
+// the address of, or nil.
+func structLiteral(e ast.Expr) *ast.CompositeLit {
+	e = ast.Unparen(e)
+	if u, ok := e.(*ast.UnaryExpr); ok && u.Op == token.AND {
+		e = ast.Unparen(u.X)
+	}
+	lit, _ := e.(*ast.CompositeLit)
+
+	return lit
+}
+
+// structOf returns the struct that t, a struct type or a pointer to one,
+// has or points to.
+func structOf(t types.Type) *types.Struct {
+	return deref(t).Underlying().(*types.Struct)
 }
 
 // parentModel returns the parent model that the first argument of call,
@@ -544,12 +672,8 @@ func parentModel(info *types.Info, call *ast.CallExpr) types.Type {
 // of a t that gets its ID from an embedded struct. The ID of any other
 // argument is taken to be set.
 func mayHaveZeroID(info *types.Info, arg ast.Expr, t types.Type) bool {
-	arg = ast.Unparen(arg)
-	if u, ok := arg.(*ast.UnaryExpr); ok && u.Op == token.AND {
-		arg = ast.Unparen(u.X)
-	}
-	lit, ok := arg.(*ast.CompositeLit)
-	if !ok {
+	lit := structLiteral(arg)
+	if lit == nil {
 		return false
 	}
 	obj, index, _ := types.LookupFieldOrMethod(t, false, nil, "ID")
