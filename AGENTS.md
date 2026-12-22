@@ -8,7 +8,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | --- | --- |
 | `modelrelation`, `modelcolumn`, `modeltag` | The model area's analyzers. `modelcolumn` checks the auth area's `ModelUsers` too, since its `Username` is a column. Users import these paths, so they stay at the top level |
 | `schedule` | The schedule area's analyzer, at the top level for the same reason |
-| `validation` | The validation area's analyzer, with the check of `rule.Regex` and `rule.NotRegex` patterns |
+| `validationform`, `validationrule` | The validation area's analyzers: of how a form's struct is built, and of how its rules are written. `validationrule` holds the check of `rule.Regex` and `rule.NotRegex` patterns |
 | `dbquery` | The database area's analyzer of queries, at the top level for the same reason |
 | `routetable` | The route area's analyzer of the route table |
 | `builderresult` | The route area's analyzer of dropped results, which reports silent no-ops in our words. It is an analyzer of its own since it reads no route table, and checks `middleware`, `web`, and `view` too |
@@ -25,8 +25,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/database/destination` | The check of the values that `GetInto` and the other functions that scan rows into one panic on |
 | `internal/database/call` | What the database area's checks share: reading a call, and whether the framework gets past the names it gives |
 | `internal/validation/form` | The framework's walk over the type of a form, mirrored, and its lookup of a field pointer. Tests compare the walk with the Lean model, and both with the framework |
-| `internal/validation/entry` | Which calls give the framework a form, and the report of a misplaced `validation.Sometimes` in it |
-| `internal/validation/rules` | Which calls give the framework a form's rules, and the reports of a field pointer that it refuses and of a `rule.Each` on a field without items |
+| `internal/validation/entry` | Which calls give the framework a form, and `validationform`'s report of a misplaced `validation.Sometimes` in it |
+| `internal/validation/rules` | Which calls give the framework a form's rules, and `validationrule`'s reports of a field pointer that it refuses and of a `rule.Each` on a field without items |
 | `internal/route/registration` | Which calls register a route, and the constant prefixes and path that each gives |
 | `internal/route/uri` | The framework's parser of a route's path, copied. A test compares it with the framework's source |
 | `internal/route/builder` | The functions that return a changed copy and do nothing else, and the statements that drop one. Its `source.go.golden` is their source in the framework, which a test compares with it |

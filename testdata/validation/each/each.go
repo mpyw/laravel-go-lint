@@ -1,5 +1,5 @@
 // Package each holds the cases of rule.Each on a field that is no slice,
-// array, or map with string keys, which the validation analyzer reports. The
+// array, or map with string keys, which the validationrule analyzer reports. The
 // oracle runs each case of Calls, Rules, and Fields, given a request without
 // input, and holds its panic to the case's want.
 package each

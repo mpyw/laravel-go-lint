@@ -758,31 +758,31 @@ control "the auth page shows a report the analyzer doesn't give" docs/auth.md \
 control "the auth page lists a silent example that reports" docs/auth.md \
     's/auth\.ModelUsers\[Member\]\{Username: column\}/auth.ModelUsers[Member]{Username: "login"}/' \
     go test -count=1 ./internal/readme
-# Constant patterns, the validation analyzer's first check.
-control "the patterns of Regex aren't read" validation/validation.go \
+# Constant patterns, the validationrule analyzer's first check.
+control "the patterns of Regex aren't read" validationrule/validationrule.go \
     's/case rulePath \+ "\.Regex", /case /' \
-    go test -count=1 ./validation
-control "the patterns of NotRegex aren't read" validation/validation.go \
+    go test -count=1 ./validationrule
+control "the patterns of NotRegex aren't read" validationrule/validationrule.go \
     's/"\.Regex", rulePath \+ "\.NotRegex":/".Regex":/' \
-    go test -count=1 ./validation
-control "the functions of any package named rule are read" validation/validation.go \
+    go test -count=1 ./validationrule
+control "the functions of any package named rule are read" validationrule/validationrule.go \
     's/switch fn\.FullName\(\) \{/switch rulePath + "." + fn.Name() {/' \
-    go test -count=1 ./validation
-control "a rule called through a variable has a callee" validation/validation.go \
+    go test -count=1 ./validationrule
+control "a rule called through a variable has a callee" validationrule/validationrule.go \
     's/if fn == nil \{/if false {/' \
-    go test -count=1 ./validation
-control "a pattern it can't read is one that doesn't compile" validation/validation.go \
+    go test -count=1 ./validationrule
+control "a pattern it can't read is one that doesn't compile" validationrule/validationrule.go \
     's/if pattern == nil \{\n\t+return/if pattern == nil {\n\t\t\t\t\tpattern = constant.MakeString("(")/' \
-    go test -count=1 ./validation
-control "a pattern that compiles is reported" validation/validation.go \
+    go test -count=1 ./validationrule
+control "a pattern that compiles is reported" validationrule/validationrule.go \
     's/; message != "" \{/; message != "" || true {/' \
-    go test -count=1 ./validation
-control "a pattern is reported at its call" validation/validation.go \
+    go test -count=1 ./validationrule
+control "a pattern is reported at its call" validationrule/validationrule.go \
     's/ReportRangef\(call\.Args\[0\], /ReportRangef(call, /' \
-    go test -count=1 ./validation
-control "a pattern is compiled as POSIX" validation/validation.go \
+    go test -count=1 ./validationrule
+control "a pattern is compiled as POSIX" validationrule/validationrule.go \
     's/regexp\.MustCompile\(pattern\)/regexp.MustCompilePOSIX(pattern)/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control --in-place "a pattern's want isn't what the framework says" testdata/validation/regex/regex.go \
     's/missing argument to repetition operator/missing argument for repetition operator/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
@@ -792,190 +792,190 @@ control "a command's types are written with its import path" internal/model/sche
     go test -count=1 -run TestTypeStringOfACommandIsReflects ./internal/model/schema
 control "a Sometimes in a named field is misplaced" internal/validation/form/form.go \
     's/if !direct \{/if true {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a Sometimes may hold a Sometimes" internal/validation/form/form.go \
     's/w\.visit\(value, false, /w.visit(value, true, /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a type parameter holds nothing" internal/validation/form/form.go \
     's/if isOpen\(t\) && !w\.declared \{/if false {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a map keyed by a type parameter holds nothing" internal/validation/form/form.go \
     's/t = m\.Key\(\)/_ = m/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "Validate's walk of a tree ends" internal/validation/form/form.go \
     's/if contains\(wraps, t\) \{\n\t\t\treturn true/if contains(wraps, t) {\n\t\t\treturn false/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a pointer or a list seen before ends the walk" internal/validation/form/form.go \
     's/if contains\(w\.seen, t\) \{\n\t\t\treturn false/if contains(w.seen, t) {\n\t\t\treturn true/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a struct seen before ends the walk" internal/validation/form/form.go \
     's/if contains\(w\.seen, t\) \{\n\t\treturn false/if contains(w.seen, t) {\n\t\treturn true/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "Validate walks into a field that reads text" internal/validation/form/form.go \
     's/ && readsText\(t\) \{/ \&\& false \&\& readsText(t) {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "Validate takes a form that reads text as a scalar" internal/validation/form/form.go \
     's/w\.schema && len\(w\.seen\) > 0 && /w.schema \&\& /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a binding call takes a field that reads text as a scalar" internal/validation/form/form.go \
     's/w\.schema && len\(w\.seen\) > 0 && /len(w.seen) > 0 \&\& /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "the Rules method of a type that reads text is no problem" internal/validation/form/form.go \
     's/return mayHaveRules\(t\)/return false/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "two fields of one name are no problem" internal/validation/form/form.go \
     's/\(duplicate \|\| /(false \&\& duplicate || /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "path syntax in a name is no problem" internal/validation/form/form.go \
     's/slices\.ContainsFunc\(fields, inputField\.hasPathSyntax\) \|\| //' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a name may hold a dot" internal/validation/form/form.go \
     's/strings\.Contains\(f\.name, "\."\) \|\| //' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a name may be an asterisk" internal/validation/form/form.go \
     's/ \|\| f\.name == "\*"//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a Rules method that Validate can't call is no problem" internal/validation/form/form.go \
     's/ \|\| mayRefuseRules\(t, st\)\)/)/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a binding call looks for other problems" internal/validation/form/form.go \
     's/if w\.schema && \(duplicate/if (duplicate/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "embedded structs aren't walked" internal/validation/form/form.go \
     's/name == "" && w\.visit\(/name == "" \&\& false \&\& w.visit(/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "an embedded Sometimes is a named field" internal/validation/form/form.go \
     's/w\.visit\(f\.Type\(\), false, /w.visit(f.Type(), true, /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a type argument's mistake is at the generic type's field" internal/validation/form/form.go \
     's/if w\.declared \|\| f\.Origin\(\) == f \{/if true {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a generic type's own mistake is at the field around it" internal/validation/form/form.go \
     's/if d\.found != nil \{/if false {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a generic type's well-placed Sometimes has its argument's mistake" internal/validation/form/form.go \
     's/d\.visit\(f\.Origin\(\)\.Type\(\), direct, /d.visit(f.Origin().Type(), false, /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a type parameter hides what a generic type declares after it" internal/validation/form/form.go \
     's/if isOpen\(t\) && !w\.declared \{/if isOpen(t) {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a generic type's map of any string keys holds nothing" internal/validation/form/form.go \
     's/isOpen\(u\) \|\| ok/ok/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a map of any keys is walked" internal/validation/form/form.go \
     's/ok && key\.Kind\(\) == types\.String/ok \&\& key != nil/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a map of named string keys isn't walked" internal/validation/form/form.go \
     's/u\.Key\(\)\.Underlying\(\)\.\(\*types\.Basic\)/types.Unalias(u.Key()).(*types.Basic)/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "pointers aren't walked" internal/validation/form/form.go \
     's/case \*types\.Pointer:\n\t\treturn u\.Elem\(\)/case *types.Pointer:\n\t\treturn nil/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "slices aren't walked" internal/validation/form/form.go \
     's/case \*types\.Slice:\n\t\treturn u\.Elem\(\)/case *types.Slice:\n\t\treturn nil/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "arrays aren't walked" internal/validation/form/form.go \
     's/case \*types\.Array:\n\t\treturn u\.Elem\(\)/case *types.Array:\n\t\treturn nil/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "the Sometimes of any package is validation's" internal/validation/form/form.go \
     's/ && n\.Obj\(\)\.Pkg\(\)\.Path\(\) == validationPath//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a field that an outer one hides is the form's" internal/validation/form/form.go \
     's/case !hidden\[name\]:/default:/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a struct embedded twice claims its names once" internal/validation/form/form.go \
     's/next\[j\]\.count = 2/next[j].count = 1/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "one of two fields of one name is the form's" internal/validation/form/form.go \
     's/if named\[f\.name\] == 1 \{/if named[f.name] >= 1 {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a struct that embeds itself has no fields" internal/validation/form/form.go \
     's/(if contains\(visited, at\.t\) \{\n\t+)continue/$1return nil, false/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "an unexported field has a name" internal/validation/form/form.go \
     's/if !f\.Exported\(\) \|\| name == "-"/if name == "-"/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a field tagged - has a name" internal/validation/form/form.go \
     's/if !f\.Exported\(\) \|\| name == "-"/if !f.Exported()/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "an embedded struct has no name of its own" internal/validation/form/form.go \
     's/if name != "" \{/if name != "" \&\& !f.Embedded() {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "an embedded interface has a name" internal/validation/form/form.go \
     's/\t\tcase \*types\.Interface:\n\t\t\treturn "", false\n//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "the options of a json tag are a name" internal/validation/form/form.go \
     's/Get\("json"\), ","\)/Get("json"), ";")/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a Rules method may take a parameter" internal/validation/form/form.go \
     's/sig\.Params\(\)\.Len\(\) > 0 \|\| //' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a Rules method may give two results" internal/validation/form/form.go \
     's/sig\.Results\(\)\.Len\(\) != 1/sig.Results().Len() < 1/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a Rules method may give anything" internal/validation/form/form.go \
     's/ \|\| !isDeclared\(sig\.Results\(\)\.At\(0\)\.Type\(\), "Rules"\)//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "an embedded list may have a Rules method" internal/validation/form/form.go \
     's/if !isStruct \|\| /if false \&\& !isStruct || /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "an unexported embedded struct may have a Rules method" internal/validation/form/form.go \
     's/!isStruct \|\| !f\.Exported\(\) \|\| /!isStruct || /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "an embedded struct tagged - may have a Rules method" internal/validation/form/form.go \
     's/ \|\| jsonName\(st\.Tag\(i\)\) == "-"//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a type with two embedded Rules methods has none" internal/validation/form/form.go \
     's/_, index, _ := (.*)\n\n\treturn index != nil/obj, _, _ := $1\n\n\treturn obj != nil/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a type reads text only by value" internal/validation/form/form.go \
     's/types\.Implements\(types\.NewPointer\(t\), /types.Implements(t, /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a function that walks a form isn't read" internal/validation/entry/entry.go \
     's/\n\trequest \+ "Query": [^\n]*//' \
     go test -count=1 -run TestPointsAreTheFrameworks ./internal/validation/entry
 control "a form is another argument" internal/validation/entry/entry.go \
     's/\{1, true, false\}/{0, true, false}/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "Validate walks as a binding call does" internal/validation/entry/entry.go \
     's/\{1, true, true\}/{1, true, false}/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a form that isn't a struct is walked by every call" internal/validation/entry/entry.go \
     's/p\.structOnly && !ok/false \&\& p.structOnly \&\& !ok/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a binding function through a variable has a callee" internal/validation/entry/entry.go \
     's/if fn == nil \{/if false {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a method of any type with a request's names is read" internal/validation/entry/entry.go \
     's/points\[fn\.Origin\(\)\.FullName\(\)\]/points[request+fn.Name()]/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "the receiver of a method expression is its form" internal/validation/entry/entry.go \
     's/== types\.MethodExpr/== types.FieldVal/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a call of several results has a form" internal/validation/entry/entry.go \
     's/if p\.target >= len\(args\) \{/if false \&\& p.target >= len(args) {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a form in an interface is known" internal/validation/entry/entry.go \
     's/if !ok \{\n\t\t\treturn nil\n\t\t\}\n\t\tt = /if false \&\& !ok {\n\t\t\treturn nil\n\t\t}\n\t\tt = /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a type whose words aren't known is reported" internal/validation/entry/entry.go \
     's/ \|\| !schema\.TypeSpellable\(m\.Type\)//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a mistake is reported at each call" internal/validation/entry/entry.go \
     's/fields\[f\.Origin\(\)\] = true/fields[f.Origin()] = false/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a form that is a mistake itself is reported at each call" internal/validation/entry/entry.go \
     's/forms\.Set\(t, true\) != nil/forms.Set(t, true) == false/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a generic type's mistake is reported for each instance" internal/validation/entry/entry.go \
     's/fields\[f\.Origin\(\)\]/fields[f]/g' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a mistake is reported in another package" internal/validation/entry/entry.go \
     's/if f\.Pkg\(\) == pass\.Pkg \{/if f.Pkg() != nil {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control "a mistake in a field is reported at the call" internal/validation/entry/entry.go \
     's/at = field\{f\}/at = call/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationform
 control --lean "the Lean model walks into a field that reads text" proof/Main.lean \
     's/text := ← j\.getObjValAs\? Bool "text", fails/text := (← j.getObjValAs? Bool "text") \&\& false, fails/' \
     go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
@@ -998,121 +998,121 @@ control "a function that takes rules isn't read" internal/validation/rules/rules
     go test -count=1 -run TestTargetsAreTheFrameworks ./internal/validation/rules
 control "a form is another argument than the one before its rules" internal/validation/rules/rules.go \
     's/\.Validate": 1/.Validate": 0/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a call of several results has a form and rules" internal/validation/rules/rules.go \
     's/!ok \|\| at >= len\(args\)/!ok/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a function that takes rules, through a variable, has a callee" internal/validation/rules/rules.go \
     's/if fn == nil \{\n\t\t\treturn\n/if false {\n\t\t\treturn\n/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a function that builds a rule, through a variable, has a callee" internal/validation/rules/rules.go \
     's/if fn == nil \{\n\t\treturn "", nil/if false {\n\t\treturn "", nil/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a form given with rules in an interface is known" internal/validation/rules/rules.go \
     's/if !ok \{\n\t\treturn false/if false \&\& !ok {\n\t\treturn false/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer to a pointer is a form" internal/validation/rules/rules.go \
     's/return isStruct/return isStruct || true/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a part of a variable is the variable" internal/validation/rules/rules.go \
     's/if len\(index\) > 0 \{/if len(index) > 99 {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a form whose name isn't known is named" internal/validation/form/pointer.go \
     's/if !Spelled\(at\.around\[0\]\) \|\| /if /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a form that is a part of a variable is one of its own" internal/validation/rules/rules.go \
     's/Value: root != nil && x != nil/Value: x != nil/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer to another variable's field is the form's" internal/validation/form/pointer.go \
     's/inForm: v == t\.Var && t\.Value/inForm: t.Value/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer from a channel is a field's" internal/validation/rules/rules.go \
     's/u\.Op == token\.AND/u.Op != token.ILLEGAL/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a field without a size has an address of its own" internal/validation/form/pointer.go \
     's/ \|\| sizes\.Sizeof\(at\.last\(\)\) == 0//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a When that is false has rules" internal/validation/rules/rules.go \
     's/cond == nil \|\| constant/true || cond == nil || constant/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a When whose condition isn't known has no rules" internal/validation/rules/rules.go \
     's/cond == nil \|\| constant/cond != nil \&\& constant/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "Message hides an Each" internal/validation/rules/rules.go \
     's/c\.rules\(call\.Args\[:1\], field\)/_ = call/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "an Each in an Each is of the field" internal/validation/rules/rules.go \
     's/c\.rules\(call\.Args, &form\.Field\{[^}]*\}\)/_ = item\n\t\t\t\tc.rules(call.Args, field)/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a field's type whose text isn't known is given" internal/validation/rules/rules.go \
     's/case form\.Spelled\(field\.Type\):/default:/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a field with a Label isn't read" internal/validation/rules/rules.go \
     's/"\(" \+ rulePath \+ "\.FieldRules\)\.Label", //' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a field with an Invalid isn't read" internal/validation/rules/rules.go \
     's/, "\(" \+ rulePath \+ "\.FieldRules\)\.Invalid"//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "an Each with a Label isn't read" internal/validation/rules/rules.go \
     's/"\(" \+ rulePath \+ "\.EachRule\)\.Label", //' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "an Each with an Invalid isn't read" internal/validation/rules/rules.go \
     's/, "\(" \+ rulePath \+ "\.EachRule\)\.Invalid"//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "the Each of any package is the framework's" internal/validation/rules/rules.go \
     's/strings\.CutPrefix\(full, /strings.CutPrefix(rulePath+"."+fn.Name(), /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer to a field whose name has a dot is taken" internal/validation/form/pointer.go \
     's/if found >= 0 && fields\[found\]\.syntax == "" \{/if found >= 0 {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "an embedded pointer leads to no field" internal/validation/form/pointer.go \
     's/if slices\.ContainsFunc\(slices\.Concat\(past\.structs, past\.pointed\), at\.mayBeIn\) \{/if false {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "an embedded pointer may lead to any field" internal/validation/form/pointer.go \
     's/if slices\.ContainsFunc\(slices\.Concat\(past\.structs, past\.pointed\), at\.mayBeIn\) \{/if len(past.structs) > 0 {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "no pointer field is past an embedded pointer" internal/validation/form/pointer.go \
     's/slices\.Concat\(past\.structs, past\.pointed\)/past.structs/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer field of the form is past an embedded pointer" internal/validation/form/pointer.go \
     's/name != "" && past:/name != "":/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a struct in the form embeds no pointer" internal/validation/form/pointer.go \
     's/\t\t\te\.walk\(inner, past\)/\t\t\t_ = past/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a field past an embedded pointer has an offset in the form" internal/validation/form/pointer.go \
     's/if f\.pointer \{/if f.pointer \&\& len(around.index) > 9 {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "only the last embedded pointer counts" internal/validation/form/form.go \
     's/at\.pointer \|\| //' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer to a Sometimes's Value is taken" internal/validation/form/pointer.go \
     's/ && sometimesValue\(at\.t\) == nil//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer into a struct that reads text is taken" internal/validation/form/pointer.go \
     's/ && !readsText\(at\.t\)//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a struct behind a pointer is a part of the form" internal/validation/form/pointer.go \
     's/inForm: atForm\}/inForm: atForm || at.inForm}/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a field of an embedded struct has the place it has there" internal/validation/form/form.go \
     's/append\(slices\.Clip\(at\.index\), i\)/[]int{i}/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a field of a struct in the form has no path" internal/validation/form/pointer.go \
     's/at\.path = around\.path \+ "\." \+ f\.name/at.path = f.name/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer to a list holds no items" internal/validation/form/form.go \
     's/t = u\.Elem\(\)/_ = u\n\t\t\treturn nil, true/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a Sometimes of a list holds no items" internal/validation/form/form.go \
     's/t = value\n\t\t\tcontinue/return nil, true/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "an interface holds no items" internal/validation/form/form.go \
     's/return nil, false\n\t\tdefault/return nil, true\n\t\tdefault/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a type that points to itself holds no items" internal/validation/form/form.go \
     's/(type P \*P\.\n\treturn nil, )false/$1true/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control --in-place "a refused Each's want isn't what the framework says" testdata/validation/each/each.go \
     's/requires a slice, array, or map field, not map/needs a slice, array, or map field, not map/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
@@ -1121,106 +1121,106 @@ control "the validation page shows an Each in words the analyzer doesn't give" d
     go test -count=1 ./internal/readme
 control "the rules inside an item of an unknown type aren't read" internal/validation/form/form.go \
     's/if t == nil \{\n\t\treturn nil, false/if t == nil {\n\t\treturn nil, true/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a rule that takes a field pointer isn't known" internal/validation/rules/rules.go \
     's/\n\t"Same": [^\n]*//' \
     go test -count=1 -run TestComparisonsAreTheFrameworks ./internal/validation/rules
 control "the pointer of a comparison isn't read" internal/validation/rules/rules.go \
     's/if comparisons\[name\] \{/if false {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a comparison with a Message isn't read" internal/validation/rules/rules.go \
     's/,\n\t\t"\(" \+ rulePath \+ "\.Check\)\.Message"//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "the rules of an Each on a refused field are read" internal/validation/rules/rules.go \
     's/if field == nil \{/if false {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a list of fields is a field" internal/validation/rules/rules.go \
     's/; name == "Field" \{/; name != "Each" {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer that starts from no variable is looked up" internal/validation/rules/rules.go \
     's/if root == nil \{/if false {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer to a field of another variable is taken by its place" internal/validation/form/pointer.go \
     's/return at\.inForm && slices/return slices/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a name with path syntax hides one further in" internal/validation/form/pointer.go \
     's/if f\.hasPathSyntax\(\) \{\n\t\t\tat/if at.syntax == "" \&\& f.hasPathSyntax() {\n\t\t\tat/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "path syntax in a name is no problem of the fields inside" internal/validation/form/pointer.go \
     's/, around\.syntax\}/, ""}/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "another value is never a part of the form" internal/validation/form/pointer.go \
     's/if !at\.inForm && !apart/if false \&\& !apart/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "two variables may share memory" internal/validation/form/pointer.go \
     's/apart := at\.declared && t\.Value/apart := false/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "no pointer leads to a variable" internal/validation/form/pointer.go \
     's/apart := at\.declared && t\.Value/apart := at.declared/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "no pointer leads into a form that is a variable" internal/validation/form/pointer.go \
     's/apart := at\.declared && t\.Value/apart := t.Value/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer field may hold the address of anything but a struct's field" internal/validation/form/pointer.go \
     's/ \|\| !isStruct\(p\.Elem\(\)\)//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "any pointer field is the one that the source goes through" internal/validation/form/pointer.go \
     's/if slices\.Equal\(f\.index, at\.through\) \{/if at.through != nil {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "no other pointer field leads to the same place" internal/validation/form/pointer.go \
     's/if at\.mayBeIn\(p\.Elem\(\)\) \{/if false {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer that leads out of the form is of a hidden field" internal/validation/form/pointer.go \
     's/(NewPointer\(at\.last\(\)\)\n\tif )!at\.inForm/$1false/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "every struct around a field reads text" internal/validation/form/pointer.go \
     's/isStruct\(f\.t\) && readsText\(f\.t\)/isStruct(f.t)/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a value that reads text is always a struct" internal/validation/form/pointer.go \
     's/isStruct\(f\.t\) && readsText/readsText/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a scalar field holds every place before it" internal/validation/form/pointer.go \
     's/start <= offset && //' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a scalar field holds every place after it" internal/validation/form/pointer.go \
     's/ && offset < start\+sizes\.Sizeof\(f\.t\)//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a place is found from the struct around it alone" internal/validation/form/pointer.go \
     's/offset \+= sizes/offset = sizes/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a type in the words is spelled as Go does" internal/validation/form/pointer.go \
     's/if !Spelled\(t\) \{/if false {/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a struct behind a hidden pointer is behind the field of its place" internal/validation/form/pointer.go \
     's/if at\.inForm \{\n\t\t\t\tnext/if true {\n\t\t\t\tnext/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "every pointer leads to the form" internal/validation/form/pointer.go \
     's/\t\tatForm = false\n//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer variable of another value leads to the form" internal/validation/form/pointer.go \
     's/atForm := v == t\.Var/atForm := true/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a value around the place isn't one that a pointer leads to" internal/validation/form/pointer.go \
     's/return slices\.ContainsFunc\(p\.around, [^\n]*\|\|\n\t\t/return /' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer never leads to the start of the place" internal/validation/form/pointer.go \
     's/holds\(p\.last\(\), t\) \|\| //' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "the value that a pointer leads to is a part of no other" internal/validation/form/pointer.go \
     's/ \|\| !p\.declared && holds\(t, p\.around\[0\]\)//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a variable may be a part of another value" internal/validation/form/pointer.go \
     's/!p\.declared && holds/holds/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "an array holds nothing" internal/validation/form/pointer.go \
     's/\tcase \*types\.Array:\n\t\treturn holds\(u\.Elem\(\), inner\)\n//' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a struct holds only its own fields" internal/validation/form/pointer.go \
     's/if holds\(u\.Field\(i\)\.Type\(\), inner\)/if sameMemory(u.Field(i).Type(), inner)/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "a pointer never converts to one of a type with other tags" internal/validation/form/pointer.go \
     's/types\.IdenticalIgnoreTags\(/types.Identical(/' \
-    go test -count=1 ./validation
+    go test -count=1 ./validationrule
 control "generated pointers pass with values that never overlap" internal/validation/form/pointer.go \
     's/return slices\.ContainsFunc\(p\.around, /return false \&\& slices.ContainsFunc(p.around, /; s/holds\(p\.last\(\), t\) \|\| !p/false \&\& !p/' \
     go test -tags schemaoracle -count=1 -run TestLookupAgreesWithTheFramework ./internal/validation/form
