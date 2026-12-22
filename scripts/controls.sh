@@ -1053,7 +1053,7 @@ control "the structs that an embedded struct embeds have no Rules" internal/vali
     's/ \|\| !types\.IsInterface\(inner\) && embedsRules\(inner, seen\)//' \
     go test -count=1 ./validationform
 control "the Rules method of an embedded interface is the form's" internal/validation/form/form.go \
-    's/ && !\(f\.Embedded\(\) && f\.Exported\(\) && types\.IsInterface\(inner\)\)//' \
+    's/ruler := /ruler := false \&\& /' \
     go test -count=1 ./validationform
 control "the framework finds an unexported embedded interface" internal/validation/form/form.go \
     's/f\.Embedded\(\) && f\.Exported\(\) && types\.IsInterface/f.Embedded() \&\& types.IsInterface/' \
@@ -1062,7 +1062,7 @@ control "a field of an interface type is embedded" internal/validation/form/form
     's/f\.Embedded\(\) && f\.Exported\(\) && types\.IsInterface/f.Exported() \&\& types.IsInterface/' \
     go test -count=1 ./validationform
 control "an embedded struct with a json tag gives the form its Rules" internal/validation/form/form.go \
-    's/!\(ok && name == ""\)/!(ok \&\& name != "-")/' \
+    's/direct := ok && name == ""/direct := ok \&\& name != "-"/' \
     go test -count=1 ./validationform
 control "reflection finds a generic method" internal/validation/form/form.go \
     's/ \|\| method\.Signature\(\)\.TypeParams\(\)\.Len\(\) > 0//' \

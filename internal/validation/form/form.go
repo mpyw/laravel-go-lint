@@ -431,7 +431,9 @@ func embedsRules(t types.Type, seen []types.Type) bool {
 		f := st.Field(i)
 		inner := deref(f.Type())
 		name, ok := fieldName(f, st.Tag(i))
-		if !(ok && name == "") && !(f.Embedded() && f.Exported() && types.IsInterface(inner)) {
+		direct := ok && name == ""
+		ruler := f.Embedded() && f.Exported() && types.IsInterface(inner)
+		if !direct && !ruler {
 			continue
 		}
 		if rules, _ := methodNamed(inner, "Rules"); rules != nil || !types.IsInterface(inner) && embedsRules(inner, seen) {
