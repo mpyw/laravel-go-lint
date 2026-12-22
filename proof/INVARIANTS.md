@@ -344,7 +344,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 134 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 135 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -530,4 +530,4 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR39 | `laravel.OnFinish` and `laravel.OnFinishFor` panic when given a nil callback (`internal/scope/finish.go:80`), which a constant nil decides. No analyzer checks them, and #14 plans only their ctx without the application. |
 | MR40 | The faker's `DateBetween` panics when start is after end (`factory/faker.go:402`). `date.Date` is a struct with exported fields, so two literals such as `date.Date{Year: 2026, Month: 2, Day: 1}` decide it. No analyzer reads it, and #9 leaves it out, as if its arguments were `time.Time` values. |
 | MR41 | A fake given a context that belongs to no test client panics (`internal/fake/fake.go:110`): the client of `broadcasttest.New`, `eventtest.New`, `httpclienttest.New`, `mailtest.New`, `notificationtest.New`, `processtest.New`, `queuetest.New`, `slacktest.New`, `smstest.New`, `workflowtest.New`, and `workflowtest.Start` is any value with a `Context` method, so `mailtest.New(t)` with a `*testing.T` compiles and always panics. The argument's type decides it. No analyzer reads it, and #14 leaves the fakes out. |
-| MR42 | A tick that `laravel.New` rejects in a list, or with options, that aren't literals where it gets them isn't reported: ticks in a variable or from `append`, options in a variable, and `o.Ticks = []laravel.Tick{...}` (T30). Neither is a name that two lists share (T27), the ticks that an index leaves out, nor a `Run` that is a nil variable or conversion (T25). |
+| MR42 | A tick that `laravel.New` rejects in a list, or with options, that aren't literals where it gets them isn't reported: ticks in a variable or from `append`, options in a variable or given to another function, such as `laraveltest.New`, and `o.Ticks = []laravel.Tick{...}` (T30). Neither is a name that two lists share (T27), the ticks that an index leaves out, nor a `Run` that is a nil variable or conversion (T25). |

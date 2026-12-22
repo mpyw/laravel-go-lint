@@ -116,9 +116,9 @@ func fields(info *types.Info, lit *ast.CompositeLit) map[string]ast.Expr {
 // Tick.analyze.
 //
 // It takes the ticks of every other list as having other names, since
-// laravel.New joins lists that no package sees together. When one has the
-// tick's name, laravel.New says that first, and the report is what it says
-// once the name is changed.
+// laravel.New joins the lists of all packages, and of every call in one.
+// When one has the tick's name, laravel.New says that first, and the
+// report is what it says once the name is changed.
 func check(pass *analysis.Pass, ticks []ast.Expr) {
 	before := names{seen: map[string]bool{}}
 	for _, e := range ticks {

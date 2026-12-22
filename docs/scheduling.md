@@ -368,7 +368,7 @@ The `schedule` analyzer also checks `laravel.Tick` literals. `laravel.New` joins
 - a `laravel.Options` literal that a function returns, or that is given to `laravel.New` or `laravel.Run`,
 - a call of `Registrar.Ticks` in a function or method shaped `func(*laravel.Registrar) error`, as `Package.Register` and `Options.Register` are. As in a schedule function, it doesn't read a closure inside one.
 
-It can't see whether a function that returns options is the application's, or whether a package is installed, so it takes the shape as the sign.
+It can't see whether a function that returns options is the application's, whether its caller changes them, or whether a package is installed, so it takes the shape as the sign.
 
 `flush` is a function, and `run`, `name`, `every`, and `more` are variables.
 
@@ -615,7 +615,7 @@ The cases are in [`tick.go`](https://github.com/mpyw/laravel-go-lint/blob/main/t
 | Check | What it shows |
 | --- | --- |
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/schedule) | The oracle runs each case of [`cron.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go) against the framework. Each report must be the error `Check` gives, word for word. It builds an application of each case of [`tick.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/tick.go) but the one of `laravel.Run`, and the reports must be the errors `laravel.New` gives its ticks. |
-| [Lean proofs](https://github.com/mpyw/laravel-go-lint/tree/main/proof/LaravelGoLint/Schedule) | A port of the analyzer reports a problem only when a port of the framework gives it (`Analyze.sound`), for any registry when the problem is the task's kind or options (`Analyze.sound_task`). When every argument is read, it reports every one (`Analyze.complete`). Each guard that keeps it silent has a theorem that shows the guard is needed. The same holds for ticks (`Tick.sound`, `Tick.complete`). |
+| [Lean proofs](https://github.com/mpyw/laravel-go-lint/tree/main/proof/LaravelGoLint/Schedule) | A port of the analyzer reports a problem only when a port of the framework gives it (`Analyze.sound`), for any registry when the problem is the task's kind or options (`Analyze.sound_task`). When every argument is read, it reports every one (`Analyze.complete`). Each guard that keeps it silent has a theorem that shows the guard is needed. For ticks, a report is right when no other list has the tick's name (`Tick.sound`), and when every value is read, every problem is reported (`Tick.complete`). |
 | [Lean diff test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/lean_test.go) | The analyzer and the Lean port of the analyzer give the same reports on 3,000 generated chains, and on [3,000 generated lists of ticks](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/tick/lean_test.go). |
 | [Runtime oracle](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/runtime_oracle_test.go) | The framework's `Check` and the Lean port of the framework give the same message on 5,000 generated chains, and `laravel.New` and the port of `checkTicks` the same messages on [1,500 generated lists of ticks](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/tick/runtime_oracle_test.go). |
 | Source tests | The messages, the ranges and names of the fields, and the list of `Task` methods are read from the framework's source. |

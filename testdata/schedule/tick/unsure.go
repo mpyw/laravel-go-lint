@@ -93,14 +93,14 @@ var Unsure = []func() laravel.Options{
 }
 
 // UnsureRegisters are calls of Registrar.Ticks that the analyzer leaves
-// alone: with ticks it can't read, on a registrar that nothing shows
-// laravel.New reads, and in a closure, which may run after laravel.New has
-// checked the ticks. The oracle doesn't run them.
+// alone: with ticks it can't read, of another method, on a registrar that
+// nothing shows laravel.New reads, and in a closure, which may run after
+// laravel.New has checked the ticks. The oracle doesn't run them.
 var UnsureRegisters = []func(*laravel.Registrar) error{
 	func(app *laravel.Registrar) error {
 		app.Ticks(ticks...)
 		app.Ticks(two())
-		app.Commands()
+		app.Jobs(Counts{})
 		flush(context.Background())
 		new(laravel.Registrar).Ticks(laravel.Tick{Name: "a"})
 		return nil

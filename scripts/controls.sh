@@ -563,6 +563,9 @@ control "a function of any result is a Register function" internal/schedule/tick
 control "the ticks of any registrar are read" internal/schedule/tick/tick.go \
     's/pass\.TypesInfo\.Uses\[id\] != r \{/id == nil {/' \
     go test -count=1 ./schedule
+control "what any method of a registrar is given is read as ticks" internal/schedule/tick/tick.go \
+    's/ \|\| sel\.Sel\.Name != "Ticks"//' \
+    go test -count=1 ./schedule
 control "ticks given to a registrar as a slice aren't read" internal/schedule/tick/tick.go \
     's/check\(pass, elements\(call\.Args\[0\]\)\)\n/_ = 0\n/' \
     go test -count=1 ./schedule
