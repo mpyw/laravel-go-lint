@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 29 |
-| Oracle | 113 |
-| Test | 48 |
+| Oracle | 116 |
+| Test | 49 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 216 |
+| Total | 220 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -348,15 +348,19 @@ The validation area, `go.laravel.com/validation` and its package `rule`. Fixture
 
 ## Q. Database queries
 
-The `dbquery` analyzer reports a constant operator that the query builder refuses. `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: the check is a lookup in a list of nine strings, which Q3 holds to the source, and Q2 uses the readers of families A and B.
+The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), and a value that it can't read as a list (Q6 to Q9). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators and lists to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, the other reads the kind of one type, which Q9 does, and Q2 uses the readers of families A and B.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
-| Q1 | A report is the error that the call gives its query, `"db: %q isn't an operator: use one of %s"` without its prefix, for every value of the call's other arguments. The builder compares the operator without its case and the spaces around it. A method of `db.Query` checks its operator before anything else, so a column that isn't a constant doesn't silence it. As I2 says, a report assumes that the run reaches the call. | Oracle | `operator/operator.go` (`Queries`, `Builders`: each method with a refused operator, and with `=`). The oracle asks each query for its SQL, which needs no server. `TestTheOperatorComesFirst` reads the order from the source. Controls "an operator in capitals is refused", "an operator with spaces around it is refused", "not like isn't an operator", "an operator is reported at its call", "an operator's want isn't what the framework says". |
+| Q1 | A report on an operator is the error that the call gives its query, `"db: %q isn't an operator: use one of %s"` without its prefix, for every value of the call's other arguments. The builder compares the operator without its case and the spaces around it. A method of `db.Query` checks its operator before anything else, so a column that isn't a constant doesn't silence it. As I2 says, a report assumes that the run reaches the call. | Oracle | `operator/operator.go` (`Queries`, `Builders`: each method with a refused operator, and with `=`). The oracle asks each query for its SQL, which needs no server. `TestTheOperatorComesFirst` reads the order from the source. Controls "an operator in capitals is refused", "an operator with spaces around it is refused", "not like isn't an operator", "an operator is reported at its call", "an operator's want isn't what the framework says". |
 | Q2 | A method of `model.Builder` checks its names first, and panics on a wrong one. So a call of it is reported only when each name is a constant that passes: T's schema reads, a relationship path ends at a model whose schema reads, and the column is one that the framework finds or another table's. A column that names an embedded struct doesn't pass, since the framework compares it with `=` only, in other words (E14). So no call gets a report of `modelcolumn` or `modelrelation` and one of `dbquery`. In a method that takes a relationship, a mistake in the relationship's own tag or model, such as a morph that the model doesn't implement, can panic before the operator is read, as an earlier call can (Q5). `Having`, `OrHaving`, and `WhereSub` check no name, so they are reported for any T. | Oracle | `operator/operator.go` (`Builders`, and `Panics`, on which the framework panics in the model's words), `operator/unsure.go` (analysistest only). `TestNoCallGetsTwoReports` runs the three analyzers over these and the model area's fixtures. Controls "an operator is reported past a wrong column", "a method that checks no column waits for one", "a model that can't be read passes", "a column in a variable passes", "a relationship that isn't there passes", "a related model's column is looked up in the first model", "a column that names an embedded struct passes", "a column the model lacks passes", "another table's column doesn't pass", "a column of a table that isn't known passes". |
 | Q3 | The operators, how one is compared with them, the words, and the places of the operators among the arguments are the framework's. Each exported method of `db` and `model` that hands a parameter to `checkOperator`, directly or through other functions, has a place, and no other does. `HasCount` and `HasCountWhere` give theirs to `checkCount`, which `modelrelation` mirrors. | Test | `TestCheckIsTheFrameworks`, `TestPlacesAreTheFrameworks` follow the parameter through the framework's source, so a method that an upgrade adds fails the test. Controls "a method that takes an operator has no place", "a relationship's operator is its column", "the analyzer's words of an operator differ from the framework's". |
 | Q4 | The analyzer reads a call that names the method: on a builder, on a type that embeds one, in parentheses, or as a method expression. It leaves out a method of the same name on another type, a call through a variable or an interface, an operator that isn't a constant, and a call whose arguments are one call of several results. | Oracle | `operator/operator.go`, `operator/unsure.go` (analysistest only: the framework refuses the operator). Controls "an operator in a variable is read as empty", "a call of several results has an operator", "a query method through a variable has a callee", "a method of any type with the builder's names is read", "the receiver of a method expression is its first argument", "an embedded builder has no model". |
 | Q5 | Each call of a chain is reported on its own, as S0 says of a call's mistakes. A query returns its first error, and a chain of a `model.Builder` panics at the first wrong name, so a mistake in an earlier call comes first, and the report is what the framework says once that one is fixed. | Test | `operator/operator.go` (the chain with two refused operators, which the oracle runs, and which returns the first). `operator/unsure.go` (`later`, analysistest only: a `WhereIn` of a number and a wrong column before the operator). |
+| Q6 | A report on the value of `WhereIn`, `WhereNotIn`, or `FindMany` is the error that the call gives its query, `"db: WhereIn needs a slice or a subquery, but it was given %T"` without its prefix, whatever the value is at run time. `whereIn` takes a `*db.Query` before anything else, then a value whose kind is slice or array, and checks the column later (`db/query.go:668-685`, `db/expand.go:32`). `Builder.FindMany` gives its keys to `WhereIn` with the model's key, which is one of its columns (`model/query.go:645`). In a method of `model.Builder`, the column comes first, as Q2 says. `model.FindMany` starts with `model.Query[T]`, so it is reported only when T's schema reads and T holds no join row. The calls are read as Q4 says. | Oracle | `list/list.go` (`Queries`, `Builders`, and `Panics`, on which the framework panics in the model's words). `TestNoCallGetsTwoReports`. Controls "a slice isn't a list", "an array isn't a list", "WhereIn refuses a subquery", "a type defined as a *db.Query is a subquery", "a pointer to any type named Query is a subquery", "a pointer to any type of db is a subquery", "a call of several results has a list", "a list is reported at its call", "a list is reported past a wrong column", "FindMany reads any model", "FindMany reads a model without an ID", "FindMany reads a model with its join row", "a list's want isn't what the framework says". |
+| Q7 | The type in a report is the one that `%T` prints: the value's static type, which is the dynamic one since it isn't an interface, and `<nil>` for nil. The analyzer is silent on a value whose type is an interface or a type parameter, on a type that `schema.TypeSpellable` doesn't know (family G), and on one that names a type declared in a function. The compiler adds the type arguments of a generic function to the name of a type declared in it, as in `app.row[int]`. | Oracle | `list/list.go` (`Queries`), `list/unsure.go` (`Unsure`, `generic`, analysistest only: the framework refuses the values). Controls "a value of an interface type is refused as a list", "a nil is given by its type", "a type that %T prints in a way of its own is named", "a type declared in a function is given by its bare name". |
+| Q8 | A report on `db.In` is the error that the `db.Expr` it returns holds, `"db: In needs a slice, but it was given %T"` without its prefix, on every run of the call. A query that binds the value to a `?`, or compares with it, returns the error (`db/expand.go:187`, `db/query.go:526`). A report assumes that one does, as I2 says of the call itself: when nothing uses the value, or it has no `?`, nothing returns the error. `db.In` takes no subquery. A call of it that is itself the value of `WhereIn`, `FindMany`, or `db.In` isn't reported, since each refuses a `db.Expr` and drops its error. A subquery that `WhereIn` takes keeps its error, so a list in it is reported. | Oracle | `list/list.go` (`Ins`, and the calls of `db.In` in `Queries`), `list/unsure.go` (`unbound`, analysistest only). Controls "db.In takes a subquery", "db.In gives WhereIn's words", "the error of a db.In that WhereIn refuses is reported", "a subquery that WhereIn takes hides its own list". |
+| Q9 | What counts as a list, the words, and the places of the lists among the arguments are the framework's. Each exported function and method of `db` and `model` that hands a parameter of an interface type to `elements`, directly or through others, has a place, and no other does. `go.laravel.com/search`'s `WhereIn` has a check and words of its own (`search/filter.go:51`), which #2 plans. | Test | `TestPlacesAreTheFrameworks`, `TestCheckIsTheFrameworks` (`internal/database/list`). Controls "a function that takes a list has no place", "a method that takes a list has no place", "the analyzer's words of a list differ from the framework's", "the analyzer's words of db.In differ from the framework's". |
 
 ## R. Routes
 
@@ -412,7 +416,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 324 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 349 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -740,6 +744,31 @@ CI runs all 324 controls and fails when one isn't caught. The script names the c
 | a relationship's operator is its column |
 | the analyzer's words of an operator differ from the framework's |
 | an operator's want isn't what the framework says |
+| a slice isn't a list |
+| an array isn't a list |
+| a value of an interface type is refused as a list |
+| a nil is given by its type |
+| WhereIn refuses a subquery |
+| db.In takes a subquery |
+| a type defined as a *db.Query is a subquery |
+| a pointer to any type named Query is a subquery |
+| a pointer to any type of db is a subquery |
+| a type that %T prints in a way of its own is named |
+| a type declared in a function is given by its bare name |
+| the error of a db.In that WhereIn refuses is reported |
+| a subquery that WhereIn takes hides its own list |
+| a call of several results has a list |
+| db.In gives WhereIn's words |
+| a list is reported at its call |
+| a list is reported past a wrong column |
+| FindMany reads any model |
+| FindMany reads a model without an ID |
+| FindMany reads a model with its join row |
+| a function that takes a list has no place |
+| a method that takes a list has no place |
+| the analyzer's words of a list differ from the framework's |
+| the analyzer's words of db.In differ from the framework's |
+| a list's want isn't what the framework says |
 
 ## Missed reports still open
 
@@ -808,6 +837,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR72 | `rule.Regex` and `rule.NotRegex` given a pattern that doesn't compile and isn't a constant, such as one in a variable that is never assigned again, or called through a variable, panic and aren't reported (K2). |
 | MR73 | A form with a misplaced `validation.Sometimes` that the framework panics on, and the analyzer leaves alone: one given to `(validation.Validator).Validate` in an `Input`, or in an interface, a type parameter, or the results of a call; one of a Sometimes whose type argument reflection prints in a way the analyzer can't tell, such as a type declared in a function; and one given to `validation.Validate` past a struct that the analyzer doubts and the framework accepts, such as one that embeds an interface with a `Rules` method (K7 to K9). |
 | MR80 | An operator that the builder refuses isn't reported when it isn't a constant, or in a call through a variable or an interface (Q4). In a `model.Builder` method that checks a name it isn't either when the name isn't a constant, when T is a type parameter or an instance such as `Box[int]`, or when the column may be of a table whose name isn't known (Q2). |
+| MR83 | A value that `WhereIn`, `WhereNotIn`, `FindMany`, or `db.In` refuses as a list isn't reported when its type is an interface, a type parameter, or one whose text isn't known (Q7), or in a call that Q2 and Q4 leave out: of a `model.Builder` whose column isn't known to pass, of `model.FindMany` with a T that the analyzer doesn't read, or through a variable or an interface. |
 | MR90 | A route's path that the analyzer reads as fine, or doesn't read, stops the boot and isn't reported when: `http.ServeMux` refuses it in its own words (`routing/table.go:234`), such as one with a dot segment, `/a/../b`, or a `Handle` pattern whose text before the space isn't a method, such as `/a /b`, or a method given to `Match` that isn't one; the mistake is in a prefix in a variable or around a `Group`, or needs that prefix, as a parameter in both does (R3, R6); or the method is called through a variable, an interface, or a method expression (R9). #7 plans the conflicts of `http.ServeMux`, and the paths of `Resource` and `Singleton`. |
 | MR91 | Constants given to `broadcast` decide errors that #4 and #15 don't plan: a connection's name that the application doesn't have, given to `broadcast.Via` (`broadcast/broadcast.go:508`), and a payload with an `__inertia` field beside Inertia props (`:555`), both of which #4 lists as not planned; Inertia props that aren't a JSON object (`:545`); a `broadcast.Reverb` literal without its ID, key, secret, or a URL that is an origin (`broadcast/connection.go:53`, `:56`, `:60`), as REVERB_ variables in an Env literal are too (MR29); and `Broadcaster.Authorize` on a connection that isn't Reverb's (`:614`), for a presence channel without a member (`:620`), with a member whose `Info` can't encode (`:627`), or with a socket ID of the wrong form (`broadcast/socket.go:63`). So does a name given to `Channel.UnmarshalText` (`:145`). |
 | MR92 | A `feature.Definition`, which `feature.Find` or a list of flags gives, has no scope or value type that the compiler checks. A scope of another type than the flag's, given to `Features.ValueOf`, `Scoped.ValueOf`, or `Scoped.Set` (`feature/features.go:98`, `:114`, `:476`), and a constant value that doesn't fit the flag's, given to `Scoped.Set` (`feature/check.go:206`), return an error. No analyzer reads them, and #11 doesn't list them. |

@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"example.com/app/database/list"
 	"example.com/app/database/operator"
 )
 
@@ -11,14 +12,18 @@ import (
 // builder keeps its first error, which the method that runs the query
 // returns. Each case gives a query, and the oracle asks for its SQL, which
 // returns the error in the same way and runs no statement.
-// operator.Unsure and operator's later aren't here (see their comments).
+// The Unsure of each package, and its later and list's generic and unbound,
+// aren't here (see their comments).
 var databaseArea = func() area {
 	ctx := context.Background()
 	var built operator.Built
 	a := area{
 		groups:  map[string][]func(){},
 		origins: map[string][]any{},
-		use:     func(c context.Context) { ctx = c },
+		use: func(c context.Context) {
+			ctx = c
+			list.Use(c)
+		},
 		outcome: func(run func()) (string, bool) {
 			var err error
 			got := panicOf(func() {
@@ -30,13 +35,17 @@ var databaseArea = func() area {
 			}
 			got = strings.TrimPrefix(got, "db: ")
 
-			return got, strings.Contains(got, " isn't an operator: ")
+			return got, strings.Contains(got, " isn't an operator: ") || strings.Contains(got, "In needs a slice")
 		},
 	}
 	for name, cases := range map[string][]func() operator.Built{
 		"database/operator.Queries":  operator.Queries,
 		"database/operator.Builders": operator.Builders,
 		"database/operator.Panics":   operator.Panics,
+		"database/list.Queries":      list.Queries,
+		"database/list.Builders":     list.Builders,
+		"database/list.Ins":          list.Ins,
+		"database/list.Panics":       list.Panics,
 	} {
 		for _, c := range cases {
 			a.groups[name] = append(a.groups[name], func() { built = c() })

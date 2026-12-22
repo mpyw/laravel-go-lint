@@ -8,39 +8,29 @@ package operator
 import (
 	"go/ast"
 	"go/constant"
-	"go/types"
 	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
 
-	"github.com/mpyw/laravel-go-lint/internal/model/calls"
-	"github.com/mpyw/laravel-go-lint/internal/model/check"
+	"github.com/mpyw/laravel-go-lint/internal/database/call"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
-)
-
-// The receivers whose methods take an operator, as types.Func.FullName
-// writes them.
-const (
-	query   = "(*go.laravel.com/db.Query)"
-	builder = "(*go.laravel.com/model.Builder[T])"
 )
 
 // places holds, for each method that hands an argument to the framework's
 // checkOperator, the place of that argument. TestPlacesAreTheFrameworks
 // reads them from the framework's source.
 var places = map[string]map[string]int{
-	query: {
+	call.Query: {
 		"Where": 1, "OrWhere": 1, "WhereColumn": 1, "WhereSub": 1,
 		"WhereDate": 1, "WhereTime": 1, "WhereYear": 1, "WhereMonth": 1, "WhereDay": 1,
 		"WhereJSONLength": 1, "Having": 1, "OrHaving": 1,
 		"Join": 2, "LeftJoin": 2, "RightJoin": 2, "JoinSub": 3, "LeftJoinSub": 3,
 	},
-	builder: {
+	call.Builder: {
 		"Where": 1, "OrWhere": 1, "WhereColumn": 1, "WhereSub": 1,
 		"WhereDate": 1, "WhereTime": 1, "WhereYear": 1, "WhereMonth": 1, "WhereDay": 1,
 		"WhereJSONLength": 1, "Having": 1, "OrHaving": 1,
@@ -70,51 +60,17 @@ func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	reader := schema.NewReader(pass.ResultOf[tables.Analyzer].(tables.Tables).Lookup)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
-		call := n.(*ast.CallExpr)
-		fn := typeutil.StaticCallee(pass.TypesInfo, call)
-		if fn == nil {
-			return
-		}
-		receiver := strings.TrimSuffix(fn.Origin().FullName(), "."+fn.Name())
-		place, ok := places[receiver][fn.Name()]
-		if !ok {
-			return
-		}
-		// Only a selector names a method.
-		method := pass.TypesInfo.Selections[ast.Unparen(call.Fun).(*ast.SelectorExpr)]
-		args := call.Args
-		if method.Kind() == types.MethodExpr {
-			// The receiver comes first, as in (*db.Query).Where(q, ...).
-			args = args[1:]
-		}
+		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
+		place, ok := places[c.Owner][c.Name]
 		// The arguments may be one call of several results, as in
 		// Where(condition()).
-		if place >= len(args) {
+		if !ok || place >= len(c.Args) {
 			return
 		}
-		value := pass.TypesInfo.Types[args[place]].Value
-		if value == nil || !refused(constant.StringVal(value)) {
+		value := pass.TypesInfo.Types[c.Args[place]].Value
+		if value == nil || !refused(constant.StringVal(value)) || !c.ReachesQuery(pass, reader) {
 			return
 		}
-		if receiver == builder && !namesPass(pass, reader, call, method) {
-			return
-		}
-		pass.ReportRangef(args[place], refusedFormat, constant.StringVal(value), strings.Join(operators, ", "))
+		pass.ReportRangef(c.Args[place], refusedFormat, constant.StringVal(value), strings.Join(operators, ", "))
 	})
-}
-
-// namesPass reports whether the framework is known to reach the operator of
-// call, a call of a Builder's method, past the names that call gives.
-func namesPass(pass *analysis.Pass, reader *schema.Reader, call *ast.CallExpr, method *types.Selection) bool {
-	c := calls.Of(pass.TypesInfo, call)[0]
-	if c.Spec == nil {
-		// Having, OrHaving, and WhereSub check no name.
-		return true
-	}
-	// The method's own receiver gives the model, also when the Builder is
-	// embedded in the type that the call selects the method from.
-	// typeutil's callee is the generic method, whose receiver holds T.
-	c.Model = method.Obj().(*types.Func).Signature().Recv().Type().(*types.Pointer).Elem().(*types.Named).TypeArgs().At(0)
-
-	return check.Passes(pass, reader, c)
 }

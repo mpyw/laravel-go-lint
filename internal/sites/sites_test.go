@@ -693,6 +693,7 @@ var fixtures = map[string]string{
 	"regex":     "validation",
 	"sometimes": "validation",
 	"operator":  "dbquery",
+	"list":      "dbquery",
 	"path":      "routetable",
 }
 

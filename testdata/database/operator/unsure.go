@@ -57,7 +57,7 @@ func generic[T any]() []Built {
 var later = []func() Built{
 	func() Built {
 		return users().
-			WhereIn("id", 1).
+			WhereIn("id", 1).      // want `WhereIn needs a slice or a subquery, but it was given int`
 			Where("id", "in", ids) // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	},
 	func() Built {
