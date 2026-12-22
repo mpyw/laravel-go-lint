@@ -1,6 +1,6 @@
 # Scheduling, ticks, tasks and processes
 
-The `schedule` analyzer checks the cron fields, times, and options of `go.laravel.com/schedule` tasks. `laravel.New` runs `Schedule.Check`, and a task it rejects stops the application from booting. The analyzer reports that error before the program runs, in the framework's words. It also checks [`laravel.Tick` literals](#ticks), which `laravel.New` rejects in the same way.
+The `schedule` analyzer checks the cron fields, times, and options of `go.laravel.com/schedule` tasks. `laravel.New` runs `Schedule.Check`, and a task it rejects stops the application from booting. The analyzer reports that error before the program runs, in the framework's words. It also checks [`laravel.Tick` literals](#ticks), which `laravel.New` rejects in the same way, and the [calls of `go.laravel.com/task`](#concurrent-tasks) that panic for their arguments.
 
 It reads a task built in one statement on the schedule a schedule function receives, from the method that makes it (`Call`, `Command`, `Exec`, `Shell`, or `Job`) through each method chained on it. A schedule function is a function or method shaped `func(context.Context, *schedule.Schedule)`, as `Options.Schedule` and `Registrar.Schedule` take, that never assigns its schedule or takes its address. `laravel.New` calls those with the schedule it checks. The analyzer can't see whether the function is registered, so it takes the shape as the sign. It reads the function's own statements and the calls it defers, not the statements inside a closure: `laravel.New` calls the function and then `Check` once, so a task that a run function, a hook, or a goroutine adds later is never checked. It replays what each method writes into the five cron fields and the task's options, and reports at the call that wrote the field or option that `Check` rejects, or that failed.
 
@@ -610,22 +610,115 @@ A tick with an index, as in `1: {...}`, isn't read, and neither are the ticks th
 
 The cases are in [`tick.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/tick.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/unsure.go).
 
+## Concurrent tasks
+
+The `schedule` analyzer also checks the calls of `go.laravel.com/task` that panic for their arguments. `task.Map` and `task.Each` need a limit of at least 1, and `task.First` needs at least one function.
+
+`items` is a slice of ints, `double` and `show` are functions, and `limit` and `fns` are variables.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+task.Map(ctx, items, 0, double)
+```
+
+</td>
+<td><code>task.Map: the limit is 0, but it must be at least 1, such as 5</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+task.Each(ctx, items, -1, show)
+```
+
+</td>
+<td><code>task.Each: the limit is -1, but it must be at least 1, such as 5</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+task.First[int](ctx)
+```
+
+</td>
+<td><code>task.First: pass at least one function</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's whole panic message. It is at the limit, or at the call of `task.First`.
+
+> [!NOTE]
+> Each function checks this before anything else, so the call panics even when `items` is empty. The analyzer reports it wherever the call is, also in code that never runs, or that recovers from the panic.
+
+### When it stays silent on a call
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+task.Map(ctx, items, limit, double)
+```
+
+</td>
+<td>The limit isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+each := task.Each[int]
+each(ctx, items, 0, show)
+```
+
+</td>
+<td>The call is through a variable, which may hold any function.</td>
+</tr>
+<tr>
+<td>
+
+```go
+task.First(ctx, fns...)
+```
+
+</td>
+<td>The functions are in a slice, which may be empty. The analyzer doesn't read the slice, even when it is <code>nil</code> or an empty literal.</td>
+</tr>
+</tbody>
+</table>
+
+A call whose arguments are one call of several results, as in `task.Map(args())`, isn't read either.
+
+The cases are in [`task.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/task.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/unsure.go).
+
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/schedule) | The oracle runs each case of [`cron.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go) against the framework. Each report must be the error `Check` gives, word for word. It builds an application of each case of [`tick.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/tick.go) but the one of `laravel.Run`, and the reports must be the errors `laravel.New` gives its ticks. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/schedule) | The oracle runs each case of [`cron.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go) against the framework. Each report must be the error `Check` gives, word for word. It builds an application of each case of [`tick.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/tick.go) but the one of `laravel.Run`, and the reports must be the errors `laravel.New` gives its ticks. It calls each case of [`task.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/task.go), and each report must be the panic. |
 | [Lean proofs](https://github.com/mpyw/laravel-go-lint/tree/main/proof/LaravelGoLint/Schedule) | A port of the analyzer reports a problem only when a port of the framework gives it (`Analyze.sound`), for any registry when the problem is the task's kind or options (`Analyze.sound_task`). When every argument is read, it reports every one (`Analyze.complete`). Each guard that keeps it silent has a theorem that shows the guard is needed. For ticks, a report is right when no other list has the tick's name (`Tick.sound`), and when every value is read, every problem is reported (`Tick.complete`). |
 | [Lean diff test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/lean_test.go) | The analyzer and the Lean port of the analyzer give the same reports on 3,000 generated chains, and on [3,000 generated lists of ticks](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/tick/lean_test.go). |
 | [Runtime oracle](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/runtime_oracle_test.go) | The framework's `Check` and the Lean port of the framework give the same message on 5,000 generated chains, and `laravel.New` and the port of `checkTicks` the same messages on [1,500 generated lists of ticks](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/tick/runtime_oracle_test.go). |
-| Source tests | The messages, the ranges and names of the fields, and the list of `Task` methods are read from the framework's source. |
+| Source tests | The messages, the ranges and names of the fields, the list of `Task` methods, and the conditions that `task.Map`, `task.Each`, and `task.First` open with are read from the framework's source. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family T.
 
 ## What is still planned
 
-- `task.Map` or `task.Each` with a constant limit below 1, or `task.First` with no functions
 - `process.Run` or `Start` given a whole command line as the program
 - A schedule whose fields never match a day, such as February 30
 - `laravel.Once` or `OnceFor` built and called in one expression

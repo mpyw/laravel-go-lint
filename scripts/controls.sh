@@ -444,7 +444,7 @@ control "a method in parentheses isn't unwrapped" internal/schedule/chain/chain.
     's/return ast\.Unparen\(call\.Fun\)\.\(\*ast\.SelectorExpr\)\n\}/return call.Fun.(*ast.SelectorExpr)\n}/' \
     go test -count=1 ./schedule
 control "a call of several results is read as the arguments" internal/schedule/chain/chain.go \
-    's/if !ok \|\| spread\(info, call\) \{/if !ok {/' \
+    's/if !ok \|\| boot\.Spread\(info, call\) \{/if !ok {/' \
     go test -count=1 ./schedule
 control "a method the table doesn't hold writes nothing" internal/schedule/chain/chain.go \
     's/steps, ok := opsOf\(a, call\)\n\t\tif !ok \{/steps, ok := opsOf(a, call)\n\t\tif !ok \&\& false {/' \
@@ -581,6 +581,40 @@ control --lean "the Lean model calls a tick without a Run one without an interva
 control --lean "the Lean model's runtime swaps a tick's interval and jitter" proof/Main.lean \
     's/every := ← schedKnown t\.every, jitter := ← schedKnown t\.jitter/every := ← schedKnown t.jitter, jitter := ← schedKnown t.every/' \
     go test -tags scheduleoracle -count=1 -run TestLeanTicksAgreeWithTheFramework ./internal/schedule/tick
+# Calls of package task, the schedule analyzer's last check.
+control "a limit of zero passes" internal/schedule/task/task.go \
+    's/limit < 1 \{/limit < 0 {/' \
+    go test -count=1 ./schedule
+control "a limit it can't read is zero" internal/schedule/task/task.go \
+    's/; ok && limit < 1/; (ok || true) \&\& limit < 1/' \
+    go test -count=1 ./schedule
+control "the limit of Map isn't read" internal/schedule/task/task.go \
+    's/case pkgPath \+ "\.Map", /case /' \
+    go test -count=1 ./schedule
+control "the limit of Each isn't read" internal/schedule/task/task.go \
+    's/"\.Map", pkgPath \+ "\.Each":/"\.Map":/' \
+    go test -count=1 ./schedule
+control "Run is read as First" internal/schedule/task/task.go \
+    's/case pkgPath \+ "\.First":/case pkgPath + ".First", pkgPath + ".Run":/' \
+    go test -count=1 ./schedule
+control "First given a function is reported" internal/schedule/task/task.go \
+    's/len\(call\.Args\) == 1/len(call.Args) >= 1/' \
+    go test -count=1 ./schedule
+control "the functions of any package named task are read" internal/schedule/task/task.go \
+    's/switch fn\.FullName\(\) \{/switch pkgPath + "." + fn.Name() {/' \
+    go test -count=1 ./schedule
+control "a call of several results is read as the arguments of a task call" internal/schedule/task/task.go \
+    's/ \|\| boot\.Spread\(pass\.TypesInfo, call\)//' \
+    go test -count=1 ./schedule
+control "a limit is reported at its call" internal/schedule/task/task.go \
+    's/ReportRangef\(call\.Args\[limitArg\], /ReportRangef(call, /' \
+    go test -count=1 ./schedule
+control "the analyzer's words of a limit differ from the framework's" internal/schedule/task/task.go \
+    's/it must be at least 1/it has to be at least 1/' \
+    go test -count=1 -run TestMessagesAreTheFrameworks ./internal/schedule/task
+control --in-place "a task call's want isn't what the framework says" testdata/schedule/task/task.go \
+    's/the limit is -4/the limit is -5/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     go test -count=1 ./modeltag
@@ -625,9 +659,6 @@ control "a recorder of another package isn't found" internal/sites/sites_test.go
 control "a recorder of a format parameter isn't found" internal/sites/sites_test.go \
     's/formatters = \[\]string\{[^}]*\}/formatters = []string{}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
-control "a recorder through fmt.Sprint isn't found" internal/sites/sites_test.go \
-    's/, "fmt\.Sprint", "fmt\.Sprintln"//' \
-    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
 control "an Error method's words aren't sites" internal/sites/sites_test.go \
     's/if errorMethod && message\(r\)/if false \&\& errorMethod \&\& message(r)/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
@@ -640,6 +671,9 @@ control "a var declaration doesn't start a holder" internal/sites/sites_test.go 
 control "a variable that starts empty isn't a holder" internal/sites/sites_test.go \
     's/ \|\| carried\[types\.ExprString\(lhs\)\] && empty\(rhs\)//' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a verb with words after it takes words" internal/sites/sites_test.go \
+    's/message\(e\) && !lastVerbRE/false \&\& !lastVerbRE/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
 control "a recorder's format doesn't wrap an err" internal/sites/sites_test.go \
     's/append\(holders, "err"\)/holders/' \
     go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites

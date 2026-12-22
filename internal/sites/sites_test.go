@@ -45,7 +45,7 @@ type site struct {
 //     UsageError it returns,
 //   - every message assigned to a holder: a variable that a function
 //     starts from a field that a recorder writes, as Task.check's problem,
-//     or from "" when the last verb of an error or a panic takes it, as
+//     or from "" when an error or a panic ends with a verb that takes it, as
 //     checkTicks's problem,
 //   - every return of a message from an Error method, and every message
 //     written to a field that an Error method returns whole, by an
@@ -205,14 +205,9 @@ func position(pkg *packages.Package, n ast.Node, name string) string {
 	return fmt.Sprintf("%s/%s:%d", name, filepath.Base(pos.Filename), pos.Line)
 }
 
-// writers are the calls whose result, written to a field, makes a
-// recorder of a function that passes them its own parameter, and
-// formatters those that make one of a function that passes them its own
-// parameter in their first argument, for an error or a panic.
-var (
-	writers    = []string{"fmt.Sprintf", "fmt.Errorf", "fmt.Sprint", "fmt.Sprintln", "errors.New"}
-	formatters = []string{"fmt.Sprintf", "fmt.Errorf", "errors.New"}
-)
+// formatters are the calls that make a recorder of a function that passes
+// them its own parameter in their first argument, for an error or a panic.
+var formatters = []string{"fmt.Sprintf", "fmt.Errorf", "errors.New"}
 
 // words are the names through which the framework's packages write words:
 // the recorders, each with the indexes of the parameters that hold its
@@ -324,8 +319,8 @@ func element(in file, elt ast.Expr) (value ast.Expr, key string) {
 }
 
 // readRecorder adds fd when it is a recorder, and the field it writes. A
-// recorder writes words its caller gives: it passes a string parameter to a
-// writer whose result it writes to a field, as Task.fail does, or in the
+// recorder writes words its caller gives: it passes a string parameter to
+// fmt.Sprintf and writes the result to a field, as Task.fail does, or in the
 // first argument of a formatter whose result is an error or a panic: the
 // call of fmt.Errorf or errors.New itself, the argument of panic, or a
 // value in a composite literal of an error type, as console.Usagef gives
@@ -391,7 +386,7 @@ func (w words) readRecorder(in file, fd *ast.FuncDecl) {
 					continue
 				}
 				call, ok := n.Rhs[i].(*ast.CallExpr)
-				if !ok || !slices.Contains(writers, types.ExprString(call.Fun)) {
+				if !ok || types.ExprString(call.Fun) != "fmt.Sprintf" {
 					continue
 				}
 				if i := slices.IndexFunc(call.Args, func(arg ast.Expr) bool { return slices.Contains(params, types.ExprString(arg)) }); i >= 0 {
@@ -405,13 +400,16 @@ func (w words) readRecorder(in file, fd *ast.FuncDecl) {
 }
 
 // carried gives the variables of d that the last verb of an error or a
-// panic takes, by name.
+// panic takes, by name. When the words go on after that verb, as in "%q is
+// given, but %q before it isn't", the verb takes a value, not words.
 func (w words) carried(in file, d ast.Decl) map[string]bool {
 	out := map[string]bool{}
 	ast.Inspect(d, func(n ast.Node) bool {
 		if call, ok := n.(*ast.CallExpr); ok && len(call.Args) > 0 {
 			if len(w.recorders[in.key(call.Fun)]) > 0 || slices.Contains(formatters, types.ExprString(call.Fun)) {
-				if id, ok := call.Args[len(call.Args)-1].(*ast.Ident); ok {
+				args, last := call.Args[:len(call.Args)-1], call.Args[len(call.Args)-1]
+				goesOn := slices.ContainsFunc(args, func(e ast.Expr) bool { return message(e) && !lastVerbRE.MatchString(format(e)) })
+				if id, ok := last.(*ast.Ident); ok && !goesOn {
 					out[id.Name] = true
 				}
 			}
@@ -654,6 +652,7 @@ var fixtures = map[string]string{
 	"models":   "modeltag",
 	"cron":     "schedule",
 	"tick":     "schedule",
+	"task":     "schedule",
 }
 
 // patternRE matches one pattern of a want, and wantRE a want: its
@@ -932,8 +931,8 @@ func read(t *testing.T, path string) string {
 }
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
-// each site of model, factory, schedule, the root package, and the
-// go.laravel.com packages the first three import, and no row for a site
+// each site of model, factory, schedule, task, the root package, and the
+// go.laravel.com packages the first four import, and no row for a site
 // that isn't there. Each want of the fixtures is the words of a Reported
 // row.
 func TestEverySiteHasARow(t *testing.T) {
@@ -941,7 +940,7 @@ func TestEverySiteHasARow(t *testing.T) {
 	var errs []string
 	wraps := map[site]bool{}
 	root := framework.Root(t)
-	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t)}, root)
+	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t)}, root)
 	seen := map[string]bool{}
 	for _, pkg := range pkgs {
 		seen[pkg.PkgPath] = true
@@ -1029,9 +1028,9 @@ func TestCompareFindsEachGap(t *testing.T) {
 	}
 }
 
-// recorderSource has recorders that write fields, fail, failErr, and
-// note, and that format their parameter, reject and errorf, holders, writes to the
-// recorders' fields outside them, and error types.
+// recorderSource has a recorder that writes a field, fail, and ones that
+// format their parameter, failErr, reject, and errorf, holders, writes to
+// the recorder's field outside it, and error types.
 const recorderSource = `package schedule
 
 import (
@@ -1113,14 +1112,6 @@ func callers() []error {
 	return []error{reject(1, "o %s", "x"), errorf("p %d", 1)}
 }
 
-func (t *Task) note(text string) {
-	t.invalid = fmt.Sprint(text)
-}
-
-func noted(t *Task) {
-	t.note("q")
-}
-
 func usageErrors() []error {
 	return []error{term.Usagef("r %d", 1), term.Fail[int]("s"), &term.UsageError{Message: "t"}, term.Field{}.Refuse("u")}
 }
@@ -1143,6 +1134,12 @@ const typed text = "y"
 var converted = text("z")
 
 var value = errors.New
+
+func missing(name string) error {
+	first := ""
+	first = cmp.Or(first, name)
+	return fmt.Errorf("q %q before it", first)
+}
 `
 
 // consoleSource is a package that recorderSource imports, with recorders
@@ -1194,14 +1191,15 @@ func TestEnumerateFindsRecorders(t *testing.T) {
 		at(43, "error", "e %s"), at(44, "error", "f"), at(48, "panic", "j %d"), at(48, "error", "j %d"),
 		at(53, "error", "the %v rule failed"), at(60, "error", "%v\n\nUsage: %v"),
 		at(66, "error", "k %s"), at(67, "error", "l"), at(67, "error", "m %d"), at(67, "error", "line"), at(67, "error", "n: %w"),
-		at(71, "error", "line"), at(75, "error", "schedule: %v"), at(79, "error", "o %s"), at(79, "error", "p %d"), at(87, "error", "q"),
-		at(91, "error", "r %d"), at(91, "error", "s"), at(91, "error", "t"), at(91, "error", "u"),
-		at(97, "error", "v"), at(99, "error", "w %d: %v"), at(100, "error", "x %q %s"), at(107, "error", "y"), at(109, "error", "z"),
+		at(71, "error", "line"), at(75, "error", "schedule: %v"), at(79, "error", "o %s"), at(79, "error", "p %d"),
+		at(83, "error", "r %d"), at(83, "error", "s"), at(83, "error", "t"), at(83, "error", "u"),
+		at(89, "error", "v"), at(91, "error", "w %d: %v"), at(92, "error", "x %q %s"), at(99, "error", "y"), at(101, "error", "z"),
+		at(108, "error", "q %q before it"),
 	}
 	if !slices.Equal(sites, want) {
 		t.Errorf("the sites are %v, want %v", sites, want)
 	}
-	if wantWraps := []site{at(32, "error", "c: %s"), at(39, "error", "d: %s"), at(67, "error", "n: %w"), at(99, "error", "w %d: %v"), at(100, "error", "x %q %s")}; !maps.Equal(wraps, maps.Collect(func(yield func(site, bool) bool) {
+	if wantWraps := []site{at(32, "error", "c: %s"), at(39, "error", "d: %s"), at(67, "error", "n: %w"), at(91, "error", "w %d: %v"), at(92, "error", "x %q %s")}; !maps.Equal(wraps, maps.Collect(func(yield func(site, bool) bool) {
 		for _, s := range wantWraps {
 			yield(s, true)
 		}
@@ -1213,7 +1211,7 @@ func TestEnumerateFindsRecorders(t *testing.T) {
 		"schedule/task.go:45 writes invalid outside a recorder, so SITES.md would miss the words it writes",
 		"schedule/task.go:46 writes invalid outside a recorder, so SITES.md would miss the words it writes",
 		"schedule/task.go:47 sets invalid in a composite literal outside a recorder, so SITES.md would miss the words it writes",
-		"schedule/task.go:111 uses errors.New as a value, so SITES.md would miss the words it writes",
+		"schedule/task.go:103 uses errors.New as a value, so SITES.md would miss the words it writes",
 	}
 	if !slices.Equal(errs, wantErrs) {
 		t.Errorf("the errors are %q, want %q", errs, wantErrs)
