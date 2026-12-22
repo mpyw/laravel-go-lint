@@ -4,12 +4,16 @@ The `go.laravel.com/factory` package's relationship methods are checked today, b
 
 | Method | Calls | Checked by |
 | --- | --- | --- |
-| `For` | `model.Associated` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
-| `Has`, `HasOne` | `model.Relate` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
-| `HasWith` | `model.Relate`, then `model.AttachWith` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
-| `Attach`, `AttachWith` | `model.Attach`, `model.AttachWith`, when `Create` runs | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `For` | Finds the relationship and checks the parent, then `model.Associated` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `Has`, `HasOne` | Finds the relationship, then `model.Relate` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `HasWith` | Finds the relationship, then `model.Relate`, then `model.AttachWith` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `AttachTo` | `model.AttachTo`, when `Create` runs | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `AttachWith` | Finds the relationship, then `model.AttachWith` when `Create` runs | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `Attach` | Infers the relationship, then `model.AttachTo` when `Create` runs | [`modelrelation`](models.md#modelrelation) |
 
-Each method passes its relationship name to the model function, so it gets that function's checks, and the report is the framework's panic, in its words. A factory of a model the framework can't read, or of a join row in a write, gets the [`modelcolumn`](models.md#modelcolumn) report of the model function.
+The relationship name is the last argument, as in `users.Has(2, posts, "posts")`, except for `AttachTo`, which takes it first. Each method finds the relationship by that name, then passes it to the model functions, so it gets their checks, and the report is the framework's panic, in its words. A factory of a model the framework can't read, or of a join row in a write, gets the [`modelcolumn`](models.md#modelcolumn) report of the model function.
+
+Without a name, the framework picks the one relationship that fits the models, and panics when none or several do. The analyzers don't check that choice yet. They report only `Attach` and `AttachWith` given values that aren't models, from which the framework can't infer a relationship.
 
 ## What it reports
 
@@ -22,17 +26,27 @@ Each method passes its relationship name to the model function, so it gets that 
 <td>
 
 ```go
-posts.For("comments", u)
+posts.For(u, "comments")
 ```
 
 </td>
-<td><code>Associated reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to</code></td>
+<td><code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to</code></td>
 </tr>
 <tr>
 <td>
 
 ```go
-users.Has("posts", 2, comments)
+posts.For(comments, "user")
+```
+
+</td>
+<td><code>Post's user refers to a models.User, but factory.For was given a models.Comment</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+users.Has(2, comments, "posts")
 ```
 
 </td>
@@ -42,7 +56,7 @@ users.Has("posts", 2, comments)
 <td>
 
 ```go
-posts.Has("user", 1, users)
+posts.Has(1, users, "user")
 ```
 
 </td>
@@ -52,7 +66,7 @@ posts.Has("user", 1, users)
 <td>
 
 ```go
-users.HasWith("posts", 1, posts, nil)
+users.HasWith(1, posts, nil, "posts")
 ```
 
 </td>
@@ -69,7 +83,7 @@ type Rack struct {
 }
 
 // Book has no RackID field.
-racks.HasWith("books", 1, books, nil)
+racks.HasWith(1, books, nil, "books")
 ```
 
 </td>
@@ -79,12 +93,32 @@ racks.HasWith("books", 1, books, nil)
 <td>
 
 ```go
-authors.Attach("books", 1).
+authors.AttachTo("books", 1).
 	Create(ctx)
 ```
 
 </td>
-<td><code>Attach writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+<td><code>AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+authors.Attach(1)
+```
+
+</td>
+<td><code>pass a relationship name to factory.AttachTo when using keys of type int</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+users.Has(2, posts, "posts", "posts")
+```
+
+</td>
+<td><code>pass at most one relationship name to factory.Has</code></td>
 </tr>
 </tbody>
 </table>
@@ -92,13 +126,16 @@ authors.Attach("books", 1).
 The cases are in [`testdata/factory`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/factory), where `authors` makes the `Author` of [`relation.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go), whose books are has_many. The oracle runs each case against the framework.
 
 > [!NOTE]
-> The framework makes `Attach` and `AttachWith` only when `Create` runs, after it inserts the model. They are reported where they are called.
+> The framework calls `model.AttachTo` and `model.AttachWith` only when `Create` runs, after it inserts the model. They are reported where the factory method is called.
+
+> [!NOTE]
+> `For` reads a model's ID before it finds the relationship, and panics when the ID is zero. The analyzers take a model passed to `For` to have one, as they take a pointer in a variable to be non-nil. A literal such as `User{}`, which leaves the ID out or sets it to zero, panics there, so the analyzers say nothing about that call.
 
 > [!NOTE]
 > `Relate` returns an error, which `HasWith` drops, when the local key of a new model is null. A new `Rack`'s `Code` is nil, so `Relate` never reads `rack_id`, and `AttachWith` runs.
 
 > [!NOTE]
-> Each method of a chain is checked on its own. A report means that the method panics when the program gets to it. A method before it can panic first. In `posts.For("user", nil).Has("zzz", 1, comments)`, `Has` is reported, but `For` panics on the nil parent before `Has` runs. In `users.Has("zzz", 1, posts).Has("yyy", 1, posts)`, both are reported, and the program panics on the first. The cases are in [`chain.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/chain.go).
+> Each method of a chain is checked on its own. A report means that the method panics when the program gets to it. A method before it can panic first. In `posts.For(nil, "user").Has(1, comments, "zzz")`, `Has` is reported, but `For` panics on the nil parent before `Has` runs. In `users.Has(1, posts, "zzz").Has(1, posts, "yyy")`, both are reported, and the program panics on the first. The cases are in [`chain.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/chain.go).
 
 ## When it stays silent
 
@@ -112,7 +149,7 @@ The cases are in [`testdata/factory`](https://github.com/mpyw/laravel-go-lint/tr
 
 ```go
 func Seed[M any](f *factory.Factory[M]) {
-	f.For("user", u)
+	f.For(u, "user")
 }
 ```
 
@@ -124,7 +161,7 @@ func Seed[M any](f *factory.Factory[M]) {
 
 ```go
 func Seed[M any](f *factory.Factory[M]) {
-	users.HasWith("posts", 1, f, nil)
+	users.HasWith(1, f, nil, "posts")
 }
 ```
 
@@ -141,7 +178,7 @@ type Shelf struct {
 }
 
 // Book has no ShelfID field.
-shelves.HasWith("books", 1, books, nil)
+shelves.HasWith(1, books, nil, "books")
 ```
 
 </td>
@@ -162,7 +199,7 @@ type Rack struct {
 	Books []Book `model:"has_many,local_key=code"`
 }
 
-racks.HasWith("books", 1, books, nil)
+racks.HasWith(1, books, nil, "books")
 ```
 
 </td>
@@ -179,7 +216,7 @@ type Shop struct {
 }
 
 // Nokey has no ID field.
-shops.For("owner", nil)
+shops.For(Nokey{}, "owner")
 ```
 
 </td>
@@ -194,23 +231,43 @@ type Shop struct {
 	Tags []Nokey `model:"belongs_to_many"`
 }
 
-shops.Attach("tags", 1).
+shops.AttachTo("tags", 1).
 	Create(ctx)
 ```
 
 </td>
-<td><code>Create</code> inserts the <code>Shop</code>, then <code>Attach</code> panics on <code>Nokey</code>'s missing ID past the checks the analyzers make. <code>AttachWith</code> is silent too</td>
+<td><code>Create</code> inserts the <code>Shop</code>, then <code>AttachTo</code> panics on <code>Nokey</code>'s missing ID past the checks the analyzers make. <code>AttachWith</code> is silent too</td>
 </tr>
 <tr>
 <td>
 
 ```go
-userRoles.Attach("posts", 1).
+userRoles.AttachTo("posts", 1).
 	Create(ctx)
 ```
 
 </td>
-<td><code>UserRole</code> holds a join row, so <code>Create</code> panics on it before it makes the <code>Attach</code></td>
+<td><code>UserRole</code> holds a join row, so <code>Create</code> panics on it before it makes the <code>AttachTo</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+users.Has(2, posts)
+```
+
+</td>
+<td>Without a name, the framework picks the relationship that holds the children, which the analyzers don't mirror yet</td>
+</tr>
+<tr>
+<td>
+
+```go
+posts.For(nil, "user")
+```
+
+</td>
+<td><code>For</code> panics on a value that isn't a model or a factory before it finds the relationship, in the factory's words</td>
 </tr>
 </tbody>
 </table>
@@ -219,7 +276,8 @@ The cases are in [`testdata/factory/relation/cover_keys.go`](https://github.com/
 
 ## What is still planned
 
-- `For` or `Recycle` given a value that isn't a stored model, or a parent factory of the wrong model
+- `For` or `Recycle` given a value that isn't a stored model, and `Recycle` given a parent of the wrong model
+- The relationship that a call without a name infers: none or several that fit
 - `InsertMany` on a factory with `Has`, `Attach`, or a `For` that would create a parent
 - Faker calls with constant arguments that always panic
 

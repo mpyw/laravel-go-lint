@@ -1,5 +1,10 @@
 //go:build leanmodel
 
+// The tests hold suggest.go's distance and Nearest to the Lean model, so
+// they join its namespace.
+//
+//declscope:namespace suggest
+
 package suggest
 
 import (

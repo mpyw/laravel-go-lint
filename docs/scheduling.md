@@ -1,8 +1,8 @@
 # Scheduling, ticks, tasks and processes
 
-The `schedule` analyzer checks the cron fields and times of `go.laravel.com/schedule` tasks. `laravel.New` runs `Schedule.Check`, and a task it rejects stops the application from booting. The analyzer reports that error before the program runs, in the framework's words.
+The `schedule` analyzer checks the cron fields, times, and options of `go.laravel.com/schedule` tasks. `laravel.New` runs `Schedule.Check`, and a task it rejects stops the application from booting. The analyzer reports that error before the program runs, in the framework's words.
 
-It reads a task built in one statement on the schedule a schedule function receives, from the method that makes it (`Call`, `Command`, `Exec`, `Shell`, or `Job`) through each method chained on it. A schedule function is a function or method shaped `func(context.Context, *schedule.Schedule)`, as `Options.Schedule` and `Registrar.Schedule` take, that never assigns its schedule or takes its address. `laravel.New` calls those with the schedule it checks. The analyzer can't see whether the function is registered, so it takes the shape as the sign. It reads the function's own statements and the calls it defers, not the statements inside a closure: `laravel.New` calls the function and then `Check` once, so a task that a run function, a hook, or a goroutine adds later is never checked. It replays what each method writes into the five cron fields, and reports at the call that wrote the field that doesn't parse, or that failed.
+It reads a task built in one statement on the schedule a schedule function receives, from the method that makes it (`Call`, `Command`, `Exec`, `Shell`, or `Job`) through each method chained on it. A schedule function is a function or method shaped `func(context.Context, *schedule.Schedule)`, as `Options.Schedule` and `Registrar.Schedule` take, that never assigns its schedule or takes its address. `laravel.New` calls those with the schedule it checks. The analyzer can't see whether the function is registered, so it takes the shape as the sign. It reads the function's own statements and the calls it defers, not the statements inside a closure: `laravel.New` calls the function and then `Check` once, so a task that a run function, a hook, or a goroutine adds later is never checked. It replays what each method writes into the five cron fields and the task's options, and reports at the call that wrote the field or option that `Check` rejects, or that failed.
 
 ## What it reports
 
@@ -145,19 +145,89 @@ s.Call("report", run).
 </td>
 <td><code>the task report: the time "nine" isn't a time of day such as 13:00</code></td>
 </tr>
+<tr>
+<td>
+
+```go
+s.Call("", run).Hourly()
+```
+
+</td>
+<td><code>the task : a function needs a name</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Call("report", run).SendOutputTo("report.log")
+```
+
+</td>
+<td><code>the task report: only commands, programs, and shell commands have output to send to a file: log from a function or job instead</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").OnQueue("emails")
+```
+
+</td>
+<td><code>the task emails:send: OnQueue and OnConnection only apply to jobs scheduled with Schedule.Job</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("schedule:run").Hourly()
+```
+
+</td>
+<td><code>the task schedule:run: the scheduler's commands can't be scheduled</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command(`emails:send "unclosed`)
+```
+
+</td>
+<td><code>the task emails:send "unclosed: the command line "emails:send \"unclosed" has an unmatched quote or escape</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("# a comment")
+```
+
+</td>
+<td><code>the task # a comment: the command line is empty</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Call("report", run).WithoutOverlappingFor(0)
+```
+
+</td>
+<td><code>the task report: the overlap lock needs a lifetime longer than zero, but it was given 0s</code></td>
+</tr>
 </tbody>
 </table>
 
 The report is `Check`'s error without its `schedule: ` prefix. The task's name is the one the framework gives it: the name passed to `Call` or `Name`, the trimmed command line with its arguments quoted, the program line, the shell script, or `%T` of the job, such as `jobs.Digest`.
 
 > [!NOTE]
-> `Check` reports one problem per task: the first method that failed, such as `At` with a time it can't parse, or else the first field that doesn't parse, as the last method to write it left it. In the last example, `Cron` fails too, but `At` failed first. `HourlyAt(60).Hourly()` is not reported: `Hourly` writes the minute again.
+> `Check` reports one problem per task: the first method that failed, such as `At` with a time it can't parse, `WithoutOverlappingFor` with a lifetime of zero, or `Command` with a line it can't split, then the task's kind and options, then the first field that doesn't parse, as the last method to write it left it. In the `At("nine")` example, `Cron` fails too, but `At` failed first. `HourlyAt(60).Hourly()` is not reported: `Hourly` writes the minute again.
 
 > [!NOTE]
 > A method that writes a number, such as `HourlyAt` or `MonthlyOn`, writes it as text and checks nothing, so `Check` finds the problem when it parses the fields. `Days()` and `DaysOfMonth()` with no arguments leave a field empty, so the expression has four fields.
 
 > [!NOTE]
-> Before it parses the fields, `Check` checks the task's kind and options: a function needs a name, only commands, programs, and shell scripts send output to a file, only jobs take `OnQueue`, and a command must be one the application registers. The analyzer reads all but the last. When a command isn't registered, `Check` fails with `the application has no command named` first, and the analyzer's report is the problem `Check` gives once the command is registered.
+> Before it parses the fields, `Check` checks the task's kind and options, in this order: a function needs a name, only commands, programs, and shell scripts send output to a file, only jobs take `OnQueue` and `OnConnection`, a command can't be one of the scheduler's own, whose first word starts with `schedule:`, and a command must be one the application registers. The analyzer reports all but the last. It reports a kind check at the call that last wrote the name, the output, or the queue (else the connection), and the scheduler's command at `Command`. When a command isn't registered, `Check` fails with `the application has no command named` before it parses the fields, and the analyzer's report of a field is the problem `Check` gives once the command is registered.
 
 The cases are in [`testdata/schedule/cron`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go). The oracle runs each case on the framework and holds `Check`'s error to the report.
 
@@ -250,11 +320,21 @@ s.Call("report", run).At(at).HourlyAt(60)
 <td>
 
 ```go
-s.Command("schedule:run").HourlyAt(60)
+s.Command("reports:missing").Hourly()
 ```
 
 </td>
-<td><code>Check</code> fails first on the scheduler's own command, in words this analyzer doesn't give yet.</td>
+<td><code>Check</code> fails on a command the application doesn't register, which the analyzer can't see.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Call("report", run).SendOutputTo(name)
+```
+
+</td>
+<td>The output isn't a constant, so the analyzer can't tell whether the output check fails, or the checks after it.</td>
 </tr>
 <tr>
 <td>
@@ -286,7 +366,7 @@ The cases are in [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main
 | Check | What it shows |
 | --- | --- |
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/schedule) | The oracle runs each case of [`cron.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go) against the framework. Each report must be the error `Check` gives, word for word. |
-| [Lean proofs](https://github.com/mpyw/laravel-go-lint/tree/main/proof/LaravelGoLint/Schedule) | A port of the analyzer reports a problem only when a port of the framework gives it (`Analyze.sound`). When every argument is read, it reports every one (`Analyze.complete`). Each guard that keeps it silent has a theorem that shows the guard is needed. |
+| [Lean proofs](https://github.com/mpyw/laravel-go-lint/tree/main/proof/LaravelGoLint/Schedule) | A port of the analyzer reports a problem only when a port of the framework gives it (`Analyze.sound`), for any registry when the problem is the task's kind or options (`Analyze.sound_task`). When every argument is read, it reports every one (`Analyze.complete`). Each guard that keeps it silent has a theorem that shows the guard is needed. |
 | [Lean diff test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/lean_test.go) | The analyzer and the Lean port of the analyzer give the same reports on 3,000 generated chains. |
 | [Runtime oracle](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/runtime_oracle_test.go) | The framework's `Check` and the Lean port of the framework give the same message on 5,000 generated chains. |
 | Source tests | The messages, the ranges and names of the fields, and the list of `Task` methods are read from the framework's source. |
@@ -296,7 +376,6 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 ## What is still planned
 
-- A task configured in a way `Check` rejects: a function without a name, output from a function or job, `OnQueue` on a task that isn't a job, the scheduler's own commands, an unmatched quote, an overlap lock of zero
 - A `laravel.Tick` literal that `checkTicks` rejects
 - `task.Map` or `task.Each` with a constant limit below 1, or `task.First` with no functions
 - `process.Run` or `Start` given a whole command line as the program

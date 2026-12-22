@@ -83,8 +83,16 @@ var Unsure = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { s.Call(named()).HourlyAt(60) },
 	func(_ Ctx, s *Sched) { s.Command(lines()).HourlyAt(60) },
 	func(_ Ctx, s *Sched) { s.Exec(lines()).HourlyAt(60) },
-	// An output it can't read may be empty or not.
+	// An output, queue, or connection it can't read may be empty or not,
+	// which decides a kind check and silences the checks after it.
 	func(_ Ctx, s *Sched) { s.Call("report", run).SendOutputTo(path).HourlyAt(60) },
+	func(_ Ctx, s *Sched) { s.Call("report", run).SendOutputTo(path).OnQueue("emails").Hourly() },
+	func(_ Ctx, s *Sched) { s.Command("schedule:run").OnConnection(name).Hourly() },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").OnQueue(name).HourlyAt(60) },
+	// A name it can't read silences a kind check's report too.
+	func(_ Ctx, s *Sched) { s.Call(name, run).SendOutputTo("x").Hourly() },
+	// A lifetime it can't read may fail first.
+	func(_ Ctx, s *Sched) { s.Command("schedule:run").WithoutOverlappingFor(d).Hourly() },
 	// The task is in a variable, which other code may configure.
 	func(Ctx, *Sched) { task.HourlyAt(60) },
 	func(Ctx, *Sched) { (*schedule.Task).HourlyAt(task, 60) },
@@ -96,9 +104,11 @@ var Unsure = []func(Ctx, *Sched){
 	func(Ctx, *Sched) { time.Sleep(0) },
 	func(Ctx, *Sched) { _ = run(nil) },
 	func(Ctx, *Sched) { run(nil) },
-	// A command the application doesn't register fails first with "the
-	// application has no command named reports:missing". Analyze.sound
-	// takes the registry as holding the task's command, and
-	// Analyze.registry_needed shows this case.
+	// A command the application doesn't register fails before the parse
+	// with "the application has no command named reports:missing".
+	// Analyze.sound takes the registry as holding the command of a task
+	// whose problem is the parse's, and Analyze.registry_needed shows this
+	// case. The kind checks come before the registry, so their reports
+	// need no such hypothesis (Analyze.sound_task).
 	func(_ Ctx, s *Sched) { s.Command("reports:missing").HourlyAt(60) }, // want `the task reports:missing: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
 }

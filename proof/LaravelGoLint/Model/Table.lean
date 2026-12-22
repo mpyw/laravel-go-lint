@@ -8,31 +8,31 @@ unknown or right. This file takes that assumption away: it ports how the
 framework picks a model's table and how the analyzer reads it, and proves
 the analyzer's table is unknown or the framework's.
 
-The framework (`model/model.go:214-234`, `readSchema`) starts from
+The framework (`model/model.go:228-249`, `readSchema`) starts from
 `db.TableName` of the reflect name: the model's, or for a type that holds a
-join row, the embedded model's (`model.go:222-226`). It then calls
+join row, the embedded model's (`model.go:236-241`). It then calls
 `TableName` when `*T` implements `interface{ TableName() string }`
-(`model.go:232-234`).
+(`model.go:247-249`).
 
 The analyzer (`internal/model/schema/read.go`, `Reader.Read` and `Reader.table`)
 gives up on a generic instance or a type that holds a type parameter. It
-names the model, or for a join row the embedded model, by `nameOf`
-(`internal/model/schema/schema.go`), which writes reflect's name, `Box[int]` for
+names the model, or for a join row the embedded model, by `typeName`
+(`internal/model/schema/type.go`), which writes reflect's name, `Box[int]` for
 an instance. For a `TableName` method of the `func() string` signature
 (`readStringMethod`) it knows the table only when
 `internal/model/tables/tables.go` read a constant: a body that is one
 `return <constant string>`. `check.go` treats the table `""` as unknown.
 
 `db.TableName` is `str.Plural(str.Snake(name))` on both sides
-(`db/schema_blueprint.go:1192-1194`, `read.go`'s `table`), the same Go
+(`db/schema_blueprint.go:1211-1213`, `read.go`'s `table`), the same Go
 code, so it is the parameter `plural` here.
 
 Both sides take the name from the same `Named`, its `reflectName`, so the
-name agrees by construction. That `nameOf` writes what reflect's `Name`
+name agrees by construction. That `typeName` writes what reflect's `Name`
 does is the link this file can't reach: the fixture `Related[BoxRole]` in
 `testdata/model/column/column.go`, which the oracle runs, pins the table
 `box_ints`, and `TestTypeStringIsReflects` in
-`internal/model/schema/type_test.go` holds `TypeString`, which `nameOf` cuts the
+`internal/model/schema/type_test.go` holds `TypeString`, which `typeName` cuts the
 package off, to what reflect writes.
 `joinRow_generic_wrong` shows what goes wrong without it.
 -/
@@ -49,7 +49,7 @@ structure Named where
   parameter. -/
   generic : Bool
   /-- `reflect.Type.Name()`, which is `Box[int]` for `Box[int]`, and what
-  `nameOf` writes. -/
+  `typeName` writes. -/
   reflectName : String
 
 /-- The `TableName` method that `*T`'s method set has, found as
@@ -76,7 +76,7 @@ structure Model where
 join row, else the type itself. -/
 def Model.named (t : Model) : Named := t.joinRowOf.getD t.self
 
-/-- The framework's table, `model.go:222-234`. -/
+/-- The framework's table, `model.go:236-249`. -/
 def runtime (plural : String → String) (t : Model) : String :=
   match t.method with
   | some m => if m.funcString then m.value else plural t.named.reflectName
@@ -98,7 +98,7 @@ def readNamed (plural : String → String) (name : String) (t : Model) : Option 
     let s := table plural name t
     if s = "" then none else some s
 
-/-- `Reader.Read`'s table, with the name `nameOf` writes. -/
+/-- `Reader.Read`'s table, with the name `typeName` writes. -/
 def read (plural : String → String) (t : Model) : Option String :=
   readNamed plural t.named.reflectName t
 
@@ -130,7 +130,7 @@ theorem sound (plural : String → String) (t : Model) :
           | some c => simp [m.returns c hc]
   · simp
 
-/-- The historical counterexample: before `nameOf` wrote reflect's names,
+/-- The historical counterexample: before `typeName` wrote reflect's names,
 the analyzer named a join row that embeds `Box[int]` by `Obj().Name()`,
 `Box`, and with no `TableName` knew the table of `Box`, not `Box[int]`'s.
 `Read`'s generic check doesn't catch it, since the join row type itself has

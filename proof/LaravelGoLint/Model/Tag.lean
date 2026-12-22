@@ -21,7 +21,7 @@ whole model's read, on the first panic.
 
 The Go helpers both sides share (`strings.Cut`, `strings.Split`,
 `strings.CutSuffix`) are written once here. `str.Snake`, which the
-framework calls as `db.ColumnName` (`db/scan.go:135`), is the parameter
+framework calls as `db.ColumnName` (`db/scan.go:136`), is the parameter
 `snake`.
 -/
 
@@ -423,7 +423,7 @@ def parseKind : String → Option Kind
 
 /-- A relationship field's type, as `relatedType` reads it: an interface,
 a pointer to a struct, a slice of structs, or anything else. `joinRow`
-says the struct holds a join row (`holdsJoinRow`, `model.go:380`). -/
+says the struct holds a join row (`holdsJoinRow`, `model.go:395`). -/
 inductive RelType where
   | iface
   | ptrStruct (joinRow : Bool)
@@ -567,7 +567,7 @@ def isInteger : RKind → Bool
   | .uint | .uint8 | .uint16 | .uint32 | .uint64 => true
   | _ => false
 
-/-- The framework's `isNumber`, `hooks.go:137-139`. -/
+/-- The framework's `isNumber`, `hooks.go:144-146`. -/
 def isNumber (k : RKind) : Bool := isInteger k || k == .float32 || k == .float64
 
 /-- `reflect.Type.Kind`, with every pointer `Pointer`. -/
@@ -1011,7 +1011,7 @@ theorem broken_would_be_wrong :
 /-! ## A model's whole read
 
 `relationsOf_first` is about the relationships alone. The framework's
-`readSchema` (`model/model.go:214-306`) reads them last, so its panic for
+`readSchema` (`model/model.go:228-321`) reads them last, so its panic for
 a model is the relationships' only when every step before passes. The
 analyzer's `readModel` (`internal/model/schema/read.go:136-197`) makes the same
 steps in the same order:

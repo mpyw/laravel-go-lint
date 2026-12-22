@@ -33,6 +33,18 @@ jobs:
       - name: Run declscope
         run: declscope ./...
 
+      # The steps above and the Lint job build no file behind a build tag, so
+      # the Lean differential tests, the oracles and their helpers are held to
+      # the same lint, shrink and check here, in the same order. The tags are
+      # every one the repo's files build with.
+      - name: Lint the leanmodel and oracle tests
+        env:
+          GOFLAGS: -tags=leanmodel,schemaoracle,factoryoracle,scheduleoracle
+        run: |
+          golangci-lint run --timeout=5m --build-tags leanmodel,schemaoracle,factoryoracle,scheduleoracle ./...
+          declscope shrink ./...
+          declscope ./...
+
   test:
     name: Test
     runs-on: ubuntu-latest
@@ -108,8 +120,9 @@ jobs:
   # The proof checks run as parallel jobs, since each needs only the Lean
   # model, which builds in under a minute: the proofs and the diff tests,
   # the two oracles of the Lean model of the framework, and the controls
-  # in four shards. Each control edits a file in place, so a shard needs a
-  # checkout of its own, which a job is.
+  # in four shards. Within a shard, controls on Go files run in parallel,
+  # their bug passed to go through -overlay. The others edit a file in
+  # place, so a shard needs a checkout of its own, which a job is.
   proof:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest

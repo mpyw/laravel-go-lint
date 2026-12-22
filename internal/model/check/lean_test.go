@@ -1,5 +1,11 @@
 //go:build leanmodel
 
+// The tests hold check.go's fixable and the analyzer's reports to the Lean
+// model, and the model's words to the framework's. The package has one
+// subject, check.go, so they join its namespace.
+//
+//declscope:namespace check
+
 package check
 
 import (
@@ -221,9 +227,10 @@ func frameworkKinds(t *testing.T, pkg *types.Package) []string {
 // name, and reflect.TypeFor[T]() M's type; name, relation, and r.name are
 // the relationship's name; names are M's relationships' names; target is
 // the relationship's model, intermediate a through relationship's first
-// relationship's model, and R the children's model; and operation is the
-// operation the message names, which frameworkPasses checks the callers
-// pass. A kind is printed as the framework's relationKind constant of the
+// relationship's model, and R the children's model; in
+// hooks.FactoryRelation, r.related is the relationship's model, related
+// For's parent's, and call the operation; and operation is the operation
+// the message names, which frameworkPasses checks the callers pass. A kind is printed as the framework's relationKind constant of the
 // message's kind, which frameworkKinds reads, and each of the Lean
 // model's kinds must be one.
 func TestFactoryMessagesAreTheFrameworks(t *testing.T) {
@@ -264,24 +271,26 @@ func TestFactoryMessagesAreTheFrameworks(t *testing.T) {
 				names = append(names, r["name"].(string))
 			}
 			return strings.Join(names, ", "), true
-		case "operation":
-			// The Lean model's notParent is Associated's, and its through
-			// Relate's.
+		case "operation", "call":
+			// The Lean model's wrongParent is For's lookup's, and its
+			// through Relate's.
 			switch {
 			case msg["op"] != nil:
 				return msg["op"].(string), true
 			case msg["via"] != nil:
 				return msg["via"].(string), true
-			case msg["msg"] == "notParent":
-				return "Associated", true
+			case msg["msg"] == "wrongParent":
+				return "factory.For", true
 			case msg["msg"] == "through":
 				return "Relate", true
 			}
 		case "r.kind":
 			k := msg["kind"].(string)
 			return k, slices.Contains(kinds, k)
-		case "target.model":
+		case "target.model", "r.related":
 			return at("want")["type"].(string), true
+		case "related":
+			return at("got")["type"].(string), true
 		case "reflect.TypeFor[R]()":
 			return at("got")["type"].(string), true
 		case "intermediate.name":
@@ -307,26 +316,32 @@ func TestFactoryMessagesAreTheFrameworks(t *testing.T) {
 		{"Relate", 0, map[string]any{"msg": "relateParent", "m": 0, "n": "user"}},
 		{"Relate", 1, map[string]any{"msg": "wrongModel", "m": 0, "n": "comments", "want": 1, "got": 3}},
 		{"relation.readOnly", 0, map[string]any{"msg": "through", "m": 0, "n": "comments", "intermediate": 1, "hop": "y"}},
+		// hooks.FactoryRelation is set in the model package's one init.
+		{"init", 0, map[string]any{"msg": "wrongParent", "m": 0, "n": "user", "want": 3, "got": 1}},
 	}
 	// Every kind the Lean model names, in each message that names one.
 	for _, k := range genKinds {
 		cases = append(cases,
-			testCase{"parentOf", 0, map[string]any{"msg": "notParent", "m": 0, "n": "comments", "kind": k}},
-			testCase{"joinOf", 0, map[string]any{"msg": "notJoined", "via": "Attach", "m": 0, "n": "comments", "kind": k}},
+			testCase{"relation.checkParent", 0, map[string]any{"msg": "notParent", "via": "Associated", "m": 0, "n": "comments", "kind": k}},
+			testCase{"relation.checkParent", 0, map[string]any{"msg": "notParent", "via": "factory.For", "m": 0, "n": "comments", "kind": k}},
+			testCase{"joinOf", 0, map[string]any{"msg": "notJoined", "via": "AttachTo", "m": 0, "n": "comments", "kind": k}},
 			testCase{"joinOf", 0, map[string]any{"msg": "notJoined", "via": "AttachWith", "m": 0, "n": "comments", "kind": k}})
 	}
 	if !slices.Equal(slices.Sorted(slices.Values(genKinds)), slices.Sorted(slices.Values(kinds))) {
 		t.Errorf("the Lean model's kinds are %q, but the framework's %q", genKinds, kinds)
 	}
 	// The operations the formats name are those the factory's model
-	// functions pass. parentOf passes Associated's on to writeSchema.
+	// functions pass. AttachTo passes its own on to joinOf through attach.
+	// hooks.FactoryRelation builds factory.For from the method it is
+	// given, which no literal names, so the value is the test's.
 	files := pkg.Syntax
 	for _, p := range [][3]string{
-		{"Associated", "parentOf", "Associated"},
+		{"Associated", "checkParent", "Associated"},
+		{"Associated", "writeSchema", "Associated"},
 		{"Relate", "writeSchema", "Relate"},
 		{"Relate", "readOnly", "Relate"},
 		{"Create", "writeSchema", "Create"},
-		{"Attach", "joinOf", "Attach"},
+		{"AttachTo", "attach", "AttachTo"},
 		{"AttachWith", "joinOf", "AttachWith"},
 	} {
 		if !frameworkPasses(files, p[0], p[1], p[2]) {

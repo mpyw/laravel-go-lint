@@ -2,6 +2,8 @@
 # Seeds known bugs one at a time and requires a check to catch each one.
 # A check that still passes with its bug seeded proves nothing, so this
 # fails when one does, or when a bug no longer applies to the code.
+# It prints a line as each control finishes, with its time, then the
+# outcomes in file order. A check that times out is INCONCLUSIVE, not caught.
 #
 # It runs the framework's code, through the tests. Run it where that is
 # allowed. It needs the Lean model built: cd proof && lake build.
@@ -11,11 +13,10 @@ cd "$(dirname "$0")/.."
 
 export LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel"
 export LGL_ORACLE_SEEDS=3
-failed=0
 
 # LGL_CONTROLS_SHARD=k/n runs only the controls whose place in this file
 # is k modulo n, counting from 1, so n runs, one per k, run each control
-# once. Each control edits a file in place, so shards run in parallel
+# once. Some controls edit a file in place, so shards run in parallel
 # only in checkouts of their own, as CI's jobs are. Unset, all run.
 shard=${LGL_CONTROLS_SHARD:-1/1}
 if ! [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || [ "${BASH_REMATCH[1]}" -gt "${BASH_REMATCH[2]}" ]; then
@@ -23,9 +24,41 @@ if ! [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || [ "${BASH_REMATCH[1]}" -gt
     exit 2
 fi
 shard_k=${BASH_REMATCH[1]} shard_n=${BASH_REMATCH[2]}
-place=0 ran=0
+# LGL_CONTROLS_FILTER, a bash regex, runs only the controls of the shard whose
+# name, file, bug or command it matches, such as suggest\.go|Name\.lean.
+filter=${LGL_CONTROLS_FILTER:-}
+# LGL_CONTROLS_JOBS is how many controls on Go files run at once. The
+# default is the number of CPUs.
+jobs_max=${LGL_CONTROLS_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}
+if ! [[ $jobs_max =~ ^[1-9][0-9]*$ ]]; then
+    echo "LGL_CONTROLS_JOBS is $jobs_max, not a positive number" >&2
+    exit 2
+fi
 
-# control [--lean] <name> <file> <perl substitution> <command that must fail>
+# Colors on a terminal and in GitHub Actions, unless NO_COLOR is set.
+c_green= c_red= c_yellow= c_dim= c_off=
+if [ -z "${NO_COLOR:-}" ] && { [ -t 1 ] || [ "${GITHUB_ACTIONS:-}" = true ]; }; then
+    c_green=$'\033[32m' c_red=$'\033[1;31m' c_yellow=$'\033[33m' c_dim=$'\033[2m' c_off=$'\033[0m'
+fi
+
+# Each control writes its outcome to $work/<place>, then the seconds it took to
+# $work/<place>.secs. A line is printed as each finishes, and the outcomes in
+# the order of this file once all have.
+work=$(mktemp -d)
+place=0 ran=0 counting=false finished=0 start=$SECONDS
+running=()
+
+# control [--lean | --in-place] <name> <file> <perl substitution> <command that must fail>
+#
+# A bug in a Go file is never written to the checkout. The edited copy reaches
+# the go command through -overlay, set in GOFLAGS so that the go commands the
+# tests start build it too. So controls on Go files run in parallel.
+#
+# A bug in any other file is written in place, so it runs alone: the running
+# controls finish first, and later ones wait for it. So is a bug in a Go file
+# marked --in-place, whose check reads the file from disk rather than building
+# it, which -overlay doesn't reach: a fixture whose want comments the analyzers
+# and the oracle read, a file a test parses, or a file coverage.sh measures.
 #
 # With --lean, the bug is in the Lean model. lglmodel is built with it,
 # and the bug must still build, so that the command catches it, not lake
@@ -36,44 +69,172 @@ control() {
     if [ $(((place - 1) % shard_n + 1)) -ne "$shard_k" ]; then
         return
     fi
-    ran=$((ran + 1))
-    local lean=false
-    if [ "$1" = --lean ]; then
-        lean=true
-        shift
-    fi
-    local name="$1" file="$2" subst="$3"
-    shift 3
-    if [ ! -f "$file" ]; then
-        echo "BROKEN $name: no file $file"
-        failed=1
+    if [ -n "$filter" ] && ! [[ "$*" =~ $filter ]]; then
         return
     fi
-    local backup
-    backup=$(mktemp)
-    cp "$file" "$backup"
-    perl -0pi -e "$subst" "$file"
-    if cmp -s "$file" "$backup"; then
+    ran=$((ran + 1))
+    if $counting; then
+        return
+    fi
+    local lean=false in_place=false
+    case "$1" in
+    --lean)
+        lean=true in_place=true
+        shift
+        ;;
+    --in-place)
+        in_place=true
+        shift
+        ;;
+    esac
+    if ! $in_place && [[ $2 == *.go ]]; then
+        while [ "$(jobs -rp | wc -l)" -ge "$jobs_max" ]; do
+            print_finished
+            sleep 0.2
+        done
+        timed overlay_control "$@" &
+        running+=("$place")
+    else
+        if [ ${#running[@]} -gt 0 ]; then
+            progress "${c_dim}waiting     ${c_off}" "for $(jobs -rp | wc -l | tr -d " ") running controls, to run $1 alone"
+            while [ ${#running[@]} -gt 0 ]; do
+                print_finished
+                sleep 0.2
+            done
+        fi
+        wait
+        running+=("$place")
+        timed in_place_control "$lean" "$@"
+        print_finished
+    fi
+}
+
+# timed <function> <args> runs a control, writing its outcome and the seconds
+# it took.
+timed() {
+    local t0=$SECONDS
+    "$@" >"$work/$place" 2>&1
+    echo $((SECONDS - t0)) >"$work/$place.secs"
+}
+
+# print_finished prints a line for each running control that has finished.
+print_finished() {
+    local p line still=()
+    for p in ${running[@]+"${running[@]}"}; do
+        if [ ! -f "$work/$p.secs" ]; then
+            still+=("$p")
+            continue
+        fi
+        finished=$((finished + 1))
+        if [ ! -s "$work/$p" ]; then
+            echo "BROKEN control $p: it wrote no outcome" >"$work/$p"
+        fi
+        while IFS= read -r line; do
+            progress "$(colored "${line%% *}")" "${line#* }  ${c_dim}$(cat "$work/$p.secs")s${c_off}"
+        done <"$work/$p"
+    done
+    running=(${still[@]+"${still[@]}"})
+}
+
+# progress <kind> <text> prints a line with the count of finished controls and
+# the time since the start.
+progress() {
+    local secs=$((SECONDS - start))
+    printf '%s%*d/%d  %d:%02d%s  %-12s  %s\n' "$c_dim" "${#total}" "$finished" "$total" \
+        $((secs / 60)) $((secs % 60)) "$c_off" "$1" "$2"
+}
+
+colored() {
+    case $1 in
+    caught) printf '%s%-12s%s' "$c_green" "$1" "$c_off" ;;
+    MISSED) printf '%s%-12s%s' "$c_red" "$1" "$c_off" ;;
+    *) printf '%s%-12s%s' "$c_yellow" "$1" "$c_off" ;;
+    esac
+}
+
+# seed <name> <file> <perl substitution> <copy> writes the file with the bug to
+# copy. It prints why the control proves nothing when the bug does not apply.
+seed() {
+    local name="$1" file="$2" subst="$3" copy="$4"
+    if [ ! -f "$file" ]; then
+        echo "BROKEN $name: no file $file"
+        return 1
+    fi
+    cp "$file" "$copy"
+    perl -0pi -e "$subst" "$copy"
+    if cmp -s "$file" "$copy"; then
         echo "INCONCLUSIVE $name: the bug no longer applies to $file"
-        failed=1
-    elif $lean && ! rebuild_lean; then
-        echo "BROKEN $name: the Lean model doesn't build with the bug, so lake build catches it, not the check"
-        failed=1
-    elif "$@" >/dev/null 2>&1; then
+        return 1
+    fi
+}
+
+# check <name> <log> <command> runs the command that must fail. A test that
+# times out also fails, but proves nothing about the bug.
+check() {
+    local name="$1" log="$2"
+    shift 2
+    if "$@" >"$log" 2>&1; then
         echo "MISSED $name: the check passed with the bug seeded"
-        failed=1
+    elif grep -q 'test timed out after' "$log"; then
+        echo "INCONCLUSIVE $name: the check timed out, so it proves nothing"
     else
         echo "caught $name"
     fi
-    cp "$backup" "$file"
-    rm -f "$backup"
+}
+
+overlay_control() {
+    local name="$1" file="$2" subst="$3"
+    shift 3
+    local dir copy
+    dir=$(mktemp -d "$work/overlay.XXXXXX")
+    copy="$dir/$(basename "$file")"
+    seed "$name" "$file" "$subst" "$copy" || return
+    printf '{"Replace":{"%s":"%s"}}\n' "$PWD/$file" "$copy" >"$dir/overlay.json"
+    export GOFLAGS="${GOFLAGS:+$GOFLAGS }-overlay=$dir/overlay.json"
+    check "$name" "$dir/log" "$@"
+}
+
+in_place_control() {
+    local lean="$1" name="$2" file="$3" subst="$4"
+    shift 4
+    local seeded
+    seeded=$(mktemp "$work/seeded.XXXXXX")
+    seed "$name" "$file" "$subst" "$seeded" || return
+    pending_file=$file pending_backup=$(mktemp "$work/backup.XXXXXX")
+    cp "$file" "$pending_backup"
+    cp "$seeded" "$file"
+    if $lean && ! rebuild_lean; then
+        echo "BROKEN $name: the Lean model doesn't build with the bug, so lake build catches it, not the check"
+    else
+        check "$name" "$seeded.log" "$@"
+    fi
+    restore_pending
     if $lean && ! rebuild_lean; then
         echo "BROKEN $name: the Lean model doesn't build once $file is restored"
-        failed=1
     fi
 }
 
 rebuild_lean() { (cd proof && lake build lglmodel >/dev/null 2>&1); }
+
+# restore_pending puts back the file a control edits in place. The trap runs it
+# when the script stops, so an interrupted run leaves no bug seeded.
+pending_file= pending_backup=
+restore_pending() {
+    if [ -n "$pending_file" ]; then
+        cp "$pending_backup" "$pending_file"
+        pending_file= pending_backup=
+    fi
+}
+cleanup() {
+    restore_pending
+    if [ -n "$work" ] && [ -d "$work" ]; then
+        rm -r -- "$work"
+    fi
+}
+trap cleanup EXIT
+trap 'kill $(jobs -p) 2>/dev/null; wait; cleanup; exit 130' INT TERM
+
+controls() {
 
 control "dedupe keeps the deeper column" internal/model/schema/column.go \
     's/case c\.depth < kept\[i\]\.depth:/case c.depth > kept[i].depth:/' \
@@ -132,28 +293,28 @@ control "a page writes two spaces that HTML shows as one" docs/scheduling.md \
     's/"0 0 &nbsp;\* \*" needs five fields/"0 0  * *" needs five fields/' \
     go test -count=1 ./internal/readme
 control "the README names another framework version" README.md \
-    's/mirror `go\.laravel\.com` `v0\.3\.0`/mirror `go.laravel.com` `v0.2.0`/' \
+    's/mirror `go\.laravel\.com` `v0\.4\.0`/mirror `go.laravel.com` `v0.3.0`/' \
     go test -count=1 -run Version ./internal/readme
 control "testdata requires another framework version" testdata/go.mod \
-    's/go\.laravel\.com v0\.3\.0/go.laravel.com v0.2.0/' \
+    's/go\.laravel\.com v0\.4\.0/go.laravel.com v0.3.0/' \
     go test -count=1 -run Version ./internal/readme
-control "a second want has no case of its own" testdata/model/column/column.go \
+control --in-place "a second want has no case of its own" testdata/model/column/column.go \
     's/"name", "nme"\) \}, (\s*\/\/ want `User has no column "emal"[^`]*`) `User has no column "nme"/"name", "nmz") }, $1 `User has no column "nmz"/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "the README's Overview shows another column" README.md \
     's/app\/app\.go:27:8:/app\/app.go:27:9:/' \
     go test -count=1 -run Overview ./internal/readme
-control "a role is added without a case in column" internal/model/calls/calls.go \
+control --in-place "a role is added without a case in column" internal/model/calls/calls.go \
     's/\tCountOperator\n\)/\tCountOperator\n\tLaterRole\n)/' \
     go test -count=1 -run TestEveryRoleIsKnown ./internal/model/check
 control "HasWith goes on past Relate without its keys" internal/model/check/check.go \
-    's/return passed && c\.Name == "Relate" && ch\.relates\(m, first\)/return passed \&\& c.Name == "Relate"/' \
+    's/return passed && ch\.relates\(m, first\)/return passed/' \
     go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
 control "a factory of a join row is checked at Create" internal/model/check/check.go \
     's/ \|\| c\.AtCreate && m\.JoinRow \{/ {/' \
     go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
 control "HasWith calls only Relate" internal/model/calls/calls.go \
-    's/"HasWith":    \{calls: \[\]string\{"Relate", "AttachWith"\}\}/"HasWith":    {calls: []string{"Relate"}}/' \
+    's/"HasWith": \{name: last\(3\), calls: \[\]string\{"factory\.HasWith", "Relate", "AttachWith"\}\}/"HasWith": {name: last(3), calls: []string{"factory.HasWith", "Relate"}}/' \
     go test -count=1 -run TestFactoryRowsAreTheFrameworksCalls ./internal/model/calls
 control "the factory chain goes on past a call that may panic" internal/model/check/check.go \
     's/(if !ch\.run\(\) \{\n\t+)break/${1}continue/' \
@@ -170,6 +331,17 @@ control "a uuid.UUID key is taken as a driver.Valuer" internal/model/check/check
 control --lean "the Lean model's factory words differ from the framework's" proof/Main.lean \
     's/but a through relationship only reads/but a through relationship reads/' \
     go test -tags leanmodel -count=1 -run TestFactoryMessagesAreTheFrameworks ./internal/model/check
+control "the factory lookup waits for the relationship's model" internal/model/check/check.go \
+    's/if !known && !strings\.HasPrefix\(c\.Name, "factory\."\) \{/if !known {/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
+control "For checks a parent whose ID is zero" internal/model/calls/calls.go \
+    's/if _, ok := t\.Underlying\(\)\.\(\*types\.Struct\); !ok \|\| mayHaveZeroID\(info, call\.Args\[0\], t\) \{/if _, ok := t.Underlying().(*types.Struct); !ok {/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+# The proofs build with this bug, since both sides read accepts: only the
+# diff test, which holds the Lean model to the analyzer, catches it.
+control --lean "the Lean model's morph_to takes any parent" proof/LaravelGoLint/Factory/Relation.lean \
+    's/else \(w\.model r\)\.owns/else true/' \
+    go test -tags leanmodel -count=1 -run TestFactoryAgreesWithLean ./internal/model/check
 control --lean "the Lean model's Associated reads a join row" proof/LaravelGoLint/Factory/Relation.lean \
     's/  \| \.associated \| \.relate => true/  | .relate => true/' \
     go test -tags factoryoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/model/check
@@ -209,17 +381,53 @@ control "a field a method left empty is parsed" internal/schedule/cron/cron.go \
     's/\t\tif text == "" \{/\t\tif text == "" \&\& false {/' \
     go test -count=1 ./schedule
 control "a time it can't read doesn't silence the task" internal/schedule/chain/chain.go \
-    's/(func \(st \*state\) time\(call int, s maybe\[string\], writes bool\) \{\n\tif !s\.known \{\n)\t\tst\.failWith\(silentFail, cron\.Problem\{\}, 0\)\n/$1/' \
+    's/(func \(st \*state\) time\(call int, s maybe\[string\], writes bool\) \{\n\tif !s\.known \{\n)\t\tst\.failWith\(silentFail, problem\{\}, 0\)\n/$1/' \
     go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
 control "a Cron it can't read doesn't silence the task" internal/schedule/chain/chain.go \
-    's/(case cronOp:\n\t\tif !o\.s\.known \{\n)\t\t\tst\.failWith\(silentFail, cron\.Problem\{\}, 0\)\n/$1/' \
+    's/(case cronOp:\n\t\tif !o\.s\.known \{\n)\t\t\tst\.failWith\(silentFail, problem\{\}, 0\)\n/$1/' \
     go test -count=1 ./schedule
 control "a later fail replaces the first" internal/schedule/chain/chain.go \
     's/if st\.fail == noFail \{/if st.fail != silentFail {/' \
     go test -count=1 ./schedule
 control "the scheduler's own commands pass the kind checks" internal/schedule/chain/chain.go \
-    's/return st\.kind != runCommand \|\| !strings\.HasPrefix\(st\.command\.v, "schedule:"\)/return true/' \
+    's/maybe\[bool\]\{strings\.HasPrefix\(st\.command\.v, "schedule:"\), st\.command\.known\}/known(false)/' \
     go test -count=1 ./schedule
+control "a function without a name passes" internal/schedule/chain/chain.go \
+    's/known\(st\.kind == runFunc && st\.name\.v == ""\)\}/known(false)}/' \
+    go test -count=1 ./schedule
+control "a function's or a job's output passes" internal/schedule/chain/chain.go \
+    's/\t\ttests\[1\]\.fails = nonEmpty\(st\.output\)\n//' \
+    go test -count=1 ./schedule
+control "OnQueue fails only with OnConnection" internal/schedule/chain/chain.go \
+    's/case q == known\(true\) \|\| c == known\(true\):/case q == known(true) \&\& c == known(true):/' \
+    go test -count=1 ./schedule
+control "a queue or connection it can't read passes" internal/schedule/chain/chain.go \
+    's/\t\tcase !q\.known \|\| !c\.known:\n\t\t\ttests\[2\]\.fails = maybe\[bool\]\{\}\n//' \
+    go test -count=1 ./schedule
+control "a kind check it can't tell doesn't silence the checks after it" internal/schedule/chain/chain.go \
+    's/case !t\.fails\.known:\n\t\t\treturn 0, "", problem\{\}, false\n/case !t.fails.known:\n\t\t\tcontinue\n/' \
+    go test -count=1 ./schedule
+control "a queue is reported at the connection" internal/schedule/chain/chain.go \
+    's/\t\ttests\[2\]\.call = st\.queueAt\n//' \
+    go test -count=1 ./schedule
+control "a name is reported at the constructor" internal/schedule/chain/chain.go \
+    's/st\.name, st\.nameAt = o\.s, call/st.name = o.s/' \
+    go test -count=1 ./schedule
+control "an output is reported at the constructor" internal/schedule/chain/chain.go \
+    's/st\.output, st\.outputAt = o\.s, call/st.output = o.s/' \
+    go test -count=1 ./schedule
+control "a command line that doesn't split is silent" internal/schedule/chain/chain.go \
+    's/st\.fail, st\.problem = oursFail, problem\{kind: lineProblem, line: l\}/st.fail = silentFail/' \
+    go test -count=1 ./schedule
+control "an empty command line is silent" internal/schedule/chain/chain.go \
+    's/st\.fail, st\.problem = oursFail, problem\{kind: emptyLineProblem\}/st.fail = silentFail/' \
+    go test -count=1 ./schedule
+control "an overlap lock of zero is silent" internal/schedule/chain/chain.go \
+    's/st\.failWith\(oursFail, problem\{kind: overlapProblem, d: o\.d\.v\}, call\)/st.failWith(silentFail, problem{}, 0)/' \
+    go test -count=1 ./schedule
+control "the analyzer's words of a function's name differ from the framework's" internal/schedule/chain/chain.go \
+    's/needsNameProblem: "a function needs a name"/needsNameProblem: "a function needs a Name"/' \
+    go test -count=1 -run TestTaskMessagesAreTheFrameworks ./internal/schedule/chain
 control "a pointer job's task is named without its star" internal/schedule/chain/chain.go \
     's/star, t = "\*", p\.Elem\(\)/t = p.Elem()/' \
     go test -count=1 ./schedule
@@ -269,22 +477,27 @@ control "the day of the week ends at 6" internal/schedule/cron/cron.go \
     's/\{name: "day of the week", min: 0, max: 7,/{name: "day of the week", min: 0, max: 6,/' \
     go test -count=1 -run TestFieldsAreTheFrameworks ./internal/schedule/cron
 control "the oracle takes any error of Check as the schedule area's" testdata/oracle/schedule_test.go \
-    's/return got, strings\.HasPrefix\(problem, "the cron expression "\) \|\| strings\.HasPrefix\(problem, "the time "\)/return got, len(problem) >= 0/' \
+    's/return got, !strings\.HasPrefix\(problem, "the application has no command named "\)/return got, len(problem) >= 0/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "the oracle cuts the task's name at its first colon" testdata/oracle/schedule_test.go \
     's/problem, ok := strings\.CutPrefix\(got, "the task "\+tasks\[0\]\.Name\+": "\)/_, problem, ok := strings.Cut(strings.TrimPrefix(got, "the task "), ": ")/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The Lean model of the scheduler. Each bug builds: the proofs hold for
-# any space table, name list, check order, or registry, since both sides
-# share them. Only the runtime oracle, which runs the framework, sees it.
+# any space table, name list, or registry, since both sides share them,
+# and say nothing of the JSON lglmodel gives. Only the runtime oracle,
+# which runs the framework, sees it. A bug in check's order doesn't
+# build: Analyze.sound reads the kind checks in check's order.
 control --lean "the Lean model's spaces leave out U+3000" proof/LaravelGoLint/Schedule/Text.lean \
     's/  \| 0x1680 \| 0x2028 \| 0x2029 \| 0x202F \| 0x205F \| 0x3000 => true/  | 0x1680 | 0x2028 | 0x2029 | 0x202F | 0x205F => true/' \
     go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
 control --lean "the Lean model's Saturday is SAU" proof/LaravelGoLint/Schedule/Cron.lean \
     's/"FRI", "SAT"\]/"FRI", "SAU"]/' \
     go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
-control --lean "the Lean model's check reads the queue before the output" proof/LaravelGoLint/Schedule/Task.lean \
-    's/    else if \(t\.kind = \.func ∨ t\.kind = \.job\) ∧ t\.output ≠ \[\] then \.other t\.name \.output\n    else if t\.kind ≠ \.job ∧ \(t\.queue ≠ \[\] ∨ t\.connection ≠ \[\]\) then \.other t\.name \.queue\n/    else if t.kind ≠ .job ∧ (t.queue ≠ [] ∨ t.connection ≠ []) then .other t.name .queue\n    else if (t.kind = .func ∨ t.kind = .job) ∧ t.output ≠ [] then .other t.name .output\n/' \
+control --lean "the Lean model gives an overlap lock's lifetime in seconds" proof/Main.lean \
+    's/\("kind", "overlap"\), \("d", toJson d\)/("kind", "overlap"), ("d", toJson (d \/ 1000000000))/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
+control --lean "the Lean model calls a bad line an empty one" proof/Main.lean \
+    's/  \| \.line l => Json\.mkObj \[\("kind", "line"\), \("text", schedText l\)\]/  | .line _ => Json.mkObj [("kind", "emptyLine")]/' \
     go test -tags scheduleoracle -count=1 -run TestLeanRuntimeAgreesWithTheFramework ./internal/schedule/chain
 control --lean "the Lean model's runtime drops a registered command" proof/Main.lean \
     's/\(commands\.map schedStr\)/((commands.drop 1).map schedStr)/' \
@@ -304,7 +517,7 @@ control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
 control "the tag oracle skips a struct type in parentheses" testdata/oracle/model_tag_test.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsOnExactlyTheTagsReported ./oracle'
-control "a statement no test runs" internal/model/check/check.go \
+control --in-place "a statement no test runs" internal/model/check/check.go \
     's/func \(ch \*checker\) findMorph\(\) \{\n/func (ch *checker) findMorph() {\n\tif ch == nil {\n\t\treturn\n\t}\n/' \
     ./coverage.sh
 control "a proof skips the kernel's check" proof/LaravelGoLint/Core/Outcome.lean \
@@ -325,7 +538,7 @@ control "SITES.md has a row for a site that isn't there" proof/SITES.md \
     's/^(\| `model\/relation\.go:952` .*\n)/$1| `model\/relation.go:953` | panic | `"x"` | Internal | none |\n/m; s/^(\| `model` \| \d+ \| \d+ \| \d+ \| )(\d+)( \| )(\d+)/$1.($2+1).$3.($4+1)/me; s/^(\| total \| \d+ \| \d+ \| \d+ \| )(\d+)( \| )(\d+)/$1.($2+1).$3.($4+1)/me' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a want is the words of no row of SITES.md" proof/SITES.md \
-    's/^(\| `db\/scan\.go:114` .*\| )Reported \| modeltag: A6 \|$/$1Missed | MR9 |/m; s/^(\| `db` \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me; s/^(\| total \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me' \
+    's/^(\| `db\/scan\.go:115` .*\| )Reported \| modeltag: A6 \|$/$1Missed | MR9 |/m; s/^(\| `db` \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me; s/^(\| total \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the site list leaves out the imported packages" internal/sites/sites_test.go \
     's/\n\tfor _, p := range checked \{\n\t\tvisit\(p\)\n\t\}//' \
@@ -357,15 +570,47 @@ control "a multiple assignment to a recorder's field is allowed" internal/sites/
 control "a composite literal may set a recorder's field" internal/sites/sites_test.go \
     's/case fields\[key\] && !inRecorder:/case false \&\& fields[key] \&\& !inRecorder:/' \
     go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
-control "a want's second pattern isn't read" testdata/model/column/column.go \
+control --in-place "a want's second pattern isn't read" testdata/model/column/column.go \
     's/(\/\/ want `User has no column "emal"[^`]*` )`User has no column "nme"[^`]*`/$1`Unlisted words`/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
-control "a wrapper's inner words aren't checked" testdata/schedule/cron/receiver.go \
+control --in-place "a wrapper's inner words aren't checked" testdata/schedule/cron/receiver.go \
     's/(\/\/ want `the task emails:send: )the cron expression[^`]*`/$1unlisted words`/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+}
+
+# Count the controls this run takes, so that each line can say how far it is.
+counting=true
+controls
+total=$ran
+if [ "$total" -eq 0 ]; then
+    echo "no control ran in shard $shard" >&2
+    exit 2
+fi
+place=0 ran=0 counting=false
+controls
+while [ ${#running[@]} -gt 0 ]; do
+    print_finished
+    sleep 0.2
+done
+wait
 # The verify.sh controls build the proofs with their bug. Leave lglmodel
 # built from the real files.
 rebuild_lean
 
-echo "ran $ran of $place controls (shard $shard)"
-exit $failed
+echo
+echo "== $total controls, in file order"
+missed=0
+for ((p = 1; p <= place; p++)); do
+    [ -f "$work/$p" ] || continue
+    while IFS= read -r line; do
+        printf '%s  %s\n' "$(colored "${line%% *}")" "${line#* }"
+    done <"$work/$p"
+    if grep -qv '^caught ' "$work/$p"; then
+        missed=$((missed + 1))
+    fi
+done
+if [ "$missed" -ne 0 ]; then
+    echo "$missed of $total controls not caught (shard $shard, $place controls in all)"
+    exit 1
+fi
+echo "all $total controls caught (shard $shard, $place controls in all)"

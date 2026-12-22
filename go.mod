@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/golangci/plugin-module-register v0.1.2
-	go.laravel.com v0.3.0
+	go.laravel.com v0.4.0
 	golang.org/x/tools v0.53.0
 )
 

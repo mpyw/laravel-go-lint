@@ -9,11 +9,11 @@ The framework checks a column name one of four ways, and the analyzer's
 
 | Role | Framework | What it checks |
 | --- | --- | --- |
-| `Column`, `AggregateColumn` | `schema.column`, `model/model.go:464-481` | cut a JSON path, trim spaces, cut a table; check unless the table is another one's |
-| `WhereColumn`, `RelatedColumn` | `Builder.Where`, `query.go:103-109`; `whereRelation`, `relation.go:906-907` | an embedded struct's name, else as `Column` |
-| `WriteColumn` | `schema.touched`, `query.go:829-833`; `updating`, `write.go:418-421` | an embedded struct's name, else the name before `->`, exactly |
-| `CreateColumn` | `FirstOrCreate`, `write.go:610-613` | an embedded struct's name, else the name exactly |
-| `Field` | `schema.field`, `model.go:452-458` | the name exactly |
+| `Column`, `AggregateColumn` | `schema.column`, `model/model.go:479-496` | cut a JSON path, trim spaces, cut a table; check unless the table is another one's |
+| `WhereColumn`, `RelatedColumn` | `Builder.Where`, `query.go:118-124`; `whereRelation`, `relation.go:906-907` | an embedded struct's name, else as `Column` |
+| `WriteColumn` | `schema.touched`, `query.go:858-862`; `updating`, `write.go:424-427` | an embedded struct's name, else the name before `->`, exactly |
+| `CreateColumn` | `FirstOrCreate`, `write.go:633-636` | an embedded struct's name, else the name exactly |
+| `Field` | `schema.field`, `model.go:467-473` | the name exactly |
 
 For `Column` the analyzer does the cutting with the same `strings` calls,
 but it knows the model's table only when it can read the table name, from

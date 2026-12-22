@@ -5,45 +5,54 @@ import LaravelGoLint.Model.Tag
 /-!
 # Factory methods that pass a relationship name
 
-`go.laravel.com/factory`'s `Factory[M]` has methods that call model
-functions on a `new(M)` with their `relation` argument
-(`factory/factory.go` of v0.3.0):
+`go.laravel.com/factory`'s `Factory[M]` has methods that find a
+relationship of M by the name they are given, then call model functions
+on a `new(M)` with it (`factory/factory.go` of v0.4.0). The name is the
+last argument, except AttachTo's. Without one, the framework picks the
+relationship by the types, which this file doesn't model: the analyzer
+stays silent there. The finding is `hooks.FactoryRelation`
+(`model/reflected.go:47-66`): `schemaFor(M)`, then `schema.relation`, and
+for For `checkParent` and `acceptsParent`.
 
 | Method | Calls |
 | --- | --- |
-| `For` | `model.Associated` (`:149`) |
-| `Has`, `HasOne` | `model.Relate` (`:178`, `:190` calls `Has`) |
-| `HasWith` | `model.Relate`, then `model.AttachWith` (`:203-204`) |
-| `Attach`, `AttachWith` | `model.Attach`, `model.AttachWith`, when `Create` runs (`:255`, `:264`) |
+| `For` | its lookup (`parent`), then `model.Associated` (`:163-164`) |
+| `Has`, `HasOne` | the lookup, then `model.Relate` (`:219-220`) |
+| `HasWith` | the lookup, `model.Relate`, then `model.AttachWith` (`:219-223`) |
+| `AttachTo` | `model.AttachTo`, when `Create` runs (`:278-282`) |
+| `AttachWith` | the lookup, then `model.AttachWith` when `Create` runs (`:287-289`) |
 
-So each method panics with the model function's words. `runtime` ports
-the framework's side: the factory method, and each model function up to
-the checks the analyzer makes. Where a model function goes on past
-them, `tail` is what it does, and what the factory method does after
-it: For's `modelValue` panics on a nil parent there
-(`factory/factory.go:149-155`, `:605-618`). `runtime_tail` shows that
-the tail is reached only past every check, and `reachesTail` tells
-when. The soundness theorems (`sound` and the
-lemmas it rests on, `returns_sound`, `hasWith_attach_after`,
-`chain_sound`) and `returns_complete` hold for any `tail`. The rest fix
-it: the completeness theorems, `complete_applies`, and the examples
-(`keys_guard_needed`, `create_guard_needed`, `null_reaches_attachWith`,
-`valuer_silent`, `attach_then_has`) take `.ok`, since past the checks
-the framework reads what the analyzer doesn't mirror. `Relate` is ported
-whole, since `HasWith` goes on past it: it returns before it reads keys
-for a join table, and otherwise its `relater` (`model/write.go:205-216`)
-reads the keys as `Rel.keys` says, and returns an error, which Has and
-HasWith drop, when a `new(M)`'s local key is null. Whether it is null
-can rest on a `driver.Valuer` that the analyzer doesn't run
-(`Null.valuer`), except `uuid.UUID`'s, whose `Value` the analyzer knows
-(`Null.no`).
+So each method panics with the lookup's or the model function's words.
+`runtime` ports the framework's side: the lookup, and each model function
+up to the checks the analyzer makes. Where a model function goes on past
+them, `tail` is what it does, and what the factory method does after it:
+Associated reads the parent's key there (`model/associate.go:67-79`).
+For's parent is a factory of the type `r` here, as the generated calls
+pass: a model value's ID is read before the lookup
+(`factory/factory.go:160`, `:621-631`), which this file doesn't model.
+`runtime_tail` shows that the tail is reached only past every check, and
+`reachesTail` tells when. The soundness theorems (`sound` and the lemmas
+it rests on, `returns_sound`, `hasWith_attach_after`, `chain_sound`) hold
+for any `tail`. The rest fix it: the completeness theorems,
+`complete_applies`, and the examples (`keys_guard_needed`,
+`create_guard_needed`, `null_reaches_attachWith`, `valuer_silent`,
+`attachTo_then_has`) take `.ok`, since past the checks the framework
+reads what the analyzer doesn't mirror. The lookup is ported whole, and
+so is `Relate`, since `HasWith` goes on past it: it returns before it
+reads keys for a join table, and otherwise its `relater`
+(`model/write.go`) reads the keys as `Rel.keys` says, and returns an
+error, which Has and HasWith drop, when a `new(M)`'s local key is null.
+Whether it is null can rest on a `driver.Valuer` that the analyzer
+doesn't run (`Null.valuer`), except `uuid.UUID`'s, whose `Value` the
+analyzer knows (`Null.no`).
 
-`analyze` ports the analyzer's side: `calls.Of` gives the model calls of
-a factory method in order, and `check.Run` checks each with
-`checker.run`, going on to the next only when `run` knows the framework
-returns from the last (`internal/model/check/check.go`). `checkVia` is
-`run` on one of them, restricted to what a factory call reaches: one
-relationship name, and no other argument.
+`analyze` ports the analyzer's side: `calls.Of` gives the calls of a
+factory method in order, the lookup as a `factory.` pseudo-call, and
+`check.Run` checks each with `checker.run`, going on to the next only
+when `run` knows the framework returns from the last
+(`internal/model/check/check.go`). `checkVia` is `run` on one of them,
+restricted to what a factory call reaches: one relationship name, and
+For's parent's type.
 
 Both sides read one `World`. The analyzer reads a model only where
 `seen` says the schema reader gives one. That the reader gives the
@@ -56,7 +65,7 @@ and checks that each world it generates is well-formed (`wellFormedB`).
 What this file proves:
 
 - `sound`: a report on a call is the panic that call makes when the
-  program reaches it, in its words. Each method's model calls are on a
+  program reaches it, in its words. Each method's calls are on a
   `new(M)`, so what a method before it in a chain did doesn't change
   them. `chain_call_sound` says it of a chain: the chain panics with the
   report unless a method before it stops the chain first.
@@ -68,7 +77,8 @@ What this file proves:
   reported. `complete_applies` shows a world with an unread type that it
   applies to.
 - `returns_sound`: when the analyzer goes on past a call, the framework
-  returns from it, which `sound` rests on for `HasWith`.
+  returns from it, which `sound` rests on for every method with more
+  than one call.
 - The keys: `Keys.relates_run`, `Keys.run_relates`, and
   `Keys.valuer_undecided`, which shows why a `driver.Valuer` key stays
   silent.
@@ -77,12 +87,12 @@ What this file proves:
   relies on to compare `runtime` with the framework.
 - The order of the calls (`hasWith_extends_has`,
   `hasWith_attach_after`), and of a chain's methods (`chain_call_sound`,
-  `chain_sound`, `attach_then_has`), the kind and model cases of each method
-  (`for_iff`, `attach_iff`, `has_iff`), agreement with the model area's
-  path walk on both sides (`find_toPath`, `noRelation_iff_path`,
-  `noRelation_runtime_iff_path`), knowing more
-  (`analyze_mono`), and adding a relationship of another name
-  (`checkVia_insert`, with `shadow_changes` for one of the same name).
+  `chain_sound`, `attachTo_then_has`), the kind and model cases of each
+  method (`for_iff`, `attachTo_iff`, `has_iff`), agreement with the model
+  area's path walk on both sides (`find_toPath`, `noRelation_iff_path`,
+  `noRelation_runtime_iff_path`), knowing more (`analyze_mono`), and
+  adding a relationship of another name (`checkVia_insert`, with
+  `shadow_changes` for one of the same name).
 - Well-formed worlds (`World.WellFormed`): a through relationship whose
   first relationship is morph_to is silent (`through_morphTo`), and a
   report of another model names a model (`wrongModel_names_model`).
@@ -111,7 +121,7 @@ def _root_.LaravelGoLint.Tag.Kind.parent : Kind → Bool
   | .belongsTo | .morphTo => true
   | _ => false
 
-/-- How the framework reads a type as a model (`model/model.go:214`). -/
+/-- How the framework reads a type as a model (`model/model.go:228`). -/
 inductive Schema where
   /-- It reads, and doesn't hold a join row. -/
   | model
@@ -155,7 +165,7 @@ def Null.decided : Null → Bool
   | .valuer _ => false
   | _ => true
 
-/-- What `relater` (`model/write.go:205-216`) reads on a `new(M)`, in
+/-- What `relater` (`model/write.go:211-222`) reads on a `new(M)`, in
 order: the local key, then whether it's null, and only when it isn't,
 the keys on the related model. -/
 structure Keys where
@@ -164,8 +174,8 @@ structure Keys where
   `checkInverse` first. -/
   localKey : Bool := true
   /-- What `keyValue` finds in the local key. On null `relater` returns
-  an error, which Has and HasWith drop (`factory/factory.go:178`,
-  `:203`). -/
+  an error, which Has and HasWith drop (`factory/factory.go:220`,
+  `:222`). -/
   null : Null := .no
   /-- The foreign key's `keyField`, and for morph_one and morph_many the
   type column's, read without a panic. -/
@@ -201,6 +211,10 @@ structure Model where
   /-- Its relationships, in field order: the embedded model's for a join
   row. -/
   rels : List Rel
+  /-- Whether a pointer to the type implements the interface that the
+  morph_to relationships hold. A join row's is the model's it embeds,
+  whose methods it promotes. -/
+  owns : Bool := false
   deriving Repr, Inhabited
 
 structure World where
@@ -221,19 +235,34 @@ def modelOf (w : World) (t : Nat) : Nat :=
   | .joinRow k => k
   | _ => t
 
-/-- A model function that a factory method calls. -/
+/-- A call that a factory method makes with its relationship name:
+`lookup` and `parent` are `hooks.FactoryRelation`'s (`model/reflected.go:47-66`),
+and the others model functions. -/
 inductive Via where
+  /-- `hooks.FactoryRelation` of Has, HasOne, HasWith, and AttachWith:
+  `schemaFor(M)`, then `schema.relation`. With one name, each method's
+  `relationFor` is the lookup alone (`model/relation.go:1101-1104`). -/
+  | lookup
+  /-- `hooks.FactoryRelation` of For: the lookup, then `checkParent`,
+  then `acceptsParent`. -/
+  | parent
   | associated
   | relate
-  | attach
+  | attachTo
   | attachWith
   deriving DecidableEq, Repr
 
 /-- The model functions that read T's schema with `writeSchema`
-(`model/write.go:239-246`), which panics on a join row. Attach and
-AttachWith read it with `schemaOf`. -/
+(`model/write.go`), which panics on a join row. AttachTo and AttachWith
+read it with `schemaOf`, and `hooks.FactoryRelation` with `schemaFor`. -/
 def Via.writes : Via → Bool
   | .associated | .relate => true
+  | _ => false
+
+/-- The calls whose `runtime` leaves what they do past their checks to
+`tail`. The others are ported whole. -/
+def Via.tailed : Via → Bool
+  | .associated | .attachTo | .attachWith => true
   | _ => false
 
 /-- An operation that a message names. -/
@@ -250,15 +279,20 @@ inductive Msg where
   | takesModel (op : Op) (m : Nat)
   /-- `schema.relation`'s. -/
   | noRelation (m : Nat) (n : String)
-  /-- `parentOf`'s (`model/associate.go:106-110`). -/
-  | notParent (m : Nat) (n : String) (k : Kind)
-  /-- Relate's on belongs_to or morph_to (`model/associate.go:84-85`). -/
+  /-- `checkParent`'s (`model/associate.go:117-121`), of For's lookup or
+  of Associated. -/
+  | notParent (v : Via) (m : Nat) (n : String) (k : Kind)
+  /-- For's lookup on a parent that `acceptsParent` refuses
+  (`model/reflected.go:54-56`): the relationship's model, and the
+  parent's. -/
+  | wrongParent (m : Nat) (n : String) (want got : Nat)
+  /-- Relate's on belongs_to or morph_to (`model/associate.go:98-100`). -/
   | relateParent (m : Nat) (n : String)
   /-- `readOnly`'s (`model/through.go:59-65`). -/
   | through (m : Nat) (n : String) (intermediate : Nat) (hop : String)
-  /-- Relate's on another model (`model/associate.go:88-91`). -/
+  /-- Relate's on another model (`model/associate.go:102-105`). -/
   | wrongModel (m : Nat) (n : String) (want got : Nat)
-  /-- `joinOf`'s (`model/attach.go:443-449`). -/
+  /-- `joinOf`'s (`model/attach.go:582-584`). -/
   | notJoined (v : Via) (m : Nat) (n : String) (k : Kind)
   deriving DecidableEq, Repr
 
@@ -299,22 +333,32 @@ def Keys.run (k : Keys) : Result :=
   | .valuer none => .other .valuer
   | .no | .valuer (some false) => if k.foreign then .ok else .other .foreign
 
-/-- `schemaFor(t)` (`model/model.go:205-212`), then `rest`. -/
+/-- `schemaFor(t)` (`model/model.go:219-226`), then `rest`. -/
 def read (w : World) (t : Nat) (rest : Result) : Result :=
   match (w.model t).schema with
   | .problem _ => .panic (.problem t)
   | .unread => .other (.unread t)
   | .model | .joinRow _ => rest
 
-/-- The model function `v` on a `new(M)` once `schema.relation` finds
-`rel`, with `m` its model, `n` the name, and `r` the children's model.
-`tail` is what Associated, Attach, and AttachWith do past their checks of
-the kind, and what the factory method does after them. -/
+/-- `acceptsParent` (`model/relation.go:1133-1135`): a belongs_to
+relationship takes a parent of its model's type, and a morph_to one a
+type whose pointer implements its interface. -/
+def accepts (w : World) (r : Nat) (rel : Rel) : Bool :=
+  if rel.kind = .belongsTo then rel.target == r else (w.model r).owns
+
+/-- The call `v` on a `new(M)` once `schema.relation` finds `rel`, with
+`m` its model, `n` the name, and `r` the children's model, or For's
+parent's. `tail` is what Associated, AttachTo, and AttachWith do past
+their checks of the kind, and what the factory method does after them. -/
 def runtimeFound (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r : Nat) (rel : Rel) :
     Result :=
   match v with
-  | .associated => if rel.kind.parent then tail else .panic (.notParent m n rel.kind)
-  | .attach => if rel.kind.joined then tail else .panic (.notJoined .attach m n rel.kind)
+  | .lookup => .ok
+  | .parent =>
+    if !rel.kind.parent then .panic (.notParent .parent m n rel.kind)
+    else if accepts w r rel then .ok else .panic (.wrongParent m n rel.target r)
+  | .associated => if rel.kind.parent then tail else .panic (.notParent .associated m n rel.kind)
+  | .attachTo => if rel.kind.joined then tail else .panic (.notJoined .attachTo m n rel.kind)
   | .attachWith => if rel.kind.joined then tail else .panic (.notJoined .attachWith m n rel.kind)
   | .relate =>
     if rel.kind.parent then .panic (.relateParent m n)
@@ -326,8 +370,8 @@ def runtimeFound (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r
       if r ≠ modelOf w rel.target then .panic (.wrongModel m n (modelOf w rel.target) r)
       else if rel.kind.joined then .ok else rel.keys.run
 
-/-- The model function `v` on a `new(M)`: it reads M's schema, then finds
-the relationship. -/
+/-- The call `v` on a `new(M)`: it reads M's schema, then finds the
+relationship. -/
 def runtimeVia (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r : Nat) : Result :=
   match (w.model m).schema with
   | .problem _ => .panic (.problem m)
@@ -338,32 +382,36 @@ def runtimeVia (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r :
     | none => .panic (.noRelation m n)
     | some rel => runtimeFound w tail v m n r rel
 
-/-- A factory method. -/
+/-- A factory method, given one relationship name. -/
 inductive Method where
   | for_
   | has
   | hasOne
   | hasWith
-  | attach
+  | attachTo
   | attachWith
   deriving DecidableEq, Repr
 
-/-- The model functions each method calls, in order: `calls.go`'s
+/-- The calls each method makes at the call, in order: `calls.go`'s
 `factory` table. -/
 def Method.vias : Method → List Via
-  | .for_ => [.associated]
-  | .has | .hasOne => [.relate]
-  | .hasWith => [.relate, .attachWith]
-  | .attach => [.attach]
+  | .for_ => [.parent, .associated]
+  | .has | .hasOne => [.lookup, .relate]
+  | .hasWith => [.lookup, .relate, .attachWith]
+  | .attachTo => []
+  | .attachWith => [.lookup]
+
+/-- The calls each method makes when `Create` runs, after
+`model.Create[M]`: `calls.go`'s `atCreate`. -/
+def Method.later : Method → List Via
+  | .attachTo => [.attachTo]
   | .attachWith => [.attachWith]
+  | _ => []
 
-/-- The methods that make their calls when `Create` runs, after
-`model.Create[M]` (`factory/factory.go:356`, `:422-429`). -/
-def Method.atCreate : Method → Bool
-  | .attach | .attachWith => true
-  | _ => false
+theorem Method.later_writes (f : Method) : ∀ v ∈ f.later, v.writes = false := by
+  cases f <;> simp [Method.later, Via.writes]
 
-/-- `model.Create`'s `writeSchema` (`model/write.go:48-49`), then `rest`. -/
+/-- `model.Create`'s `writeSchema` (`model/write.go:49-50`), then `rest`. -/
 def create (w : World) (m : Nat) (rest : Result) : Result :=
   match (w.model m).schema with
   | .problem _ => .panic (.problem m)
@@ -379,11 +427,19 @@ def runtimeVias (w : World) (tail : Via → Result) (m : Nat) (n : String) (r : 
     | .ok => runtimeVias w tail m n r vs
     | res => res
 
+/-- The calls that `Create` makes, after its own read of M. -/
+def runtimeLater (w : World) (tail : Via → Result) (m : Nat) (n : String) (r : Nat) (vs : List Via) :
+    Result :=
+  if vs.isEmpty then .ok else create w m (runtimeVias w tail m n r vs)
+
 /-- What the framework does with the factory method `f` of model `m`,
-name `n`, and children's model `r`. For Attach and AttachWith it is what
-`Create` does once it gets to them. -/
+name `n`, and children's model `r`, or For's parent's: its calls at the
+call, then, for AttachTo and AttachWith, what `Create` does once it gets
+to them. -/
 def runtime (w : World) (tail : Via → Result) (f : Method) (m : Nat) (n : String) (r : Nat) : Result :=
-  if f.atCreate then create w m (runtimeVias w tail m n r f.vias) else runtimeVias w tail m n r f.vias
+  match runtimeVias w tail m n r f.vias with
+  | .ok => runtimeLater w tail m n r f.later
+  | res => res
 
 /-! ## The analyzer -/
 
@@ -398,14 +454,20 @@ def Keys.relates (k : Keys) : Bool :=
 /-- `relation()` found the type's model and it is `Usable`. -/
 def known (w : World) (t : Nat) : Bool := w.seen t && (w.model t).schema.usable
 
-/-- `checks` once `relation()` finds `rel`: `kind`, then for Relate
-`related` (`check.go`). The second part is whether the framework is
-known to return: only Relate's can be, once `relates` decides its keys. -/
+/-- `checks` once `relation()` finds `rel`: `kind`, then for For's
+lookup and Relate `related` (`check.go`). The second part is whether the
+framework is known to return: the lookups' can be, and Relate's, once
+`relates` decides its keys. -/
 def checkFound (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) (rKnown : Bool) (rel : Rel) :
     Option Msg × Bool :=
   match v with
-  | .associated => (if rel.kind.parent then none else some (.notParent m n rel.kind), false)
-  | .attach => (if rel.kind.joined then none else some (.notJoined .attach m n rel.kind), false)
+  | .lookup => (none, true)
+  | .parent =>
+    if !rel.kind.parent then (some (.notParent .parent m n rel.kind), false)
+    else if !rKnown then (none, false)
+    else if accepts w r rel then (none, true) else (some (.wrongParent m n rel.target r), false)
+  | .associated => (if rel.kind.parent then none else some (.notParent .associated m n rel.kind), false)
+  | .attachTo => (if rel.kind.joined then none else some (.notJoined .attachTo m n rel.kind), false)
   | .attachWith => (if rel.kind.joined then none else some (.notJoined .attachWith m n rel.kind), false)
   | .relate =>
     if rel.kind.parent then (some (.relateParent m n), false)
@@ -437,19 +499,23 @@ def checkVia (w : World) (atCreate : Bool) (v : Via) (m : Nat) (n : String) (r :
         | some rel => checkFound w v m n r rKnown rel
   else (none, false)
 
-/-- `check.Run`'s loop over the calls of one factory method. -/
+/-- `check.Run`'s loop over some calls of one factory method: its
+report, and whether it goes on past them all. -/
 def analyzeVias (w : World) (atCreate : Bool) (m : Nat) (n : String) (r : Nat) (rKnown : Bool) :
-    List Via → Option Msg
-  | [] => none
+    List Via → Option Msg × Bool
+  | [] => (none, true)
   | v :: vs =>
     match checkVia w atCreate v m n r rKnown with
-    | (some msg, _) => some msg
+    | (some msg, _) => (some msg, false)
     | (none, true) => analyzeVias w atCreate m n r rKnown vs
-    | (none, false) => none
+    | (none, false) => (none, false)
 
-/-- What the analyzer reports on the factory method `f`. -/
+/-- What the analyzer reports on the factory method `f`: its calls at the
+call, then those at `Create`. -/
 def analyze (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) (rKnown : Bool) : Option Msg :=
-  analyzeVias w f.atCreate m n r rKnown f.vias
+  match analyzeVias w false m n r rKnown f.vias with
+  | (none, true) => (analyzeVias w true m n r rKnown f.later).1
+  | res => res.1
 
 /-! ## Soundness -/
 
@@ -488,9 +554,10 @@ theorem checkFound_sound (w : World) (tail : Result) (v : Via) (m : Nat) (n : St
     (rKnown : Bool) (rel : Rel) (msg : Msg) (b : Bool)
     (h : checkFound w v m n r rKnown rel = (some msg, b)) :
     runtimeFound w tail v m n r rel = .panic msg := by
-  cases v <;> simp only [checkFound, runtimeFound] at h ⊢
-  · split at h <;> simp_all
-  · by_cases hp : rel.kind.parent
+  cases v
+  case relate =>
+    simp only [checkFound, runtimeFound] at h ⊢
+    by_cases hp : rel.kind.parent
     · simp_all
     · simp only [hp, Bool.false_eq_true, ite_false] at h ⊢
       by_cases ht : rel.kind.isThrough
@@ -513,8 +580,14 @@ theorem checkFound_sound (w : World) (tail : Result) (v : Via) (m : Nat) (n : St
           · simp only [hr, ite_true, ne_eq, not_false_eq_true, Prod.mk.injEq, Option.some.injEq] at h ⊢
             rw [h.1]
           · simp [hr] at h
-  · split at h <;> simp_all
-  · split at h <;> simp_all
+  case parent =>
+    simp only [checkFound, runtimeFound] at h ⊢
+    cases hp : rel.kind.parent <;> cases rKnown <;> cases ha : accepts w r rel <;> simp_all
+  all_goals
+    simp only [checkFound, runtimeFound] at h ⊢
+    first
+    | (simp at h; done)
+    | (split at h <;> simp_all)
 
 /-- The lookup, then `checkFound`: a report is the framework's panic. -/
 theorem lookup_sound (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r : Nat)
@@ -580,13 +653,27 @@ theorem create_sound (w : World) (tail : Result) (v : Via) (m : Nat) (n : String
       exact lookup_sound w tail v m n r rKnown msg b h
   · simp [hseen] at h
 
-/-- `checkFound` goes on only for Relate, when the framework returns. -/
+/-- At `Create`, a model that isn't a join row is checked as at the
+call. -/
+theorem checkVia_create (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) (rKnown : Bool)
+    (hj : (w.model m).schema.isJoinRow = false) :
+    checkVia w true v m n r rKnown = checkVia w false v m n r rKnown := by
+  unfold checkVia
+  cases hs : (w.model m).schema <;> simp_all [Schema.isJoinRow]
+
+/-- `checkFound` goes on only where the framework returns, for a call
+that it ports whole: a lookup, or Relate. -/
 theorem checkFound_returns (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r : Nat)
     (rKnown : Bool) (rel : Rel) (h : checkFound w v m n r rKnown rel = (none, true)) :
-    runtimeFound w tail v m n r rel = .ok ∧ v = .relate := by
-  cases v <;> simp only [checkFound, runtimeFound] at h ⊢
-  · simp at h
-  · by_cases hp : rel.kind.parent
+    runtimeFound w tail v m n r rel = .ok ∧ v.tailed = false := by
+  cases v
+  case lookup => simp [runtimeFound, Via.tailed]
+  case parent =>
+    simp only [checkFound, runtimeFound, Via.tailed] at h ⊢
+    cases hp : rel.kind.parent <;> cases rKnown <;> cases ha : accepts w r rel <;> simp_all
+  case relate =>
+    simp only [checkFound, runtimeFound, Via.tailed] at h ⊢
+    by_cases hp : rel.kind.parent
     · simp [hp] at h
     · simp only [hp, Bool.false_eq_true, ite_false] at h ⊢
       by_cases ht : rel.kind.isThrough
@@ -607,15 +694,13 @@ theorem checkFound_returns (w : World) (tail : Result) (v : Via) (m : Nat) (n : 
             · simp only [hj, Bool.false_or] at h
               simp [hr, Keys.relates_run _ h]
             · simp [hr]
-  · simp at h
-  · simp at h
+  all_goals simp [checkFound] at h
 
-/-- When the analyzer goes on past a model call, the framework returns
-from it, so the next call is reached. Only Relate's can, after its
-keys. -/
+/-- When the analyzer goes on past a call, the framework returns from it,
+so the next call is reached. Only a lookup or Relate can go on. -/
 theorem returns_sound (w : World) (tail : Result) (atCreate : Bool) (v : Via) (m : Nat) (n : String)
     (r : Nat) (rKnown : Bool) (h : checkVia w atCreate v m n r rKnown = (none, true)) :
-    runtimeVia w tail v m n r = .ok ∧ v = .relate := by
+    runtimeVia w tail v m n r = .ok ∧ v.tailed = false := by
   unfold checkVia at h
   by_cases hseen : w.seen m
   · simp only [hseen, ite_true] at h
@@ -636,10 +721,10 @@ theorem returns_sound (w : World) (tail : Result) (atCreate : Bool) (v : Via) (m
             exact checkFound_returns w tail v m n r rKnown rel h)
   · simp [hseen] at h
 
-/-- The calls of a method that makes them at the call. -/
+/-- Some calls of a method that makes them at the call. -/
 theorem vias_sound (w : World) (tail : Via → Result) (m : Nat) (n : String) (r : Nat) (rKnown : Bool)
     (msg : Msg) : ∀ vs : List Via,
-      analyzeVias w false m n r rKnown vs = some msg → runtimeVias w tail m n r vs = .panic msg := by
+      (analyzeVias w false m n r rKnown vs).1 = some msg → runtimeVias w tail m n r vs = .panic msg := by
   intro vs
   induction vs with
   | nil => simp [analyzeVias]
@@ -661,27 +746,65 @@ theorem vias_sound (w : World) (tail : Via → Result) (m : Nat) (n : String) (r
           rw [(returns_sound w (tail v) false v m n r rKnown hc).1]
           exact ih h
 
-/-- One call is that call. -/
-theorem runtimeVias_single (w : World) (tail : Via → Result) (m : Nat) (n : String) (r : Nat) (v : Via) :
-    runtimeVias w tail m n r [v] = runtimeVia w (tail v) v m n r := by
-  simp only [runtimeVias]
-  split <;> simp_all
+/-- Where the analyzer goes on past some calls, the framework returns
+from them. -/
+theorem vias_returns (w : World) (tail : Via → Result) (atCreate : Bool) (m : Nat) (n : String)
+    (r : Nat) (rKnown : Bool) : ∀ vs : List Via,
+      analyzeVias w atCreate m n r rKnown vs = (none, true) → runtimeVias w tail m n r vs = .ok := by
+  intro vs
+  induction vs with
+  | nil => intro _; rfl
+  | cons v vs ih =>
+    intro h
+    simp only [analyzeVias] at h
+    simp only [runtimeVias]
+    cases hc : checkVia w atCreate v m n r rKnown with
+    | mk report goes =>
+      cases report with
+      | some msg' => simp [hc] at h
+      | none =>
+        cases goes with
+        | false => simp [hc] at h
+        | true =>
+          simp only [hc] at h
+          rw [(returns_sound w (tail v) atCreate v m n r rKnown hc).1]
+          exact ih h
 
-/-- The one call of a method that makes it at `Create`. -/
-theorem single_create_sound (w : World) (tail : Via → Result) (v : Via) (m : Nat) (n : String)
-    (r : Nat) (rKnown : Bool) (msg : Msg) (hv : v.writes = false)
-    (h : analyzeVias w true m n r rKnown [v] = some msg) :
-    create w m (runtimeVias w tail m n r [v]) = .panic msg := by
-  rw [runtimeVias_single]
-  simp only [analyzeVias] at h
-  cases hc : checkVia w true v m n r rKnown with
-  | mk report goes =>
-    cases report with
-    | some msg' =>
-      simp only [hc, Option.some.injEq] at h
-      rw [← h]
-      exact create_sound w (tail v) v m n r rKnown msg' goes hv hc
-    | none => cases goes <;> simp [hc] at h
+/-- At `Create`, the calls on a model that isn't a join row are checked
+as at the call. -/
+theorem analyzeVias_create (w : World) (m : Nat) (n : String) (r : Nat) (rKnown : Bool)
+    (hj : (w.model m).schema.isJoinRow = false) : ∀ vs : List Via,
+    analyzeVias w true m n r rKnown vs = analyzeVias w false m n r rKnown vs := by
+  intro vs
+  induction vs with
+  | nil => rfl
+  | cons v vs ih => simp only [analyzeVias, checkVia_create w v m n r rKnown hj, ih]
+
+/-- The calls that `Create` makes: a report is the framework's panic,
+which `Create`'s own read of M comes before. None of them reads M with
+`writeSchema`. -/
+theorem later_sound (w : World) (tail : Via → Result) (m : Nat) (n : String) (r : Nat)
+    (rKnown : Bool) (msg : Msg) (vs : List Via) (hv : ∀ v ∈ vs, v.writes = false)
+    (h : (analyzeVias w true m n r rKnown vs).1 = some msg) :
+    runtimeLater w tail m n r vs = .panic msg := by
+  cases vs with
+  | nil => simp [analyzeVias] at h
+  | cons v vs =>
+    have hw := hv v (by simp)
+    simp only [runtimeLater, List.isEmpty_cons, Bool.false_eq_true, ite_false]
+    unfold create
+    by_cases hseen : w.seen m
+    · cases hs : (w.model m).schema with
+      | problem t =>
+        simp only [analyzeVias, checkVia, hseen, hs, ite_true, Option.some.injEq] at h
+        simp [h]
+      | unread => simp [analyzeVias, checkVia, hseen, hs] at h
+      | joinRow k => simp [analyzeVias, checkVia, hseen, hs, hw, Schema.isJoinRow] at h
+      | model =>
+        simp only
+        rw [analyzeVias_create w m n r rKnown (by simp [hs, Schema.isJoinRow])] at h
+        exact vias_sound w tail m n r rKnown msg _ h
+    · simp [analyzeVias, checkVia, hseen] at h
 
 /-- Soundness: a report on a factory method is the panic the framework
 makes on it when the program reaches it, in the same words, whatever the
@@ -689,14 +812,23 @@ model functions do past their checks. -/
 theorem sound (w : World) (tail : Via → Result) (f : Method) (m : Nat) (n : String) (r : Nat)
     (rKnown : Bool) (msg : Msg) (h : analyze w f m n r rKnown = some msg) :
     runtime w tail f m n r = .panic msg := by
-  cases f
-  case attach =>
-    exact single_create_sound w tail .attach m n r rKnown msg rfl h
-  case attachWith =>
-    exact single_create_sound w tail .attachWith m n r rKnown msg rfl h
-  all_goals
-    simp only [analyze, runtime, Method.atCreate, Bool.false_eq_true, ite_false] at h ⊢
-    exact vias_sound w tail m n r rKnown msg _ h
+  unfold analyze at h
+  unfold runtime
+  cases hc : analyzeVias w false m n r rKnown f.vias with
+  | mk report goes =>
+    rw [hc] at h
+    cases report with
+    | some msg' =>
+      simp only [Option.some.injEq] at h
+      subst h
+      rw [vias_sound w tail m n r rKnown msg' f.vias (by simp [hc])]
+    | none =>
+      cases goes with
+      | false => simp at h
+      | true =>
+        simp only at h
+        rw [vias_returns w tail false m n r rKnown f.vias hc]
+        exact later_sound w tail m n r rKnown msg f.later f.later_writes h
 
 /-! ## Where the tail matters
 
@@ -709,71 +841,140 @@ with the framework exactly wherever `reachesTail` is false. -/
 theorem relate_tail (w : World) (t t' : Result) (m : Nat) (n : String) (r : Nat) :
     runtimeVia w t .relate m n r = runtimeVia w t' .relate m n r := rfl
 
-/-- One model call reads its tail only as its result. -/
+/-- A call ported whole doesn't read the tail. -/
+theorem runtimeVia_untailed (w : World) (t t' : Result) (v : Via) (m : Nat) (n : String) (r : Nat)
+    (hv : v.tailed = false) : runtimeVia w t v m n r = runtimeVia w t' v m n r := by
+  cases v <;> simp [Via.tailed] at hv <;> rfl
+
+/-- One call is that call. -/
+theorem runtimeVias_single (w : World) (tail : Via → Result) (m : Nat) (n : String) (r : Nat) (v : Via) :
+    runtimeVias w tail m n r [v] = runtimeVia w (tail v) v m n r := by
+  simp only [runtimeVias]
+  split <;> simp_all
+
+/-- One call reads its tail only as its result. -/
 theorem via_tail (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) :
     (∀ t t', runtimeVia w t v m n r = runtimeVia w t' v m n r) ∨
     ∀ t, runtimeVia w t v m n r = t := by
-  cases v
-  case relate => exact .inl fun t t' => relate_tail w t t' m n r
-  all_goals
-    unfold runtimeVia
-    split
-    · exact .inl fun _ _ => rfl
-    · exact .inl fun _ _ => rfl
-    · split
+  cases hv : v.tailed
+  · exact .inl fun t t' => runtimeVia_untailed w t t' v m n r hv
+  · cases v <;> simp [Via.tailed] at hv
+    all_goals
+      unfold runtimeVia
+      split
+      · exact .inl fun _ _ => rfl
       · exact .inl fun _ _ => rfl
       · split
         · exact .inl fun _ _ => rfl
-        · simp only [runtimeFound]
-          split
-          · exact .inr fun _ => rfl
+        · split
           · exact .inl fun _ _ => rfl
+          · simp only [runtimeFound]
+            split
+            · exact .inr fun _ => rfl
+            · exact .inl fun _ _ => rfl
 
-/-- What the framework does on a factory method is the same whatever the
-tail, or is one model call's tail. -/
-theorem runtime_tail (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) :
-    (∀ t t', runtime w t f m n r = runtime w t' f m n r) ∨
-    ∃ v ∈ f.vias, ∀ t, runtime w t f m n r = t v := by
-  have single : ∀ v, (∀ t t', runtimeVias w t m n r [v] = runtimeVias w t' m n r [v]) ∨
-      ∀ t, runtimeVias w t m n r [v] = t v := by
-    intro v
-    simp only [runtimeVias_single]
+/-- Calls ported whole don't read the tail. -/
+theorem vias_untailed (w : World) (m : Nat) (n : String) (r : Nat) : ∀ vs : List Via,
+    (∀ u ∈ vs, u.tailed = false) →
+    ∀ t t', runtimeVias w t m n r vs = runtimeVias w t' m n r vs := by
+  intro vs
+  induction vs with
+  | nil => intro _ _ _; rfl
+  | cons u us ih =>
+    intro hu t t'
+    simp only [runtimeVias]
+    rw [runtimeVia_untailed w (t u) (t' u) u m n r (hu u (by simp)),
+      ih (fun x hx => hu x (by simp [hx])) t t']
+
+/-- Calls of which only the last reads its tail: what they do is the same
+whatever the tail, or is the last one's tail. -/
+theorem vias_tail (w : World) (m : Nat) (n : String) (r : Nat) (v : Via) : ∀ us : List Via,
+    (∀ u ∈ us, u.tailed = false) →
+    (∀ t t', runtimeVias w t m n r (us ++ [v]) = runtimeVias w t' m n r (us ++ [v])) ∨
+    ∀ t, runtimeVias w t m n r (us ++ [v]) = t v := by
+  intro us
+  induction us with
+  | nil =>
+    intro _
+    simp only [List.nil_append, runtimeVias_single]
     rcases via_tail w v m n r with h | h
     · exact .inl fun t t' => h (t v) (t' v)
     · exact .inr fun t => h (t v)
-  cases f
-  case for_ | has | hasOne =>
-    simp only [runtime, Method.atCreate, Method.vias, Bool.false_eq_true, ite_false]
-    rcases single _ with h | h
-    · exact .inl h
-    · exact .inr ⟨_, by simp, h⟩
-  case attach | attachWith =>
-    simp only [runtime, Method.atCreate, Method.vias, ite_true]
-    unfold create
-    split
-    · exact .inl fun _ _ => rfl
-    · exact .inl fun _ _ => rfl
-    · exact .inl fun _ _ => rfl
-    · rcases single _ with h | h
-      · exact .inl h
-      · exact .inr ⟨_, by simp, h⟩
-  case hasWith =>
-    simp only [runtime, Method.atCreate, Method.vias, Bool.false_eq_true, ite_false, runtimeVias]
-    have hr : ∀ t : Via → Result, runtimeVia w (t .relate) .relate m n r =
-        runtimeVia w .ok .relate m n r := fun t => relate_tail w _ _ m n r
-    simp only [hr]
-    cases runtimeVia w .ok .relate m n r with
-    | ok =>
-      simp only
-      rcases single .attachWith with h | h
-      · exact .inl h
-      · exact .inr ⟨.attachWith, by simp, h⟩
+  | cons u us ih =>
+    intro hu
+    have ih := ih (fun x hx => hu x (by simp [hx]))
+    simp only [List.cons_append, runtimeVias]
+    have hc : ∀ t : Via → Result, runtimeVia w (t u) u m n r = runtimeVia w .ok u m n r :=
+      fun t => runtimeVia_untailed w _ _ u m n r (hu u (by simp))
+    simp only [hc]
+    cases runtimeVia w .ok u m n r with
+    | ok => exact ih
     | panic _ => exact .inl fun _ _ => rfl
     | other _ => exact .inl fun _ _ => rfl
 
+/-- A method that makes no call at `Create` is its calls at the call. -/
+theorem runtime_of_later_nil (w : World) (f : Method) (m : Nat) (n : String) (r : Nat)
+    (hf : f.later = []) : ∀ t, runtime w t f m n r = runtimeVias w t m n r f.vias := by
+  intro t
+  unfold runtime
+  rw [hf]
+  cases runtimeVias w t m n r f.vias <;> rfl
+
+/-- The one call that `Create` makes reads its tail only as its result. -/
+theorem later_tail (w : World) (m : Nat) (n : String) (r : Nat) (v : Via) :
+    (∀ t t', runtimeLater w t m n r [v] = runtimeLater w t' m n r [v]) ∨
+    ∀ t, runtimeLater w t m n r [v] = t v := by
+  simp only [runtimeLater, List.isEmpty_cons, Bool.false_eq_true, ite_false, runtimeVias_single]
+  unfold create
+  split
+  · exact .inl fun _ _ => rfl
+  · exact .inl fun _ _ => rfl
+  · exact .inl fun _ _ => rfl
+  · rcases via_tail w v m n r with h | h
+    · exact .inl fun t t' => h (t v) (t' v)
+    · exact .inr fun t => h (t v)
+
+/-- What the framework does on a factory method is the same whatever the
+tail, or is one call's tail. -/
+theorem runtime_tail (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) :
+    (∀ t t', runtime w t f m n r = runtime w t' f m n r) ∨
+    ∃ v ∈ f.vias ++ f.later, ∀ t, runtime w t f m n r = t v := by
+  have atCall : ∀ (us : List Via) (v : Via), f.later = [] → f.vias = us ++ [v] →
+      (∀ u ∈ us, u.tailed = false) →
+      (∀ t t', runtime w t f m n r = runtime w t' f m n r) ∨
+      ∃ v ∈ f.vias ++ f.later, ∀ t, runtime w t f m n r = t v := by
+    intro us v hl hv hu
+    simp only [runtime_of_later_nil w f m n r hl, hv]
+    rcases vias_tail w m n r v us hu with h | h
+    · exact .inl h
+    · exact .inr ⟨v, by simp [hv], h⟩
+  have atCreate : ∀ v, f.later = [v] → (∀ u ∈ f.vias, u.tailed = false) →
+      (∀ t t', runtime w t f m n r = runtime w t' f m n r) ∨
+      ∃ v ∈ f.vias ++ f.later, ∀ t, runtime w t f m n r = t v := by
+    intro v hl hu
+    unfold runtime
+    simp only [hl]
+    have hc : ∀ t : Via → Result, runtimeVias w t m n r f.vias = runtimeVias w (fun _ => .ok) m n r f.vias :=
+      fun t => vias_untailed w m n r f.vias hu t _
+    simp only [hc]
+    cases runtimeVias w (fun _ => .ok) m n r f.vias with
+    | ok =>
+      rcases later_tail w m n r v with h | h
+      · exact .inl h
+      · exact .inr ⟨v, by simp [hl], h⟩
+    | panic _ => exact .inl fun _ _ => rfl
+    | other _ => exact .inl fun _ _ => rfl
+  cases f
+  case for_ => exact atCall [.parent] .associated rfl rfl (by simp [Via.tailed])
+  case has => exact atCall [.lookup] .relate rfl rfl (by simp [Via.tailed])
+  case hasOne => exact atCall [.lookup] .relate rfl rfl (by simp [Via.tailed])
+  case hasWith => exact atCall [.lookup, .relate] .attachWith rfl rfl (by simp [Via.tailed])
+  case attachTo => exact atCreate .attachTo rfl (by simp [Method.vias])
+  case attachWith => exact atCreate .attachWith rfl (by simp [Method.vias, Via.tailed])
+
 /-- Whether the framework gets past every check the model ports on the
-factory method, to a model function's tail: then what it does there is
-the tail's, which the model leaves open. -/
+factory method, to a call's tail: then what it does there is the tail's,
+which the model leaves open. -/
 def reachesTail (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) : Bool :=
   runtime w (fun _ => .ok) f m n r != runtime w (fun _ => .other .tail) f m n r
 
@@ -790,10 +991,10 @@ theorem not_reachesTail (w : World) (f : Method) (m : Nat) (n : String) (r : Nat
 
 /-- Where the tail is reached, every check passed: with a tail that
 returns, the framework returns, and with any other, it does what one
-model call's tail does. -/
+call's tail does. -/
 theorem reachesTail_ok (w : World) (f : Method) (m : Nat) (n : String) (r : Nat)
     (h : reachesTail w f m n r = true) :
-    runtime w (fun _ => .ok) f m n r = .ok ∧ ∃ v ∈ f.vias, ∀ t, runtime w t f m n r = t v := by
+    runtime w (fun _ => .ok) f m n r = .ok ∧ ∃ v ∈ f.vias ++ f.later, ∀ t, runtime w t f m n r = t v := by
   rcases runtime_tail w f m n r with ht | ⟨v, hv, ht⟩
   · simp [reachesTail, ht (fun _ => .ok) (fun _ => .other .tail)] at h
   · exact ⟨ht _, v, hv, ht⟩
@@ -844,9 +1045,10 @@ theorem checkFound_complete (w : World) (v : Via) (m : Nat) (n : String) (r : Na
     (msg : Msg) (hr : v = .relate → relateReads w m rel)
     (h : runtimeFound w .ok v m n r rel = .panic msg) :
     (checkFound w v m n r true rel).1 = some msg := by
-  cases v <;> simp only [runtimeFound, checkFound] at h ⊢
-  · split at h <;> simp_all
-  · have hr := hr rfl
+  cases v
+  case relate =>
+    simp only [runtimeFound, checkFound] at h ⊢
+    have hr := hr rfl
     by_cases hp : rel.kind.parent
     · simp_all
     · have hr := hr (by simpa using hp)
@@ -867,8 +1069,14 @@ theorem checkFound_complete (w : World) (v : Via) (m : Nat) (n : String) (r : Na
           split at h
           · simp at h
           · exact absurd h (Keys.run_ne_panic _ _)
-  · split at h <;> simp_all
-  · split at h <;> simp_all
+  case parent =>
+    simp only [runtimeFound, checkFound] at h ⊢
+    cases hp : rel.kind.parent <;> cases ha : accepts w r rel <;> simp_all
+  all_goals
+    simp only [runtimeFound, checkFound] at h ⊢
+    first
+    | (simp at h; done)
+    | (split at h <;> simp_all)
 
 /-- The lookup, then `checkFound`, reports every panic. -/
 theorem lookup_complete (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) (msg : Msg)
@@ -950,150 +1158,295 @@ theorem returns_complete (w : World) (tail : Result) (m : Nat) (n : String) (r :
               simp [Keys.run_relates _ (hk rel hf hj) h]
             · simp
 
-/-- At `Create`, a model that isn't a join row is checked as at the
-call. -/
-theorem checkVia_create (w : World) (v : Via) (m : Nat) (n : String) (r : Nat) (rKnown : Bool)
-    (hj : (w.model m).schema.isJoinRow = false) :
-    checkVia w true v m n r rKnown = checkVia w false v m n r rKnown := by
+/-- A lookup: when the framework returns, the analyzer knows it does,
+when it reads M and R. -/
+theorem found_returns_complete (w : World) (tail : Result) (v : Via) (m : Nat) (n : String) (r : Nat)
+    (hv : v = .lookup ∨ v = .parent) (hseen : w.seen m = true)
+    (h : runtimeVia w tail v m n r = .ok) :
+    checkVia w false v m n r true = (none, true) := by
   unfold checkVia
-  cases hs : (w.model m).schema <;> simp_all [Schema.isJoinRow]
+  unfold runtimeVia at h
+  simp only [hseen, ite_true]
+  have hw : v.writes = false := by rcases hv with rfl | rfl <;> rfl
+  cases hs : (w.model m).schema with
+  | problem t => simp [hs] at h
+  | unread => simp [hs] at h
+  | model | joinRow k =>
+    simp only [hs, hw, Bool.false_and, Bool.false_eq_true, ite_false] at h ⊢
+    cases hf : find (w.model m).rels n with
+    | none => simp [hf] at h
+    | some rel =>
+      simp only [hf] at h ⊢
+      rcases hv with rfl | rfl
+      · rfl
+      · simp only [runtimeFound, checkFound] at h ⊢
+        cases hp : rel.kind.parent <;> cases ha : accepts w r rel <;> simp_all
+
+/-- Calls at the call: when each call but the last goes on wherever the
+framework returns from it, and each reports the framework's panics, the
+calls report the framework's first panic. -/
+theorem vias_complete (w : World) (m : Nat) (n : String) (r : Nat) (msg : Msg) (last : Via) :
+    ∀ us : List Via,
+    (∀ u ∈ us, runtimeVia w .ok u m n r = .ok → checkVia w false u m n r true = (none, true)) →
+    (∀ u ∈ us ++ [last], ∀ msg', runtimeVia w .ok u m n r = .panic msg' →
+      (checkVia w false u m n r true).1 = some msg') →
+    runtimeVias w (fun _ => .ok) m n r (us ++ [last]) = .panic msg →
+    (analyzeVias w false m n r true (us ++ [last])).1 = some msg := by
+  intro us
+  induction us with
+  | nil =>
+    intro _ hp h
+    simp only [List.nil_append, runtimeVias_single] at h ⊢
+    have := hp last (by simp) msg h
+    simp only [analyzeVias]
+    cases hc : checkVia w false last m n r true with
+    | mk report goes => simp only [hc] at this; simp [this]
+  | cons u us ih =>
+    intro hok hp h
+    simp only [List.cons_append, runtimeVias, analyzeVias] at h ⊢
+    cases hr : runtimeVia w .ok u m n r with
+    | ok =>
+      rw [hr] at h
+      rw [hok u (by simp) hr]
+      exact ih (fun x hx => hok x (by simp [hx])) (fun x hx => hp x (by simp_all)) h
+    | panic msg' =>
+      rw [hr] at h
+      simp only [Result.panic.injEq] at h
+      subst h
+      have := hp u (by simp) msg' hr
+      cases hc : checkVia w false u m n r true with
+      | mk report goes => simp only [hc] at this; simp [this]
+    | other _ => rw [hr] at h; simp at h
+
+/-- A method that makes no call at `Create` reports what its calls at the
+call do. -/
+theorem analyze_of_later_nil (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) (rKnown : Bool)
+    (hf : f.later = []) : analyze w f m n r rKnown = (analyzeVias w false m n r rKnown f.vias).1 := by
+  unfold analyze
+  rw [hf]
+  rcases analyzeVias w false m n r rKnown f.vias with ⟨_ | _, _ | _⟩ <;> rfl
 
 /-- Completeness: when the analyzer reads what the call reads (`Reads`)
-and R, the model is no join row where `Create` comes first, and the
-model functions do nothing past the checks the analyzer makes, the
-analyzer reports every panic of a factory method. Each condition is one
-where it stays silent by design: a type parameter, a through
-relationship whose first relationship is missing, which modeltag
-reports, a `driver.Valuer` key, the join row that `create_guard_needed`
-shows, and the key reads of Associated that it doesn't mirror. -/
+and R, the model is no join row where `Create` comes, and the calls do
+nothing past the checks the analyzer makes, the analyzer reports every
+panic of a factory method. Each condition is one where it stays silent
+by design: a type parameter, a through relationship whose first
+relationship is missing, which modeltag reports, a `driver.Valuer` key,
+the join row that `create_guard_needed` shows, and the key reads of
+Associated that it doesn't mirror. -/
 theorem complete (w : World) (f : Method) (m : Nat) (n : String) (r : Nat) (msg : Msg)
     (hreads : Reads w f m n)
-    (hcreate : f.atCreate = true → (w.model m).schema.isJoinRow = false)
+    (hcreate : f.later ≠ [] → (w.model m).schema.isJoinRow = false)
     (h : runtime w (fun _ => .ok) f m n r = .panic msg) :
     analyze w f m n r true = some msg := by
-  have hrel : ∀ v, v ∈ f.vias → v = .relate →
-      ∀ rel, find (w.model m).rels n = some rel → relateReads w m rel := by
-    intro v hv he; subst he; exact hreads.relate hv
-  have single : ∀ v, v ∈ f.vias → runtimeVia w .ok v m n r = .panic msg →
-      analyzeVias w false m n r true [v] = some msg := fun v hm hv => by
-    have := via_complete w v m n r msg hreads.model (hrel v hm) hv
-    simp only [analyzeVias]
-    cases hc : checkVia w false v m n r true with
-    | mk report goes => simp only [hc] at this; simp [this]
+  have hpanic : ∀ u ∈ f.vias ++ f.later, ∀ msg', runtimeVia w .ok u m n r = .panic msg' →
+      (checkVia w false u m n r true).1 = some msg' := by
+    intro u hu msg' hp
+    refine via_complete w u m n r msg' hreads.model (fun he => ?_) hp
+    subst he
+    refine hreads.relate ?_
+    cases f <;> simp_all [Method.vias, Method.later]
+  have hfound : ∀ u, (u = .lookup ∨ u = .parent) → runtimeVia w .ok u m n r = .ok →
+      checkVia w false u m n r true = (none, true) :=
+    fun u hu hr => found_returns_complete w .ok u m n r hu hreads.model hr
+  have atCall : ∀ (us : List Via) (v : Via), f.later = [] → f.vias = us ++ [v] →
+      (∀ u ∈ us, runtimeVia w .ok u m n r = .ok → checkVia w false u m n r true = (none, true)) →
+      analyze w f m n r true = some msg := by
+    intro us v hl hv hok
+    rw [analyze_of_later_nil w f m n r true hl]
+    rw [runtime_of_later_nil w f m n r hl] at h
+    rw [hv] at h ⊢
+    exact vias_complete w m n r msg v us hok
+      (fun u hu => hpanic u (by rw [hv, hl, List.append_nil]; exact hu)) h
+  have atCreate : ∀ v, f.later = [v] →
+      (∀ u ∈ f.vias, runtimeVia w .ok u m n r = .ok → checkVia w false u m n r true = (none, true)) →
+      f.vias.length ≤ 1 → analyze w f m n r true = some msg := by
+    intro v hl hok hlen
+    have hj := hcreate (by simp [hl])
+    unfold analyze
+    unfold runtime at h
+    rw [hl] at h ⊢
+    -- The calls at the call return, or one of them panics.
+    have later : runtimeLater w (fun _ => .ok) m n r [v] = .panic msg →
+        (analyzeVias w true m n r true [v]).1 = some msg := by
+      intro hlat
+      simp only [runtimeLater, List.isEmpty_cons, Bool.false_eq_true, ite_false] at hlat
+      unfold create at hlat
+      cases hs : (w.model m).schema with
+      | problem t =>
+        simp only [hs, Result.panic.injEq] at hlat
+        simp [analyzeVias, checkVia, hreads.model, hs, hlat]
+      | unread => simp [hs] at hlat
+      | joinRow k => simp [hs, Schema.isJoinRow] at hj
+      | model =>
+        simp only [hs] at hlat
+        rw [analyzeVias_create w m n r true (by simp [hs, Schema.isJoinRow])]
+        exact vias_complete w m n r msg v [] (by simp) (fun u hu => hpanic u (by simp_all)) hlat
+    cases hvs : f.vias with
+    | nil =>
+      rw [hvs] at h
+      simp only [analyzeVias]
+      exact later h
+    | cons u us =>
+      have hus : us = [] := by
+        rw [hvs] at hlen; simp only [List.length_cons] at hlen
+        exact List.eq_nil_of_length_eq_zero (by omega)
+      subst hus
+      rw [hvs] at h hok
+      simp only [runtimeVias] at h
+      cases hr : runtimeVia w .ok u m n r with
+      | ok =>
+        rw [hr] at h
+        simp only [analyzeVias, hok u (by simp) hr]
+        exact later h
+      | panic msg' =>
+        rw [hr] at h
+        simp only [Result.panic.injEq] at h
+        subst h
+        have := hpanic u (by simp [hvs]) msg' hr
+        simp only [analyzeVias]
+        cases hc : checkVia w false u m n r true with
+        | mk report goes => simp only [hc] at this; simp [this]
+      | other _ => rw [hr] at h; simp at h
   cases f
-  case for_ | has | hasOne =>
-    simp only [runtime, analyze, Method.atCreate, Method.vias, Bool.false_eq_true, ite_false,
-      runtimeVias_single] at h ⊢
-    exact single _ (by simp [Method.vias]) h
-  case attach | attachWith =>
-    simp only [runtime, analyze, Method.atCreate, Method.vias, ite_true, runtimeVias_single] at h ⊢
-    have hj := hcreate rfl
-    unfold create at h
-    cases hs : (w.model m).schema with
-    | problem t =>
-      simp only [hs, Result.panic.injEq] at h
-      simp [analyzeVias, checkVia, hreads.model, hs, h]
-    | unread => simp [hs] at h
-    | joinRow k => simp [hs, Schema.isJoinRow] at hj
-    | model =>
-      simp only [hs] at h
-      rw [analyzeVias, checkVia_create w _ m n r true (by simp [hs, Schema.isJoinRow])]
-      have := single _ (by simp [Method.vias]) h
-      simp only [analyzeVias] at this
-      exact this
+  case for_ =>
+    exact atCall [.parent] .associated rfl rfl (by
+      intro u hu hr; simp at hu; subst hu; exact hfound _ (.inr rfl) hr)
+  case has =>
+    exact atCall [.lookup] .relate rfl rfl (by
+      intro u hu hr; simp at hu; subst hu; exact hfound _ (.inl rfl) hr)
+  case hasOne =>
+    exact atCall [.lookup] .relate rfl rfl (by
+      intro u hu hr; simp at hu; subst hu; exact hfound _ (.inl rfl) hr)
   case hasWith =>
-    simp only [runtime, analyze, Method.atCreate, Method.vias, Bool.false_eq_true, ite_false,
-      runtimeVias] at h ⊢
-    simp only [analyzeVias]
-    cases hr : runtimeVia w .ok .relate m n r with
-    | panic msg' =>
-      simp only [hr, Result.panic.injEq] at h
-      have := via_complete w .relate m n r msg' hreads.model
-        (fun _ => hreads.relate (by simp [Method.vias])) hr
-      cases hc : checkVia w false .relate m n r true with
-      | mk report goes => simp only [hc] at this; simp [this, h]
-    | other _ => simp [hr] at h
-    | ok =>
-      simp only [hr] at h
-      rw [returns_complete w .ok m n r hreads.model (hreads.relate (by simp [Method.vias]))
-        (hreads.keys rfl) hr]
-      have h' : runtimeVia w .ok .attachWith m n r = .panic msg := by split at h <;> simp_all
-      exact single _ (by simp [Method.vias]) h'
+    exact atCall [.lookup, .relate] .attachWith rfl rfl (by
+      intro u hu hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
+      rcases hu with rfl | rfl
+      · exact hfound _ (.inl rfl) hr
+      · exact returns_complete w .ok m n r hreads.model (hreads.relate (by simp [Method.vias]))
+          (hreads.keys rfl) hr)
+  case attachTo => exact atCreate .attachTo rfl (by simp [Method.vias]) (by simp [Method.vias])
+  case attachWith =>
+    exact atCreate .attachWith rfl (by
+      intro u hu hr; simp [Method.vias] at hu; subst hu; exact hfound _ (.inl rfl) hr)
+      (by simp [Method.vias])
 
 /-! ## The order of the calls -/
 
-/-- HasWith reports whatever Has reports: Relate comes first. -/
+/-- The analyzer goes on to later calls only past the earlier ones. -/
+theorem analyzeVias_append (w : World) (atCreate : Bool) (m : Nat) (n : String) (r : Nat)
+    (rKnown : Bool) (ws : List Via) : ∀ vs : List Via,
+    analyzeVias w atCreate m n r rKnown (vs ++ ws) =
+      match analyzeVias w atCreate m n r rKnown vs with
+      | (none, true) => analyzeVias w atCreate m n r rKnown ws
+      | res => res := by
+  intro vs
+  induction vs with
+  | nil => simp [analyzeVias]
+  | cons v vs ih =>
+    simp only [List.cons_append, analyzeVias]
+    rcases checkVia w atCreate v m n r rKnown with ⟨_ | _, _ | _⟩ <;> simp [ih]
+
+/-- One call reports what it does. -/
+theorem analyzeVias_single (w : World) (atCreate : Bool) (v : Via) (m : Nat) (n : String) (r : Nat)
+    (rKnown : Bool) :
+    (analyzeVias w atCreate m n r rKnown [v]).1 = (checkVia w atCreate v m n r rKnown).1 := by
+  simp only [analyzeVias]
+  rcases checkVia w atCreate v m n r rKnown with ⟨_ | _, _ | _⟩ <;> rfl
+
+/-- HasWith reports whatever Has reports: its lookup and Relate come
+first. -/
 theorem hasWith_extends_has (w : World) (m : Nat) (n : String) (r : Nat) (rKnown : Bool) (msg : Msg)
     (h : analyze w .has m n r rKnown = some msg) : analyze w .hasWith m n r rKnown = some msg := by
-  simp only [analyze, Method.vias, Method.atCreate, analyzeVias] at h ⊢
-  cases hc : checkVia w false .relate m n r rKnown with
-  | mk report goes =>
-    cases report with
-    | some msg' => simp_all
-    | none => cases goes <;> simp_all
+  rw [analyze_of_later_nil w .has m n r rKnown rfl] at h
+  rw [analyze_of_later_nil w .hasWith m n r rKnown rfl]
+  have hsplit : Method.vias .hasWith = Method.vias .has ++ [.attachWith] := rfl
+  rw [hsplit, analyzeVias_append]
+  rcases hc : analyzeVias w false m n r rKnown (Method.vias .has) with ⟨_ | _, _ | _⟩ <;> simp_all
 
-/-- What HasWith reports beyond Has is AttachWith's join-table panic,
-and the framework returns from Relate before it, whatever follows. -/
+/-- What HasWith reports beyond Has is AttachWith's join-table panic, and
+the framework returns from the lookup and Relate before it, whatever
+follows. -/
 theorem hasWith_attach_after (w : World) (m : Nat) (n : String) (r : Nat) (rKnown : Bool) (msg : Msg)
     (h : analyze w .hasWith m n r rKnown = some msg) (hhas : analyze w .has m n r rKnown = none) :
-    (∀ tail, runtimeVia w tail .relate m n r = .ok) ∧ ∃ k, msg = .notJoined .attachWith m n k := by
-  simp only [analyze, Method.vias, Method.atCreate, analyzeVias] at h hhas
-  cases hc : checkVia w false .relate m n r rKnown with
-  | mk report goes =>
-    cases report with
-    | some msg' => simp [hc] at hhas
+    (∀ tail, runtimeVias w tail m n r [.lookup, .relate] = .ok) ∧
+      ∃ k, msg = .notJoined .attachWith m n k := by
+  rw [analyze_of_later_nil w .has m n r rKnown rfl] at hhas
+  rw [analyze_of_later_nil w .hasWith m n r rKnown rfl] at h
+  have hsplit : Method.vias .hasWith = Method.vias .has ++ [.attachWith] := rfl
+  rw [hsplit, analyzeVias_append] at h
+  simp only [Method.vias] at h hhas
+  cases hc : analyzeVias w false m n r rKnown [.lookup, .relate] with
+  | mk a b =>
+    rw [hc] at h hhas
+    cases a with
+    | some _ => simp at hhas
     | none =>
-      cases goes with
-      | false => simp [hc] at h
+      cases b with
+      | false => simp at h
       | true =>
-        simp only [hc] at h
-        refine ⟨fun tail => (returns_sound w tail false .relate m n r rKnown hc).1, ?_⟩
-        -- AttachWith on a model that Relate returned from: only its kind is left.
-        unfold checkVia at hc h
+        simp only at h
+        refine ⟨fun tail => vias_returns w tail false m n r rKnown _ hc, ?_⟩
+        rw [analyzeVias_single] at h
+        -- Relate went on, so M is a model, and the lookup found the
+        -- relationship: only AttachWith's kind is left.
+        simp only [analyzeVias] at hc
+        rcases hl : checkVia w false .lookup m n r rKnown with ⟨_ | _, _ | _⟩ <;> rw [hl] at hc <;>
+          simp only [reduceCtorEq, Prod.mk.injEq, and_false, and_true] at hc
+        rcases hr : checkVia w false .relate m n r rKnown with ⟨_ | _, _ | _⟩ <;> rw [hr] at hc <;>
+          simp only [reduceCtorEq, Prod.mk.injEq, and_false, and_true, and_self] at hc
+        unfold checkVia at hr h
         by_cases hseen : w.seen m
-        · simp only [hseen, ite_true] at hc h
+        · simp only [hseen, ite_true] at hr h
           cases hs : (w.model m).schema with
-          | problem t => simp [hs] at hc
-          | unread => simp [hs] at hc
-          | joinRow k => simp [hs, Via.writes, Schema.isJoinRow] at hc
+          | problem t => simp [hs] at hr
+          | unread => simp [hs] at hr
+          | joinRow k => simp [hs, Via.writes, Schema.isJoinRow] at hr
           | model =>
             simp only [hs, Via.writes, Schema.isJoinRow, Bool.and_false, Bool.false_eq_true,
-              ite_false] at hc h
+              ite_false] at hr h
             cases hf : find (w.model m).rels n with
-            | none => simp [hf] at hc
+            | none => simp [hf] at hr
             | some rel =>
               simp only [hf, checkFound] at h
               cases hjn : rel.kind.joined <;> simp [hjn] at h
               exact ⟨rel.kind, h.symm⟩
-        · simp [hseen] at hc
+        · simp [hseen] at hr
 
 /-! ## The kind and model cases of each method -/
 
-/-- For on a model the analyzer reads: a name the model lacks, or a
-relationship that isn't belongs_to or morph_to. -/
+/-- For on a model the analyzer reads: a name the model lacks, a
+relationship that isn't belongs_to or morph_to, or one that refuses the
+parent, once the analyzer reads the parent's type. -/
 theorem for_iff (w : World) (m : Nat) (n : String) (r : Nat) (rKnown : Bool) (msg : Msg)
     (hseen : w.seen m = true) (hs : (w.model m).schema = .model) :
     analyze w .for_ m n r rKnown = some msg ↔
       (find (w.model m).rels n = none ∧ msg = .noRelation m n) ∨
-      ∃ rel, find (w.model m).rels n = some rel ∧ rel.kind.parent = false ∧
-        msg = .notParent m n rel.kind := by
-  simp only [analyze, Method.vias, Method.atCreate, analyzeVias, checkVia, hseen, ite_true, hs,
-    Via.writes, Schema.isJoinRow, Bool.and_false, Bool.false_eq_true, ite_false]
+      ∃ rel, find (w.model m).rels n = some rel ∧
+        ((rel.kind.parent = false ∧ msg = .notParent .parent m n rel.kind) ∨
+         (rel.kind.parent = true ∧ rKnown = true ∧ accepts w r rel = false ∧
+           msg = .wrongParent m n rel.target r)) := by
+  rw [analyze_of_later_nil w .for_ m n r rKnown rfl]
+  simp only [Method.vias, analyzeVias, checkVia, hseen, ite_true, hs, Via.writes, Schema.isJoinRow,
+    Bool.and_false, Bool.false_eq_true, ite_false]
   cases hf : find (w.model m).rels n with
   | none => simp [@eq_comm Msg msg]
   | some rel =>
     simp only [checkFound]
-    cases hp : rel.kind.parent <;> simp [hp, @eq_comm Msg msg]
+    cases hp : rel.kind.parent <;> cases rKnown <;> cases ha : accepts w r rel <;>
+      simp [hp, ha, @eq_comm Msg msg]
 
-/-- Attach on a model the analyzer reads: a name the model lacks, or a
-relationship without a join table. AttachWith is the same, by name. -/
-theorem attach_iff (w : World) (m : Nat) (n : String) (r : Nat) (rKnown : Bool) (msg : Msg)
+/-- AttachTo on a model the analyzer reads: a name the model lacks, or a
+relationship without a join table. AttachWith is the same: its lookup
+finds the relationship that AttachWith then checks. -/
+theorem attachTo_iff (w : World) (m : Nat) (n : String) (r : Nat) (rKnown : Bool) (msg : Msg)
     (hseen : w.seen m = true) (hs : (w.model m).schema = .model) :
-    analyze w .attach m n r rKnown = some msg ↔
+    analyze w .attachTo m n r rKnown = some msg ↔
       (find (w.model m).rels n = none ∧ msg = .noRelation m n) ∨
       ∃ rel, find (w.model m).rels n = some rel ∧ rel.kind.joined = false ∧
-        msg = .notJoined .attach m n rel.kind := by
-  simp only [analyze, Method.vias, Method.atCreate, analyzeVias, checkVia, hseen, ite_true, hs,
+        msg = .notJoined .attachTo m n rel.kind := by
+  simp only [analyze, Method.vias, Method.later, analyzeVias, checkVia, hseen, ite_true, hs,
     Via.writes, Schema.isJoinRow, Bool.and_false, Bool.false_eq_true, ite_false]
   cases hf : find (w.model m).rels n with
   | none => simp [@eq_comm Msg msg]
@@ -1117,7 +1470,8 @@ theorem has_iff (w : World) (m : Nat) (n : String) (r : Nat) (rKnown : Bool) (ms
          (rel.kind.parent = false ∧ rel.kind.isThrough = false ∧ known w rel.target = true ∧
             rKnown = true ∧ r ≠ modelOf w rel.target ∧
             msg = .wrongModel m n (modelOf w rel.target) r)) := by
-  simp only [analyze, Method.vias, Method.atCreate, analyzeVias, checkVia, hseen, ite_true, hs,
+  rw [analyze_of_later_nil w .has m n r rKnown rfl]
+  simp only [Method.vias, analyzeVias, checkVia, hseen, ite_true, hs,
     Via.writes, Schema.isJoinRow, Bool.and_false, Bool.false_eq_true, ite_false]
   cases hf : find (w.model m).rels n with
   | none => simp [@eq_comm Msg msg]
@@ -1225,9 +1579,11 @@ theorem checkFound_mono (w : World) (seen : Nat → Bool) (hs : ∀ t, w.seen t 
   have hk := known_mono w seen hs
   have hmodel : (w.reading seen).model = w.model := rfl
   have hof : ∀ t, modelOf (w.reading seen) t = modelOf w t := fun _ => rfl
-  cases v <;> simp only [checkFound, hmodel, hof]
-  · constructor <;> intro h <;> simp_all
-  · cases hp : rel.kind.parent
+  have hacc : ∀ rel, accepts (w.reading seen) r rel = accepts w r rel := fun _ => rfl
+  cases v
+  case relate =>
+    simp only [checkFound, hmodel, hof]
+    cases hp : rel.kind.parent
     · cases ht : rel.kind.isThrough
       · simp only [Bool.false_eq_true, ite_false]
         cases hkt : known w rel.target
@@ -1244,8 +1600,10 @@ theorem checkFound_mono (w : World) (seen : Nat → Bool) (hs : ∀ t, w.seen t 
           · simp [hkt]
           · simp [hkt, hk _ hkt]
     · simp
-  · constructor <;> intro h <;> simp_all
-  · constructor <;> intro h <;> simp_all
+  case parent =>
+    simp only [checkFound, hacc]
+    cases hp : rel.kind.parent <;> cases rKnown <;> cases ha : accepts w r rel <;> simp_all
+  all_goals simp only [checkFound]; constructor <;> intro h <;> simp_all
 
 /-- `checkVia` with more read keeps its report, and still goes on where
 it went on. -/
@@ -1277,29 +1635,29 @@ theorem checkVia_mono (w : World) (seen : Nat → Bool) (hs : ∀ t, w.seen t = 
 
 theorem vias_mono (w : World) (seen : Nat → Bool) (hs : ∀ t, w.seen t = true → seen t = true)
     (atCreate : Bool) (m : Nat) (n : String) (r : Nat) (rKnown rKnown' : Bool)
-    (hr : rKnown = true → rKnown' = true) (msg : Msg) : ∀ vs : List Via,
-    analyzeVias w atCreate m n r rKnown vs = some msg →
-      analyzeVias (w.reading seen) atCreate m n r rKnown' vs = some msg := by
+    (hr : rKnown = true → rKnown' = true) : ∀ vs : List Via,
+    ((analyzeVias w atCreate m n r rKnown vs).1.isSome = true →
+      analyzeVias (w.reading seen) atCreate m n r rKnown' vs = analyzeVias w atCreate m n r rKnown vs) ∧
+    (analyzeVias w atCreate m n r rKnown vs = (none, true) →
+      analyzeVias (w.reading seen) atCreate m n r rKnown' vs = (none, true)) := by
   intro vs
   induction vs with
   | nil => simp [analyzeVias]
   | cons v vs ih =>
-    intro h
-    simp only [analyzeVias] at h ⊢
+    simp only [analyzeVias]
     have hm := checkVia_mono w seen hs atCreate v m n r rKnown rKnown' hr
     cases hc : checkVia w atCreate v m n r rKnown with
     | mk report goes =>
       cases report with
       | some msg' =>
         rw [hm.1 (by simp [hc]), hc]
-        simpa [hc] using h
+        simp
       | none =>
         cases goes with
-        | false => simp [hc] at h
+        | false => simp
         | true =>
           rw [hm.2 hc]
-          simp only [hc] at h
-          exact ih h
+          exact ih
 
 /-- Knowing more: with more types read and R read, a report stays the
 same report. -/
@@ -1307,7 +1665,24 @@ theorem analyze_mono (w : World) (seen : Nat → Bool) (hs : ∀ t, w.seen t = t
     (f : Method) (m : Nat) (n : String) (r : Nat) (rKnown rKnown' : Bool)
     (hr : rKnown = true → rKnown' = true) (msg : Msg) (h : analyze w f m n r rKnown = some msg) :
     analyze (w.reading seen) f m n r rKnown' = some msg := by
-  exact vias_mono w seen hs f.atCreate m n r rKnown rKnown' hr msg f.vias h
+  have now := vias_mono w seen hs false m n r rKnown rKnown' hr f.vias
+  have later := vias_mono w seen hs true m n r rKnown rKnown' hr f.later
+  unfold analyze at h ⊢
+  cases hc : analyzeVias w false m n r rKnown f.vias with
+  | mk report goes =>
+    rw [hc] at h now
+    cases report with
+    | some msg' =>
+      rw [now.1 rfl]
+      exact h
+    | none =>
+      cases goes with
+      | false => simp at h
+      | true =>
+        rw [now.2 rfl]
+        simp only at h ⊢
+        rw [later.1 (by simp [h])]
+        exact h
 
 /-! ## Adding a relationship -/
 
@@ -1336,6 +1711,10 @@ theorem checkVia_insert (w : World) (atCreate : Bool) (v : Via) (m : Nat) (n : S
     intro t; simp [known, hseen, hmod]
   have hof : ∀ t, modelOf (w.inserting m a b x) t = modelOf w t := by
     intro t; simp [modelOf, hmod]
+  have hown : ((w.inserting m a b x).model r).owns = (w.model r).owns := by
+    simp only [World.inserting]; split <;> simp_all
+  have hacc : ∀ rel, accepts (w.inserting m a b x) r rel = accepts w r rel := by
+    intro rel; simp only [accepts, hown]
   have hm : ((w.inserting m a b x).model m).rels = a ++ x :: b := by simp [World.inserting]
   unfold checkVia
   rw [hseen, hmod m, hm, find_insert a b x n hn, ← hrels]
@@ -1348,7 +1727,7 @@ theorem checkVia_insert (w : World) (atCreate : Bool) (v : Via) (m : Nat) (n : S
   | none => rfl
   | some rel =>
     simp only
-    cases v <;> simp only [checkFound, hknown, hof, hm, find_insert a b x _ (hhop rel hf), ← hrels]
+    cases v <;> simp only [checkFound, hknown, hof, hacc, hm, find_insert a b x _ (hhop rel hf), ← hrels]
 
 /-! Small worlds for the theorems below. -/
 
@@ -1375,7 +1754,7 @@ it: the framework's lookup takes the last one. So `checkVia_insert`
 needs its name to differ. -/
 theorem shadow_changes :
     analyze (authorBook [{ name := "books", kind := .hasMany, target := 1 }]) .for_ 0 "books" 1 true =
-      some (.notParent 0 "books" .hasMany) ∧
+      some (.notParent .parent 0 "books" .hasMany) ∧
     analyze ((authorBook [{ name := "books", kind := .hasMany, target := 1 }]).inserting 0
       [{ name := "books", kind := .hasMany, target := 1 }] [] { name := "books", kind := .belongsTo, target := 1 })
       .for_ 0 "books" 1 true = none := by
@@ -1396,14 +1775,14 @@ theorem keys_guard_needed :
   decide
 
 /-- The `Create` guard is needed: on a join row, `Create` panics before
-Attach is reached, in `writeSchema`'s words. No analyzer reports that
+AttachTo is reached, in `writeSchema`'s words. No analyzer reports that
 panic: Factory's Create isn't a call the analyzers check. Without the
-guard, the analyzer would report Attach's own panic, which never
+guard, the analyzer would report AttachTo's own panic, which never
 happens. -/
 theorem create_guard_needed :
-    runtime roles (fun _ => .ok) .attach 1 "users" 0 = .panic (.takesModel .create 1) ∧
-    analyze roles .attach 1 "users" 0 true = none ∧
-    (checkVia roles false .attach 1 "users" 0 true).1 = some (.noRelation 1 "users") := by
+    runtime roles (fun _ => .ok) .attachTo 1 "users" 0 = .panic (.takesModel .create 1) ∧
+    analyze roles .attachTo 1 "users" 0 true = none ∧
+    (checkVia roles false .attachTo 1 "users" 0 true).1 = some (.noRelation 1 "users") := by
   decide
 
 
@@ -1455,7 +1834,7 @@ theorem complete_applies :
     · rw [hfind rel h]; rfl
   have hrun : runtime w (fun _ => .ok) .hasWith 0 "books" 1 =
       .panic (.notJoined .attachWith 0 "books" .hasMany) := by decide
-  exact ⟨rfl, hr, hrun, complete w .hasWith 0 "books" 1 _ hr (by simp [Method.atCreate]) hrun⟩
+  exact ⟨rfl, hr, hrun, complete w .hasWith 0 "books" 1 _ hr (fun h => absurd rfl h) hrun⟩
 
 /-! ## Well-formed worlds
 
@@ -1509,9 +1888,15 @@ theorem wrongModel_names_model (w : World) (hw : w.WellFormed) (v : Via) (m : Na
     (r : Nat) (rKnown : Bool) (rel : Rel) (a : Nat) (b : String) (want got : Nat) (g : Bool)
     (h : checkFound w v m n r rKnown rel = (some (.wrongModel a b want got), g)) :
     (w.model want).schema = .model := by
-  cases v <;> simp only [checkFound] at h
-  · split at h <;> simp at h
-  · by_cases hp : rel.kind.parent
+  cases v
+  case lookup => simp [checkFound] at h
+  case parent =>
+    simp only [checkFound] at h
+    cases hp : rel.kind.parent <;> cases rKnown <;> cases ha : accepts w r rel <;> simp_all
+  case associated | attachTo | attachWith => simp only [checkFound] at h; split at h <;> simp at h
+  case relate =>
+    simp only [checkFound] at h
+    by_cases hp : rel.kind.parent
     · simp [hp] at h
     · simp only [hp, Bool.false_eq_true, ite_false] at h
       by_cases ht : rel.kind.isThrough
@@ -1532,8 +1917,6 @@ theorem wrongModel_names_model (w : World) (hw : w.WellFormed) (v : Via) (m : Na
               simp only [known, Bool.and_eq_true] at hk; exact hk.1.2
             exact modelOf_model w hw _ hu
           · simp [hr] at h
-  · split at h <;> simp at h
-  · split at h <;> simp at h
 
 /-- A world of types listed in order, as `Main.lean` reads one. -/
 def World.ofList (types : List (Model × Bool)) : World :=
@@ -1579,63 +1962,63 @@ theorem ofList_wellFormed (types : List (Model × Bool)) (h : wellFormedB types 
 
 /-! ## Chains
 
-A chain such as `ms.Attach("tags", 1).Has("posts", 1, ps)` makes each
-method's calls at the call, in order, and Attach's and AttachWith's only
-when Create runs. The analyzer checks each method on its own, so a chain
-can hold several reports. Each is the panic its method makes when the
-program reaches it (`chain_call_sound`). It is the chain's first panic
-only when the methods before it return (`chain_sound`): `for_tail_first`
-and `has_then_has` show an earlier method that panics first. Attach's
-report is what Create would panic with once it's reached. -/
+A chain such as `ms.AttachTo("tags", 1).Has(1, ps, "posts")` makes each
+method's calls at the call, in order, and AttachTo's and AttachWith's
+model calls only when Create runs. The analyzer checks each method on its
+own, so a chain can hold several reports. Each is the panic its method
+makes when the program reaches it (`chain_call_sound`). It is the chain's
+first panic only when the methods before it return (`chain_sound`):
+`for_tail_first` and `has_then_has` show an earlier method that panics
+first. AttachTo's report is what Create would panic with once it's
+reached. -/
 
-/-- The at-call methods of a chain on M, each with its name and R, in
-order. Attach and AttachWith make no call here. -/
+/-- The calls at the call of a chain on M, each method with its name and
+R, in order. -/
 def runtimeAtCall (w : World) (tail : Via → Result) (m : Nat) :
     List (Method × String × Nat) → Result
   | [] => .ok
   | (f, n, r) :: cs =>
-    if f.atCreate then runtimeAtCall w tail m cs
-    else match runtime w tail f m n r with
-      | .ok => runtimeAtCall w tail m cs
-      | res => res
+    match runtimeVias w tail m n r f.vias with
+    | .ok => runtimeAtCall w tail m cs
+    | res => res
 
 /-- The chain, then Create, which does `later`: whatever Create and the
-Attach and AttachWith calls it makes do. -/
+calls it makes do. -/
 def runtimeChain (w : World) (tail : Via → Result) (m : Nat) (cs : List (Method × String × Nat))
     (later : Result) : Result :=
   match runtimeAtCall w tail m cs with
   | .ok => later
   | res => res
 
-/-- A report on an at-call method of a chain is the panic that method
-makes when the chain reaches it: the chain panics with it when the
-methods before it return, and otherwise does what the first of them that
-doesn't return does. There is no hypothesis on the methods before it. -/
+/-- A report on a method of a chain that makes no call at Create is the
+panic that method makes when the chain reaches it: the chain panics with
+it when the methods before it return, and otherwise does what the first
+of them that doesn't return does. There is no hypothesis on the methods
+before it. -/
 theorem chain_call_sound (w : World) (tail : Via → Result) (m : Nat)
     (pre post : List (Method × String × Nat)) (f : Method) (n : String) (r : Nat) (rKnown : Bool)
-    (msg : Msg) (hf : f.atCreate = false) (h : analyze w f m n r rKnown = some msg) :
+    (msg : Msg) (hf : f.later = []) (h : analyze w f m n r rKnown = some msg) :
     runtimeAtCall w tail m (pre ++ (f, n, r) :: post) =
       match runtimeAtCall w tail m pre with
       | .ok => .panic msg
       | res => res := by
+  have hv : runtimeVias w tail m n r f.vias = .panic msg := by
+    rw [← runtime_of_later_nil w f m n r hf tail]
+    exact sound w tail f m n r rKnown msg h
   induction pre with
-  | nil => simp [runtimeAtCall, hf, sound w tail f m n r rKnown msg h]
+  | nil => simp [runtimeAtCall, hv]
   | cons c cs ih =>
     obtain ⟨g, n', r'⟩ := c
     simp only [List.cons_append, runtimeAtCall]
-    cases hg : g.atCreate
-    · simp only [Bool.false_eq_true, ite_false]
-      cases runtime w tail g m n' r' with
-      | ok => exact ih
-      | panic _ => rfl
-      | other => rfl
-    · simp only [ite_true]
-      exact ih
+    cases runtimeVias w tail m n' r' g.vias with
+    | ok => exact ih
+    | panic _ => rfl
+    | other => rfl
 
-/-- The at-call methods of a chain return when each does. -/
+/-- The calls at the call of a chain return when each method's do. -/
 theorem runtimeAtCall_ok (w : World) (tail : Via → Result) (m : Nat) :
     ∀ cs : List (Method × String × Nat),
-      (∀ c ∈ cs, c.1.atCreate = false → runtime w tail c.1 m c.2.1 c.2.2 = .ok) →
+      (∀ c ∈ cs, runtimeVias w tail m c.2.1 c.2.2 c.1.vias = .ok) →
       runtimeAtCall w tail m cs = .ok := by
   intro cs
   induction cs with
@@ -1644,36 +2027,32 @@ theorem runtimeAtCall_ok (w : World) (tail : Via → Result) (m : Nat) :
     intro h
     obtain ⟨g, n', r'⟩ := c
     simp only [runtimeAtCall]
-    have ih' := ih (fun c hc => h c (by simp [hc]))
-    cases hg : g.atCreate
-    · simp only [Bool.false_eq_true, ite_false]
-      rw [h (g, n', r') (by simp) hg]
-      exact ih'
-    · simp only [ite_true]
-      exact ih'
+    rw [h (g, n', r') (by simp)]
+    exact ih (fun c hc => h c (by simp [hc]))
 
-/-- A report on an at-call method of a chain is the chain's first panic,
-whatever Create does and wherever the chain's Attach calls are, when the
-at-call methods before it return. `hpre` is what makes it the first:
-without it a method before it can panic first, as in `for_tail_first`
-and `has_then_has`, and the report is then only the panic its method
-makes when reached (`chain_call_sound`). -/
+/-- A report on a method of a chain that makes no call at Create is the
+chain's first panic, whatever Create does, when the calls at the call of
+the methods before it return. `hpre` is what makes it the first: without
+it a method before it can panic first, as in `for_tail_first` and
+`has_then_has`, and the report is then only the panic its method makes
+when reached (`chain_call_sound`). -/
 theorem chain_sound (w : World) (tail : Via → Result) (m : Nat)
     (pre post : List (Method × String × Nat)) (f : Method) (n : String) (r : Nat) (rKnown : Bool)
-    (msg : Msg) (hf : f.atCreate = false)
-    (hpre : ∀ c ∈ pre, c.1.atCreate = false → runtime w tail c.1 m c.2.1 c.2.2 = .ok)
+    (msg : Msg) (hf : f.later = [])
+    (hpre : ∀ c ∈ pre, runtimeVias w tail m c.2.1 c.2.2 c.1.vias = .ok)
     (h : analyze w f m n r rKnown = some msg) (later : Result) :
     runtimeChain w tail m (pre ++ (f, n, r) :: post) later = .panic msg := by
   have hat := chain_call_sound w tail m pre post f n r rKnown msg hf h
   rw [runtimeAtCall_ok w tail m pre hpre] at hat
   simp [runtimeChain, hat]
 
-/-- `For("owner", nil).Has("zzz", …)`: For passes Associated's checks,
-so the analyzer is silent on it, and then panics on the nil parent in
-its tail (`modelValue`, `factory/factory.go:610-611`), in words the
-analyzer doesn't give. The chain panics there. Has is reported, and its
-report is the panic Has makes once reached, but not the chain's first.
-`relation/chain.go` holds the case. -/
+/-- `For(books, "owner").Has(1, comments, "zzz")`: For passes its checks
+and Associated's, so the analyzer is silent on it, and then panics in
+its tail, as Associated does reading a key column that M lacks, in words
+the analyzer doesn't give. The chain panics there. Has is reported, and
+its report is the panic Has makes once reached, but not the chain's
+first. `relation/chain.go` holds a case, whose For panics on a nil
+parent before its lookup. -/
 theorem for_tail_first :
     let w := authorBook [{ name := "owner", kind := .belongsTo, target := 1 }]
     analyze w .for_ 0 "owner" 1 true = none ∧
@@ -1682,8 +2061,8 @@ theorem for_tail_first :
     runtimeAtCall w (fun _ => .other .tail) 0 [(.has, "zzz", 1)] = .panic (.noRelation 0 "zzz") := by
   decide
 
-/-- `Has("zzz", …).Has("yyy", …)`: both are reported, and the chain
-panics on the first. The second is the panic its Has makes once
+/-- `Has(1, books, "zzz").Has(1, books, "yyy")`: both are reported, and
+the chain panics on the first. The second is the panic its Has makes once
 reached, which it never is. `relation/chain.go` holds the case. -/
 theorem has_then_has :
     let w := authorBook [{ name := "books", kind := .hasMany, target := 1 }]
@@ -1693,16 +2072,17 @@ theorem has_then_has :
       .panic (.noRelation 0 "zzz") := by
   decide
 
-/-- Attach before Has: both are reported, but the chain panics on Has, at
-the call, and never reaches the Create that Attach's report is about. -/
-theorem attach_then_has :
+/-- AttachTo before Has: both are reported, but the chain panics on Has,
+at the call, and never reaches the Create that AttachTo's report is
+about. -/
+theorem attachTo_then_has :
     let w := authorBook [{ name := "books", kind := .hasMany, target := 1 }]
-    analyze w .attach 0 "books" 1 true = some (.notJoined .attach 0 "books" .hasMany) ∧
+    analyze w .attachTo 0 "books" 1 true = some (.notJoined .attachTo 0 "books" .hasMany) ∧
     analyze w .has 0 "bookz" 1 true = some (.noRelation 0 "bookz") ∧
-    ∀ later, runtimeChain w (fun _ => .ok) 0 [(.attach, "books", 1), (.has, "bookz", 1)] later =
+    ∀ later, runtimeChain w (fun _ => .ok) 0 [(.attachTo, "books", 1), (.has, "bookz", 1)] later =
       .panic (.noRelation 0 "bookz") := by
   intro w
-  have hat : runtimeAtCall w (fun _ => .ok) 0 [(.attach, "books", 1), (.has, "bookz", 1)] =
+  have hat : runtimeAtCall w (fun _ => .ok) 0 [(.attachTo, "books", 1), (.has, "bookz", 1)] =
       .panic (.noRelation 0 "bookz") := by decide
   exact ⟨by decide, by decide, fun later => by simp [runtimeChain, hat]⟩
 

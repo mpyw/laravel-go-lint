@@ -1039,17 +1039,17 @@ func TestUnreportedPeelsWrappers(t *testing.T) {
 		{1, task, "Reported", "schedule: T1"},
 		{2, cron, "Reported", "schedule: T1"},
 		{3, site{"schedule/cron.go:147", "error", "the %s %q isn't from %d to %d"}, "Reported", "schedule: T4"},
-		{4, site{"schedule/task.go:271", "error", "a function needs a name"}, "Missed", "#13"},
+		{4, site{"schedule/task.go:279", "error", "the application has no command named %s"}, "Missed", "MR13"},
 	}
 	wants := map[string][]string{"schedule": {
 		`the task a: the cron expression "x": the minute "61" isn't from 0 to 59`,
 		`the cron expression "x": the minute "61" isn't from 0 to 59`,
-		"the task a: a function needs a name",
+		"the task a: the application has no command named x",
 		"the task a: unlisted words",
 	}}
 	got := unreported(rows, map[site]bool{task: true, cron: true}, wants)
 	want := []string{
-		`the want "the task a: a function needs a name" of schedule's fixtures is the words of no row of SITES.md Reported by schedule`,
+		`the want "the task a: the application has no command named x" of schedule's fixtures is the words of no row of SITES.md Reported by schedule`,
 		`the want "the task a: unlisted words" of schedule's fixtures is the words of no row of SITES.md Reported by schedule`,
 	}
 	if !slices.Equal(got, want) {

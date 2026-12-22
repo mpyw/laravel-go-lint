@@ -3,7 +3,7 @@ import LaravelGoLint.Schedule.Text
 /-!
 # The framework's time of day
 
-`parseTime` (`schedule/task.go:377-384` of `go.laravel.com` v0.3.0) calls
+`parseTime` (`schedule/task.go:377-384` of `go.laravel.com` v0.4.0) calls
 `time.Parse("15:04", text)`. With that layout, Go's `time.Parse`
 (`time/format.go`, Go 1.27) reads `15` as `stdHour` with `getnum(value,
 false)`, so one or two digits below 24 (`:1145-1149`), then the literal

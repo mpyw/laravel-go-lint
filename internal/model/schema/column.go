@@ -12,7 +12,8 @@ import (
 )
 
 type column struct {
-	name  string
+	name string
+	//declscope:shared(test) // oracle_test.go reads the framework's column order through it
 	index []int
 	depth int
 }
@@ -87,7 +88,7 @@ func fieldColumns(t types.Type, index []int, depth int, path []types.Type) ([]co
 				embedded = p.Elem()
 			}
 			allocatable := f.Exported() || !pointer
-			if isStruct(embedded) && !isTime(embedded) && allocatable {
+			if isStructType(embedded) && !isTimeType(embedded) && allocatable {
 				if reaches(embedded) {
 					return out, issues, false
 				}
@@ -104,9 +105,9 @@ func fieldColumns(t types.Type, index []int, depth int, path []types.Type) ([]co
 		}
 		name := cmp.Or(tag, str.Snake(f.Name()))
 		if slices.Contains(strings.Split(options, ","), "embed") {
-			if !isStruct(f.Type()) || isTime(f.Type()) {
-				message := fmt.Sprintf(`%s.%s is tagged db:",embed", so it's a struct whose fields are columns, but it's a %s`, nameOf(t), f.Name(), typeString(f.Type()))
-				issues = append(issues, Issue{f, message, !typeSpellable(t) || !typeSpellable(f.Type())})
+			if !isStructType(f.Type()) || isTimeType(f.Type()) {
+				message := fmt.Sprintf(`%s.%s is tagged db:",embed", so it's a struct whose fields are columns, but it's a %s`, typeName(t), f.Name(), TypeString(f.Type()))
+				issues = append(issues, Issue{f, message, !TypeSpellable(t) || !TypeSpellable(f.Type())})
 				continue
 			}
 			if reaches(f.Type()) {
@@ -130,6 +131,8 @@ func fieldColumns(t types.Type, index []int, depth int, path []types.Type) ([]co
 
 // dedupeColumns keeps one column of each name, the shallowest, or the
 // first of those as deep, as db.Fields does.
+//
+//declscope:shared(test) // oracle_test.go reads the framework's column order through it
 func dedupeColumns(columns []column) []column {
 	var kept []column
 	for _, c := range columns {

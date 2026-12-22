@@ -50,6 +50,14 @@ var Columns = []func(){
 	func() { model.Query[User]().WhereRelationEq("posts", "titel", "x") }, // want `Post has no column "titel": its columns are id, user_id, title, votes, options \(did you mean "title"\?\)`
 	func() { model.Query[User]().WhereRelationEq("posts.comments", "body", "x") },
 	func() { model.Query[User]().WithSum("posts", "votes") },
+	// Latest and Oldest order by created_at when they are given no column.
+	func() { model.Query[User]().Latest() },                   // want `User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city`
+	func() { model.Query[User]().Oldest("id", "name") },       // want `model\.Oldest accepts at most one column, got 2; chain calls to break ties`
+	func() { model.Query[User]().WhereContains("nmae", "x") }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
+	// The If methods check the column only when the condition holds.
+	func() { model.Query[User]().WhereContainsIf(false, "nmae", "x").WhereEqIf(false, "nmae", 1) },
+	func() { _, _ = model.FromRoute[User](nil, "user", "id") },         // want `model\.FromRoute accepts at most one route parameter; pass the name that identifies the model`
+	func() { _, _ = model.Query[User]().FromRoute(nil, "user", "id") }, // want `model\.FromRoute accepts at most one route parameter; pass the name that identifies the model`
 }
 
 // Writes are the cases that each run one call.
@@ -114,11 +122,11 @@ var Models = []func(){
 // columns before the column.
 func init() {
 	Writes = append(Writes,
-		func() { _ = model.Relate(&ur, "nope", &u) },                        // want `Relate takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
+		func() { _ = model.Relate(&ur, &u, "nope") },                        // want `Relate takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
 		func() { _ = model.Increment(ctx, &ur, "nope", 1) },                 // want `Update takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
 		func() { _ = model.Decrement(ctx, &ur, "nope", 1) },                 // want `Update takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
-		func() { _ = model.CreateRelated(ctx, &ur, "nope", &u) },            // want `CreateRelated takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
-		func() { _ = model.CreateManyRelated(ctx, &ur, "nope", []User{u}) }, // want `CreateManyRelated takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
+		func() { _ = model.CreateRelated(ctx, &ur, &u, "nope") },            // want `CreateRelated takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
+		func() { _ = model.CreateManyRelated(ctx, &ur, []User{u}, "nope") }, // want `CreateManyRelated takes a model, but models.UserRole holds a Role with its join row: pass the Role it embeds, such as &x.Role`
 		func() { _, _ = model.Find[UserRole](ctx, 1) },                      // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
 		func() { _, _ = model.FindMany[UserRole](ctx, []int{1}) },           // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`
 		func() { _, _ = model.FromRoute[UserRole](nil, "role") },            // want `models.UserRole holds a Role with its join row, so it's read through the relationship that joins them, with model.Related\[models.UserRole\] or With`

@@ -17,7 +17,7 @@ Go analyzers for [Laravel for Go](https://go.laravel.com) that find, before the 
 ## Overview
 
 > [!IMPORTANT]
-> The analyzers mirror `go.laravel.com` `v0.3.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words.
+> The analyzers mirror `go.laravel.com` `v0.4.0`: its rules, and its panic messages word for word. Another version may check other things, or say them in other words.
 
 For example, `model` takes relationship and column names as strings, and reads `model` and `db` struct tags with reflection. A wrong name compiles. The framework panics the first time the code runs.
 
@@ -70,7 +70,7 @@ Each area of Laravel for Go has a page. The page of a checked area gives every r
 | --- | --- | --- |
 | [Models](docs/models.md) | [`modelrelation`](docs/models.md#modelrelation), [`modelcolumn`](docs/models.md#modelcolumn), [`modeltag`](docs/models.md#modeltag) | The relationship and column names that `go.laravel.com/model` checks only at run time, and the struct tags that declare them |
 | [Factories](docs/factories.md) | [`modelrelation`](docs/models.md#modelrelation), [`modelcolumn`](docs/models.md#modelcolumn) | The relationship methods of `go.laravel.com/factory` |
-| [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#what-it-reports) | The cron expressions, times of day, and numeric frequencies of `go.laravel.com/schedule` tasks that the scheduler can't parse |
+| [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#what-it-reports) | The `go.laravel.com/schedule` tasks that `Schedule.Check` rejects: cron expressions, times of day, and numeric frequencies the scheduler can't parse, command lines it can't split, and options the task's kind doesn't take |
 
 These areas are planned. Each page lists what it will check:
 
@@ -108,7 +108,7 @@ A report has to be a panic the framework would raise. Where the analyzers can't 
 
 | Method | Command | Needs |
 | --- | --- | --- |
-| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.2.0"` | Nothing. Installs the prebuilt binary |
+| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.4.0"` | Nothing. Installs the prebuilt binary |
 | `go tool` | `go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
 | `go install` | `go install github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
 | Release archive | See below | Nothing |
@@ -126,7 +126,7 @@ Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`.
 
 ```toml
 [tools]
-"github:mpyw/laravel-go-lint" = "0.2.0"
+"github:mpyw/laravel-go-lint" = "0.4.0"
 ```
 
 As a tool dependency in `go.mod`:
@@ -151,7 +151,7 @@ go run github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest ./...
 From a release archive, verified against the published checksums:
 
 ```bash
-VERSION=0.2.0
+VERSION=0.4.0
 REPO=https://github.com/mpyw/laravel-go-lint
 BASE="${REPO}/releases/download/v${VERSION}"
 curl -LO "${BASE}/laravelgolint_${VERSION}_darwin_arm64.tar.gz"
@@ -167,7 +167,7 @@ version: v2.13.1  # the golangci-lint release to build
 plugins:
   - module: github.com/mpyw/laravel-go-lint
     import: github.com/mpyw/laravel-go-lint/plugin
-    version: v0.2.0
+    version: v0.4.0
 ```
 
 Turn it on in `.golangci.yml`:

@@ -49,14 +49,19 @@ def methodOf : String → Except String Factory.Method
   | "Has" => .ok .has
   | "HasOne" => .ok .hasOne
   | "HasWith" => .ok .hasWith
-  | "Attach" => .ok .attach
+  | "AttachTo" => .ok .attachTo
   | "AttachWith" => .ok .attachWith
   | other => .error s!"unknown method {other}"
 
+/-- The operation a message names for a call: `hooks.FactoryRelation`
+names For's lookup factory.For (`model/reflected.go:49`). A lookup of
+the other methods names none. -/
 def viaName : Factory.Via → String
+  | .lookup => "lookup"
+  | .parent => "factory.For"
   | .associated => "Associated"
   | .relate => "Relate"
-  | .attach => "Attach"
+  | .attachTo => "AttachTo"
   | .attachWith => "AttachWith"
 
 /-- `relater`'s reads: `null` is no, yes, or valuer, with `value` for a
@@ -86,7 +91,9 @@ def factoryModel (j : Json) : Except String (Factory.Model × Bool) := do
     pure ({ name := ← r.getObjValAs? String "name", kind := ← kindOf (← r.getObjValAs? String "kind"),
             target := ← r.getObjValAs? Nat "target", hops := ← r.getObjValAs? (List String) "hops",
             keys := ← factoryKeys (← r.getObjValAs? Json "keys") } : Factory.Rel)
-  return ({ name := ← j.getObjValAs? String "name", type := ← j.getObjValAs? String "type", schema, rels },
+  let owns := (j.getObjValAs? Bool "owns").toOption.getD false
+  return ({ name := ← j.getObjValAs? String "name", type := ← j.getObjValAs? String "type", schema, rels,
+            owns },
     ← j.getObjValAs? Bool "seen")
 
 /-- A factory world, refused unless it is well-formed. -/
@@ -97,9 +104,10 @@ def factoryWorld (j : Json) : Except String Factory.World := do
   return Factory.World.ofList types
 
 def viaOf : String → Except String Factory.Via
+  | "factory.For" => .ok .parent
   | "Associated" => .ok .associated
   | "Relate" => .ok .relate
-  | "Attach" => .ok .attach
+  | "AttachTo" => .ok .attachTo
   | "AttachWith" => .ok .attachWith
   | other => .error s!"unknown via {other}"
 
@@ -115,7 +123,8 @@ def factoryMsg (j : Json) : Except String Factory.Msg := do
       | v => pure (.via (← viaOf v))
     return .takesModel op (← nat "m")
   | "noRelation" => return .noRelation (← nat "m") (← str "n")
-  | "notParent" => return .notParent (← nat "m") (← str "n") (← kindOf (← str "kind"))
+  | "notParent" => return .notParent (← viaOf (← str "via")) (← nat "m") (← str "n") (← kindOf (← str "kind"))
+  | "wrongParent" => return .wrongParent (← nat "m") (← str "n") (← nat "want") (← nat "got")
   | "relateParent" => return .relateParent (← nat "m") (← str "n")
   | "through" => return .through (← nat "m") (← str "n") (← nat "intermediate") (← str "hop")
   | "wrongModel" => return .wrongModel (← nat "m") (← str "n") (← nat "want") (← nat "got")
@@ -140,9 +149,11 @@ def factoryMessage (w : Factory.World) : Factory.Msg → String
     let list := if mm.rels.isEmpty then "it has none, so tag a field such as model:\"has_many\""
       else "its relationships are " ++ ", ".intercalate (mm.rels.map (·.name))
     s!"{mm.name} has no relationship \"{n}\": {list}"
-  | .notParent m n k =>
+  | .notParent v m n k =>
     let mn := (w.model m).name
-    s!"Associated reads a foreign key of the {mn}, but {mn}'s {n} is a {kindName k} relationship, not belongs_to or morph_to"
+    s!"{viaName v} reads a foreign key of the {mn}, but {mn}'s {n} is a {kindName k} relationship, not belongs_to or morph_to"
+  | .wrongParent m n want got =>
+    s!"{(w.model m).name}'s {n} refers to a {(w.model want).type}, but factory.For was given a {(w.model got).type}"
   | .relateParent m n =>
     let mn := (w.model m).name
     s!"Relate sets a foreign key that refers to the {mn}, but {mn}'s {n} is the {mn}'s own foreign key: use Associate"
@@ -162,6 +173,7 @@ def msgName : Factory.Msg → String
   | .takesModel .create _ => "takesModel Create"
   | .noRelation .. => "noRelation"
   | .notParent .. => "notParent"
+  | .wrongParent .. => "wrongParent"
   | .relateParent .. => "relateParent"
   | .through .. => "through"
   | .wrongModel .. => "wrongModel"
@@ -324,9 +336,10 @@ def schedChainId (c : Schedule.Chain Option) : Except String (Schedule.Chain Id)
 
 def schedText (s : Schedule.Str) : Json := toJson (String.ofList s)
 
-/-- A problem: `kind` is fields, step, value, backward, or time, with
-`expr`, `field`, and `text` as it holds them. The Go side words it from
-the framework's formats. -/
+/-- A problem: `kind` is fields, step, value, backward, time, overlap,
+line, emptyLine, needsName, output, queue, or scheduler, with `expr`,
+`field`, `text`, and the lifetime `d` in nanoseconds, as it holds them.
+The Go side words it from the framework's formats. -/
 def schedProblem : Schedule.Problem → Json
   | .fields e => Json.mkObj [("kind", "fields"), ("expr", schedText e)]
   | .cron e i fe =>
@@ -336,6 +349,13 @@ def schedProblem : Schedule.Problem → Json
       | .backward t => ("backward", t)
     Json.mkObj [("kind", k), ("expr", schedText e), ("field", toJson i), ("text", schedText t)]
   | .time t => Json.mkObj [("kind", "time"), ("text", schedText t)]
+  | .overlap d => Json.mkObj [("kind", "overlap"), ("d", toJson d)]
+  | .line l => Json.mkObj [("kind", "line"), ("text", schedText l)]
+  | .emptyLine => Json.mkObj [("kind", "emptyLine")]
+  | .needsName => Json.mkObj [("kind", "needsName")]
+  | .output => Json.mkObj [("kind", "output")]
+  | .queue => Json.mkObj [("kind", "queue")]
+  | .scheduler => Json.mkObj [("kind", "scheduler")]
 
 /-- `Analyze.analyze`: the call reported at, the task's name, and the
 problem, or `null`. -/
@@ -344,28 +364,16 @@ def schedAnalyze (c : Schedule.Chain Option) : Json :=
   | none => Json.null
   | some (call, n, p) => Json.mkObj [("call", toJson call), ("name", schedText n), ("problem", schedProblem p)]
 
-/-- Why `runtime` gives other: `why` names it, and `arg` is what its
-message holds, a nanosecond count for overlap. -/
-def schedOther : Schedule.Other → List (String × Json)
-  | .invalid (.ours p) => [("why", "invalid ours"), ("arg", schedProblem p)]
-  | .invalid (.overlap d) => [("why", "overlap"), ("arg", toJson d)]
-  | .invalid (.line l) => [("why", "line"), ("arg", schedText l)]
-  | .invalid .emptyLine => [("why", "emptyLine")]
-  | .needsName => [("why", "needsName")]
-  | .output => [("why", "output")]
-  | .queue => [("why", "queue")]
-  | .scheduler => [("why", "scheduler")]
-  | .noCommand c => [("why", "noCommand"), ("arg", schedText c)]
-
 /-- `Schedule.runtime` with ASCII's letters and digits for `quoted`'s
 classes, which the generators' quoted arguments keep to: `outcome` is ok,
-ours, other, or panic, with the task's `name`, and the `problem`, or
-`why` and `arg` for other (`schedOther`). -/
+ours, other, or panic, with the task's `name`, and the `problem`, or,
+for other, `why`, which is noCommand, and `arg`, the command. -/
 def schedRuntime (commands : List String) (c : Schedule.Chain Id) : Json :=
   match Schedule.runtime Schedule.Analyze.asciiCls (commands.map schedStr) c with
   | .ok => Json.mkObj [("outcome", "ok")]
   | .ours n p => Json.mkObj [("outcome", "ours"), ("name", schedText n), ("problem", schedProblem p)]
-  | .other n o => Json.mkObj ([("outcome", Json.str "other"), ("name", schedText n)] ++ schedOther o)
+  | .noCommand n c =>
+    Json.mkObj [("outcome", "other"), ("name", schedText n), ("why", "noCommand"), ("arg", schedText c)]
   | .panic => Json.mkObj [("outcome", "panic")]
 
 def call (j : Json) : Except String Json := do

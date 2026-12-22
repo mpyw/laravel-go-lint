@@ -27,6 +27,18 @@ import (
 // It runs the framework, so it builds with the schemaoracle tag and needs
 // go.laravel.com in the module cache. testdata/go.sum pins the version.
 
+// oracleColumnIndices returns the index of each of t's columns, read the way
+// columnsOf reads them.
+func oracleColumnIndices(t types.Type) [][]int {
+	columns, _, _ := fieldColumns(t, nil, 0, nil)
+	var indices [][]int
+	for _, c := range dedupeColumns(columns) {
+		indices = append(indices, c.index)
+	}
+
+	return indices
+}
+
 // oracleNames are field names, chosen so that their columns collide in
 // snake case, and so that some are the key.
 var oracleNames = []string{"ID", "Name", "UserID", "UserId", "Title", "HTTPCode", "CreatedAt", "Amount", "Total"}
@@ -74,6 +86,25 @@ func (g *oracleGen) oracleStruct(name string, key bool) {
 				g.shapes["tagged "+star+e[:1]]++
 			}
 			fmt.Fprintf(&g.src, "\t%s%s%s\n", star, e, tag)
+		case k == 5:
+			// The framework's base struct, go.laravel.com/model.Model, has
+			// only unexported fields, so it adds no column, by value or
+			// by pointer, tagged or not. Embedded in an E, it may reach a
+			// model twice.
+			if used["Model"] {
+				continue
+			}
+			used["Model"] = true
+			star := ""
+			if g.r.IntN(3) == 0 {
+				star = "*"
+			}
+			tag := ""
+			if g.r.IntN(4) == 0 {
+				tag = " `db:\",embed\"`"
+			}
+			g.shapes[star+"model.Model"]++
+			fmt.Fprintf(&g.src, "\t%smodel.Model%s\n", star, tag)
 		case k == 4:
 			// An embedded time.Time is a column, not flattened.
 			if used["Time"] {
@@ -192,7 +223,7 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 
 		dir := t.TempDir()
 		files := map[string]string{
-			"go.mod":  "module oracle\n\ngo 1.27.0\n\nrequire go.laravel.com v0.3.0\n",
+			"go.mod":  "module oracle\n\ngo 1.27.0\n\nrequire go.laravel.com v0.4.0\n",
 			"go.sum":  string(sum),
 			"main.go": g.src.String(),
 		}
@@ -249,7 +280,7 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 			case want.Panic == "" && !slices.Equal(m.Columns, want.Columns):
 				t.Errorf("seed %d %s: the framework reads the columns %q, but the Reader reads %q", seed, name, want.Columns, m.Columns)
 			case want.Panic == "":
-				if got := oracleIndices(m.Type); !slices.EqualFunc(got, want.Indices, slices.Equal) {
+				if got := oracleColumnIndices(m.Type); !slices.EqualFunc(got, want.Indices, slices.Equal) {
 					t.Errorf("seed %d %s: the framework's columns %q have the indices %v, but the Reader's have %v", seed, name, want.Columns, want.Indices, got)
 				}
 			}
@@ -269,21 +300,9 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 	if total["reads"] < n/2 || total["model: a model's key"] == 0 || total["db embed"] == 0 {
 		t.Errorf("the generated models cover too little: %v of %d", total, n)
 	}
-	for _, shape := range []string{"tagged E", "tagged *E", "tagged e", "tagged *e", "time.Time", "*time.Time"} {
+	for _, shape := range []string{"tagged E", "tagged *E", "tagged e", "tagged *e", "time.Time", "*time.Time", "model.Model", "*model.Model"} {
 		if shapes[shape] == 0 {
 			t.Errorf("no generated field is a %s, as the coverage asks: %v", shape, shapes)
 		}
 	}
-}
-
-// oracleIndices returns the index of each of t's columns, read the way
-// columnsOf reads them.
-func oracleIndices(t types.Type) [][]int {
-	columns, _, _ := fieldColumns(t, nil, 0, nil)
-	var indices [][]int
-	for _, c := range dedupeColumns(columns) {
-		indices = append(indices, c.index)
-	}
-
-	return indices
 }

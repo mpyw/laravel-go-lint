@@ -15,22 +15,8 @@ func TypeString(t types.Type) string {
 	return s
 }
 
-// typeString is TypeString, for this package's messages.
-//
-//declscope:shared // every message names types as reflect prints them
-func typeString(t types.Type) string {
-	return TypeString(t)
-}
-
 // TypeSpellable reports whether TypeString knows how reflect writes t.
 func TypeSpellable(t types.Type) bool {
-	return typeSpellable(t)
-}
-
-// typeSpellable reports whether spell knows how reflect writes t.
-//
-//declscope:shared // every message that names a type first asks whether it can
-func typeSpellable(t types.Type) bool {
 	_, ok := typeSpell(t)
 	return ok
 }
@@ -266,4 +252,75 @@ func typePathPrefix(path string) string {
 	}
 
 	return b.String()
+}
+
+// HasTypeParam reports whether t mentions a type parameter, so that what
+// it is depends on an instantiation the analysis doesn't see.
+func HasTypeParam(t types.Type) bool {
+	return hasTypeParamIn(t, map[types.Type]bool{})
+}
+
+// hasTypeParamIn is HasTypeParam, which looks into the fields of a type
+// declared inside a generic function, as in type row struct{ Owner *T }.
+func hasTypeParamIn(t types.Type, seen map[types.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+	seen[t] = true
+	switch t := types.Unalias(t).(type) {
+	case *types.TypeParam:
+		return true
+	case *types.Named:
+		for a := range t.TypeArgs().Types() {
+			if hasTypeParamIn(a, seen) {
+				return true
+			}
+		}
+		return hasTypeParamIn(t.Underlying(), seen)
+	case *types.Struct:
+		for f := range t.Fields() {
+			if hasTypeParamIn(f.Type(), seen) {
+				return true
+			}
+		}
+	case *types.Pointer:
+		return hasTypeParamIn(t.Elem(), seen)
+	case *types.Slice:
+		return hasTypeParamIn(t.Elem(), seen)
+	case *types.Array:
+		return hasTypeParamIn(t.Elem(), seen)
+	case *types.Map:
+		return hasTypeParamIn(t.Key(), seen) || hasTypeParamIn(t.Elem(), seen)
+	}
+
+	return false
+}
+
+//declscope:shared // embed.go, relation.go, column.go and read.go tell struct types apart with it
+func isStructType(t types.Type) bool {
+	_, ok := t.Underlying().(*types.Struct)
+	return ok
+}
+
+//declscope:shared // embed.go and column.go keep time.Time a column, not an embed
+func isTimeType(t types.Type) bool {
+	n, ok := types.Unalias(t).(*types.Named)
+	return ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "time" && n.Obj().Name() == "Time"
+}
+
+// typeName mirrors reflect's Type.Name: a named type's name, with an
+// instance's type arguments, or "".
+//
+//declscope:shared // read.go and column.go name models as the framework's messages do
+func typeName(t types.Type) string {
+	n, ok := types.Unalias(t).(*types.Named)
+	if !ok {
+		return ""
+	}
+	if n.Obj().Pkg() == nil {
+		return n.Obj().Name()
+	}
+
+	// TypeString writes the package's name, a dot, and the type's name.
+	return TypeString(n)[len(n.Obj().Pkg().Name())+1:]
 }

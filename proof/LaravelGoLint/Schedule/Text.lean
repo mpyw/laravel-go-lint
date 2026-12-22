@@ -1,7 +1,7 @@
 /-!
 # The standard library's text functions that the scheduler calls
 
-`go.laravel.com/schedule` (v0.3.0) parses cron expressions, times, and
+`go.laravel.com/schedule` (v0.4.0) parses cron expressions, times, and
 command lines with Go's `strings`, `strconv`, and `unicode` packages.
 These are ports of the functions it calls, at Go 1.27, over text as a
 list of runes. Go strings may hold bytes that aren't UTF-8; the analyzer

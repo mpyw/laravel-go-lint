@@ -12,8 +12,7 @@ first fail is the task's when it isn't `silent`, and every field of the
 task is free of spaces.
 
 `Sim k` carries a second part when `k` holds: then the analyzer knows
-everything, and a `silent` fail is a problem in the framework's other
-words. `Sound.sound` uses `Sim False`, and `Sound.complete` uses
+everything, so its fail is never `silent`. `Sound.sound` uses `Sim False`, and `Sound.complete` uses
 `Sim True` with every argument known.
 -/
 
@@ -91,9 +90,9 @@ def FieldsRead : List Val → List Str → Prop
   | _, _ => False
 
 /-- The analyzer's first fail against the task's. -/
-def FailReads : Fail → Option Invalid → Prop
+def FailReads : Fail → Option Problem → Prop
   | .none, i => i = none
-  | .ours p _, i => i = some (.ours p)
+  | .ours p _, i => i = some p
   | .silent, _ => True
 
 /-- What the analyzer knows when it reads every argument. -/
@@ -103,8 +102,8 @@ structure Exact (st : State) (t : Task) : Prop where
   output : st.output.isSome
   queue : st.queue.isSome
   connection : st.connection.isSome
-  command : st.kind = .command → st.command.isSome ∨ st.fail = .silent
-  silent : st.fail = .silent → ∃ i, t.invalid = some i ∧ ∀ p, i ≠ .ours p
+  command : st.kind = .command → st.command.isSome ∨ st.fail ≠ .none
+  silent : st.fail ≠ .silent
 
 /-- The simulation between the analyzer's state and the framework's task. -/
 structure Sim (k : Prop) (st : State) (t : Task) : Prop where
@@ -217,11 +216,11 @@ theorem known_set {vs : List Val} (h : ∀ v ∈ vs, v.text.isSome) (i : Nat) {w
 /-! ## The task's fails -/
 
 /-- `fail` leaves the fields alone. -/
-theorem fail_fields (t : Task) (i : Invalid) : (t.fail i).fields = t.fields := by
+theorem fail_fields (t : Task) (i : Problem) : (t.fail i).fields = t.fields := by
   unfold Task.fail; split <;> rfl
 
 /-- `fail` changes only the kept problem, which it sets when there is none. -/
-theorem fail_eq (t : Task) (i : Invalid) :
+theorem fail_eq (t : Task) (i : Problem) :
     t.fail i = { t with invalid := if t.invalid.isSome then t.invalid else some i } := by
   unfold Task.fail; split <;> simp_all
 
@@ -257,13 +256,13 @@ theorem failWith_fail (st : State) (f : Fail) :
   unfold State.failWith; split <;> simp_all
 
 /-- Failing with a problem of this area keeps the analyzer's fail the task's. -/
-theorem failReads_ours {st : State} {inv : Option Invalid} (h : FailReads st.fail inv) (p : Problem) (c : Nat) :
-    FailReads (st.failWith (.ours p c)).fail (if inv.isSome then inv else some (.ours p)) := by
+theorem failReads_ours {st : State} {inv : Option Problem} (h : FailReads st.fail inv) (p : Problem) (c : Nat) :
+    FailReads (st.failWith (.ours p c)).fail (if inv.isSome then inv else some p) := by
   rw [failWith_fail]
   cases hf : st.fail <;> simp_all [FailReads]
 
 /-- A silent fail reads any task whose kept problem stays. -/
-theorem failReads_silent {st : State} {inv inv' : Option Invalid} (h : FailReads st.fail inv)
+theorem failReads_silent {st : State} {inv inv' : Option Problem} (h : FailReads st.fail inv)
     (h' : ∀ x, inv = some x → inv' = some x) :
     FailReads (st.failWith .silent).fail inv' := by
   rw [failWith_fail]
@@ -311,48 +310,21 @@ theorem sim_silent {k : Prop} {st st' : State} {t t' : Task} (h : Sim k st t) (h
 /-- A fail of this area's: the analyzer keeps it as the task does, unless
 a method failed before. -/
 theorem sim_failOurs {k : Prop} {st : State} {t : Task} (h : Sim k st t) (p : Problem) (c : Nat) :
-    Sim k (st.failWith (.ours p c)) (t.fail (.ours p)) := by
+    Sim k (st.failWith (.ours p c)) (t.fail p) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
   rw [fail_eq]
   refine ⟨by simpa using h1, by simpa using h2, h3, h4, by simpa using h5, by simpa using h6,
     by simpa using h7, by simpa using h8, by simpa using h9, failReads_ours h10 p c, fun hk => ?_⟩
   obtain ⟨e1, e2, e3, e4, e5, e6, e7⟩ := h11 hk
   refine ⟨by simpa using e1, by simpa using e2, by simpa using e3, by simpa using e4, by simpa using e5,
-    fun hc => ?_, fun hs => ?_⟩
-  · rw [failWith_silent_iff _ _ (by simp)]; simpa using e6 (by simpa using hc)
-  · rw [failWith_silent_iff _ _ (by simp)] at hs
-    obtain ⟨i, hi, hn⟩ := e7 hs
-    exact ⟨i, by simp [hi], hn⟩
-
-/-- A fail in the framework's other words, which the analyzer reads. -/
-theorem sim_failOther {k : Prop} {st : State} {t : Task} (h : Sim k st t) (i : Invalid)
-    (hi : ∀ p, i ≠ .ours p) :
-    Sim k (st.failWith .silent) (t.fail i) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
-  rw [fail_eq]
-  refine ⟨by simpa using h1, by simpa using h2, h3, h4, by simpa using h5, by simpa using h6,
-    by simpa using h7, by simpa using h8, by simpa using h9,
-    failReads_silent h10 (fun x hx => by simp [hx]), fun hk => ?_⟩
-  obtain ⟨e1, e2, e3, e4, e5, e6, e7⟩ := h11 hk
-  refine ⟨by simpa using e1, by simpa using e2, by simpa using e3, by simpa using e4, by simpa using e5,
-    fun hc => ?_, fun hs => ?_⟩
-  · rw [failWith_fail]
-    rcases e6 (by simpa using hc) with h | h
-    · exact .inl (by simpa using h)
-    · simp [h]
-  · cases hf : st.fail with
-    | none =>
-      rw [hf] at h10; simp only [FailReads] at h10
-      exact ⟨i, by simp [h10], hi⟩
-    | ours p c => rw [failWith_fail, hf] at hs; cases hs
-    | silent =>
-      obtain ⟨j, hj, hn⟩ := e7 hf
-      exact ⟨j, by simp [hj], hn⟩
+    fun _ => .inr ?_, ?_⟩
+  · rw [failWith_fail]; cases st.fail <;> simp
+  · rw [Ne, failWith_silent_iff _ _ (by simp)]; exact e7
 
 /-- `At` writes a time's minute and hour, or fails with the time's problem. -/
 theorem atTime_cases (t : Task) (s : Str) :
     (∃ m, parseTime s = some m ∧ t.atTime s = (t.set 0 (itoa ↑(m % 60))).set 1 (itoa ↑(m / 60))) ∨
-      (parseTime s = none ∧ t.atTime s = t.fail (.ours (.time s))) := by
+      (parseTime s = none ∧ t.atTime s = t.fail (.time s)) := by
   unfold Task.atTime
   cases parseTime s with
   | none => exact .inr ⟨rfl, rfl⟩
@@ -388,11 +360,11 @@ theorem sim_time_true {k : Prop} {st : State} {t : Task} (h : Sim k st t) {so : 
 /-- `window` checks the start's time, then the end's. -/
 def chk (t : Task) (s : Str) : Task :=
   match parseTime s with
-  | none => t.fail (.ours (.time s))
+  | none => t.fail (.time s)
   | some _ => t
 
 /-- A second `fail` keeps the first problem. -/
-theorem fail_fail (t : Task) (i j : Invalid) : (t.fail i).fail j = t.fail i := by
+theorem fail_fail (t : Task) (i j : Problem) : (t.fail i).fail j = t.fail i := by
   unfold Task.fail; split <;> simp_all
 
 /-- `window` is the two checks in order: once the start fails, the end's
@@ -481,7 +453,7 @@ theorem sim_overlap {k : Prop} {st : State} {t : Task} (h : Sim k st t) {dO : Op
     simp only [State.step]
     unfold Task.withoutOverlappingFor
     split
-    · exact sim_failOther h _ (fun p => by simp)
+    · exact sim_failOurs h _ c
     · exact h
 
 /-- `Name`'s step keeps the simulation. -/
@@ -752,7 +724,8 @@ theorem command_task (cls : Char → Bool) (line : Str) (args : List Str) :
         else trimSpace (trimSpace line ++ [' '] ++ join [' '] (args.map (quoted cls)))) ∧
       (match split (trimSpace line) with
         | some (w :: _) => T.command = w ∧ T.invalid = none
-        | _ => ∃ i, T.invalid = some i ∧ ∀ p, i ≠ .ours p) := by
+        | some [] => T.invalid = some .emptyLine
+        | none => T.invalid = some (.line (trimSpace line))) := by
   simp only [Ctor.task]
   cases hs : split (trimSpace line) with
   | none => cases args <;> simp [fail_eq, newTask]
@@ -841,34 +814,32 @@ theorem sim_start {k : Prop} {cls : Char → Bool} (hc : AsciiAgrees cls) {c : C
       cases split (trimSpace line) with
       | none =>
         intro g7
-        obtain ⟨i, hi, hn⟩ := g7
         exact ⟨by simp [fresh, g1], by rw [g2]; exact ⟨rfl, rfl, rfl, rfl, rfl, trivial⟩,
           by rw [g2]; rfl, by rw [g2]; exact stars_spaceFree, hname, by simp [fresh, g3, ReadsArg],
-          by simp [fresh, g4, ReadsArg], by simp [fresh, g5, ReadsArg], trivial, trivial,
-          fun k => ⟨by simp [fresh], hnk k, rfl, rfl, rfl, fun _ => .inr rfl, fun _ => ⟨i, hi, hn⟩⟩⟩
+          by simp [fresh, g4, ReadsArg], by simp [fresh, g5, ReadsArg], trivial, g7,
+          fun k => ⟨by simp [fresh], hnk k, rfl, rfl, rfl, fun _ => .inr (by simp), by simp⟩⟩
       | some ws =>
         cases ws with
         | nil =>
           intro g7
-          obtain ⟨i, hi, hn⟩ := g7
           exact ⟨by simp [fresh, g1], by rw [g2]; exact ⟨rfl, rfl, rfl, rfl, rfl, trivial⟩,
             by rw [g2]; rfl, by rw [g2]; exact stars_spaceFree, hname, by simp [fresh, g3, ReadsArg],
-            by simp [fresh, g4, ReadsArg], by simp [fresh, g5, ReadsArg], trivial, trivial,
-            fun k => ⟨by simp [fresh], hnk k, rfl, rfl, rfl, fun _ => .inr rfl, fun _ => ⟨i, hi, hn⟩⟩⟩
+            by simp [fresh, g4, ReadsArg], by simp [fresh, g5, ReadsArg], trivial, g7,
+            fun k => ⟨by simp [fresh], hnk k, rfl, rfl, rfl, fun _ => .inr (by simp), by simp⟩⟩
         | cons w ws =>
           intro g7
           obtain ⟨gc, gi⟩ := g7
           exact ⟨by simp [fresh, g1], by rw [g2]; exact ⟨rfl, rfl, rfl, rfl, rfl, trivial⟩,
             by rw [g2]; rfl, by rw [g2]; exact stars_spaceFree, hname, by simp [fresh, g3, ReadsArg],
             by simp [fresh, g4, ReadsArg], by simp [fresh, g5, ReadsArg], by simp [gc, ReadsArg], by simp [gi, FailReads, fresh],
-            fun k => ⟨by simp [fresh], hnk k, rfl, rfl, rfl, fun _ => .inl rfl, fun h => by cases h⟩⟩
+            fun k => ⟨by simp [fresh], hnk k, rfl, rfl, rfl, fun _ => .inl rfl, by simp [fresh]⟩⟩
 
 /-- The analyzer's replay simulates the framework's run of a chain it
 reads: for every value of the arguments it doesn't know, each field,
 name, output, queue, connection, and command it knows is the task's,
 the kind is the task's, its first fail is the task's unless `silent`,
 and every field of the task is free of spaces. With `k`, the analyzer
-knows everything and `silent` means a problem in other words. -/
+knows everything, so its fail is never `silent`. -/
 theorem sim_replay {k : Prop} {cls : Char → Bool} (hc : AsciiAgrees cls) {c : Chain Option} {c' : Chain Id}
     (hr : Reads c c') (hk : k → ctorKnown c.ctor ∧ quotesAscii c.ctor ∧ methodsKnown c.methods) :
     Sim k (replay c) (run cls c') := by

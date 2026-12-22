@@ -1,5 +1,10 @@
 //go:build factoryoracle
 
+// The oracle holds the Lean model of the factory methods that check.go
+// reports on to the framework, so it joins check.go's namespace.
+//
+//declscope:namespace check
+
 package check
 
 import (
@@ -168,8 +173,9 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 				n++
 				request["fn"] = "factoryRuntime"
 				switch request["method"] {
-				case "Attach", "AttachWith":
-					// The framework makes them when Create runs.
+				case "AttachTo", "AttachWith":
+					// The framework makes their model calls when Create
+					// runs.
 					code += ".Create(ctx)"
 					fmt.Fprintf(&body, "\t\tfunc() error { _, err := %s; return err },\n", code)
 				default:
@@ -278,8 +284,9 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 		"noRelation", "notParent", "relateParent", "through", "wrongModel", "notJoined",
 		"other unread", "other localKey noRelationNone", "other localKey noRelation", "other localKey inverseKind",
 		"other localKey inverseType", "other localKey keyField", "other foreign plain", "other foreign morph",
+		"wrongParent",
 		"tail For problem", "tail For unread", "tail For keyField belongs_to", "tail For keyField morph_to",
-		"tail For modelValue", "tail HasWith requireID",
+		"tail For return", "tail HasWith requireID",
 		"tail Attach requireID", "tail Attach problem", "tail Attach unread", "tail Attach return",
 	} {
 		if counts[k] == 0 {
@@ -303,7 +310,7 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 // the oracle supplies the values of.
 func runtimeFormats(t *testing.T) map[string]string {
 	t.Helper()
-	model, factory := framework.Model(t).Syntax, framework.Factory(t).Syntax
+	model := framework.Model(t).Syntax
 	formats := map[string]string{}
 	for _, f := range []struct {
 		name  string
@@ -318,7 +325,6 @@ func runtimeFormats(t *testing.T) map[string]string {
 		{"noRelation", model, "schema.relation", 1, []string{"s.name", "name", `strings.Join(names, ", ")`}},
 		{"inverseKind", model, "relation.checkInverse", 0, []string{"parent.name", "r.name", "related.name", "r.morph", "inverse.kind"}},
 		{"inverseType", model, "relation.checkInverse", 1, []string{"parent.name", "r.name", "related.name", "r.morph", "inverse.related", "parent.model"}},
-		{"modelValue", factory, "modelValue", 0, []string{"method", "m"}},
 	} {
 		panics := frameworkPanics(t, f.files, f.fn)
 		if f.panic >= len(panics) {
@@ -376,7 +382,7 @@ func unreadPanic(formats map[string]string, t map[string]any) (string, bool) {
 // otherPanic returns the framework's panic where the Lean model gives
 // other on request, the panic of the step why names, and for unread, of
 // the type t, with the branch that renders it, for the counts. relater
-// (model/write.go:205-216) reads, in order, r.keys, which for morph_one
+// (model/write.go:211-222) reads, in order, r.keys, which for morph_one
 // and morph_many runs checkInverse, then the local key's keyField, then
 // the foreign key's, or a morph's id and type columns'. It returns an
 // error for a step no runnable world reaches: no key's Value panics, and
@@ -448,19 +454,19 @@ func otherPanic(formats map[string]string, request map[string]any, why string, t
 // that the analyzer leaves to the framework, the scoped silence of P20 in
 // proof/INVARIANTS.md:
 //
-//   - For: Associated reads the parent's key (model/associate.go:59-72):
+//   - For: Associated reads the parent's key (model/associate.go:67-79):
 //     a belongs_to relationship's model, which panics with its Problem or
 //     on an unread type's tag, then the key's keyField, or a morph_to
-//     relationship's type and key columns. Then modelValue panics on the
-//     nil parent (factory/factory.go:605-618). So For never returns.
+//     relationship's type and key columns. Then For returns: its parent is
+//     a factory, whose ID it doesn't read.
 //   - HasWith: AttachWith on a new(M) returns requireID's error.
 //   - Attach and AttachWith, at Create: joinOf runs requireID on the M
-//     that Create inserted (model/attach.go:451), then reads the
+//     that Create inserted (model/attach.go:585), then reads the
 //     relationship's model (:455), which panics with its Problem or on its
 //     tag. What follows returns its errors. Create leaves a zero key out of
-//     the insert (model/write.go:256-257), and generates one only for the
+//     the insert (model/write.go:262-263), and generates one only for the
 //     standard library's uuid.UUID or a string tagged db:",uuid" or
-//     db:",ulid" (model/model.go:309-349). The worlds' uuid.UUID is
+//     db:",ulid" (model/model.go:324-364). The worlds' uuid.UUID is
 //     github.com/google/uuid's. So only an int64 or *int64 key, which
 //     SQLite fills in as an INTEGER PRIMARY KEY, is set once Create scans
 //     the row back. Any other key is the table's default, NULL or the
@@ -499,7 +505,7 @@ func tailPanic(formats map[string]string, request map[string]any) (string, strin
 			}
 		}
 
-		return fmt.Sprintf(formats["modelValue"], "For", nil), "", "For modelValue"
+		return "", "", "For return"
 	case "HasWith":
 		return "", "", "HasWith requireID"
 	}
