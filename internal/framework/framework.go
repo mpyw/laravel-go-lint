@@ -26,7 +26,7 @@ var (
 	loadFactory  = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/factory") })
 	loadSchedule = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/schedule") })
 	loadRoot     = sync.OnceValues(func() ([]*packages.Package, error) {
-		return packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax, Dir: testdata()}, "go.laravel.com")
+		return packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedImports | packages.NeedDeps, Dir: testdata()}, "go.laravel.com")
 	})
 )
 

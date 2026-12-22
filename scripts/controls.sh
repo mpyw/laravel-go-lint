@@ -541,13 +541,16 @@ control "a want is the words of no row of SITES.md" proof/SITES.md \
     's/^(\| `db\/scan\.go:115` .*\| )Reported \| modeltag: A6 \|$/$1Missed | MR9 |/m; s/^(\| `db` \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me; s/^(\| total \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the site list leaves out the imported packages" internal/sites/sites_test.go \
-    's/\n\tfor _, p := range checked \{\n\t\tvisit\(p\)\n\t\}//' \
+    's/deps = append\(deps, imported\(p, seen\)\.\.\.\)/_ = p/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the site list leaves out the root package" internal/sites/sites_test.go \
     's/deps := \[\]\*packages\.Package\{root\}/deps := []*packages.Package{}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a recorder's call isn't a site" internal/sites/sites_test.go \
-    's/case recorder && i < len\(n\.Args\):/case false \&\& recorder \&\& i < len(n.Args):/' \
+    's/if i < len\(n\.Args\) \{/if false \&\& i < len(n.Args) {/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a recorder of another package isn't found" internal/sites/sites_test.go \
+    's/wordsOf\(append\(slices\.Clone\(pkgs\), imported\(root, seen\)\.\.\.\)\)/wordsOf(pkgs)/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a recorder of a format parameter isn't found" internal/sites/sites_test.go \
     's/formatters = \[\]string\{[^}]*\}/formatters = []string{}/' \
@@ -564,11 +567,23 @@ control "a local declaration ends a function's holders" internal/sites/sites_tes
 control "a var declaration doesn't start a holder" internal/sites/sites_test.go \
     's/assign\(n, id, n\.Values\[i\]\)/_ = id/' \
     go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a variable that starts empty isn't a holder" internal/sites/sites_test.go \
+    's/ \|\| carried\[types\.ExprString\(lhs\)\] && empty\(rhs\)//' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a recorder's format doesn't wrap an err" internal/sites/sites_test.go \
+    's/append\(holders, "err"\)/holders/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control --in-place "a recorder's wrapper counts without its inner words" testdata/schedule/cron/cron.go \
+    's/(\/\/ want `the task emails:send "unclosed: the command line [^`]*" )has an unmatched quote or escape`/$1unlisted words`/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "fmt.Errorf or errors.New as a value is allowed" internal/sites/sites_test.go \
+    's/if fun := types\.ExprString\(n\); !called\[n\] && /if fun := types.ExprString(n); false \&\& !called[n] \&\& /' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
 control "a multiple assignment to a recorder's field is allowed" internal/sites/sites_test.go \
     's/(\t+)(case \*ast\.AssignStmt:\n)/$1$2$1\tif len(n.Lhs) != 1 {\n$1\t\tbreak\n$1\t}\n/' \
     go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
 control "a composite literal may set a recorder's field" internal/sites/sites_test.go \
-    's/case fields\[key\] && !inRecorder:/case false \&\& fields[key] \&\& !inRecorder:/' \
+    's/case w\.fields\[key\] && !inRecorder:/case false \&\& w.fields[key] \&\& !inRecorder:/' \
     go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
 control --in-place "a want's second pattern isn't read" testdata/model/column/column.go \
     's/(\/\/ want `User has no column "emal"[^`]*` )`User has no column "nme"[^`]*`/$1`Unlisted words`/' \

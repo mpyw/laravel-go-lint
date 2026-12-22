@@ -13,7 +13,7 @@ Each site has one row, which says whether an analyzer reports it, and if not, wh
 Together they hold all the framework code that a call into a checked package can run, with two exceptions:
 
 - code that the application supplies, through an interface or a function, such as a database driver or a hook,
-- code of two packages that aren't listed, which the root package's implementations call: `redis`, whose `Connections.Client` errors `laravel/caches.go:79` wraps for `cache.Use("redis")`, and `web`, whose `Kernel.Report` logs an error that `Report` or `ReportFailure` is given and writes no words of its own.
+- code of three packages that aren't listed, which the root package's implementations call: `redis`, whose `Connections.Client` errors `laravel/caches.go:79` wraps for `cache.Use("redis")`, `queue`, whose errors a listener that `laravel.ListenQueued` makes returns to `event.Dispatch`, such as for a job that can't be encoded, and `web`, whose `Kernel.Report` logs an error that `Report` or `ReportFailure` is given and writes no words of its own.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as MR9 says.
 
@@ -23,13 +23,22 @@ A site is a place in a non-test file of a listed package that writes the words o
 The test finds each one in the source, so the list isn't chosen by hand. It lists:
 
 - every call of `panic`, `fmt.Errorf`, and `errors.New`, wherever the error goes,
-- every call of a recorder: a function that writes words its caller gives. It passes its own parameter to `fmt.Sprintf`, `fmt.Errorf`, `fmt.Sprint`, `fmt.Sprintln`, or `errors.New` and writes the result to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`. Or it passes the parameter in the first argument of `fmt.Errorf`, `errors.New`, or `fmt.Sprintf`, for an error or a panic, as the root package's `rejectArguments` gives `usageError{fmt.Sprintf(format, args...), ...}`,
-- every message assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid` and returns it,
-- every message that an `Error() string` method returns, as `db.NotFoundError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, or given without a key to a composite literal of a type with such a method.
+- every call of a recorder: a function of any `go.laravel.com` package, listed or not, that writes words its caller gives. It passes a string parameter of its own to `fmt.Sprintf`, `fmt.Errorf`, `fmt.Sprint`, `fmt.Sprintln`, or `errors.New` and writes the result to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`. Or it passes the parameter in the first argument of `fmt.Errorf`, `errors.New`, or `fmt.Sprintf`, for an error or a panic, as `console.Usagef` gives `&UsageError{fmt.Sprintf(format, args...)}`. Or it writes the parameter itself to a field that an `Error` method returns, in a composite literal, as `validation`'s `Field.Fail` does,
+- every message assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid`, or from `""` when the last verb of an error or a panic takes it, as `laravel/ticks.go:148` takes `checkTicks`'s `problem`,
+- every message that an `Error() string` method returns, as `db.NotFoundError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, given without a key to a composite literal of a type with such a method, or converted to such a type.
 
 A message is an expression that holds a string literal, such as `"x"`, `fmt.Sprintf("x %s", v)`, or `"x " + v`.
-The test finds the recorders, holders, and error types too. It fails closed: on a write to a recorder's field outside the recorder, by an assignment or a composite literal, and on a holder given anything but a message, the field it starts from, or an error's `Error()`, since the list would miss the words they write.
-Words that reach a site through any other variable, as `checkTicks`'s problem reaches `laravel/ticks.go:148`, belong to that site's row.
+The test finds the recorders, holders, and error types too. It fails on these, since the list would miss the words they write:
+
+- a write to a recorder's field outside the recorder, by an assignment or a composite literal,
+- a holder given anything but a message, the field it starts from, or an error's `Error()`,
+- `fmt` or `errors` imported under another name, and `fmt.Errorf` or `errors.New` used as a value.
+
+It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips:
+
+- a function that hands its parameter on to a recorder, or formats it in a variable first. The call it makes is a site, but not its callers' words,
+- a recorder used as a value, or called through a variable that has the name of an imported package,
+- an element of a slice or a map of errors that leaves out its type, such as `[]*Failure{{Message: "x"}}`.
 
 The list includes errors that no boundary the analyzers check returns, such as `Schedule.Run`'s. Their rows say so.
 A runtime panic that no `panic` call raises, such as the shift of T3, isn't a site.
@@ -38,13 +47,14 @@ A runtime panic that no `panic` call raises, such as the shift of T3, isn't a si
 
 One question splits Missed from Out of scope: can constants in the user's source decide the mistake?
 Constants are Go constants, and composite literals, nil, and zero values written of them, wherever the user's source gives them to the framework: the arguments of a call, the fields of a value, a type, an Env built from a constant map, the fields of `laravel.Options`, and the arguments of `App.Call`.
-A value that only a call returns, such as `time.Now()`, isn't a constant.
+A value that only a call returns, such as `time.Now()`, isn't a constant, with one exception: `context.Background()`, `context.TODO()`, and a test's `t.Context()` count as constants, since each always gives a context without the application. So `internal/scope/scope.go:54` is Missed.
 A site is Missed when some call that reaches it is decided by constants, even if most calls get the value at run time.
+A call of an exported `Scan` method, such as `date.Date`'s, doesn't count: `database/sql` calls it, with what the driver read.
 
 | Disposition | Meaning | Detail |
 | --- | --- | --- |
 | Reported | An analyzer reports it, when it can decide the call. | The analyzer, a colon, and the INVARIANTS rows that state the report. A `;` comes before each other analyzer that reports it. |
-| Missed | Constants in the user's source can decide the mistake, and no analyzer reports it, whether or not an issue plans the check. | The issues that plan the check, or else items of "Missed reports still open" in `INVARIANTS.md`, split by `, `. |
+| Missed | Constants in the user's source can decide the mistake, and no analyzer reports it, whether or not an issue plans the check. | The issues that plan the check, then items of "Missed reports still open" in `INVARIANTS.md` for the calls that no issue covers, split by `, `. |
 | Out of scope | No constants in the user's source decide it. It depends on what the framework reads while the program runs, such as database contents, a store, a file, the machine, the process environment, or the command line, or on what the application's own code does when it runs. | The reason. |
 | Internal | No user sees its words on their own. | The reason. |
 
@@ -56,7 +66,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder or an error's `Error()`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -66,25 +76,25 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | package | Reported | Missed | Out of scope | Internal | total |
 | --- | --- | --- | --- | --- | --- |
 | `model` | 72 | 23 | 1 | 1 | 97 |
-| `factory` | 0 | 22 | 2 | 0 | 24 |
-| `schedule` | 19 | 1 | 4 | 0 | 24 |
-| `laravel` | 0 | 112 | 21 | 4 | 137 |
+| `factory` | 0 | 23 | 1 | 0 | 24 |
+| `schedule` | 19 | 1 | 5 | 0 | 25 |
+| `laravel` | 0 | 124 | 20 | 4 | 148 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
 | `db` | 1 | 82 | 48 | 9 | 140 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
-| `hash` | 0 | 3 | 0 | 0 | 3 |
+| `hash` | 0 | 3 | 1 | 0 | 4 |
 | `internal/dot` | 0 | 1 | 0 | 0 | 1 |
-| `internal/fake` | 0 | 0 | 1 | 0 | 1 |
+| `internal/fake` | 0 | 1 | 0 | 0 | 1 |
 | `internal/queryarg` | 1 | 0 | 0 | 0 | 1 |
 | `internal/scope` | 0 | 3 | 3 | 0 | 6 |
 | `internal/values` | 0 | 1 | 1 | 0 | 2 |
 | `numeric` | 0 | 3 | 2 | 0 | 5 |
-| `pagination` | 0 | 1 | 1 | 0 | 2 |
+| `pagination` | 0 | 2 | 0 | 0 | 2 |
 | `validation` | 0 | 30 | 3 | 0 | 33 |
-| total | 93 | 310 | 93 | 35 | 531 |
+| total | 93 | 325 | 91 | 35 | 544 |
 
 ## Sites
 
@@ -203,10 +213,10 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `factory/faker.go:313` | panic | `"factory: Float requires low to be less than or equal to high"` | Missed | #9 |
 | `factory/faker.go:331` | panic | `"factory: Pick needs at least one item"` | Missed | #9 |
 | `factory/faker.go:353` | panic | `"factory: %v requires a non-negative duration"` | Missed | #9 |
-| `factory/faker.go:367` | panic | `"factory: Between requires start to be on or before end"` | Out of scope | `Between` takes two `time.Time` values, which are never constants. #9 leaves it out. |
+| `factory/faker.go:367` | panic | `"factory: Between requires start to be on or before end"` | Out of scope | `Between` takes two `time.Time` values, which only calls such as `time.Date` give. #9 leaves it out. |
 | `factory/faker.go:380` | panic | `"factory: PastDate requires a non-negative duration"` | Missed | #9 |
 | `factory/faker.go:391` | panic | `"factory: FutureDate requires a non-negative duration"` | Missed | #9 |
-| `factory/faker.go:402` | panic | `"factory: DateBetween requires start to be on or before end"` | Out of scope | `DateBetween` takes two `time.Time` values, which are never constants. #9 leaves it out. |
+| `factory/faker.go:402` | panic | `"factory: DateBetween requires start to be on or before end"` | Missed | MR40 |
 | `factory/faker.go:542` | panic | `"factory: Alphanumeric requires a non-negative length"` | Missed | #9 |
 | `factory/faker.go:568` | panic | `"factory: the faker's hasher can't hash a password: %v"` | Missed | MR23 |
 | `factory/faker.go:664` | panic | `"factory: Unique().Alphanumeric requires a non-negative length"` | Missed | #9 |
@@ -221,6 +231,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `schedule/frequencies.go:40` | error | `"%v"` | Reported | schedule: T7, T10 |
 | `schedule/frequencies.go:138` | error | `"%v"` | Reported | schedule: T6, T10 |
 | `schedule/run.go:109` | error | `"schedule: a scheduled task failed"` | Out of scope | `Run` returns it after a task fails at run time. It isn't `Check`'s. |
+| `schedule/run.go:246` | error | `"a listener of the task failed"` | Out of scope | It describes a task's trace span when a listener of the task fails at run time. No call returns it. |
 | `schedule/run.go:503` | error | `"schedule: a signal ended the process"` | Out of scope | `ExitError` reports a signal that ended a task's process, which happens at run time. |
 | `schedule/run.go:506` | error | `"schedule: the process exited with status %d"` | Out of scope | `ExitError` reports a task's process exit status, which the process gives at run time. |
 | `schedule/run.go:528` | error | `"panic: %v"` | Out of scope | `PanicError` reports a panic in a task's function when it runs. |
@@ -234,7 +245,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `schedule/task.go:273` | error | `"only commands, programs, and shell commands have output to send to a file: log from a function or job instead"` | Reported | schedule: T13, T18 |
 | `schedule/task.go:275` | error | `"OnQueue and OnConnection only apply to jobs scheduled with Schedule.Job"` | Reported | schedule: T13, T18 |
 | `schedule/task.go:277` | error | `"the scheduler's commands can't be scheduled"` | Reported | schedule: T13, T18 |
-| `schedule/task.go:279` | error | `"the application has no command named %s"` | Missed | MR13 |
+| `schedule/task.go:279` | error | `"the application has no command named %s"` | Missed | #11 |
 | `schedule/task.go:287` | error | `"schedule: the task %s: %s"` | Reported | schedule: T1, T18 |
 | `schedule/task.go:380` | error | `"the time %q isn't a time of day such as 13:00"` | Reported | schedule: T6, T18 |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
@@ -248,7 +259,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/caches.go:96` | error | `"laravel: %s failover, but config.Cache.FailoverStores lists no stores"` | Missed | MR24, MR29 |
 | `laravel/caches.go:118` | error | `"laravel: %s %q, which isn't a cache store: use %s, or set Options.Cache to a store of your own"` | Missed | MR24, MR29 |
 | `laravel/command.go:163` | error | `` "argument `--quiet` can't be used with `--verbose`" `` | Missed | MR30 |
-| `laravel/command.go:197` | error | `"%s"` | Out of scope | It carries the `console.UsageError` that a command's own `Run` returns when it runs, such as for arguments the command rejects. |
+| `laravel/command.go:197` | error | `"%s"` | Missed | MR30 |
 | `laravel/command.go:243` | error | `` "command `%s` needs a positive isolation lock duration" `` | Missed | MR37 |
 | `laravel/command.go:459` | error | `"expected a number from 0 to 255"` | Missed | MR30 |
 | `laravel/command.go:488` | error | `"give no value, or a level from 0 to 3"` | Missed | MR30 |
@@ -268,14 +279,14 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/command.go:732` | error | `` "give `--isolated` only once" `` | Missed | MR30 |
 | `laravel/command.go:744` | error | `` "argument `%s` requires a value" `` | Missed | MR30 |
 | `laravel/command.go:751` | error | `` "invalid value `%s` for `%s`\n%s" `` | Missed | MR30 |
-| `laravel/command.go:765` | error | `` "missing required argument `<%s>`" `` | Missed | MR30 |
-| `laravel/command.go:767` | error | `` "unexpected argument `%s`" `` | Missed | MR30 |
+| `laravel/command.go:765` | error | `` "missing required argument `<%s>`" `` | Missed | #11, MR30 |
+| `laravel/command.go:767` | error | `` "unexpected argument `%s`" `` | Missed | #11, MR30 |
 | `laravel/laravel.go:788` | panic | `"laravel: the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages"` | Missed | #11 |
 | `laravel/laravel.go:804` | error | `"laravel: Options.LogHandler: %w"` | Out of scope | It wraps the error that the application's own `Options.LogHandler` function returns at startup. |
 | `laravel/laravel.go:850` | error | `"laravel: the application has no database: set DATABASE_URL, such as postgres://postgres@127.0.0.1/laravel"` | Missed | MR29 |
 | `laravel/laravel.go:881` | error | `"laravel: the database connection %s has no URL: set it in config.Database.Connections"` | Missed | MR29 |
 | `laravel/laravel.go:887` | error | `"the database connection %s: %w"` | Missed | MR27 |
-| `laravel/laravel.go:954` | error | `"laravel: Options.SocialProviders[%q] has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Missed | MR31 |
+| `laravel/laravel.go:954` | error | `"laravel: Options.SocialProviders[%q] has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Missed | #6 |
 | `laravel/laravel.go:971` | error | `"laravel: DB_CONNECTION is set to %q, which isn't a connection in config.Database.Connections"` | Missed | MR29 |
 | `laravel/laravel.go:1069` | error | `"laravel: %s is set to %q, which isn't a connection in config.Database.Connections"` | Missed | MR29 |
 | `laravel/laravel.go:1083` | error | `"laravel: FEATURE_STORE is set to database, but the application has no database: set DATABASE_URL"` | Missed | MR29 |
@@ -304,6 +315,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/migrate.go:221` | error | `` "`%s` can't be read: %w" `` | Out of scope | It reports a migrations file that can't be read, which is a file of the application. |
 | `laravel/migrate.go:225` | error | `` "`%s` has no `All` list to empty" `` | Out of scope | It reports a migrations file without an `All` list, which is a file of the application. |
 | `laravel/migrate.go:228` | error | `` "`%s` can't be formatted: %w" `` | Out of scope | It reports a migrations file that can't be formatted after the edit, which depends on the file. |
+| `laravel/migrate.go:284` | error | `` "argument `--create` can't be used with `--table`" `` | Missed | MR30 |
 | `laravel/migrate.go:321` | error | `` "database connection `%s` isn't defined; add it to config.Database.Connections" `` | Missed | MR30 |
 | `laravel/migrate.go:324` | error | `` "database connection `%s` isn't defined; the connections are `%s`" `` | Missed | MR30 |
 | `laravel/migrate.go:377` | error | `` "database `%s` doesn't exist on connection `%s`; use `--force` to create it" `` | Out of scope | It reports a database that doesn't exist on the server, which is the server's state. |
@@ -346,6 +358,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/queue_commands.go:202` | error | `` "queue connection `%s` isn't defined" `` | Missed | MR30 |
 | `laravel/queue_commands.go:331` | error | `` "queue connection `%s` isn't defined" `` | Missed | MR30 |
 | `laravel/queue_commands.go:357` | error | `` "cache store `%s` keeps nothing, so no worker would see this; set `CACHE_STORE` to a shared store, such as `database`" `` | Missed | MR29, MR30 |
+| `laravel/queue_commands.go:422` | error | `` "give a queue or `--all`, not both" `` | Missed | MR30 |
+| `laravel/queue_commands.go:424` | error | `` "missing required argument `<QUEUE>`" `` | Missed | MR30 |
 | `laravel/queue_commands.go:432` | error | `` "queue connection `%s` isn't defined" `` | Missed | MR30 |
 | `laravel/queue_commands.go:478` | error | `` "failed jobs aren't kept; the application has no database, or `config.Queue.Failed.Discard` is set" `` | Missed | MR29, MR30 |
 | `laravel/queue_commands.go:639` | error | `` "no failed job has the ID `%s`" `` | Out of scope | It reports a failed job ID that the failed jobs table doesn't hold, which is database contents. |
@@ -363,10 +377,15 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/scope.go:67` | panic | `"laravel: the application has no database connection named %q: add it to config.Database.Connections"` | Missed | #11 |
 | `laravel/scope.go:70` | panic | `"laravel: the application has no database connection named %q: its connections are %s"` | Missed | #11 |
 | `laravel/seed.go:112` | error | `` "seeding `%s`: %w" `` | Out of scope | It wraps the error that a seeder's own `Run` returns, most often a database error at run time. |
-| `laravel/seed.go:140` | error | `` "seeder `%s` isn't defined; add it to Options.Seeders" `` | Missed | MR30 |
-| `laravel/seed.go:143` | error | `` "seeder `%s` isn't defined; the seeders are `%s`" `` | Missed | MR30 |
+| `laravel/seed.go:140` | error | `` "seeder `%s` isn't defined; add it to Options.Seeders" `` | Missed | #10, MR30 |
+| `laravel/seed.go:143` | error | `` "seeder `%s` isn't defined; the seeders are `%s`" `` | Missed | #10, MR30 |
 | `laravel/seed.go:210` | panic | `"laravel.CallSeeder needs a seeding run's context: call it from a seeder, with the ctx that its Run received"` | Missed | #14 |
-| `laravel/ticks.go:148` | error | `"laravel: the tick %q %s"` | Missed | #11 |
+| `laravel/ticks.go:136` | error | `"has no name: give it one, such as flush-view-counts"` | Missed | #11, #13 |
+| `laravel/ticks.go:138` | error | `"has the name of another tick: give each a name of its own"` | Missed | #11, #13 |
+| `laravel/ticks.go:140` | error | `"has no Run function"` | Missed | #11, #13 |
+| `laravel/ticks.go:142` | error | `"needs an interval longer than zero in Every"` | Missed | #11, #13 |
+| `laravel/ticks.go:144` | error | `"has a jitter of %s, which must be shorter than its interval of %s"` | Missed | #11, #13 |
+| `laravel/ticks.go:148` | error | `"laravel: the tick %q %s"` | Missed | #11, #13 |
 | `laravel/users.go:31` | error | `"laravel: Options.Users has two for %s, %T and %T: keep one"` | Missed | #6 |
 | `laravel/vendor_publish.go:41` | error | `` "there are no views in the `%s` namespace; use one of %s" `` | Missed | MR30 |
 | `laravel/vendor_publish.go:67` | error | `` "the `%s` namespace has no view named `%s`" `` | Missed | MR30 |
@@ -374,6 +393,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/workflows.go:86` | error | `"expected pending, running, waiting, completed, failed, or cancelled"` | Missed | MR30 |
 | `laravel/workflows.go:96` | error | `` "expected `name=value`" `` | Missed | MR30 |
 | `laravel/workflows.go:117` | error | `` "no workflow run has the ID `%s`" `` | Out of scope | It reports a workflow run ID that the store doesn't hold, which is the store's contents. |
+| `laravel/workflows.go:326` | error | `"give either the IDs of the runs to cancel or filters, not both"` | Missed | MR30 |
+| `laravel/workflows.go:332` | error | `` "give the IDs of the runs to cancel, or select them with `--status`, `--name`, or `--attribute`" `` | Missed | MR30 |
+| `laravel/workflows.go:334` | error | `"a run that has completed, failed, or been cancelled can't be cancelled"` | Missed | MR30 |
 | `cache/cache.go:95` | error | `"cache: the value isn't an integer"` | Out of scope | `Increment` returns it when the value stored under the key isn't a whole number, which is data in the cache. |
 | `cache/cache.go:551` | error | `"cache: the value of %s isn't a %T: %w"` | Missed | #15 |
 | `cache/cache.go:576` | error | `"cache: encoding the value of %s: %w"` | Missed | #15 |
@@ -570,13 +592,14 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `event/event.go:237` | error | `"event: a listener of %T panicked: %v"` | Out of scope | It reports a panic in one of the application's own listeners when it runs. |
 | `event/event.go:256` | panic | `"event: Dispatch needs an event, such as OrderPlaced{OrderID: 42}, but got nil"` | Missed | #4 |
 | `hash/hash.go:59` | error | `"The password may not be longer than 72 bytes."` | Missed | MR23 |
+| `hash/hash.go:93` | error | `"The :attribute field must not be greater than :max bytes."` | Out of scope | `hash.Password`'s message for a password that is too long reports input that a rule rejects, the result validation exists to give, not a mistake in the program. |
 | `hash/hash.go:149` | error | `"hash: %w"` | Missed | MR23 |
 | `hash/hash.go:153` | error | `"hash: %w"` | Missed | MR23 |
 | `internal/dot/struct.go:220` | panic | `"validation: %s can only be used as a direct struct field"` | Missed | #5 |
-| `internal/fake/fake.go:110` | panic | `"%v needs a test client, such as the one tests.New returns: pass the client, not t.Context() or context.Background()"` | Out of scope | `workflowtest.Start` takes any value with a `Context` method, and whether that ctx carries a test is a value at run time. A `*laraveltest.Client`'s always does. #14 leaves the fakes out. |
+| `internal/fake/fake.go:110` | panic | `"%v needs a test client, such as the one tests.New returns: pass the client, not t.Context() or context.Background()"` | Missed | MR41 |
 | `internal/queryarg/queryarg.go:17` | panic | `"%s accepts at most one column, got %d; chain calls to break ties"` | Reported | modelcolumn: E24 |
 | `internal/scope/finish.go:80` | panic | `"%v: callback must not be nil"` | Missed | MR39 |
-| `internal/scope/finish.go:87` | panic | `"%s needs a unit of work owned by Laravel (a request, command, job, scheduled task, tick, background task, or client.Context() in a test); contexts from app.Context() have no finish lifecycle"` | Out of scope | Whether a ctx that carries the application belongs to a unit of work depends on the call that made it, such as `App.Context`, whose result is a value at run time. A ctx without the application panics at `internal/scope/scope.go:34` first. |
+| `internal/scope/finish.go:87` | panic | `"%s needs a unit of work owned by Laravel (a request, command, job, scheduled task, tick, background task, or client.Context() in a test); contexts from app.Context() have no finish lifecycle"` | Out of scope | Whether a ctx that carries the application belongs to a unit of work depends on the call that made it, such as `App.Context`, whose result is a value at run time. A ctx without the application panics at `internal/scope/scope.go:54` first. |
 | `internal/scope/finish.go:94` | panic | `"%s cannot register a callback after its unit of work has already finished; wait for spawned goroutines before returning or start independent work with laravel.Background"` | Out of scope | It depends on whether the unit of work has finished when `laravel.OnFinish` or `laravel.OnFinishFor` runs, as in a goroutine that outlives it, which is state at run time. |
 | `internal/scope/finish.go:168` | error | `"panic: %v"` | Out of scope | It logs a panic in the application's own finish callback when it runs. |
 | `internal/scope/once.go:71` | panic | `"%s: the function calls itself with the same key while it computes the value, directly or through another value it needs, so it would wait for itself forever; compute the inner value with another function or key"` | Missed | #11 |
@@ -589,7 +612,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `numeric/numeric.go:363` | error | `"numeric: the column is NULL, which a Decimal can't hold: scan it into a *numeric.Decimal"` | Out of scope | Whether the column is NULL is the value of a row. |
 | `numeric/numeric.go:366` | error | `"numeric: a Decimal can't hold the column's %T"` | Out of scope | The Go type the driver gives for the column is a value at run time. |
 | `pagination/cursor.go:36` | error | `"pagination: the text isn't a cursor"` | Missed | MR25 |
-| `pagination/cursor.go:129` | panic | `"pagination: a cursor holds a value JSON can't encode: %v"` | Out of scope | The cursor's values are the columns of a row, read at run time. |
+| `pagination/cursor.go:129` | panic | `"pagination: a cursor holds a value JSON can't encode: %v"` | Missed | MR25 |
 | `validation/for.go:55` | panic | `"validation: For requires a non-nil pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:59` | panic | `"validation: For requires a pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:148` | panic | `"validation: rule.Each on %s.%s requires a slice, array, or map field, not %s"` | Missed | #5 |
