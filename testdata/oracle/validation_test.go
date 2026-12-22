@@ -15,8 +15,10 @@ import (
 )
 
 // validationWords matches the panics of package validation that the analyzer
-// reports.
-var validationWords = regexp.MustCompile(` can only be used as a direct struct field$|^rule\.Each on |^JSON name .* contains validation path syntax|^cannot reference |^field pointer of type .* (does not point to|refers to an unexported)`)
+// reports. It leaves out the one of a JSON name with path syntax, which the
+// analyzer reports at a field pointer, since validation.Validate says the same
+// of a form's type, which it doesn't report.
+var validationWords = regexp.MustCompile(` can only be used as a direct struct field$|^rule\.Each on |^cannot reference |^field pointer of type .* (does not point to|refers to an unexported)`)
 
 // validationArea is the cases of the rules of go.laravel.com/validation/rule
 // that panic when they are built, of the forms with a misplaced
