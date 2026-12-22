@@ -186,11 +186,16 @@ import (
 
 	"go.laravel.com"
 	"go.laravel.com/schedule"
+	"go.laravel.com/task"
 )
 
 type Package struct{}
 
 func flush(context.Context) error { return nil }
+
+func double(_ context.Context, n int) (int, error) { return 2 * n, nil }
+
+func show(context.Context, int) error { return nil }
 
 var (
 	run   func(context.Context) error
@@ -199,9 +204,13 @@ var (
 	at    string
 	every time.Duration
 	more  []laravel.Tick
+	items []int
+	limit int
+	fns   []func(context.Context) (int, error)
 	_     = time.February
 	_     *schedule.Schedule
 	_     laravel.Tick
+	_     task.TimeoutError
 )
 `
 

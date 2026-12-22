@@ -2,8 +2,9 @@
 // Laravel for Go (go.laravel.com) panics on at run time. Today it checks
 // go.laravel.com/model: the relationship and column names that calls pass,
 // and the model and db struct tags that declare them. It checks the cron
-// fields, times, and options of go.laravel.com/schedule tasks, which stop the
-// application from booting.
+// fields, times, and options of go.laravel.com/schedule tasks, and
+// laravel.Tick literals, which stop the application from booting, and the
+// calls of go.laravel.com/task that panic for a limit below 1 or no functions.
 package main
 
 import (

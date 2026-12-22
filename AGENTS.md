@@ -1,26 +1,34 @@
 # Repository instructions
 
-laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on, area by area. Today they cover `go.laravel.com/model`, the names and tags it checks with reflection, and the relationship methods of `go.laravel.com/factory`. A report must be a panic the framework raises, in the framework's words. Issue #1 widens this to fixed errors and silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
+laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on, area by area. Today they cover `go.laravel.com/model`, the names and tags it checks with reflection, the relationship methods of `go.laravel.com/factory`, the tasks of `go.laravel.com/schedule`, `laravel.Tick` literals, and the calls of `go.laravel.com/task`. A report must be a panic the framework raises, in the framework's words. Issue #1 widens this to fixed errors and silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
 
 The code is grouped by area of the framework. Each area has its own folder at each level, next to the folders that every area shares.
 
 | Path | Holds |
 | --- | --- |
 | `modelrelation`, `modelcolumn`, `modeltag` | The model area's analyzers. Users import these paths, so they stay at the top level |
+| `schedule` | The schedule area's analyzer, at the top level for the same reason |
 | `analyzers` | `All`, the list of every analyzer, which `cmd/laravelgolint` and `plugin` use |
 | `internal/model/schema` | A model's schema read from its Go type, mirroring the framework's reflection |
 | `internal/model/calls` | Which argument of each `model` function and `Builder` method is a name, and what it names |
 | `internal/model/check` | The checks of calls, shared by `modelrelation` and `modelcolumn` |
 | `internal/model/tables` | An analyzer that finds, across packages, the tables that models' `TableName` methods return and the columns their `RouteKeyName` methods return |
+| `internal/schedule/chain`, `internal/schedule/cron` | The check of a task built in one statement, and of its cron fields and times of day |
+| `internal/schedule/tick`, `internal/schedule/task` | The checks of `laravel.Tick` literals, and of calls of `go.laravel.com/task` |
+| `internal/schedule/boot` | What the schedule area's checks share, such as reading constants |
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, and `internal/model/check` with the framework |
 | `internal/leanmodel` | Runs the Lean model for the differential tests |
 | `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output |
 | `internal/sites` | Holds each panic and fixed error of the checked framework packages, the framework packages they import, and the root package `go.laravel.com` to a row of `proof/SITES.md` |
 | `testdata/model` | The model area's fixtures, in the `example.com/app` module |
+| `testdata/factory` | The fixtures of factory relationships |
+| `testdata/schedule` | The schedule area's fixtures |
 | `testdata/oracle` | Runs every test case of every area against the framework |
 | `proof/LaravelGoLint/Core` | Lean: what a report means and the name suggestion, for every area |
 | `proof/LaravelGoLint/Model` | Lean: proofs that the model area's checks are sound and complete, over a model of them |
+| `proof/LaravelGoLint/Factory` | Lean: the same for factory relationships |
+| `proof/LaravelGoLint/Schedule` | Lean: the same for the schedule area's checks of tasks and ticks |
 | `proof/INVARIANTS.md` | Every invariant the analyzers rely on, by area and family, with how each is checked |
 | `proof/SITES.md` | Every panic and fixed error of the checked framework packages, the framework packages they import, and the root package, each reported, missed, out of scope, or internal |
 

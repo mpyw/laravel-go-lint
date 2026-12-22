@@ -1,6 +1,6 @@
 # Sites
 
-This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, and `go.laravel.com/schedule`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, and `go.laravel.com/task`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
 Each site has one row, which says whether an analyzer reports it, and if not, why not.
 `TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
 
@@ -18,7 +18,8 @@ Together they hold all the framework code that a call into a checked package can
   - `queue`, whose errors a listener that `laravel.ListenQueued` makes returns to `event.Dispatch`, such as for a job that can't be encoded,
   - `broadcast`, whose errors `event.Dispatch` returns for an event that the application broadcasts, such as for a channel name with a space. #4 plans the check of those names,
   - `search`, whose listener reports, and doesn't return, a failed sync of the index after a model is written,
-  - `web`, whose `Kernel.Report` logs an error that `Report` or `ReportFailure` is given and writes no words of its own.
+  - `routing`, whose route table gives the errors that #7 plans, such as for a path that `internal/routepattern` can't parse,
+  - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as MR9 says.
 
@@ -28,9 +29,9 @@ A site is a place in a non-test file of a listed package that writes the words o
 The test finds each one in the source, so the list isn't chosen by hand. It lists:
 
 - every call of `panic`, `fmt.Errorf`, and `errors.New`, wherever the error goes,
-- every call of a recorder: a function of any `go.laravel.com` package, listed or not, that writes words its caller gives. It passes a string parameter of its own to `fmt.Sprintf`, `fmt.Errorf`, `fmt.Sprint`, `fmt.Sprintln`, or `errors.New` and writes the result to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`. Or it passes the parameter in the first argument of `fmt.Errorf`, `errors.New`, or `fmt.Sprintf`, for an error or a panic, as `console.Usagef` gives `&UsageError{fmt.Sprintf(format, args...)}`. Or it writes the parameter itself to a field that an `Error` method returns, in a composite literal, as `validation`'s `Field.Fail` does,
-- every message assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid`, or from `""` when the last verb of an error or a panic takes it, as `laravel/ticks.go:148` takes `checkTicks`'s `problem`,
-- every message that an `Error() string` method returns, as `db.NotFoundError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, given without a key to a composite literal of a type with such a method, or converted to such a type.
+- every call of a recorder: a function of any `go.laravel.com` package, listed or not, that writes words its caller gives. It passes a string parameter of its own to `fmt.Sprintf` and writes the result to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`. Or it passes the parameter in the first argument of `fmt.Errorf`, `errors.New`, or `fmt.Sprintf`, for an error or a panic, as `console.Usagef` gives `&UsageError{fmt.Sprintf(format, args...)}`. Or it writes the parameter itself to a field that an `Error` method returns, in a composite literal, as `validation`'s `Field.Fail` does,
+- every message assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid`, or from `""` when an error or a panic ends with a verb that takes it, as `laravel/ticks.go:148` takes `checkTicks`'s `problem`. When the words go on after the verb, as `urls/urls.go:452`'s do, the variable holds a value, not words,
+- every message that an `Error() string` method returns, as `db.NotFoundError`'s does, or gives or appends to a variable that it returns whole, as `httpclient.StatusError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, given without a key to a composite literal of a type with such a method, or converted to such a type.
 
 A message is an expression that holds a string literal, such as `"x"`, `fmt.Sprintf("x %s", v)`, or `"x " + v`.
 The test finds the recorders, holders, and error types too. It fails on these, since the list would miss the words they write:
@@ -39,9 +40,18 @@ The test finds the recorders, holders, and error types too. It fails on these, s
 - a holder given anything but a message, the field it starts from, or an error's `Error()`,
 - `fmt` or `errors` imported under another name, and `fmt.Errorf` or `errors.New` used as a value.
 
-It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips:
+It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For the packages that `task` imports, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program:
+
+- `web.Abortf` hands its words on to `web.Errorf`. Only `middleware` and `routing` call it, and they aren't listed.
+- `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:157`).
+- `web.InputError`'s returns the message of the one field that failed, which the field's rule wrote (`web/error.go:210`).
+- The `telemetry.Failure` that a request's trace span gets for a status of 500 or more has the phrase of that status, from `net/http` (`web/tracing.go:47`).
+
+The shapes are:
 
 - a function that hands its parameter on to a recorder, or formats it in a variable first. The call it makes is a site, but not its callers' words,
+- a function that writes its parameter to a field through a call other than `fmt.Sprintf`, such as `fmt.Sprint`. When the call is `fmt.Errorf` or `errors.New` and the parameter is in its first argument, the function is a recorder all the same,
+- an `Error` method that returns words it gets, without a string literal of its own, from a call other than another error's `Error()`, such as `reason.Phrase(e.Status)`, or from an element of a slice, and a field that such a method returns, given words in the same way,
 - a recorder used as a value, or called through a variable that has the name of an imported package,
 - an element of a slice or a map of errors that leaves out its type, such as `[]*Failure{{Message: "x"}}`.
 
@@ -83,6 +93,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `model` | 72 | 23 | 1 | 1 | 97 |
 | `factory` | 0 | 23 | 1 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
+| `task` | 3 | 1 | 0 | 0 | 4 |
 | `laravel` | 6 | 118 | 20 | 4 | 148 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 21 | 30 |
@@ -91,15 +102,25 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `db` | 1 | 82 | 48 | 9 | 140 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
+| `head` | 0 | 6 | 0 | 0 | 6 |
+| `httpclient` | 0 | 16 | 5 | 1 | 22 |
+| `internal/authguard` | 0 | 1 | 0 | 0 | 1 |
+| `internal/aws` | 0 | 0 | 45 | 0 | 45 |
 | `internal/dot` | 0 | 1 | 0 | 0 | 1 |
 | `internal/fake` | 0 | 1 | 0 | 0 | 1 |
 | `internal/queryarg` | 1 | 0 | 0 | 0 | 1 |
+| `internal/routepattern` | 0 | 3 | 0 | 0 | 3 |
 | `internal/scope` | 0 | 3 | 3 | 0 | 6 |
 | `internal/values` | 0 | 1 | 1 | 0 | 2 |
 | `numeric` | 0 | 3 | 2 | 0 | 5 |
 | `pagination` | 0 | 2 | 0 | 0 | 2 |
+| `session` | 0 | 2 | 0 | 0 | 2 |
+| `storage` | 0 | 31 | 10 | 2 | 43 |
+| `urls` | 0 | 21 | 1 | 0 | 22 |
 | `validation` | 0 | 30 | 3 | 0 | 33 |
-| total | 99 | 319 | 91 | 35 | 544 |
+| `vite` | 0 | 0 | 6 | 0 | 6 |
+| `web` | 0 | 35 | 23 | 4 | 62 |
+| total | 102 | 435 | 181 | 42 | 760 |
 
 ## Sites
 
@@ -253,6 +274,10 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `schedule/task.go:279` | error | `"the application has no command named %s"` | Missed | #11 |
 | `schedule/task.go:287` | error | `"schedule: the task %s: %s"` | Reported | schedule: T1, T18 |
 | `schedule/task.go:380` | error | `"the time %q isn't a time of day such as 13:00"` | Reported | schedule: T6, T18 |
+| `task/task.go:184` | panic | `"task.Map: the limit is %d, but it must be at least 1, such as 5"` | Reported | schedule: T32, T33 |
+| `task/task.go:221` | panic | `"task.Each: the limit is %d, but it must be at least 1, such as 5"` | Reported | schedule: T32, T33 |
+| `task/task.go:242` | panic | `"task.First: pass at least one function"` | Reported | schedule: T32, T33 |
+| `task/task.go:314` | error | `"task: the work didn't finish within %s"` | Missed | MR43 |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
@@ -600,9 +625,86 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `hash/hash.go:93` | error | `"The :attribute field must not be greater than :max bytes."` | Out of scope | `hash.Password`'s message for a password that is too long reports input that a rule rejects, the result validation exists to give, not a mistake in the program. |
 | `hash/hash.go:149` | error | `"hash: %w"` | Missed | MR23 |
 | `hash/hash.go:153` | error | `"hash: %w"` | Missed | MR23 |
+| `head/head.go:337` | panic | `"head.%v needs the context of a request that Laravel handles: pass r, or the ctx that a handler or middleware passes on"` | Missed | MR44 |
+| `head/render.go:109` | error | `"head: the title template %q must hold %%s once"` | Missed | #8 |
+| `head/render.go:414` | error | `"head: a %T schema has an empty @type"` | Missed | #8 |
+| `head/render.go:419` | error | `"head: the %s schema can't encode as JSON: %w"` | Missed | #15 |
+| `head/render.go:423` | error | `"head: the %s schema doesn't encode as a JSON object"` | Missed | MR44 |
+| `head/render.go:431` | error | `"head: the %s schema has %s at %s: leave the field out instead"` | Missed | #8 |
+| `httpclient/body.go:111` | error | `"httpclient: the body file can't be read: %w"` | Out of scope | `BodyFile` returns it when the file can't be read, which depends on the machine's files. |
+| `httpclient/body.go:137` | error | `"httpclient: files can't be attached to a JSON or raw body: give the other fields to Form instead"` | Missed | #3 |
+| `httpclient/body.go:142` | error | `"httpclient: the file name of the %s attachment can't hold a line break or another control character"` | Missed | MR45 |
+| `httpclient/body.go:199` | error | `"httpclient: the %s attachment can't be read: %w"` | Out of scope | It wraps the error of opening an attached file, which depends on the machine's files. |
+| `httpclient/client.go:123` | error | `"httpclient: no fake answers the request"` | Missed | MR45 |
+| `httpclient/client.go:210` | error | `"httpclient: %q isn't a valid header name"` | Missed | #3 |
+| `httpclient/client.go:213` | error | `"httpclient: the %s header's value isn't valid"` | Missed | MR45 |
+| `httpclient/client.go:292` | error | `"httpclient: give the URL parameters as names and values in pairs"` | Missed | #3 |
+| `httpclient/client.go:311` | error | `"httpclient: the JSON body can't be encoded: %w"` | Missed | #15 |
+| `httpclient/response.go:106` | error | `"httpclient: the request to %s failed: %s"` | Missed | MR45 |
+| `httpclient/response.go:129` | error | `"httpclient: the request to %s returned %d %s"` | Out of scope | `StatusError` reports a status outside 2xx, which the other server answers. A test's fake that answers one does so on purpose, which isn't a mistake. |
+| `httpclient/response.go:131` | error | `": %v"` | Out of scope | `StatusError` adds the start of the body that came with the status. |
+| `httpclient/response.go:175` | error | `"httpclient: the response from %s (%d) can't be decoded as %s (%s): %v"` | Missed | MR45 |
+| `httpclient/send.go:27` | error | `"timed out"` | Internal | `errTimedOut`, the cause of an attempt's context, which reaches no user: `connectionError` (`send.go:266`) and `idleBody.Read` (`:349`) give `context.DeadlineExceeded` in its place. |
+| `httpclient/send.go:211` | error | `"httpclient: the request to %s can't be made: %w"` | Missed | MR45 |
+| `httpclient/tracing.go:102` | error | `"HTTP %v"` | Out of scope | It describes a request's trace span by the status that the other server answered. No call returns it. |
+| `httpclient/url.go:33` | error | `"httpclient: the URL %s isn't valid: %w"` | Missed | MR45 |
+| `httpclient/url.go:35` | error | `"httpclient: the URL %s isn't absolute, and the client has no base URL"` | Missed | #3 |
+| `httpclient/url.go:37` | error | `"httpclient: the URL %s must start with http:// or https://"` | Missed | #3 |
+| `httpclient/url.go:39` | error | `"httpclient: the URL %s has no host"` | Missed | MR45 |
+| `httpclient/url.go:73` | error | `"httpclient: the URL has a {%s} placeholder without a value: give it one with URLParameters"` | Missed | #3 |
+| `httpclient/url.go:80` | error | `"httpclient: the URL parameter %s can't be %q"` | Missed | MR45 |
+| `internal/authguard/pages.go:33` | error | `"auth: the route named %s is %s, so %s can't fill its {%s} parameter: give it a path such as %s"` | Missed | #6, #7 |
+| `internal/aws/chain.go:20` | error | `"aws: no credentials found"` | Out of scope | `ErrNoCredentials`, which `chain.go:145` wraps when neither the process environment, the machine's files, nor its metadata services hold AWS credentials. |
+| `internal/aws/chain.go:101` | error | `"aws: %v"` | Out of scope | `notLoaded` says why one place holds no credentials, which the process environment and the machine decide. `required` (`chain.go:112`) gives its words to the caller. |
+| `internal/aws/chain.go:112` | error | `"%v"` | Out of scope | It gives the words of `notLoaded` (`chain.go:101`) for a provider that the machine's AWS config asks for by name. |
+| `internal/aws/chain.go:145` | error | `"%w: %s"` | Out of scope | It lists the places that hold no AWS credentials, which the process environment and the machine decide. |
+| `internal/aws/chain.go:158` | error | `"aws: set both AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, or neither"` | Out of scope | It depends on the AWS environment variables, which the default credential chain reads from the process environment, not from the application's `Env`. |
+| `internal/aws/chain.go:170` | error | `"aws: set both AWS_WEB_IDENTITY_TOKEN_FILE and AWS_ROLE_ARN, or neither"` | Out of scope | It depends on the AWS environment variables, which the default credential chain reads from the process environment, not from the application's `Env`. |
+| `internal/aws/chain.go:195` | error | `"aws: reading AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE: %w"` | Out of scope | It depends on the AWS environment variables, which the default credential chain reads from the process environment, not from the application's `Env`. |
+| `internal/aws/chain.go:209` | error | `"aws: the container credentials endpoint: %w"` | Out of scope | It depends on what the container's or the EC2 instance's metadata service answers. |
+| `internal/aws/chain.go:221` | error | `"aws: AWS_CONTAINER_CREDENTIALS_FULL_URI is %q, which isn't a URL"` | Out of scope | It depends on the AWS environment variables, which the default credential chain reads from the process environment, not from the application's `Env`. |
+| `internal/aws/chain.go:230` | error | `"aws: AWS_CONTAINER_CREDENTIALS_FULL_URI is %q, but over HTTP it must be on this machine or an ECS or EKS address"` | Out of scope | It depends on the AWS environment variables, which the default credential chain reads from the process environment, not from the application's `Env`. |
+| `internal/aws/chain.go:255` | error | `"aws: the EC2 instance metadata service: %w"` | Out of scope | It depends on what the container's or the EC2 instance's metadata service answers. |
+| `internal/aws/chain.go:308` | error | `"aws: the metadata service answered %s: %s"` | Out of scope | It depends on what the container's or the EC2 instance's metadata service answers. |
+| `internal/aws/chain.go:311` | error | `"aws: the metadata service answered without keys"` | Out of scope | It depends on what the container's or the EC2 instance's metadata service answers. |
+| `internal/aws/chain.go:317` | error | `"aws: the metadata service's expiration %q: %w"` | Out of scope | It depends on what the container's or the EC2 instance's metadata service answers. |
+| `internal/aws/chain.go:332` | error | `"answered %d: %s"` | Out of scope | It reports an answer other than 200 from AWS or from a metadata service, at run time. |
+| `internal/aws/profile.go:86` | error | `"aws: reading %s: %w"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:127` | error | `"aws: AWS_PROFILE is set to %s, which isn't a profile in %s or %s"` | Out of scope | It depends on AWS_PROFILE in the process environment and on the machine's shared AWS files. |
+| `internal/aws/profile.go:142` | error | `"aws: the profiles %s name each other as their source_profile"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:148` | error | `"aws: the %s profile names %s as its source_profile, but there's no such profile"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:153` | error | `"aws: the %s profile has an aws_access_key_id but no aws_secret_access_key"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:169` | error | `"aws: the %s profile has no credentials"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:193` | error | `"aws: the %s profile's credential_source is %s: use Environment, Ec2InstanceMetadata, or EcsContainer"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:197` | error | `"aws: the %s profile has a role_arn but no source_profile, credential_source, or web_identity_token_file"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:200` | error | `"aws: the %s profile needs an MFA code, which a server can't enter"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:206` | error | `"aws: the %s profile's duration_seconds is %q, which isn't a number"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:221` | error | `"aws: the %s profile's sso_session is %s, but there's no [sso-session %s] section"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:227` | error | `"aws: the %s profile's SSO login needs sso_region, sso_account_id, and sso_role_name"` | Out of scope | It depends on the machine's shared AWS config and credentials files, which the default credential chain reads. |
+| `internal/aws/profile.go:250` | error | `"aws: the %s profile's SSO role %s: %w"` | Out of scope | It depends on what AWS answers for the role of the profile's SSO login. |
+| `internal/aws/profile.go:266` | error | `"aws: the %s profile has no SSO login: run aws sso login --profile %s"` | Out of scope | It depends on the login that `aws sso login` cached on the machine, and on what AWS answers when the chain refreshes it. |
+| `internal/aws/profile.go:277` | error | `"aws: reading the %s profile's SSO login: %w"` | Out of scope | It depends on the login that `aws sso login` cached on the machine, and on what AWS answers when the chain refreshes it. |
+| `internal/aws/profile.go:290` | error | `"aws: the %s profile's SSO login has expired, and %w: run aws sso login --profile %s"` | Out of scope | It depends on the login that `aws sso login` cached on the machine, and on what AWS answers when the chain refreshes it. |
+| `internal/aws/profile.go:320` | error | `"its cache has no refresh token"` | Out of scope | It depends on the login that `aws sso login` cached on the machine, and on what AWS answers when the chain refreshes it. |
+| `internal/aws/profile.go:323` | error | `"its client registration has expired"` | Out of scope | It depends on the login that `aws sso login` cached on the machine, and on what AWS answers when the chain refreshes it. |
+| `internal/aws/profile.go:338` | error | `"refreshing it %w"` | Out of scope | It depends on the login that `aws sso login` cached on the machine, and on what AWS answers when the chain refreshes it. |
+| `internal/aws/profile.go:341` | error | `"refreshing it answered no access token"` | Out of scope | It depends on the login that `aws sso login` cached on the machine, and on what AWS answers when the chain refreshes it. |
+| `internal/aws/profile.go:369` | error | `"aws: the %s profile's credential_process failed: %w: %s"` | Out of scope | It depends on what the profile's `credential_process`, a program that the machine's AWS config names, does when it runs. |
+| `internal/aws/profile.go:372` | error | `"aws: the %s profile's credential_process: %w"` | Out of scope | It depends on what the profile's `credential_process`, a program that the machine's AWS config names, does when it runs. |
+| `internal/aws/profile.go:383` | error | `"aws: the %s profile's credential_process didn't print version 1 credentials as JSON"` | Out of scope | It depends on what the profile's `credential_process`, a program that the machine's AWS config names, does when it runs. |
+| `internal/aws/profile.go:388` | error | `"aws: the %s profile's credential_process printed the expiration %q: %w"` | Out of scope | It depends on what the profile's `credential_process`, a program that the machine's AWS config names, does when it runs. |
+| `internal/aws/sts.go:60` | error | `"aws: reading the web identity token: %w"` | Out of scope | It wraps the error of reading the web identity token's file, which the environment or the machine's AWS config names. |
+| `internal/aws/sts.go:87` | error | `"aws: the credentials to call %s with: %w"` | Out of scope | It wraps the error of the credentials that the role's source gives, which the environment and the machine decide. |
+| `internal/aws/sts.go:100` | error | `"aws: STS %s for %s answered %s: %s"` | Out of scope | It depends on what AWS's token service answers, for a role that the environment or the machine's AWS config names. |
+| `internal/aws/sts.go:104` | error | `"aws: STS %s for %s: %w"` | Out of scope | It depends on what AWS's token service answers, for a role that the environment or the machine's AWS config names. |
+| `internal/aws/sts.go:118` | error | `"aws: reading STS's answer to %s: %w"` | Out of scope | It depends on what AWS's token service answers, for a role that the environment or the machine's AWS config names. |
+| `internal/aws/sts.go:122` | error | `"aws: STS answered %s without credentials"` | Out of scope | It depends on what AWS's token service answers, for a role that the environment or the machine's AWS config names. |
 | `internal/dot/struct.go:220` | panic | `"validation: %s can only be used as a direct struct field"` | Missed | #5 |
 | `internal/fake/fake.go:110` | panic | `"%v needs a test client, such as the one tests.New returns: pass the client, not t.Context() or context.Background()"` | Missed | MR41 |
 | `internal/queryarg/queryarg.go:17` | panic | `"%s accepts at most one column, got %d; chain calls to break ties"` | Reported | modelcolumn: E24 |
+| `internal/routepattern/routepattern.go:40` | error | `"a path can't have an empty segment"` | Missed | #7 |
+| `internal/routepattern/routepattern.go:46` | error | `"%q mixes text and a parameter: a parameter fills a whole segment, as in /users/{user}"` | Missed | #7 |
+| `internal/routepattern/routepattern.go:57` | error | `"%q isn't a parameter: write {name}, {name?}, {name...}, or {name:field}, where name and field have letters, digits, and underscores"` | Missed | #7 |
 | `internal/scope/finish.go:80` | panic | `"%v: callback must not be nil"` | Missed | MR39 |
 | `internal/scope/finish.go:87` | panic | `"%s needs a unit of work owned by Laravel (a request, command, job, scheduled task, tick, background task, or client.Context() in a test); contexts from app.Context() have no finish lifecycle"` | Out of scope | Whether a ctx that carries the application belongs to a unit of work depends on the call that made it, such as `App.Context`, whose result is a value at run time. A ctx without the application panics at `internal/scope/scope.go:54` first. |
 | `internal/scope/finish.go:94` | panic | `"%s cannot register a callback after its unit of work has already finished; wait for spawned goroutines before returning or start independent work with laravel.Background"` | Out of scope | It depends on whether the unit of work has finished when `laravel.OnFinish` or `laravel.OnFinishFor` runs, as in a goroutine that outlives it, which is state at run time. |
@@ -618,6 +720,73 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `numeric/numeric.go:366` | error | `"numeric: a Decimal can't hold the column's %T"` | Out of scope | The Go type the driver gives for the column is a value at run time. |
 | `pagination/cursor.go:36` | error | `"pagination: the text isn't a cursor"` | Missed | MR25 |
 | `pagination/cursor.go:129` | panic | `"pagination: a cursor holds a value JSON can't encode: %v"` | Missed | MR25 |
+| `session/session.go:231` | panic | `"session: a %T can't be stored: %v"` | Missed | #15 |
+| `session/store.go:274` | error | `"session: invalid session ID"` | Missed | MR46 |
+| `storage/local.go:150` | error | `"is a directory: use DeleteDirectory"` | Out of scope | Whether the path is a directory depends on the disk's files at run time. |
+| `storage/s3.go:79` | error | `"storage: the S3 disk has no bucket: set AWS_BUCKET"` | Missed | MR47 |
+| `storage/s3.go:82` | error | `"the bucket %s can't be part of a host name: set AWS_USE_PATH_STYLE_ENDPOINT"` | Missed | MR47 |
+| `storage/s3.go:106` | error | `"%q isn't an HTTP or HTTPS URL"` | Missed | MR47 |
+| `storage/s3.go:119` | error | `"storage: the Laravel Cloud disk needs its bucket, endpoint, and access key: copy them from the Laravel Cloud dashboard"` | Missed | MR47 |
+| `storage/s3.go:192` | error | `"storage: S3: %w"` | Out of scope | It wraps the error of finding credentials to sign the request with, which the process environment and the machine decide. |
+| `storage/s3.go:197` | error | `"storage: S3: %w"` | Out of scope | It wraps the error of a request that got no response, which the network and the S3 server decide. |
+| `storage/s3.go:265` | error | `"storage: S3 answered %d %s: %s"` | Out of scope | It depends on what the S3 server answers. |
+| `storage/s3.go:339` | error | `"storage: S3 answered a range request for %s with %d"` | Out of scope | It depends on what the S3 server answers. |
+| `storage/s3.go:356` | error | `"storage: can't seek %s without a Content-Length from S3: %w"` | Out of scope | It depends on what the S3 server answers. |
+| `storage/s3.go:365` | error | `"storage: seek before the start of the file"` | Missed | MR48 |
+| `storage/s3.go:439` | error | `"storage: S3 takes at most 10,000 parts of 8 MiB in one upload"` | Out of scope | Whether the stream is longer than the 80,000 MiB that S3 takes in one upload is known only once it's read. |
+| `storage/s3.go:475` | error | `"storage: reading S3's answer: %w"` | Out of scope | It depends on what the S3 server answers. |
+| `storage/s3.go:649` | error | `"storage: S3 signs URLs for a second to a week, not %s"` | Missed | MR48 |
+| `storage/s3.go:654` | error | `"storage: S3: %w"` | Out of scope | It wraps the error of finding credentials to sign the URL with, which the process environment and the machine decide. |
+| `storage/storage.go:51` | error | `"storage: file is too large to read into memory"` | Missed | MR48 |
+| `storage/storage.go:55` | error | `"storage: a disk from storage.Use finds its disk in each call's context, so this method needs a disk from storage.From(ctx)"` | Missed | #3 |
+| `storage/storage.go:110` | error | `"storage: the %s disk: %w"` | Missed | #3 |
+| `storage/storage.go:113` | error | `"storage: the %s and %s disks both mount %s: give one of them another mount"` | Missed | MR47 |
+| `storage/storage.go:120` | error | `"storage: %w"` | Missed | #3, MR47 |
+| `storage/storage.go:124` | error | `"storage: FILESYSTEM_DISK is set to %q, which isn't a disk in config.Filesystems.Disks"` | Missed | MR47 |
+| `storage/storage.go:140` | error | `"a read-through cycle reaches the %s disk again"` | Missed | MR47 |
+| `storage/storage.go:144` | error | `"there's no disk named %s in config.Filesystems.Disks"` | Missed | MR47 |
+| `storage/storage.go:151` | error | `"the %s disk: %w"` | Missed | #3, MR47 |
+| `storage/storage.go:162` | error | `"a local disk needs a root"` | Missed | #3 |
+| `storage/storage.go:187` | error | `"%T isn't a kind of disk"` | Missed | MR47 |
+| `storage/storage.go:196` | error | `"the mount %q isn't a URL path below the root, such as /storage"` | Missed | #3 |
+| `storage/storage.go:210` | panic | `"storage: there's no disk named %s in config.Filesystems.Disks"` | Missed | MR48 |
+| `storage/storage.go:228` | error | `"storage: a built disk isn't served, so it can't have a mount"` | Missed | #3 |
+| `storage/storage.go:235` | error | `"there's no disk named %s in config.Filesystems.Disks"` | Missed | MR47 |
+| `storage/storage.go:238` | error | `"storage: %w"` | Missed | #3, MR47 |
+| `storage/storage.go:307` | error | `"%w: %s is %d bytes, over the limit of %d"` | Missed | MR48 |
+| `storage/storage.go:314` | error | `"%w: %s grew past the limit of %d bytes"` | Out of scope | The file grew while it was read, or the disk didn't tell its size, both at run time. |
+| `storage/storage.go:490` | error | `"storage: the %s disk has no public URLs: %w"` | Missed | MR48 |
+| `storage/storage.go:496` | error | `"storage: the %s disk is a private bucket, so its files have only temporary URLs: %w"` | Missed | MR48 |
+| `storage/storage.go:506` | error | `"storage: the %s disk has no public URLs: %w"` | Internal | Unreachable: `storeOf` gives a `*local`, an `*s3`, or an `unavailable`, and `URL`'s switch returns for each, so no user sees it. |
+| `storage/storage.go:558` | error | `"storage: invalid Content-Type for a temporary URL"` | Missed | MR48 |
+| `storage/storage.go:581` | error | `"storage: invalid Content-Type for a temporary upload URL"` | Missed | MR48 |
+| `storage/storage.go:622` | error | `"storage: the %s disk isn't a local disk, so it has no filesystem path: %w"` | Missed | MR48 |
+| `storage/storage.go:641` | error | `"storage: the %s disk has no mount, so it can't have temporary URLs: %w"` | Missed | MR48 |
+| `storage/storage.go:660` | error | `"storage: the %s disk can't have temporary URLs: %w"` | Internal | Unreachable: `storeOf` and `writeStore` give a `*local`, an `*s3`, or an `unavailable`, and `sign`'s switch returns for each, so no user sees it. |
+| `storage/storage.go:753` | error | `"%w: %s"` | Missed | #3 |
+| `storage/transfer.go:74` | error | `"%w: a file can't be copied or moved onto itself"` | Missed | MR48 |
+| `urls/signed.go:22` | error | `"urls: invalid signature"` | Missed | MR49 |
+| `urls/signed.go:25` | error | `"urls: signed URL has expired"` | Out of scope | `ErrExpired` reports a link whose signature is right, so a call made it, and whose time has passed, which the clock decides. |
+| `urls/signed.go:82` | error | `"urls: %w"` | Missed | #7 |
+| `urls/signed.go:86` | error | `"urls: %w"` | Missed | MR49 |
+| `urls/signed.go:90` | error | `"urls: %w"` | Missed | MR49 |
+| `urls/signed.go:93` | error | `"urls: %w"` | Missed | MR49 |
+| `urls/signed.go:127` | error | `"%q is reserved in signed URLs, so rename the parameter"` | Missed | #7, MR49 |
+| `urls/urls.go:270` | error | `"give the parameters as names and values in pairs, or as one urls.Params"` | Missed | #7 |
+| `urls/urls.go:277` | error | `"the parameter name %v isn't a string"` | Missed | #7 |
+| `urls/urls.go:290` | error | `"can't match %T to a route parameter; name the parameters explicitly"` | Missed | MR49 |
+| `urls/urls.go:293` | error | `"multiple models match the %q parameter; name the parameters explicitly"` | Missed | MR49 |
+| `urls/urls.go:313` | error | `"urls: no route is named %q"` | Missed | #7 |
+| `urls/urls.go:318` | error | `"urls: route %q: %w"` | Missed | #7, MR49 |
+| `urls/urls.go:322` | error | `"urls: route %q: %w"` | Missed | #7 |
+| `urls/urls.go:329` | error | `"urls: route %q: %w"` | Missed | MR16 |
+| `urls/urls.go:341` | error | `"urls: route %q: %w"` | Missed | #7 |
+| `urls/urls.go:348` | error | `"urls: route %q: %w"` | Missed | #7, MR49 |
+| `urls/urls.go:375` | error | `"the %q parameter: %w"` | Missed | MR16 |
+| `urls/urls.go:450` | error | `"missing the %q parameter"` | Missed | #7 |
+| `urls/urls.go:452` | error | `"%q is given, but %q before it isn't"` | Missed | #7 |
+| `urls/urls.go:479` | error | `"missing the %q parameter"` | Missed | #7 |
+| `urls/urls.go:482` | error | `"the domain parameter %q must be one host label, such as acme, not %q"` | Missed | MR49 |
 | `validation/for.go:55` | panic | `"validation: For requires a non-nil pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:59` | panic | `"validation: For requires a pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:148` | panic | `"validation: rule.Each on %s.%s requires a slice, array, or map field, not %s"` | Missed | #5 |
@@ -651,3 +820,71 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/validation.go:302` | panic | `"validation: Input.Target must be a non-nil pointer to a struct, not %T"` | Missed | #5 |
 | `validation/validation.go:707` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
 | `validation/validation.go:732` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
+| `vite/vite.go:38` | error | ``"vite: the manifest can't be read: run `npm run build`, or `npm run dev` for the development server"`` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
+| `vite/vite.go:187` | error | `"vite: %s isn't in the manifest %s: add it to the plugin's input and build again"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
+| `vite/vite.go:276` | error | `"vite: %s isn't in the manifest %s: add it to the plugin's assets and build again"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
+| `vite/vite.go:308` | error | `"%w: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
+| `vite/vite.go:316` | error | `"%w: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
+| `vite/vite.go:320` | error | `"vite: %s isn't a Vite manifest: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
+| `web/bind.go:53` | panic | `"web: Bind and Validate need a non-nil pointer, not %T"` | Missed | #8 |
+| `web/bind.go:185` | panic | `"web: field %s on %s has unbindable non-empty interface type %s; tag it json:\"-\", unexport it, or use a concrete type"` | Missed | #8 |
+| `web/bind.go:187` | panic | `"web: cannot bind request input into non-empty interface type %s; use a concrete type"` | Missed | #8 |
+| `web/bind.go:191` | panic | `"web: field %s on %s has unbindable type %s; tag it json:\"-\", unexport it, or use a supported type"` | Missed | #8 |
+| `web/bind.go:193` | panic | `"web: cannot bind request input into type %s; use a supported type"` | Missed | #8 |
+| `web/bind.go:204` | panic | `"web: field %s on %s has unknown transform %q; use \"lowercase\" or \"uppercase\""` | Missed | #8 |
+| `web/bind.go:207` | panic | `"web: field %s on %s has transform %q, which only supports string fields (or pointers, Sometimes, slices, arrays, or maps of strings), not %s"` | Missed | #8 |
+| `web/bind.go:282` | panic | `"validation: %s can only be used as a direct struct field"` | Internal | Unreachable: `BindInto` and `structTarget` call `dot.CheckSometimes` first, which panics in the same words (`internal/dot/struct.go:220`) for each type that `decode` would meet here. |
+| `web/body.go:106` | error | `"The request body is empty."` | Out of scope | It depends on the body that the client sent with the request. |
+| `web/body.go:121` | error | `"The request body must be valid JSON."` | Missed | MR50 |
+| `web/body.go:131` | error | `"The request body could not be read."` | Out of scope | It depends on the body that the client sent with the request. |
+| `web/body.go:145` | error | `"The request body is not valid JSON."` | Out of scope | It depends on the body that the client sent with the request. |
+| `web/body.go:207` | error | `"The request body is nested more than %d levels deep."` | Out of scope | It depends on the body that the client sent with the request. |
+| `web/body.go:340` | error | `"The request body must be valid JSON."` | Out of scope | It depends on the body that the client sent with the request. |
+| `web/body.go:398` | error | `"web: encode transformed JSON value at %q: %w"` | Out of scope | It wraps the error of encoding the value that one of the application's own input transforms returned. |
+| `web/body.go:453` | error | `"The request body is not a valid form."` | Out of scope | It depends on the body that the client sent with the request. |
+| `web/body.go:472` | error | `"The multipart body has no boundary."` | Out of scope | It depends on the body that the client sent with the request. |
+| `web/body.go:669` | error | `"%s: %w"` | Out of scope | Whether the request passes its limits depends on what the client sent. |
+| `web/body.go:669` | error | `"The POST data is too large."` | Out of scope | Whether the request passes its limits depends on what the client sent. |
+| `web/connbody.go:124` | error | `"The request body took too long to arrive."` | Out of scope | It depends on how fast the client sends the request's body. |
+| `web/error.go:30` | error | `"web: the server shut down while the request was in progress"` | Out of scope | `ErrShutdown` is the cause of a context that the server's shutdown ends while a request runs. |
+| `web/error.go:91` | error | `"web: Fail needs an error, but it was given nil"` | Missed | #8 |
+| `web/error.go:129` | error | `"%v"` | Out of scope | `Abortf` hands `Errorf` the words that the application shows its visitor, not a mistake in the program. |
+| `web/error.go:144` | error | `"%v"` | Out of scope | `Errorf` formats the words that the application shows its visitor, not a mistake in the program. |
+| `web/error.go:154` | error | `"%v: %v"` | Out of scope | `Error` gives the status text, and the error that the application wrapped at run time. |
+| `web/error.go:208` | error | `"The given data was invalid."` | Out of scope | `InputError` reports input that a rule rejects, the result validation exists to give, not a mistake in the program. |
+| `web/error.go:212` | error | `"%v (and 1 more error)"` | Out of scope | `InputError` reports input that a rule rejects, the result validation exists to give, not a mistake in the program. |
+| `web/error.go:215` | error | `"%s (and %d more errors)"` | Out of scope | `InputError` reports input that a rule rejects, the result validation exists to give, not a mistake in the program. |
+| `web/error.go:237` | error | `"panic: %v"` | Out of scope | `PanicError` reports a panic in a handler, or in a function given to package `task`, when it runs. |
+| `web/error.go:250` | panic | `"%v"` | Internal | It panics again with `http.ErrAbortHandler`, which net/http's server recovers without logging it. |
+| `web/precognition.go:39` | error | `"precognitive validation passed"` | Out of scope | Whether the request is a live validation that passes depends on what the client sent. `Fail` answers it with a 204. |
+| `web/proxy.go:36` | error | `"web: %q isn't an IP address or network, such as 10.0.0.0/8"` | Missed | #7 |
+| `web/request.go:547` | panic | `"web: %s %s has no session: add the StartSession middleware to its route"` | Missed | MR51 |
+| `web/request.go:564` | panic | `"web: %s %s has no authentication for %s: append auth.Session[%[3]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via"` | Missed | #6 |
+| `web/request.go:569` | panic | `"web: %s %s logs in %s, not %s"` | Missed | #6 |
+| `web/request.go:676` | error | `"web: the %s cookie is %d bytes, and browsers ignore cookies over %d bytes, so they won't keep it: store less in it, or, for the session cookie, choose another session driver"` | Missed | MR50 |
+| `web/response.go:84` | error | `"web: encoding a JSON response: %w"` | Missed | #15 |
+| `web/response.go:387` | error | `"web: can't redirect to %q: it isn't a valid header value"` | Missed | MR50 |
+| `web/stream.go:83` | error | `"web: encoding a JSON stream's key: %w"` | Missed | MR50 |
+| `web/stream.go:99` | error | `"web: encoding a JSON stream's item: %w"` | Missed | #15 |
+| `web/stream.go:116` | error | `"web: the client is no longer receiving the response"` | Out of scope | `errClientGone` marks a write that failed because the client left. |
+| `web/stream.go:139` | error | `"%w: %w"` | Out of scope | It wraps the error of a write to a client that left. |
+| `web/stream.go:153` | panic | `"%v"` | Internal | It panics with `http.ErrAbortHandler`, which net/http's server recovers without logging it, to cut the connection. |
+| `web/stream.go:171` | panic | `"%v"` | Internal | It panics with `http.ErrAbortHandler`, which net/http's server recovers without logging it, to cut the connection. |
+| `web/stream.go:369` | error | `"web: an event's name can't contain line breaks: %q"` | Missed | MR50 |
+| `web/stream.go:372` | error | `"web: an event's ID can't contain line breaks: %q"` | Missed | MR50 |
+| `web/stream.go:384` | error | `"web: rendering an event's view: %w"` | Missed | #8 |
+| `web/stream.go:390` | error | `"web: encoding an event's data: %w"` | Missed | #15 |
+| `web/validate.go:143` | panic | `"web: %s needs a non-nil pointer to a struct, not %T"` | Missed | #8 |
+| `web/validate.go:195` | panic | `"web: embedded interface %s on %s defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto"` | Missed | #8 |
+| `web/validate.go:211` | panic | `"web: embedded pointer struct *%s on %s defines Authorize, which cannot run on a nil pointer; embed %s by value or initialize it before ValidateInto"` | Missed | #8 |
+| `web/validate.go:266` | panic | `"web: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Missed | #8 |
+| `web/validate.go:274` | panic | `"web: the Authorize method of %s has signature %s, so Laravel would ignore it: declare it as func (*%s) Authorize(*web.Request) error"` | Missed | #8 |
+| `web/validate.go:277` | panic | `"web: nested struct %s defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize"` | Missed | #8 |
+| `web/validate.go:295` | panic | `"web: unexported embedded struct %s on %s defines Authorize, which Laravel cannot invoke; export %s or call it from %s's own Authorize method"` | Missed | #8 |
+| `web/validate.go:298` | panic | `"web: unexported embedded interface %s on %s defines Authorize, which Laravel cannot invoke; export %s or call it from %s's own Authorize method"` | Missed | #8 |
+| `web/validate.go:302` | panic | `"web: unexported embedded type %s on %s defines Authorize, which Laravel cannot invoke; call it from %s's own Authorize method"` | Missed | #8 |
+| `web/validate.go:310` | panic | `"web: the Authorize method of %s has signature %s, so Laravel would ignore it: declare it as Authorize(*web.Request) error"` | Missed | #8 |
+| `web/validate.go:313` | panic | `"web: nested struct %s embeds %s which defines Authorize, and Authorize only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize"` | Missed | #8 |
+| `web/validate.go:320` | panic | `"web: embedded non-struct type %s on %s defines Authorize, which Laravel cannot invoke; embed a struct or call it from %s's own Authorize method"` | Missed | #8 |
+| `web/view.go:198` | error | `"web: the request rendered no view"` | Out of scope | `Rerender` returns it when the request, as it ran, rendered no view. |
+| `web/view.go:302` | error | `"web: there's no view named %s, because the kernel has no views: set its Views"` | Missed | MR50 |

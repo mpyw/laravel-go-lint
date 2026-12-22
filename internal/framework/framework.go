@@ -1,8 +1,8 @@
-// Package framework loads go.laravel.com/model, go.laravel.com/factory, and
-// go.laravel.com/schedule, at the version go.mod pins, for the tests that compare the analyzers'
-// tables with the framework's, and the root package go.laravel.com for the
-// site list. It parses and type-checks the framework's source, and runs
-// none of it.
+// Package framework loads go.laravel.com/model, go.laravel.com/factory,
+// go.laravel.com/schedule, and go.laravel.com/task, at the version go.mod
+// pins, for the tests that compare the analyzers' tables with the
+// framework's, and the root package go.laravel.com for the site list. It
+// parses and type-checks the framework's source, and runs none of it.
 package framework
 
 import (
@@ -25,6 +25,7 @@ var (
 	load         = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/model") })
 	loadFactory  = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/factory") })
 	loadSchedule = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/schedule") })
+	loadTask     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/task") })
 	loadRoot     = sync.OnceValues(func() ([]*packages.Package, error) {
 		return packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedImports | packages.NeedDeps, Dir: testdata()}, "go.laravel.com")
 	})
@@ -61,6 +62,13 @@ func Schedule(t testing.TB) *packages.Package {
 	t.Helper()
 
 	return model(t, loadSchedule)
+}
+
+// Task returns the task package, parsed and type-checked.
+func Task(t testing.TB) *packages.Package {
+	t.Helper()
+
+	return model(t, loadTask)
 }
 
 // Root returns the root package, go.laravel.com, parsed but not

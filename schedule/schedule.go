@@ -15,6 +15,10 @@
 // whose jitter isn't shorter than its interval. It reads the ticks of a
 // laravel.Options literal that is returned, or given to laravel.New or
 // laravel.Run, and those a Register function gives to Registrar.Ticks.
+//
+// And it reports a call of go.laravel.com/task that panics for its
+// arguments: Map or Each given a constant limit below 1, or First given no
+// functions.
 package schedule
 
 import (
@@ -22,19 +26,21 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
 	"github.com/mpyw/laravel-go-lint/internal/schedule/chain"
+	"github.com/mpyw/laravel-go-lint/internal/schedule/task"
 	"github.com/mpyw/laravel-go-lint/internal/schedule/tick"
 )
 
-// Analyzer reports schedule tasks that Schedule.Check rejects, and ticks
-// that laravel.New rejects.
+// Analyzer reports schedule tasks that Schedule.Check rejects, ticks that
+// laravel.New rejects, and calls of package task that panic.
 var Analyzer = &analysis.Analyzer{
 	Name:     "schedule",
-	Doc:      "report go.laravel.com/schedule tasks that Schedule.Check rejects: a cron expression, time of day, or frequency the scheduler can't parse, or a task's kind and options that don't go together; and laravel.Tick literals that laravel.New rejects",
+	Doc:      "report go.laravel.com/schedule tasks that Schedule.Check rejects: a cron expression, time of day, or frequency the scheduler can't parse, or a task's kind and options that don't go together; laravel.Tick literals that laravel.New rejects; and calls of go.laravel.com/task's Map, Each, and First that panic for a limit below 1 or no functions",
 	URL:      "https://mpyw.github.io/laravel-go-lint/scheduling/#what-it-reports",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		chain.Run(pass)
 		tick.Run(pass)
+		task.Run(pass)
 		return nil, nil
 	},
 }

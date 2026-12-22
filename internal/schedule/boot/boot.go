@@ -1,6 +1,6 @@
 // Package boot reads what the schedule analyzer's checks share: the calls
-// that the functions laravel.New calls make on what it gives them, and
-// constants.
+// that the functions laravel.New calls make on what it gives them, constants,
+// and calls whose arguments are one call.
 package boot
 
 import (
@@ -100,6 +100,18 @@ func Int(info *types.Info, e ast.Expr) (int64, bool) {
 	n, _ := constant.Int64Val(constant.ToInt(tv.Value))
 
 	return n, true
+}
+
+// Spread reports whether call's arguments are one call of several
+// results, as in Between(two()). Then call.Args doesn't hold one
+// expression per parameter.
+func Spread(info *types.Info, call *ast.CallExpr) bool {
+	if len(call.Args) != 1 {
+		return false
+	}
+	_, ok := info.TypeOf(call.Args[0]).(*types.Tuple)
+
+	return ok
 }
 
 // changes reports whether body assigns v, assigns the value it points to

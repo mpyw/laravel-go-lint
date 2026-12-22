@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, schedule.Analyzer, "example.com/app/schedule/cron", "example.com/app/schedule/tick")
+	analysistest.Run(t, dir, schedule.Analyzer, "example.com/app/schedule/cron", "example.com/app/schedule/tick", "example.com/app/schedule/task")
 }

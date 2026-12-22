@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 23 |
-| Oracle | 94 |
-| Test | 38 |
+| Oracle | 96 |
+| Test | 39 |
 | Out of scope | 1 |
 | Open | 0 |
-| Total | 180 |
+| Total | 183 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -60,7 +60,7 @@ Each link checks one step from the framework to a report.
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | S0 | Each diagnostic names a check that fails: with the call's other mistakes fixed, every order the framework may take panics with it, in the framework's words. The first diagnostic of a call is the first panic of some run. A later one need not be (`With("a", "b")` with both wrong). When unsure, the analyzer stays silent. | Oracle | `Check.genuine_run`, `Check.head_reports_run`, `Check.stopped_genuine`; `Check.s0_too_strong` refutes "every diagnostic is a first panic". `TestFrameworkPanicsExactlyWhereTheAnalyzersReport`, `TestFrameworkPanicsOnExactlyTheTagsReported`, `TestReaderAgreesWithTheFramework`. |
-| S1 | Every panic and fixed error of `model`, `factory`, `schedule`, the root package `go.laravel.com`, and the `go.laravel.com` packages the first three import has one row in `proof/SITES.md`: Reported by analyzers, under rows of this file; Missed, when constants in the user's source can decide it, under issues or items of "Missed reports still open"; Out of scope, when they can't; or Internal, each with its reason. A fixed error includes the words of an error type's `Error` method. Each pattern of each want of the fixtures is the words of a row Reported by its analyzer, and a want inside a wrapper's words, such as `the task %s: %s`, counts only when its inner words are too. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the packages and the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, a Reported row that no want of its analyzer's fixtures gives the words of, and a want pattern that no Reported row gives the words of. `TestEnumerateFindsRecorders` holds the enumeration to recorders, of its own package and of another, holders, error types, and the shapes it must fail on, `TestReadWantsReadsEveryPattern` to every pattern of a want, and `TestUnreportedPeelsWrappers` to a wrapper's inner words. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there", "a want is the words of no row of SITES.md", "the site list leaves out the imported packages", "the site list leaves out the root package", "a recorder's call isn't a site", "a recorder of another package isn't found", "a recorder of a format parameter isn't found", "a recorder through fmt.Sprint isn't found", "an Error method's words aren't sites", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a variable that starts empty isn't a holder", "a recorder's format doesn't wrap an err", "a recorder's wrapper counts without its inner words", "fmt.Errorf or errors.New as a value is allowed", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", "a wrapper's inner words aren't checked". |
+| S1 | Every panic and fixed error of `model`, `factory`, `schedule`, `task`, the root package `go.laravel.com`, and the `go.laravel.com` packages the first four import has one row in `proof/SITES.md`: Reported by analyzers, under rows of this file; Missed, when constants in the user's source can decide it, under issues or items of "Missed reports still open"; Out of scope, when they can't; or Internal, each with its reason. A fixed error includes the words of an error type's `Error` method, and those it builds in a variable that it returns. Each pattern of each want of the fixtures is the words of a row Reported by its analyzer, and a want inside a wrapper's words, such as `the task %s: %s`, counts only when its inner words are too. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the packages and the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, a Reported row that no want of its analyzer's fixtures gives the words of, and a want pattern that no Reported row gives the words of. `TestEnumerateFindsRecorders` holds the enumeration to recorders, of its own package and of another, holders, error types, and the shapes it must fail on, `TestReadWantsReadsEveryPattern` to every pattern of a want, and `TestUnreportedPeelsWrappers` to a wrapper's inner words. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there", "a want is the words of no row of SITES.md", "the site list leaves out the imported packages", "the site list leaves out the root package", "a recorder's call isn't a site", "a recorder of another package isn't found", "a recorder of a format parameter isn't found", "an Error method's words aren't sites", "a message an Error method returns in a variable isn't a site", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a variable that starts empty isn't a holder", "a verb with words after it takes words", "a recorder's format doesn't wrap an err", "a recorder's wrapper counts without its inner words", "fmt.Errorf or errors.New as a value is allowed", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", "a wrapper's inner words aren't checked". |
 
 ## A. Columns
 
@@ -272,6 +272,8 @@ The schedule area, `go.laravel.com/schedule`. Its report is the error `Schedule.
 
 T24 to T31 are of the ticks, `laravel.Tick` of the root package, whose error `laravel.New` returns from `checkTicks` (`ticks.go:129-152`). `Schedule/Tick.lean` holds both ports, the framework's and that of `internal/schedule/tick`, and the theorems. `TestTicksAgreeWithLean` holds the analyzer to `Tick.analyze`, and `TestLeanTicksAgreeWithTheFramework` (build tag `scheduleoracle`) holds `laravel.New` to `Tick.runtime`, on lists from one generator.
 
+T32 to T34 are of the functions of `go.laravel.com/task`, which panic for their arguments. `internal/schedule/task` checks one call at a time against one condition, so it has no order of checks to prove, and no Lean port. The oracle runs each case.
+
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | T1 | A report on a chain is the error `Check` gives its task, `"the task %s: %s"`, for every value of the arguments the analyzer can't read, when `unicode.IsLetter` or `unicode.IsDigit` holds on an ASCII rune just when it is an ASCII letter or digit. A report of a cron field or a time also needs the application to register the task's command; a report of a failed method or of the task's kind and options holds for every registry, since `check` reads the registry after them. | Oracle | `Analyze.sound` (with the registry), `Analyze.sound_task` (any registry, for a problem that isn't the parse's), from `Analyze.sim_replay`, `Analyze.report_sound`, `Analyze.firstKind_read`, `Analyze.kindTests_read`. Witnesses through it: `Analyze.sound_weekday`, `Analyze.sound_partial` (an unread `HourlyAt` overwritten), `Analyze.queue_known_connection`. `TestScheduleAgreesWithLean`, `TestLeanRuntimeAgreesWithTheFramework`, and the oracle on `cron/cron.go`. `TestQuotedClassesAreASCIIs` checks the classes. |
@@ -305,6 +307,9 @@ T24 to T31 are of the ticks, `laravel.Tick` of the root package, whose error `la
 | T29 | `Tick.runtime` is what `laravel.New` says of the ticks of an application, whether they are `Options.Ticks` or are given to `Registrar.Ticks`. | Oracle | `TestLeanTicksAgreeWithTheFramework` builds an application of each generated list, and requires every problem. Control "the Lean model's runtime swaps a tick's interval and jitter". |
 | T30 | The analyzer reads the ticks of a `laravel.Options` literal only where `laravel.New` gets it as it is written: returned by a function, or given to `laravel.New` or `laravel.Run`. It can't see whether the function's caller changes the options, or builds an application of them, and takes the return as the sign. It reads the ticks given to `Registrar.Ticks` on the parameter of a function shaped `func(*laravel.Registrar) error`, under the rules T21 has for a schedule function. | Test | `tick/tick.go`, whose cases the oracle runs, all but `laravel.Run`'s, which ends the process. `tick/unsure.go` (analysistest only: options in a variable, given to another function, or whose ticks are assigned; a list in a variable or from `append`; a registrar in another variable, one the function assigns, a closure, and functions of other shapes). Controls "the options given to any function are read", "a function of any result is a Register function", "the ticks of any registrar are read", "ticks given to a registrar as a slice aren't read". |
 | T31 | The analyzer's words for ticks, and the order and the conditions they are for, are `checkTicks`'s. | Test | `TestTickMessagesAreTheFrameworks` parses the framework's source. Control "the analyzer's words of a tick's Run differ from the framework's". |
+| T32 | A report on a call of `task.Map`, `task.Each`, or `task.First` is the panic the call makes each time it runs, whatever its other arguments are: a constant limit below 1, or no functions. The check is the first statement of each function (`task/task.go:183`, `:220`, `:241`), so an empty list of items or a nil context doesn't come before it. As I2 says, a report assumes that the run reaches the call, and it doesn't look for a `recover`. | Oracle | `task/task.go` (`Calls`, one call for each case; `unreached`, a call that never runs and one whose panic is recovered, is analysistest only). `TestMessagesAreTheFrameworks` holds that the check comes first. Controls "a limit of zero passes", "First given a function is reported", "a task call's want isn't what the framework says". |
+| T33 | The analyzer reads a call that names the function of `go.laravel.com/task`: with its type arguments or without, in parentheses, or with the package under another name or a dot import. It leaves out a function of the same name in another package named `task`, the package's other functions, and a call through a variable. It is silent on a limit that isn't a constant, on `First` given anything after its context, a slice with `...` included, and on a call whose arguments are one call of several results. | Oracle | `task/imports.go`, `task/task.go`, `task/unsure.go` (analysistest only: the framework panics). Controls "a limit it can't read is zero", "the limit of Map isn't read", "the limit of Each isn't read", "Run is read as First", "the functions of any package named task are read", "a call of several results is read as the arguments of a task call", "a task call through a variable has a callee", "a limit is reported at its call". |
+| T34 | The analyzer's words for these calls, the condition each is for, and the place of the limit among the arguments are the framework's. | Test | `TestMessagesAreTheFrameworks` parses the framework's source. Control "the analyzer's words of a limit differ from the framework's". |
 
 ## Violations found
 
@@ -344,7 +349,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 135 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 148 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -402,11 +407,12 @@ CI runs all 135 controls and fails when one isn't caught. The script names the c
 | a recorder's call isn't a site |
 | a recorder of another package isn't found |
 | a recorder of a format parameter isn't found |
-| a recorder through fmt.Sprint isn't found |
 | an Error method's words aren't sites |
+| a message an Error method returns in a variable isn't a site |
 | a local declaration ends a function's holders |
 | a var declaration doesn't start a holder |
 | a variable that starts empty isn't a holder |
+| a verb with words after it takes words |
 | a recorder's format doesn't wrap an err |
 | a recorder's wrapper counts without its inner words |
 | fmt.Errorf or errors.New as a value is allowed |
@@ -477,11 +483,24 @@ CI runs all 135 controls and fails when one isn't caught. The script names the c
 | the options given to any function are read |
 | a function of any result is a Register function |
 | the ticks of any registrar are read |
+| what any method of a registrar is given is read as ticks |
 | ticks given to a registrar as a slice aren't read |
 | the analyzer's words of a tick's Run differ from the framework's |
 | a tick's want isn't what the framework says |
 | the Lean model calls a tick without a Run one without an interval |
 | the Lean model's runtime swaps a tick's interval and jitter |
+| a limit of zero passes |
+| a limit it can't read is zero |
+| the limit of Map isn't read |
+| the limit of Each isn't read |
+| Run is read as First |
+| First given a function is reported |
+| the functions of any package named task are read |
+| a call of several results is read as the arguments of a task call |
+| a task call through a variable has a callee |
+| a limit is reported at its call |
+| the analyzer's words of a limit differ from the framework's |
+| a task call's want isn't what the framework says |
 
 ## Missed reports still open
 
@@ -531,3 +550,12 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR40 | The faker's `DateBetween` panics when start is after end (`factory/faker.go:402`). `date.Date` is a struct with exported fields, so two literals such as `date.Date{Year: 2026, Month: 2, Day: 1}` decide it. No analyzer reads it, and #9 leaves it out, as if its arguments were `time.Time` values. |
 | MR41 | A fake given a context that belongs to no test client panics (`internal/fake/fake.go:110`): the client of `broadcasttest.New`, `eventtest.New`, `httpclienttest.New`, `mailtest.New`, `notificationtest.New`, `processtest.New`, `queuetest.New`, `slacktest.New`, `smstest.New`, `workflowtest.New`, and `workflowtest.Start` is any value with a `Context` method, so `mailtest.New(t)` with a `*testing.T` compiles and always panics. The argument's type decides it. No analyzer reads it, and #14 leaves the fakes out. |
 | MR42 | A tick that `laravel.New` rejects in a list, or with options, that aren't literals where it gets them isn't reported: ticks in a variable or from `append`, options in a variable or given to another function, such as `laraveltest.New`, and `o.Ticks = []laravel.Tick{...}` (T30). Neither is a name that two lists share (T27), the ticks that an index leaves out, nor a `Run` that is a nil variable or conversion (T25). |
+| MR43 | `task.Map` and `task.Each` given a limit below 1 that isn't a constant, or called through a variable, and `task.First` given a slice that is nil or an empty literal, panic and aren't reported (T33). `task.Timeout` with a constant limit of zero or less gives its function a context that has already ended, so it returns `TimeoutError`'s words (`task/task.go:314`) unless the function returns first without reading the context. No analyzer reads its limit, and #13 doesn't list it. |
+| MR44 | `head.Merge`, `head.ErrorPage`, `head.Render`, and `head.Tags` panic when given `context.Background()` or another context that isn't a request's (`head/head.go:337`). #8 leaves it to #14, which doesn't list `head`. A `head.Schema` whose type encodes as JSON that isn't an object, such as a slice type, fails the render (`head/render.go:423`), which follows from the type, and #8 doesn't list it. No analyzer reads either. |
+| MR45 | Constants given to `httpclient` decide errors that #3's INFRA-5 doesn't list: a header's value with a control character (`httpclient/client.go:213`), an attachment's name with one (`httpclient/body.go:142`), a method given to `Send` or `Stream` that isn't an HTTP token (`httpclient/send.go:211`), a URL that doesn't parse or has no host (`httpclient/url.go:33`, `:39`), and a URL parameter that is empty, `.`, or `..` (`:80`). A URL whose port is over 65535, such as `http://localhost:80000`, parses, and then no connection to it can be made, so each request fails (`httpclient/response.go:106`). `Response.JSON` and the `*JSON` functions fail for each answer when T is a type that no JSON decodes into, such as a channel (`httpclient/response.go:175`). A test's fake that prevents stray requests, and has no answer for a constant URL, fails the request (`httpclient/client.go:123`). No analyzer reads them. |
+| MR46 | `session.FileStore`'s `Read` and `Write` return an error for a constant ID that `session.ValidID` rejects (`session/store.go:274`). The framework gives them only IDs that it made or checked. No analyzer reads it, and no issue plans it. |
+| MR47 | Disks written as constants, in `Options.Config` or `Options.Configure`, through an Env literal (MR29), or given to `Disk.Build`, decide the errors of `storage`: an S3 or Laravel Cloud disk without its bucket, endpoint, or keys (`storage/s3.go:79`, `:119`), an endpoint or a URL that isn't HTTP (`:106`), a bucket's name that can't be in a host name (`:82`), two disks with one mount (`storage/storage.go:113`), a default disk that isn't configured (`:124`), a read-through disk that reaches itself or names a disk that isn't there (`:140`, `:144`, `:235`), and a nil disk or a pointer to one (`:187`). `:120`, `:151`, and `:238` wrap them. No analyzer reads configuration. #3's INFRA-8 plans only a local disk's mount and root. |
+| MR48 | Constants given to a disk's methods decide errors that #3's INFRA-1 and INFRA-7 don't list: a name that no disk has (`storage/storage.go:210`), a negative limit of `GetWithLimit`, which every file is over (`:51`, `:307`), a content type that isn't a header's value (`:558`, `:581`), a file copied or moved onto itself (`storage/transfer.go:74`), a seek before the start of an S3 file (`storage/s3.go:365`), and an S3 URL's lifetime under a second or over a week (`:649`). `URL`, `TemporaryURL`, and `Path` fail on a disk that the configuration makes private, without a mount, or not local (`storage/storage.go:490`, `:496`, `:622`, `:641`), and the disk's name is most often a constant. No analyzer reads them, and #3 lists an unknown disk, an S3 lifetime, and a copy onto itself as not planned. |
+| MR49 | Constants given to `urls` decide errors that #7 doesn't list: a path that doesn't parse, or whose own query doesn't parse or holds `signature` or `expires` (`urls/signed.go:86`, `:90`, `:93`), and models given without names that match no parameter of the route, or the same one twice (`urls/urls.go:290`, `:293`), or a domain parameter that isn't one host label (`:482`), all with a route table that is in the source. `Verify` of a `url.URL` literal without its signature, or with a wrong one, returns `ErrInvalidSignature` (`urls/signed.go:22`), though a URL to verify comes from a request in the common case. No analyzer reads them. |
+| MR50 | Constants given to `web` decide errors that #8 doesn't plan: `Request.JSONInto` given a value that isn't a pointer, or a T that no JSON decodes into, which answers each body with a 400 (`web/body.go:121`), a redirect to a location with a line break (`web/response.go:387`), an event's name or ID with one (`web/stream.go:369`, `:372`), a `JSONStream`'s key that isn't valid UTF-8 (`:83`), a cookie over 4,096 bytes (`web/request.go:676`), and a view rendered by a `Kernel` literal without `Views` (`web/view.go:302`). No analyzer reads them, and #8 lists large cookies and line breaks in locations and event names as not planned. |
+| MR51 | `Request.Session` panics on a route without the `StartSession` middleware (`web/request.go:547`). The routes and their middleware are in the source, across packages. No analyzer reads them. #7 lists it as not planned, and #6's AUTH-2 plans only `auth.Session`, which gives words of its own. |
