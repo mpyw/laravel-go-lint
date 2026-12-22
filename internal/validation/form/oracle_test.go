@@ -10,14 +10,14 @@ package form
 import (
 	"encoding/json"
 	"fmt"
+	"go/types"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
 const oracleMain = `package main
@@ -37,6 +37,7 @@ import (
 
 type outcome struct {
 	Bind     string ` + "`json:\"bind\"`" + `
+	Request  string ` + "`json:\"request\"`" + `
 	Validate string ` + "`json:\"validate\"`" + `
 }
 
@@ -56,6 +57,7 @@ func main() {
 	for _, form := range forms.Cases {
 		o := outcome{Bind: panicOf(func() { form.Bind(web.NewRequest(httptest.NewRequest("GET", "/", nil))) })}
 		if form.Validate != nil {
+			o.Request = panicOf(func() { form.Request(web.NewRequest(httptest.NewRequest("GET", "/", nil))) })
 			o.Validate = panicOf(func() { form.Validate(context.Background()) })
 		}
 		out = append(out, o)
@@ -79,17 +81,19 @@ import (
 
 type Case struct {
 	Bind     func(*web.Request)
+	Request  func(*web.Request)
 	Validate func(context.Context)
 }
 
 var Cases = []Case{
 `)
 	for _, f := range forms {
+		request := fmt.Sprintf("func(r *web.Request) { _ = r.ValidateInto(new(%s)) }", f.instance)
 		validate := fmt.Sprintf("func(ctx context.Context) { _, _ = validation.Validate(ctx, new(%s)) }", f.instance)
 		if f.loops {
-			validate = "nil"
+			request, validate = "nil", "nil"
 		}
-		fmt.Fprintf(&b, "\t{func(r *web.Request) { _ = r.BindInto(new(%s)) }, %s},\n", f.instance, validate)
+		fmt.Fprintf(&b, "\t{func(r *web.Request) { _ = r.BindInto(new(%s)) }, %s, %s},\n", f.instance, request, validate)
 	}
 	b.WriteString("}\n")
 
@@ -124,18 +128,46 @@ func oracleRun(t *testing.T, dir, src string, out any) {
 	}
 }
 
-const oracleWords = " can only be used as a direct struct field"
+// oracleWords matches the panics that a Problem holds.
+var oracleWords = regexp.MustCompile(`^validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as func \(\*.*)$`)
+
+// oracleWalk is what a call of the framework is held to: the problem that the
+// analyzer finds in t, and whether its walks of t stop before their end.
+type oracleWalk func(t types.Type) (found *Problem, stopped bool)
+
+func oracleBind(t types.Type) (*Problem, bool) {
+	var w walk
+
+	return Bound(t), w.visit(t, false, nil, nil)
+}
+
+func oracleRequest(t types.Type) (*Problem, bool) {
+	found, stopped := oracleBind(t)
+	if stopped || (&requestDoubt{}).visit(t, true, nil) {
+		return found, true
+	}
+	w := walk{schema: true, request: true}
+
+	return Requested(t, false), w.visit(t, false, nil, nil)
+}
+
+func oracleValidate(t types.Type) (*Problem, bool) {
+	w := walk{schema: true}
+
+	return Validated(t, false), w.visit(t, false, nil, nil)
+}
 
 // TestWalkAgreesWithTheFramework gives generated forms to web.Request's
-// BindInto and to validation.Validate, and holds what the walk finds to
-// their panics:
+// BindInto and ValidateInto, and to validation.Validate, and holds what the
+// walks find to their panics:
 //
-//   - A Sometimes that it finds is the panic, whole. For a generic form,
-//     whose type parameter the walk doesn't know, it is that of an instance.
-//   - When the walk ends without one, BindInto doesn't panic on a Sometimes,
-//     and Validate doesn't panic at all.
-//   - When the walk stops on a doubt, it reports nothing. Most of these
-//     forms make Validate panic in other words, and none of them is a
+//   - A Sometimes or a Rules method that they find is the panic, whole. For a
+//     generic form, whose type parameter the walk doesn't know, it is that of
+//     an instance.
+//   - When the walks end without one, BindInto doesn't panic on a Sometimes,
+//     and the other two don't panic at all.
+//   - When a walk stops on a doubt, it reports nothing. Most of these
+//     forms make the two panic in other words, and none of them is a
 //     form that the walk calls clean.
 //
 // It runs the framework, so it builds with the schemaoracle tag, and needs
@@ -148,47 +180,50 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 		forms := g.write()
 		dir := t.TempDir()
 		read := genModule(t, dir, g, forms, oracleCases(forms))
-		var framework []struct{ Bind, Validate string }
+		var framework []struct{ Bind, Request, Validate string }
 		oracleRun(t, dir, oracleMain, &framework)
 		if len(framework) != len(forms) {
 			t.Fatalf("seed %d: the program ran %d of %d forms", seed, len(framework), len(forms))
 		}
 		for i, f := range forms {
 			for _, call := range []struct {
-				name   string
-				schema bool
-				got    string
-			}{{"bind", false, framework[i].Bind}, {"validate", true, framework[i].Validate}} {
-				if call.schema && f.loops {
+				name string
+				walk oracleWalk
+				got  string
+			}{{"bind", oracleBind, framework[i].Bind}, {"request", oracleRequest, framework[i].Request}, {"validate", oracleValidate, framework[i].Validate}} {
+				binds := call.name == "bind"
+				if !binds && f.loops {
 					continue
 				}
-				w := walk{schema: call.schema}
-				stopped := w.visit(read[i], false, nil, nil)
-				misplaced := strings.HasSuffix(call.got, oracleWords)
+				found, stopped := call.walk(read[i])
+				ours := oracleWords.MatchString(call.got)
 				kind := call.name
 				switch {
-				case w.found != nil && !schema.TypeSpellable(w.found.Type):
-					// The Sometimes holds the type parameter.
+				case found != nil && found.Words() == "":
+					// The words name the type parameter.
 					kind += " unspelled"
-				case w.found != nil:
+				case found != nil:
 					kind += " found"
-					if want := "validation: " + schema.TypeString(w.found.Type) + oracleWords; call.got != want {
+					if found.Rules != nil {
+						kind = call.name + " refused"
+					}
+					if want := "validation: " + found.Words(); call.got != want {
 						t.Errorf("seed %d: %s of %s: the walk finds %q, but the framework says %q", seed, call.name, f.instance, want, call.got)
 					}
 				case !stopped:
 					kind += " clean"
-					if misplaced || call.schema && call.got != "" {
+					if ours || !binds && call.got != "" {
 						t.Errorf("seed %d: %s of %s: the walk finds nothing, but the framework says %q", seed, call.name, f.instance, call.got)
 					}
-				case misplaced:
-					kind += " doubt, and a Sometimes first"
+				case ours:
+					kind += " doubt, and a problem of ours first"
 				case call.got != "":
 					kind += " doubt, and other words"
 				default:
 					kind += " doubt, and nothing"
 				}
 				counts[kind]++
-				if !call.schema && stopped && w.found == nil && f.name == f.instance {
+				if binds && stopped && found == nil && f.name == f.instance {
 					t.Errorf("seed %d: the walk stops on %s, which has no type parameter", seed, f.name)
 				}
 			}
@@ -198,6 +233,7 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 			return
 		}
 	}
-	genFloor(t, int(seeds), counts, "bind found", "bind clean", "validate found", "validate clean", "validate doubt, and other words",
-		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules")
+	genFloor(t, int(seeds), counts, "bind found", "bind clean", "request found", "request refused", "request clean", "request doubt, and other words",
+		"validate found", "validate refused", "validate clean", "validate doubt, and other words",
+		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
 }

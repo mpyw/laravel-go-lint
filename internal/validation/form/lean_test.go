@@ -10,6 +10,7 @@ package form
 import (
 	"encoding/json"
 	"go/types"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -18,8 +19,10 @@ import (
 
 // formTypes numbers the types inside a form, as the Lean model's World.
 type formTypes struct {
-	types []types.Type
-	nodes []map[string]any
+	// request is walk's.
+	request bool
+	types   []types.Type
+	nodes   []map[string]any
 }
 
 // number is t's number. It reads what t holds the first time.
@@ -55,18 +58,20 @@ func (f *formTypes) node(t types.Type) map[string]any {
 		}
 	}
 	fields, duplicate := inputFields(t)
-	doubt := duplicate || mayRefuseRules(t, st)
+	doubt := duplicate || mayRefuseEmbeds(st)
 	for _, field := range fields {
 		named = append(named, f.number(field.v.Type()))
 		doubt = doubt || field.hasPathSyntax()
 	}
 
-	return map[string]any{"kind": "struct", "embeds": embeds, "fields": named, "text": readsText(t), "scalarDoubt": mayHaveRules(t), "doubt": doubt}
+	refuses := (&walk{request: f.request}).refusedRules(t) != nil
+
+	return map[string]any{"kind": "struct", "embeds": embeds, "fields": named, "text": readsText(t), "refuses": refuses, "scalarDoubt": mayHaveMethod(t, "Rules"), "doubt": doubt}
 }
 
 // TestWalkAgreesWithLean holds the walk to the Lean model's,
 // Validation.Walk.analyze, on generated forms: the same end, on the same
-// Sometimes. What the walk reads of a struct, such as its fields, comes from
+// Sometimes or struct. What the walk reads of a struct, such as its fields, comes from
 // form.go on both sides. TestWalkAgreesWithTheFramework holds that to the
 // framework. It type-checks the framework, and runs none of it.
 func TestWalkAgreesWithLean(t *testing.T) {
@@ -77,10 +82,9 @@ func TestWalkAgreesWithLean(t *testing.T) {
 		g := genSeed(seed, counts)
 		forms := g.write()
 		for _, root := range genModule(t, t.TempDir(), g, forms, "") {
-			var f formTypes
-			f.number(root)
-			for _, schema := range []bool{false, true} {
-				w := walk{schema: schema}
+			for _, w := range []walk{{}, {schema: true}, {schema: true, given: true}, {schema: true, request: true}} {
+				f := formTypes{request: w.request}
+				f.number(root)
 				kind := "clean"
 				if w.visit(root, false, nil, nil) {
 					kind = "other"
@@ -88,14 +92,18 @@ func TestWalkAgreesWithLean(t *testing.T) {
 				var end any = kind
 				if w.found != nil {
 					// Numbers come back from JSON as float64.
-					kind, end = "found", float64(f.number(w.found.Type))
+					n := float64(f.number(w.found.Type))
+					kind, end = "found", n
+					if w.found.Rules != nil {
+						kind, end = "refused", []any{n}
+					}
 				}
-				if schema {
+				if w.schema {
 					kind = "schema " + kind
 				}
 				counts[kind]++
 				want = append(want, end)
-				requests = append(requests, map[string]any{"fn": "formWalk", "types": f.nodes, "schema": schema, "steps": 1000000})
+				requests = append(requests, map[string]any{"fn": "formWalk", "types": f.nodes, "schema": w.schema, "given": w.given, "steps": 1000000})
 			}
 		}
 	}
@@ -104,11 +112,11 @@ func TestWalkAgreesWithLean(t *testing.T) {
 		if err := json.Unmarshal(answer, &got); err != nil {
 			t.Fatal(err)
 		}
-		if got != want[i] {
+		if !reflect.DeepEqual(got, want[i]) {
 			t.Errorf("the walk ends with %v, but the Lean model's with %v, on %v", want[i], got, requests[i])
 		}
 	}
 	// A binding call is stopped only by a type parameter.
-	genFloor(t, 20, counts, "clean", "found", "other", "schema clean", "schema found", "schema other",
-		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules")
+	genFloor(t, 20, counts, "clean", "found", "other", "schema clean", "schema found", "schema refused", "schema other",
+		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
 }

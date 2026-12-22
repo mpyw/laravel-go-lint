@@ -548,11 +548,14 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Validation.Walk.Covered.mono
 #print axioms LaravelGoLint.Validation.Walk.doubt_needed
 #print axioms LaravelGoLint.Validation.Walk.found_misplaced
+#print axioms LaravelGoLint.Validation.Walk.given_needed
 #print axioms LaravelGoLint.Validation.Walk.lockstep
 #print axioms LaravelGoLint.Validation.Walk.loop_needed
 #print axioms LaravelGoLint.Validation.Walk.open_needed
 #print axioms LaravelGoLint.Validation.Walk.reach_covered
+#print axioms LaravelGoLint.Validation.Walk.refused_first
 #print axioms LaravelGoLint.Validation.Walk.sound
+#print axioms LaravelGoLint.Validation.Walk.sound_refused
 #print axioms LaravelGoLint.Validation.Walk.sound_witness
 #print axioms LaravelGoLint.Validation.Walk.walk_clean
 #print axioms LaravelGoLint.Validation.Walk.walk_found

@@ -30,7 +30,8 @@ var unrun = map[string][]string{
 	"its call panics only for some arguments":     {"validation/each.unmet"},
 	"it ends the process":                         {"schedule/tick.Main"},
 	"no package can import a command":             {"validation/command.form"},
-	"its report is at a field, or at the first of the calls that share it": {
+	"its report is at a method or a field, or at the first of the calls that share it": {
+		"validation/signature/own.Calls", "validation/signature/own.Rules", "validation/signature/own.Shipment",
 		"validation/sometimes.Contact", "validation/sometimes.List", "validation/sometimes.Nested",
 		"validation/sometimes.Once", "validation/sometimes.Paired", "validation/sometimes.Sack",
 		"validation/sometimes.Table", "validation/sometimes.Wrapper",

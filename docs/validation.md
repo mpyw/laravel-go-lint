@@ -4,7 +4,7 @@ The `go.laravel.com/validation` package and its rules are checked today, by two 
 
 | Analyzer | Checks | Reports |
 | --- | --- | --- |
-| [`validationform`](#validationform) | How a form's struct is built | A `validation.Sometimes` that isn't the type of a struct's named field |
+| [`validationform`](#validationform) | How a form's struct is built | A [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, and a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call |
 | [`validationrule`](#validationrule) | How a form's rules are written | [Patterns](#patterns) that don't compile, [field pointers](#field-pointers) that `validation.For` refuses, and a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items |
 
 ## What it reports
@@ -95,6 +95,86 @@ The report is the framework's panic message, without its `validation: ` prefix. 
 
 > [!NOTE]
 > The report names a type inside another's brackets by its import path, and a type of `package main` there by `main`, as in `validation.Sometimes[main.Address]`. That is what the built command prints. `go test` compiles the package under its import path, so the same panic in its tests has that path in place of `main`.
+
+#### A `Rules` method that can't be called
+
+Validation calls a form's `Rules() validation.Rules`. A call of `web.Request` also calls `Rules(*web.Request) (validation.Rules, error)`. The framework looks at the method of the form and of each struct in it before it runs a rule, and panics on any other signature.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type StorePost struct {
+	Title string
+}
+
+func (f *StorePost) Rules() []validation.Rule {
+	return []validation.Rule{rule.Required}
+}
+
+r.Validate[StorePost]()
+```
+
+</td>
+<td><code>the Rules method of requests.StorePost returns []validation.Rule, so Laravel would ignore it: declare it as func (*requests.StorePost) Rules() validation.Rules</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type StorePost struct {
+	Title string
+}
+
+func (f *StorePost) Rules() (validation.Rules, error) {
+	return validation.For(f), nil
+}
+
+r.Validate[StorePost]()
+```
+
+</td>
+<td><code>the Rules method of requests.StorePost has signature func(*requests.StorePost) (validation.Rules, error), which cannot be called here: declare it as func (*requests.StorePost) Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type StorePost struct {
+	Title string
+}
+
+func (f *StorePost) Rules(r *web.Request) (validation.Rules, error) {
+	return validation.For(f), nil
+}
+
+validation.Validate(ctx, &StorePost{})
+```
+
+</td>
+<td><code>the Rules method of requests.StorePost has signature func(*requests.StorePost, *web.Request) (validation.Rules, error), which cannot be called here: declare it as func (*requests.StorePost) Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's panic message, without its `validation: ` prefix.
+
+| Question | Answer |
+| --- | --- |
+| Which calls are read | `Validate`, `ValidateInto`, `ValidateIn`, `ValidateIntoBag`, `Query`, and `QueryInto` of `web.Request`, and `validation.Validate`. `Bind` and `BindInto` read no rules |
+| Which structs are looked at | The form, and the structs in its fields, also behind pointers, in lists, arrays, and maps with string keys, and embedded. When the call gives rules, they take the place of the form's own method, so that one isn't looked at |
+| Where the report is | At the method's name, when the package that makes the call declares it. Otherwise at the field that holds the struct, or else at the first call |
+| How many reports a method gets | One for each package |
+| What an embedded struct's method is to the form | The report names the embedded struct. When input can't name the struct, as when it is unexported, the report names the form, which has the method too |
+| What comes first in a form with several mistakes | In `validation.Validate`, a struct's method comes before the names of its fields and what is in them. A call of `web.Request` first looks for a misplaced `Sometimes` in the whole form |
+
+> [!NOTE]
+> A call of `web.Request` looks at the methods once the request is authorized and its input can be read. Before that, it panics on an `Authorize` method that it can't call, on two fields of one name, and on a field that input can't bind to, such as a `func()`. The analyzer is silent on a form that may have one of these, until they are fixed.
 
 ### validationrule
 
@@ -460,6 +540,53 @@ func (f *UpdateProfile) Rules() validation.Rules {
 <td>
 
 ```go
+type StorePost struct {
+	Title string
+}
+
+func (f *StorePost) Rules() []validation.Rule { return nil }
+
+var form StorePost
+r.ValidateInto(&form, rule.Field(&form.Title, rule.Required))
+```
+
+</td>
+<td>The rules in the call take the place of the form's method, which the framework never looks at.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Report struct {
+	Title string
+}
+
+func (f *Report) Rules() []string { return nil }
+
+(&Report{}).Rules()
+```
+
+</td>
+<td>No call gives the struct to the framework, so the method may be anything.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Ruled interface{ Rules() []validation.Rule }
+
+type StorePost struct{ Ruled }
+
+validation.Validate(ctx, &StorePost{})
+```
+
+</td>
+<td>The framework panics in other words on an embedded type with a <code>Rules</code> method that it can't call or can't reach. A check of these is planned.</td>
+</tr>
+<tr>
+<td>
+
+```go
 var form struct{ Title string }
 items := rule.Each(rule.Max(10))
 validation.For(&form, rule.Field(&form.Title, items))
@@ -548,14 +675,14 @@ func (f *StorePage[T]) Rules() validation.Rules {
 </tbody>
 </table>
 
-The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of field pointers are in [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go).
+The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of `Rules` methods are in [`signature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation/signature). Those of field pointers are in [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go).
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
-| [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes` that the analyzer finds, and on none when it finds none. |
+| [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes` or the `Rules` method that the analyzer finds, and on none when it finds none. |
 | [Random pointers](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/pointer_oracle_test.go) | Pointers to parts of such forms, and of other variables that may lead into them, are given to `validation.For`, which must take each field that the analyzer takes, and refuse the others in the words of the report. |
 | [Lean proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Walk.lean) | A report is the framework's first panic. A form that a binding call accepts has no misplaced `Sometimes` at any depth. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
@@ -564,7 +691,7 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 ## What is still planned
 
-- In `validationform`, a `Rules` method with a signature the validator can't call
+- In `validationform`, an embedded type whose `Rules` method the validator can't reach, two fields of one JSON name, and a JSON name with a dot
 - In `validationrule`, a pattern with the delimiters of PHP, such as `"/^x$/"`
 
 The plan is in [mpyw/laravel-go-lint#5](https://github.com/mpyw/laravel-go-lint/issues/5), which lists every planned check, in order of value.

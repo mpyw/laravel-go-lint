@@ -8,15 +8,38 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
 )
 
-// walks are the framework's two walks of a form's type, and whether each is
-// checkSchema.
-var walks = map[string]bool{
-	"go.laravel.com/internal/dot.CheckSometimes":         false,
-	"(*go.laravel.com/validation.run).checkSchemaCached": true,
+// walks are the framework's two walks of a form's type.
+var walks = []string{
+	"go.laravel.com/internal/dot.CheckSometimes",
+	"(*go.laravel.com/validation.run).checkSchemaCached",
+}
+
+// reaches is which of walks each walk of points is.
+var reaches = map[walk][]string{
+	binds:     walks[:1],
+	requests:  walks,
+	validates: walks[1:],
+}
+
+// onlyBinds reports whether n is r.check(elem, dst, false, nil), a call of the
+// function of web that binds a form, told not to validate it.
+func onlyBinds(info *types.Info, n ast.Node) bool {
+	call, ok := n.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	fn := typeutil.StaticCallee(info, call)
+	if fn == nil || fn.FullName() != request+"check" {
+		return false
+	}
+	validate, ok := call.Args[2].(*ast.Ident)
+
+	return ok && validate.Name == "false"
 }
 
 // unread takes its form in a field of an Input, which the analyzer doesn't
@@ -25,10 +48,9 @@ const unread = "(go.laravel.com/validation.Validator).Validate"
 
 // TestPointsAreTheFrameworks holds points to the framework's source: it has
 // each exported function of web and validation that reaches a walk through
-// the functions of the two packages, and no other. One that reaches both
-// comes to CheckSometimes first, so that is its walk in points. A point's
-// target is its parameter named dst or target, and a point without one is
-// generic.
+// the functions of the two packages, and no other, with the walks that it
+// reaches. A point's target is its parameter named dst or target, which only
+// the rules for the form follow, and a point without one is generic.
 func TestPointsAreTheFrameworks(t *testing.T) {
 	web := framework.Routing(t).Imports["go.laravel.com/web"]
 	// The functions that each function names.
@@ -42,6 +64,9 @@ func TestPointsAreTheFrameworks(t *testing.T) {
 				}
 				fn := pkg.TypesInfo.Defs[fd.Name].(*types.Func)
 				ast.Inspect(fd.Body, func(n ast.Node) bool {
+					if onlyBinds(pkg.TypesInfo, n) {
+						return false
+					}
 					if id, ok := n.(*ast.Ident); ok {
 						if used, ok := pkg.TypesInfo.Uses[id].(*types.Func); ok {
 							uses[fn] = append(uses[fn], used.Origin())
@@ -53,28 +78,28 @@ func TestPointsAreTheFrameworks(t *testing.T) {
 			}
 		}
 	}
-	reached := map[*types.Func]map[bool]bool{}
+	reached := map[*types.Func]map[string]bool{}
 	for grew := true; grew; {
 		grew = false
 		for fn, used := range uses {
 			for _, u := range used {
 				found := maps.Clone(reached[u])
-				if schema, ok := walks[u.FullName()]; ok {
-					found = map[bool]bool{schema: true}
+				if slices.Contains(walks, u.FullName()) {
+					found = map[string]bool{u.FullName(): true}
 				}
-				for schema := range found {
-					if !reached[fn][schema] {
+				for walk := range found {
+					if !reached[fn][walk] {
 						if reached[fn] == nil {
-							reached[fn] = map[bool]bool{}
+							reached[fn] = map[string]bool{}
 						}
-						reached[fn][schema], grew = true, true
+						reached[fn][walk], grew = true, true
 					}
 				}
 			}
 		}
 	}
 	var got []string
-	for fn, schemas := range reached {
+	for fn, found := range reached {
 		if !fn.Exported() || fn.FullName() == unread {
 			continue
 		}
@@ -84,14 +109,20 @@ func TestPointsAreTheFrameworks(t *testing.T) {
 		if !ok {
 			continue
 		}
-		if p.schema == schemas[false] {
-			t.Errorf("%s reaches CheckSometimes: %v, but points says that its walk is checkSchema: %v", name, schemas[false], p.schema)
+		for _, walk := range walks {
+			if found[walk] != slices.Contains(reaches[p.walk], walk) {
+				t.Errorf("%s reaches %s: %v, but points says otherwise", name, walk, found[walk])
+			}
 		}
 		target := -1
-		for i := range fn.Signature().Params().Len() {
-			if n := fn.Signature().Params().At(i).Name(); n == "dst" || n == "target" {
+		params := fn.Signature().Params()
+		for i := range params.Len() {
+			if n := params.At(i).Name(); n == "dst" || n == "target" {
 				target = i
 			}
+		}
+		if after := params.Len() - target - 1; target >= 0 && after > 0 && (after != 1 || params.At(target+1).Name() != "fields") {
+			t.Errorf("%s takes more than rules after its form", name)
 		}
 		if target != p.target {
 			t.Errorf("%s takes its form at %d, but points says %d", name, target, p.target)
