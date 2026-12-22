@@ -9,8 +9,8 @@ when a row sits under a heading that doesn't start with its family's
 letter, such as "## A. ", or when the Counts table doesn't match the rows.
 
 Each control of scripts/controls.sh needs a name of its own, a file, a
-substitution, and a command, and the Controls table must list the names and
-state their number. This runs no control.
+substitution, and a command, and the Controls table must list exactly the
+names. This runs no control.
 
 Run: python3 -I scripts/check-invariants.py
 Its tests are in scripts/test-check-invariants.py.
@@ -123,7 +123,7 @@ def controls(script: str) -> tuple[list[str], list[str]]:
         if not (REPO / file).is_file():
             errors.append(f"{at}: {name!r} names no file: {file}")
         if not substitution.startswith("s/"):
-            errors.append(f"{at}: {name!r} has no substitution: {substitution}")
+            errors.append(f"{at}: {name!r} has no substitution that starts with s/: {substitution}")
         names.append(name)
     return names, errors
 
@@ -132,9 +132,6 @@ def check_controls_table(text: str, names: list[str]) -> list[str]:
     rows = Counter(r[0] for h, _hd, body in tables(text) if h == "## Controls" for _n, r in body)
     errors = [f"the Controls table lacks {name!r}" for name in Counter(names) - rows]
     errors += [f"the Controls table lists {name!r} more often than controls.sh has it" for name in rows - Counter(names)]
-    stated = re.search(r"^CI runs all (\d+) controls ", text, re.MULTILINE)
-    if not stated or int(stated.group(1)) != len(names):
-        errors.append(f"the Controls section doesn't say 'CI runs all {len(names)} controls'")
     return errors
 
 

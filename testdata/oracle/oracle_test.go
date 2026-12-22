@@ -150,6 +150,9 @@ func matching(patterns []*regexp.Regexp, s string) *regexp.Regexp {
 
 var wantComment = regexp.MustCompile("// want (.*)$")
 
+// otherWant is a want that analysistest reads and wantComment doesn't.
+var otherWant = regexp.MustCompile(`(//|/\*)\s*want\b`)
+
 // readWants reads the want comments of file by the line that the case
 // holding each, the innermost function around it, starts on. The analyzer's
 // suggestion of a near name is its own, so the patterns drop it.
@@ -177,6 +180,9 @@ func readWants(file string) (map[int][]*regexp.Regexp, error) {
 	wants := map[int][]*regexp.Regexp{}
 	for i, line := range strings.Split(string(src), "\n") {
 		m := wantComment.FindStringSubmatch(line)
+		if m == nil && otherWant.MatchString(line) {
+			return nil, fmt.Errorf("%s:%d: write the want as \"// want \" and its patterns", file, i+1)
+		}
 		if m == nil {
 			continue
 		}

@@ -87,17 +87,13 @@ class ControlTests(unittest.TestCase):
 
 
 class ControlsTableTests(unittest.TestCase):
-    TEXT = "## Controls\n\nCI runs all 2 controls and more.\n\n| control |\n| --- |\n| one |\n| two |\n"
+    TEXT = "## Controls\n\n| control |\n| --- |\n| one |\n| two |\n"
 
     def test_the_table_lists_exactly_the_controls(self):
         self.assertEqual(c.check_controls_table(self.TEXT, ["one", "two"]), [])
         self.assertIn("lacks 'three'", c.check_controls_table(self.TEXT, ["one", "two", "three"])[0])
         self.assertIn("lists 'two'", c.check_controls_table(self.TEXT, ["one"])[0])
         self.assertIn("lists 'two'", c.check_controls_table(self.TEXT + "| two |\n", ["one", "two"])[0])
-
-    def test_the_stated_number_is_theirs(self):
-        errors = c.check_controls_table(self.TEXT.replace("all 2", "all 3"), ["one", "two"])
-        self.assertEqual(errors, ["the Controls section doesn't say 'CI runs all 2 controls'"])
 
 
 if __name__ == "__main__":

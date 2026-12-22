@@ -428,7 +428,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 435 controls and fails when one isn't caught. The script names the check for each.
+CI runs every control and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
