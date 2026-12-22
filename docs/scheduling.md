@@ -1,6 +1,6 @@
 # Scheduling, ticks, tasks and processes
 
-The `schedule` analyzer checks the cron fields, times, and options of `go.laravel.com/schedule` tasks. `laravel.New` runs `Schedule.Check`, and a task it rejects stops the application from booting. The analyzer reports that error before the program runs, in the framework's words.
+The `schedule` analyzer checks the cron fields, times, and options of `go.laravel.com/schedule` tasks. `laravel.New` runs `Schedule.Check`, and a task it rejects stops the application from booting. The analyzer reports that error before the program runs, in the framework's words. It also checks [`laravel.Tick` literals](#ticks), which `laravel.New` rejects in the same way.
 
 It reads a task built in one statement on the schedule a schedule function receives, from the method that makes it (`Call`, `Command`, `Exec`, `Shell`, or `Job`) through each method chained on it. A schedule function is a function or method shaped `func(context.Context, *schedule.Schedule)`, as `Options.Schedule` and `Registrar.Schedule` take, that never assigns its schedule or takes its address. `laravel.New` calls those with the schedule it checks. The analyzer can't see whether the function is registered, so it takes the shape as the sign. It reads the function's own statements and the calls it defers, not the statements inside a closure: `laravel.New` calls the function and then `Check` once, so a task that a run function, a hook, or a goroutine adds later is never checked. It replays what each method writes into the five cron fields and the task's options, and reports at the call that wrote the field or option that `Check` rejects, or that failed.
 
@@ -361,14 +361,263 @@ s.Call("report", run).YearlyOn(time.February, 30, "00:00")
 
 The cases are in [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/unsure.go), [`receiver.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/receiver.go), and [`later.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/later.go), and the kinds and options in `Kinds` in [`cron.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go).
 
+## Ticks
+
+The `schedule` analyzer also checks `laravel.Tick` literals. `laravel.New` joins the ticks that packages register with those of `Options.Ticks`, and a tick it rejects stops the application from booting. The analyzer reads the ticks of:
+
+- a `laravel.Options` literal that a function returns, or that is given to `laravel.New` or `laravel.Run`,
+- a call of `Registrar.Ticks` in a function or method shaped `func(*laravel.Registrar) error`, as `Package.Register` and `Options.Register` are. As in a schedule function, it doesn't read a closure inside one.
+
+It can't see whether a function that returns options is the application's, or whether a package is installed, so it takes the shape as the sign.
+
+`flush` is a function, and `run`, `name`, `every`, and `more` are variables.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	return laravel.Options{
+		Ticks: []laravel.Tick{
+			{Every: time.Second, Run: flush},
+		},
+	}
+}
+```
+
+</td>
+<td><code>the tick "" has no name: give it one, such as flush-view-counts</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	return laravel.Options{
+		Ticks: []laravel.Tick{
+			{Name: "a", Every: time.Second, Run: flush},
+			{Name: "a", Every: time.Minute, Run: flush},
+		},
+	}
+}
+```
+
+</td>
+<td><code>the tick "a" has the name of another tick: give each a name of its own</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	return laravel.Options{
+		Ticks: []laravel.Tick{
+			{Name: "a", Every: time.Second},
+		},
+	}
+}
+```
+
+</td>
+<td><code>the tick "a" has no Run function</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	return laravel.Options{
+		Ticks: []laravel.Tick{
+			{Name: "a", Run: flush},
+		},
+	}
+}
+```
+
+</td>
+<td><code>the tick "a" needs an interval longer than zero in Every</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	return laravel.Options{
+		Ticks: []laravel.Tick{
+			{
+				Name:   "a",
+				Every:  time.Second,
+				Jitter: time.Second,
+				Run:    flush,
+			},
+		},
+	}
+}
+```
+
+</td>
+<td><code>the tick "a" has a jitter of 1s, which must be shorter than its interval of 1s</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func (Package) Register(app *laravel.Registrar) error {
+	app.Ticks(laravel.Tick{Name: "a", Run: flush})
+	return nil
+}
+```
+
+</td>
+<td><code>the tick "a" needs an interval longer than zero in Every</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is `laravel.New`'s error without its `laravel: ` prefix. It is at the field that is wrong, or at the tick when the tick leaves the field out.
+
+> [!NOTE]
+> `laravel.New` reports one problem per tick, the first in the order of the table: the name, `Run`, `Every`, then `Jitter`. A negative `Jitter` has the last problem too. The analyzer reports a problem only when it can tell that every check before it passes. A name counts as taken even when its tick has another problem.
+
+> [!NOTE]
+> Names are compared across the whole application, but the analyzer reads one list at a time: one `Options.Ticks`, or one call of `Registrar.Ticks`. It doesn't report a name that two lists share. When a reported tick shares its name with a tick of an earlier list, `laravel.New` says that first, and the report is what it says once the name is changed.
+
+### When it stays silent on a tick
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	return laravel.Options{
+		Ticks: []laravel.Tick{
+			{Name: name, Every: time.Second},
+		},
+	}
+}
+```
+
+</td>
+<td>The message names the tick, by a name that isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	return laravel.Options{
+		Ticks: []laravel.Tick{
+			{Name: name, Every: time.Second, Run: flush},
+			{Name: "a", Run: flush},
+		},
+	}
+}
+```
+
+</td>
+<td>The first tick may be named <code>a</code> too. Then the second's first problem is its name, not its interval.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	return laravel.Options{
+		Ticks: []laravel.Tick{
+			{Name: "a", Run: run},
+		},
+	}
+}
+```
+
+</td>
+<td><code>run</code> is a variable, which may be nil. Then the tick's first problem is that it has no <code>Run</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	return laravel.Options{
+		Ticks: []laravel.Tick{
+			{Name: "a", Every: every, Jitter: -1, Run: flush},
+		},
+	}
+}
+```
+
+</td>
+<td>The interval isn't a constant. When it is zero, that is the first problem.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	o := laravel.Options{
+		Ticks: []laravel.Tick{{Name: "a"}},
+	}
+	o.Ticks = nil
+	return o
+}
+```
+
+</td>
+<td>The options are in a variable, which other code may change before <code>laravel.New</code> gets them. An assignment to <code>Ticks</code> isn't read either.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Options() laravel.Options {
+	return laravel.Options{
+		Ticks: append([]laravel.Tick{
+			{Name: "a"},
+		}, more...),
+	}
+}
+```
+
+</td>
+<td>The list is the result of a call.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func add(app *laravel.Registrar) {
+	app.Ticks(laravel.Tick{Name: "a"})
+}
+```
+
+</td>
+<td>The function isn't shaped as a <code>Register</code> function, so nothing shows that <code>laravel.New</code> calls it.</td>
+</tr>
+</tbody>
+</table>
+
+A tick with an index, as in `1: {...}`, isn't read, and neither are the ticks that an index leaves out, which have no name. A `Run` that is a call, a conversion, or a generic function with its type argument, as `work[int]`, isn't read either.
+
+The cases are in [`tick.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/tick.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/unsure.go).
+
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/schedule) | The oracle runs each case of [`cron.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go) against the framework. Each report must be the error `Check` gives, word for word. |
-| [Lean proofs](https://github.com/mpyw/laravel-go-lint/tree/main/proof/LaravelGoLint/Schedule) | A port of the analyzer reports a problem only when a port of the framework gives it (`Analyze.sound`), for any registry when the problem is the task's kind or options (`Analyze.sound_task`). When every argument is read, it reports every one (`Analyze.complete`). Each guard that keeps it silent has a theorem that shows the guard is needed. |
-| [Lean diff test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/lean_test.go) | The analyzer and the Lean port of the analyzer give the same reports on 3,000 generated chains. |
-| [Runtime oracle](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/runtime_oracle_test.go) | The framework's `Check` and the Lean port of the framework give the same message on 5,000 generated chains. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/schedule) | The oracle runs each case of [`cron.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go) against the framework. Each report must be the error `Check` gives, word for word. It builds an application of each case of [`tick.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/tick/tick.go) but the one of `laravel.Run`, and the reports must be the errors `laravel.New` gives its ticks. |
+| [Lean proofs](https://github.com/mpyw/laravel-go-lint/tree/main/proof/LaravelGoLint/Schedule) | A port of the analyzer reports a problem only when a port of the framework gives it (`Analyze.sound`), for any registry when the problem is the task's kind or options (`Analyze.sound_task`). When every argument is read, it reports every one (`Analyze.complete`). Each guard that keeps it silent has a theorem that shows the guard is needed. The same holds for ticks (`Tick.sound`, `Tick.complete`). |
+| [Lean diff test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/lean_test.go) | The analyzer and the Lean port of the analyzer give the same reports on 3,000 generated chains, and on [3,000 generated lists of ticks](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/tick/lean_test.go). |
+| [Runtime oracle](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/chain/runtime_oracle_test.go) | The framework's `Check` and the Lean port of the framework give the same message on 5,000 generated chains, and `laravel.New` and the port of `checkTicks` the same messages on [1,500 generated lists of ticks](https://github.com/mpyw/laravel-go-lint/blob/main/internal/schedule/tick/runtime_oracle_test.go). |
 | Source tests | The messages, the ranges and names of the fields, and the list of `Task` methods are read from the framework's source. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
@@ -376,7 +625,6 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 ## What is still planned
 
-- A `laravel.Tick` literal that `checkTicks` rejects
 - `task.Map` or `task.Each` with a constant limit below 1, or `task.First` with no functions
 - `process.Run` or `Start` given a whole command line as the program
 - A schedule whose fields never match a day, such as February 30

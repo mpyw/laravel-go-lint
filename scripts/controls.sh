@@ -511,6 +511,73 @@ control --lean "the Lean model's spaces leave out U+0085" proof/LaravelGoLint/Sc
 control --lean "the Lean model's atoi reads a number past the largest int" proof/LaravelGoLint/Schedule/Text.lean \
     's/    if -\(2 \^ 63\) ≤ v ∧ v ≤ maxInt then some v else none/    some v/' \
     go test -tags leanmodel -count=1 -run TestScheduleAgreesWithLean ./internal/schedule/chain
+# Ticks, the schedule analyzer's other check.
+control "a tick without a name passes" internal/schedule/tick/tick.go \
+    's/case name == "":/case name == "" \&\& false:/' \
+    go test -count=1 ./schedule
+control "a tick with the name of another passes" internal/schedule/tick/tick.go \
+    's/case before\.seen\[name\]:/case before.seen[name] \&\& false:/' \
+    go test -count=1 ./schedule
+control "a tick with a problem doesn't take its name" internal/schedule/tick/tick.go \
+    's/(\t\t\tpass\.ReportRangef\(at, format, name, problem\)\n)/$1\t\t\tcontinue\n/' \
+    go test -count=1 ./schedule
+control "a tick it can't name doesn't silence the ticks after it" internal/schedule/tick/tick.go \
+    's/case before\.unread:/case before.unread \&\& false:/' \
+    go test -count=1 ./schedule
+control "a Run that may be nil is read as a function" internal/schedule/tick/tick.go \
+    's/return fn, fn\n/return fn == fn, true\n/' \
+    go test -count=1 ./schedule
+control "a nil Run is one it can't read" internal/schedule/tick/tick.go \
+    's/if info\.Types\[e\]\.IsNil\(\) \{/if info.Types[e].IsNil() \&\& false {/' \
+    go test -count=1 ./schedule
+control "a function literal is a Run it can't read" internal/schedule/tick/tick.go \
+    's/if _, ok := e\.\(\*ast\.FuncLit\); ok \{/if _, ok := e.(*ast.FuncLit); ok \&\& false {/' \
+    go test -count=1 ./schedule
+control "a method is a Run it can't read" internal/schedule/tick/tick.go \
+    's/if sel, ok := e\.\(\*ast\.SelectorExpr\); ok \{/if sel, ok := e.(*ast.SelectorExpr); ok \&\& false {/' \
+    go test -count=1 ./schedule
+control "an interval it can't read is zero" internal/schedule/tick/tick.go \
+    's/(every, ok := value\(t, "Every", boot\.Int\)\n\tif !ok) \{/$1 \&\& false {/' \
+    go test -tags leanmodel -count=1 -run TestTicksAgreeWithLean ./internal/schedule/tick
+control "an interval of zero passes" internal/schedule/tick/tick.go \
+    's/if every <= 0 \{/if every < 0 {/' \
+    go test -count=1 ./schedule
+control "a jitter below zero passes" internal/schedule/tick/tick.go \
+    's/0 <= jitter && jitter < every/jitter < every/' \
+    go test -tags leanmodel -count=1 -run TestTicksAgreeWithLean ./internal/schedule/tick
+control "a jitter as long as the interval passes" internal/schedule/tick/tick.go \
+    's/jitter < every/jitter <= every/' \
+    go test -count=1 ./schedule
+control "a tick's field is reported at the tick" internal/schedule/tick/tick.go \
+    's/\t\t\t\tat = v\n/\t\t\t\t_ = v\n/' \
+    go test -count=1 ./schedule
+control "a tick without keys is read as its first field" internal/schedule/tick/tick.go \
+    's/Field\(i\)/Field(i * 0)/' \
+    go test -count=1 ./schedule
+control "the options given to any function are read" internal/schedule/tick/tick.go \
+    's/fn != nil && \(fn\.FullName\(\) == pkgPath\+"\.New" \|\| fn\.FullName\(\) == pkgPath\+"\.Run"\)/fn != nil/' \
+    go test -count=1 ./schedule
+control "a function of any result is a Register function" internal/schedule/tick/tick.go \
+    's/!types\.Identical\(results\.At\(0\)\.Type\(\), types\.Universe\.Lookup\("error"\)\.Type\(\)\)/false/' \
+    go test -count=1 ./schedule
+control "the ticks of any registrar are read" internal/schedule/tick/tick.go \
+    's/pass\.TypesInfo\.Uses\[id\] != r \{/id == nil {/' \
+    go test -count=1 ./schedule
+control "ticks given to a registrar as a slice aren't read" internal/schedule/tick/tick.go \
+    's/check\(pass, elements\(call\.Args\[0\]\)\)\n/_ = 0\n/' \
+    go test -count=1 ./schedule
+control "the analyzer's words of a tick's Run differ from the framework's" internal/schedule/tick/tick.go \
+    's/"has no Run function"/"has no Run"/' \
+    go test -count=1 -run TestTickMessagesAreTheFrameworks ./internal/schedule/tick
+control --in-place "a tick's want isn't what the framework says" testdata/schedule/tick/tick.go \
+    's/has a jitter of 1m30s/has a jitter of 1m31s/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNewRejectsExactlyTheTicksTheAnalyzerReports ./oracle'
+control --lean "the Lean model calls a tick without a Run one without an interval" proof/Main.lean \
+    's/\| \.noRun => \("noRun", 0, 0\)/| .noRun => ("noEvery", 0, 0)/' \
+    go test -tags leanmodel -count=1 -run TestTicksAgreeWithLean ./internal/schedule/tick
+control --lean "the Lean model's runtime swaps a tick's interval and jitter" proof/Main.lean \
+    's/every := ← schedKnown t\.every, jitter := ← schedKnown t\.jitter/every := ← schedKnown t.jitter, jitter := ← schedKnown t.every/' \
+    go test -tags scheduleoracle -count=1 -run TestLeanTicksAgreeWithTheFramework ./internal/schedule/tick
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     go test -count=1 ./modeltag

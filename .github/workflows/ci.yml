@@ -141,11 +141,11 @@ jobs:
           # says.
           - name: Factory oracle
             run: go test -tags factoryoracle -count=1 -timeout 45m -v ./internal/model/check
-          # Generated schedule chains, run on the framework, whose Check
-          # must say what the Lean model's port of it, Schedule.runtime,
-          # says.
+          # Generated schedule chains and lists of ticks, run on the
+          # framework, whose Check and New must say what the Lean model's
+          # ports of them, Schedule.runtime and Tick.runtime, say.
           - name: Schedule oracle
-            run: go test -tags scheduleoracle -count=1 -timeout 30m -v ./internal/schedule/chain
+            run: go test -tags scheduleoracle -count=1 -timeout 30m -v ./internal/schedule/...
           # Each seeded bug must make a check fail.
           - name: Controls 1/4
             run: LGL_CONTROLS_SHARD=1/4 ./scripts/controls.sh
