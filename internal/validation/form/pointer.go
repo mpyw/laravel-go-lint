@@ -48,14 +48,14 @@ func (t Target) Lookup(sizes types.Sizes, v *types.Var, index []int) (field *Fie
 		return nil, ""
 	}
 	fields := indexFields(t.Type, indexed{})
+	// An embedded pointer may lead back to any field, which For then finds
+	// under another name, or twice, and refuses as ambiguous.
+	if slices.ContainsFunc(fields, func(f indexed) bool { return f.pointer }) {
+		return nil, ""
+	}
 	found := slices.IndexFunc(fields, func(f indexed) bool { return at.inForm && slices.Equal(f.index, at.index) })
 	if found >= 0 && fields[found].syntax == "" {
 		return &Field{fields[found].path, fields[found].t}, ""
-	}
-	// An embedded pointer may lead back to any field, which For then finds
-	// under another name.
-	if slices.ContainsFunc(fields, func(f indexed) bool { return f.pointer }) {
-		return nil, ""
 	}
 	if found >= 0 {
 		f := fields[found]

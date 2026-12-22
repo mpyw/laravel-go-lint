@@ -267,6 +267,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 | Which calls are read | `validation.For` and `validation.Validate`, and `ValidateInto`, `ValidateIntoBag`, and `QueryInto` of `web.Request` |
 | Which pointers are read | Each one written as `&x.A.B` in the call: a `rule.Field`'s, and that of `rule.Same`, `rule.Different`, `rule.GT`, `rule.GTE`, `rule.LT`, `rule.LTE`, `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, and `rule.DateEquals`, also inside a `rule.Each`, a `rule.When`, or a `rule.Message` |
 | When another variable is reported | When it can't share memory with the form. Two variables never do. When one of them is a pointer, their types tell: a pointer to a type that the form holds may lead into the form, so it isn't reported |
+| Which forms are left alone | One with a field that is found through an embedded pointer, such as `*Base`, which may lead back to the form. No pointer and no `rule.Each` is reported there |
 
 > [!NOTE]
 > When the pointer goes through a field that is nil, as `&form.Address.City` does in a new form, the program panics in Go's words before `validation.For` runs. The advice of the report is the same: define the rules on the struct that the field points to.

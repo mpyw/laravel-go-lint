@@ -330,10 +330,6 @@ var Fields = []func(r *web.Request){
 		_ = validation.For(&f, rule.Field(&f.Base.Slug, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.slug requires a slice, array, or map field, not string`
 	},
 	func(*web.Request) {
-		var f stamped
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.stamped\.Title requires a slice, array, or map field, not string`
-	},
-	func(*web.Request) {
 		var f page[title]
 		_ = validation.For(&f, rule.Field(&f.Total, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.page\[example\.com/app/validation/each\.title\]\.Total requires a slice, array, or map field, not int`
 	},
