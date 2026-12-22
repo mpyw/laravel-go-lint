@@ -1021,6 +1021,64 @@ control "the routes page shows a report the analyzer doesn't give" docs/routes.m
 control "the routes page lists a silent example that reports" docs/routes.md \
     's/route\.Get\(path, show\)/route.Get("\/a\/\/b", show)/' \
     go test -count=1 ./internal/readme
+# The dropped results of builders, the builderresult analyzer.
+control --in-place "a call that has an effect has a want" testdata/route/builder/builder.go \
+    's/(func\(route \*routing\.Route\) \{ route\.Precognitive\(\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCopyHasNoEffect ./oracle'
+control --in-place "a call without an effect has no want" testdata/route/builder/builder.go \
+    's/(route\.JSON\(\) \},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCopyHasNoEffect ./oracle'
+control --in-place "a case whose fix changes nothing" testdata/route/builder/builder.go \
+    's/return route\.Domain\("tenant\.test"\)/return route/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCopyHasNoEffect ./oracle'
+control "a function that returns a changed copy isn't read" internal/route/builder/builder.go \
+    's/\n\tweb \+ "LogHandler": [^\n]*//' \
+    go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+control "WithContext is read" internal/route/builder/builder.go \
+    's/request \+ "WithHTTP": /request + "WithContext": "request",\n\t$&/' \
+    go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+control "the source of a builder has changed" internal/route/builder/source.go.golden \
+    's/\{table: rt\.table, scope: rt\.scope\}/{scope: rt.scope}/' \
+    go test -count=1 -run TestBuildersDoNothingElse ./internal/route/builder
+control "a statement of its own drops nothing" internal/route/builder/builder.go \
+    's/\(\*ast\.ExprStmt\)\(nil\), //' \
+    go test -count=1 ./builderresult
+control "go drops nothing" internal/route/builder/builder.go \
+    's/\(\*ast\.GoStmt\)\(nil\), //' \
+    go test -count=1 ./builderresult
+control "defer drops nothing" internal/route/builder/builder.go \
+    's/, \(\*ast\.DeferStmt\)\(nil\)//' \
+    go test -count=1 ./builderresult
+control "an assignment to _ drops nothing" internal/route/builder/builder.go \
+    's/\(\*ast\.AssignStmt\)\(nil\), //' \
+    go test -count=1 ./builderresult
+control "an assignment to a name drops the value" internal/route/builder/builder.go \
+    's/ok && id\.Name == "_"/ok \&\& id.Name != ""/' \
+    go test -count=1 ./builderresult
+control "the first name of an assignment decides for all" internal/route/builder/builder.go \
+    's/assign\.Lhs\[i\]/assign.Lhs[i*0]/' \
+    go test -count=1 ./builderresult
+control "a call in parentheses isn't a call" internal/route/builder/builder.go \
+    's/ast\.Unparen\(e\)\./e./' \
+    go test -count=1 ./builderresult
+control "a receive is a call" internal/route/builder/builder.go \
+    's/(\(\*ast\.CallExpr\)\n\t+if )!ok/$1false \&\& !ok/' \
+    go test -count=1 ./builderresult
+control "a builder called through a variable has a callee" internal/route/builder/builder.go \
+    's/if fn == nil/if false \&\& fn == nil/' \
+    go test -count=1 ./builderresult
+control "a method of any type with a router's names is a builder" internal/route/builder/builder.go \
+    's/builders\[fn\.FullName\(\)\]/builders[router+fn.Name()]/' \
+    go test -count=1 ./builderresult
+control "the reports of builderresult need rows in SITES.md" internal/sites/sites_test.go \
+    's/silent = \[\]string\{"builderresult"\}/silent = []string{}/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "the routes page shows a dropped result the analyzer doesn't report" docs/routes.md \
+    's/WithKey returns a new throttle/WithKey gives a new throttle/' \
+    go test -count=1 ./internal/readme
+control "the routes page lists a kept result that is dropped" docs/routes.md \
+    's/admin := route\.Prefix\("\/admin"\)\n_ = admin/route.Prefix("\/admin")/' \
+    go test -count=1 ./internal/readme
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     go test -count=1 ./modeltag

@@ -1,6 +1,6 @@
 # Sites
 
-This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, and `go.laravel.com/routing`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, and `go.laravel.com/middleware`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
 Each site has one row, which says whether an analyzer reports it, and if not, why not.
 `TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
 
@@ -19,7 +19,7 @@ Together they hold all the framework code that a call into a checked package can
   - `search`, whose listener reports, and doesn't return, a failed sync of the index after a model is written,
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
-`dbquery` checks calls of `db`. It is listed with the imported packages, since `model` imports it.
+`dbquery` checks calls of `db`, and `builderresult` calls of `web` and `view`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as MR9 says.
 
@@ -41,10 +41,10 @@ The test finds the recorders, holders, and error types too. It fails on these, s
 - a holder given anything but a message, the field it starts from, or an error's `Error()`,
 - `fmt` or `errors` imported under another name, and `fmt.Errorf` or `errors.New` used as a value.
 
-It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For `auth`, `routing`, and the packages that they and `task` import, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program:
+It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For `auth`, `routing`, `middleware`, and the packages that they and `task` import, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program:
 
 - `auth.Denial`'s `Error` method returns the policy's message, or the phrase of an HTTP status (`auth/policy.go:67`).
-- `web.Abortf` hands its words on to `web.Errorf`. `middleware`, which isn't listed, and `routing` call it. `routing`'s words answer a request that isn't a well-formed broadcast authorization (`routing/channels.go:214`, `:251`), or a live validation that the route doesn't take (`routing/table.go:249`).
+- `web.Abortf` hands its words on to `web.Errorf`. `middleware` and `routing` call it. `middleware`'s words answer a request to a host that isn't trusted (`middleware/hosts.go:43`), or for a feature that isn't active (`middleware/feature.go:80`). `routing`'s words answer a request that isn't a well-formed broadcast authorization (`routing/channels.go:214`, `:251`), or a live validation that the route doesn't take (`routing/table.go:249`).
 - `http.ServeMux` writes the words of the panic that `routing/table.go:234` turns into an error.
 - `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:157`).
 - `web.InputError`'s returns the message of the one field that failed, which the field's rule wrote (`web/error.go:210`).
@@ -84,7 +84,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`).
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -100,6 +100,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `auth` | 0 | 12 | 6 | 0 | 18 |
 | `validation/rule` | 2 | 6 | 0 | 0 | 8 |
 | `routing` | 4 | 12 | 2 | 4 | 22 |
+| `middleware` | 0 | 6 | 5 | 0 | 11 |
 | `laravel` | 6 | 118 | 20 | 4 | 148 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
@@ -132,7 +133,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 116 | 552 | 200 | 51 | 919 |
+| total | 116 | 558 | 205 | 51 | 930 |
 
 ## Sites
 
@@ -338,6 +339,17 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `routing/table.go:183` | error | `"the handler is nil"` | Missed | #7 |
 | `routing/table.go:197` | error | `"the parameter %q is in both the domain and the path"` | Missed | #7 |
 | `routing/table.go:234` | error | `"%v"` | Missed | #7, MR90 |
+| `middleware/csrf.go:26` | error | `"CSRF token mismatch."` | Out of scope | It answers a request whose CSRF token isn't the session's. |
+| `middleware/csrf.go:73` | error | `"middleware: ValidateCSRFToken needs a session: it must run inside the StartSession middleware"` | Missed | #7 |
+| `middleware/csrf.go:103` | error | `"Origin mismatch."` | Out of scope | It answers a request from another origin, as its headers say. |
+| `middleware/feature.go:96` | panic | `"middleware: RequireFeature(%s) needs a scope of type %s: chain .For(func(r *web.Request) (%[2]s, error) { ... }) or attach authentication middleware for %[2]s"` | Missed | #7 |
+| `middleware/feature.go:103` | panic | `"middleware: RequireFeature(%s) checks %s, but %s %s authenticates %s: chain .For(...) to load %[2]s"` | Missed | #7 |
+| `middleware/session.go:109` | error | `"middleware: SESSION_DRIVER is %q, but this StartSession has no Store, so it would keep sessions in cookies: give it a Store, or keep the StartSession that the web middleware group starts with"` | Missed | MR95 |
+| `middleware/session.go:111` | error | `"middleware: the cookie session driver requires the EncryptCookies middleware"` | Missed | MR95 |
+| `middleware/session.go:113` | error | `"middleware: the cookie session driver requires the %s cookie to be encrypted: remove it from EncryptCookies.Except"` | Missed | MR95 |
+| `middleware/session.go:161` | error | `"web: the %s cookie payload is %d bytes, and browsers ignore cookies over %d bytes, so they won't keep it: store less in it, or, for the session cookie, choose another session driver"` | Out of scope | It depends on what the application keeps in the session when it runs. |
+| `middleware/signature.go:26` | error | `"This link has expired."` | Out of scope | It answers a request whose signed URL has expired. |
+| `middleware/signature.go:28` | error | `"Invalid signature."` | Out of scope | It answers a request whose URL doesn't have a valid signature. |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |

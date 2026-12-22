@@ -694,7 +694,13 @@ var fixtures = map[string]string{
 	"operator": "dbquery",
 	"list":     "dbquery",
 	"path":     "routetable",
+	"builder":  "builderresult",
 }
+
+// silent are the analyzers whose reports are of calls that the framework
+// says nothing about, so SITES.md has no row with their words. The oracle
+// shows instead that the framework does nothing for each.
+var silent = []string{"builderresult"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
@@ -976,15 +982,15 @@ func read(t *testing.T, path string) string {
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
 // each site of model, factory, schedule, task, auth, validation/rule, routing,
-// the root package, and the go.laravel.com packages the first seven import, and
-// no row for a site that isn't there. Each want of the fixtures is the words of a
-// Reported row.
+// middleware, the root package, and the go.laravel.com packages the first eight
+// import, and no row for a site that isn't there. Each want of the fixtures is the
+// words of a Reported row, but for those of the silent analyzers.
 func TestEverySiteHasARow(t *testing.T) {
 	var sites []site
 	var errs []string
 	wraps := map[site]bool{}
 	root := framework.Root(t)
-	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t)}, root)
+	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t), framework.Middleware(t)}, root)
 	seen := map[string]bool{}
 	for _, pkg := range pkgs {
 		seen[pkg.PkgPath] = true
@@ -1004,6 +1010,7 @@ func TestEverySiteHasARow(t *testing.T) {
 		t.Fatal(err)
 	}
 	errs = append(errs, compare(sites, rows, ids, missed, wants)...)
+	maps.DeleteFunc(wants, func(analyzer string, _ []string) bool { return slices.Contains(silent, analyzer) })
 	errs = append(errs, unreported(rows, wraps, wants)...)
 	for _, e := range append(errs, counts(text, rows)...) {
 		t.Error(e)

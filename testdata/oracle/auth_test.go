@@ -50,12 +50,9 @@ func logins(providers []func() laravel.UserProvider) []func() {
 	return out
 }
 
-// login checks a login through an application with provider, and panics
-// with what the framework panics with. The application recovers a panic of
-// a route, so the route keeps it. When the login isn't reached, login
-// panics in the model package's prefix, which fails any case.
-func login(provider laravel.UserProvider) {
-	cfg := config.FromEnv(config.NewEnv(map[string]string{
+// appConfig configures an application that keeps everything in memory.
+func appConfig() *config.Config {
+	return config.FromEnv(config.NewEnv(map[string]string{
 		"APP_ENV":        string(config.Testing),
 		"APP_KEY":        crypt.GenerateKey(crypt.AES256CBC),
 		"CACHE_STORE":    "memory",
@@ -63,10 +60,17 @@ func login(provider laravel.UserProvider) {
 		"FEATURE_STORE":  "memory",
 		"SESSION_DRIVER": "memory",
 	}))
+}
+
+// login checks a login through an application with provider, and panics
+// with what the framework panics with. The application recovers a panic of
+// a route, so the route keeps it. When the login isn't reached, login
+// panics in the model package's prefix, which fails any case.
+func login(provider laravel.UserProvider) {
 	reached := false
 	var panicked any
 	app, err := laravel.New(laravel.Options{
-		Config:  cfg,
+		Config:  appConfig(),
 		Drivers: []db.Driver{sqlite.Driver},
 		Logger:  slog.New(slog.DiscardHandler),
 		Users:   []laravel.UserProvider{provider},

@@ -10,8 +10,10 @@
 // NotRegex, which panic on one that doesn't compile.
 // It checks the operators that go.laravel.com/db's query builder refuses, and
 // the values that it can't read as a list.
-// And it checks the paths of go.laravel.com/routing routes, one of which
-// stops the boot when the router can't read it.
+// It checks the paths of go.laravel.com/routing routes, one of which stops the
+// boot when the router can't read it.
+// And it reports the calls that do nothing, with no message, because the
+// changed copy they return is dropped, such as a router's Middleware.
 package main
 
 import (

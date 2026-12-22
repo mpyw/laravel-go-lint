@@ -1,0 +1,290 @@
+// (*go.laravel.com/routing.Router).Domain
+func (rt *Router) Domain(domain string) *Router {
+	scoped := rt.derive()
+	scoped.scope.domain = domain
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).JSON
+func (rt *Router) JSON() *Router {
+	scoped := rt.derive()
+	scoped.scope.json = true
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).Limits
+func (rt *Router) Limits(limits web.Limits) *Router {
+	scoped := rt.derive()
+	scoped.scope.limits = override(rt.scope.limits, limits)
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).Middleware
+func (rt *Router) Middleware(middleware ...web.Middleware) *Router {
+	scoped := rt.derive()
+	scoped.scope.middleware = slices.Concat(rt.scope.middleware, middleware)
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).Name
+func (rt *Router) Name(prefix string) *Router {
+	scoped := rt.derive()
+	scoped.scope.names = rt.scope.names + prefix
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).Precognitive
+func (rt *Router) Precognitive() *Router {
+	scoped := rt.derive()
+	scoped.scope.precognitive = true
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).Prefix
+func (rt *Router) Prefix(prefix string) *Router {
+	scoped := rt.derive()
+	scoped.scope.prefix = join(rt.scope.prefix, prefix)
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).Timeout
+func (rt *Router) Timeout(timeout time.Duration) *Router {
+	scoped := rt.derive()
+	scoped.scope.timeout = normalizeTimeout(timeout)
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).Where
+func (rt *Router) Where(name string, constraint Constraint) *Router {
+	scoped := rt.derive()
+	scoped.scope.wheres = with(rt.scope.wheres, name, constraint)
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).WithHead
+func (rt *Router) WithHead(h head.Head) *Router {
+	scoped := rt.derive()
+	scoped.scope.heads = append(slices.Clone(rt.scope.heads), h)
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).Without
+func (rt *Router) Without(middleware ...web.Middleware) *Router {
+	scoped := rt.derive()
+	scoped.scope.without = slices.Concat(rt.scope.without, middleware)
+
+	return scoped
+}
+
+// (*go.laravel.com/routing.Router).derive
+func (rt *Router) derive() *Router {
+	return &Router{table: rt.table, scope: rt.scope}
+}
+
+// (*go.laravel.com/web.Request).WithContext
+func (r *Request) WithContext(ctx context.Context) *Request {
+	return &Request{Request: r.Request.WithContext(ctx), state: r.state}
+}
+
+// (*go.laravel.com/web.Request).WithHTTP
+func (r *Request) WithHTTP(request *http.Request) *Request {
+	return &Request{Request: request, state: r.state}
+}
+
+// (go.laravel.com/middleware.FeatureRequirement[S, V]).For
+func (m FeatureRequirement[S, V]) For(scope func(r *web.Request) (S, error)) FeatureRequirement[S, V] {
+	m.scope = scope
+
+	return m
+}
+
+// (go.laravel.com/middleware.FeatureRequirement[S, V]).Otherwise
+func (m FeatureRequirement[S, V]) Otherwise(handler web.Handler) FeatureRequirement[S, V] {
+	m.otherwise = handler
+
+	return m
+}
+
+// (go.laravel.com/middleware.Throttle).Globally
+func (m Throttle) Globally() Throttle {
+	m.Global = true
+
+	return m
+}
+
+// (go.laravel.com/middleware.Throttle).WithBucket
+func (m Throttle) WithBucket(name string) Throttle {
+	m.Bucket = name
+
+	return m
+}
+
+// (go.laravel.com/middleware.Throttle).WithKey
+func (m Throttle) WithKey(by string) Throttle {
+	m.By = by
+
+	return m
+}
+
+// (go.laravel.com/middleware.Throttle).WithLimits
+func (m Throttle) WithLimits(limits ...rate.Limit) Throttle {
+	m.And = slices.Concat(m.And, limits)
+
+	return m
+}
+
+// (go.laravel.com/web.Handler).Through
+func (h Handler) Through(middleware ...Middleware) Handler {
+	for _, m := range slices.Backward(middleware) {
+		next := h.Respond
+		h = func(r *Request) *Response {
+			return m.Handle(r, next)
+		}
+	}
+
+	return h
+}
+
+// (go.laravel.com/web.Handler).Within
+func (h Handler) Within(timeout time.Duration, cause error) Handler {
+	return func(r *Request) *Response {
+
+		parent := r.Context()
+		ctx, cancel := context.WithCancelCause(parent)
+
+		var timer *time.Timer
+		if pooled := withinTimerPool.Get(); pooled != nil {
+			timer = pooled.(*time.Timer)
+			timer.Reset(timeout)
+		} else {
+			timer = time.NewTimer(timeout)
+		}
+		defer func() {
+			timer.Stop()
+			withinTimerPool.Put(timer)
+		}()
+
+		frame := &withinFrame{state: *r.state}
+		frame.req = Request{Request: r.Request.WithContext(ctx), state: &frame.state}
+
+		answered := withinAnswerPool.Get().(chan *Response)
+		go runWithin(h, &frame.req, answered)
+
+		unavailable := func(cause error) *Response {
+			cancel(cause)
+			return Fail(&Error{Status: http.StatusServiceUnavailable, Err: cause})
+		}
+
+		var res *Response
+		select {
+		case res = <-answered:
+		case <-timer.C:
+			return unavailable(cause)
+		case <-parent.Done():
+			if stopped := context.Cause(parent); stopped == ErrShutdown {
+				return unavailable(stopped)
+			}
+
+			select {
+			case res = <-answered:
+			case <-timer.C:
+				return unavailable(cause)
+			}
+		}
+		withinAnswerPool.Put(answered)
+		if res.stream == nil {
+			cancel(nil)
+		} else {
+
+			stream := res.stream
+			res.stream = func(w http.ResponseWriter, req *Request) {
+				defer cancel(nil)
+				stream(w, req)
+			}
+		}
+		r.state.pipeline = frame.state.pipeline
+
+		return res
+	}
+}
+
+// go.laravel.com/internal/loghandler.New
+func New(inner slog.Handler, options Options) slog.Handler {
+	return handler{Handler: inner, ungrouped: inner, options: options}
+}
+
+// go.laravel.com/routing.join
+func join(prefix, uri string) string {
+	joined := strings.Trim(prefix, "/") + "/" + strings.Trim(uri, "/")
+
+	return "/" + strings.Trim(joined, "/")
+}
+
+// go.laravel.com/routing.normalizeTimeout
+func normalizeTimeout(timeout time.Duration) time.Duration {
+	if timeout <= 0 {
+		return noTimeout
+	}
+
+	return timeout
+}
+
+// go.laravel.com/routing.override
+func override(base, limits web.Limits) web.Limits {
+	return web.Limits{
+		Body:		cmp.Or(limits.Body, base.Body),
+		Uploads:	cmp.Or(limits.Uploads, base.Uploads),
+		Fields:		cmp.Or(limits.Fields, base.Fields),
+		Files:		cmp.Or(limits.Files, base.Files),
+	}
+}
+
+// go.laravel.com/routing.with
+func with(wheres map[string]Constraint, name string, constraint Constraint) map[string]Constraint {
+	copied := maps.Clone(wheres)
+	if copied == nil {
+		copied = map[string]Constraint{}
+	}
+	copied[name] = constraint
+
+	return copied
+}
+
+// go.laravel.com/view.Share
+func Share(r *web.Request, key string, value any) *web.Request {
+	values := map[string]any{}
+	maps.Copy(values, shared(r))
+	values[key] = value
+
+	return r.WithContext(context.WithValue(r.Context(), sharedKey{}, values))
+}
+
+// go.laravel.com/view.shared
+func shared(ctx context.Context) map[string]any {
+	values, _ := ctx.Value(sharedKey{}).(map[string]any)
+
+	return values
+}
+
+// go.laravel.com/web.Capture
+func Capture(hr *http.Request, into *Captured, plainCookies ...string) *http.Request {
+	return hr.WithContext(context.WithValue(hr.Context(), captureKey{}, capture{into, plainCookies}))
+}
+
+// go.laravel.com/web.LogHandler
+func LogHandler(inner slog.Handler) slog.Handler {
+	return loghandler.New(inner, loghandler.Options{
+		TraceIDs:	true,
+		SpanEvents:	true,
+	})
+}
