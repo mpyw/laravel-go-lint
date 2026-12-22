@@ -155,8 +155,8 @@ func matching(patterns []*regexp.Regexp, s string) *regexp.Regexp {
 var wantComment = regexp.MustCompile("// want (.*)$")
 
 // readWants reads the want comments of file by the line that the case
-// holding each starts on. The analyzer's suggestion of a near name is its
-// own, so the patterns drop it.
+// holding each, the innermost function around it, starts on. The analyzer's
+// suggestion of a near name is its own, so the patterns drop it.
 func readWants(t *testing.T, file string) map[int][]*regexp.Regexp {
 	t.Helper()
 	src, err := os.ReadFile(file)
@@ -170,8 +170,9 @@ func readWants(t *testing.T, file string) map[int][]*regexp.Regexp {
 	}
 	caseOf := map[int]int{}
 	ast.Inspect(f, func(n ast.Node) bool {
-		if lit, ok := n.(*ast.FuncLit); ok {
-			start, end := fset.Position(lit.Pos()).Line, fset.Position(lit.End()).Line
+		switch n.(type) {
+		case *ast.FuncDecl, *ast.FuncLit:
+			start, end := fset.Position(n.Pos()).Line, fset.Position(n.End()).Line
 			for line := start; line <= end; line++ {
 				caseOf[line] = start
 			}

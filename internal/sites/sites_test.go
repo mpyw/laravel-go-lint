@@ -653,6 +653,7 @@ var fixtures = map[string]string{
 	"tag":      "modeltag",
 	"models":   "modeltag",
 	"cron":     "schedule",
+	"tick":     "schedule",
 }
 
 // patternRE matches one pattern of a want, and wantRE a want: its

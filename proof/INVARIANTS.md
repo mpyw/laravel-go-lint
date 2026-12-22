@@ -28,13 +28,13 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 
 | Status | Rows |
 | --- | --- |
-| Lean | 23 |
-| Lean + diff | 22 |
-| Oracle | 90 |
-| Test | 36 |
+| Lean | 24 |
+| Lean + diff | 23 |
+| Oracle | 94 |
+| Test | 38 |
 | Out of scope | 1 |
 | Open | 0 |
-| Total | 172 |
+| Total | 180 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -43,8 +43,8 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 Each link checks one step from the framework to a report.
 
 1. **Lean proves the model.** A theorem shows that a port of the analyzer agrees with a port of the framework. Some prove a property instead, such as strict progress. `proof/verify.sh` builds every file and fails when a theorem in `proof/Axioms.lean` rests on an axiom beyond Lean's standard three.
-2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, `internal/model/schema/lean_column_test.go`, `internal/model/schema/lean_relation_test.go`, and `internal/schedule/chain/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
-3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with want comments must panic with a message one of them matches in full, and each want must be the panic of some case, since a call with several mistakes panics at only one. A case without one must not panic with the framework's own message. `internal/model/schema/oracle_test.go` does the same for schema reading on random types, `internal/model/check/runtime_oracle_test.go` for `Factory.runtime`, the Lean model of the framework's factory methods, on generated calls, and `internal/schedule/chain/runtime_oracle_test.go` for `Schedule.runtime`, the Lean model of the scheduler's `Check`, on generated chains. A schedule case must make `Check` fail with an error a want matches in full, in place of a panic.
+2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, `internal/model/schema/lean_column_test.go`, `internal/model/schema/lean_relation_test.go`, `internal/schedule/chain/lean_test.go`, and `internal/schedule/tick/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
+3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with want comments must panic with a message one of them matches in full, and each want must be the panic of some case, since a call with several mistakes panics at only one. A case without one must not panic with the framework's own message. `internal/model/schema/oracle_test.go` does the same for schema reading on random types, `internal/model/check/runtime_oracle_test.go` for `Factory.runtime`, the Lean model of the framework's factory methods, on generated calls, and `internal/schedule/chain/runtime_oracle_test.go` for `Schedule.runtime`, the Lean model of the scheduler's `Check`, on generated chains. `internal/schedule/tick/runtime_oracle_test.go` does so for `Tick.runtime`, the Lean model of `checkTicks`, on generated lists of ticks. A schedule case must make `Check` fail with an error a want matches in full, in place of a panic, and a case of ticks must make `laravel.New` fail with every want, and no other error of a tick.
 4. **Controls show each check can fail.** `scripts/controls.sh` seeds a known bug, runs the check, and fails if the check still passes.
 
 > [!IMPORTANT]
@@ -270,6 +270,8 @@ The factory area, `go.laravel.com/factory`. Its methods that take a relationship
 
 The schedule area, `go.laravel.com/schedule`. Its report is the error `Schedule.Check` returns, which stops `laravel.New`, in the framework's words without `schedule: `. Fixture paths in this family are under `testdata/schedule/`. The Lean ports of the framework are `Schedule/Text.lean` (the standard library's text functions), `Schedule/Cron.lean` (`schedule/cron.go`'s parser), `Schedule/Time.lean` (`time.Parse("15:04")`), and `Schedule/Task.lean` (the constructors, every `*Task` method that writes what `check` reads, and `check`). The analyzer's port is `Schedule/Analyze.lean`, mirrored by `internal/schedule/chain` and `internal/schedule/cron`. The theorems are in `Schedule/Field.lean`, `Schedule/Sim.lean`, and `Schedule/Sound.lean`. `TestScheduleAgreesWithLean` holds the analyzer to `Analyze.analyze` on generated chains, and `TestLeanRuntimeAgreesWithTheFramework` (build tag `scheduleoracle`) holds the framework's `Check` to `Schedule.runtime` on chains from the same generator, message for message.
 
+T24 to T31 are of the ticks, `laravel.Tick` of the root package, whose error `laravel.New` returns from `checkTicks` (`ticks.go:129-152`). `Schedule/Tick.lean` holds both ports, the framework's and that of `internal/schedule/tick`, and the theorems. `TestTicksAgreeWithLean` holds the analyzer to `Tick.analyze`, and `TestLeanTicksAgreeWithTheFramework` (build tag `scheduleoracle`) holds `laravel.New` to `Tick.runtime`, on lists from one generator.
+
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | T1 | A report on a chain is the error `Check` gives its task, `"the task %s: %s"`, for every value of the arguments the analyzer can't read, when `unicode.IsLetter` or `unicode.IsDigit` holds on an ASCII rune just when it is an ASCII letter or digit. A report of a cron field or a time also needs the application to register the task's command; a report of a failed method or of the task's kind and options holds for every registry, since `check` reads the registry after them. | Oracle | `Analyze.sound` (with the registry), `Analyze.sound_task` (any registry, for a problem that isn't the parse's), from `Analyze.sim_replay`, `Analyze.report_sound`, `Analyze.firstKind_read`, `Analyze.kindTests_read`. Witnesses through it: `Analyze.sound_weekday`, `Analyze.sound_partial` (an unread `HourlyAt` overwritten), `Analyze.queue_known_connection`. `TestScheduleAgreesWithLean`, `TestLeanRuntimeAgreesWithTheFramework`, and the oracle on `cron/cron.go`. `TestQuotedClassesAreASCIIs` checks the classes. |
@@ -295,6 +297,14 @@ The schedule area, `go.laravel.com/schedule`. Its report is the error `Schedule.
 | T21 | The analyzer reads a chain only on the `*schedule.Schedule` parameter of a function or method shaped `func(context.Context, *schedule.Schedule)`, which the function never assigns or takes the address of. `laravel.New` calls the functions `Options.Schedule` and `Registrar.Schedule` take with the schedule it checks (`schedule_commands.go:30-69`, `laravel.go:690`). The analyzer can't see whether a function is registered, and takes the shape as the sign, as T14 takes the registry. A schedule made by `schedule.New`, held in a variable, or received by a function of another shape is silent, since `Check` may never run on it. It reads only the statements whose closest enclosing function is the schedule function, as expression statements and `defer` statements. `buildSchedule` calls each schedule function once and then `Check` once (`schedule_commands.go:58-68`), so `Check` sees the tasks the function adds before it returns, a deferred call's included. A closure may run after `Check`, as a task's run function, a hook, or a goroutine does, and then `Check` never sees its task (`parsed` drops the error, and the task is never due). The analyzer can't tell when a closure runs, so it reads none, also one that runs before `Check`. A function of the schedule shape is still taken as registered when a run function calls it later, so its chains are reported though `Check` never sees them. Skipping nested functions of that shape would miss the usual `laravel.Options{Schedule: func(...) {...}}`, itself a closure in `main`. A parameter whose schedule the function overwrites (`*s = ...`) is treated as assigned. | Test | `cron/receiver.go` (analysistest only: on the oracle's schedule `Check` rejects each, including a schedule function's chain on another schedule). `cron/later.go`: `Later`, which the oracle runs (a run function, a `Before` hook, and a `When` check that `Check` never sees, and a deferred chain it rejects), and `Closures` (analysistest only: a goroutine, and closures called or deferred at once, which `Check` may reject). Every oracle case is a schedule function. Controls "a chain on any schedule is read", "a schedule parameter the function assigns is read", "a schedule the function overwrites through its parameter is read", "a function of any two parameters is a schedule function", "a chain in a closure of the schedule function is read", "a deferred chain isn't read". |
 | T22 | `Command` splits its trimmed line as `split` does, and fails at the constructor on an unmatched quote or escape, `the command line %q has an unmatched quote or escape`, or on a line without a word, such as only a comment, `the command line is empty`. The analyzer reports both at the constructor, with the task named by the trimmed line. | Oracle | `Analyze.command_task`, `Analyze.line_needed`. `cron/cron.go` (the Kinds cases of `"unclosed`, `'unclosed`, a trailing backslash, `# a comment`, and spaces). Controls "a command line that doesn't split is silent", "an empty command line is silent". |
 | T23 | `WithoutOverlappingFor` fails on a lifetime that isn't longer than zero, `the overlap lock needs a lifetime longer than zero, but it was given %s`, with the lifetime as `time.Duration` prints it. The analyzer reports it at its call when it reads the lifetime. | Oracle | `Analyze.fail_before_kind`, `Analyze.sim_failOurs`. `cron/cron.go` (the Kinds cases of `0`, `-time.Minute`, and `-1`). Control "an overlap lock of zero is silent". |
+| T24 | A report on a tick is the error `laravel.New` gives it, `"laravel: the tick %q %s"` without its prefix, for every value the analyzer can't read. A report of a missing name, or of a name given twice in the list, holds whatever the other lists are. The others need T27. | Oracle | `Tick.sound`, `Tick.sound_name`, from `Tick.sound_from`, `Tick.guess_sound`. Witness through it: `Tick.sound_witness`. `TestTicksAgreeWithLean`, `TestLeanTicksAgreeWithTheFramework`, and `TestNewRejectsExactlyTheTicksTheAnalyzerReports`, which holds every error of a case, in order, to its wants (`tick/tick.go`). Control "a tick's want isn't what the framework says". |
+| T25 | `checkTicks` gives a tick its first problem: no name, the name of another, a nil `Run`, an `Every` that isn't positive, a `Jitter` below zero or not below `Every`. The analyzer reports it only when it can tell that every check before it passes. A field the literal leaves out has its zero value. A `Run` is known to be a function when it is a function literal, or names a function or a method, and known to be nil when it is left out or `nil`. Anything else, such as a variable, may be nil. | Oracle | `Tick.unread_run_needed`, `Tick.unread_every_needed`. `tick/tick.go`, `tick/unsure.go` (analysistest only). Controls "a tick without a name passes", "a Run that may be nil is read as a function", "a nil Run is one it can't read", "a function literal is a Run it can't read", "a method is a Run it can't read", "an interval it can't read is zero", "an interval of zero passes", "a jitter below zero passes", "a jitter as long as the interval passes", "a tick without keys is read as its first field", "a tick's field is reported at the tick". |
+| T26 | A name is taken by every tick before in the list, one with another problem included. A tick whose name the analyzer can't read, one that isn't a literal, or one with an index silences the later ticks' problems but a missing name and a name it has read before: it may have their name. | Oracle | `Tick.unread_name_needed`, `Tick.sound_name`. `tick/tick.go`, `tick/unsure.go` (analysistest only). Controls "a tick with the name of another passes", "a tick with a problem doesn't take its name", "a tick it can't name doesn't silence the ticks after it". |
+| T27 | `laravel.New` checks one list, the ticks of every `Registrar.Ticks` call and then `Options.Ticks` (`laravel.go:551-552`). The analyzer reads each on its own, and takes the ticks of the others as having other names, as T14 takes the registry. When one before has the tick's name, `laravel.New` says that first, and the report is what it says once the name is changed. | Lean | `Tick.runtime_append`, `Tick.apart_needed`. A name that two lists share isn't reported (MR42). |
+| T28 | When the analyzer reads every value of a list, it reports every problem `checkTicks` finds in it. | Lean + diff | `Tick.complete`. `TestTicksAgreeWithLean`. Control "the Lean model calls a tick without a Run one without an interval". |
+| T29 | `Tick.runtime` is what `laravel.New` says of the ticks of an application, whether they are `Options.Ticks` or are given to `Registrar.Ticks`. | Oracle | `TestLeanTicksAgreeWithTheFramework` builds an application of each generated list, and requires every problem. Control "the Lean model's runtime swaps a tick's interval and jitter". |
+| T30 | The analyzer reads the ticks of a `laravel.Options` literal only where `laravel.New` gets it as it is written: returned by a function, or given to `laravel.New` or `laravel.Run`. It can't see whether the function's caller changes the options, or builds an application of them, and takes the return as the sign. It reads the ticks given to `Registrar.Ticks` on the parameter of a function shaped `func(*laravel.Registrar) error`, under the rules T21 has for a schedule function. | Test | `tick/tick.go`, whose cases the oracle runs, all but `laravel.Run`'s, which ends the process. `tick/unsure.go` (analysistest only: options in a variable, given to another function, or whose ticks are assigned; a list in a variable or from `append`; a registrar in another variable, one the function assigns, a closure, and functions of other shapes). Controls "the options given to any function are read", "a function of any result is a Register function", "the ticks of any registrar are read", "ticks given to a registrar as a slice aren't read". |
+| T31 | The analyzer's words for ticks, and the order and the conditions they are for, are `checkTicks`'s. | Test | `TestTickMessagesAreTheFrameworks` parses the framework's source. Control "the analyzer's words of a tick's Run differ from the framework's". |
 
 ## Violations found
 
@@ -334,7 +344,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 107 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 135 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -450,6 +460,28 @@ CI runs all 107 controls and fails when one isn't caught. The script names the c
 | the Lean model calls a bad step a bad value |
 | the Lean model's spaces leave out U+0085 |
 | the Lean model's atoi reads a number past the largest int |
+| a tick without a name passes |
+| a tick with the name of another passes |
+| a tick with a problem doesn't take its name |
+| a tick it can't name doesn't silence the ticks after it |
+| a Run that may be nil is read as a function |
+| a nil Run is one it can't read |
+| a function literal is a Run it can't read |
+| a method is a Run it can't read |
+| an interval it can't read is zero |
+| an interval of zero passes |
+| a jitter below zero passes |
+| a jitter as long as the interval passes |
+| a tick's field is reported at the tick |
+| a tick without keys is read as its first field |
+| the options given to any function are read |
+| a function of any result is a Register function |
+| the ticks of any registrar are read |
+| ticks given to a registrar as a slice aren't read |
+| the analyzer's words of a tick's Run differ from the framework's |
+| a tick's want isn't what the framework says |
+| the Lean model calls a tick without a Run one without an interval |
+| the Lean model's runtime swaps a tick's interval and jitter |
 
 ## Missed reports still open
 
@@ -498,3 +530,4 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR39 | `laravel.OnFinish` and `laravel.OnFinishFor` panic when given a nil callback (`internal/scope/finish.go:80`), which a constant nil decides. No analyzer checks them, and #14 plans only their ctx without the application. |
 | MR40 | The faker's `DateBetween` panics when start is after end (`factory/faker.go:402`). `date.Date` is a struct with exported fields, so two literals such as `date.Date{Year: 2026, Month: 2, Day: 1}` decide it. No analyzer reads it, and #9 leaves it out, as if its arguments were `time.Time` values. |
 | MR41 | A fake given a context that belongs to no test client panics (`internal/fake/fake.go:110`): the client of `broadcasttest.New`, `eventtest.New`, `httpclienttest.New`, `mailtest.New`, `notificationtest.New`, `processtest.New`, `queuetest.New`, `slacktest.New`, `smstest.New`, `workflowtest.New`, and `workflowtest.Start` is any value with a `Context` method, so `mailtest.New(t)` with a `*testing.T` compiles and always panics. The argument's type decides it. No analyzer reads it, and #14 leaves the fakes out. |
+| MR42 | A tick that `laravel.New` rejects in a list, or with options, that aren't literals where it gets them isn't reported: ticks in a variable or from `append`, options in a variable or given to another function, such as `laraveltest.New`, and `o.Ticks = []laravel.Tick{...}` (T30). Neither is a name that two lists share (T27), the ticks that an index leaves out, nor a `Run` that is a nil variable or conversion (T25). |

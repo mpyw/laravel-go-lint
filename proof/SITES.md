@@ -83,7 +83,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `model` | 72 | 23 | 1 | 1 | 97 |
 | `factory` | 0 | 23 | 1 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
-| `laravel` | 0 | 124 | 20 | 4 | 148 |
+| `laravel` | 6 | 118 | 20 | 4 | 148 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
@@ -99,7 +99,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `numeric` | 0 | 3 | 2 | 0 | 5 |
 | `pagination` | 0 | 2 | 0 | 0 | 2 |
 | `validation` | 0 | 30 | 3 | 0 | 33 |
-| total | 93 | 325 | 91 | 35 | 544 |
+| total | 99 | 319 | 91 | 35 | 544 |
 
 ## Sites
 
@@ -385,12 +385,12 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/seed.go:140` | error | `` "seeder `%s` isn't defined; add it to Options.Seeders" `` | Missed | #10, MR30 |
 | `laravel/seed.go:143` | error | `` "seeder `%s` isn't defined; the seeders are `%s`" `` | Missed | #10, MR30 |
 | `laravel/seed.go:210` | panic | `"laravel.CallSeeder needs a seeding run's context: call it from a seeder, with the ctx that its Run received"` | Missed | #14 |
-| `laravel/ticks.go:136` | error | `"has no name: give it one, such as flush-view-counts"` | Missed | #11, #13 |
-| `laravel/ticks.go:138` | error | `"has the name of another tick: give each a name of its own"` | Missed | #11, #13 |
-| `laravel/ticks.go:140` | error | `"has no Run function"` | Missed | #11, #13 |
-| `laravel/ticks.go:142` | error | `"needs an interval longer than zero in Every"` | Missed | #11, #13 |
-| `laravel/ticks.go:144` | error | `"has a jitter of %s, which must be shorter than its interval of %s"` | Missed | #11, #13 |
-| `laravel/ticks.go:148` | error | `"laravel: the tick %q %s"` | Missed | #11, #13 |
+| `laravel/ticks.go:136` | error | `"has no name: give it one, such as flush-view-counts"` | Reported | schedule: T24, T25 |
+| `laravel/ticks.go:138` | error | `"has the name of another tick: give each a name of its own"` | Reported | schedule: T24, T26 |
+| `laravel/ticks.go:140` | error | `"has no Run function"` | Reported | schedule: T24, T25 |
+| `laravel/ticks.go:142` | error | `"needs an interval longer than zero in Every"` | Reported | schedule: T24, T25 |
+| `laravel/ticks.go:144` | error | `"has a jitter of %s, which must be shorter than its interval of %s"` | Reported | schedule: T24, T25 |
+| `laravel/ticks.go:148` | error | `"laravel: the tick %q %s"` | Reported | schedule: T24 |
 | `laravel/users.go:31` | error | `"laravel: Options.Users has two for %s, %T and %T: keep one"` | Missed | #6 |
 | `laravel/vendor_publish.go:41` | error | `` "there are no views in the `%s` namespace; use one of %s" `` | Missed | MR30 |
 | `laravel/vendor_publish.go:67` | error | `` "the `%s` namespace has no view named `%s`" `` | Missed | MR30 |

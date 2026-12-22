@@ -175,23 +175,33 @@ var (
 `
 
 // The scheduling preamble declares what the scheduling page's examples
-// use. Its statements run in a schedule function, which receives s.
+// use. Their statements run in a schedule function, which receives s, and
+// their declarations, such as a function that returns laravel.Options, are
+// the package's own.
 const schedulingPreamble = `package %s
 
 import (
 	"context"
 	"time"
 
+	"go.laravel.com"
 	"go.laravel.com/schedule"
 )
 
+type Package struct{}
+
+func flush(context.Context) error { return nil }
+
 var (
-	run  func(context.Context) error
-	expr string
-	name string
-	at   string
-	_    = time.February
-	_    *schedule.Schedule
+	run   func(context.Context) error
+	expr  string
+	name  string
+	at    string
+	every time.Duration
+	more  []laravel.Tick
+	_     = time.February
+	_     *schedule.Schedule
+	_     laravel.Tick
 )
 `
 

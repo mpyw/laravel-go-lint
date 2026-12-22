@@ -455,6 +455,17 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Schedule.span_agree
 #print axioms LaravelGoLint.Schedule.splitOn_no_sep
 #print axioms LaravelGoLint.Schedule.step_iff
+#print axioms LaravelGoLint.Schedule.Tick.apart_needed
+#print axioms LaravelGoLint.Schedule.Tick.complete
+#print axioms LaravelGoLint.Schedule.Tick.guess_sound
+#print axioms LaravelGoLint.Schedule.Tick.runtime_append
+#print axioms LaravelGoLint.Schedule.Tick.sound
+#print axioms LaravelGoLint.Schedule.Tick.sound_from
+#print axioms LaravelGoLint.Schedule.Tick.sound_name
+#print axioms LaravelGoLint.Schedule.Tick.sound_witness
+#print axioms LaravelGoLint.Schedule.Tick.unread_every_needed
+#print axioms LaravelGoLint.Schedule.Tick.unread_name_needed
+#print axioms LaravelGoLint.Schedule.Tick.unread_run_needed
 #print axioms LaravelGoLint.Schedule.value_bounds
 #print axioms LaravelGoLint.Schedule.value_eq
 #print axioms LaravelGoLint.Schedule.withoutLast_idem

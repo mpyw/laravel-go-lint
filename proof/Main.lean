@@ -376,6 +376,27 @@ def schedRuntime (commands : List String) (c : Schedule.Chain Id) : Json :=
     Json.mkObj [("outcome", "other"), ("name", schedText n), ("why", "noCommand"), ("arg", schedText c)]
   | .panic => Json.mkObj [("outcome", "panic")]
 
+/-- The ticks of a list, each a JSON object with a `null` for a value the
+analyzer can't read. -/
+def tickList (j : Json) : Except String (List Schedule.Tick.Literal) := do
+  (← j.getObjValAs? (List Json) "ticks").mapM fun t => do
+    let args := [← t.getObjVal? "name", ← t.getObjVal? "run", ← t.getObjVal? "every", ← t.getObjVal? "jitter"]
+    return { name := ← schedS args 0, run := ← schedArg args 1, every := ← schedI args 2, jitter := ← schedI args 3 }
+
+/-- The error of each tick, its `name` and `kind`, with the durations of a
+jitter's in nanoseconds, or `null`. -/
+def tickErrors (es : List (Option (Schedule.Str × Schedule.Tick.Problem))) : Json :=
+  toJson (es.map fun
+    | none => Json.null
+    | some (n, p) =>
+      let (kind, jitter, every) := match p with
+        | .noName => ("noName", 0, 0)
+        | .sameName => ("sameName", 0, 0)
+        | .noRun => ("noRun", 0, 0)
+        | .noEvery => ("noEvery", 0, 0)
+        | .jitter j e => ("jitter", j, e)
+      Json.mkObj [("name", schedText n), ("kind", kind), ("jitter", toJson jitter), ("every", toJson every)])
+
 def call (j : Json) : Except String Json := do
   let fn ← j.getObjValAs? String "fn"
   match fn with
@@ -414,6 +435,11 @@ def call (j : Json) : Except String Json := do
   | "scheduleAnalyze" => return schedAnalyze (← schedChain j)
   | "scheduleRuntime" =>
     return schedRuntime (← j.getObjValAs? (List String) "commands") (← schedChainId (← schedChain j))
+  | "ticksAnalyze" => return tickErrors (Schedule.Tick.analyze [] false (← tickList j))
+  | "ticksRuntime" =>
+    return tickErrors (Schedule.Tick.runtime [] (← (← tickList j).mapM fun t => do
+      return { name := ← schedKnown t.name, run := ← schedKnown t.run,
+               every := ← schedKnown t.every, jitter := ← schedKnown t.jitter }))
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do
