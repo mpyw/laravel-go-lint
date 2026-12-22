@@ -529,6 +529,68 @@ control "a proof file is not imported" proof/LaravelGoLint.lean \
 control "INVARIANTS.md states another total" proof/INVARIANTS.md \
     's/\| Total \| (\d+) \|/"| Total | ".($1+1)." |"/e' \
     python3 -I scripts/check-invariants.py
+# The SITES.md controls also fix its Counts table, so that only the check
+# of the sites can catch them.
+control "a site has no row in SITES.md" proof/SITES.md \
+    's/^\| `model\/relation\.go:952` .*\n//m; s/^(\| `model` \| )(\d+)( \| \d+ \| \d+ \| \d+ \| )(\d+)/$1.($2-1).$3.($4-1)/me; s/^(\| total \| )(\d+)( \| \d+ \| \d+ \| \d+ \| )(\d+)/$1.($2-1).$3.($4-1)/me' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "SITES.md has a row for a site that isn't there" proof/SITES.md \
+    's/^(\| `model\/relation\.go:952` .*\n)/$1| `model\/relation.go:953` | panic | `"x"` | Internal | none |\n/m; s/^(\| `model` \| \d+ \| \d+ \| \d+ \| )(\d+)( \| )(\d+)/$1.($2+1).$3.($4+1)/me; s/^(\| total \| \d+ \| \d+ \| \d+ \| )(\d+)( \| )(\d+)/$1.($2+1).$3.($4+1)/me' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a want is the words of no row of SITES.md" proof/SITES.md \
+    's/^(\| `db\/scan\.go:115` .*\| )Reported \| modeltag: A6 \|$/$1Missed | MR9 |/m; s/^(\| `db` \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me; s/^(\| total \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "the site list leaves out the imported packages" internal/sites/sites_test.go \
+    's/deps = append\(deps, imported\(p, seen\)\.\.\.\)/_ = p/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "the site list leaves out the root package" internal/sites/sites_test.go \
+    's/deps := \[\]\*packages\.Package\{root\}/deps := []*packages.Package{}/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a recorder's call isn't a site" internal/sites/sites_test.go \
+    's/if i < len\(n\.Args\) \{/if false \&\& i < len(n.Args) {/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a recorder of another package isn't found" internal/sites/sites_test.go \
+    's/wordsOf\(append\(slices\.Clone\(pkgs\), imported\(root, seen\)\.\.\.\)\)/wordsOf(pkgs)/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a recorder of a format parameter isn't found" internal/sites/sites_test.go \
+    's/formatters = \[\]string\{[^}]*\}/formatters = []string{}/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a recorder through fmt.Sprint isn't found" internal/sites/sites_test.go \
+    's/, "fmt\.Sprint", "fmt\.Sprintln"//' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "an Error method's words aren't sites" internal/sites/sites_test.go \
+    's/if errorMethod && message\(r\)/if false \&\& errorMethod \&\& message(r)/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a local declaration ends a function's holders" internal/sites/sites_test.go \
+    's/(\t+)case \*ast\.ValueSpec:\n/$1case *ast.DeclStmt:\n$1\tholders = nil\n$1case *ast.ValueSpec:\n/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a var declaration doesn't start a holder" internal/sites/sites_test.go \
+    's/assign\(n, id, n\.Values\[i\]\)/_ = id/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a variable that starts empty isn't a holder" internal/sites/sites_test.go \
+    's/ \|\| carried\[types\.ExprString\(lhs\)\] && empty\(rhs\)//' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a recorder's format doesn't wrap an err" internal/sites/sites_test.go \
+    's/append\(holders, "err"\)/holders/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control --in-place "a recorder's wrapper counts without its inner words" testdata/schedule/cron/cron.go \
+    's/(\/\/ want `the task emails:send "unclosed: the command line [^`]*" )has an unmatched quote or escape`/$1unlisted words`/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "fmt.Errorf or errors.New as a value is allowed" internal/sites/sites_test.go \
+    's/if fun := types\.ExprString\(n\); !called\[n\] && /if fun := types.ExprString(n); false \&\& !called[n] \&\& /' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a multiple assignment to a recorder's field is allowed" internal/sites/sites_test.go \
+    's/(\t+)(case \*ast\.AssignStmt:\n)/$1$2$1\tif len(n.Lhs) != 1 {\n$1\t\tbreak\n$1\t}\n/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a composite literal may set a recorder's field" internal/sites/sites_test.go \
+    's/case w\.fields\[key\] && !inRecorder:/case false \&\& w.fields[key] \&\& !inRecorder:/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control --in-place "a want's second pattern isn't read" testdata/model/column/column.go \
+    's/(\/\/ want `User has no column "emal"[^`]*` )`User has no column "nme"[^`]*`/$1`Unlisted words`/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control --in-place "a wrapper's inner words aren't checked" testdata/schedule/cron/receiver.go \
+    's/(\/\/ want `the task emails:send: )the cron expression[^`]*`/$1unlisted words`/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 }
 
 # Count the controls this run takes, so that each line can say how far it is.

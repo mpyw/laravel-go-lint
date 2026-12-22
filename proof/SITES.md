@@ -1,0 +1,653 @@
+# Sites
+
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, and `go.laravel.com/schedule`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+Each site has one row, which says whether an analyzer reports it, and if not, why not.
+`TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
+
+## Which packages are listed
+
+- The packages the analyzers check.
+- Every `go.laravel.com` package that they import, directly or not. The test reads the imports from the source, so a package that a framework upgrade adds is listed without a change to the test.
+- The root package, `go.laravel.com`, whose sites are named `laravel/`. Its `App` implements the interfaces through which the listed packages reach the application, such as `db.Connection`'s, which panics at `laravel/scope.go:67`, and `cache.Use`'s, which gets its words from `laravel/caches.go`. The test lists all of the root package's sites, but not those of the packages it imports, since it imports nearly every package of the framework.
+
+Together they hold all the framework code that a call into a checked package can run, with two exceptions:
+
+- code that the application supplies, through an interface or a function, such as a database driver or a hook,
+- code of packages that aren't listed, which the root package's implementations and listeners call, such as:
+  - `redis`, whose `Connections.Client` errors `laravel/caches.go:79` wraps for `cache.Use("redis")`,
+  - `queue`, whose errors a listener that `laravel.ListenQueued` makes returns to `event.Dispatch`, such as for a job that can't be encoded,
+  - `broadcast`, whose errors `event.Dispatch` returns for an event that the application broadcasts, such as for a channel name with a space. #4 plans the check of those names,
+  - `search`, whose listener reports, and doesn't return, a failed sync of the index after a model is written,
+  - `web`, whose `Kernel.Report` logs an error that `Report` or `ReportFailure` is given and writes no words of its own.
+
+A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as MR9 says.
+
+## Which sites are listed
+
+A site is a place in a non-test file of a listed package that writes the words of a panic or an error.
+The test finds each one in the source, so the list isn't chosen by hand. It lists:
+
+- every call of `panic`, `fmt.Errorf`, and `errors.New`, wherever the error goes,
+- every call of a recorder: a function of any `go.laravel.com` package, listed or not, that writes words its caller gives. It passes a string parameter of its own to `fmt.Sprintf`, `fmt.Errorf`, `fmt.Sprint`, `fmt.Sprintln`, or `errors.New` and writes the result to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`. Or it passes the parameter in the first argument of `fmt.Errorf`, `errors.New`, or `fmt.Sprintf`, for an error or a panic, as `console.Usagef` gives `&UsageError{fmt.Sprintf(format, args...)}`. Or it writes the parameter itself to a field that an `Error` method returns, in a composite literal, as `validation`'s `Field.Fail` does,
+- every message assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid`, or from `""` when the last verb of an error or a panic takes it, as `laravel/ticks.go:148` takes `checkTicks`'s `problem`,
+- every message that an `Error() string` method returns, as `db.NotFoundError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, given without a key to a composite literal of a type with such a method, or converted to such a type.
+
+A message is an expression that holds a string literal, such as `"x"`, `fmt.Sprintf("x %s", v)`, or `"x " + v`.
+The test finds the recorders, holders, and error types too. It fails on these, since the list would miss the words they write:
+
+- a write to a recorder's field outside the recorder, by an assignment or a composite literal,
+- a holder given anything but a message, the field it starts from, or an error's `Error()`,
+- `fmt` or `errors` imported under another name, and `fmt.Errorf` or `errors.New` used as a value.
+
+It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips:
+
+- a function that hands its parameter on to a recorder, or formats it in a variable first. The call it makes is a site, but not its callers' words,
+- a recorder used as a value, or called through a variable that has the name of an imported package,
+- an element of a slice or a map of errors that leaves out its type, such as `[]*Failure{{Message: "x"}}`.
+
+The list includes errors that no boundary the analyzers check returns, such as `Schedule.Run`'s. Their rows say so.
+A runtime panic that no `panic` call raises, such as the shift of T3, isn't a site.
+
+## Dispositions
+
+One question splits Missed from Out of scope: can constants in the user's source decide the mistake?
+Constants are Go constants, and composite literals, nil, and zero values written of them, wherever the user's source gives them to the framework: the arguments of a call, the fields of a value, a type, an Env built from a constant map, the fields of `laravel.Options`, and the arguments of `App.Call`.
+A value that only a call returns, such as `time.Now()`, isn't a constant, with one exception: `context.Background()`, `context.TODO()`, and a test's `t.Context()` count as constants, since each always gives a context without the application. So `internal/scope/scope.go:54` is Missed.
+A site is Missed when some call that reaches it is decided by constants, even if most calls get the value at run time.
+A call of an exported `Scan` method, such as `date.Date`'s, doesn't count: `database/sql` calls it, with what the driver read.
+
+| Disposition | Meaning | Detail |
+| --- | --- | --- |
+| Reported | An analyzer reports it, when it can decide the call. | The analyzer, a colon, and the INVARIANTS rows that state the report. A `;` comes before each other analyzer that reports it. |
+| Missed | Constants in the user's source can decide the mistake, and no analyzer reports it, whether or not an issue plans the check. | The issues that plan the check, then items of "Missed reports still open" in `INVARIANTS.md` for the calls that no issue covers, split by `, `. |
+| Out of scope | No constants in the user's source decide it. It depends on what the framework reads while the program runs, such as database contents, a store, a file, the machine, the process environment, or the command line, or on what the application's own code does when it runs. | The reason. |
+| Internal | No user sees its words on their own. | The reason. |
+
+## What the test checks
+
+The test fails when:
+
+- a site has no row, or a row names a site that isn't there. A row is keyed by its site, kind, and format, so a framework upgrade that moves a line or changes the words fails until the row is updated. The message gives the row to add.
+- a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
+- a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
+- a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words.
+- the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
+
+A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
+
+## Counts
+
+| package | Reported | Missed | Out of scope | Internal | total |
+| --- | --- | --- | --- | --- | --- |
+| `model` | 72 | 23 | 1 | 1 | 97 |
+| `factory` | 0 | 23 | 1 | 0 | 24 |
+| `schedule` | 19 | 1 | 5 | 0 | 25 |
+| `laravel` | 0 | 124 | 20 | 4 | 148 |
+| `cache` | 0 | 7 | 2 | 0 | 9 |
+| `config` | 0 | 8 | 1 | 21 | 30 |
+| `crypt` | 0 | 11 | 0 | 0 | 11 |
+| `date` | 0 | 1 | 2 | 0 | 3 |
+| `db` | 1 | 82 | 48 | 9 | 140 |
+| `event` | 0 | 1 | 1 | 0 | 2 |
+| `hash` | 0 | 3 | 1 | 0 | 4 |
+| `internal/dot` | 0 | 1 | 0 | 0 | 1 |
+| `internal/fake` | 0 | 1 | 0 | 0 | 1 |
+| `internal/queryarg` | 1 | 0 | 0 | 0 | 1 |
+| `internal/scope` | 0 | 3 | 3 | 0 | 6 |
+| `internal/values` | 0 | 1 | 1 | 0 | 2 |
+| `numeric` | 0 | 3 | 2 | 0 | 5 |
+| `pagination` | 0 | 2 | 0 | 0 | 2 |
+| `validation` | 0 | 30 | 3 | 0 | 33 |
+| total | 93 | 325 | 91 | 35 | 544 |
+
+## Sites
+
+The packages are in the test's order: the checked ones, then the others by path. In a package, the sites are in the order of the files, as `go list` gives them, and of the lines.
+
+| site | kind | format | disposition | detail |
+| --- | --- | --- | --- | --- |
+| `model/aggregate.go:173` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no %s: filter with Has instead"` | Reported | modelrelation: D4, E6 |
+| `model/aggregate.go:181` | panic | `` "model: %s's %s has no count field: add %sCount *int `json:\"%s_count,omitzero\" model:\"count\"`" `` | Reported | modelrelation: E9 |
+| `model/aggregate.go:187` | panic | `"model: %s has no field for the %s of its %s: add a field tagged model:%q"` | Reported | modelrelation: E9 |
+| `model/associate.go:30` | panic | `"model: Associate takes a model or a non-nil pointer to a model, but was given %T"` | Reported | modelrelation: D6, E11 |
+| `model/associate.go:36` | panic | `"model: %s's %s holds a %s, but Associate was given a %T, which doesn't implement it"` | Reported | modelrelation: D6, E11 |
+| `model/associate.go:43` | panic | `"model: %s's %s is a %s, but Associate was given a %s"` | Reported | modelrelation: D6, E11 |
+| `model/associate.go:56` | panic | `"model: Associate sets %s.%s to the %s's key: %v"` | Missed | MR10 |
+| `model/associate.go:99` | panic | `"model: Relate sets a foreign key that refers to the %s, but %s's %s is the %s's own foreign key: use Associate"` | Reported | modelrelation: E7, P8 |
+| `model/associate.go:104` | panic | `"model: %s's %s are %s models, but Relate was given a %s"` | Reported | modelrelation: D8, P8 |
+| `model/associate.go:119` | panic | `"model: %s reads a foreign key of the %s, but %s's %s is a %s relationship, not belongs_to or morph_to"` | Reported | modelrelation: E7, P8 |
+| `model/attach.go:405` | error | `"model: %s needs a persisted %s, got nil"` | Missed | MR14 |
+| `model/attach.go:433` | error | `"model: %s received multiple join rows for %s ID %s"` | Missed | MR35 |
+| `model/attach.go:582` | panic | `"model: %s writes a join table, but %s's %s is a %s relationship, not belongs_to_many, morph_to_many, or morphed_by_many"` | Reported | modelrelation: D5, E7, P8 |
+| `model/belongs.go:37` | panic | `"model: %s takes a non-nil pointer to a parent model, but was given %T"` | Reported | modelrelation: D6, E12 |
+| `model/belongs.go:46` | panic | `"model: %s's %s refers to a %s, not a %s"` | Reported | modelrelation: D6, E12 |
+| `model/belongs.go:58` | panic | `"model: %s's %s refers to a %s, which *%s doesn't implement"` | Reported | modelrelation: D6, E12 |
+| `model/belongs.go:71` | panic | `"model: %s keeps models by a belongs_to or morph_to relationship, but %s's %s is %s: query the related models with model.Related"` | Reported | modelrelation: D6, E12 |
+| `model/clauses.go:229` | error | `"model: Cursor can't read the join-row columns of %T; use LazyByID"` | Missed | MR11 |
+| `model/embed.go:64` | panic | `"model: %s's %s is a %s, which spans the columns %s_*, but it was given a %T"` | Reported | modelcolumn: E14, E15 |
+| `model/embed.go:101` | panic | `"model: %s's %s spans several columns, so a condition on it compares with =, not %s: compare one of its columns, such as %s_%s"` | Reported | modelcolumn: E14, N5 |
+| `model/hooks.go:69` | panic | `"model: %s's %s method is %s, but a hook is %s, so it would never run"` | Reported | modelcolumn: B11 |
+| `model/hooks.go:86` | error | `"model: %s's Creating hook needs a %s, but the value for %s can't fill it: %w"` | Missed | MR12 |
+| `model/hooks.go:138` | error | `"a %s isn't a %s"` | Internal | The words of `assign`, which reach no user on their own: every caller wraps them in its own site (`associate.go:56`, `hooks.go:86`, `morph.go:275`, `wrap.go:55`, `write.go:230`, `:234`), and `events.go:92` drops them. |
+| `model/model.go:230` | panic | `"model: a model is a struct value with an ID field, not a pointer: use %s instead of %s"` | Reported | modelcolumn: B11, E2; modeltag: H8 |
+| `model/model.go:233` | panic | `"model: a model is a struct with an ID field, but %s is a %s"` | Reported | modelcolumn: B12, B12b |
+| `model/model.go:281` | panic | `"model: a model's key is its ID field, but %s has no ID column"` | Reported | modelcolumn: A13, B11 |
+| `model/model.go:328` | panic | `"model: %s.%s can't be tagged with both uuid and ulid"` | Reported | modeltag: B11 |
+| `model/model.go:332` | panic | `"model: %s.%s is tagged db:\",ulid\", so its type must be string (or a defined string type), not %s"` | Reported | modeltag: B11 |
+| `model/model.go:339` | panic | `"model: %s.%s is tagged db:\",uuid\", so its type must be uuid.UUID or string, not %s"` | Reported | modeltag: B11 |
+| `model/model.go:389` | panic | `` "model: %s holds a join row, so it embeds the related model and has one other field, a struct tagged model:\"join\", as in struct { Role; Join Membership `model:\"join\"` }" `` | Reported | modelcolumn: B5b |
+| `model/model.go:472` | panic | `"model: %s has no column %q: its columns are %s"` | Reported | modelcolumn: E13, E16; modeltag: H7 |
+| `model/morph.go:44` | panic | `"model: FindMorph's type argument is a morph_to relationship's interface, such as Commentable, but %s is a %s"` | Reported | modelrelation: N8 |
+| `model/morph.go:92` | panic | `"model: %s and %s both implement %s and have the morph name %q: give one a MorphName method"` | Missed | MR4 |
+| `model/morph.go:97` | panic | `"model: %s reads the models that implement %s, but laravel.Options.Morphs lists none: add them, such as models.Post{}"` | Missed | MR4 |
+| `model/morph.go:107` | panic | `"model: the %s relationship holds a %s, but %s was given a function of a *model.Builder[%s], and *%[4]s doesn't implement %[2]s"` | Reported | modelrelation: D7, E10 |
+| `model/morph.go:117` | panic | `"model: %s's %s names %s's %s, which is a %s relationship, not morph_to"` | Reported | modeltag: H6 |
+| `model/morph.go:120` | panic | `"model: %s's %s reads %s's %s, which holds a %s, but *%s doesn't implement %[5]s"` | Reported | modeltag: H6 |
+| `model/morph.go:164` | panic | `"model: HasWhere reads %s's %s as a %s, but laravel.Options.Morphs doesn't list it: add %[3]s{}"` | Missed | MR4 |
+| `model/morph.go:218` | error | `"model: a %s's %s is %q, but no model in laravel.Options.Morphs that implements %s has that morph name"` | Out of scope | The morph name is a value of a row, read from the database when `Load` runs. |
+| `model/morph.go:275` | panic | `"model: Associate sets %s.%s to the %s's: %v"` | Missed | MR10 |
+| `model/query.go:57` | panic | `"model: %s holds a %s with its join row, so it's read through the relationship that joins them, with model.Related[%[1]s] or With"` | Reported | modelcolumn: E3 |
+| `model/reflected.go:19` | error | `"model: a model is a struct with an ID field, but %s is a %s"` | Missed | #12, MR17 |
+| `model/reflected.go:22` | error | `"model: %s holds a join row, so it isn't a model of its own"` | Missed | #12, MR17 |
+| `model/reflected.go:25` | error | `"model: a model's key is its ID field, but %s has no ID field"` | Missed | #12, MR17 |
+| `model/reflected.go:55` | panic | `"model: %s's %s refers to a %s, but %s was given a %s"` | Reported | modelrelation: P8 |
+| `model/reflected.go:72` | error | `"model: %s has no method func (%[1]s) %[2]s(q *model.Builder[%[1]s]) *model.Builder[%[1]s]"` | Missed | #2 |
+| `model/relation.go:159` | panic | `"model: %s.%s's tag has the option %q, but a %s relationship takes no options"` | Reported | modeltag: C1, C4 |
+| `model/relation.go:162` | panic | `"model: %s.%s's tag has the option %q, but a %s relationship takes %s, each with a value"` | Reported | modeltag: C1, C4 |
+| `model/relation.go:188` | panic | `"model: %s.%s is a %s relationship, so its tag names the morph_to relationship or the join table's columns it reads, as in model:\"%s,name=commentable\""` | Reported | modeltag: C4 |
+| `model/relation.go:191` | panic | `"model: %s.%s is a %s relationship, so its tag names this model's relationship to the intermediate model and that model's relationship to the related model, as in model:\"%s,through=environments.deployments\""` | Reported | modeltag: C4 |
+| `model/relation.go:202` | panic | `"model: %s.%s is tagged model:%q, but an aggregate names a relationship and its model's column, as in sum=posts.votes, or a relationship alone for exists, as in exists=posts"` | Reported | modeltag: C3, C8 |
+| `model/relation.go:205` | panic | `"model: %s.%s aggregates a morph_to relationship, which refers to one model: filter with Has instead"` | Reported | modeltag: C8 |
+| `model/relation.go:208` | panic | `"model: %s.%s is tagged model:%q, so it's %s or a pointer to one, but it's a %s"` | Reported | modeltag: C9 |
+| `model/relation.go:223` | panic | `"model: %s.%s is a count, so its name is a relationship's followed by Count, such as CommentsCount for Comments"` | Reported | modeltag: C8 |
+| `model/relation.go:226` | panic | `"model: %s.%s counts a morph_to relationship, which refers to one model, so it has no count: filter with Has instead"` | Reported | modeltag: C8 |
+| `model/relation.go:264` | panic | `"model: %s.%s's tag has the option of_many=%s, but of_many is latest, oldest, max:column, or min:column"` | Reported | modeltag: C4, C13 |
+| `model/relation.go:276` | panic | `"model: %s.%s is a morph_to relationship, so it's an interface that its models implement, such as Commentable, but it's a %s"` | Reported | modeltag: C5 |
+| `model/relation.go:281` | panic | `"model: %s.%s is a %s relationship, so it's a pointer to a model, but it's a %s"` | Reported | modeltag: C5 |
+| `model/relation.go:286` | panic | `"model: %s.%s is a %s relationship, so it's a slice of models, but it's a %s"` | Reported | modeltag: C5 |
+| `model/relation.go:290` | panic | `"model: %s.%s's tag is model:%q, but a model tag is belongs_to, has_one, has_many, belongs_to_many, morph_to, morph_one, morph_many, morph_to_many, morphed_by_many, has_one_through, has_many_through, count, or an aggregate such as sum=posts.votes"` | Reported | modeltag: C3, C4 |
+| `model/relation.go:293` | panic | `"model: %s.%s is a %s relationship, but %s holds a join row, which only a belongs_to_many relationship has"` | Reported | modeltag: C5 |
+| `model/relation.go:317` | panic | `"model: %s has no relationship %q: it has none, so tag a field such as model:\"has_many\""` | Reported | modelrelation: C11, E4; modeltag: H5 |
+| `model/relation.go:323` | panic | `"model: %s has no relationship %q: its relationships are %s"` | Reported | modelrelation: C11, E4; modeltag: H5, H6 |
+| `model/relation.go:335` | panic | `"model: %s's %s is a morph_to relationship, so %q can't load past it: load each model's relationships with WithWhere(%q, func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) })"` | Reported | modelrelation: E4 |
+| `model/relation.go:360` | panic | `"model: %s's %s are %s models, but %s was given a function of a *model.Builder[%s]"` | Reported | modelrelation: D7, E10 |
+| `model/relation.go:363` | panic | `"model: %s holds a join row, but %s's %s is a %s relationship, which has none"` | Reported | modelrelation: D7 |
+| `model/relation.go:595` | panic | `"model: %s's tag has the option scope=%s, so %s has the method func (%[3]s) %[2]s(q *model.Builder[%[3]s]) *model.Builder[%[3]s]"` | Reported | modeltag: H8 |
+| `model/relation.go:652` | panic | `"model: the %s relationship reads %s's %s column, but %s has no field for it"` | Reported | modeltag: H4, N9 |
+| `model/relation.go:902` | panic | `"model: %s's %s is a morph_to relationship, which can point to different tables: filter it with HasWhere[Model](%q, ...)"` | Reported | modelrelation: D4, E7 |
+| `model/relation.go:952` | panic | `"model: a count compares with =, <>, <, <=, >, or >=, not %q"` | Reported | modelrelation: E18 |
+| `model/relation.go:966` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead"` | Reported | modelrelation: D4 |
+| `model/relation.go:1026` | panic | `"model: %s's %s is a morph_to relationship, which refers to one model, so it has no count to order by"` | Reported | modelrelation: D4, E7 |
+| `model/relation.go:1084` | panic | `"model: %s's %s is a morph_to relationship, which Related can't query: load it with model.Load, or read it with model.FindMorph"` | Reported | modelrelation: D4 |
+| `model/relation.go:1106` | panic | `"model: pass at most one relationship name to %s"` | Reported | modelrelation: E24 |
+| `model/relation.go:1118` | panic | `"model: %s has no relationship that %s can use for %s"` | Missed | MR34 |
+| `model/relation.go:1122` | panic | `"model: %s has multiple relationships for %s: pass one of %s to %s"` | Missed | MR34 |
+| `model/relation.go:1154` | panic | `"model: pass a relationship name to %s when using keys of type %s"` | Reported | modelrelation: E24 |
+| `model/route.go:65` | panic | `"model.FromRoute accepts at most one route parameter; pass the name that identifies the model"` | Reported | modelcolumn: E24 |
+| `model/route.go:115` | error | `"model: %s has no %s column"` | Missed | MR16 |
+| `model/route.go:166` | panic | `"model: %s's RouteKeyName names %q, which isn't one of its columns"` | Reported | modelcolumn: B11 |
+| `model/rule.go:85` | panic | `"model: Unique[%s].Ignore takes a %s, *%[1]s, or an ID, not %T"` | Reported | modelcolumn: N7 |
+| `model/rule.go:308` | panic | `"model: %s[%s] requires a model type, not a join-row wrapper"` | Reported | modelcolumn: E3 |
+| `model/rule.go:323` | panic | `"model: %s[%s] accepts at most one column name, got %d"` | Reported | modelcolumn: E24 |
+| `model/rule.go:333` | panic | `"model: Unique[%s]() inferred column %q from field %q, but %s has no such column (its columns are %s; pass the column name explicitly, as in model.Unique[%[1]s](\"column\"))"` | Missed | MR2 |
+| `model/through.go:22` | panic | `"model: %s.%s reads %s models, but %s's %s reads %s models"` | Reported | modeltag: H5 |
+| `model/through.go:37` | panic | `"model: %s.%s reaches its models through %s's %s, which is a %s relationship, but a through relationship reaches them through has_one, has_many, morph_one, or morph_many relationships without of_many"` | Reported | modeltag: H5 |
+| `model/through.go:64` | panic | `"model: %s writes through %s's %s, but a through relationship only reads: write through %s's %s relationship instead"` | Reported | modelrelation: E7, P8 |
+| `model/wrap.go:55` | error | `"model: %s's %s column is a %s, which the value can't fill: %w"` | Missed | MR12 |
+| `model/write.go:163` | panic | `"model: %s creates a model whose row refers to the %s, but %s's %s is the %s's own type and key columns: create the parent with model.Create, then set it with model.Associate"` | Reported | modelrelation: D4, E7 |
+| `model/write.go:168` | panic | `"model: %s's %s are %s models, but %s was given a %s"` | Reported | modelrelation: D8 |
+| `model/write.go:171` | panic | `"model: %s creates a model whose row refers to the %s, but %s's %s is the %s's foreign key: create the %s with model.Create, then set the key"` | Reported | modelrelation: E8 |
+| `model/write.go:215` | error | `"model: %s sets the keys of %s's %s, which refer to its %s, but this %s's %s is null"` | Missed | MR15 |
+| `model/write.go:230` | error | `"model: %s sets %s.%s to the %s's %s: %w"` | Missed | MR10 |
+| `model/write.go:234` | error | `"model: %s sets %s.%s to the %s's morph name: %w"` | Missed | MR10 |
+| `model/write.go:248` | panic | `"model: %s takes a model, but %s holds a %s with its join row: pass the %[3]s it embeds, such as &x.%[3]s"` | Reported | modelcolumn: E3, P16 |
+| `model/write.go:628` | error | `"model: %s needs at least one lookup attribute: use model.Create to insert without a lookup"` | Missed | MR36 |
+| `model/write.go:811` | error | `"model: %s writes a %s that exists, but this one's ID is zero: insert it with model.Create"` | Missed | MR14 |
+| `factory/factory.go:422` | error | `"factory: InsertMany doesn't create related models, but the %s factory has a Has or Attach: use CreateMany"` | Missed | #9 |
+| `factory/factory.go:503` | error | `"factory: InsertMany can't create a %s for the %s relationship: pass For a model that exists, or Recycle one"` | Missed | #9 |
+| `factory/factory.go:627` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Missed | #9 |
+| `factory/factory.go:630` | panic | `"factory: %s takes a %s that exists, but its ID is zero: create it first"` | Missed | #9 |
+| `factory/faker.go:185` | panic | `"factory: Words requires a non-negative count"` | Missed | #9 |
+| `factory/faker.go:235` | panic | `"factory: Paragraphs requires a non-negative count"` | Missed | #9 |
+| `factory/faker.go:252` | panic | `"factory: Number requires low to be less than or equal to high"` | Missed | #9 |
+| `factory/faker.go:268` | panic | `"factory: Decimal supports 0 to 18 decimal places"` | Missed | #9 |
+| `factory/faker.go:271` | panic | `"factory: Decimal requires low to be less than or equal to high"` | Missed | #9 |
+| `factory/faker.go:280` | panic | `"factory: Decimal range overflows when scaled"` | Missed | #9 |
+| `factory/faker.go:310` | panic | `"factory: Float bounds must be finite numbers"` | Missed | #9 |
+| `factory/faker.go:313` | panic | `"factory: Float requires low to be less than or equal to high"` | Missed | #9 |
+| `factory/faker.go:331` | panic | `"factory: Pick needs at least one item"` | Missed | #9 |
+| `factory/faker.go:353` | panic | `"factory: %v requires a non-negative duration"` | Missed | #9 |
+| `factory/faker.go:367` | panic | `"factory: Between requires start to be on or before end"` | Out of scope | `Between` takes two `time.Time` values, which only calls such as `time.Date` give. #9 leaves it out. |
+| `factory/faker.go:380` | panic | `"factory: PastDate requires a non-negative duration"` | Missed | #9 |
+| `factory/faker.go:391` | panic | `"factory: FutureDate requires a non-negative duration"` | Missed | #9 |
+| `factory/faker.go:402` | panic | `"factory: DateBetween requires start to be on or before end"` | Missed | MR40 |
+| `factory/faker.go:542` | panic | `"factory: Alphanumeric requires a non-negative length"` | Missed | #9 |
+| `factory/faker.go:568` | panic | `"factory: the faker's hasher can't hash a password: %v"` | Missed | MR23 |
+| `factory/faker.go:664` | panic | `"factory: Unique().Alphanumeric requires a non-negative length"` | Missed | #9 |
+| `factory/faker.go:672` | panic | `"factory: Unique().Alphanumeric(%d) gave out nearly every string of %[1]d characters"` | Missed | MR33 |
+| `factory/faker.go:680` | panic | `"factory: Unique().Number requires low to be less than or equal to high"` | Missed | #9 |
+| `factory/faker.go:697` | panic | `"factory: Unique().Number gave out every number from %d to %d"` | Missed | MR33 |
+| `schedule/cron.go:57` | error | `"the cron expression %q: %w"` | Reported | schedule: T1, T4 |
+| `schedule/cron.go:73` | error | `"the cron expression %q needs five fields, such as */5 8-17 * * MON-FRI"` | Reported | schedule: T4, T7 |
+| `schedule/cron.go:102` | error | `"the %s step %q isn't a whole number above zero"` | Reported | schedule: T4, T18 |
+| `schedule/cron.go:119` | error | `"the %s range %q runs backward"` | Reported | schedule: T4, T18 |
+| `schedule/cron.go:147` | error | `"the %s %q isn't from %d to %d"` | Reported | schedule: T4, T18 |
+| `schedule/frequencies.go:40` | error | `"%v"` | Reported | schedule: T7, T10 |
+| `schedule/frequencies.go:138` | error | `"%v"` | Reported | schedule: T6, T10 |
+| `schedule/run.go:109` | error | `"schedule: a scheduled task failed"` | Out of scope | `Run` returns it after a task fails at run time. It isn't `Check`'s. |
+| `schedule/run.go:246` | error | `"a listener of the task failed"` | Out of scope | It describes a task's trace span when a listener of the task fails at run time. No call returns it. |
+| `schedule/run.go:503` | error | `"schedule: a signal ended the process"` | Out of scope | `ExitError` reports a signal that ended a task's process, which happens at run time. |
+| `schedule/run.go:506` | error | `"schedule: the process exited with status %d"` | Out of scope | `ExitError` reports a task's process exit status, which the process gives at run time. |
+| `schedule/run.go:528` | error | `"panic: %v"` | Out of scope | `PanicError` reports a panic in a task's function when it runs. |
+| `schedule/schedule.go:152` | error | `"the command line %q %v"` | Reported | schedule: T22, T18 |
+| `schedule/schedule.go:154` | error | `"the command line is empty"` | Reported | schedule: T22, T18 |
+| `schedule/schedule.go:280` | error | `"has an unmatched quote or escape"` | Reported | schedule: T22, T18 |
+| `schedule/task.go:149` | error | `"the overlap lock needs a lifetime longer than zero, but it was given %s"` | Reported | schedule: T23, T18 |
+| `schedule/task.go:180` | error | `"%v"` | Reported | schedule: T6, T10 |
+| `schedule/task.go:184` | error | `"%v"` | Reported | schedule: T6, T10 |
+| `schedule/task.go:271` | error | `"a function needs a name"` | Reported | schedule: T13, T18 |
+| `schedule/task.go:273` | error | `"only commands, programs, and shell commands have output to send to a file: log from a function or job instead"` | Reported | schedule: T13, T18 |
+| `schedule/task.go:275` | error | `"OnQueue and OnConnection only apply to jobs scheduled with Schedule.Job"` | Reported | schedule: T13, T18 |
+| `schedule/task.go:277` | error | `"the scheduler's commands can't be scheduled"` | Reported | schedule: T13, T18 |
+| `schedule/task.go:279` | error | `"the application has no command named %s"` | Missed | #11 |
+| `schedule/task.go:287` | error | `"schedule: the task %s: %s"` | Reported | schedule: T1, T18 |
+| `schedule/task.go:380` | error | `"the time %q isn't a time of day such as 13:00"` | Reported | schedule: T6, T18 |
+| `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
+| `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
+| `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
+| `laravel/builtin.go:126` | error | `"expected a whole number"` | Missed | MR30 |
+| `laravel/builtin.go:128` | error | `"expected a number from 0 to 65535"` | Missed | MR30 |
+| `laravel/builtin.go:431` | error | `` "an application key is already set; pass `--force` to replace it, which signs out every visitor and makes existing encrypted data unreadable unless the old key is in `APP_PREVIOUS_KEYS`" `` | Missed | MR30 |
+| `laravel/caches.go:72` | error | `"laravel: %s database, but the application has no database: set DATABASE_URL"` | Missed | MR24, MR29 |
+| `laravel/caches.go:79` | error | `"laravel: %s redis, but REDIS_CACHE_CONNECTION or REDIS_CACHE_LOCK_CONNECTION can't be used: %w"` | Missed | MR24, MR29 |
+| `laravel/caches.go:96` | error | `"laravel: %s failover, but config.Cache.FailoverStores lists no stores"` | Missed | MR24, MR29 |
+| `laravel/caches.go:118` | error | `"laravel: %s %q, which isn't a cache store: use %s, or set Options.Cache to a store of your own"` | Missed | MR24, MR29 |
+| `laravel/command.go:163` | error | `` "argument `--quiet` can't be used with `--verbose`" `` | Missed | MR30 |
+| `laravel/command.go:197` | error | `"%s"` | Missed | MR30 |
+| `laravel/command.go:243` | error | `` "command `%s` needs a positive isolation lock duration" `` | Missed | MR37 |
+| `laravel/command.go:459` | error | `"expected a number from 0 to 255"` | Missed | MR30 |
+| `laravel/command.go:488` | error | `"give no value, or a level from 0 to 3"` | Missed | MR30 |
+| `laravel/command.go:545` | error | `"laravel: the options of the command %s from %s can't be declared: %v"` | Missed | #11 |
+| `laravel/command.go:556` | error | `"laravel: the command %s from %s has the option %s, which every command has: give it another name"` | Missed | #11 |
+| `laravel/command.go:559` | error | `"laravel: the command %s from %s declares --isolated, which Isolation already adds: give it another name"` | Missed | MR37 |
+| `laravel/command.go:583` | error | `"laravel: %s has a nil command"` | Missed | #11 |
+| `laravel/command.go:590` | error | `"laravel: %s has a command named %q: give it a name without spaces, such as posts:prune"` | Missed | #11 |
+| `laravel/command.go:592` | error | `"laravel: %s has a command named %s, which is one of Laravel's: give it another name"` | Missed | #11 |
+| `laravel/command.go:594` | error | `"laravel: %s has a command named %s, which another command already has"` | Missed | #11 |
+| `laravel/command.go:596` | error | `"laravel: %s has a command named %s, which is another command's alias"` | Missed | #11 |
+| `laravel/command.go:602` | error | `"laravel: %s has the command %s with the alias %q, which isn't a name of its own: give it another alias"` | Missed | #11 |
+| `laravel/command.go:676` | error | `` "%v\n\nFor more information, try `--help`." `` | Missed | MR30 |
+| `laravel/command.go:685` | error | `` "unknown command `%s`" `` | Missed | #11 |
+| `laravel/command.go:685` | error | `"%v [OPTIONS] <COMMAND>"` | Missed | #11 |
+| `laravel/command.go:727` | error | `` "unexpected argument `%s`" `` | Missed | MR30 |
+| `laravel/command.go:732` | error | `` "give `--isolated` only once" `` | Missed | MR30 |
+| `laravel/command.go:744` | error | `` "argument `%s` requires a value" `` | Missed | MR30 |
+| `laravel/command.go:751` | error | `` "invalid value `%s` for `%s`\n%s" `` | Missed | MR30 |
+| `laravel/command.go:765` | error | `` "missing required argument `<%s>`" `` | Missed | #11, MR30 |
+| `laravel/command.go:767` | error | `` "unexpected argument `%s`" `` | Missed | #11, MR30 |
+| `laravel/laravel.go:788` | panic | `"laravel: the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages"` | Missed | #11 |
+| `laravel/laravel.go:804` | error | `"laravel: Options.LogHandler: %w"` | Out of scope | It wraps the error that the application's own `Options.LogHandler` function returns at startup. |
+| `laravel/laravel.go:850` | error | `"laravel: the application has no database: set DATABASE_URL, such as postgres://postgres@127.0.0.1/laravel"` | Missed | MR29 |
+| `laravel/laravel.go:881` | error | `"laravel: the database connection %s has no URL: set it in config.Database.Connections"` | Missed | MR29 |
+| `laravel/laravel.go:887` | error | `"the database connection %s: %w"` | Missed | MR27 |
+| `laravel/laravel.go:954` | error | `"laravel: Options.SocialProviders[%q] has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Missed | #6 |
+| `laravel/laravel.go:971` | error | `"laravel: DB_CONNECTION is set to %q, which isn't a connection in config.Database.Connections"` | Missed | MR29 |
+| `laravel/laravel.go:1069` | error | `"laravel: %s is set to %q, which isn't a connection in config.Database.Connections"` | Missed | MR29 |
+| `laravel/laravel.go:1083` | error | `"laravel: FEATURE_STORE is set to database, but the application has no database: set DATABASE_URL"` | Missed | MR29 |
+| `laravel/laravel.go:1087` | error | `"laravel: FEATURE_STORE is set to %q, which isn't a feature store: use %s, or set Options.FeatureStore to a store of your own"` | Missed | MR29 |
+| `laravel/laravel.go:1109` | error | `"laravel: SESSION_DRIVER is set to database, but the application has no database: set DATABASE_URL"` | Missed | MR29 |
+| `laravel/laravel.go:1122` | error | `"laravel: SESSION_DRIVER is set to redis, but SESSION_CONNECTION can't be used: %w"` | Missed | MR29 |
+| `laravel/laravel.go:1127` | error | `"laravel: SESSION_DRIVER is set to %q, which isn't a session driver: use %s, or replace the StartSession middleware with one that has your store"` | Missed | MR29 |
+| `laravel/listen.go:282` | error | `"laravel: the queued listener %T can't push to the queue connection %q: %w"` | Missed | MR29 |
+| `laravel/log.go:47` | error | `"log: the %s channel is listed twice"` | Missed | MR29 |
+| `laravel/log.go:53` | error | `"log: the %s channel's format is %q, which isn't text or json"` | Missed | MR29 |
+| `laravel/log.go:62` | error | `"log: log files can't be written in %s: %w"` | Out of scope | It reports a log directory that the process can't write to, which is a fact of the machine. |
+| `laravel/log.go:66` | error | `"log: %q isn't a log channel: stderr, stdout, daily, or laravel-cloud-socket"` | Missed | MR29 |
+| `laravel/mailers.go:39` | error | `"there's no disk named %s in config.Filesystems.Disks"` | Missed | MR29 |
+| `laravel/make_command.go:48` | error | `` "command name `%s` needs to start with a letter and have only letters, digits, colons, dashes, and underscores" `` | Missed | MR30 |
+| `laravel/make_command.go:53` | error | `` "command name `%s` can't end in `test`, since Go builds a file whose name ends in `_test.go` only for tests" `` | Missed | MR30 |
+| `laravel/make_command.go:68` | error | `` "a command already exists in `%s`" `` | Out of scope | It reports a file that already exists in the application's directory. |
+| `laravel/make_command.go:166` | panic | `"laravel: the command stub doesn't parse: %v"` | Internal | The framework's own embedded stub fails to parse, which no user's code or input causes. |
+| `laravel/make_job.go:75` | error | `` "`%s` can't import `%s`: %w" `` | Out of scope | It wraps the error of editing the application's jobs file, which depends on the file. |
+| `laravel/make_job.go:87` | error | `` "a job already exists in `%s`" `` | Out of scope | It reports a file that already exists in the application's directory. |
+| `laravel/make_job.go:116` | error | `` "package `%s` needs a lowercase path, such as `orders`" `` | Missed | MR30 |
+| `laravel/make_job.go:124` | error | `` "job name `%s` needs to start with a letter and have only letters, digits, dashes, and underscores" `` | Missed | MR30 |
+| `laravel/make_job.go:128` | error | `` "job name `%s` can't end in `test`, since Go builds a file whose name ends in `_test.go` only for tests" `` | Missed | MR30 |
+| `laravel/make_job.go:161` | panic | `"laravel: the job stub doesn't parse: %v"` | Internal | The framework's own embedded stub fails to parse, which no user's code or input causes. |
+| `laravel/make_job.go:223` | error | `` "the application's `go.mod` can't be read: %w" `` | Out of scope | It reports an application `go.mod` that can't be read, which is a file. |
+| `laravel/make_job.go:234` | error | `` "the application's `go.mod` declares no module" `` | Out of scope | It reports an application `go.mod` without a module line, which is a file. |
+| `laravel/migrate.go:221` | error | `` "`%s` can't be read: %w" `` | Out of scope | It reports a migrations file that can't be read, which is a file of the application. |
+| `laravel/migrate.go:225` | error | `` "`%s` has no `All` list to empty" `` | Out of scope | It reports a migrations file without an `All` list, which is a file of the application. |
+| `laravel/migrate.go:228` | error | `` "`%s` can't be formatted: %w" `` | Out of scope | It reports a migrations file that can't be formatted after the edit, which depends on the file. |
+| `laravel/migrate.go:284` | error | `` "argument `--create` can't be used with `--table`" `` | Missed | MR30 |
+| `laravel/migrate.go:321` | error | `` "database connection `%s` isn't defined; add it to config.Database.Connections" `` | Missed | MR30 |
+| `laravel/migrate.go:324` | error | `` "database connection `%s` isn't defined; the connections are `%s`" `` | Missed | MR30 |
+| `laravel/migrate.go:377` | error | `` "database `%s` doesn't exist on connection `%s`; use `--force` to create it" `` | Out of scope | It reports a database that doesn't exist on the server, which is the server's state. |
+| `laravel/migrate.go:417` | error | `` "database `%s` doesn't exist on connection `%s`; run `migrate` to create it" `` | Out of scope | It reports a database that doesn't exist on the server, which is the server's state. |
+| `laravel/migrate.go:517` | error | `` "migration name `%s` needs to start with a letter and have only letters, digits, and underscores" `` | Missed | MR30 |
+| `laravel/migrate.go:520` | error | `` "migration name `%s` can't end in `_test`, since Go builds a file whose name ends in `_test.go` only for tests" `` | Missed | MR30 |
+| `laravel/migrate.go:526` | error | `` "a migration named `%s` already exists in `%s`" `` | Out of scope | It reports a migration file that already exists in the application's directory. |
+| `laravel/migrate.go:571` | panic | `"laravel: the stub for %v doesn't parse: %v"` | Internal | The framework's own embedded stub fails to parse, which no user's code or input causes. |
+| `laravel/migrate.go:583` | error | `` "`%s` can't be read: %w" `` | Out of scope | It reports a migrations file that can't be read, which is a file of the application. |
+| `laravel/migrate.go:588` | error | `` "`%s` has no `All` list to add to" `` | Out of scope | It reports a migrations file without an `All` list, which is a file of the application. |
+| `laravel/migrate.go:598` | error | `` "`%s` can't be formatted: %w" `` | Out of scope | It reports a migrations file that can't be formatted after the edit, which depends on the file. |
+| `laravel/migrate.go:670` | panic | `"laravel: the migration stub doesn't parse: %v"` | Internal | The framework's own embedded stub fails to parse, which no user's code or input causes. |
+| `laravel/package.go:133` | error | `"Packages is given nil: pass the value that the package's constructor returns, such as inspire.New()"` | Missed | MR31 |
+| `laravel/package.go:163` | panic | `"laravel.Builder: registrar is nil"` | Missed | MR31 |
+| `laravel/package.go:261` | error | `"the views namespace %s is Laravel's: give the package's views a namespace of its own"` | Missed | #11 |
+| `laravel/package.go:287` | error | `"the mailer has no name: give it a name, such as postmark"` | Missed | #11 |
+| `laravel/package.go:289` | error | `"the mailer %s has no transport: give it a mail.Transport value"` | Missed | #11 |
+| `laravel/package.go:291` | error | `"the mailer %s is already taken by another package"` | Missed | #11 |
+| `laravel/package.go:307` | error | `"the search engine has no name: give it a name, such as algolia"` | Missed | #11 |
+| `laravel/package.go:309` | error | `"the search engine %s is nil: give it a search.Engine value"` | Missed | #11 |
+| `laravel/package.go:311` | error | `"the search engine %s is already taken by another package"` | Missed | #11 |
+| `laravel/package.go:329` | error | `"the social provider name %q is Laravel's: give the package's provider a name of its own"` | Missed | #6 |
+| `laravel/package.go:331` | error | `"the social provider %s has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Missed | #6 |
+| `laravel/package.go:333` | error | `"the social provider %s is already taken by another package"` | Missed | MR31 |
+| `laravel/package.go:370` | error | `"Services is given nil: give it the package's own value, such as the one its constructor returns"` | Missed | #11 |
+| `laravel/package.go:378` | error | `"its services are a %T, as another package's are: give them a type of the package's own"` | Missed | MR31 |
+| `laravel/package.go:380` | error | `"registers %T in Services more than once: register each service type once"` | Missed | MR31 |
+| `laravel/package.go:395` | error | `"the queue connection has no name: give it a name, such as cloudflare"` | Missed | #11 |
+| `laravel/package.go:397` | error | `"the queue connection %s has no driver: set Connection.Driver"` | Missed | #11 |
+| `laravel/package.go:399` | error | `"the queue connection %s is already taken by another package"` | Missed | #11 |
+| `laravel/package.go:470` | error | `"the %s store %s is nil: give it the store's value"` | Missed | #11 |
+| `laravel/package.go:472` | error | `"the %s store name %q is Laravel's: give the package's store a name of its own"` | Missed | #11 |
+| `laravel/package.go:474` | error | `"the %s store %s is already taken by another package"` | Missed | #11 |
+| `laravel/package.go:612` | error | `"the %s namespace %q isn't a name: use letters, digits, dashes, and underscores"` | Missed | #11 |
+| `laravel/package.go:614` | error | `"the %s namespace %s has no files: give it an fs.FS, such as an embed.FS"` | Missed | #11 |
+| `laravel/package.go:616` | error | `"the %s namespace %s is already taken by another package"` | Missed | #11 |
+| `laravel/package.go:670` | error | `"laravel: %s: %w"` | Missed | #11, #6, MR31 |
+| `laravel/package.go:686` | error | `"laravel: Options.Packages[%d] is nil: list the value that the package's constructor returns, such as inspire.New()"` | Missed | #11 |
+| `laravel/queue_commands.go:82` | error | `` "invalid value `%d` for `--concurrency`\nexpected a number from 1 to 65535" `` | Missed | MR30 |
+| `laravel/queue_commands.go:202` | error | `` "queue connection `%s` isn't defined" `` | Missed | MR30 |
+| `laravel/queue_commands.go:331` | error | `` "queue connection `%s` isn't defined" `` | Missed | MR30 |
+| `laravel/queue_commands.go:357` | error | `` "cache store `%s` keeps nothing, so no worker would see this; set `CACHE_STORE` to a shared store, such as `database`" `` | Missed | MR29, MR30 |
+| `laravel/queue_commands.go:422` | error | `` "give a queue or `--all`, not both" `` | Missed | MR30 |
+| `laravel/queue_commands.go:424` | error | `` "missing required argument `<QUEUE>`" `` | Missed | MR30 |
+| `laravel/queue_commands.go:432` | error | `` "queue connection `%s` isn't defined" `` | Missed | MR30 |
+| `laravel/queue_commands.go:478` | error | `` "failed jobs aren't kept; the application has no database, or `config.Queue.Failed.Discard` is set" `` | Missed | MR29, MR30 |
+| `laravel/queue_commands.go:639` | error | `` "no failed job has the ID `%s`" `` | Out of scope | It reports a failed job ID that the failed jobs table doesn't hold, which is database contents. |
+| `laravel/queues.go:36` | error | `"laravel: the %s queue connection's OverflowStore can't be used: %w"` | Missed | MR29 |
+| `laravel/queues.go:64` | error | `"laravel: the queue connection %s uses the Redis connection %q, which isn't in config.Redis.Connections"` | Missed | MR29 |
+| `laravel/queues.go:75` | error | `"laravel: the queue connection %s has the driver %q, which isn't a queue driver: use database, redis, sqs, sync, or discard, or set Options.QueueConnections[%q] to a driver of your own"` | Missed | MR29 |
+| `laravel/queues.go:82` | error | `"laravel: QUEUE_CONNECTION is set to database, but the application has no database: set DATABASE_URL, or use QUEUE_CONNECTION=sync"` | Missed | MR29 |
+| `laravel/queues.go:148` | error | `"laravel: %s is set to %q, so %s can't be queued: %w"` | Missed | MR29 |
+| `laravel/reverb.go:57` | error | `` "no Reverb application is configured; set `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET`" `` | Missed | MR29, MR30 |
+| `laravel/reverb.go:61` | error | `"each Reverb application needs an ID, a key, and a secret"` | Missed | MR29, MR30 |
+| `laravel/reverb.go:75` | error | `` "failed to listen on `%s`: %w" `` | Out of scope | It reports an address the process can't listen on, which is a fact of the machine. |
+| `laravel/router.go:84` | error | `"laravel: %s %s can't be reached, since the health check answers %s: give one of them another path"` | Missed | #7 |
+| `laravel/schedule_commands.go:294` | error | `` "scheduled task `%s` has no occurrence within four years" `` | Missed | #13 |
+| `laravel/schedule_commands.go:366` | error | `` "cache store `%s` keeps nothing, so no scheduler would see this; set `CACHE_STORE` to a shared store, such as `database`, or call `UseCache` with one" `` | Missed | MR29, MR30 |
+| `laravel/scope.go:67` | panic | `"laravel: the application has no database connection named %q: add it to config.Database.Connections"` | Missed | #11 |
+| `laravel/scope.go:70` | panic | `"laravel: the application has no database connection named %q: its connections are %s"` | Missed | #11 |
+| `laravel/seed.go:112` | error | `` "seeding `%s`: %w" `` | Out of scope | It wraps the error that a seeder's own `Run` returns, most often a database error at run time. |
+| `laravel/seed.go:140` | error | `` "seeder `%s` isn't defined; add it to Options.Seeders" `` | Missed | #10, MR30 |
+| `laravel/seed.go:143` | error | `` "seeder `%s` isn't defined; the seeders are `%s`" `` | Missed | #10, MR30 |
+| `laravel/seed.go:210` | panic | `"laravel.CallSeeder needs a seeding run's context: call it from a seeder, with the ctx that its Run received"` | Missed | #14 |
+| `laravel/ticks.go:136` | error | `"has no name: give it one, such as flush-view-counts"` | Missed | #11, #13 |
+| `laravel/ticks.go:138` | error | `"has the name of another tick: give each a name of its own"` | Missed | #11, #13 |
+| `laravel/ticks.go:140` | error | `"has no Run function"` | Missed | #11, #13 |
+| `laravel/ticks.go:142` | error | `"needs an interval longer than zero in Every"` | Missed | #11, #13 |
+| `laravel/ticks.go:144` | error | `"has a jitter of %s, which must be shorter than its interval of %s"` | Missed | #11, #13 |
+| `laravel/ticks.go:148` | error | `"laravel: the tick %q %s"` | Missed | #11, #13 |
+| `laravel/users.go:31` | error | `"laravel: Options.Users has two for %s, %T and %T: keep one"` | Missed | #6 |
+| `laravel/vendor_publish.go:41` | error | `` "there are no views in the `%s` namespace; use one of %s" `` | Missed | MR30 |
+| `laravel/vendor_publish.go:67` | error | `` "the `%s` namespace has no view named `%s`" `` | Missed | MR30 |
+| `laravel/workflows.go:51` | error | `"laravel: WORKFLOW_STORE is set to %q, which isn't a workflow store: use %s, or set Options.WorkflowStore to a store of your own"` | Missed | MR29 |
+| `laravel/workflows.go:86` | error | `"expected pending, running, waiting, completed, failed, or cancelled"` | Missed | MR30 |
+| `laravel/workflows.go:96` | error | `` "expected `name=value`" `` | Missed | MR30 |
+| `laravel/workflows.go:117` | error | `` "no workflow run has the ID `%s`" `` | Out of scope | It reports a workflow run ID that the store doesn't hold, which is the store's contents. |
+| `laravel/workflows.go:326` | error | `"give either the IDs of the runs to cancel or filters, not both"` | Missed | MR30 |
+| `laravel/workflows.go:332` | error | `` "give the IDs of the runs to cancel, or select them with `--status`, `--name`, or `--attribute`" `` | Missed | MR30 |
+| `laravel/workflows.go:334` | error | `"a run that has completed, failed, or been cancelled can't be cancelled"` | Missed | MR30 |
+| `cache/cache.go:95` | error | `"cache: the value isn't an integer"` | Out of scope | `Increment` returns it when the value stored under the key isn't a whole number, which is data in the cache. |
+| `cache/cache.go:551` | error | `"cache: the value of %s isn't a %T: %w"` | Missed | #15 |
+| `cache/cache.go:576` | error | `"cache: encoding the value of %s: %w"` | Missed | #15 |
+| `cache/context.go:35` | panic | `"%v"` | Missed | MR24 |
+| `cache/failover.go:45` | panic | `"cache: a failover store needs at least one store"` | Missed | MR24 |
+| `cache/lock.go:16` | panic | `"cache: the lock %s needs a positive lifetime, but it was given %s"` | Missed | #3 |
+| `cache/lock.go:55` | error | `"cache: the lock %s was restored, so it has no lifetime to be acquired for"` | Missed | #3 |
+| `cache/lock.go:156` | panic | `"cache: the lock %s needs a positive lifetime, but it was given %s"` | Missed | #3 |
+| `cache/lock.go:212` | error | `"cache: the lock %v is held by someone else"` | Out of scope | `LockTimeoutError` reports a lock that another process held past the wait, which is state at run time. |
+| `config/broadcasting.go:90` | error | `"isn't http or https"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/config.go:394` | error | `"isn't a supported cipher: aes-128-cbc, aes-256-cbc, aes-128-gcm, or aes-256-gcm"` | Internal | `parseCipher` puts these words in place of `crypt/crypt.go:82`'s, and they reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/config.go:403` | error | `"isn't a port from 1 to 65535"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`, and `config/config.go:375` drops them. |
+| `config/config.go:412` | error | `"isn't a whole number of zero or more"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/config.go:440` | error | `"isn't lax, strict, or none"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/database.go:165` | error | `"isn't a number of fractional digits from 0 to 6"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/env.go:72` | error | `"config: %s: %w"` | Out of scope | It reports a .env file that can't be read or parsed, which is a file of the deployment. |
+| `config/env.go:175` | panic | `"config.Env.%v accepts at most one fallback; pass the variable name and a single default value"` | Missed | MR38 |
+| `config/env.go:185` | error | `"config: %s is required"` | Missed | MR29 |
+| `config/env.go:203` | error | `"isn't a whole number"` | Internal | `Env.Int`'s parse words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/env.go:245` | error | `"config: %s is set to %q, which %w"` | Missed | #11 |
+| `config/env.go:280` | error | `"isn't true or false"` | Internal | `parseBool`'s words, which reach no user on their own: `Env.Bool`, `parseSecure`, and `parseSticky` return them to `Env.Value`, which wraps them in `config/env.go:245`. |
+| `config/filesystems.go:188` | error | `"config: LARAVEL_CLOUD_DISK_CONFIG isn't Laravel Cloud's JSON description of the environment's buckets"` | Missed | MR29 |
+| `config/filesystems.go:229` | error | `"a bucket is missing its disk, bucket, endpoint, or keys"` | Internal | `cloudDisksFromJSON`'s words, which reach no user: its only caller, at `config/filesystems.go:186-188`, drops them and records `:188` in their place. |
+| `config/hashing.go:25` | error | `"isn't a whole number from %d to %d"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/log.go:119` | error | `"isn't a log level: debug, info, warning, or error"` | Internal | A parse function's words, which reach no user on their own: `parseLogLevels` and `parseLevel` return them to `Env.Value`, which wraps them in `config/env.go:245`. |
+| `config/log.go:121` | error | `"isn't a list of the log channels stderr, stdout, daily, and laravel-cloud-socket"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/log.go:131` | error | `"lists %s twice"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/log.go:166` | error | `"isn't text or json"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/queue.go:170` | error | `"config: LARAVEL_CLOUD_MANAGED_QUEUES_CONFIG isn't Laravel Cloud's JSON description of managed queues"` | Missed | MR29 |
+| `config/reverb.go:191` | error | `"isn't a whole number of seconds from 1 up"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/reverb.go:207` | error | `"isn't all, members, or none"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/search.go:100` | error | `"isn't an embedding source: use huggingFace or openAi"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/search.go:109` | error | `"config: MEILISEARCH_EMBEDDER and MEILISEARCH_EMBEDDING_SOURCE are both set, but Meilisearch embeds with one embedder: set MEILISEARCH_EMBEDDER to use an embedder you set up in each index's settings, or MEILISEARCH_EMBEDDING_SOURCE to have search:index set one up"` | Missed | MR29 |
+| `config/search.go:114` | error | `"config: MEILISEARCH_EMBEDDING_SOURCE is set to %q, but MEILISEARCH_EMBEDDING_MODEL isn't set: name the model to embed with, such as %s"` | Missed | MR29 |
+| `config/search.go:118` | error | `"config: MEILISEARCH_EMBEDDING_SOURCE is set to \"openAi\", but MEILISEARCH_EMBEDDING_API_KEY isn't set: set it to the OpenAI API key that Meilisearch embeds with"` | Missed | MR29 |
+| `config/tracing.go:85` | error | `"isn't an http or https URL, such as http://localhost:4318"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/tracing.go:102` | error | `"isn't a list of key=value pairs, such as x-api-key=secret"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/tracing.go:116` | error | `"isn't a sampler: always_on, always_off, traceidratio, parentbased_always_on, parentbased_always_off, or parentbased_traceidratio"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/tracing.go:122` | error | `"isn't a number from 0 to 1"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `crypt/crypt.go:82` | error | `"crypt: the cipher %q isn't supported; supported ciphers are aes-128-cbc, aes-256-cbc, aes-128-gcm, and aes-256-gcm"` | Missed | MR22 |
+| `crypt/crypt.go:131` | error | `"crypt: the payload is invalid"` | Missed | MR22 |
+| `crypt/crypt.go:134` | error | `"crypt: the MAC is invalid"` | Missed | MR22 |
+| `crypt/crypt.go:137` | error | `"crypt: could not decrypt the data"` | Missed | MR22 |
+| `crypt/crypt.go:140` | error | `` "crypt: no application encryption key has been specified; run `go run . key:generate` to create one" `` | Missed | MR22 |
+| `crypt/crypt.go:177` | error | `"crypt: key %d of APP_PREVIOUS_KEYS isn't a valid %s key; list previous keys as they were set in APP_KEY, with their base64: prefix"` | Missed | MR22 |
+| `crypt/crypt.go:212` | error | `"crypt: the application encryption key isn't valid base64"` | Missed | MR22 |
+| `crypt/crypt.go:218` | error | `` "crypt: the application encryption key is %d bytes, but %s needs %d; run `go run . key:generate --force` to replace it" `` | Missed | MR22 |
+| `crypt/crypt.go:266` | error | `"crypt: couldn't serialize the data for encryption: %w"` | Missed | #15 |
+| `crypt/encrypted.go:71` | error | `"crypt: the value decrypted, but it isn't the JSON of a %s: %w"` | Missed | MR22 |
+| `crypt/encrypted.go:88` | error | `"crypt: an Encrypted value doesn't encode as JSON, so that it stays on the server; tag the field json:\"-\""` | Missed | MR20 |
+| `date/civil.go:41` | error | `"date: %q isn't a date written as 2026-10-05"` | Missed | MR25 |
+| `date/civil.go:160` | error | `"date: the column is NULL, which a date.Date can't hold: declare the field as a *date.Date"` | Out of scope | Whether the column is NULL is the value of a row. |
+| `date/civil.go:163` | error | `"date: a date column holds a time or text, but this one holds a %T"` | Out of scope | The Go type the driver gives for the column is a value at run time. |
+| `db/db.go:217` | error | `"db: password provider failed"` | Out of scope | `ErrPassword`, which `db.go:229` wraps the error of the application's own `Config.Password` callback in when a connection opens. |
+| `db/db.go:229` | error | `"%w: %w"` | Out of scope | It wraps the error that the application's own `Config.Password` callback returns when a connection opens. |
+| `db/db.go:260` | error | `"db: driver connection does not support ExecContext for Init statements"` | Out of scope | Whether the connection implements `driver.ExecerContext` depends on the driver that the database URL picks at run time, and `Init` comes from configuration. |
+| `db/db.go:268` | error | `"db: connection init %q: %w"` | Out of scope | It wraps the database server's error for an `Init` statement from configuration, when a connection opens. |
+| `db/db.go:295` | error | `"db: the time precision %v isn't a power of ten from 1µs to 1s, such as time.Millisecond"` | Missed | #10 |
+| `db/db.go:356` | error | `"db: %q isn't a database URL, such as postgres://user@127.0.0.1/app"` | Missed | MR27 |
+| `db/db.go:368` | error | `"db: the database URL's scheme is %s, but the application has no database drivers: add one, such as postgres.Driver, to Options.Drivers"` | Missed | MR27 |
+| `db/db.go:374` | error | `"db: the database URL's scheme is %s, but the application's drivers open %s: add the driver for %s to Options.Drivers"` | Missed | MR27 |
+| `db/db.go:540` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
+| `db/db.go:617` | error | `"db: the query returned %d result sets, but SelectSets was given %d slices to scan them into"` | Out of scope | The number of result sets is what the query, such as a stored procedure, returns from the server at run time. |
+| `db/db.go:907` | error | `"%v (SQL: %s)"` | Out of scope | `QueryError` wraps the database server's error for a statement, with its SQL, which depends on the server and its data at run time. |
+| `db/db.go:941` | error | `"db: no row matched the query"` | Out of scope | `NotFoundError` reports that no row matched, which is database contents. |
+| `db/db.go:944` | error | `"db: no row in %v matched the query"` | Out of scope | `NotFoundError` reports that no row of the table matched, which is database contents. |
+| `db/db.go:968` | error | `"db: more than one row in %v matched a query that expected one"` | Out of scope | `MultipleRowsError` reports that more than one row matched, which is database contents. |
+| `db/expand.go:22` | error | `"db: In needs a slice, but it was given %T"` | Missed | #10 |
+| `db/expand.go:24` | error | `"db: In was given an empty slice, which no SQL list can hold: check for one before you run the query"` | Missed | MR26 |
+| `db/expand.go:81` | error | `"db: Rows needs a slice, but it was given %T"` | Missed | #10 |
+| `db/expand.go:84` | error | `"db: Rows needs at least one row and one column"` | Missed | #10 |
+| `db/expand.go:119` | error | `"db: Rows was given a nil row"` | Missed | MR26 |
+| `db/expand.go:128` | error | `"db: Rows was given a row without the column %s"` | Missed | MR26 |
+| `db/expand.go:137` | error | `"db: Rows was given %s, which has no field for the column %s"` | Missed | #10 |
+| `db/expand.go:141` | error | `"db: Rows can't read the column %s of %s: %w"` | Missed | MR26 |
+| `db/expand.go:146` | error | `"db: Rows needs rows that are structs or db.Values, but it was given %s"` | Missed | #10 |
+| `db/json.go:32` | error | `"db: the JSON path %s has the key %q: a key may hold only letters, digits, _, and -"` | Missed | #10 |
+| `db/json.go:39` | error | `"db: the JSON path %s has an array index that isn't a number in brackets, such as [0]"` | Missed | #10 |
+| `db/json.go:237` | error | `"db: the value a JSON document should contain can't be JSON: %w"` | Missed | #15 |
+| `db/json.go:272` | error | `"db: SQLite can't check that a JSON document at %s contains an object: compare its keys with Where instead"` | Missed | MR28 |
+| `db/json.go:322` | error | `"db: WhereJSONContainsKey needs a column with a JSON path, such as options->theme, but it was given %s"` | Missed | #10 |
+| `db/json.go:439` | error | `"db: a value written into a JSON column can't be JSON: %w"` | Missed | #15 |
+| `db/json_column.go:41` | error | `"db: the %s doesn't encode as JSON: %w"` | Missed | #15 |
+| `db/json_column.go:58` | error | `"db: the column is NULL, which a db.JSON[%s] can't hold: declare the field as a *db.JSON"` | Out of scope | A NULL in the column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
+| `db/json_column.go:60` | error | `"db: a JSON column holds text, but this one holds a %T"` | Out of scope | The Go type the driver reads depends on the driver and the column's type in the database. |
+| `db/json_column.go:65` | error | `"db: the column isn't the JSON of a %s: %w"` | Out of scope | Whether the stored JSON decodes as T depends on the row's data. |
+| `db/keys.go:205` | error | `"db: %s pages by the keys of each row that the page's Get reads, but get returned %d rows for %d that Get read: read the page with Get, and return its rows in order"` | Out of scope | The counts differ only when the user's get returns a page with a different number of rows than Get read, which depends on the rows at run time. An empty page passes. |
+| `db/migrate.go:128` | error | ``"loading the schema dump `%s` failed: %w"`` | Out of scope | It wraps the error of loading the schema dump file into the database, which depends on the file and the server at run time. |
+| `db/migrate.go:149` | error | ``"migration `%s` failed: %w"`` | Out of scope | It wraps whatever the migration's `Run` returns, most often a database error at run time. The blueprint errors it can carry have rows of their own (`schema_blueprint.go:238` and the rest). |
+| `db/migrate.go:177` | error | `"db: the migration ran in another process"` | Internal | `errRanElsewhere`, which `Migrator.run` returns (`migrate.go:208`) and `Migrator.migrate` drops (`migrate.go:147`), so no user sees it. |
+| `db/migrate.go:267` | error | `"db: a migration has no name"` | Missed | #10 |
+| `db/migrate.go:269` | error | ``"db: the migration `%s` has no Run function"`` | Missed | #10 |
+| `db/migrate.go:271` | error | ``"db: two migrations are named `%s`"`` | Missed | #10 |
+| `db/migrate.go:341` | error | `"db: migrations need a connection pool, but this DB is a transaction"` | Out of scope | Whether the DB is a transaction depends on the ctx or DB passed at run time; the framework's own commands pass the connection pool. |
+| `db/migrate.go:361` | error | `"db: migrations need two or more connections, one of them to hold the migration lock: set DB_MAX_CONNECTIONS to 2 or more"` | Missed | MR29 |
+| `db/migrate.go:382` | error | `"db: another migrate held the migration lock for a day"` | Out of scope | Another process holding the migration lock is process state at run time. #10 lists lock errors as not planned (R-8). |
+| `db/migrate.go:408` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
+| `db/migrate.go:412` | error | `"db: the database URL doesn't name a database to create"` | Missed | MR27 |
+| `db/migrate.go:422` | error | `"db: Laravel creates PostgreSQL, MySQL, and MariaDB databases, not %s ones"` | Missed | MR27 |
+| `db/paginate.go:100` | error | `"db: CursorPaginate orders by columns only, but the query orders by %s"` | Missed | #10 |
+| `db/paginate.go:340` | error | `"db: CursorPaginate can't order by %s: %w"` | Out of scope | A NULL in an ordered column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
+| `db/paginate.go:344` | error | `"db: CursorPaginate can't order by %s: %w"` | Out of scope | It wraps `cursorValueOf`'s error: a NULL in the row, or the type that the driver reads for the column (`paginate.go:392`), neither of which the source holds. |
+| `db/paginate.go:392` | error | `"a cursor can't hold a %s"` | Internal | The words of `cursorValueOf`, which reach no user on their own: its only caller wraps them in `paginate.go:344`. |
+| `db/paginate.go:395` | error | `"a row holds NULL in it, and a cursor can't place a row past NULL: order by columns that can't be NULL"` | Internal | The sentinel `errNullCursor`, which reaches no user on its own: `paginate.go:340` wraps it, and `cursorValueOf` returns it only to `paginate.go:344`, which wraps it. |
+| `db/prepared.go:88` | error | `"db: a prepared statement's connection only runs the statement"` | Internal | `errPrepared` is returned only by `preparer.Begin` and `prepared.Exec` and `Query`, which database/sql never calls: no one begins a transaction on the private pools of preparers, and database/sql runs a statement through its `ExecContext` and `QueryContext`. |
+| `db/query.go:407` | error | `"db: a %s needs a condition: add one in the function, or use CrossJoin"` | Missed | #10 |
+| `db/query.go:433` | error | `"db: %q isn't an operator: use one of %s"` | Missed | #10 |
+| `db/query.go:685` | error | `"db: WhereIn needs a slice or a subquery, but it was given %T"` | Missed | #10 |
+| `db/query.go:1210` | error | `"db: %s isn't an aggregate: only count takes *"` | Missed | #10 |
+| `db/query.go:1305` | error | `"db: the sort direction must be asc or desc, but it was %q"` | Missed | MR26 |
+| `db/read.go:66` | error | `"db: a query with a union can't lock its rows or use LimitPer"` | Missed | #10 |
+| `db/read.go:688` | panic | `"db: Sole needs a pointer, but it was given %T"` | Missed | MR9, #10 |
+| `db/read.go:947` | error | `"db: the aggregate reads %s from the rows of a union, but the union doesn't select it: select it in each query"` | Missed | MR18 |
+| `db/read.go:963` | error | `"db: the aggregate reads %s from the query's distinct or grouped rows, but the query doesn't select it: select it"` | Missed | MR18 |
+| `db/read.go:1066` | error | `"db: ChunkByID pages by %s, but a row holds NULL in it: page by a column that can't be NULL"` | Out of scope | A NULL in the key column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
+| `db/read.go:1141` | error | `"db: Chunk needs an order, so the pages don't overlap: add OrderBy, or use ChunkByID"` | Missed | #10 |
+| `db/read.go:1144` | error | `"db: Chunk needs a size of at least 1, but it was given %d"` | Missed | #10 |
+| `db/replay.go:108` | error | `"db: replayed rows run no statements"` | Internal | `errReplay` is returned only by the `Prepare` and `Begin` methods of `replay` (`replay.go:110`, `:112`) and `stream` (`:181`, `:183`), which database/sql never calls: each of their pools runs one query through `QueryContext`, the replay pool inside `replay.row` and `rows`, and the stream pool inside `stream.rows` (`db.go:707`) and `prepared.go:162`. |
+| `db/replicas.go:28` | error | `"db: the write URL %s: %w"` | Missed | MR27 |
+| `db/replicas.go:51` | error | `"db: the read host %s needs a database server's URL to take the rest of its URL from, such as postgres://user@primary/app, but the URL is %s"` | Missed | MR27 |
+| `db/replicas.go:62` | error | `"db: the read host %s: %w"` | Missed | MR27 |
+| `db/replicas.go:85` | error | `"its scheme is %s, but the connection's driver opens %s"` | Internal | The words of `openEndpoint`, which reach no user on their own: its two callers wrap them in their own sites (`replicas.go:28`, `:62`). |
+| `db/scan.go:115` | panic | `"db: %s.%s is tagged db:\",embed\", so it's a struct whose fields are columns, but it's a %s"` | Reported | modeltag: A6 |
+| `db/scan.go:482` | error | `"db: %s has no column %s: name the column in a db tag, such as db:\"column_name\", or tag a field that isn't a column db:\"-\""` | Out of scope | Which columns the table has is the database's schema. #10 lists checks against the live table schema as not planned (R-2, R-3, R-12, R-13). |
+| `db/scan.go:616` | panic | `"db: scanning rows needs a pointer to a slice, but it was given %T"` | Missed | MR9, #10 |
+| `db/scan.go:737` | error | `"db: a %s holds one column, but the query reads %d"` | Missed | MR19 |
+| `db/schema_blueprint.go:238` | error | ``"db: the enum column `%s` needs at least one value"`` | Missed | #10 |
+| `db/schema_blueprint.go:331` | error | `` "db: the set column `%s` runs on MySQL and MariaDB, not %s: use a JSON column" `` | Missed | MR28 |
+| `db/schema_blueprint.go:334` | error | ``"db: the set column `%s` needs at least one value"`` | Missed | #10 |
+| `db/schema_blueprint.go:350` | error | `` "db: the vector column `%s` can't be created: %w" `` | Missed | MR28 |
+| `db/schema_blueprint.go:353` | error | ``"db: the vector column `%s` needs at least one dimension"`` | Missed | #10 |
+| `db/schema_blueprint.go:467` | error | `` "db: the full-text index on `%s` can't be created: full-text indexes run on PostgreSQL, MySQL, and MariaDB, not SQLite" `` | Missed | MR28 |
+| `db/schema_blueprint.go:479` | error | `` "db: the spatial index on `%s` can't be created: spatial indexes don't run on SQLite" `` | Missed | MR28 |
+| `db/schema_blueprint.go:491` | error | `` "db: the vector index on `%s` can't be created: %w" `` | Missed | MR28 |
+| `db/schema_blueprint.go:510` | error | ``"db: an index on `%s` needs at least one column"`` | Missed | #10 |
+| `db/schema_blueprint.go:687` | error | ``"db: the foreign key `%s` references no table: call References or Constrained"`` | Missed | #10 |
+| `db/schema_blueprint.go:781` | error | ``"db: the default of `%s` can't have ? placeholders: write its values into the SQL"`` | Missed | #10 |
+| `db/schema_blueprint.go:785` | error | ``"db: the default of `%s` is a %T: use a string, a number, a bool, or db.Raw"`` | Missed | #10 |
+| `db/schema_blueprint.go:951` | error | ``"db: Fixed is for Binary columns, but `%s` isn't one"`` | Missed | #10 |
+| `db/schema_blueprint.go:1018` | error | ``"db: the column `%s` can't change in Create, which makes a new table: use Alter"`` | Missed | #10 |
+| `db/schema_dump.go:45` | error | `"db: dumping a schema needs a connection pool, but this DB is a transaction"` | Out of scope | Whether the DB is a transaction depends on the ctx or DB passed at run time; the framework's own commands pass the connection pool. |
+| `db/schema_dump.go:152` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
+| `db/schema_dump.go:253` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
+| `db/schema_dump.go:323` | error | `"db: sqlite3 can't open an in-memory database, so it can't dump one"` | Missed | MR27 |
+| `db/schema_dump.go:389` | error | ``"db: schema dumps need `%s`, which isn't installed; install %s"`` | Out of scope | Whether the database's command-line client is installed is a fact of the machine at run time. |
+| `db/schema_dump.go:398` | error | ``"db: `%s` failed: %s"`` | Out of scope | It carries the command-line client's own failure, at run time. |
+| `db/schema_grammar.go:195` | error | `"db: the schema command %d has no SQL"` | Internal | Unreachable: `alterSQL`'s switch has a case for each of the 13 `commandKind` constants (`schema_blueprint.go:62-75`), so no user sees it. |
+| `db/schema_grammar.go:228` | error | `` "db: PostgreSQL can't change `%s` to a generated column: drop the column and add it again" `` | Missed | MR28 |
+| `db/schema_inspect.go:132` | error | `"db: only PostgreSQL has user-defined types"` | Missed | MR28 |
+| `db/schema_sqlite.go:91` | error | ``"db: `%s` has no index named `%s`"`` | Out of scope | It runs only on SQLite, which the database URL picks at run time, and reads the live table's definition. #10 lists checks against the live table schema as not planned (R-2, R-3, R-12, R-13). |
+| `db/schema_sqlite.go:142` | error | ``"db: SQLite rebuilds `%s` to make this change, which it can't do in a transaction with foreign key checks on while `%s` refers to it: change the table in a migration, which turns the checks off"`` | Out of scope | It runs only on SQLite, which the database URL picks at run time, and depends on whether foreign key checks are on and which live tables refer to the table. |
+| `db/schema_sqlite.go:182` | error | ``"db: the table `%s` doesn't exist"`` | Out of scope | It runs only on SQLite, which the database URL picks at run time, and reads the live table's definition. #10 lists checks against the live table schema as not planned (R-2, R-3, R-12, R-13). |
+| `db/schema_sqlite.go:191` | error | ``"db: the definition of `%s` can't be read: %s"`` | Out of scope | It runs only on SQLite, which the database URL picks at run time, and reads the live table's definition. #10 lists checks against the live table schema as not planned (R-2, R-3, R-12, R-13). |
+| `db/schema_sqlite.go:250` | error | ``"db: `%s` has no column `%s` to change"`` | Out of scope | It runs only on SQLite, which the database URL picks at run time, and reads the live table's definition. #10 lists checks against the live table schema as not planned (R-2, R-3, R-12, R-13). |
+| `db/schema_sqlite.go:260` | error | ``"db: `%s` has no column `%s` to drop"`` | Out of scope | It runs only on SQLite, which the database URL picks at run time, and reads the live table's definition. #10 lists checks against the live table schema as not planned (R-2, R-3, R-12, R-13). |
+| `db/schema_sqlite.go:286` | error | ``"db: `%s` has no %s named `%s`"`` | Out of scope | It runs only on SQLite, which the database URL picks at run time, and reads the live table's definition. #10 lists checks against the live table schema as not planned (R-2, R-3, R-12, R-13). |
+| `db/schema_sqlite.go:301` | error | ``"db: the column `%s` of `%s` is its primary key: change the column to give the table another one"`` | Out of scope | It runs only on SQLite, which the database URL picks at run time, and reads the live table's definition. #10 lists checks against the live table schema as not planned (R-2, R-3, R-12, R-13). |
+| `db/schema_sqlite.go:398` | error | ``"db: the change leaves rows in `%s` that refer to rows missing from `%s`"`` | Out of scope | It runs only on SQLite and depends on the rows in the tables. #10 lists data-dependent failures as not planned (R-4, R-11, R-16, R-17). |
+| `db/search.go:80` | error | `"db: a full-text search needs at least one column"` | Missed | #10 |
+| `db/search.go:123` | error | `"db: full-text search runs on PostgreSQL, MySQL, and MariaDB, not SQLite"` | Missed | MR28 |
+| `db/search.go:143` | error | `"db: %q isn't a text search configuration's name: use letters, digits, and _"` | Missed | #10 |
+| `db/search.go:156` | error | `"db: the %s search mode runs on %s, not %s"` | Missed | MR28 |
+| `db/serial.go:79` | error | `"db: a nested transaction on this transaction is still open, and a query would run inside it: run queries inside db.Transaction with the ctx its function receives, and give goroutines of your own db.Concurrent(ctx)"` | Missed | #10 |
+| `db/serial.go:84` | error | `"db: a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries"` | Missed | #10 |
+| `db/tx.go:81` | panic | `"%v"` | Internal | It re-raises whatever the callback of `complete` panicked with, after the rollback. The words are those of the panic it forwards: the user's own, or another site's, which has its own row. |
+| `db/tx.go:270` | error | `"db: the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"` | Out of scope | It depends on whether work outlives its transaction at run time. #10 lists goroutines and transactions as not planned (R-5, R-6). |
+| `db/tx.go:293` | error | `"db: Commit needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |
+| `db/tx.go:346` | error | `"db: Rollback needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |
+| `db/tx.go:507` | error | `"db: the transaction committed, but work that waited for the commit failed: %v"` | Out of scope | `AfterCommitError` wraps the error of work that waited for a commit, which that work returns when it runs. |
+| `db/tx.go:724` | error | `"db: AfterCommit can't run because the transaction's commit outcome is unknown"` | Out of scope | It depends on whether the connection dropped before the database replied to COMMIT, which happens at run time. |
+| `db/tx.go:726` | error | `"db: AfterCommit needs a transaction that hasn't rolled back"` | Out of scope | It depends on whether the ctx's transaction has already rolled back when AfterCommit runs, which is state at run time. #10 lists goroutines and transactions as not planned (R-5, R-6). |
+| `db/tx.go:731` | error | `"db: AfterCommit needs a transaction that hasn't rolled back"` | Internal | Unreachable: `hold`'s switch returns for each of the three `frameState` constants (`db/tx.go:659-663`), so no user sees it. `db/tx.go:726` gives the same words. |
+| `db/values.go:154` | error | `"db: a crypt.Encrypted column needs an encrypter, but this connection has none; the application's connections have its encrypter when APP_KEY holds a valid key, and a connection you open yourself takes one from WithEncrypter"` | Missed | MR29 |
+| `db/values.go:199` | error | `"db: the column is NULL, which a %s can't hold: declare the field as a *%[1]s"` | Out of scope | A NULL in the column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
+| `db/values.go:226` | error | `"db: a %s reads text, but the column holds a %T"` | Out of scope | The Go type the driver reads depends on the driver and the column's type in the database. |
+| `db/values.go:241` | error | `"db: an encrypted column holds text, but this one holds a %T"` | Out of scope | The Go type the driver reads depends on the driver and the column's type in the database. |
+| `db/values.go:260` | error | `"db: a time column holds a time or text, but this one holds a %T"` | Out of scope | It runs only on SQLite, chosen by the URL at run time, and the Go type depends on the driver and the column. |
+| `db/values.go:270` | error | `"db: the column is NULL, which a time.Time can't hold: declare the field as a *time.Time"` | Out of scope | A NULL in the column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
+| `db/values.go:332` | error | `"db: %q isn't a time that SQLite writes"` | Out of scope | The text stored in the column is row data, read on SQLite only. |
+| `db/vector.go:54` | error | `"db: %q isn't a vector: %w"` | Out of scope | It reads a value of a row that the database returns. |
+| `db/vector.go:59` | error | `"db: a vector of %d bytes isn't a whole number of floats"` | Out of scope | It reads a value of a row that the database returns. |
+| `db/vector.go:67` | error | `"db: a %T can't be read as a vector"` | Out of scope | It depends on the Go type that the driver gives the column's value at run time. |
+| `db/vector.go:133` | error | `"db: vectors run on PostgreSQL with pgvector and on MariaDB 11.7 or later, not %s"` | Missed | MR28 |
+| `db/write.go:185` | error | `"db: db.Excluded(%q) names an upsert's incoming column, so it's only for Query.UpsertSet"` | Missed | #10 |
+| `db/write.go:237` | error | `"db: an insert needs at least one column"` | Missed | #10 |
+| `db/write.go:258` | error | `"db: every inserted row needs the same columns, but row %d has %d and row 0 has %d"` | Missed | #10 |
+| `db/write.go:267` | error | `"db: every inserted row needs the same columns, but row %d has no %s"` | Missed | #10 |
+| `db/write.go:488` | error | `"db: an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(\"id\", subquery)"` | Missed | #10 |
+| `db/write.go:519` | error | `"db: the query reads the subquery %s, so it can't insert, update, or delete rows"` | Missed | #10 |
+| `db/write.go:538` | error | `"db: UpdateOrInsert needs at least one lookup attribute or Where condition: use Insert to insert without a lookup"` | Missed | MR36 |
+| `db/write.go:585` | error | `"db: InsertReturning needs at least one row"` | Missed | #10 |
+| `db/write.go:616` | error | `"db: UpdateReturning needs at least one column to update"` | Missed | #10 |
+| `db/write.go:716` | error | `"db: %s has no returning clause for %s statements: run the %[2]s, then read the rows"` | Missed | MR28 |
+| `event/event.go:237` | error | `"event: a listener of %T panicked: %v"` | Out of scope | It reports a panic in one of the application's own listeners when it runs. |
+| `event/event.go:256` | panic | `"event: Dispatch needs an event, such as OrderPlaced{OrderID: 42}, but got nil"` | Missed | #4 |
+| `hash/hash.go:59` | error | `"The password may not be longer than 72 bytes."` | Missed | MR23 |
+| `hash/hash.go:93` | error | `"The :attribute field must not be greater than :max bytes."` | Out of scope | `hash.Password`'s message for a password that is too long reports input that a rule rejects, the result validation exists to give, not a mistake in the program. |
+| `hash/hash.go:149` | error | `"hash: %w"` | Missed | MR23 |
+| `hash/hash.go:153` | error | `"hash: %w"` | Missed | MR23 |
+| `internal/dot/struct.go:220` | panic | `"validation: %s can only be used as a direct struct field"` | Missed | #5 |
+| `internal/fake/fake.go:110` | panic | `"%v needs a test client, such as the one tests.New returns: pass the client, not t.Context() or context.Background()"` | Missed | MR41 |
+| `internal/queryarg/queryarg.go:17` | panic | `"%s accepts at most one column, got %d; chain calls to break ties"` | Reported | modelcolumn: E24 |
+| `internal/scope/finish.go:80` | panic | `"%v: callback must not be nil"` | Missed | MR39 |
+| `internal/scope/finish.go:87` | panic | `"%s needs a unit of work owned by Laravel (a request, command, job, scheduled task, tick, background task, or client.Context() in a test); contexts from app.Context() have no finish lifecycle"` | Out of scope | Whether a ctx that carries the application belongs to a unit of work depends on the call that made it, such as `App.Context`, whose result is a value at run time. A ctx without the application panics at `internal/scope/scope.go:54` first. |
+| `internal/scope/finish.go:94` | panic | `"%s cannot register a callback after its unit of work has already finished; wait for spawned goroutines before returning or start independent work with laravel.Background"` | Out of scope | It depends on whether the unit of work has finished when `laravel.OnFinish` or `laravel.OnFinishFor` runs, as in a goroutine that outlives it, which is state at run time. |
+| `internal/scope/finish.go:168` | error | `"panic: %v"` | Out of scope | It logs a panic in the application's own finish callback when it runs. |
+| `internal/scope/once.go:71` | panic | `"%s: the function calls itself with the same key while it computes the value, directly or through another value it needs, so it would wait for itself forever; compute the inner value with another function or key"` | Missed | #11 |
+| `internal/scope/scope.go:54` | panic | `"%v needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()"` | Missed | #14 |
+| `internal/values/codec.go:68` | error | `"context values are a JSON %s, not an object"` | Out of scope | `decodeObject` reads the context values that a job or a workflow run stored, read back from the queue or the store at run time. Only `queue` and `workflow` call `values.Restore`, which reaches it, and neither is listed. |
+| `internal/values/values.go:173` | error | `` "the hidden context value `%s` can't be encoded as JSON: %w" `` | Missed | #15 |
+| `numeric/numeric.go:113` | error | `"numeric: %q isn't a decimal number, such as 19.99"` | Missed | #3 |
+| `numeric/numeric.go:121` | panic | `"%v"` | Missed | #3 |
+| `numeric/numeric.go:193` | panic | `"numeric: division by zero"` | Missed | #3 |
+| `numeric/numeric.go:363` | error | `"numeric: the column is NULL, which a Decimal can't hold: scan it into a *numeric.Decimal"` | Out of scope | Whether the column is NULL is the value of a row. |
+| `numeric/numeric.go:366` | error | `"numeric: a Decimal can't hold the column's %T"` | Out of scope | The Go type the driver gives for the column is a value at run time. |
+| `pagination/cursor.go:36` | error | `"pagination: the text isn't a cursor"` | Missed | MR25 |
+| `pagination/cursor.go:129` | panic | `"pagination: a cursor holds a value JSON can't encode: %v"` | Missed | MR25 |
+| `validation/for.go:55` | panic | `"validation: For requires a non-nil pointer to a struct, not %T"` | Missed | #5 |
+| `validation/for.go:59` | panic | `"validation: For requires a pointer to a struct, not %T"` | Missed | #5 |
+| `validation/for.go:148` | panic | `"validation: rule.Each on %s.%s requires a slice, array, or map field, not %s"` | Missed | #5 |
+| `validation/for.go:252` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5 |
+| `validation/for.go:367` | panic | `"validation: field reference on %s cannot be nil"` | Missed | MR32 |
+| `validation/for.go:371` | panic | `"validation: field reference on %s must be a non-nil pointer to a struct field, not %T"` | Missed | MR32 |
+| `validation/for.go:378` | panic | `"validation: field pointer of type %T on %s is ambiguous (multiple zero-sized fields share the same address)"` | Missed | MR21 |
+| `validation/for.go:382` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5 |
+| `validation/for.go:389` | panic | `"validation: cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When"` | Missed | #5 |
+| `validation/for.go:394` | panic | `"validation: cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly"` | Missed | #5 |
+| `validation/for.go:398` | panic | `"validation: field pointer of type %T on %s refers to an unexported or json:\"-\" field"` | Missed | #5 |
+| `validation/for.go:401` | panic | `"validation: field pointer of type %T does not point to a field of %s (pass pointers to fields of the struct given to validation.For)"` | Missed | #5 |
+| `validation/structs.go:310` | panic | `"validation: embedded interface %s on %s defines Rules, which cannot run on a nil interface; initialize it before validating or define Rules on %s"` | Missed | MR32 |
+| `validation/structs.go:385` | panic | `"validation: embedded pointer struct *%s on %s embeds interface %s on %s defining Rules, which cannot run on a nil pointer; embed by value or initialize it before validating"` | Missed | MR32 |
+| `validation/structs.go:452` | panic | `"validation: %s can only be used as a direct struct field"` | Missed | #5 |
+| `validation/structs.go:472` | panic | `"validation: nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"` | Missed | #5 |
+| `validation/structs.go:485` | panic | `"validation: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Missed | #5 |
+| `validation/structs.go:494` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5 |
+| `validation/structs.go:518` | panic | `"validation: unexported embedded struct %s on %s defines Rules, which Laravel cannot invoke; export %s or call it from %s's own Rules method"` | Missed | #5 |
+| `validation/structs.go:521` | panic | `"validation: unexported embedded interface %s on %s defines Rules, which Laravel cannot invoke; export %s or define Rules on %s"` | Missed | #5 |
+| `validation/structs.go:524` | panic | `"validation: unexported embedded type %s on %s defines Rules, which Laravel cannot invoke; define Rules on %s instead"` | Missed | #5 |
+| `validation/structs.go:537` | panic | `"validation: embedded struct %s on %s is tagged json:\"-\" and defines Rules, so Laravel would ignore its rules; remove the json:\"-\" tag or define Rules on %s"` | Missed | #5 |
+| `validation/structs.go:542` | panic | `"validation: embedded non-struct type %s on %s defines Rules, which Laravel cannot invoke; embed a struct or define Rules on %s"` | Missed | #5 |
+| `validation/structs.go:560` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as Rules() validation.Rules"` | Missed | #5 |
+| `validation/structs.go:563` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Missed | #5 |
+| `validation/structs.go:588` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as func (*%s) Rules() validation.Rules"` | Missed | #5 |
+| `validation/structs.go:591` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as func (*%s) Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Missed | #5 |
+| `validation/validation.go:120` | error | `"the %v rule failed"` | Out of scope | `Failure`'s words for a failed rule without a message report input that a rule rejects, the result validation exists to give, not a mistake in the program. |
+| `validation/validation.go:268` | panic | `"validation: Validate requires a non-nil pointer to a struct, not nil %T"` | Missed | #5 |
+| `validation/validation.go:271` | panic | `"validation: Validate requires a pointer to a struct, not %T"` | Missed | #5 |
+| `validation/validation.go:302` | panic | `"validation: Input.Target must be a non-nil pointer to a struct, not %T"` | Missed | #5 |
+| `validation/validation.go:707` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
+| `validation/validation.go:732` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
