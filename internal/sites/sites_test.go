@@ -676,6 +676,7 @@ var fixtures = map[string]string{
 	"cron":     "schedule",
 	"tick":     "schedule",
 	"task":     "schedule",
+	"operator": "dbquery",
 }
 
 // patternRE matches one pattern of a want, and wantRE a want: its

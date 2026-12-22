@@ -1,0 +1,48 @@
+package oracle_test
+
+import (
+	"context"
+	"strings"
+
+	"example.com/app/database/operator"
+)
+
+// databaseArea is the cases of go.laravel.com/db's query builder. The
+// builder keeps its first error, which the method that runs the query
+// returns. Each case gives a query, and the oracle asks for its SQL, which
+// returns the error in the same way and runs no statement.
+// operator.Unsure and operator's later aren't here (see their comments).
+var databaseArea = func() area {
+	ctx := context.Background()
+	var built operator.Built
+	a := area{
+		groups:  map[string][]func(){},
+		origins: map[string][]any{},
+		use:     func(c context.Context) { ctx = c },
+		outcome: func(run func()) (string, bool) {
+			var err error
+			got := panicOf(func() {
+				run()
+				_, _, err = built.ToSQL(ctx)
+			})
+			if err != nil {
+				got = err.Error()
+			}
+			got = strings.TrimPrefix(got, "db: ")
+
+			return got, strings.Contains(got, " isn't an operator: ")
+		},
+	}
+	for name, cases := range map[string][]func() operator.Built{
+		"database/operator.Queries":  operator.Queries,
+		"database/operator.Builders": operator.Builders,
+		"database/operator.Panics":   operator.Panics,
+	} {
+		for _, c := range cases {
+			a.groups[name] = append(a.groups[name], func() { built = c() })
+			a.origins[name] = append(a.origins[name], c)
+		}
+	}
+
+	return a
+}()

@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, and P of the factory area, `go.laravel.com/factory`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, and P of the factory area, `go.laravel.com/factory`. Q is of the queries of `go.laravel.com/db`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 23 |
-| Oracle | 96 |
-| Test | 39 |
+| Oracle | 99 |
+| Test | 41 |
 | Out of scope | 1 |
 | Open | 0 |
-| Total | 183 |
+| Total | 188 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -311,6 +311,18 @@ T32 to T34 are of the functions of `go.laravel.com/task`, which panic for their 
 | T33 | The analyzer reads a call that names the function of `go.laravel.com/task`: with its type arguments or without, in parentheses, or with the package under another name or a dot import. It leaves out a function of the same name in another package named `task`, the package's other functions, and a call through a variable. It is silent on a limit that isn't a constant, on `First` given anything after its context, a slice with `...` included, and on a call whose arguments are one call of several results. | Oracle | `task/imports.go`, `task/task.go`, `task/unsure.go` (analysistest only: the framework panics). Controls "a limit it can't read is zero", "the limit of Map isn't read", "the limit of Each isn't read", "Run is read as First", "the functions of any package named task are read", "a call of several results is read as the arguments of a task call", "a task call through a variable has a callee", "a limit is reported at its call". |
 | T34 | The analyzer's words for these calls, the condition each is for, and the place of the limit among the arguments are the framework's. | Test | `TestMessagesAreTheFrameworks` parses the framework's source. Control "the analyzer's words of a limit differ from the framework's". |
 
+## Q. Database queries
+
+The `dbquery` analyzer reports a constant operator that the query builder refuses. `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: the check is a lookup in a list of nine strings, which Q3 holds to the source, and Q2 uses the readers of families A and B.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| Q1 | A report is the error that the call gives its query, `"db: %q isn't an operator: use one of %s"` without its prefix, for every value of the call's other arguments. The builder compares the operator without its case and the spaces around it. A method of `db.Query` checks its operator before anything else, so a column that isn't a constant doesn't silence it. As I2 says, a report assumes that the run reaches the call. | Oracle | `operator/operator.go` (`Queries`, `Builders`: each method with a refused operator, and with `=`). The oracle asks each query for its SQL, which needs no server. `TestTheOperatorComesFirst` reads the order from the source. Controls "an operator in capitals is refused", "an operator with spaces around it is refused", "not like isn't an operator", "an operator is reported at its call", "an operator's want isn't what the framework says". |
+| Q2 | A method of `model.Builder` checks its names first, and panics on a wrong one. So a call of it is reported only when each name is a constant that passes: T's schema reads, a relationship path ends at a model whose schema reads, and the column is one that the framework finds or another table's. A column that names an embedded struct doesn't pass, since the framework compares it with `=` only, in other words (E14). So no call gets a report of `modelcolumn` or `modelrelation` and one of `dbquery`. `Having`, `OrHaving`, and `WhereSub` check no name, so they are reported for any T. | Oracle | `operator/operator.go` (`Builders`, and `Panics`, on which the framework panics in the model's words), `operator/unsure.go` (analysistest only). `TestNoCallGetsTwoReports` runs the three analyzers over these and the model area's fixtures. Controls "an operator is reported past a wrong column", "a method that checks no column waits for one", "a model that can't be read passes", "a column in a variable passes", "a relationship that isn't there passes", "a related model's column is looked up in the first model", "a column that names an embedded struct passes", "a column the model lacks passes", "another table's column doesn't pass", "a column of a table that isn't known passes". |
+| Q3 | The operators, how one is compared with them, the words, and the places of the operators among the arguments are the framework's. Each exported method of `db` and `model` that hands a parameter to `checkOperator`, directly or through other functions, has a place, and no other does. `HasCount` and `HasCountWhere` give theirs to `checkCount`, which `modelrelation` mirrors. | Test | `TestCheckIsTheFrameworks`, `TestPlacesAreTheFrameworks` follow the parameter through the framework's source, so a method that an upgrade adds fails the test. Controls "a method that takes an operator has no place", "a relationship's operator is its column", "the analyzer's words of an operator differ from the framework's". |
+| Q4 | The analyzer reads a call that names the method: on a builder, on a type that embeds one, in parentheses, or as a method expression. It leaves out a method of the same name on another type, a call through a variable or an interface, an operator that isn't a constant, and a call whose arguments are one call of several results. | Oracle | `operator/operator.go`, `operator/unsure.go` (analysistest only: the framework refuses the operator). Controls "an operator in a variable is read as empty", "a call of several results has an operator", "a query method through a variable has a callee", "a method of any type with the builder's names is read", "the receiver of a method expression is its first argument", "an embedded builder has no model". |
+| Q5 | Each call of a chain is reported on its own, as S0 says of a call's mistakes. A query returns its first error, and a chain of a `model.Builder` panics at the first wrong name, so a mistake in an earlier call comes first, and the report is what the framework says once that one is fixed. | Test | `operator/operator.go` (the chain with two refused operators, which the oracle runs, and which returns the first). `operator/unsure.go` (`later`, analysistest only: a `WhereIn` of a number and a wrong column before the operator). |
+
 ## Violations found
 
 The independent enumeration found V1 to V25. The proofs found two more.
@@ -349,7 +361,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 148 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 172 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -501,6 +513,30 @@ CI runs all 148 controls and fails when one isn't caught. The script names the c
 | a limit is reported at its call |
 | the analyzer's words of a limit differ from the framework's |
 | a task call's want isn't what the framework says |
+| an operator in capitals is refused |
+| an operator with spaces around it is refused |
+| not like isn't an operator |
+| an operator in a variable is read as empty |
+| a call of several results has an operator |
+| a query method through a variable has a callee |
+| a method of any type with the builder's names is read |
+| the receiver of a method expression is its first argument |
+| an operator is reported at its call |
+| an operator is reported past a wrong column |
+| a method that checks no column waits for one |
+| an embedded builder has no model |
+| a model that can't be read passes |
+| a column in a variable passes |
+| a relationship that isn't there passes |
+| a related model's column is looked up in the first model |
+| a column that names an embedded struct passes |
+| a column the model lacks passes |
+| another table's column doesn't pass |
+| a column of a table that isn't known passes |
+| a method that takes an operator has no place |
+| a relationship's operator is its column |
+| the analyzer's words of an operator differ from the framework's |
+| an operator's want isn't what the framework says |
 
 ## Missed reports still open
 
@@ -516,7 +552,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR6 | HasWith whose local key is a `driver.Valuer` type reaches AttachWith when `Value` returns nil for the zero value, as `sql.NullString`'s does, and isn't reported, since the analyzer doesn't run `Value` (`Factory.valuer_silent`, `relation/cover_keys.go:88`). |
 | MR7 | For, Has, HasOne, and HasWith whose relationship's model has a Problem panic on it, past the checks the analyzer makes or as Relate reads it, and aren't reported (`Factory.complete` needs the model read, `relation/cover_keys.go:112-113`). A through relationship whose first relationship is morph_to panics on the interface's Problem, and isn't reported (`Factory.through_morphTo`). |
 | MR8 | AttachTo and AttachWith whose relationship's model has a Problem panic on it in `joinOf` (`model/attach.go:589`), past the checks the analyzer makes, once Create has inserted M with a key that isn't zero, and aren't reported (`relation/cover_keys.go:114-115`, P20). |
-| MR9 | A non-pointer destination (`db/read.go:688`, `db/scan.go:616`) is reached only through direct calls into `db`, which the analyzers don't check. |
+| MR9 | A non-pointer destination (`db/read.go:688`, `db/scan.go:616`) is reached only through direct calls into `db`, of which the analyzers check only the operators (Q1). |
 | MR10 | A key whose type can't fill the field it is copied to: `Associate` sets the foreign key to the parent's key (`model/associate.go:56`) or a morph_to relationship's type and key columns (`model/morph.go:275`), and Relate's `relater` sets the related model's foreign key and morph type (`model/write.go:230`, `:234`). Whether `assign` takes the value follows from the two fields' types, and no analyzer compares them. |
 | MR11 | `Cursor` on a Builder of a type that holds a join row returns an error (`model/clauses.go:229`), which follows from the type. No analyzer checks `Cursor`. |
 | MR12 | A `db.Values` value of a type that can't fill its column's field: a `crypt.Encrypted` or `db.JSON` column in a write (`model/wrap.go:55`), and a column of a model with a `Creating` hook in `FirstOrCreate` or `UpdateOrCreate` (`model/hooks.go:86`). The analyzers check the columns of `db.Values`, not the values' types, except for an embed (E15). |
@@ -526,14 +562,14 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR16 | URL generation passes the field that a route parameter names, as `{post:slug}` does, to `model.RouteKey` (`urls/urls.go:373`), which returns `has no %s column` when the model lacks that column (`model/route.go:115`). The route pattern and the model are in the source. No analyzer reads them, and #7 plans `FromRoute`'s column check, which panics at `model/model.go:472`, not this one. |
 | MR17 | `model.KeyField`'s errors (`model/reflected.go:19`, `:22`, `:25`) reach the user through the queue's `queue:"model"` fields, which #12 plans, and through search's `declare` for a model that `laravel.Options.Searchable` lists (`search/tags.go:24`). #2 reads the key field there but stays silent when it can't be resolved, so no check it plans reports these errors. |
 | MR18 | An aggregate (`Sum`, `Avg`, `Min`, `Max`, `CountDistinct`) of a table-qualified column, such as `posts.votes`, that a union (`db/read.go:947`), or a distinct or grouped query (`db/read.go:963`), doesn't select or group by returns an error. The select list, the union, the distinct, and the groups are in the query's chain, and the column is most often a constant, but no analyzer reads `db` query chains. |
-| MR19 | `CursorPaginate` or `ChunkByID` with a row type that scans as one value, such as `int64`, `time.Time`, or a `sql.Scanner`, on a query that doesn't read exactly one column returns an error (`db/scan.go:737`). The row type is a type argument, and the select list is in the query's chain, but no analyzer checks direct calls into `db`. |
+| MR19 | `CursorPaginate` or `ChunkByID` with a row type that scans as one value, such as `int64`, `time.Time`, or a `sql.Scanner`, on a query that doesn't read exactly one column returns an error (`db/scan.go:737`). The row type is a type argument, and the select list is in the query's chain, but no analyzer checks these calls of `db`. |
 | MR20 | A struct with a `crypt.Encrypted` field that has no `json:"-"` tag fails every JSON encode with `crypt/encrypted.go:88`'s words, which `Encrypted.MarshalJSON` always returns, once a value of it reaches a JSON boundary such as `web.JSON`, `cache.Put`, or a job. The failure follows from the struct type. No analyzer checks the types that reach a JSON boundary, and #15's planned walker stays silent on a type with a `MarshalJSON` method. |
 | MR21 | `rule.Field` or a comparison rule given a pointer to a zero-sized field that shares its address and type with another zero-sized JSON field of the `validation.For` target, such as two exported `struct{}` fields in a row, panics as ambiguous (`validation/for.go:378`). Which fields share an address follows from the struct type. No analyzer checks `validation`, and #5's VALIDATION-1 doesn't list this message. |
 | MR22 | Constants given to `crypt` decide its errors: `crypt.ParseCipher` of a name that isn't a supported cipher (`crypt/crypt.go:82`); `crypt.New` of an empty key, a key that isn't valid base64 or has the wrong length, or a previous key that isn't valid (`crypt.go:140`, `:212`, `:218`, `:177`), as APP_KEY and APP_PREVIOUS_KEYS in an Env literal are too (MR29); and a payload given to `Decrypt` or `Encrypted.Decrypt` that isn't a payload, whose MAC matches no key, that doesn't decrypt, or whose value isn't the JSON of T (`crypt.go:131`, `:134`, `:137`, `crypt/encrypted.go:71`). A payload is read at run time in the common case. No analyzer reads `crypt` calls, and no issue plans it. |
 | MR23 | A `hash.Hasher` whose `Rounds` is a constant below 4 or above 31 fails every `Make` (`hash/hash.go:149`, `:153`), as a `factory.Faker` with such a `Hasher` panics in `Password` (`factory/faker.go:568`), and `Options.Config` or `Options.Configure` can set `Hashing.Rounds` to one, which BCRYPT_ROUNDS can't, since `config/hashing.go:25` rejects it. `Make` of a constant password longer than 72 bytes returns `hash.ErrTooLong`, whose words its `Error` method gives (`hash/hash.go:59`). No analyzer reads them. #9 lists the faker's case as not planned (R-10). |
 | MR24 | `cache.Use` with a constant name that the application has no store for panics with the root package's words (`cache/context.go:35`, from `laravel/caches.go:72`, `:79`, `:96`, `:118`), and the same errors come from CACHE_STORE in an Env literal (MR29). `cache.NewFailoverStore()` with no stores panics (`cache/failover.go:45`). No analyzer reads them, and #3 lists both as not planned. |
 | MR25 | `date.Parse` of a constant that isn't a date written as 2026-10-05 returns an error (`date/civil.go:41`), and `pagination.ParseCursor` of a constant that isn't a cursor returns one (`pagination/cursor.go:36`). `Cursor.String` panics on a `pagination.Cursor` literal whose `Values` holds a value that JSON can't encode, such as a `time.Duration` or a func (`pagination/cursor.go:129`). The text and the values are read at run time in the common case. No analyzer reads them, and #3 lists a constant `date.Parse` as not planned. |
-| MR26 | Values written as constants decide `db`'s errors: `db.In` of an empty slice literal (`db/expand.go:24`); `db.Rows` of a literal with a nil row, a map row without a column it names, or a row whose embedded pointer is nil (`expand.go:119`, `:128`, `:141`); and `db.ParseDirection` of a constant other than asc or desc, whose `DirectionError` words its `Error` method gives (`db/query.go:1305`). No analyzer reads direct calls into `db` (MR9), and #10 lists data-dependent failures as not planned (R-4, R-11, R-16, R-17). |
+| MR26 | Values written as constants decide `db`'s errors: `db.In` of an empty slice literal (`db/expand.go:24`); `db.Rows` of a literal with a nil row, a map row without a column it names, or a row whose embedded pointer is nil (`expand.go:119`, `:128`, `:141`); and `db.ParseDirection` of a constant other than asc or desc, whose `DirectionError` words its `Error` method gives (`db/query.go:1305`). No analyzer reads these calls of `db`, and #10 lists data-dependent failures as not planned (R-4, R-11, R-16, R-17). |
 | MR27 | A database URL written as a constant, in a `db.Config` literal given to `db.Open` or `db.CreateDatabase`, or as DATABASE_URL, DB_WRITE_URL, or DB_READ_HOSTS in an Env literal (MR29), decides the errors for a URL that isn't one, a scheme that no driver in `Options.Drivers` opens, a read host without a URL to take the rest from, a URL that names no database to create, a dialect `CreateDatabase` doesn't create, and an in-memory SQLite database that can't be dumped (`db/db.go:356`, `:368`, `:374`, `:540`, `db/replicas.go:28`, `:51`, `:62`, `db/migrate.go:408`, `:412`, `:422`, `db/schema_dump.go:152`, `:253`, `:323`), and the root package wraps them for a named connection (`laravel/laravel.go:887`). No analyzer reads URLs, and #10 lists URL errors as not planned (R-8). |
 | MR28 | A dialect-only feature on a connection whose URL is a constant naming another dialect (MR27) fails: a JSON contains check on SQLite (`db/json.go:272`), a set, vector, full-text, spatial, or vector index column or index (`db/schema_blueprint.go:331`, `:350`, `:467`, `:479`, `:491`), changing a column to a generated one on PostgreSQL (`db/schema_grammar.go:228`), user-defined types off PostgreSQL (`db/schema_inspect.go:132`), full-text search and its modes (`db/search.go:123`, `:156`), vectors (`db/vector.go:133`), and a returning clause on MySQL or MariaDB (`db/write.go:716`). No analyzer reads the dialect, and #10 lists dialect-only features as not planned (R-1). |
 | MR29 | Configuration written as constants decides the errors that the configuration's readers record and that the root package returns for it at startup: an Env built from a constant map, by `config.NewEnv`, `Env.With`, `laraveltest.Env`, or as `Options.Env`, and the fields set on `Options.Config` or in `Options.Configure`. They cover a required variable that is unset (`config/env.go:185`), Laravel Cloud's JSON variables (`config/filesystems.go:188`, `config/queue.go:170`), the MEILISEARCH_ variables (`config/search.go:109`, `:114`, `:118`), a missing encrypter for an encrypted column (`db/values.go:154`), a pool too small for the migration lock (`db/migrate.go:361`), and the root package's errors for broadcast connections, cache, feature, session, and workflow stores, database connections, log channels, mail disks, queue connections and queued listeners, and Reverb (`laravel/broadcasting.go`, `caches.go`, `laravel.go`, `listen.go`, `log.go`, `mailers.go`, `queues.go`, `reverb.go`, `workflows.go`, `queue_commands.go`, `schedule_commands.go`). No analyzer reads configuration. #11 plans only a value that a parser rejects (APP-34, `config/env.go:245`), and lists the values of DB_CONNECTION, SESSION_DRIVER, CACHE_STORE, and LOG_CHANNEL, an empty connection URL, and literal log channels as not planned. |
@@ -559,3 +595,4 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR49 | Constants given to `urls` decide errors that #7 doesn't list: a path that doesn't parse, or whose own query doesn't parse or holds `signature` or `expires` (`urls/signed.go:86`, `:90`, `:93`), and models given without names that match no parameter of the route, or the same one twice (`urls/urls.go:290`, `:293`), or a domain parameter that isn't one host label (`:482`), all with a route table that is in the source. `Verify` of a `url.URL` literal without its signature, or with a wrong one, returns `ErrInvalidSignature` (`urls/signed.go:22`), though a URL to verify comes from a request in the common case. No analyzer reads them. |
 | MR50 | Constants given to `web` decide errors that #8 doesn't plan: `Request.JSONInto` given a value that isn't a pointer, or a T that no JSON decodes into, which answers each body with a 400 (`web/body.go:121`), a redirect to a location with a line break (`web/response.go:387`), an event's name or ID with one (`web/stream.go:369`, `:372`), a `JSONStream`'s key that isn't valid UTF-8 (`:83`), a cookie over 4,096 bytes (`web/request.go:676`), and a view rendered by a `Kernel` literal without `Views` (`web/view.go:302`). No analyzer reads them, and #8 lists large cookies and line breaks in locations and event names as not planned. |
 | MR51 | `Request.Session` panics on a route without the `StartSession` middleware (`web/request.go:547`). The routes and their middleware are in the source, across packages. No analyzer reads them. #7 lists it as not planned, and #6's AUTH-2 plans only `auth.Session`, which gives words of its own. |
+| MR80 | An operator that the builder refuses isn't reported when it isn't a constant, or in a call through a variable or an interface (Q4). On a `model.Builder` it isn't either when a name before it isn't a constant, when T is a type parameter or an instance such as `Box[int]`, or when the column may be of a table whose name isn't known (Q2). |

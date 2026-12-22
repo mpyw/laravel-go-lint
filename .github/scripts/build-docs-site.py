@@ -69,6 +69,7 @@ _AREAS = [
     "models.md",
     "factories.md",
     "scheduling.md",
+    "database.md",
     "routes.md",
     "web.md",
     "validation.md",
@@ -77,7 +78,6 @@ _AREAS = [
     "events.md",
     "search.md",
     "infra.md",
-    "database.md",
     "app.md",
     # The two that cross every area.
     "app-context.md",

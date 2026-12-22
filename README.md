@@ -12,7 +12,7 @@
   <!-- /site:skip -->
 </div>
 
-Go analyzers for [Laravel for Go](https://go.laravel.com) that find, before the program runs, the mistakes the framework would panic on at run time. They check the framework area by area: models, factories and scheduling today, with routes, queues and the other areas planned. [What it checks](#what-it-checks) lists every area, with a page for each.
+Go analyzers for [Laravel for Go](https://go.laravel.com) that find, before the program runs, the mistakes the framework would panic on at run time. They check the framework area by area: models, factories, scheduling and database queries today, with routes, queues and the other areas planned. [What it checks](#what-it-checks) lists every area, with a page for each.
 
 ## Overview
 
@@ -71,6 +71,7 @@ Each area of Laravel for Go has a page. The page of a checked area gives every r
 | [Models](docs/models.md) | [`modelrelation`](docs/models.md#modelrelation), [`modelcolumn`](docs/models.md#modelcolumn), [`modeltag`](docs/models.md#modeltag) | The relationship and column names that `go.laravel.com/model` checks only at run time, and the struct tags that declare them |
 | [Factories](docs/factories.md) | [`modelrelation`](docs/models.md#modelrelation), [`modelcolumn`](docs/models.md#modelcolumn) | The relationship methods of `go.laravel.com/factory` |
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#what-it-reports) | The `go.laravel.com/schedule` tasks that `Schedule.Check` rejects: cron expressions, times of day, and numeric frequencies the scheduler can't parse, command lines it can't split, and options the task's kind doesn't take. Also the [`laravel.Tick` literals](docs/scheduling.md#ticks) that `laravel.New` rejects, and the [`go.laravel.com/task` calls](docs/scheduling.md#concurrent-tasks) that panic for a limit below 1 or no functions |
+| [Database](docs/database.md) | [`dbquery`](docs/database.md#what-it-reports) | The operators that the query builder of `go.laravel.com/db` refuses, such as `in` and `==`, also in a `go.laravel.com/model` query |
 
 These areas are planned. Each page lists what it will check:
 
@@ -82,7 +83,6 @@ These areas are planned. Each page lists what it will check:
 - [Events, broadcasting and notifications](docs/events.md)
 - [Search](docs/search.md)
 - [Storage, cache and HTTP client](docs/infra.md)
-- [Database](docs/database.md)
 - [Application, config and console](docs/app.md)
 - [Application context](docs/app-context.md) and [JSON values](docs/json.md), which cross every area
 
@@ -90,7 +90,7 @@ The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/l
 
 ## How it is checked
 
-A report has to be a panic the framework would raise. Where the analyzers can't be sure of that, they say nothing. Each area's page lists the code it leaves alone. These checks keep the reports correct:
+A report has to be a panic the framework would raise, or a fixed error it would return. Where the analyzers can't be sure of that, they say nothing. Each area's page lists the code it leaves alone. These checks keep the reports correct:
 
 | Check | What it shows |
 | --- | --- |
