@@ -41,12 +41,13 @@ func testdata() string {
 }
 
 func loadFrom(dir, path string) ([]*packages.Package, error) {
-	mode := packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedTypes | packages.NeedImports | packages.NeedDeps
+	mode := packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo | packages.NeedImports | packages.NeedDeps
 
 	return packages.Load(&packages.Config{Mode: mode, Dir: dir}, path)
 }
 
-// Model returns the model package, parsed and type-checked.
+// Model returns the model package, parsed and type-checked, with the
+// packages it imports, such as go.laravel.com/db.
 func Model(t testing.TB) *packages.Package {
 	t.Helper()
 

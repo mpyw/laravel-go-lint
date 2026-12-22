@@ -107,6 +107,10 @@ func (m *Model) ReadColumn(column string) (string, bool) {
 	return "", false
 }
 
+// Table returns the model's table, or "" when the model names its own with a
+// TableName method whose result isn't known.
+func (m *Model) Table() string { return m.table }
+
 // HasEmbed reports whether column names an embedded struct's columns.
 func (m *Model) HasEmbed(column string) bool {
 	return slices.ContainsFunc(m.embeds, func(e embed) bool { return e.column == column })

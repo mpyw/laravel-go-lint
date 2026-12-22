@@ -261,6 +261,25 @@ var (
 )
 `
 
+// The database preamble declares what the database page's examples use.
+const databasePreamble = `package %s
+
+import (
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	. "example.com/app/model/models"
+)
+
+var (
+	ids        []int64
+	posts      *db.Query
+	op, column string
+	_          *model.Builder[User]
+	_          = []any{ids, posts, op, column}
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
@@ -332,6 +351,7 @@ var (
 	"auth.md":       {authPreamble, nil, ""},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"validation.md": {validationPreamble, nil, ""},
+	"database.md":   {databasePreamble, nil, ""},
 }
 
 // split cuts an example into the declarations it opens with and the

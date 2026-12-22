@@ -691,6 +691,7 @@ var fixtures = map[string]string{
 	"tick":     "schedule",
 	"task":     "schedule",
 	"regex":    "validation",
+	"operator": "dbquery",
 }
 
 // patternRE matches one pattern of a want, and wantRE a want: its

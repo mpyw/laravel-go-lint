@@ -21,6 +21,8 @@ Together they hold all the framework code that a call into a checked package can
   - `routing`, whose route table gives the errors that #7 plans, such as for a path that `internal/routepattern` can't parse,
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
+`dbquery` checks calls of `db`. It is listed with the imported packages, since `model` imports it.
+
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as MR9 says.
 
 ## Which sites are listed
@@ -103,7 +105,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 1 | 82 | 49 | 9 | 141 |
+| `db` | 2 | 81 | 49 | 9 | 141 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
 | `head` | 0 | 6 | 0 | 0 | 6 |
@@ -126,7 +128,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation` | 0 | 30 | 3 | 0 | 33 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 106 | 478 | 191 | 42 | 817 |
+| total | 107 | 477 | 191 | 42 | 817 |
 
 ## Sites
 
@@ -564,7 +566,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/paginate.go:395` | error | `"a row holds NULL in it, and a cursor can't place a row past NULL: order by columns that can't be NULL"` | Internal | The sentinel `errNullCursor`, which reaches no user on its own: `paginate.go:340` wraps it, and `cursorValueOf` returns it only to `paginate.go:344`, which wraps it. |
 | `db/prepared.go:88` | error | `"db: a prepared statement's connection only runs the statement"` | Internal | `errPrepared` is returned only by `preparer.Begin` and `prepared.Exec` and `Query`, which database/sql never calls: no one begins a transaction on the private pools of preparers, and database/sql runs a statement through its `ExecContext` and `QueryContext`. |
 | `db/query.go:407` | error | `"db: a %s needs a condition: add one in the function, or use CrossJoin"` | Missed | #10 |
-| `db/query.go:433` | error | `"db: %q isn't an operator: use one of %s"` | Missed | #10 |
+| `db/query.go:433` | error | `"db: %q isn't an operator: use one of %s"` | Reported | dbquery: Q1, Q3 |
 | `db/query.go:685` | error | `"db: WhereIn needs a slice or a subquery, but it was given %T"` | Missed | #10 |
 | `db/query.go:1210` | error | `"db: %s isn't an aggregate: only count takes *"` | Missed | #10 |
 | `db/query.go:1305` | error | `"db: the sort direction must be asc or desc, but it was %q"` | Missed | MR26 |

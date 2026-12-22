@@ -786,6 +786,80 @@ control "a pattern is compiled as POSIX" validation/validation.go \
 control --in-place "a pattern's want isn't what the framework says" testdata/validation/regex/regex.go \
     's/missing argument to repetition operator/missing argument for repetition operator/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+
+# The operators of queries, the dbquery analyzer's check.
+control "an operator in capitals is refused" internal/database/operator/operator.go \
+    's/strings\.ToLower\(strings\.TrimSpace\(operator\)\)/strings.TrimSpace(operator)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an operator with spaces around it is refused" internal/database/operator/operator.go \
+    's/strings\.ToLower\(strings\.TrimSpace\(operator\)\)/strings.ToLower(operator)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "not like isn't an operator" internal/database/operator/operator.go \
+    's/, "like", "not like"\}/, "like"}/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an operator in a variable is read as empty" internal/database/operator/operator.go \
+    's/if value == nil \|\| !refused/if value == nil {\n\t\t\tvalue = constant.MakeString("")\n\t\t}\n\t\tif !refused/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a call of several results has an operator" internal/database/operator/operator.go \
+    's/if place >= len\(args\) \{/if false \&\& place >= len(args) {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query method through a variable has a callee" internal/database/operator/operator.go \
+    's/if fn == nil \{/if false \&\& fn == nil {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method of any type with the builder's names is read" internal/database/operator/operator.go \
+    's/receiver := strings\.TrimSuffix\(.*\)\n/receiver := query\n/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the receiver of a method expression is its first argument" internal/database/operator/operator.go \
+    's/method\.Kind\(\) == types\.MethodExpr/method.Kind() == types.FieldVal/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an operator is reported at its call" internal/database/operator/operator.go \
+    's/ReportRangef\(args\[place\], /ReportRangef(call, /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an operator is reported past a wrong column" internal/database/operator/operator.go \
+    's/receiver == builder && !namesPass/receiver == builder \&\& false \&\& !namesPass/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "a method that checks no column waits for one" internal/database/operator/operator.go \
+    's/(OrHaving, and WhereSub check no name\.\n\t\treturn )true/$1false/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an embedded builder has no model" internal/database/operator/operator.go \
+    's/\n\tc\.Model = [^\n]*\n/\n\tif c.Model == nil {\n\t\treturn false\n\t}\n/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a model that can't be read passes" internal/model/check/check.go \
+    's/m == nil \|\| !m\.Usable\(\) \|\| len\(ss\) == 0/m == nil || len(ss) == 0/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a column in a variable passes" internal/model/check/check.go \
+    's/if m == nil \|\| !m\.Usable\(\) \|\| len\(ss\) == 0 \{/if len(ss) == 0 {\n\t\t\tcontinue\n\t\t}\n\t\tif m == nil || !m.Usable() {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a relationship that isn't there passes" internal/model/check/check.go \
+    's/(r, _, _ := ch\.relation\(m, ss\[0\], true\)\n\t\t\tif r == nil \{\n\t\t\t\treturn )false/$1true/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "a related model's column is looked up in the first model" internal/model/check/check.go \
+    's/m = reader\.Read\(r\.Related\)\n\t\t\tcontinue/_ = r\n\t\t\tcontinue/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a column that names an embedded struct passes" internal/model/check/check.go \
+    's/if m\.HasEmbed\(column\) \|\| read/if read/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "a column the model lacks passes" internal/model/check/check.go \
+    's/ \|\| read && !m\.HasColumn\(name\) \|\|/ || name == "-" ||/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "another table's column doesn't pass" internal/model/check/check.go \
+    's/ \|\| !read && m\.Table\(\) == ""/ || !read/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a column of a table that isn't known passes" internal/model/check/check.go \
+    's/ \|\| !read && m\.Table\(\) == ""//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method that takes an operator has no place" internal/database/operator/operator.go \
+    's/"JoinSub": 3, //' \
+    go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/operator
+control "a relationship's operator is its column" internal/database/operator/operator.go \
+    's/"WhereRelation": 2/"WhereRelation": 1/' \
+    go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/operator
+control "the analyzer's words of an operator differ from the framework's" internal/database/operator/operator.go \
+    's/%q isn.t an operator/%q is no operator/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/operator
+control --in-place "an operator's want isn't what the framework says" testdata/database/operator/operator.go \
+    's/want `"ILIKE"/want `"ilike"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     go test -count=1 ./modeltag

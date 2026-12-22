@@ -51,6 +51,44 @@ func Run(pass *analysis.Pass, cat Category) {
 	}
 }
 
+// Passes reports whether the framework is known to get past every name that
+// c, a call of a Builder method that checks a column, gives it, and to
+// compare a single column. So each name is a constant, the relationship path
+// ends at a model, and each column is one that the framework finds, or
+// leaves to the database as another table's. A column that names an embedded
+// struct doesn't pass, since the framework compares its columns in a way of
+// its own. It doesn't look for a mistake in the tag or the models of a
+// relationship on the path, which can panic before the column is used.
+// Passes reports no mistake: Run does, for the calls it finds one in.
+func Passes(pass *analysis.Pass, reader *schema.Reader, c calls.Call) bool {
+	// A checker without a Category reports nothing.
+	ch := &checker{pass: pass, reader: reader, call: c}
+	m := reader.Read(c.Model)
+	for _, arg := range c.Spec.Args {
+		ss := ch.strings(arg)
+		// m is T, or the model at the end of the path before the column. A
+		// morph_to relationship's interface isn't Usable.
+		if m == nil || !m.Usable() || len(ss) == 0 {
+			return false
+		}
+		if arg.Role == calls.RelationPath {
+			r, _, _ := ch.relation(m, ss[0], true)
+			if r == nil {
+				return false
+			}
+			m = reader.Read(r.Related)
+			continue
+		}
+		column := ss[0].value
+		name, read := m.ReadColumn(column)
+		if m.HasEmbed(column) || read && !m.HasColumn(name) || !read && m.Table() == "" {
+			return false
+		}
+	}
+
+	return true
+}
+
 type checker struct {
 	pass   *analysis.Pass
 	reader *schema.Reader
