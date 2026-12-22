@@ -5,7 +5,7 @@ description: "Add or change a check in laravel-go-lint: a new model function or 
 
 # Mirroring a framework rule
 
-The analyzers promise one thing: a report is a panic that go.laravel.com/model raises, in its words. Everything below serves that promise. Where the code goes is in [AGENTS.md](../../../AGENTS.md).
+The analyzers promise one thing: a report is a panic that the framework raises, or a fixed error that it returns, in its words. A silent no-op has no words of the framework's, and [area-delivery](../area-delivery/SKILL.md) says what its report needs. Everything below serves that promise. Where the code goes is in [AGENTS.md](../../../AGENTS.md).
 
 ## Read the framework first
 
@@ -57,7 +57,7 @@ A check that presupposes another is reported only when that other passes. A coun
 
 ## A change is done when
 
-1. A case in `testdata` has a `// want` with the framework's whole message, quoted for regexp, and a case beside it that must stay silent.
+1. A case in `testdata` has a `// want` with the framework's whole message, or ours for a silent no-op, quoted for regexp, and a case beside it that must stay silent.
 2. The oracle passes. It runs each case against the framework.
 3. If the change reads schemas, the schema oracle passes: `go test -tags schemaoracle ./internal/model/schema`.
 4. If the change alters an algorithm that `proof/` ports, update the port, and pass both the proofs and the differential test. The [lean-proofs](../lean-proofs/SKILL.md) skill covers this.

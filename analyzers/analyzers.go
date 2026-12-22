@@ -5,6 +5,7 @@ package analyzers
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/mpyw/laravel-go-lint/builderresult"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
@@ -24,4 +25,5 @@ var All = []*analysis.Analyzer{
 	validation.Analyzer,
 	dbquery.Analyzer,
 	routetable.Analyzer,
+	builderresult.Analyzer,
 }

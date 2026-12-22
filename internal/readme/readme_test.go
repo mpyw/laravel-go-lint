@@ -298,17 +298,27 @@ var (
 const routesPreamble = `package %s
 
 import (
+	"context"
 	"net/http"
 
+	"go.laravel.com/auth"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
+	"go.laravel.com/view"
 	"go.laravel.com/web"
 )
 
 var (
-	path    string
-	show    web.Handler
-	metrics http.Handler
-	_       routing.Resource
+	ctx      context.Context
+	path     string
+	team     string
+	show     web.Handler
+	metrics  http.Handler
+	throttle middleware.Throttle
+	r        *web.Request
+	_        routing.Resource
+	_        auth.Authenticate
+	_        = view.Share
 )
 `
 
