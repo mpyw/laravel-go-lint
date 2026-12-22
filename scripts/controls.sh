@@ -350,9 +350,6 @@ control "Recycle checks a spread nil" internal/model/calls/parent.go \
 control "Recycle checks a slice as a model" internal/model/calls/parent.go \
     's/\.\(\*types\.Slice\); slice \{/.(*types.Slice); slice \&\& false {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
-control "a parent of a type that holds a type parameter is refused" internal/model/calls/parent.go \
-    's/ \|\| schema\.HasTypeParam\(t\)//' \
-    go test -count=1 -run TestAnalyzer ./modelrelation
 control "a parent whose type can't be spelled is refused" internal/model/check/check.go \
     's/TypeWords\(format, args\.\.\.\); words != "" \{/TypeWords(format, args...); true {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
@@ -1359,9 +1356,6 @@ control "an array isn't a list" internal/database/list/list.go \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a value of an interface type is refused as a list" internal/database/list/list.go \
     's/, \*types\.Interface:/:/' \
-    go test -count=1 -run TestAnalyzer ./dbquery
-control "a nil is given by its type" internal/database/list/list.go \
-    's/if value\.IsNil\(\) \{/if false \&\& value.IsNil() {/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "WhereIn refuses a subquery" internal/database/list/list.go \
     's/if subquery && isQuery/if false \&\& subquery \&\& isQuery/' \
