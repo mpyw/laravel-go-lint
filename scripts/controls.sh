@@ -1000,7 +1000,7 @@ control "a form is another argument than the one before its rules" internal/vali
     's/\.Validate": 1/.Validate": 0/' \
     go test -count=1 ./validation
 control "a call of several results has a form and rules" internal/validation/rules/rules.go \
-    's/!ok \|\| at >= len\(call\.Args\)/!ok/' \
+    's/!ok \|\| at >= len\(args\)/!ok/' \
     go test -count=1 ./validation
 control "a function that takes rules, through a variable, has a callee" internal/validation/rules/rules.go \
     's/if fn == nil \{\n\t\t\treturn\n/if false {\n\t\t\treturn\n/' \
@@ -1147,7 +1147,7 @@ control "no pointer leads into a form that is a variable" internal/validation/fo
     's/apart := at\.declared && t\.Value/apart := t.Value/' \
     go test -count=1 ./validation
 control "a pointer field may hold the address of anything but a struct's field" internal/validation/form/pointer.go \
-    's/if _, ok := p\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\); !ok \{/if false {/' \
+    's/ \|\| !isStruct\(p\.Elem\(\)\)//' \
     go test -count=1 ./validation
 control "any pointer field is the one that the source goes through" internal/validation/form/pointer.go \
     's/if slices\.Equal\(f\.index, at\.through\) \{/if at.through != nil {/' \
@@ -1159,10 +1159,19 @@ control "a pointer that leads out of the form is of a hidden field" internal/val
     's/(NewPointer\(at\.last\(\)\)\n\tif )!at\.inForm/$1false/' \
     go test -count=1 ./validation
 control "every struct around a field reads text" internal/validation/form/pointer.go \
-    's/readsText\(f\.t\) && n </n </' \
+    's/isStruct\(f\.t\) && readsText\(f\.t\)/isStruct(f.t)/' \
     go test -count=1 ./validation
-control "a scalar field may be further in than the pointer" internal/validation/form/pointer.go \
-    's/ && n < len\(at\.index\) && / \&\& /' \
+control "a value that reads text is always a struct" internal/validation/form/pointer.go \
+    's/isStruct\(f\.t\) && readsText/readsText/' \
+    go test -count=1 ./validation
+control "a scalar field holds every place before it" internal/validation/form/pointer.go \
+    's/start <= offset && //' \
+    go test -count=1 ./validation
+control "a scalar field holds every place after it" internal/validation/form/pointer.go \
+    's/ && offset < start\+sizes\.Sizeof\(f\.t\)//' \
+    go test -count=1 ./validation
+control "a place is found from the struct around it alone" internal/validation/form/pointer.go \
+    's/offset \+= sizes/offset = sizes/' \
     go test -count=1 ./validation
 control "a type in the words is spelled as Go does" internal/validation/form/pointer.go \
     's/if !Spelled\(t\) \{/if false {/' \

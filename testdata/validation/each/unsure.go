@@ -120,10 +120,6 @@ var Unsure = []func(r *web.Request){
 		var f note
 		_ = for_(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
 	},
-	func(r *web.Request) {
-		var f note
-		_ = (*web.Request).ValidateInto(r, &f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
-	},
 	func(*web.Request) {
 		var f note
 		_, _ = validation.Validator{}.Validate(ctx, validation.Input{

@@ -257,7 +257,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 | The pointer is of | The report says that it |
 | --- | --- |
 | An unexported field, one tagged `json:"-"`, an embedded struct, a field that another of its name hides, the `Value` of a `validation.Sometimes`, or the form itself | refers to an unexported or `json:"-"` field |
-| A part of a struct that input gives as text, such as the `Year` of a `date.Date` | can't reference a subfield inside a scalar field |
+| A part of a struct that input gives as text, such as the `Year` of a `date.Date`, or an embedded struct, or the form itself, that starts with such a struct | can't reference a subfield inside a scalar field |
 | A field of a struct that a field of the form points to | can't reference a field through a pointer field |
 | A field whose name has a dot or is `*`, or a field inside one | has a JSON name with path syntax |
 | Another variable, or a part of one | doesn't point to a field of the form |

@@ -67,10 +67,7 @@ func (t Target) Lookup(sizes types.Sizes, v *types.Var, index []int) (field *Fie
 	}
 	for _, f := range fields {
 		p, ok := f.t.Underlying().(*types.Pointer)
-		if !ok {
-			continue
-		}
-		if _, ok := p.Elem().Underlying().(*types.Struct); !ok {
+		if !ok || !isStruct(p.Elem()) {
 			continue
 		}
 		if slices.Equal(f.index, at.through) {
@@ -85,8 +82,12 @@ func (t Target) Lookup(sizes types.Sizes, v *types.Var, index []int) (field *Fie
 	if !at.inForm {
 		return nil, words("field pointer of type %s does not point to a field of %s (pass pointers to fields of the struct given to validation.For)", pointer, t.Type)
 	}
+	// An embedded struct starts where its first field does, so the pointer may
+	// also be to a value around the field.
+	offset := offsetOf(sizes, t.Type, at.index)
 	for _, f := range fields {
-		if n := len(f.index); readsText(f.t) && n < len(at.index) && slices.Equal(f.index, at.index[:n]) {
+		start := offsetOf(sizes, t.Type, f.index)
+		if isStruct(f.t) && readsText(f.t) && start <= offset && offset < start+sizes.Sizeof(f.t) {
 			return nil, words("cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly", t.Type, f.path, f.t, t.Type, f.path)
 		}
 	}
@@ -217,10 +218,29 @@ func indexFields(t types.Type, around indexed) []indexed {
 		}
 		out = append(out, at)
 		// For looks into a plain struct only (validation/paths.go:697).
-		if _, ok := at.t.Underlying().(*types.Struct); ok && !at.pointer && sometimesValue(at.t) == nil && !readsText(at.t) {
+		if isStruct(at.t) && !at.pointer && sometimesValue(at.t) == nil && !readsText(at.t) {
 			out = append(out, indexFields(at.t, at)...)
 		}
 	}
 
 	return out
+}
+
+// offsetOf mirrors fieldOffset (validation/for.go:220), of a way that crosses
+// no pointer.
+func offsetOf(sizes types.Sizes, t types.Type, index []int) int64 {
+	var offset int64
+	for _, i := range index {
+		fields := slices.Collect(t.Underlying().(*types.Struct).Fields())
+		offset += sizes.Offsetsof(fields)[i]
+		t = fields[i].Type()
+	}
+
+	return offset
+}
+
+func isStruct(t types.Type) bool {
+	_, ok := t.Underlying().(*types.Struct)
+
+	return ok
 }

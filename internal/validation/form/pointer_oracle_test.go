@@ -207,11 +207,6 @@ func (l *lookups) steps(t types.Type, part bool) (src string, index []int, end t
 	return src, index, end
 }
 
-func isStruct(t types.Type) bool {
-	_, ok := t.Underlying().(*types.Struct)
-	return ok
-}
-
 // add writes a case of each way to give a pointer with a form of type t.
 func (l *lookups) add(t types.Type, all []types.Type) {
 	// near is a type that the form may hold, or any other form.

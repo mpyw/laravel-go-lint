@@ -80,6 +80,10 @@ var Calls = []func(r *web.Request){
 		f := &note{}
 		_ = (validation.For[note])((f), (rule.Field[string])((&(f).Title), (rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
 	},
+	func(r *web.Request) {
+		var f note
+		_ = (*web.Request).ValidateInto(r, &f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+	},
 	func(*web.Request) {
 		var f struct{ Name string }
 		_ = validation.For(&f, rule.Field(&f.Name, rule.Each(rule.Max(10)))) // want `rule\.Each on struct \{ Name string \}\.Name requires a slice, array, or map field, not string`

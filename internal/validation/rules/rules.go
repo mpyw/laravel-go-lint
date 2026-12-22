@@ -18,6 +18,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
 
@@ -67,14 +68,15 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		at, ok := targets[fn.Origin().FullName()]
-		if !ok || at >= len(call.Args) {
+		args := entry.Args(pass.TypesInfo, call)
+		if !ok || at >= len(args) {
 			return
 		}
 		c := check{pass: pass}
-		if !c.readTarget(call.Args[at]) {
+		if !c.readTarget(args[at]) {
 			return
 		}
-		for _, arg := range call.Args[at+1:] {
+		for _, arg := range args[at+1:] {
 			if name, field := c.built(arg); name == "Field" {
 				c.rules(field.Args[1:], c.pointer(field.Args[0]))
 			}

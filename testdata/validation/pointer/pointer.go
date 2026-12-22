@@ -54,6 +54,39 @@ type money struct{ Cents int }
 // UnmarshalText reads an amount.
 func (*money) UnmarshalText([]byte) error { return nil }
 
+// priced embeds two structs, each of which starts with a value that reads
+// text. Only one of the values is a struct.
+type priced struct {
+	Cost
+	Label
+}
+
+// Cost is embedded.
+type Cost struct{ Total money }
+
+// Label is embedded.
+type Label struct{ Code code }
+
+type code string
+
+// UnmarshalText reads a code.
+func (*code) UnmarshalText([]byte) error { return nil }
+
+// booking starts with a time, further in.
+type booking struct {
+	Period
+	Slot
+}
+
+// Period is embedded.
+type Period struct{ StartsAt, EndsAt time.Time }
+
+// Slot is embedded. The field before the time takes no place.
+type Slot struct {
+	Open struct{}
+	At   time.Time
+}
+
 type dotted struct {
 	City    string  `json:"address.city"`
 	Any     string  `json:"*"`
@@ -147,6 +180,28 @@ var Refused = []func(r *web.Request){
 	func(*web.Request) {
 		var f order
 		_ = validation.For(&f, rule.Field(&f.Draft.Fee.Cents, rule.Required)) // want `field pointer of type \*int on pointer\.order refers to an unexported or json:"-" field`
+	},
+
+	// The framework goes by the address, which is that of the first field too.
+	func(*web.Request) {
+		var f priced
+		_ = validation.For(&f, rule.Field(&f.Cost, rule.Required)) // want `cannot reference subfield inside scalar field pointer\.priced\.Total \(pointer\.money\); validate pointer\.priced\.Total directly`
+	},
+	func(*web.Request) {
+		var f booking
+		_ = validation.For(&f, rule.Field(&f.Period, rule.Required)) // want `cannot reference subfield inside scalar field pointer\.booking\.StartsAt \(time\.Time\); validate pointer\.booking\.StartsAt directly`
+	},
+	func(*web.Request) {
+		var f booking
+		_ = validation.For(&f, rule.Field(&f, rule.Required)) // want `cannot reference subfield inside scalar field pointer\.booking\.StartsAt \(time\.Time\); validate pointer\.booking\.StartsAt directly`
+	},
+	func(*web.Request) {
+		var f booking
+		_ = validation.For(&f, rule.Field(&f.Slot, rule.Required)) // want `cannot reference subfield inside scalar field pointer\.booking\.At \(time\.Time\); validate pointer\.booking\.At directly`
+	},
+	func(*web.Request) {
+		var f priced
+		_ = validation.For(&f, rule.Field(&f.Label, rule.Required)) // want `field pointer of type \*pointer\.Label on pointer\.priced refers to an unexported or json:"-" field`
 	},
 
 	// A name that rules can't be found by.
