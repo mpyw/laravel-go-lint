@@ -214,6 +214,33 @@ var (
 )
 `
 
+// The auth preamble declares what the auth page's examples use: Member and
+// Accounts, which the page shows, and the rest.
+const authPreamble = `package %s
+
+import (
+	"context"
+
+	"go.laravel.com"
+	"go.laravel.com/auth"
+
+	fixtures "example.com/app/auth/column"
+)
+
+type (
+	Member   = fixtures.Member
+	Accounts = fixtures.Accounts
+)
+
+var (
+	ctx    context.Context
+	login  string
+	column string
+	_      laravel.UserProvider
+	_      auth.Users[Member] = Accounts{}
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
@@ -282,6 +309,7 @@ var (
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
+	"auth.md":       {authPreamble, nil, ""},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 }
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -605,5 +606,36 @@ func TestFactoryCallsCheckOnlyTheName(t *testing.T) {
 		if !used {
 			t.Errorf("relationOf[%q] is called by no factory method", fn)
 		}
+	}
+}
+
+// TestLoginIsTheFrameworksWhere holds login to the source of
+// ModelUsers.FindForLogin, whose first call is the Where that login
+// describes, and holds Username to be read there only, so that a value
+// whose FindForLogin never runs never panics for it.
+func TestLoginIsTheFrameworksWhere(t *testing.T) {
+	reads := map[string]string{}
+	for _, f := range framework.Auth(t).Syntax {
+		for _, decl := range f.Decls {
+			fd, ok := decl.(*ast.FuncDecl)
+			if !ok || fd.Recv == nil || types.ExprString(fd.Recv.List[0].Type) != "ModelUsers[U]" {
+				continue
+			}
+			ast.Inspect(fd.Body, func(n ast.Node) bool {
+				if sel, ok := n.(*ast.SelectorExpr); ok && sel.Sel.Name == "Username" {
+					first, ok := fd.Body.List[0].(*ast.AssignStmt)
+					if !ok {
+						t.Fatalf("%s doesn't open with an assignment", fd.Name.Name)
+					}
+					reads[fd.Name.Name] = types.ExprString(first.Rhs[0])
+				}
+
+				return true
+			})
+		}
+	}
+	want := map[string]string{"FindForLogin": fmt.Sprintf(`model.Query[U]().Where(cmp.Or(m.Username, "email"), %q, login).First(ctx)`, login.Compares)}
+	if !maps.Equal(reads, want) {
+		t.Errorf("the methods of ModelUsers that read Username open with %v, want %v", reads, want)
 	}
 }
