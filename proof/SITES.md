@@ -20,6 +20,7 @@ Together they hold all the framework code that a call into a checked package can
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
 `dbquery` checks calls of `db`. It is listed with the imported packages, since `model` imports it.
+The `validation` analyzer checks calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as MR9 says.
 
@@ -115,7 +116,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `inertia` | 0 | 15 | 3 | 0 | 18 |
 | `internal/authguard` | 0 | 1 | 0 | 0 | 1 |
 | `internal/aws` | 0 | 0 | 45 | 0 | 45 |
-| `internal/dot` | 0 | 1 | 0 | 0 | 1 |
+| `internal/dot` | 1 | 0 | 0 | 0 | 1 |
 | `internal/fake` | 0 | 1 | 0 | 0 | 1 |
 | `internal/queryarg` | 1 | 0 | 0 | 0 | 1 |
 | `internal/routepattern` | 3 | 0 | 0 | 0 | 3 |
@@ -128,11 +129,11 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 0 | 31 | 10 | 2 | 43 |
 | `urls` | 0 | 21 | 1 | 0 | 22 |
-| `validation` | 0 | 30 | 3 | 0 | 33 |
+| `validation` | 1 | 29 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 114 | 554 | 200 | 51 | 919 |
+| total | 116 | 552 | 200 | 51 | 919 |
 
 ## Sites
 
@@ -813,7 +814,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `internal/aws/sts.go:104` | error | `"aws: STS %s for %s: %w"` | Out of scope | It depends on what AWS's token service answers, for a role that the environment or the machine's AWS config names. |
 | `internal/aws/sts.go:118` | error | `"aws: reading STS's answer to %s: %w"` | Out of scope | It depends on what AWS's token service answers, for a role that the environment or the machine's AWS config names. |
 | `internal/aws/sts.go:122` | error | `"aws: STS answered %s without credentials"` | Out of scope | It depends on what AWS's token service answers, for a role that the environment or the machine's AWS config names. |
-| `internal/dot/struct.go:220` | panic | `"validation: %s can only be used as a direct struct field"` | Missed | #5 |
+| `internal/dot/struct.go:220` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validation: K4 |
 | `internal/fake/fake.go:110` | panic | `"%v needs a test client, such as the one tests.New returns: pass the client, not t.Context() or context.Background()"` | Missed | MR41 |
 | `internal/queryarg/queryarg.go:17` | panic | `"%s accepts at most one column, got %d; chain calls to break ties"` | Reported | modelcolumn: E24 |
 | `internal/routepattern/routepattern.go:40` | error | `"a path can't have an empty segment"` | Reported | routetable: R1, R4 |
@@ -945,7 +946,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/for.go:401` | panic | `"validation: field pointer of type %T does not point to a field of %s (pass pointers to fields of the struct given to validation.For)"` | Missed | #5 |
 | `validation/structs.go:310` | panic | `"validation: embedded interface %s on %s defines Rules, which cannot run on a nil interface; initialize it before validating or define Rules on %s"` | Missed | MR32 |
 | `validation/structs.go:385` | panic | `"validation: embedded pointer struct *%s on %s embeds interface %s on %s defining Rules, which cannot run on a nil pointer; embed by value or initialize it before validating"` | Missed | MR32 |
-| `validation/structs.go:452` | panic | `"validation: %s can only be used as a direct struct field"` | Missed | #5 |
+| `validation/structs.go:452` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validation: K4 |
 | `validation/structs.go:472` | panic | `"validation: nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"` | Missed | #5 |
 | `validation/structs.go:485` | panic | `"validation: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Missed | #5 |
 | `validation/structs.go:494` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5 |

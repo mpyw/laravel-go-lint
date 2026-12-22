@@ -242,12 +242,16 @@ var (
 `
 
 // The validation preamble declares what the validation page's examples use:
-// a form, whose Rules method an example declares, and a pattern.
+// a form, whose Rules method an example declares, and a pattern. The request
+// is given to the function around an example.
 const validationPreamble = `package %s
 
 import (
+	"context"
+
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
 )
 
 type StoreProduct struct {
@@ -256,8 +260,10 @@ type StoreProduct struct {
 
 var (
 	pattern string
+	_       context.Context
 	_       validation.Rules
 	_       rule.Check
+	_       *web.Request
 )
 `
 
@@ -370,7 +376,7 @@ var (
 	"auth.md":       {authPreamble, nil, ""},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md":     {routesPreamble, nil, "func _(route *routing.Router) {\n"},
-	"validation.md": {validationPreamble, nil, ""},
+	"validation.md": {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":   {databasePreamble, nil, ""},
 }
 
