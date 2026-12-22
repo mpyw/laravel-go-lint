@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, and in family P under `testdata/facto
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 23 |
-| Oracle | 96 |
-| Test | 39 |
+| Oracle | 98 |
+| Test | 40 |
 | Out of scope | 1 |
 | Open | 0 |
-| Total | 183 |
+| Total | 186 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -246,7 +246,7 @@ The factory area, `go.laravel.com/factory`. Its methods that take a relationship
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | P1 | For finds the relationship and checks that it accepts the parent, then calls Associated; Has and HasOne find the relationship, then call Relate; HasWith finds it, then calls Relate, then AttachWith; AttachTo calls AttachTo when Create runs; AttachWith finds the relationship, then calls AttachWith when Create runs; Attach infers the relationship, then calls AttachTo when Create runs. The finding is `hooks.FactoryRelation`, a `factory.` pseudo-call in `calls.go`. No other method of Factory takes a relationship name. | Test | `TestFactoryRowsAreTheFrameworksCalls` parses `factory/factory.go` and compares its calls, `hooks.FactoryRelation` with its method included, with `calls.go`'s `factory` table. Control "HasWith calls only Relate". |
-| P2 | A factory call checks only its relationship name, and For's lookup the parent's type, once For's `modelValue` returns: a factory, or a model that isn't a literal whose ID may be zero: the model function's spec, with no Parent, Operator, Value, Compares, Aggregate, or Adds role. A name the method doesn't take, as Attach's, gives the call no name to check. | Test | `TestFactoryCallsCheckOnlyTheName`. `relation/cover_keys.go` ZeroParent (analysistest only; its panics were checked on the framework by hand). Control "For checks a parent whose ID is zero". |
+| P2 | A factory call checks only its relationship name, and For's lookup the parent's type, once For's `modelValue` returns: a factory, or a model that P21 doesn't report: the model function's spec, with no Parent, Operator, Value, Compares, Aggregate, or Adds role. A name the method doesn't take, as Attach's, gives the call no name to check. | Test | `TestFactoryCallsCheckOnlyTheName`. `relation/stored.go` Stored. Control "For checks a parent whose ID is zero". |
 | P3 | A report on a factory call is the panic that call makes when the program reaches it, in its words, whatever the model functions do past the checks the analyzer makes. In a chain, a method before it may panic first (P17). | Oracle | `Factory.sound`, from `Factory.via_sound`, `Factory.vias_sound`, `Factory.vias_returns`, `Factory.later_sound`, `Factory.analyzeVias_create`, `Factory.checkVia_create`, `Factory.checkFound_sound`, `Factory.lookup_sound`, `Factory.read_known`, `Factory.Method.later_writes`. `Factory.create_sound` is one call at Create. `relation/relation.go:92-174`, `column/column.go:27-29`. `TestFactoryAgreesWithLean` on the analyzer's side, `TestLeanRuntimeAgreesWithTheFramework` on the framework's. |
 | P4 | When the analyzer reads what the call reads (`Factory.Reads`: M, and for Relate the relationship's model, or a through relationship's first relationship and its model), and R, for HasWith no `driver.Valuer` decides the local key's null, M isn't a join row where Create comes, and the model functions do nothing past the checks, every panic of a factory method is reported. Types the call doesn't read, such as a type parameter elsewhere, don't matter. | Lean + diff | `Factory.complete`, from `Factory.vias_complete`, `Factory.via_complete`, `Factory.lookup_complete`, `Factory.checkFound_complete`, `Factory.found_returns_complete`, `Factory.returns_complete`, `Factory.analyze_of_later_nil`, `Factory.runtime_of_later_nil`, `Factory.analyzeVias_create`, `Factory.read_known`, `Factory.Keys.run_ne_panic`, `Factory.Keys.run_relates`. `Factory.complete_applies` applies it to a world with an unread type. `Factory.read_of_usable`. `TestFactoryAgreesWithLean` on the analyzer's side, `TestLeanRuntimeAgreesWithTheFramework` on the framework's. |
 | P5 | One call of a factory method is checked as `checker.run` checks it: T's Problem, a join-row T in a write, the lookup, then the kind, then for For's lookup the parent's type, and for Relate a through relationship and R. For's lookup and the other methods' check the parent and the kind without the relationship's model, as `hooks.FactoryRelation` reads no schema but M's. | Lean + diff | `Factory.via_sound`, `Factory.via_complete`. `TestFactoryAgreesWithLean`. Control "the factory lookup waits for the relationship's model". |
@@ -261,10 +261,13 @@ The factory area, `go.laravel.com/factory`. Its methods that take a relationship
 | P14 | AttachTo and AttachWith are reported at the call, though the framework panics in their model calls only when Create makes them. | Oracle | The oracle cases call Create: `relation/relation.go:168-173`, `column/column.go:29`. |
 | P15 | A factory of a type parameter, or an R of one, is silent where the check needs it. | Lean + diff | `Factory.checkVia` reads only a seen M; `Factory.has_iff` needs R. `relation/relation.go:178-181` (analysistest only). `TestFactoryAgreesWithLean` calls on a `*factory.Factory[P]`. |
 | P16 | For, Has, and HasOne on a join row first find the relationship in the model it embeds, then report writeSchema's words, as modelcolumn. A model with no ID reports its Problem, AttachTo included. | Oracle | `column/column.go:28-29`, `relation/relation.go:132-137`. `TestLeanRuntimeAgreesWithTheFramework` reaches writeSchema's words past the lookup. |
-| P17 | In a chain such as `ms.AttachTo(...).Has(...)`, each method is checked on its own: a report on For, Has, HasOne, or HasWith is the panic its method makes when the chain reaches it, with no condition on the methods before it. It is the chain's first panic, wherever the chain's AttachTo and AttachWith calls at Create are, only when the calls at the call of the methods before it return: `For(nil, "user").Has(..., "zzz")` panics in For's `modelValue` first, and `Has(..., "zzz").Has(..., "yyy")` is reported twice and panics once. AttachTo's report is what Create panics with once Create runs. | Lean | `Factory.chain_call_sound`, `Factory.chain_sound`, `Factory.runtimeAtCall_ok`, `Factory.for_tail_first`, `Factory.has_then_has`, `Factory.attachTo_then_has`. `relation/chain.go` (analysistest only). |
+| P17 | In a chain such as `ms.AttachTo(...).Has(...)`, each method is checked on its own: a report on For, Has, HasOne, or HasWith is the panic its method makes when the chain reaches it, with no condition on the methods before it. It is the chain's first panic, wherever the chain's AttachTo and AttachWith calls at Create are, only when the calls at the call of the methods before it return: `For(nil, "user").Has(..., "zzz")` is reported twice and panics in For's `modelValue`, and `Has(..., "zzz").Has(..., "yyy")` is reported twice and panics once. AttachTo's report is what Create panics with once Create runs. | Lean | `Factory.chain_call_sound`, `Factory.chain_sound`, `Factory.runtimeAtCall_ok`, `Factory.for_tail_first`, `Factory.has_then_has`, `Factory.attachTo_then_has`. `relation/chain.go` (analysistest only). |
 | P18 | Every world is well-formed: a morph_to relationship's target is its interface, which the reader gives a Problem, and a join row has the relationships and name of the model it embeds, which is a model. A through relationship whose first relationship is morph_to is then silent, and the framework panics on the interface's Problem, not in readOnly's words. | Lean + diff | `Factory.World.WellFormed`, `Factory.ofList_wellFormed`, `Factory.ofList_default`, `Factory.find_mem`, `Factory.through_morphTo`, `Factory.modelOf_model`, `Factory.wrongModel_names_model`. `proof/Main.lean` refuses a world that `Factory.wellFormedB` rejects, so `TestFactoryAgreesWithLean` fails on one. |
 | P19 | The Lean model's messages, `factoryMessage` in `proof/Main.lean`, are the framework's format strings, filled with the values their arguments take. | Oracle | `TestFactoryMessagesAreTheFrameworks` (build tag `leanmodel`) parses the panics of `writeSchema`, `schema.relation`, `relation.checkParent`, `hooks.FactoryRelation` in the model package's `init`, `Relate`, `readOnly`, and `joinOf`, and the operation names their callers pass, and fills each format from the world and message the Lean model reads, with a kind printed as the framework's `relationKind` constant. Which part of the world each argument expression is, such as `s.name` being M's name, is read from the framework's code by hand. `TestLeanRuntimeAgreesWithTheFramework` compares the words with the framework's panics. Control "the Lean model's factory words differ from the framework's". |
 | P20 | `Factory.runtime` is what the framework does on a factory call: the panic, in its words, a panic in other words at the step `Factory.Other` names, or none. It reads a model function's tail only once every check it ports passes, and is otherwise the same whatever the tail. Past the checks, the analyzer is silent on a scoped set of panics, and the framework panics with nothing else: For, given a factory as its parent, panics with exactly one of a belongs_to relationship's model's Problem or unread type's panic or the `keyField` panic of the key column Associated reads (`{name}_id`, or a morph_to relationship's `{name}_type` then `{name}_id`), or returns; HasWith's AttachWith returns `requireID`'s error; AttachTo and AttachWith return `requireID`'s error when M's key is still zero once Create inserts it (`model/attach.go:585`), and otherwise panic with the related model's Problem or unread type's panic from `joinOf` (`:589`), or return. | Oracle | `TestLeanRuntimeAgreesWithTheFramework` (build tag `factoryoracle`) runs generated calls on the framework, AttachTo and AttachWith through Create on SQLite. Where `Factory.reachesTail` is false it compares each with `Factory.runtime`: an other must be the framework's panic at its step (`relater`'s `checkInverse`, `schema.relation` on the inverse, or `keyField` of the local or foreign key, or for an unread type `relationsOf`'s panic on Loop's tag, `model/relation.go:162`), and a Valuer or tail step fails, since no runnable world reaches one. Where it is true, the framework must do what `tailPanic` predicts, as above: Create leaves a zero key out (`model/write.go:262`) and generates only the standard library's `uuid.UUID` or a string tagged `uuid` or `ulid` (`model/model.go:324-364`), so of the worlds' keys only an int64 or `*int64`, which SQLite fills in, is set, and `requireID` returns its error for a `string`, `Ref`, or `github.com/google/uuid` key. Every format is the framework's, read by `frameworkPanics`. Each panic the Lean model words, and each branch of `otherPanic` and of `tailPanic`, must happen at the 3 seeds `controls.sh` runs. `Factory.runtime_tail`, `Factory.not_reachesTail`, `Factory.reachesTail_ok`, `Factory.via_tail`, `Factory.relate_tail`, `Factory.runtimeVia_untailed`, `Factory.vias_untailed`, `Factory.vias_tail`, `Factory.later_tail`, `Factory.runtimeVias_single`. Controls "the Lean model's Associated reads a join row", "the Lean model's read passes a Problem off as unread", "the Lean model's read gives an unread type another reason", "the Lean model's model function gives an unread M another reason", "the Lean model's Create gives an unread M another reason". |
+| P21 | For and Recycle report each value they are given that `modelValue` (`factory/factory.go:621-634`) panics on whatever the program did before: one whose type is neither a struct nor a pointer to one, a nil or a converted nil, and a model written out in the call whose ID, found as reflect's `FieldByName` finds it, is left out, a constant zero, a nil, or an empty struct or array literal. Recycle's slices are silent, since it reads their elements. A `*factory.Factory[M]`, or a struct that embeds one, is For's creator, whose ID For doesn't read. | Oracle | `relation/stored.go` Stored. The controls from "For checks a parent whose ID is zero" to "modelcolumn reports a refused parent". No Lean model: the check reads one expression, and its panic comes before anything `Factory.runtime` models. |
+| P22 | One call of For gets P21's report or the lookup's reports, never both. `givenParent` gives a call a refused parent or a model, and P21's comes first, as `modelValue` runs before `hooks.FactoryRelation` (`factory/factory.go:160-163`). | Oracle | `relation/stored.go` Stored, whose zero models have a wrong name or a wrong model beside them. |
+| P23 | For and Recycle are silent on a value that only a run decides: a variable, a field's or a function's value, an interface, a type parameter, and a literal whose ID isn't constant. They are silent too on a nil embedded pointer, which reflect panics on in its own words, and on a type whose spelling in the message isn't known. | Test | `relation/stored.go` StoredUnsure (analysistest only), and the cases of Stored without a want, which the oracle runs. |
 
 ## T. Scheduling
 
@@ -349,7 +352,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 148 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 175 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -382,6 +385,33 @@ CI runs all 148 controls and fails when one isn't caught. The script names the c
 | the factory chain goes on past a call that may panic |
 | the factory lookup waits for the relationship's model |
 | For checks a parent whose ID is zero |
+| a struct that embeds a factory is a model to For |
+| For reads the first argument of a method expression given one call |
+| Recycle checks a spread nil |
+| Recycle checks a slice as a model |
+| a parent of a type that holds a type parameter is refused |
+| a parent whose type can't be spelled is refused |
+| a parent of an interface type isn't a model |
+| a nil pointer is a parent |
+| a parent without an ID has a zero one |
+| a nil embedded pointer holds a zero ID |
+| an embedded pointer left out holds a zero ID |
+| a pointer to a literal isn't read |
+| a dereferenced parent isn't read |
+| a parent made by new isn't read |
+| new of a value isn't read |
+| a literal that leaves out its ID is taken |
+| an embedded struct's ID isn't read |
+| a literal without keys gives its ID first |
+| an interface that holds a zero is a zero ID |
+| an empty string is an ID |
+| a constant zero is an ID |
+| an empty slice is a zero ID |
+| an array literal with elements is a zero ID |
+| a nil isn't a zero ID |
+| a converted parent isn't read |
+| a zero ID is reported as no model |
+| modelcolumn reports a refused parent |
 | a null local key stops HasWith at Relate |
 | a driver.Valuer key is taken as known |
 | a uuid.UUID key is taken as a driver.Valuer |
@@ -559,3 +589,5 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR49 | Constants given to `urls` decide errors that #7 doesn't list: a path that doesn't parse, or whose own query doesn't parse or holds `signature` or `expires` (`urls/signed.go:86`, `:90`, `:93`), and models given without names that match no parameter of the route, or the same one twice (`urls/urls.go:290`, `:293`), or a domain parameter that isn't one host label (`:482`), all with a route table that is in the source. `Verify` of a `url.URL` literal without its signature, or with a wrong one, returns `ErrInvalidSignature` (`urls/signed.go:22`), though a URL to verify comes from a request in the common case. No analyzer reads them. |
 | MR50 | Constants given to `web` decide errors that #8 doesn't plan: `Request.JSONInto` given a value that isn't a pointer, or a T that no JSON decodes into, which answers each body with a 400 (`web/body.go:121`), a redirect to a location with a line break (`web/response.go:387`), an event's name or ID with one (`web/stream.go:369`, `:372`), a `JSONStream`'s key that isn't valid UTF-8 (`:83`), a cookie over 4,096 bytes (`web/request.go:676`), and a view rendered by a `Kernel` literal without `Views` (`web/view.go:302`). No analyzer reads them, and #8 lists large cookies and line breaks in locations and event names as not planned. |
 | MR51 | `Request.Session` panics on a route without the `StartSession` middleware (`web/request.go:547`). The routes and their middleware are in the source, across packages. No analyzer reads them. #7 lists it as not planned, and #6's AUTH-2 plans only `auth.Session`, which gives words of its own. |
+| MR60 | `Factory.For` and `Factory.Recycle` given a model whose ID is zero for a reason outside the call, such as `u := models.User{}` before `For(u)`, or a slice literal given to Recycle that holds a zero model or an ID, panic and aren't reported (P21, P23). |
+| MR61 | `Factory.Recycle` given a factory does nothing, though its message says that it takes "a model or a factory": `modelValue` takes the `*Factory` as a struct without an ID, and `pick` never finds it (`factory/factory.go:323`, `:604`). No analyzer reports it. |

@@ -91,7 +91,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | package | Reported | Missed | Out of scope | Internal | total |
 | --- | --- | --- | --- | --- | --- |
 | `model` | 72 | 23 | 1 | 1 | 97 |
-| `factory` | 0 | 23 | 1 | 0 | 24 |
+| `factory` | 2 | 21 | 1 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `laravel` | 6 | 118 | 20 | 4 | 148 |
@@ -120,7 +120,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation` | 0 | 30 | 3 | 0 | 33 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 102 | 435 | 181 | 42 | 760 |
+| total | 104 | 433 | 181 | 42 | 760 |
 
 ## Sites
 
@@ -227,8 +227,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `model/write.go:811` | error | `"model: %s writes a %s that exists, but this one's ID is zero: insert it with model.Create"` | Missed | MR14 |
 | `factory/factory.go:422` | error | `"factory: InsertMany doesn't create related models, but the %s factory has a Has or Attach: use CreateMany"` | Missed | #9 |
 | `factory/factory.go:503` | error | `"factory: InsertMany can't create a %s for the %s relationship: pass For a model that exists, or Recycle one"` | Missed | #9 |
-| `factory/factory.go:627` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Missed | #9 |
-| `factory/factory.go:630` | panic | `"factory: %s takes a %s that exists, but its ID is zero: create it first"` | Missed | #9 |
+| `factory/factory.go:627` | panic | `"factory: %s takes a model or a factory, but was given a %T"` | Reported | modelrelation: P21 |
+| `factory/factory.go:630` | panic | `"factory: %s takes a %s that exists, but its ID is zero: create it first"` | Reported | modelrelation: P21 |
 | `factory/faker.go:185` | panic | `"factory: Words requires a non-negative count"` | Missed | #9 |
 | `factory/faker.go:235` | panic | `"factory: Paragraphs requires a non-negative count"` | Missed | #9 |
 | `factory/faker.go:252` | panic | `"factory: Number requires low to be less than or equal to high"` | Missed | #9 |

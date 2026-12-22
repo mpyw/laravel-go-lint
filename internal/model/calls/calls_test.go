@@ -502,8 +502,9 @@ func nameParam(sig *types.Signature) (int, Shape) {
 // The factory table holds each method of Factory that takes a
 // relationship name or finds a relationship, and no other: its name is the
 // method's name parameter, and it lists what the method calls in order,
-// at the call and when Create runs. Its name finds the method, since no
-// other function or method of the package has one of its names.
+// at the call and when Create runs. Its name finds the method, as Of finds
+// Recycle, since no other function or method of the package has one of
+// their names.
 func TestFactoryRowsAreTheFrameworksCalls(t *testing.T) {
 	pkg := framework.Factory(t)
 	methods := map[string]*ast.FuncDecl{}
@@ -514,9 +515,13 @@ func TestFactoryRowsAreTheFrameworksCalls(t *testing.T) {
 			}
 		}
 	}
+	found := func(name string) bool {
+		_, ok := factory[name]
+		return ok || name == "Recycle"
+	}
 	scope := pkg.Types.Scope()
 	for _, n := range scope.Names() {
-		if _, ok := factory[n]; ok {
+		if found(n) {
 			t.Errorf("the factory package declares %s, which has a row's name", n)
 		}
 		named, ok := scope.Lookup(n).(*types.TypeName)
@@ -525,7 +530,7 @@ func TestFactoryRowsAreTheFrameworksCalls(t *testing.T) {
 		}
 		if nt, ok := named.Type().(*types.Named); ok {
 			for m := range nt.Methods() {
-				if _, ok := factory[m.Name()]; ok {
+				if found(m.Name()) {
 					t.Errorf("%s has a method %s, which has a row's name", n, m.Name())
 				}
 			}

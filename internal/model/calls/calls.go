@@ -1,14 +1,15 @@
 // Package calls finds the calls into go.laravel.com/model that take
 // relationship and column names as strings, and says what the framework
 // does with each one. It finds the methods of go.laravel.com/factory's
-// Factory that pass a relationship name to model functions too.
+// Factory that pass a relationship name to model functions too, and the
+// parents that its For and Recycle panic on.
+//
+//declscope:core // the package is this file's tables; parent.go is one check of its own
 package calls
 
 import (
 	"cmp"
 	"go/ast"
-	"go/constant"
-	"go/token"
 	"go/types"
 	"slices"
 
@@ -447,11 +448,16 @@ type Call struct {
 	// AtCreate reports that a factory method makes the call only when
 	// Create runs, after model.Create[T] has inserted the model.
 	AtCreate bool
+	// Refused are the values that a call of a factory's For or Recycle
+	// panics on before it does anything else. A call with one has no Spec.
+	Refused []RefusedParent
 }
 
 // Of returns the calls into the model package that call makes, in the
 // order it makes them: one for a call into the model package, those of
-// its row in factory for a factory method, and none for another call.
+// its row in factory for a factory method, and none for another call. For a
+// call of For or Recycle that panics on the parents it is given, it returns
+// one Call, which holds them.
 func Of(info *types.Info, call *ast.CallExpr) []Call {
 	fn, ok := typeutil.Callee(info, call).(*types.Func)
 	if !ok || fn.Pkg() == nil {
@@ -480,6 +486,9 @@ func Of(info *types.Info, call *ast.CallExpr) []Call {
 		return []Call{c}
 	case factoryPath:
 		// Only Factory's methods have these names in the package.
+		if fn.Name() == "Recycle" {
+			return refusedCall(c, recycledParents(info, c.Expr))
+		}
 		method, ok := factory[fn.Name()]
 		if !ok {
 			return nil
@@ -487,11 +496,12 @@ func Of(info *types.Info, call *ast.CallExpr) []Call {
 		// Factory's type parameter is M, and Has's R is its children's.
 		c.Model = args["M"]
 		if fn.Name() == "For" {
-			// For takes a model or a factory, and panics on anything else
-			// before it finds the relationship.
-			c.Related = parentModel(info, c.Expr)
+			// For panics on a parent that is neither a factory nor a model
+			// that exists before it finds the relationship.
+			var refused []RefusedParent
+			c.Related, refused = givenParent(info, c.Expr, fn.Pkg())
 			if c.Related == nil {
-				return nil
+				return refusedCall(c, refused)
 			}
 		}
 		var out []Call
@@ -511,73 +521,15 @@ func Of(info *types.Info, call *ast.CallExpr) []Call {
 	return nil
 }
 
-// parentModel returns the parent model that the first argument of call,
-// a call of Factory's For, gives: M for a *factory.Factory[M], or the
-// struct of a struct or a pointer to one. It returns nil for any other
-// argument, on which For panics or may. For's modelValue
-// (factory/factory.go) panics on a model whose ID is zero before it finds
-// the relationship. A model is taken to have one, as a pointer in a
-// variable is taken to be non-nil, since For's checks after it need it.
-func parentModel(info *types.Info, call *ast.CallExpr) types.Type {
-	// For's first parameter isn't variadic, so the argument is there.
-	t := info.TypeOf(call.Args[0])
-	if types.IsInterface(t) {
+// refusedCall returns c with the parents it panics on, or no call when
+// there are none.
+func refusedCall(c Call, refused []RefusedParent) []Call {
+	if len(refused) == 0 {
 		return nil
 	}
-	if p, ok := types.Unalias(t).(*types.Pointer); ok {
-		t = p.Elem()
-		n, ok := types.Unalias(t).(*types.Named)
-		if ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == factoryPath && n.Obj().Name() == "Factory" && n.TypeArgs().Len() == 1 {
-			return n.TypeArgs().At(0)
-		}
-	}
-	if _, ok := t.Underlying().(*types.Struct); !ok || mayHaveZeroID(info, call.Args[0], t) {
-		return nil
-	}
+	c.Refused = refused
 
-	return t
-}
-
-// mayHaveZeroID reports whether arg, a struct of type t or a pointer to
-// one, is a composite literal whose ID modelValue may find zero: one that
-// leaves out an ID of t's own or sets it to a constant zero, or any literal
-// of a t that gets its ID from an embedded struct. The ID of any other
-// argument is taken to be set.
-func mayHaveZeroID(info *types.Info, arg ast.Expr, t types.Type) bool {
-	arg = ast.Unparen(arg)
-	if u, ok := arg.(*ast.UnaryExpr); ok && u.Op == token.AND {
-		arg = ast.Unparen(u.X)
-	}
-	lit, ok := arg.(*ast.CompositeLit)
-	if !ok {
-		return false
-	}
-	obj, index, _ := types.LookupFieldOrMethod(t, false, nil, "ID")
-	if _, field := obj.(*types.Var); !field {
-		return false
-	}
-	if len(index) > 1 {
-		return true
-	}
-	for i, elt := range lit.Elts {
-		value := elt
-		if kv, ok := elt.(*ast.KeyValueExpr); ok {
-			if key, ok := kv.Key.(*ast.Ident); !ok || key.Name != "ID" {
-				continue
-			}
-			value = kv.Value
-		} else if i != index[0] {
-			continue
-		}
-		v := info.Types[value].Value
-		if v != nil && v.Kind() == constant.String {
-			return constant.StringVal(v) == ""
-		}
-		// ToComplex makes any other constant Unknown, whose sign is 1.
-		return v != nil && constant.Sign(constant.ToComplex(v)) == 0
-	}
-
-	return true
+	return []Call{c}
 }
 
 // specOf returns what fn, a function or method of the model package, checks,
@@ -641,6 +593,7 @@ func typeArgs(info *types.Info, call *ast.CallExpr, fn *types.Func) map[string]t
 	return args
 }
 
+//declscope:shared // parent.go reads a factory's model through its pointer
 func deref(t types.Type) types.Type {
 	if p, ok := types.Unalias(t).(*types.Pointer); ok {
 		return p.Elem()

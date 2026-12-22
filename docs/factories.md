@@ -1,19 +1,20 @@
 # Factories
 
-The `go.laravel.com/factory` package's relationship methods are checked today, by the model analyzers.
+The `go.laravel.com/factory` package's relationship methods are checked today, by the model analyzers. So are the parents that `For` and `Recycle` are given.
 
 | Method | Calls | Checked by |
 | --- | --- | --- |
-| `For` | Finds the relationship and checks the parent, then `model.Associated` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `For` | Checks that the parent is a factory or a model with an ID, finds the relationship and checks the parent's model, then `model.Associated` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
 | `Has`, `HasOne` | Finds the relationship, then `model.Relate` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
 | `HasWith` | Finds the relationship, then `model.Relate`, then `model.AttachWith` | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
 | `AttachTo` | `model.AttachTo`, when `Create` runs | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
 | `AttachWith` | Finds the relationship, then `model.AttachWith` when `Create` runs | [`modelrelation`](models.md#modelrelation), [`modelcolumn`](models.md#modelcolumn) |
+| `Recycle` | Checks that each value is a model with an ID | [`modelrelation`](models.md#modelrelation) |
 | `Attach` | Infers the relationship, then `model.AttachTo` when `Create` runs | [`modelrelation`](models.md#modelrelation) |
 
 The relationship name is the last argument, as in `users.Has(2, posts, "posts")`, except for `AttachTo`, which takes it first. Each method finds the relationship by that name, then passes it to the model functions, so it gets their checks, and the report is the framework's panic, in its words. A factory of a model the framework can't read, or of a join row in a write, gets the [`modelcolumn`](models.md#modelcolumn) report of the model function.
 
-Without a name, the framework picks the one relationship that fits the models, and panics when none or several do. The analyzers don't check that choice yet. They report only `Attach` and `AttachWith` given values that aren't models, from which the framework can't infer a relationship.
+Without a name, the framework picks the one relationship that fits the models, and panics when none or several do. The analyzers don't check that choice yet. Beside a parent that `For` refuses, they report only `Attach` and `AttachWith` given values that aren't models, from which the framework can't infer a relationship.
 
 ## What it reports
 
@@ -120,6 +121,36 @@ users.Has(2, posts, "posts", "posts")
 </td>
 <td><code>pass at most one relationship name to factory.Has</code></td>
 </tr>
+<tr>
+<td>
+
+```go
+posts.For(u.ID)
+```
+
+</td>
+<td><code>For takes a model or a factory, but was given a int64</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+posts.For(User{Name: "x"}, "user")
+```
+
+</td>
+<td><code>For takes a models.User that exists, but its ID is zero: create it first</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+posts.Recycle(42)
+```
+
+</td>
+<td><code>Recycle takes a model or a factory, but was given a int</code></td>
+</tr>
 </tbody>
 </table>
 
@@ -129,13 +160,13 @@ The cases are in [`testdata/factory`](https://github.com/mpyw/laravel-go-lint/tr
 > The framework calls `model.AttachTo` and `model.AttachWith` only when `Create` runs, after it inserts the model. They are reported where the factory method is called.
 
 > [!NOTE]
-> `For` reads a model's ID before it finds the relationship, and panics when the ID is zero. The analyzers take a model passed to `For` to have one, as they take a pointer in a variable to be non-nil. A literal such as `User{}`, which leaves the ID out or sets it to zero, panics there, so the analyzers say nothing about that call.
+> `For` reads a model's ID before it finds the relationship, and panics when the ID is zero. So `posts.For(User{}, "usr")` gets the report of the ID, and the one of the name once the ID is set. The analyzers know an ID that the call writes out: one that is left out, a constant zero, or in an embedded struct. They take any other model to have an ID, as they take a pointer in a variable to be non-nil.
 
 > [!NOTE]
 > `Relate` returns an error, which `HasWith` drops, when the local key of a new model is null. A new `Rack`'s `Code` is nil, so `Relate` never reads `rack_id`, and `AttachWith` runs.
 
 > [!NOTE]
-> Each method of a chain is checked on its own. A report means that the method panics when the program gets to it. A method before it can panic first. In `posts.For(nil, "user").Has(1, comments, "zzz")`, `Has` is reported, but `For` panics on the nil parent before `Has` runs. In `users.Has(1, posts, "zzz").Has(1, posts, "yyy")`, both are reported, and the program panics on the first. The cases are in [`chain.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/chain.go).
+> Each method of a chain is checked on its own. A report means that the method panics when the program gets to it. A method before it can panic first. In `posts.For(nil, "user").Has(1, comments, "zzz")`, both are reported, but `For` panics on the nil parent before `Has` runs. In `users.Has(1, posts, "zzz").Has(1, posts, "yyy")`, both are reported, and the program panics on the first. The cases are in [`chain.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/chain.go).
 
 ## When it stays silent
 
@@ -263,20 +294,40 @@ users.Has(2, posts)
 <td>
 
 ```go
-posts.For(nil, "user")
+draft := User{Name: "x"}
+posts.For(draft)
 ```
 
 </td>
-<td><code>For</code> panics on a value that isn't a model or a factory before it finds the relationship, in the factory's words</td>
+<td>The model is in a variable, and code between the two lines could have created it</td>
+</tr>
+<tr>
+<td>
+
+```go
+posts.Recycle([]User{{Name: "x"}})
+```
+
+</td>
+<td><code>Recycle</code> takes a slice and checks each element, which the analyzers don't read</td>
+</tr>
+<tr>
+<td>
+
+```go
+posts.Recycle(users)
+```
+
+</td>
+<td><code>Recycle</code> doesn't panic on a factory, though its message names one. It never uses it</td>
 </tr>
 </tbody>
 </table>
 
-The cases are in [`testdata/factory/relation/cover_keys.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/cover_keys.go), where `valuerKey` is the `driver.Valuer` case, and `Generic` in [`relation.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go).
+The cases are in [`testdata/factory/relation/cover_keys.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/cover_keys.go), where `valuerKey` is the `driver.Valuer` case, `Generic` in [`relation.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/relation.go), and `Stored` and `StoredUnsure` in [`stored.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/stored.go).
 
 ## What is still planned
 
-- `For` or `Recycle` given a value that isn't a stored model, and `Recycle` given a parent of the wrong model
 - The relationship that a call without a name infers: none or several that fit
 - `InsertMany` on a factory with `Has`, `Attach`, or a `For` that would create a parent
 - Faker calls with constant arguments that always panic
