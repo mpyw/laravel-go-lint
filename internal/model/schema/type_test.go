@@ -2,6 +2,10 @@ package schema
 
 import (
 	"go/types"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -46,6 +50,54 @@ func TestTypeStringIsReflects(t *testing.T) {
 	}
 	if _, spelled := typeSpell(types.Typ[types.Invalid]); spelled {
 		t.Errorf("typeSpell spells the invalid type, which no value has")
+	}
+}
+
+// A command that prints an instance whose type argument it declares, in two
+// files: the types, which the test type-checks, and main.
+const (
+	typeCommandTypes = `package main
+
+type Box[T any] struct{ V T }
+
+type Item struct{}
+
+// in file
+`
+	typeCommandMain = `package main
+
+import (
+	"fmt"
+	"reflect"
+)
+
+func main() { fmt.Println(reflect.TypeFor[*Box[[]Item]]()) }
+`
+)
+
+// TestTypeStringOfACommandIsReflects runs a command of its own, which uses
+// nothing of the framework, since the go command compiles package main with
+// a path other than its import path.
+func TestTypeStringOfACommandIsReflects(t *testing.T) {
+	dir := t.TempDir()
+	for name, src := range map[string]string{
+		"go.mod":   "module example.com/command\n\ngo 1.27.0\n",
+		"types.go": typeCommandTypes,
+		"main.go":  typeCommandMain,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cmd := exec.Command("go", "run", ".")
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg := check(t, "example.com/command", typeCommandTypes, nil)
+	if got, want := TypeString(pkg.typeOf(t, "", "*Box[[]Item]")), strings.TrimSpace(string(out)); got != want {
+		t.Errorf("TypeString = %q, but reflect writes %q", got, want)
 	}
 }
 

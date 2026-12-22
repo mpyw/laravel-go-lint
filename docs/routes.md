@@ -318,6 +318,8 @@ r.WithContext(ctx)
 </tbody>
 </table>
 
+The functions of other packages that return a changed copy aren't checked yet, such as `Optional` and `OrSession` of `auth`'s `RequestGuard`.
+
 The cases are in [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/unsure.go).
 
 ## How it is checked

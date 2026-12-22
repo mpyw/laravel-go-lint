@@ -786,6 +786,208 @@ control "a pattern is compiled as POSIX" validation/validation.go \
 control --in-place "a pattern's want isn't what the framework says" testdata/validation/regex/regex.go \
     's/missing argument to repetition operator/missing argument for repetition operator/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The misplaced Sometimes of a form.
+control "a command's types are written with its import path" internal/model/schema/type.go \
+    's/if pkg\.Name\(\) == "main" \{/if false {/' \
+    go test -count=1 -run TestTypeStringOfACommandIsReflects ./internal/model/schema
+control "a Sometimes in a named field is misplaced" internal/validation/form/form.go \
+    's/if !direct \{/if true {/' \
+    go test -count=1 ./validation
+control "a Sometimes may hold a Sometimes" internal/validation/form/form.go \
+    's/w\.visit\(value, false, /w.visit(value, true, /' \
+    go test -count=1 ./validation
+control "a type parameter holds nothing" internal/validation/form/form.go \
+    's/return !w\.declared/return false/' \
+    go test -count=1 ./validation
+control "a map keyed by a type parameter holds nothing" internal/validation/form/form.go \
+    's/t = m\.Key\(\)/_ = m/' \
+    go test -count=1 ./validation
+control "Validate's walk of a tree ends" internal/validation/form/form.go \
+    's/if contains\(wraps, t\) \{\n\t\t\treturn true/if contains(wraps, t) {\n\t\t\treturn false/' \
+    go test -count=1 ./validation
+control "a pointer or a list seen before ends the walk" internal/validation/form/form.go \
+    's/if contains\(w\.seen, t\) \{\n\t\t\treturn false/if contains(w.seen, t) {\n\t\t\treturn true/' \
+    go test -count=1 ./validation
+control "a struct seen before ends the walk" internal/validation/form/form.go \
+    's/if contains\(w\.seen, t\) \{\n\t\treturn false/if contains(w.seen, t) {\n\t\treturn true/' \
+    go test -count=1 ./validation
+control "Validate walks into a field that reads text" internal/validation/form/form.go \
+    's/ && readsText\(t\) \{/ \&\& false \&\& readsText(t) {/' \
+    go test -count=1 ./validation
+control "Validate takes a form that reads text as a scalar" internal/validation/form/form.go \
+    's/w\.schema && len\(w\.seen\) > 0 && /w.schema \&\& /' \
+    go test -count=1 ./validation
+control "a binding call takes a field that reads text as a scalar" internal/validation/form/form.go \
+    's/w\.schema && len\(w\.seen\) > 0 && /len(w.seen) > 0 \&\& /' \
+    go test -count=1 ./validation
+control "the Rules method of a type that reads text is no problem" internal/validation/form/form.go \
+    's/return mayHaveRules\(t\)/return false/' \
+    go test -count=1 ./validation
+control "two fields of one name are no problem" internal/validation/form/form.go \
+    's/\(duplicate \|\| /(false \&\& duplicate || /' \
+    go test -count=1 ./validation
+control "path syntax in a name is no problem" internal/validation/form/form.go \
+    's/slices\.ContainsFunc\(fields, inputField\.hasPathSyntax\) \|\| //' \
+    go test -count=1 ./validation
+control "a name may hold a dot" internal/validation/form/form.go \
+    's/strings\.Contains\(f\.name, "\."\) \|\| //' \
+    go test -count=1 ./validation
+control "a name may be an asterisk" internal/validation/form/form.go \
+    's/ \|\| f\.name == "\*"//' \
+    go test -count=1 ./validation
+control "a Rules method that Validate can't call is no problem" internal/validation/form/form.go \
+    's/ \|\| mayRefuseRules\(t, st\)\)/)/' \
+    go test -count=1 ./validation
+control "a binding call looks for other problems" internal/validation/form/form.go \
+    's/if w\.schema && \(duplicate/if (duplicate/' \
+    go test -count=1 ./validation
+control "embedded structs aren't walked" internal/validation/form/form.go \
+    's/name == "" && w\.visit\(/name == "" \&\& false \&\& w.visit(/' \
+    go test -count=1 ./validation
+control "an embedded Sometimes is a named field" internal/validation/form/form.go \
+    's/w\.visit\(f\.Type\(\), false, /w.visit(f.Type(), true, /' \
+    go test -count=1 ./validation
+control "a type argument's mistake is at the generic type's field" internal/validation/form/form.go \
+    's/if w\.declared \|\| f\.Origin\(\) == f \{/if true {/' \
+    go test -count=1 ./validation
+control "a generic type's own mistake is at the field around it" internal/validation/form/form.go \
+    's/if d\.found != nil \{/if false {/' \
+    go test -count=1 ./validation
+control "a generic type's well-placed Sometimes has its argument's mistake" internal/validation/form/form.go \
+    's/d\.visit\(f\.Origin\(\)\.Type\(\), direct, /d.visit(f.Origin().Type(), false, /' \
+    go test -count=1 ./validation
+control "a type parameter hides what a generic type declares after it" internal/validation/form/form.go \
+    's/return !w\.declared/return true/' \
+    go test -count=1 ./validation
+control "a map of any keys is walked" internal/validation/form/form.go \
+    's/ok && key\.Kind\(\) == types\.String/ok \&\& key != nil/' \
+    go test -count=1 ./validation
+control "a map of named string keys isn't walked" internal/validation/form/form.go \
+    's/u\.Key\(\)\.Underlying\(\)\.\(\*types\.Basic\)/types.Unalias(u.Key()).(*types.Basic)/' \
+    go test -count=1 ./validation
+control "pointers aren't walked" internal/validation/form/form.go \
+    's/case \*types\.Pointer:\n\t\treturn u\.Elem\(\)/case *types.Pointer:\n\t\treturn nil/' \
+    go test -count=1 ./validation
+control "slices aren't walked" internal/validation/form/form.go \
+    's/case \*types\.Slice:\n\t\treturn u\.Elem\(\)/case *types.Slice:\n\t\treturn nil/' \
+    go test -count=1 ./validation
+control "arrays aren't walked" internal/validation/form/form.go \
+    's/case \*types\.Array:\n\t\treturn u\.Elem\(\)/case *types.Array:\n\t\treturn nil/' \
+    go test -count=1 ./validation
+control "the Sometimes of any package is validation's" internal/validation/form/form.go \
+    's/ && n\.Obj\(\)\.Pkg\(\)\.Path\(\) == validationPath//' \
+    go test -count=1 ./validation
+control "a field that an outer one hides is the form's" internal/validation/form/form.go \
+    's/case !hidden\[name\]:/default:/' \
+    go test -count=1 ./validation
+control "a struct embedded twice claims its names once" internal/validation/form/form.go \
+    's/next\[j\]\.count = 2/next[j].count = 1/' \
+    go test -count=1 ./validation
+control "one of two fields of one name is the form's" internal/validation/form/form.go \
+    's/if named\[f\.name\] == 1 \{/if named[f.name] >= 1 {/' \
+    go test -count=1 ./validation
+control "a struct that embeds itself has no fields" internal/validation/form/form.go \
+    's/(if contains\(visited, at\.t\) \{\n\t+)continue/$1return nil, false/' \
+    go test -count=1 ./validation
+control "an unexported field has a name" internal/validation/form/form.go \
+    's/if !f\.Exported\(\) \|\| name == "-"/if name == "-"/' \
+    go test -count=1 ./validation
+control "a field tagged - has a name" internal/validation/form/form.go \
+    's/if !f\.Exported\(\) \|\| name == "-"/if !f.Exported()/' \
+    go test -count=1 ./validation
+control "an embedded struct has no name of its own" internal/validation/form/form.go \
+    's/if name != "" \{/if name != "" \&\& !f.Embedded() {/' \
+    go test -count=1 ./validation
+control "an embedded interface has a name" internal/validation/form/form.go \
+    's/\t\tcase \*types\.Interface:\n\t\t\treturn "", false\n//' \
+    go test -count=1 ./validation
+control "the options of a json tag are a name" internal/validation/form/form.go \
+    's/Get\("json"\), ","\)/Get("json"), ";")/' \
+    go test -count=1 ./validation
+control "a Rules method may take a parameter" internal/validation/form/form.go \
+    's/sig\.Params\(\)\.Len\(\) > 0 \|\| //' \
+    go test -count=1 ./validation
+control "a Rules method may give two results" internal/validation/form/form.go \
+    's/sig\.Results\(\)\.Len\(\) != 1/sig.Results().Len() < 1/' \
+    go test -count=1 ./validation
+control "a Rules method may give anything" internal/validation/form/form.go \
+    's/ \|\| !isDeclared\(sig\.Results\(\)\.At\(0\)\.Type\(\), "Rules"\)//' \
+    go test -count=1 ./validation
+control "an embedded list may have a Rules method" internal/validation/form/form.go \
+    's/if !isStruct \|\| /if false \&\& !isStruct || /' \
+    go test -count=1 ./validation
+control "an unexported embedded struct may have a Rules method" internal/validation/form/form.go \
+    's/!isStruct \|\| !f\.Exported\(\) \|\| /!isStruct || /' \
+    go test -count=1 ./validation
+control "an embedded struct tagged - may have a Rules method" internal/validation/form/form.go \
+    's/ \|\| jsonName\(st\.Tag\(i\)\) == "-"//' \
+    go test -count=1 ./validation
+control "a type with two embedded Rules methods has none" internal/validation/form/form.go \
+    's/_, index, _ := (.*)\n\n\treturn index != nil/obj, _, _ := $1\n\n\treturn obj != nil/' \
+    go test -count=1 ./validation
+control "a type reads text only by value" internal/validation/form/form.go \
+    's/types\.Implements\(types\.NewPointer\(t\), /types.Implements(t, /' \
+    go test -count=1 ./validation
+control "a function that walks a form isn't read" internal/validation/entry/entry.go \
+    's/\n\trequest \+ "Query": [^\n]*//' \
+    go test -count=1 -run TestPointsAreTheFrameworks ./internal/validation/entry
+control "a form is another argument" internal/validation/entry/entry.go \
+    's/\{1, true, false\}/{0, true, false}/' \
+    go test -count=1 ./validation
+control "Validate walks as a binding call does" internal/validation/entry/entry.go \
+    's/\{1, true, true\}/{1, true, false}/' \
+    go test -count=1 ./validation
+control "a form that isn't a struct is walked by every call" internal/validation/entry/entry.go \
+    's/p\.structOnly && !ok/false \&\& p.structOnly \&\& !ok/' \
+    go test -count=1 ./validation
+control "a binding function through a variable has a callee" internal/validation/entry/entry.go \
+    's/if fn == nil \{/if false {/' \
+    go test -count=1 ./validation
+control "a method of any type with a request's names is read" internal/validation/entry/entry.go \
+    's/points\[fn\.Origin\(\)\.FullName\(\)\]/points[request+fn.Name()]/' \
+    go test -count=1 ./validation
+control "the receiver of a method expression is its form" internal/validation/entry/entry.go \
+    's/== types\.MethodExpr/== types.FieldVal/' \
+    go test -count=1 ./validation
+control "a call of several results has a form" internal/validation/entry/entry.go \
+    's/if p\.target >= len\(args\) \{/if false \&\& p.target >= len(args) {/' \
+    go test -count=1 ./validation
+control "a form in an interface is known" internal/validation/entry/entry.go \
+    's/if !ok \{\n\t\t\treturn nil\n\t\t\}\n\t\tt = /if false \&\& !ok {\n\t\t\treturn nil\n\t\t}\n\t\tt = /' \
+    go test -count=1 ./validation
+control "a type whose words aren't known is reported" internal/validation/entry/entry.go \
+    's/ \|\| !schema\.TypeSpellable\(m\.Type\)//' \
+    go test -count=1 ./validation
+control "a mistake is reported at each call" internal/validation/entry/entry.go \
+    's/fields\[f\.Origin\(\)\] = true/fields[f.Origin()] = false/' \
+    go test -count=1 ./validation
+control "a form that is a mistake itself is reported at each call" internal/validation/entry/entry.go \
+    's/forms\.Set\(t, true\) != nil/forms.Set(t, true) == false/' \
+    go test -count=1 ./validation
+control "a generic type's mistake is reported for each instance" internal/validation/entry/entry.go \
+    's/fields\[f\.Origin\(\)\]/fields[f]/g' \
+    go test -count=1 ./validation
+control "a mistake is reported in another package" internal/validation/entry/entry.go \
+    's/if f\.Pkg\(\) == pass\.Pkg \{/if f.Pkg() != nil {/' \
+    go test -count=1 ./validation
+control "a mistake in a field is reported at the call" internal/validation/entry/entry.go \
+    's/at = field\{f\}/at = call/' \
+    go test -count=1 ./validation
+control --lean "the Lean model walks into a field that reads text" proof/Main.lean \
+    's/text := ← j\.getObjValAs\? Bool "text", fails/text := (← j.getObjValAs? Bool "text") \&\& false, fails/' \
+    go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
+control "generated forms pass with a struct embedded twice claiming its names once" internal/validation/form/form.go \
+    's/next\[j\]\.count = 2/next[j].count = 1/' \
+    go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
+control --in-place "a misplaced Sometimes's want isn't what the framework says" testdata/validation/sometimes/sometimes.go \
+    's/Sometimes\\\[bool\\\] can only be used/Sometimes\\[bool\\] may only be used/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the validation page shows a report the analyzer doesn't give" docs/validation.md \
+    's/validation\.Sometimes\[string\] can only be used/validation.Sometimes[int] can only be used/' \
+    go test -count=1 ./internal/readme
+control "the validation page lists a silent example that reports" docs/validation.md \
+    's/Bio validation\.Sometimes\[\*string\]/Bio *validation.Sometimes[string]/' \
+    go test -count=1 ./internal/readme
 
 # The operators of queries, the dbquery analyzer's check.
 control "an operator in capitals is refused" internal/database/operator/operator.go \
@@ -935,6 +1137,64 @@ control "the analyzer's words of db.In differ from the framework's" internal/dat
     go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/list
 control --in-place "a list's want isn't what the framework says" testdata/database/list/list.go \
     's/it was given int32`/it was given rune`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The destinations of rows, dbquery's third check.
+control "a pointer to a slice is refused" internal/database/destination/destination.go \
+    's/; ok \|\| needed != rows \{/; ok \&\& needed != rows {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a pointer to anything is a slice" internal/database/destination/destination.go \
+    's/ok \|\| needed != rows \{/ok || true {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a destination of an interface type is refused" internal/database/destination/destination.go \
+    's/\tcase \*types\.Interface:\n\t\treturn ""\n//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a nil destination is given by its type" internal/database/destination/destination.go \
+    's/if value\.IsNil\(\) \{/if false \&\& value.IsNil() {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a nil given to a write has reflect's words" internal/database/destination/destination.go \
+    's/case returned:\n[^\n]*\n\t\t\treturn ""\n\t\tcase row:/case row, returned:/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a nil's kind isn't zero" internal/database/destination/destination.go \
+    's/Sprintf\(elemFormat, "zero"\)/Sprintf(elemFormat, "invalid")/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "SoleInto gives scanSet's words" internal/database/destination/destination.go \
+    's/sole: soleFormat/sole: rowsFormat/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a destination that %T prints in a way of its own is named" internal/database/destination/destination.go \
+    's/!schema\.TypeSpellable\(value\.Type\) \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a destination's type declared in a function is given by its bare name" internal/database/destination/destination.go \
+    's/ \|\| schema\.TypeMentionsLocal\(value\.Type\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a call of several results has a destination" internal/database/destination/destination.go \
+    's/ \|\| place >= len\(c\.Args\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a slice of destinations in a variable is read" internal/database/destination/destination.go \
+    's/if !ok \{\n\t\treturn nil/if !ok \&\& false {\n\t\treturn nil/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a destination with an index isn't read" internal/database/destination/destination.go \
+    's/elt = kv\.Value/_ = kv.Value/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a destination is reported at its call" internal/database/destination/destination.go \
+    's/ReportRangef\(value, /ReportRangef(n, /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method of db.DB that scans has no need" internal/database/destination/destination.go \
+    's/\n\tcall\.Conn: [^\n]*//' \
+    go test -count=1 -run TestNeedsAreTheFrameworks ./internal/database/destination
+control "a method that finds a row by its id has no need" internal/database/destination/destination.go \
+    's/, "FindInto": row//' \
+    go test -count=1 -run TestNeedsAreTheFrameworks ./internal/database/destination
+control "a write's destination is a row's" internal/database/destination/destination.go \
+    's/"DeleteReturningInto": returned/"DeleteReturningInto": row/' \
+    go test -count=1 -run TestNeedsAreTheFrameworks ./internal/database/destination
+control "the analyzer's words of a destination differ from the framework's" internal/database/destination/destination.go \
+    's/a pointer to a slice, but/a slice pointer, but/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/destination
+control "the analyzer's words of SoleInto differ from the framework's" internal/database/destination/destination.go \
+    's/"Sole needs a pointer,/"Sole takes a pointer,/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/destination
+control --in-place "a destination's want isn't what the framework says" testdata/database/destination/destination.go \
+    's/on uint8 Value`/on byte Value`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
@@ -1106,7 +1366,7 @@ control "SITES.md has a row for a site that isn't there" proof/SITES.md \
     's/^(\| `model\/relation\.go:952` .*\n)/$1| `model\/relation.go:953` | panic | `"x"` | Internal | none |\n/m; s/^(\| `model` \| \d+ \| \d+ \| \d+ \| )(\d+)( \| )(\d+)/$1.($2+1).$3.($4+1)/me; s/^(\| total \| \d+ \| \d+ \| \d+ \| )(\d+)( \| )(\d+)/$1.($2+1).$3.($4+1)/me' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a want is the words of no row of SITES.md" proof/SITES.md \
-    's/^(\| `db\/scan\.go:115` .*\| )Reported \| modeltag: A6 \|$/$1Missed | MR9 |/m; s/^(\| `db` \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me; s/^(\| total \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me' \
+    's/^(\| `db\/scan\.go:115` .*\| )Reported \| modeltag: A6 \|$/$1Missed | #10 |/m; s/^(\| `db` \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me; s/^(\| total \| )(\d+)( \| )(\d+)/$1.($2-1).$3.($4+1)/me' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the site list leaves out the imported packages" internal/sites/sites_test.go \
     's/deps = append\(deps, imported\(p, seen\)\.\.\.\)/_ = p/' \
@@ -1148,7 +1408,25 @@ control "a literal pattern of the framework's own is a site" internal/sites/site
     's/ && !literal\(n\.Args\[0\]\)/ \&\& (true || !literal(n.Args[0]))/' \
     go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
 control "a report leaves out the prefix of regexp's panic" internal/sites/sites_test.go \
-    's/if format != mustCompile \{/if true {/' \
+    's/if format != mustCompile && /if /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "an Elem that reflect panics in isn't a site" internal/sites/sites_test.go \
+    's/case bare\[/case false \&\& bare[/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a variable that holds a parameter's value isn't followed" internal/sites/sites_test.go \
+    's/out\[types\.ExprString\(n\.Lhs\[0\]\)\] = true/_ = n/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "an Elem behind a check of the kind is a site" internal/sites/sites_test.go \
+    's/n\.Sel\.Name == "Kind" \|\| //' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "an Elem behind a check of the type is a site" internal/sites/sites_test.go \
+    's/ \|\| n\.Sel\.Name == "Type"//' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "an Elem behind a check of the parameter's type is a site" internal/sites/sites_test.go \
+    's/if types\.ExprString\(n\.Fun\) == "reflect\.TypeOf" /if false /' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a report leaves out the prefix of reflect's panic" internal/sites/sites_test.go \
+    's/ && format != bareElem / /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a recorder's format doesn't wrap an err" internal/sites/sites_test.go \
     's/append\(holders, "err"\)/holders/' \
