@@ -20,6 +20,9 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
+// lookupCircle is what a case that Finite stops panics with.
+const lookupCircle = "the embedded pointers lead around in a circle"
+
 const lookupMain = `package main
 
 import (
@@ -57,6 +60,7 @@ const lookupWorld = `
 import (
 	"math/rand/v2"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 	"unsafe"
@@ -66,6 +70,8 @@ import (
 )
 
 var _ time.Time
+
+const circle = "` + lookupCircle + `"
 
 type World struct {
 	r *rand.Rand
@@ -122,6 +128,32 @@ func parts(v reflect.Value) []reflect.Value {
 	}
 
 	return out
+}
+
+// Finite stops the case when the embedded pointers of the form that p points to
+// lead around in a circle. validation.For walks around most such circles until
+// the memory is full.
+func Finite[T any](p *T) *T {
+	visits := 0
+	var visit func(v reflect.Value, inside []any)
+	visit = func(v reflect.Value, inside []any) {
+		if visits++; visits > 100000 {
+			panic(circle)
+		}
+		for i, part := range parts(v) {
+			if v.Kind() == reflect.Struct && v.Type().Field(i).Anonymous && part.Kind() == reflect.Pointer && !part.IsNil() {
+				if slices.Contains(inside, part.Interface()) {
+					panic(circle)
+				}
+				visit(part.Elem(), append(slices.Clip(inside), part.Interface()))
+				continue
+			}
+			visit(part, inside)
+		}
+	}
+	visit(reflect.ValueOf(p).Elem(), []any{p})
+
+	return p
 }
 
 func (w *World) gather(v reflect.Value) {
@@ -230,7 +262,7 @@ func (l *lookups) add(t types.Type, all []types.Type) {
 		if form.Value {
 			target = "&f"
 		}
-		l.cases = append(l.cases, lookup{form, v, index, fmt.Sprintf("%s\n\t\t_ = validation.For(%s, rule.Field(&%s%s, rule.Each()))", setup, target, v.Name(), src)})
+		l.cases = append(l.cases, lookup{form, v, index, fmt.Sprintf("%s\n\t\t_ = validation.For(Finite(%s), rule.Field(&%s%s, rule.Each()))", setup, target, v.Name(), src)})
 	}
 	value := Target{l.variable("f", t), true, t}
 	pointer := Target{l.variable("f", types.NewPointer(t)), false, t}
@@ -318,7 +350,8 @@ func lookupKind(message string) string {
 //   - When Lookup can't tell, it says nothing. For refuses some of these
 //     pointers, and takes others.
 //
-// A case whose pointer goes past a nil pointer never gets to the framework.
+// A case whose pointer goes past a nil pointer never gets to the framework, and
+// Finite keeps those from it that it never ends on.
 func TestLookupAgreesWithTheFramework(t *testing.T) {
 	seeds := oracleSeeds()
 	counts := map[string]int{}
@@ -335,6 +368,10 @@ func TestLookupAgreesWithTheFramework(t *testing.T) {
 			got, isPanic := strings.CutPrefix(framework[i], "validation: ")
 			if strings.HasPrefix(got, "runtime error: ") {
 				counts["nil"]++
+				continue
+			}
+			if got == lookupCircle {
+				counts["circle"]++
 				continue
 			}
 			if got != "" && !isPanic {
