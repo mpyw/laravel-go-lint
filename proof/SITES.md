@@ -106,7 +106,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 2 | 81 | 49 | 9 | 141 |
+| `db` | 4 | 79 | 49 | 9 | 141 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -132,7 +132,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 114 | 554 | 200 | 51 | 919 |
+| total | 116 | 552 | 200 | 51 | 919 |
 
 ## Sites
 
@@ -572,7 +572,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/db.go:941` | error | `"db: no row matched the query"` | Out of scope | `NotFoundError` reports that no row matched, which is database contents. |
 | `db/db.go:944` | error | `"db: no row in %v matched the query"` | Out of scope | `NotFoundError` reports that no row of the table matched, which is database contents. |
 | `db/db.go:968` | error | `"db: more than one row in %v matched a query that expected one"` | Out of scope | `MultipleRowsError` reports that more than one row matched, which is database contents. |
-| `db/expand.go:22` | error | `"db: In needs a slice, but it was given %T"` | Missed | #10 |
+| `db/expand.go:22` | error | `"db: In needs a slice, but it was given %T"` | Reported | dbquery: Q8, Q9 |
 | `db/expand.go:24` | error | `"db: In was given an empty slice, which no SQL list can hold: check for one before you run the query"` | Missed | MR26 |
 | `db/expand.go:81` | error | `"db: Rows needs a slice, but it was given %T"` | Missed | #10 |
 | `db/expand.go:84` | error | `"db: Rows needs at least one row and one column"` | Missed | #10 |
@@ -612,7 +612,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/prepared.go:88` | error | `"db: a prepared statement's connection only runs the statement"` | Internal | `errPrepared` is returned only by `preparer.Begin` and `prepared.Exec` and `Query`, which database/sql never calls: no one begins a transaction on the private pools of preparers, and database/sql runs a statement through its `ExecContext` and `QueryContext`. |
 | `db/query.go:407` | error | `"db: a %s needs a condition: add one in the function, or use CrossJoin"` | Missed | #10 |
 | `db/query.go:433` | error | `"db: %q isn't an operator: use one of %s"` | Reported | dbquery: Q1, Q3 |
-| `db/query.go:685` | error | `"db: WhereIn needs a slice or a subquery, but it was given %T"` | Missed | #10 |
+| `db/query.go:685` | error | `"db: WhereIn needs a slice or a subquery, but it was given %T"` | Reported | dbquery: Q6, Q9 |
 | `db/query.go:1210` | error | `"db: %s isn't an aggregate: only count takes *"` | Missed | #10 |
 | `db/query.go:1305` | error | `"db: the sort direction must be asc or desc, but it was %q"` | Missed | MR26 |
 | `db/read.go:66` | error | `"db: a query with a union can't lock its rows or use LimitPer"` | Missed | #10 |

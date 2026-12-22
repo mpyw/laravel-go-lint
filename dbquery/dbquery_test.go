@@ -13,10 +13,13 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 )
 
-const operators = "example.com/app/database/operator"
+const (
+	operators = "example.com/app/database/operator"
+	lists     = "example.com/app/database/list"
+)
 
 func TestAnalyzer(t *testing.T) {
-	analysistest.Run(t, testdata(t), dbquery.Analyzer, operators)
+	analysistest.Run(t, testdata(t), dbquery.Analyzer, operators, lists)
 }
 
 // unheld takes the mismatches of another analyzer's reports with the want
@@ -27,13 +30,13 @@ func (unheld) Errorf(string, ...any) {}
 
 // TestNoCallGetsTwoReports holds that dbquery is silent on each call of
 // model.Builder that modelcolumn or modelrelation reports, since the
-// framework panics there before it reaches the operator. Each call of the
+// framework panics there before it reaches the operator or the list. Each call of the
 // fixtures is on lines of its own.
 func TestNoCallGetsTwoReports(t *testing.T) {
 	dir := testdata(t)
 	reports := func(a *analysis.Analyzer) map[string]string {
 		out := map[string]string{}
-		for _, r := range analysistest.Run(unheld{}, dir, a, operators, "example.com/app/model/column", "example.com/app/model/relation") {
+		for _, r := range analysistest.Run(unheld{}, dir, a, operators, lists, "example.com/app/model/column", "example.com/app/model/relation") {
 			for _, d := range r.Action.Diagnostics {
 				pos := r.Action.Package.Fset.Position(d.Pos)
 				out[fmt.Sprintf("%s:%d", pos.Filename, pos.Line)] = d.Message

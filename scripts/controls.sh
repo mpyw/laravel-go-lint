@@ -801,28 +801,28 @@ control "an operator in a variable is read as empty" internal/database/operator/
     's/if value == nil \|\| !refused/if value == nil {\n\t\t\tvalue = constant.MakeString("")\n\t\t}\n\t\tif !refused/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a call of several results has an operator" internal/database/operator/operator.go \
-    's/if place >= len\(args\) \{/if false \&\& place >= len(args) {/' \
+    's/ \|\| place >= len\(c\.Args\)//' \
     go test -count=1 -run TestAnalyzer ./dbquery
-control "a query method through a variable has a callee" internal/database/operator/operator.go \
+control "a query method through a variable has a callee" internal/database/call/call.go \
     's/if fn == nil \{/if false \&\& fn == nil {/' \
     go test -count=1 -run TestAnalyzer ./dbquery
-control "a method of any type with the builder's names is read" internal/database/operator/operator.go \
-    's/receiver := strings\.TrimSuffix\(.*\)\n/receiver := query\n/' \
+control "a method of any type with the builder's names is read" internal/database/call/call.go \
+    's/Owner: strings\.TrimSuffix\(.*\),\n/Owner: strings.TrimSpace(Query),\n/' \
     go test -count=1 -run TestAnalyzer ./dbquery
-control "the receiver of a method expression is its first argument" internal/database/operator/operator.go \
+control "the receiver of a method expression is its first argument" internal/database/call/call.go \
     's/method\.Kind\(\) == types\.MethodExpr/method.Kind() == types.FieldVal/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "an operator is reported at its call" internal/database/operator/operator.go \
-    's/ReportRangef\(args\[place\], /ReportRangef(call, /' \
+    's/ReportRangef\(c\.Args\[place\], /ReportRangef(n, /' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "an operator is reported past a wrong column" internal/database/operator/operator.go \
-    's/receiver == builder && !namesPass/receiver == builder \&\& false \&\& !namesPass/' \
+    's/!c\.ReachesQuery\(pass, reader\)/!c.ReachesQuery(pass, reader) \&\& false/' \
     go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
-control "a method that checks no column waits for one" internal/database/operator/operator.go \
-    's/(OrHaving, and WhereSub check no name\.\n\t\treturn )true/$1false/' \
+control "a method that checks no column waits for one" internal/database/call/call.go \
+    's/(OrHaving, and WhereSub check no name\.\n\t\t\treturn )true/$1false/' \
     go test -count=1 -run TestAnalyzer ./dbquery
-control "an embedded builder has no model" internal/database/operator/operator.go \
-    's/\n\tc\.Model = [^\n]*\n/\n\tif c.Model == nil {\n\t\treturn false\n\t}\n/' \
+control "an embedded builder has no model" internal/database/call/call.go \
+    's/\n\t\tm\.Model = [^\n]*\n/\n\t\tif m.Model == nil {\n\t\t\treturn false\n\t\t}\n/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a model that can't be read passes" internal/model/check/check.go \
     's/m == nil \|\| !m\.Usable\(\) \|\| len\(ss\) == 0/m == nil || len(ss) == 0/' \
@@ -859,6 +859,79 @@ control "the analyzer's words of an operator differ from the framework's" intern
     go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/operator
 control --in-place "an operator's want isn't what the framework says" testdata/database/operator/operator.go \
     's/want `"ILIKE"/want `"ilike"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The lists of queries, dbquery's second check.
+control "a slice isn't a list" internal/database/list/list.go \
+    's/case \*types\.Slice, /case /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an array isn't a list" internal/database/list/list.go \
+    's/\*types\.Array, //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a value of an interface type is refused as a list" internal/database/list/list.go \
+    's/, \*types\.Interface:/:/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a nil is given by its type" internal/database/list/list.go \
+    's/if value\.IsNil\(\) \{/if false \&\& value.IsNil() {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "WhereIn refuses a subquery" internal/database/list/list.go \
+    's/if subquery && isQuery/if false \&\& subquery \&\& isQuery/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "db.In takes a subquery" internal/database/list/list.go \
+    's/if subquery && isQuery/if isQuery/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a type defined as a *db.Query is a subquery" internal/database/list/list.go \
+    's/types\.Unalias\(t\)\.\(\*types\.Pointer\)/t.Underlying().(*types.Pointer)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a pointer to any type named Query is a subquery" internal/database/list/list.go \
+    's/ && n\.Obj\(\)\.Pkg\(\)\.Path\(\) == call\.DB//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a pointer to any type of db is a subquery" internal/database/list/list.go \
+    's/n\.Obj\(\)\.Name\(\) == "Query" && //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a type that %T prints in a way of its own is named" internal/database/list/list.go \
+    's/schema\.TypeSpellable\(value\.Type\) && //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a type declared in a function is given by its bare name" internal/database/list/list.go \
+    's/ && !schema\.TypeMentionsLocal\(value\.Type\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the error of a db.In that WhereIn refuses is reported" internal/database/list/list.go \
+    's/ \|\| given\[expr\]//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a call of several results has a list" internal/database/list/list.go \
+    's/ \|\| place >= len\(c\.Args\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "db.In gives WhereIn's words" internal/database/list/list.go \
+    's/if c\.Owner != call\.DB \{/if true {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a list is reported at its call" internal/database/list/list.go \
+    's/ReportRangef\(value, /ReportRangef(expr, /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a list is reported past a wrong column" internal/database/list/list.go \
+    's/!c\.ReachesQuery\(pass, reader\)/!c.ReachesQuery(pass, reader) \&\& false/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "FindMany reads any model" internal/database/call/call.go \
+    's/return m != nil && m\.Usable\(\) && /return m == nil || m.Usable() \&\& /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "FindMany reads a model without an ID" internal/database/call/call.go \
+    's/ && m\.Usable\(\) && !m\.JoinRow/ \&\& !m.JoinRow/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "FindMany reads a model with its join row" internal/database/call/call.go \
+    's/ && !m\.JoinRow//' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "a function that takes a list has no place" internal/database/list/list.go \
+    's/\n\tcall\.Model: [^\n]*//' \
+    go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/list
+control "a method that takes a list has no place" internal/database/list/list.go \
+    's/, "FindMany": 1\}/}/' \
+    go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/list
+control "the analyzer's words of a list differ from the framework's" internal/database/list/list.go \
+    's/a slice or a subquery/a slice or subquery/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/list
+control "the analyzer's words of db.In differ from the framework's" internal/database/list/list.go \
+    's/"In needs a slice,/"In takes a slice,/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/list
+control --in-place "a list's want isn't what the framework says" testdata/database/list/list.go \
+    's/it was given int32`/it was given rune`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \

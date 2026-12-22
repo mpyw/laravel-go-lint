@@ -21,6 +21,17 @@ func TypeSpellable(t types.Type) bool {
 	return ok
 }
 
+// TypeMentionsLocal reports whether TypeString's text of t names a type
+// declared in a function. In a generic function, the compiler adds the type
+// arguments that the function was called with to that name, as in
+// app.row[int], and TypeString, which can't tell, writes app.row.
+func TypeMentionsLocal(t types.Type) bool {
+	var w typeWriter
+	w.typ(t)
+
+	return w.local
+}
+
 // typeSpell writes t as reflect's String does, and reports whether it knows
 // that reflect writes it so. The compiler writes the string, as its
 // NameString, and writes an instance's type arguments as link names, with
@@ -39,6 +50,8 @@ type typeWriter struct {
 	strings.Builder
 	link    bool
 	unknown bool
+	// local is set once a type declared in a function is written.
+	local bool
 }
 
 func (w *typeWriter) typ(t types.Type) {
@@ -97,12 +110,12 @@ func (w *typeWriter) named(t *types.Named) {
 		w.WriteString(obj.Name())
 		return
 	}
+	local := obj.Parent() != obj.Pkg().Scope()
+	w.local = w.local || local
 	if w.link {
 		// The link name of a type declared in a function ends in a
 		// number that the compiler gives it.
-		if obj.Parent() != obj.Pkg().Scope() {
-			w.unknown = true
-		}
+		w.unknown = w.unknown || local
 		w.WriteString(typePathPrefix(obj.Pkg().Path()))
 	} else {
 		w.WriteString(obj.Pkg().Name())
