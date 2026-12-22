@@ -141,6 +141,10 @@ var Unsure = []func(r *web.Request){
 		f := stamped{Stamp: &Stamp{}}
 		_ = validation.For(&f, rule.Field(&f.Color, rule.Each(rule.Max(10))))
 	},
+	func(*web.Request) {
+		f := post{Editor: &author{}}
+		_ = validation.For(&f, rule.Field(&f.Editor.Name, rule.Each(rule.Max(10))))
+	},
 	// Another field without a size may have the field's address.
 	func(*web.Request) {
 		var f struct{ Only struct{} }

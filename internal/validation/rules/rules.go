@@ -1,7 +1,8 @@
-// Package each reports the rule.Each that validation.For panics on, since it
-// is given to a field that holds no items, such as a string. Line numbers are
-// those of go.laravel.com v0.4.0.
-package each
+// Package rules reads the rules that a call gives with a form, and reports
+// what validation.For panics on among them: a field pointer that isn't of a
+// field that input can name, and a rule.Each on a field that holds no items,
+// such as a string. Line numbers are those of go.laravel.com v0.4.0.
+package rules
 
 import (
 	"go/ast"
@@ -9,6 +10,7 @@ import (
 	"go/token"
 	"go/types"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -36,8 +38,26 @@ var targets = map[string]int{
 	request + "QueryInto":                0,
 }
 
-// Run reports each rule.Each, written in a call that takes a form's rules,
-// whose field the framework is known to refuse.
+// comparisons are the functions of package rule that take a pointer to
+// another field, which validation.For looks up as it does the field's own
+// (validation/for.go:105). TestComparisonsAreTheFrameworks reads the
+// framework's source for them.
+var comparisons = map[string]bool{
+	"After":         true,
+	"AfterOrEqual":  true,
+	"Before":        true,
+	"BeforeOrEqual": true,
+	"DateEquals":    true,
+	"Different":     true,
+	"GT":            true,
+	"GTE":           true,
+	"LT":            true,
+	"LTE":           true,
+	"Same":          true,
+}
+
+// Run reports each field pointer and each rule.Each, written in a call that
+// takes a form's rules, that the framework is known to refuse.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
@@ -55,7 +75,9 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		for _, arg := range call.Args[at+1:] {
-			c.field(arg)
+			if name, field := c.built(arg); name == "Field" {
+				c.rules(field.Args[1:], c.pointer(field.Args[0]))
+			}
 		}
 	})
 }
@@ -63,28 +85,29 @@ func Run(pass *analysis.Pass) {
 // A check is of the rules given with one form.
 type check struct {
 	pass *analysis.Pass
-	// root is the variable that is the form, or that points to it.
-	root *types.Var
-	// form is the form's type, a struct.
-	form types.Type
+	form form.Target
 }
 
-// readTarget reads the pointer to the form: a variable, or a variable's
-// address. It reports false for any other, and for a form whose type isn't
-// known, or whose name isn't.
+// readTarget reads the pointer to the form. It reports false when the form's
+// type isn't known, or isn't a struct.
 func (c *check) readTarget(e ast.Expr) bool {
 	pointer, ok := c.pass.TypesInfo.TypeOf(e).Underlying().(*types.Pointer)
 	if !ok {
 		return false
 	}
-	if x := addressed(e); x != nil {
+	x := addressed(e)
+	if x != nil {
 		e = x
 	}
 	root, index := c.place(e)
-	_, isStruct := pointer.Elem().Underlying().(*types.Struct)
-	c.root, c.form = root, pointer.Elem()
+	if len(index) > 0 {
+		// The form is a part of the variable.
+		root = nil
+	}
+	c.form = form.Target{Var: root, Value: root != nil && x != nil, Type: pointer.Elem()}
+	_, isStruct := c.form.Type.Underlying().(*types.Struct)
 
-	return root != nil && len(index) == 0 && isStruct && spelled(c.form)
+	return isStruct
 }
 
 // place reads a chain of fields, such as f.Address.City: the variable that it
@@ -106,54 +129,59 @@ func (c *check) place(e ast.Expr) (*types.Var, []int) {
 	return nil, nil
 }
 
-// field checks one argument that holds the rules of a field.
-func (c *check) field(e ast.Expr) {
-	name, call := c.built(e)
-	if name != "Field" {
-		return
+// pointer checks a field pointer, and returns the field when the framework is
+// known to take the pointer, and nil otherwise.
+func (c *check) pointer(e ast.Expr) *form.Field {
+	root, index := c.place(addressed(e))
+	if root == nil {
+		return nil
 	}
-	root, index := c.place(addressed(call.Args[0]))
-	if root != c.root {
-		return
+	field, refusal := c.form.Lookup(c.pass.TypesSizes, root, index)
+	if refusal != "" {
+		c.pass.ReportRangef(e, "%s", refusal)
 	}
-	path, t, ok := form.Resolve(c.form, index)
-	// Two fields without a size may have one address, which For refuses first.
-	if !ok || c.pass.TypesSizes.Sizeof(t) == 0 {
-		return
-	}
-	c.rules(call.Args[1:], path, t)
+
+	return field
 }
 
 // rules mirrors addFieldRules (validation/for.go:84), of the rules that the
-// source gives to the field or the items at path, of type t. The framework
-// panics at the first Each that it refuses. Each of the others is one that it
-// refuses once that is fixed.
-func (c *check) rules(list []ast.Expr, path string, t types.Type) {
+// source gives to field, which is nil when it isn't known. The framework
+// panics at the first mistake. Each of the others is one that it panics on
+// once that is fixed.
+func (c *check) rules(list []ast.Expr, field *form.Field) {
 	for _, e := range list {
 		switch name, call := c.built(e); name {
 		case "When":
 			// The rules are dropped when the condition is false.
 			if cond := c.pass.TypesInfo.Types[call.Args[0]].Value; cond == nil || constant.BoolVal(cond) {
-				c.rules(call.Args[1:], path, t)
+				c.rules(call.Args[1:], field)
 			}
 		case "Message":
-			// Message keeps an Each, and a When, and wraps the rules inside.
-			c.rules(call.Args[:1], path, t)
+			// Message keeps the rule, and wraps those inside an Each or a When.
+			c.rules(call.Args[:1], field)
 		case "Each":
-			item, refused := form.Item(t)
+			// Whether the framework gets to the rules inside depends on the field.
+			if field == nil {
+				continue
+			}
+			item, refused := form.Item(field.Type)
 			switch {
-			case refused && spelled(t):
-				c.pass.ReportRangef(call, "rule.Each on %s.%s requires a slice, array, or map field, not %s", schema.TypeString(c.form), path, schema.TypeString(t))
-			case item != nil:
-				c.rules(call.Args, path+".*", item)
+			case !refused:
+				c.rules(call.Args, &form.Field{Path: field.Path + ".*", Type: item})
+			case form.Spelled(field.Type):
+				c.pass.ReportRangef(call, "rule.Each on %s.%s requires a slice, array, or map field, not %s", schema.TypeString(c.form.Type), field.Path, schema.TypeString(field.Type))
+			}
+		default:
+			if comparisons[name] {
+				c.pointer(call.Args[0])
 			}
 		}
 	}
 }
 
 // built returns the name and the call of the function of package rule that
-// builds e, or "" when another expression does. Label and Invalid return a
-// copy with the same rules.
+// builds e, or "" when another expression does. A method such as Label
+// returns a copy with the same rules, or the same pointer.
 func (c *check) built(e ast.Expr) (string, *ast.CallExpr) {
 	call, ok := ast.Unparen(e).(*ast.CallExpr)
 	if !ok {
@@ -163,12 +191,15 @@ func (c *check) built(e ast.Expr) (string, *ast.CallExpr) {
 	if fn == nil {
 		return "", nil
 	}
-	switch fn.Origin().FullName() {
-	case rulePath + ".Field", rulePath + ".Each", rulePath + ".When", rulePath + ".Message":
-		return fn.Name(), call
+	switch full := fn.Origin().FullName(); full {
 	case "(" + rulePath + ".FieldRules).Label", "(" + rulePath + ".FieldRules).Invalid",
-		"(" + rulePath + ".EachRule).Label", "(" + rulePath + ".EachRule).Invalid":
+		"(" + rulePath + ".EachRule).Label", "(" + rulePath + ".EachRule).Invalid",
+		"(" + rulePath + ".Check).Message":
 		return c.built(ast.Unparen(call.Fun).(*ast.SelectorExpr).X)
+	default:
+		if name, ok := strings.CutPrefix(full, rulePath+"."); ok {
+			return name, call
+		}
 	}
 
 	return "", nil
@@ -181,10 +212,4 @@ func addressed(e ast.Expr) ast.Expr {
 	}
 
 	return nil
-}
-
-// spelled reports whether reflect's text of t is known. The compiler adds
-// type arguments to the name of a type declared in a generic function.
-func spelled(t types.Type) bool {
-	return schema.TypeSpellable(t) && !schema.TypeMentionsLocal(t)
 }

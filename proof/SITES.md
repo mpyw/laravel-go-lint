@@ -131,11 +131,11 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 0 | 31 | 10 | 2 | 43 |
 | `urls` | 0 | 21 | 1 | 0 | 22 |
-| `validation` | 2 | 28 | 3 | 0 | 33 |
+| `validation` | 7 | 23 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 122 | 553 | 205 | 51 | 931 |
+| total | 127 | 548 | 205 | 51 | 931 |
 
 ## Sites
 
@@ -949,15 +949,15 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/for.go:55` | panic | `"validation: For requires a non-nil pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:59` | panic | `"validation: For requires a pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:148` | panic | `"validation: rule.Each on %s.%s requires a slice, array, or map field, not %s"` | Reported | validation: K10 |
-| `validation/for.go:252` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5 |
+| `validation/for.go:252` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Reported | validation: K14 |
 | `validation/for.go:367` | panic | `"validation: field reference on %s cannot be nil"` | Missed | MR32 |
 | `validation/for.go:371` | panic | `"validation: field reference on %s must be a non-nil pointer to a struct field, not %T"` | Missed | MR32 |
 | `validation/for.go:378` | panic | `"validation: field pointer of type %T on %s is ambiguous (multiple zero-sized fields share the same address)"` | Missed | MR21 |
-| `validation/for.go:382` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5 |
-| `validation/for.go:389` | panic | `"validation: cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When"` | Missed | #5 |
-| `validation/for.go:394` | panic | `"validation: cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly"` | Missed | #5 |
-| `validation/for.go:398` | panic | `"validation: field pointer of type %T on %s refers to an unexported or json:\"-\" field"` | Missed | #5 |
-| `validation/for.go:401` | panic | `"validation: field pointer of type %T does not point to a field of %s (pass pointers to fields of the struct given to validation.For)"` | Missed | #5 |
+| `validation/for.go:382` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5, MR76 |
+| `validation/for.go:389` | panic | `"validation: cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When"` | Reported | validation: K14 |
+| `validation/for.go:394` | panic | `"validation: cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly"` | Reported | validation: K14 |
+| `validation/for.go:398` | panic | `"validation: field pointer of type %T on %s refers to an unexported or json:\"-\" field"` | Reported | validation: K14 |
+| `validation/for.go:401` | panic | `"validation: field pointer of type %T does not point to a field of %s (pass pointers to fields of the struct given to validation.For)"` | Reported | validation: K14 |
 | `validation/structs.go:310` | panic | `"validation: embedded interface %s on %s defines Rules, which cannot run on a nil interface; initialize it before validating or define Rules on %s"` | Missed | MR32 |
 | `validation/structs.go:385` | panic | `"validation: embedded pointer struct *%s on %s embeds interface %s on %s defining Rules, which cannot run on a nil pointer; embed by value or initialize it before validating"` | Missed | MR32 |
 | `validation/structs.go:452` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validation: K4 |

@@ -1,0 +1,373 @@
+//go:build schemaoracle
+
+// The oracle holds pointer.go's lookup to the framework, so it joins its
+// namespace.
+//
+//declscope:namespace form
+
+package form
+
+import (
+	"fmt"
+	"go/token"
+	"go/types"
+	"math/rand/v2"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+)
+
+const lookupMain = `package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"example.com/app/forms"
+)
+
+func panicOf(run func()) (message string) {
+	defer func() {
+		if r := recover(); r != nil {
+			message = fmt.Sprint(r)
+		}
+	}()
+	run()
+
+	return ""
+}
+
+func main() {
+	out := []string{}
+	for i, run := range forms.Lookups {
+		out = append(out, panicOf(func() { run(forms.NewWorld(uint64(i))) }))
+	}
+	_ = json.NewEncoder(os.Stdout).Encode(out)
+}
+`
+
+// lookupWorld fills the variables of a case, so that no pointer to a struct
+// that is close to them is nil, and so that many lead to a part of a variable,
+// or to the same value as another.
+const lookupWorld = `
+import (
+	"math/rand/v2"
+	"reflect"
+	"strings"
+	"time"
+	"unsafe"
+
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+)
+
+var _ time.Time
+
+type World struct {
+	r *rand.Rand
+	// structs are pointers to the structs made so far, by their type.
+	structs map[reflect.Type][]reflect.Value
+	left    int
+}
+
+func NewWorld(seed uint64) *World {
+	return &World{rand.New(rand.NewPCG(seed, 43)), map[reflect.Type][]reflect.Value{}, 500}
+}
+
+// Fill points the pointers in the variables somewhere.
+func (w *World) Fill(vars ...any) {
+	for _, p := range vars {
+		w.gather(reflect.ValueOf(p).Elem())
+	}
+	for _, p := range vars {
+		w.point(reflect.ValueOf(p).Elem(), 0)
+	}
+}
+
+// Pick returns a value of type T: one that a variable or a pointer holds, or
+// one of its own.
+func Pick[T any](w *World) *T {
+	if made := w.structs[reflect.TypeFor[*T]()]; len(made) > 0 && w.r.IntN(4) > 0 {
+		return made[w.r.IntN(len(made))].Interface().(*T)
+	}
+	p := new(T)
+	w.Fill(p)
+
+	return p
+}
+
+// parts are the fields of a struct, or the elements of an array, unexported
+// ones included.
+func parts(v reflect.Value) []reflect.Value {
+	var out []reflect.Value
+	switch v.Kind() {
+	case reflect.Struct:
+		if path := v.Type().PkgPath(); path != "" && path != "go.laravel.com/validation" && !strings.HasSuffix(path, "/forms") {
+			return nil
+		}
+		for i := range v.NumField() {
+			out = append(out, v.Field(i))
+		}
+	case reflect.Array:
+		for i := range v.Len() {
+			out = append(out, v.Index(i))
+		}
+	}
+	for i, p := range out {
+		out[i] = reflect.NewAt(p.Type(), unsafe.Pointer(p.UnsafeAddr())).Elem()
+	}
+
+	return out
+}
+
+func (w *World) gather(v reflect.Value) {
+	if v.Kind() == reflect.Struct {
+		w.structs[v.Addr().Type()] = append(w.structs[v.Addr().Type()], v.Addr())
+	}
+	for _, p := range parts(v) {
+		w.gather(p)
+	}
+}
+
+func (w *World) point(v reflect.Value, depth int) {
+	if v.Kind() == reflect.Pointer {
+		made := w.structs[v.Type()]
+		switch {
+		case len(made) > 0 && w.r.IntN(3) == 0:
+			v.Set(made[w.r.IntN(len(made))])
+		case depth < 4 && w.left > 0:
+			w.left--
+			p := reflect.New(v.Type().Elem())
+			w.gather(p.Elem())
+			w.point(p.Elem(), depth+1)
+			v.Set(p)
+		}
+	}
+	for _, p := range parts(v) {
+		w.point(p, depth)
+	}
+}
+
+`
+
+// A lookup is a case of a field pointer: the form it is given with, and the
+// variable and the way that the source gives.
+type lookup struct {
+	form  Target
+	v     *types.Var
+	index []int
+	src   string
+}
+
+// lookups writes the cases of one seed.
+type lookups struct {
+	r     *rand.Rand
+	pkg   *types.Package
+	cases []lookup
+}
+
+func (l *lookups) variable(name string, t types.Type) *types.Var {
+	return types.NewVar(token.NoPos, l.pkg, name, t)
+}
+
+// steps goes from a variable of type t to a random field: the source of the
+// way, its index, and the field's type. When part is set, it crosses no
+// pointer, and ends at a struct of the generated package.
+func (l *lookups) steps(t types.Type, part bool) (src string, index []int, end types.Type) {
+	end = t
+	at, way := "", []int(nil)
+	for len(way) < 5 && (len(way) == 0 && l.r.IntN(20) > 0 || l.r.IntN(3) > 0) {
+		if !part {
+			t = deref(t)
+		}
+		st, ok := t.Underlying().(*types.Struct)
+		if !ok {
+			break
+		}
+		var open []int
+		for i := range st.NumFields() {
+			if f := st.Field(i); f.Exported() || f.Pkg() == l.pkg {
+				open = append(open, i)
+			}
+		}
+		if len(open) == 0 {
+			break
+		}
+		i := open[l.r.IntN(len(open))]
+		at, way, t = at+"."+st.Field(i).Name(), append(slices.Clip(way), i), st.Field(i).Type()
+		if n, ok := types.Unalias(t).(*types.Named); !part || ok && n.Obj().Pkg() == l.pkg && isStruct(t) {
+			src, index, end = at, way, t
+		}
+	}
+
+	return src, index, end
+}
+
+func isStruct(t types.Type) bool {
+	_, ok := t.Underlying().(*types.Struct)
+	return ok
+}
+
+// add writes a case of each way to give a pointer with a form of type t.
+func (l *lookups) add(t types.Type, all []types.Type) {
+	// near is a type that the form may hold, or any other form.
+	near := func() types.Type {
+		if _, index, end := l.steps(t, true); len(index) > 0 && l.r.IntN(3) > 0 {
+			return end
+		}
+		return all[l.r.IntN(len(all))]
+	}
+	name := func(t types.Type) string {
+		return types.TypeString(t, func(p *types.Package) string {
+			if p == l.pkg {
+				return ""
+			}
+			return p.Name()
+		})
+	}
+	field := func(form Target, v *types.Var, setup string) {
+		src, index, _ := l.steps(v.Type(), false)
+		target := "f"
+		if form.Value {
+			target = "&f"
+		}
+		l.cases = append(l.cases, lookup{form, v, index, fmt.Sprintf("%s\n\t\t_ = validation.For(%s, rule.Field(&%s%s, rule.Each()))", setup, target, v.Name(), src)})
+	}
+	value := Target{l.variable("f", t), true, t}
+	pointer := Target{l.variable("f", types.NewPointer(t)), false, t}
+	for range 5 {
+		field(value, value.Var, fmt.Sprintf("var f %s\n\t\tw.Fill(&f)", name(t)))
+		field(pointer, pointer.Var, fmt.Sprintf("f := new(%s)\n\t\tw.Fill(f)", name(t)))
+	}
+	g := near()
+	field(value, l.variable("g", g), fmt.Sprintf("var f %s\n\t\tvar g %s\n\t\tw.Fill(&f, &g)", name(t), name(g)))
+	g = near()
+	field(value, l.variable("g", types.NewPointer(g)), fmt.Sprintf("var f %s\n\t\tw.Fill(&f)\n\t\tg := Pick[%s](w)", name(t), name(g)))
+	g = near()
+	field(pointer, l.variable("g", types.NewPointer(g)), fmt.Sprintf("f := new(%s)\n\t\tw.Fill(f)\n\t\tg := Pick[%s](w)", name(t), name(g)))
+	// The form is a part of a variable.
+	src, _, part := l.steps(t, true)
+	if !Spelled(part) {
+		return
+	}
+	field(Target{l.variable("f", types.NewPointer(part)), false, part}, l.variable("g", t), fmt.Sprintf("var g %s\n\t\tw.Fill(&g)\n\t\tf := &g%s", name(t), src))
+}
+
+// source declares the cases as the generated package's Lookups.
+func (l *lookups) source() string {
+	var b strings.Builder
+	b.WriteString(lookupWorld + "var Lookups = []func(*World){\n")
+	for _, c := range l.cases {
+		fmt.Fprintf(&b, "\tfunc(w *World) {\n\t\t%s\n\t},\n", c.src)
+	}
+	b.WriteString("}\n")
+
+	return b.String()
+}
+
+// genLookups writes the cases of a seed, and the module that runs them, to dir.
+// It returns the source of the forms too.
+func genLookups(t *testing.T, dir string, seed uint64) ([]lookup, string) {
+	t.Helper()
+	g := genSeed(seed, map[string]int{})
+	forms := g.write()
+	// The first load gives the types that the cases are written from.
+	read := genModule(t, t.TempDir(), g, forms, "")
+	l := lookups{r: rand.New(rand.NewPCG(seed, 42))}
+	var all []types.Type
+	for i, f := range forms {
+		if f.name == f.instance {
+			l.pkg = read[i].(*types.Named).Obj().Pkg()
+			all = append(all, read[i])
+		}
+	}
+	for _, form := range all {
+		l.add(form, all)
+	}
+	genModule(t, dir, g, forms, l.source())
+
+	return l.cases, g.src.String()
+}
+
+// lookupKinds are parts of the framework's refusals, by a name of each.
+var lookupKinds = map[string]string{
+	"JSON name ":                        "path syntax",
+	"cannot reference a field through ": "past a pointer",
+	"cannot reference subfield ":        "in a scalar",
+	" does not point to ":               "outside",
+	" is ambiguous ":                    "ambiguous",
+	" refers to an unexported ":         "no field",
+}
+
+func lookupKind(message string) string {
+	for part, kind := range lookupKinds {
+		if strings.Contains(message, part) {
+			return kind
+		}
+	}
+
+	return "taken"
+}
+
+// TestLookupAgreesWithTheFramework gives generated field pointers to
+// validation.For, of a form and of other variables, whose pointers lead
+// anywhere, also into the form. It holds what Lookup says to what For does:
+//
+//   - A refusal is the panic, whole.
+//   - A field is one that For takes. The rule.Each on it panics exactly when
+//     Item says so, and then names the field's path and type.
+//   - When Lookup can't tell, it says nothing. For refuses some of these
+//     pointers, and takes others.
+//
+// A case whose pointer goes past a nil pointer never gets to the framework.
+func TestLookupAgreesWithTheFramework(t *testing.T) {
+	seeds := oracleSeeds()
+	counts := map[string]int{}
+	sizes := types.SizesFor("gc", runtime.GOARCH)
+	for seed := range seeds {
+		dir := t.TempDir()
+		cases, src := genLookups(t, dir, seed)
+		var framework []string
+		oracleRun(t, dir, lookupMain, &framework)
+		if len(framework) != len(cases) {
+			t.Fatalf("seed %d: the program ran %d of %d cases", seed, len(framework), len(cases))
+		}
+		for i, c := range cases {
+			got, isPanic := strings.CutPrefix(framework[i], "validation: ")
+			if strings.HasPrefix(got, "runtime error: ") {
+				counts["nil"]++
+				continue
+			}
+			if got != "" && !isPanic {
+				t.Fatalf("seed %d: the case panics with %q:\n\t\t%s", seed, got, c.src)
+			}
+			field, refusal := c.form.Lookup(sizes, c.v, c.index)
+			want := refusal
+			switch {
+			case field != nil:
+				counts["field"]++
+				if _, refused := Item(field.Type); refused {
+					want = fmt.Sprintf("rule.Each on %s.%s requires a slice, array, or map field, not %s", schema.TypeString(c.form.Type), field.Path, schema.TypeString(field.Type))
+				}
+			case refusal == "":
+				counts["unsure, and "+lookupKind(got)]++
+				continue
+			default:
+				counts[lookupKind(refusal)]++
+			}
+			if got != want {
+				t.Errorf("seed %d: the lookup gives %q, but the framework says %q, of\n\t\t%s", seed, want, got, c.src)
+			}
+		}
+		if t.Failed() {
+			t.Logf("seed %d source:\n%s", seed, src)
+			return
+		}
+	}
+	genFloor(t, int(seeds), counts, "field", "path syntax", "past a pointer", "in a scalar", "outside", "no field",
+		"unsure, and taken", "unsure, and no field")
+}
