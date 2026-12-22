@@ -283,8 +283,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/rule/date.go:131` | panic | `"validation: rule.%s requires a valid date.Date (pass &f.Field to compare against another field)"` | Missed | #5, MR70 |
 | `validation/rule/date.go:138` | panic | `"validation: rule.%s requires a non-zero time.Time (pass &f.Field to compare against another field)"` | Missed | #5 |
 | `validation/rule/date.go:150` | panic | `"validation: rule.%s takes a field pointer, date.Date, or time.Time, not %T"` | Missed | #5, MR70 |
-| `validation/rule/format.go:238` | panic | `"regexp: Compile(%v): %v"` | Reported | validation: V1 |
-| `validation/rule/format.go:244` | panic | `"regexp: Compile(%v): %v"` | Reported | validation: V1 |
+| `validation/rule/format.go:238` | panic | `"regexp: Compile(%v): %v"` | Reported | validation: K1 |
+| `validation/rule/format.go:244` | panic | `"regexp: Compile(%v): %v"` | Reported | validation: K1 |
 | `validation/rule/rule.go:96` | panic | `"validation: rule.%s must be used inside validation.For"` | Missed | MR71 |
 | `validation/rule/rule.go:218` | panic | `"validation: rule.Each must be used inside validation.For"` | Missed | MR71 |
 | `validation/rule/rule.go:238` | panic | `"validation: rule.When must be used directly inside validation.For"` | Missed | MR71 |
