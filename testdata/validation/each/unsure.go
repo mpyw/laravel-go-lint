@@ -128,12 +128,6 @@ var Unsure = []func(r *web.Request){
 		})
 	},
 
-	// The embedded pointer may lead back to the form, whose field then has two
-	// names.
-	func(*web.Request) {
-		var f stamped
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
-	},
 	// The field may be read through a pointer that is nil.
 	func(*web.Request) {
 		f := stamped{Stamp: &Stamp{}}

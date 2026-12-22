@@ -222,6 +222,16 @@ var Refused = []func(r *web.Request){
 		_ = validation.For(&f, rule.Field(&f.Contact.Phone, rule.Required)) // want `JSON name "phone\.home" in pointer\.dotted\.billing\.contact\.phone\.home contains validation path syntax; use a JSON name without dots or a literal \*`
 	},
 
+	// What an embedded pointer leads to holds no such field.
+	func(*web.Request) {
+		f := stamped{Stamp: &Stamp{}}
+		_ = validation.For(&f, rule.Field(&f.secret, rule.Required)) // want `field pointer of type \*int on pointer\.stamped refers to an unexported or json:"-" field`
+	},
+	func(*web.Request) {
+		f := covered{Cover: &Cover{}}
+		_ = validation.For(&f, rule.Field(&f.secret, rule.Required)) // want `field pointer of type \*int on pointer\.covered refers to an unexported or json:"-" field`
+	},
+
 	// Past a field that is a pointer. When it is nil, the program panics in
 	// Go's words, before the framework gets the rules.
 	func(*web.Request) {
@@ -396,18 +406,23 @@ type bare struct {
 // stamped finds the fields of Stamp through a pointer.
 type stamped struct {
 	*Stamp
-	Title string
-	Spare Stamp `json:"-"`
+	Title  string
+	Spare  Stamp `json:"-"`
+	secret int
 }
 
 // Stamp is embedded by a pointer.
-type Stamp struct{ Owner string }
+type Stamp struct {
+	Owner string
+	Agent *agent
+}
 
 // covered finds the field of Mark through a pointer, in a struct embedded in
 // the one that it embeds.
 type covered struct {
 	*Cover
-	Spare Cover `json:"-"`
+	Spare  Cover `json:"-"`
+	secret int
 }
 
 // Cover is embedded by a pointer.

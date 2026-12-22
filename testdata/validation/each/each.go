@@ -257,6 +257,18 @@ type stamped struct {
 	Title string
 }
 
+// Ring is a form whose Inner may point to it.
+type Ring struct {
+	Title string
+	Inner Hub
+}
+
+// Hub hides the Inner of the Ring that it embeds.
+type Hub struct {
+	*Ring
+	Label string `json:"Inner"`
+}
+
 type page[T any] struct {
 	Total int
 	Items []T
@@ -328,6 +340,17 @@ var Fields = []func(r *web.Request){
 	func(*web.Request) {
 		var f post
 		_ = validation.For(&f, rule.Field(&f.Base.Slug, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.slug requires a slice, array, or map field, not string`
+	},
+	func(*web.Request) {
+		var f stamped
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.stamped\.Title requires a slice, array, or map field, not string`
+	},
+	// The embedded pointer leads back to the form, whose Title the framework
+	// then finds twice, and refuses in other words.
+	func(*web.Request) {
+		var f Ring
+		f.Inner.Ring = &f
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
 	},
 	func(*web.Request) {
 		var f page[title]

@@ -1066,7 +1066,22 @@ control "a pointer to a field whose name has a dot is taken" internal/validation
     's/if found >= 0 && fields\[found\]\.syntax == "" \{/if found >= 0 {/' \
     go test -count=1 ./validation
 control "an embedded pointer leads to no field" internal/validation/form/pointer.go \
-    's/return f\.pointer \}/return false }/' \
+    's/if slices\.ContainsFunc\(slices\.Concat\(past\.structs, past\.pointed\), at\.mayBeIn\) \{/if false {/' \
+    go test -count=1 ./validation
+control "an embedded pointer may lead to any field" internal/validation/form/pointer.go \
+    's/if slices\.ContainsFunc\(slices\.Concat\(past\.structs, past\.pointed\), at\.mayBeIn\) \{/if len(past.structs) > 0 {/' \
+    go test -count=1 ./validation
+control "no pointer field is past an embedded pointer" internal/validation/form/pointer.go \
+    's/slices\.Concat\(past\.structs, past\.pointed\)/past.structs/' \
+    go test -count=1 ./validation
+control "a pointer field of the form is past an embedded pointer" internal/validation/form/pointer.go \
+    's/name != "" && past:/name != "":/' \
+    go test -count=1 ./validation
+control "a struct in the form embeds no pointer" internal/validation/form/pointer.go \
+    's/\t\t\te\.walk\(inner, past\)/\t\t\t_ = past/' \
+    go test -count=1 ./validation
+control "a field past an embedded pointer has an offset in the form" internal/validation/form/pointer.go \
+    's/if f\.pointer \{/if f.pointer \&\& len(around.index) > 9 {/' \
     go test -count=1 ./validation
 control "only the last embedded pointer counts" internal/validation/form/form.go \
     's/at\.pointer \|\| //' \
@@ -1132,7 +1147,7 @@ control "a name with path syntax hides one further in" internal/validation/form/
     's/if f\.hasPathSyntax\(\) \{\n\t\t\tat/if at.syntax == "" \&\& f.hasPathSyntax() {\n\t\t\tat/' \
     go test -count=1 ./validation
 control "path syntax in a name is no problem of the fields inside" internal/validation/form/pointer.go \
-    's/f\.pointer, around\.syntax\}/f.pointer, ""}/' \
+    's/, around\.syntax\}/, ""}/' \
     go test -count=1 ./validation
 control "another value is never a part of the form" internal/validation/form/pointer.go \
     's/if !at\.inForm && !apart/if false \&\& !apart/' \

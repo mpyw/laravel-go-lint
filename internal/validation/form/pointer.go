@@ -48,9 +48,11 @@ func (t Target) Lookup(sizes types.Sizes, v *types.Var, index []int) (field *Fie
 		return nil, ""
 	}
 	fields := indexFields(t.Type, indexed{})
-	// An embedded pointer may lead back to any field, which For then finds
-	// under another name, or twice, and refuses as ambiguous.
-	if slices.ContainsFunc(fields, func(f indexed) bool { return f.pointer }) {
+	// Past an embedded pointer, For may find the place again, under another
+	// name, or twice, which it refuses as ambiguous.
+	var past embedded
+	past.walk(t.Type, false)
+	if slices.ContainsFunc(slices.Concat(past.structs, past.pointed), at.mayBeIn) {
 		return nil, ""
 	}
 	found := slices.IndexFunc(fields, func(f indexed) bool { return at.inForm && slices.Equal(f.index, at.index) })
@@ -194,22 +196,24 @@ func sameMemory(a, b types.Type) bool {
 type indexed struct {
 	path string
 	t    types.Type
-	// index leads to the field from the form. pointer is whether the way
-	// crosses an embedded pointer.
-	index   []int
-	pointer bool
+	// index leads to the field from the form.
+	index []int
 	// syntax is the last name on the path that has path syntax, or "".
 	syntax string
 }
 
 // indexFields mirrors walkType (validation/for.go:188) and walk (:314): the
 // input fields of the struct type t, which is the field around, and those of
-// the plain structs among them, in the framework's order.
+// the plain structs among them, in the framework's order. It leaves out those
+// past an embedded pointer.
 func indexFields(t types.Type, around indexed) []indexed {
 	var out []indexed
 	fields, _ := inputFields(t)
 	for _, f := range fields {
-		at := indexed{f.name, f.v.Type(), slices.Concat(around.index, f.index), f.pointer, around.syntax}
+		if f.pointer {
+			continue
+		}
+		at := indexed{f.name, f.v.Type(), slices.Concat(around.index, f.index), around.syntax}
 		if around.path != "" {
 			at.path = around.path + "." + f.name
 		}
@@ -218,12 +222,44 @@ func indexFields(t types.Type, around indexed) []indexed {
 		}
 		out = append(out, at)
 		// For looks into a plain struct only (validation/paths.go:697).
-		if isStruct(at.t) && !at.pointer && sometimesValue(at.t) == nil && !readsText(at.t) {
+		if isStruct(at.t) && sometimesValue(at.t) == nil && !readsText(at.t) {
 			out = append(out, indexFields(at.t, at)...)
 		}
 	}
 
 	return out
+}
+
+// An embedded is what For also knows of when the embedded pointers of a form
+// aren't nil (validation/for.go:314).
+type embedded struct {
+	// structs are the types that they point to, in one another too.
+	structs []types.Type
+	// pointed are the types that the pointer fields of those structs point to.
+	pointed []types.Type
+}
+
+// walk reads the struct type t, which is past an embedded pointer or not. It
+// also looks into structs that For takes as one value, such as a Sometimes.
+func (e *embedded) walk(t types.Type, past bool) {
+	st := t.Underlying().(*types.Struct)
+	for i := range st.NumFields() {
+		f := st.Field(i)
+		name, ok := fieldName(f, st.Tag(i))
+		inner := deref(f.Type())
+		if !ok || !isStruct(inner) {
+			continue
+		}
+		switch {
+		case types.Identical(inner, f.Type()):
+			e.walk(inner, past)
+		case name == "" && !contains(e.structs, inner):
+			e.structs = append(e.structs, inner)
+			e.walk(inner, true)
+		case name != "" && past:
+			e.pointed = append(e.pointed, inner)
+		}
+	}
 }
 
 // offsetOf mirrors fieldOffset (validation/for.go:220), of a way that crosses

@@ -159,6 +159,12 @@ var Unsure = []func(r *web.Request){
 		_ = validation.For(f, rule.Field(&f.secret, rule.Required))
 	},
 
+	func(*web.Request) {
+		var a agent
+		f := stamped{Stamp: &Stamp{Agent: &a}}
+		_ = validation.For(&f, rule.Field(&a.Code, rule.Required))
+	},
+
 	// The pointer is of an element, which may be anywhere.
 	func(*web.Request) {
 		var f order
