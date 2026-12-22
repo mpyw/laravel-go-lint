@@ -670,6 +670,34 @@ control "the auth page shows a report the analyzer doesn't give" docs/auth.md \
 control "the auth page lists a silent example that reports" docs/auth.md \
     's/auth\.ModelUsers\[Member\]\{Username: column\}/auth.ModelUsers[Member]{Username: "login"}/' \
     go test -count=1 ./internal/readme
+# Constant patterns, the validation analyzer's first check.
+control "the patterns of Regex aren't read" validation/validation.go \
+    's/case rulePath \+ "\.Regex", /case /' \
+    go test -count=1 ./validation
+control "the patterns of NotRegex aren't read" validation/validation.go \
+    's/"\.Regex", rulePath \+ "\.NotRegex":/".Regex":/' \
+    go test -count=1 ./validation
+control "the functions of any package named rule are read" validation/validation.go \
+    's/switch fn\.FullName\(\) \{/switch rulePath + "." + fn.Name() {/' \
+    go test -count=1 ./validation
+control "a rule called through a variable has a callee" validation/validation.go \
+    's/if fn == nil \{/if false {/' \
+    go test -count=1 ./validation
+control "a pattern it can't read is one that doesn't compile" validation/validation.go \
+    's/if pattern == nil \{\n\t+return/if pattern == nil {\n\t\t\t\t\tpattern = constant.MakeString("(")/' \
+    go test -count=1 ./validation
+control "a pattern that compiles is reported" validation/validation.go \
+    's/; message != "" \{/; message != "" || true {/' \
+    go test -count=1 ./validation
+control "a pattern is reported at its call" validation/validation.go \
+    's/ReportRangef\(call\.Args\[0\], /ReportRangef(call, /' \
+    go test -count=1 ./validation
+control "a pattern is compiled as POSIX" validation/validation.go \
+    's/regexp\.MustCompile\(pattern\)/regexp.MustCompilePOSIX(pattern)/' \
+    go test -count=1 ./validation
+control --in-place "a pattern's want isn't what the framework says" testdata/validation/regex/regex.go \
+    's/missing argument to repetition operator/missing argument for repetition operator/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     go test -count=1 ./modeltag
@@ -732,6 +760,15 @@ control "a variable that starts empty isn't a holder" internal/sites/sites_test.
 control "a verb with words after it takes words" internal/sites/sites_test.go \
     's/message\(e\) && !lastVerbRE/false \&\& !lastVerbRE/' \
     go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a pattern the framework compiles isn't a site" internal/sites/sites_test.go \
+    's/case callee == "regexp\.MustCompile" && /case false \&\& /' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a literal pattern of the framework's own is a site" internal/sites/sites_test.go \
+    's/ && !literal\(n\.Args\[0\]\)/ \&\& (true || !literal(n.Args[0]))/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
+control "a report leaves out the prefix of regexp's panic" internal/sites/sites_test.go \
+    's/if format != mustCompile \{/if true {/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a recorder's format doesn't wrap an err" internal/sites/sites_test.go \
     's/append\(holders, "err"\)/holders/' \
     go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites

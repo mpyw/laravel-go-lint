@@ -6,6 +6,8 @@
 // fields, times, and options of go.laravel.com/schedule tasks, and
 // laravel.Tick literals, which stop the application from booting, and the
 // calls of go.laravel.com/task that panic for a limit below 1 or no functions.
+// And it checks the patterns of go.laravel.com/validation/rule's Regex and
+// NotRegex, which panic on one that doesn't compile.
 package main
 
 import (
