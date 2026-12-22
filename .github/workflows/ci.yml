@@ -1,7 +1,9 @@
 name: CI
 
 on:
-  push: {}
+  # A branch runs through its pull request, so that a commit runs once.
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
 
