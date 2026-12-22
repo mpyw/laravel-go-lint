@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 29 |
-| Oracle | 116 |
-| Test | 49 |
+| Oracle | 120 |
+| Test | 50 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 220 |
+| Total | 225 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -348,7 +348,7 @@ The validation area, `go.laravel.com/validation` and its package `rule`. Fixture
 
 ## Q. Database queries
 
-The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), and a value that it can't read as a list (Q6 to Q9). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators and lists to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, the other reads the kind of one type, which Q9 does, and Q2 uses the readers of families A and B.
+The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), a value that it can't read as a list (Q6 to Q9), and a destination that rows can't be scanned into (Q10 to Q14). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators and lists to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, the others read the kind of one type, which Q9 and Q14 do, and Q2 uses the readers of families A and B.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -361,6 +361,11 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 | Q7 | The type in a report is the one that `%T` prints: the value's static type, which is the dynamic one since it isn't an interface, and `<nil>` for nil. The analyzer is silent on a value whose type is an interface or a type parameter, on a type that `schema.TypeSpellable` doesn't know (family G), and on one that names a type declared in a function. The compiler adds the type arguments of a generic function to the name of a type declared in it, as in `app.row[int]`. | Oracle | `list/list.go` (`Queries`), `list/unsure.go` (`Unsure`, `generic`, analysistest only: the framework refuses the values). Controls "a value of an interface type is refused as a list", "a nil is given by its type", "a type that %T prints in a way of its own is named", "a type declared in a function is given by its bare name". |
 | Q8 | A report on `db.In` is the error that the `db.Expr` it returns holds, `"db: In needs a slice, but it was given %T"` without its prefix, on every run of the call. A query that binds the value to a `?`, or compares with it, returns the error (`db/expand.go:187`, `db/query.go:526`). A report assumes that one does, as I2 says of the call itself: when nothing uses the value, or it has no `?`, nothing returns the error. `db.In` takes no subquery. A call of it that is itself the value of `WhereIn`, `FindMany`, or `db.In` isn't reported, since each refuses a `db.Expr` and drops its error. A subquery that `WhereIn` takes keeps its error, so a list in it is reported. | Oracle | `list/list.go` (`Ins`, and the calls of `db.In` in `Queries`), `list/unsure.go` (`unbound`, analysistest only). Controls "db.In takes a subquery", "db.In gives WhereIn's words", "the error of a db.In that WhereIn refuses is reported", "a subquery that WhereIn takes hides its own list". |
 | Q9 | What counts as a list, the words, and the places of the lists among the arguments are the framework's. Each exported function and method of `db` and `model` that hands a parameter of an interface type to `elements`, directly or through others, has a place, and no other does. `go.laravel.com/search`'s `WhereIn` has a check and words of its own (`search/filter.go:51`), which #2 plans. | Test | `TestPlacesAreTheFrameworks`, `TestCheckIsTheFrameworks` (`internal/database/list`). Controls "a function that takes a list has no place", "a method that takes a list has no place", "the analyzer's words of a list differ from the framework's", "the analyzer's words of db.In differ from the framework's". |
+| Q10 | A report on the destination of `GetInto`, `SelectInto`, or an element of `SelectSets` is the panic of `scanSet`, `"db: scanning rows needs a pointer to a slice, but it was given %T"` without its prefix (`db/scan.go:616`). It gets rows, so the panic comes when the query has succeeded, and before it reads one, so a query that finds no row panics too. When the query fails, the method returns the query's error, and the report is what the framework does once the query succeeds. A pointer to anything but a slice is refused, such as one to an array, to an interface, or to a pointer. A defined pointer type is a pointer, and a defined slice type a slice. | Oracle | `destination/destination.go` (`Queries`, `Conns`, `Sets`), whose cases run their query on a table of the fixture's own. `destination/unsure.go` (`failing`, analysistest only: a query of a missing table). Controls "a pointer to a slice is refused", "a pointer to anything is a slice", "a destination is reported at its call", "a destination's want isn't what the framework says". |
+| Q11 | A report on the destination of `FirstInto`, `FindInto`, `SelectOneInto`, or a write's `InsertReturningInto`, `UpdateReturningInto`, or `DeleteReturningInto` is `reflect`'s panic, `"reflect: call of reflect.Value.Elem on %s Value"` with the value's kind, or `zero` for nil. `scanOne` calls `Elem` without a check, after the query has succeeded and before it looks for a row (`db/scan.go:672`). Any pointer passes, and a pointer to a slice given to `FirstInto` is at worst an error of `database/sql`. A write gives a pointer to a slice to `scanSet`, and anything else to `scanOne` (`db/write.go:756-760`). On a nil it dereferences a nil `reflect.Type`, a crash with no words of the mistake, so the analyzer is silent. A write that fails first, such as an insert of no rows, returns its error, as in Q10. | Oracle | `destination/destination.go` (`Queries`, `Conns`), `destination/unsure.go` (`failing`, and a nil given to `DeleteReturningInto`, analysistest only). Controls "a nil given to a write has reflect's words", "a nil's kind isn't zero". |
+| Q12 | A report on the destination of `SoleInto` is the panic `"db: Sole needs a pointer, but it was given %T"` without its prefix (`db/read.go:688`). It comes before the query runs, so on every run that reaches the call. Any pointer passes. | Oracle | `destination/destination.go` (`Queries`, with a query of a missing table). Control "SoleInto gives scanSet's words". |
+| Q13 | The type and the kind in a report are the value's static ones, which are the dynamic ones since it isn't an interface, and the type is told as Q7 says. The analyzer is silent on a value whose type is an interface or a type parameter, and, where the words name the type, on one that Q7 leaves out. `reflect`'s words name only the kind, so a type declared in a function and `[]T` are reported there. The calls are read as Q4 says, and of `SelectSets` only the elements of a slice literal written in the call, each on its own. The framework panics on the first that it refuses, and reaches a later one when the query gives that many result sets. | Oracle | `destination/destination.go` (`Queries`, `Sets`), `destination/unsure.go` (`Unsure`, `generic`, and a second result set, which SQLite doesn't give, analysistest only). Controls "a destination of an interface type is refused", "a nil destination is given by its type", "a destination that %T prints in a way of its own is named", "a destination's type declared in a function is given by its bare name", "a call of several results has a destination", "a slice of destinations in a variable is read", "a destination with an index isn't read". |
+| Q14 | What each scan refuses, what it does before it panics, the words, and the functions that take a destination are the framework's. Each exported function and method of `db` and `model` that hands a parameter to `scanSet` or `scanOne`, directly or through others, has a need, and no other does but `SoleInto` and `SelectSets`, whose bodies the test reads. None is `model`'s. | Test | `TestNeedsAreTheFrameworks`, `TestCheckIsTheFrameworks` (`internal/database/destination`). Controls "a method of db.DB that scans has no need", "a method that finds a row by its id has no need", "a write's destination is a row's", "the analyzer's words of a destination differ from the framework's", "the analyzer's words of SoleInto differ from the framework's". |
 
 ## R. Routes
 
@@ -416,7 +421,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 350 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 375 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -512,6 +517,12 @@ CI runs all 350 controls and fails when one isn't caught. The script names the c
 | a pattern the framework compiles isn't a site |
 | a literal pattern of the framework's own is a site |
 | a report leaves out the prefix of regexp's panic |
+| an Elem that reflect panics in isn't a site |
+| a variable that holds a parameter's value isn't followed |
+| an Elem behind a check of the kind is a site |
+| an Elem behind a check of the type is a site |
+| an Elem behind a check of the parameter's type is a site |
+| a report leaves out the prefix of reflect's panic |
 | a recorder's format doesn't wrap an err |
 | a recorder's wrapper counts without its inner words |
 | fmt.Errorf or errors.New as a value is allowed |
@@ -770,6 +781,25 @@ CI runs all 350 controls and fails when one isn't caught. The script names the c
 | the analyzer's words of a list differ from the framework's |
 | the analyzer's words of db.In differ from the framework's |
 | a list's want isn't what the framework says |
+| a pointer to a slice is refused |
+| a pointer to anything is a slice |
+| a destination of an interface type is refused |
+| a nil destination is given by its type |
+| a nil given to a write has reflect's words |
+| a nil's kind isn't zero |
+| SoleInto gives scanSet's words |
+| a destination that %T prints in a way of its own is named |
+| a destination's type declared in a function is given by its bare name |
+| a call of several results has a destination |
+| a slice of destinations in a variable is read |
+| a destination with an index isn't read |
+| a destination is reported at its call |
+| a method of db.DB that scans has no need |
+| a method that finds a row by its id has no need |
+| a write's destination is a row's |
+| the analyzer's words of a destination differ from the framework's |
+| the analyzer's words of SoleInto differ from the framework's |
+| a destination's want isn't what the framework says |
 
 ## Missed reports still open
 
@@ -785,7 +815,6 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR6 | HasWith whose local key is a `driver.Valuer` type reaches AttachWith when `Value` returns nil for the zero value, as `sql.NullString`'s does, and isn't reported, since the analyzer doesn't run `Value` (`Factory.valuer_silent`, `relation/cover_keys.go:88`). |
 | MR7 | For, Has, HasOne, and HasWith whose relationship's model has a Problem panic on it, past the checks the analyzer makes or as Relate reads it, and aren't reported (`Factory.complete` needs the model read, `relation/cover_keys.go:112-113`). A through relationship whose first relationship is morph_to panics on the interface's Problem, and isn't reported (`Factory.through_morphTo`). |
 | MR8 | AttachTo and AttachWith whose relationship's model has a Problem panic on it in `joinOf` (`model/attach.go:589`), past the checks the analyzer makes, once Create has inserted M with a key that isn't zero, and aren't reported (`relation/cover_keys.go:114-115`, P20). |
-| MR9 | A non-pointer destination (`db/read.go:688`, `db/scan.go:616`) is reached only through direct calls into `db`, of which the analyzers check only the operators (Q1). |
 | MR10 | A key whose type can't fill the field it is copied to: `Associate` sets the foreign key to the parent's key (`model/associate.go:56`) or a morph_to relationship's type and key columns (`model/morph.go:275`), and Relate's `relater` sets the related model's foreign key and morph type (`model/write.go:230`, `:234`). Whether `assign` takes the value follows from the two fields' types, and no analyzer compares them. |
 | MR11 | `Cursor` on a Builder of a type that holds a join row returns an error (`model/clauses.go:229`), which follows from the type. No analyzer checks `Cursor`. |
 | MR12 | A `db.Values` value of a type that can't fill its column's field: a `crypt.Encrypted` or `db.JSON` column in a write (`model/wrap.go:55`), and a column of a model with a `Creating` hook in `FirstOrCreate` or `UpdateOrCreate` (`model/hooks.go:86`). The analyzers check the columns of `db.Values`, not the values' types, except for an embed (E15). |
@@ -839,6 +868,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR73 | A form with a misplaced `validation.Sometimes` that the framework panics on, and the analyzer leaves alone: one given to `(validation.Validator).Validate` in an `Input`, or in an interface, a type parameter, or the results of a call; one of a Sometimes whose type argument reflection prints in a way the analyzer can't tell, such as a type declared in a function; and one given to `validation.Validate` past a struct that the analyzer doubts and the framework accepts, such as one that embeds an interface with a `Rules` method (K7 to K9). |
 | MR80 | An operator that the builder refuses isn't reported when it isn't a constant, or in a call through a variable or an interface (Q4). In a `model.Builder` method that checks a name it isn't either when the name isn't a constant, when T is a type parameter or an instance such as `Box[int]`, or when the column may be of a table whose name isn't known (Q2). |
 | MR83 | A value that `WhereIn`, `WhereNotIn`, `FindMany`, or `db.In` refuses as a list isn't reported when its type is an interface, a type parameter, or one whose text isn't known (Q7), or in a call that Q2 and Q4 leave out: of a `model.Builder` whose column isn't known to pass, of `model.FindMany` with a T that the analyzer doesn't read, or through a variable or an interface. |
+| MR84 | A destination that the framework panics on isn't reported when its type is an interface, a type parameter, or, where the words name it, one whose text isn't known (Q13), when it is a nil pointer, as a `*[]User` variable that nothing sets, when it is a nil given to a write that returns rows (Q11), when it is in a slice given to `SelectSets` that isn't a literal in the call, or in a call through a variable or an interface (Q4). |
 | MR90 | A route's path that the analyzer reads as fine, or doesn't read, stops the boot and isn't reported when: `http.ServeMux` refuses it in its own words (`routing/table.go:234`), such as one with a dot segment, `/a/../b`, or a `Handle` pattern whose text before the space isn't a method, such as `/a /b`, or a method given to `Match` that isn't one; the mistake is in a prefix in a variable or around a `Group`, or needs that prefix, as a parameter in both does (R3, R6); or the method is called through a variable, an interface, or a method expression (R9). #7 plans the conflicts of `http.ServeMux`, and the paths of `Resource` and `Singleton`. |
 | MR91 | Constants given to `broadcast` decide errors that #4 and #15 don't plan: a connection's name that the application doesn't have, given to `broadcast.Via` (`broadcast/broadcast.go:508`), and a payload with an `__inertia` field beside Inertia props (`:555`), both of which #4 lists as not planned; Inertia props that aren't a JSON object (`:545`); a `broadcast.Reverb` literal without its ID, key, secret, or a URL that is an origin (`broadcast/connection.go:53`, `:56`, `:60`), as REVERB_ variables in an Env literal are too (MR29); and `Broadcaster.Authorize` on a connection that isn't Reverb's (`:614`), for a presence channel without a member (`:620`), with a member whose `Info` can't encode (`:627`), or with a socket ID of the wrong form (`broadcast/socket.go:63`). So does a name given to `Channel.UnmarshalText` (`:145`). |
 | MR92 | A `feature.Definition`, which `feature.Find` or a list of flags gives, has no scope or value type that the compiler checks. A scope of another type than the flag's, given to `Features.ValueOf`, `Scoped.ValueOf`, or `Scoped.Set` (`feature/features.go:98`, `:114`, `:476`), and a constant value that doesn't fit the flag's, given to `Scoped.Set` (`feature/check.go:206`), return an error. No analyzer reads them, and #11 doesn't list them. |

@@ -22,7 +22,7 @@ Together they hold all the framework code that a call into a checked package can
 `dbquery` checks calls of `db`. It is listed with the imported packages, since `model` imports it.
 The `validation` analyzer checks calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 
-A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as MR9 says.
+A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
 
 ## Which sites are listed
 
@@ -31,6 +31,7 @@ The test finds each one in the source, so the list isn't chosen by hand. It list
 
 - every call of `panic`, `fmt.Errorf`, and `errors.New`, wherever the error goes,
 - every call of `regexp.MustCompile` given anything but a literal, as `rule.Regex` gives it the user's pattern. The standard library writes the words of its panic, so the row's format is those of `regexp`, not of the line. A literal is the framework's own pattern, and compiles,
+- every call of `Elem` on `reflect.ValueOf(p)`, or on a variable that starts from it, where `p` is a parameter of type `any`, in a function that reads neither the kind nor the type of the value. `reflect` panics there on a value that isn't a pointer, as `scanOne`'s destination may be, and writes the words, so the row's format is those of `reflect`,
 - every call of a recorder: a function of any `go.laravel.com` package, listed or not, that writes words its caller gives. It passes a string parameter of its own to `fmt.Sprintf` and writes the result to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`. Or it passes the parameter in the first argument of `fmt.Errorf`, `errors.New`, or `fmt.Sprintf`, for an error or a panic, as `console.Usagef` gives `&UsageError{fmt.Sprintf(format, args...)}`. Or it writes the parameter itself to a field that an `Error` method returns, in a composite literal, as `validation`'s `Field.Fail` does,
 - every message assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid`, or from `""` when an error or a panic ends with a verb that takes it, as `laravel/ticks.go:148` takes `checkTicks`'s `problem`. When the words go on after the verb, as `urls/urls.go:452`'s do, the variable holds a value, not words,
 - every message that an `Error() string` method returns, as `db.NotFoundError`'s does, or gives or appends to a variable that it returns whole, as `httpclient.StatusError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, given without a key to a composite literal of a type with such a method, or converted to such a type.
@@ -60,7 +61,7 @@ The shapes are:
 - an element of a slice or a map of errors that leaves out its type, such as `[]*Failure{{Message: "x"}}`.
 
 The list includes errors that no boundary the analyzers check returns, such as `Schedule.Run`'s. Their rows say so.
-A panic that the standard library or the runtime raises, such as the shift of T3, isn't a site, except that of `regexp.MustCompile`.
+A panic that the standard library or the runtime raises, such as the shift of T3, isn't a site, except those of `regexp.MustCompile` and of `Elem`, above.
 
 ## Dispositions
 
@@ -107,7 +108,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 4 | 79 | 49 | 9 | 141 |
+| `db` | 7 | 77 | 49 | 9 | 142 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -133,7 +134,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 118 | 550 | 200 | 51 | 919 |
+| total | 121 | 548 | 200 | 51 | 920 |
 
 ## Sites
 
@@ -617,7 +618,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/query.go:1210` | error | `"db: %s isn't an aggregate: only count takes *"` | Missed | #10 |
 | `db/query.go:1305` | error | `"db: the sort direction must be asc or desc, but it was %q"` | Missed | MR26 |
 | `db/read.go:66` | error | `"db: a query with a union can't lock its rows or use LimitPer"` | Missed | #10 |
-| `db/read.go:688` | panic | `"db: Sole needs a pointer, but it was given %T"` | Missed | MR9, #10 |
+| `db/read.go:688` | panic | `"db: Sole needs a pointer, but it was given %T"` | Reported | dbquery: Q12, Q14 |
 | `db/read.go:947` | error | `"db: the aggregate reads %s from the rows of a union, but the union doesn't select it: select it in each query"` | Missed | MR18 |
 | `db/read.go:963` | error | `"db: the aggregate reads %s from the query's distinct or grouped rows, but the query doesn't select it: select it"` | Missed | MR18 |
 | `db/read.go:1066` | error | `"db: ChunkByID pages by %s, but a row holds NULL in it: page by a column that can't be NULL"` | Out of scope | A NULL in the key column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
@@ -630,7 +631,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/replicas.go:85` | error | `"its scheme is %s, but the connection's driver opens %s"` | Internal | The words of `openEndpoint`, which reach no user on their own: its two callers wrap them in their own sites (`replicas.go:28`, `:62`). |
 | `db/scan.go:115` | panic | `"db: %s.%s is tagged db:\",embed\", so it's a struct whose fields are columns, but it's a %s"` | Reported | modeltag: A6 |
 | `db/scan.go:482` | error | `"db: %s has no column %s: name the column in a db tag, such as db:\"column_name\", or tag a field that isn't a column db:\"-\""` | Out of scope | Which columns the table has is the database's schema. #10 lists checks against the live table schema as not planned (R-2, R-3, R-12, R-13). |
-| `db/scan.go:616` | panic | `"db: scanning rows needs a pointer to a slice, but it was given %T"` | Missed | MR9, #10 |
+| `db/scan.go:616` | panic | `"db: scanning rows needs a pointer to a slice, but it was given %T"` | Reported | dbquery: Q10, Q14 |
+| `db/scan.go:672` | panic | `"reflect: call of reflect.Value.Elem on %v Value"` | Reported | dbquery: Q11, Q14 |
 | `db/scan.go:737` | error | `"db: a %s holds one column, but the query reads %d"` | Missed | MR19 |
 | `db/schema_blueprint.go:238` | error | ``"db: the enum column `%s` needs at least one value"`` | Missed | #10 |
 | `db/schema_blueprint.go:331` | error | `` "db: the set column `%s` runs on MySQL and MariaDB, not %s: use a JSON column" `` | Missed | MR28 |

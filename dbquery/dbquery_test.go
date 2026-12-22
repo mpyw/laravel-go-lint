@@ -14,12 +14,13 @@ import (
 )
 
 const (
-	operators = "example.com/app/database/operator"
-	lists     = "example.com/app/database/list"
+	operators    = "example.com/app/database/operator"
+	lists        = "example.com/app/database/list"
+	destinations = "example.com/app/database/destination"
 )
 
 func TestAnalyzer(t *testing.T) {
-	analysistest.Run(t, testdata(t), dbquery.Analyzer, operators, lists)
+	analysistest.Run(t, testdata(t), dbquery.Analyzer, operators, lists, destinations)
 }
 
 // unheld takes the mismatches of another analyzer's reports with the want

@@ -74,7 +74,7 @@ Each area of Laravel for Go has a page. The page of a checked area gives every r
 | [Validation](docs/validation.md) | [`validation`](docs/validation.md#what-it-reports) | The patterns of `go.laravel.com/validation/rule`'s `Regex` and `NotRegex` that don't compile, and a `validation.Sometimes` in a form that isn't a struct field's type, such as `[]validation.Sometimes[string]` |
 | [Routes](docs/routes.md) | [`routetable`](docs/routes.md#what-it-reports) | The paths of `go.laravel.com/routing` routes that the router can't read, which stop the application from booting, such as `/users/user-{id}` |
 | [Authentication and authorization](docs/auth.md) | [`modelcolumn`](docs/models.md#modelcolumn) | The `Username` of a `go.laravel.com/auth` `ModelUsers`, when it names a column that the user model lacks. The page lists the checks still planned |
-| [Database](docs/database.md) | [`dbquery`](docs/database.md#what-it-reports) | What the query builder of `go.laravel.com/db` refuses, also in a `go.laravel.com/model` query: operators such as `in` and `==`, and values that can't be a list, such as an `int64` given to `WhereIn` or `db.In` |
+| [Database](docs/database.md) | [`dbquery`](docs/database.md#what-it-reports) | What the query builder of `go.laravel.com/db` refuses, also in a `go.laravel.com/model` query: operators such as `in` and `==`, and values that can't be a list, such as an `int64` given to `WhereIn` or `db.In`. Also destinations that rows can't be scanned into, such as a slice given to `GetInto` without its `&` |
 
 These areas are planned. Each page lists what it will check:
 

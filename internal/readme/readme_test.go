@@ -285,8 +285,11 @@ var (
 	ids        []int64
 	posts      *db.Query
 	op, column string
+	user       User
+	users      []User
+	comments   []Comment
 	_          *model.Builder[User]
-	_          = []any{ctx, id, ids, posts, op, column}
+	_          = []any{ctx, id, ids, posts, op, column, user, users, comments}
 )
 `
 
