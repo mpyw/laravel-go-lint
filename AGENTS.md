@@ -1,6 +1,6 @@
 # Repository instructions
 
-laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on, area by area. Today they cover `go.laravel.com/model`, the names and tags it checks with reflection, the relationship methods of `go.laravel.com/factory`, the tasks of `go.laravel.com/schedule`, `laravel.Tick` literals, and the calls of `go.laravel.com/task`. A report must be a panic the framework raises, in the framework's words. Issue #1 widens this to fixed errors and silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
+laravel-go-lint holds Go analyzers that report, before a program runs, the mistakes that Laravel for Go (`go.laravel.com`) panics on, area by area. Today they cover `go.laravel.com/model`, the names and tags it checks with reflection, the relationship methods of `go.laravel.com/factory`, the tasks of `go.laravel.com/schedule`, `laravel.Tick` literals, the calls of `go.laravel.com/task`, and the patterns of `go.laravel.com/validation/rule`. A report must be a panic the framework raises, in the framework's words. Issue #1 widens this to fixed errors and silent no-ops for later areas, and the [area-delivery](.agents/skills/area-delivery/SKILL.md) skill gives the rules. When the analyzers can't be sure, they stay silent: a false report costs more than a missed one.
 
 The code is grouped by area of the framework. Each area has its own folder at each level, next to the folders that every area shares.
 
@@ -8,6 +8,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | --- | --- |
 | `modelrelation`, `modelcolumn`, `modeltag` | The model area's analyzers. Users import these paths, so they stay at the top level |
 | `schedule` | The schedule area's analyzer, at the top level for the same reason |
+| `validation` | The validation area's analyzer, with the check of `rule.Regex` and `rule.NotRegex` patterns |
 | `analyzers` | `All`, the list of every analyzer, which `cmd/laravelgolint` and `plugin` use |
 | `internal/model/schema` | A model's schema read from its Go type, mirroring the framework's reflection |
 | `internal/model/calls` | Which argument of each `model` function and `Builder` method is a name, and what it names |
@@ -24,6 +25,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `testdata/model` | The model area's fixtures, in the `example.com/app` module |
 | `testdata/factory` | The fixtures of factory relationships |
 | `testdata/schedule` | The schedule area's fixtures |
+| `testdata/validation` | The validation area's fixtures |
 | `testdata/oracle` | Runs every test case of every area against the framework |
 | `proof/LaravelGoLint/Core` | Lean: what a report means and the name suggestion, for every area |
 | `proof/LaravelGoLint/Model` | Lean: proofs that the model area's checks are sound and complete, over a model of them |

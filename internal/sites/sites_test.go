@@ -39,6 +39,8 @@ type site struct {
 // w holds:
 //
 //   - every call of panic, fmt.Errorf, and errors.New,
+//   - every call of regexp.MustCompile given anything but a literal, whose
+//     panic is in mustCompile's words,
 //   - every call of a recorder: a function of any go.laravel.com package
 //     that writes the words of its own string parameter, as the scheduler's
 //     Task.fail writes them to Task.invalid, and console.Usagef to the
@@ -177,6 +179,8 @@ func enumerate(pkg *packages.Package, w words) (sites []site, wraps map[site]boo
 					switch {
 					case callee == "panic":
 						add(n, "panic", n.Args[0], nil, holders)
+					case callee == "regexp.MustCompile" && !literal(n.Args[0]):
+						sites = append(sites, site{position(pkg, n, name), "panic", mustCompile})
 					case callee == "fmt.Errorf" || callee == "errors.New":
 						add(n, "error", n, nil, holders)
 					case w.errorTypes[in.key(n.Fun)] && len(n.Args) == 1 && message(n.Args[0]):
@@ -199,6 +203,16 @@ func enumerate(pkg *packages.Package, w words) (sites []site, wraps map[site]boo
 	}
 
 	return sites, wraps, errs
+}
+
+// mustCompile is the format of regexp.MustCompile's panic. The standard
+// library writes its words, so no call of panic in the framework does.
+const mustCompile = "regexp: Compile(%v): %v"
+
+func literal(e ast.Expr) bool {
+	_, ok := e.(*ast.BasicLit)
+
+	return ok
 }
 
 // packageName names a package in a site: its path without go.laravel.com/,
@@ -676,6 +690,7 @@ var fixtures = map[string]string{
 	"cron":     "schedule",
 	"tick":     "schedule",
 	"task":     "schedule",
+	"regex":    "validation",
 }
 
 // patternRE matches one pattern of a want, and wantRE a want: its
@@ -724,9 +739,12 @@ var prefixRE = regexp.MustCompile(`^[a-z]+: `)
 
 // instance gives a regexp that matches the words of format with any
 // values, without the package's prefix, such as "db: ", which the reports
-// leave out.
+// leave out. They keep that of mustCompile, which names no package of the
+// framework.
 func instance(format string) *regexp.Regexp {
-	format = prefixRE.ReplaceAllString(format, "")
+	if format != mustCompile {
+		format = prefixRE.ReplaceAllString(format, "")
+	}
 	var b strings.Builder
 	for i, part := range verbRE.Split(format, -1) {
 		if i > 0 {
@@ -954,16 +972,16 @@ func read(t *testing.T, path string) string {
 }
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
-// each site of model, factory, schedule, task, the root package, and the
-// go.laravel.com packages the first four import, and no row for a site
-// that isn't there. Each want of the fixtures is the words of a Reported
+// each site of model, factory, schedule, task, validation/rule, the root
+// package, and the go.laravel.com packages the first five import, and no row
+// for a site that isn't there. Each want of the fixtures is the words of a Reported
 // row.
 func TestEverySiteHasARow(t *testing.T) {
 	var sites []site
 	var errs []string
 	wraps := map[site]bool{}
 	root := framework.Root(t)
-	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t)}, root)
+	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Rule(t)}, root)
 	seen := map[string]bool{}
 	for _, pkg := range pkgs {
 		seen[pkg.PkgPath] = true
@@ -1174,6 +1192,11 @@ func (a answer) Error() string {
 	}
 	return built
 }
+
+func compiled(pattern string) *regexp.Regexp {
+	_ = regexp.MustCompile("bb")
+	return regexp.MustCompile(pattern)
+}
 `
 
 // consoleSource is a package that recorderSource imports, with recorders
@@ -1228,7 +1251,7 @@ func TestEnumerateFindsRecorders(t *testing.T) {
 		at(71, "error", "line"), at(75, "error", "schedule: %v"), at(79, "error", "o %s"), at(79, "error", "p %d"),
 		at(83, "error", "r %d"), at(83, "error", "s"), at(83, "error", "t"), at(83, "error", "u"),
 		at(89, "error", "v"), at(91, "error", "w %d: %v"), at(92, "error", "x %q %s"), at(99, "error", "y"), at(101, "error", "z"),
-		at(108, "error", "q %q before it"), at(114, "error", "aa %d"), at(117, "error", ": %v"),
+		at(108, "error", "q %q before it"), at(114, "error", "aa %d"), at(117, "error", ": %v"), at(124, "panic", "regexp: Compile(%v): %v"),
 	}
 	if !slices.Equal(sites, want) {
 		t.Errorf("the sites are %v, want %v", sites, want)

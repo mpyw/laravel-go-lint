@@ -214,6 +214,26 @@ var (
 )
 `
 
+// The validation preamble declares what the validation page's examples use:
+// a form, whose Rules method an example declares, and a pattern.
+const validationPreamble = `package %s
+
+import (
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+)
+
+type StoreProduct struct {
+	SKU string
+}
+
+var (
+	pattern string
+	_       validation.Rules
+	_       rule.Check
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
@@ -283,6 +303,7 @@ var (
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
+	"validation.md": {validationPreamble, nil, ""},
 }
 
 // split cuts an example into the declarations it opens with and the
