@@ -785,6 +785,7 @@ control "a pattern is compiled as POSIX" validation/validation.go \
     go test -count=1 ./validation
 control --in-place "a pattern's want isn't what the framework says" testdata/validation/regex/regex.go \
     's/missing argument to repetition operator/missing argument for repetition operator/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 
 # The operators of queries, the dbquery analyzer's check.
 control "an operator in capitals is refused" internal/database/operator/operator.go \
