@@ -1,6 +1,6 @@
 # Validation
 
-The `validation` analyzer checks three things in a form: the patterns of its rules, the places of `validation.Sometimes` in its type, and the fields that `rule.Each` is given to. Each mistake panics on every request to the route, and the analyzer reports that panic before the program runs.
+The `validation` analyzer checks four things in a form: the patterns of its rules, the places of `validation.Sometimes` in its type, the field pointers that its rules are given, and the fields that `rule.Each` is given to. Each mistake panics on every request to the route, and the analyzer reports that panic before the program runs.
 
 ## What it reports
 
@@ -162,10 +162,115 @@ The report is the framework's panic message, without its `validation: ` prefix. 
 | Which mistake is reported when a form has several | The one that the framework panics on, which is the first it meets. The next is reported once that one is fixed |
 
 > [!NOTE]
-> Two other panics can come first. Each call that takes a pointer to the form refuses a nil one, in other words. And `validation.Validate` first resolves the field pointers of the rules it is given, and panics on a wrong one.
+> Two other panics can come first. Each call that takes a pointer to the form refuses a nil one, in other words. And `validation.Validate` first resolves the field pointers of the rules it is given, and panics on a [wrong one](#field-pointers).
 
 > [!NOTE]
 > The report names a type inside another's brackets by its import path, and a type of `package main` there by `main`, as in `validation.Sometimes[main.Address]`. That is what the built command prints. `go test` compiles the package under its import path, so the same panic in its tests has that path in place of `main`.
+
+### Field pointers
+
+`validation.For` finds the field of each `rule.Field` by its pointer. It panics when the pointer isn't of a field of the form that input can name. The pointer that a rule such as `rule.Same` or `rule.After` takes is found in the same way.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+var form struct {
+	Title  string
+	secret string
+}
+validation.For(&form,
+	rule.Field(&form.secret, rule.Required),
+)
+```
+
+</td>
+<td><code>field pointer of type *string on struct { Title string; secret string } refers to an unexported or json:"-" field</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var form, other struct{ Email string }
+r.ValidateInto(&form,
+	rule.Field(&other.Email, rule.Required),
+)
+```
+
+</td>
+<td><code>field pointer of type *string does not point to a field of struct { Email string } (pass pointers to fields of the struct given to validation.For)</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Password string }
+var confirmation string
+validation.For(&form,
+	rule.Field(&form.Password, rule.Same(&confirmation)),
+)
+```
+
+</td>
+<td><code>field pointer of type *string does not point to a field of struct { Password string } (pass pointers to fields of the struct given to validation.For)</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct {
+	Address *struct{ City string }
+}
+validation.For(&form,
+	rule.Field(&form.Address.City, rule.Required),
+)
+```
+
+</td>
+<td><code>cannot reference a field through pointer field struct { Address *struct { City string } }.Address; define rules on struct { City string } or guard with rule.When</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct {
+	City string `json:"address.city"`
+}
+validation.For(&form,
+	rule.Field(&form.City, rule.Required),
+)
+```
+
+</td>
+<td><code>JSON name "address.city" in struct { City string "json:\"address.city\"" }.address.city contains validation path syntax; use a JSON name without dots or a literal *</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's panic message, without its `validation: ` prefix, at the pointer.
+
+| The pointer is of | The report says that it |
+| --- | --- |
+| An unexported field, one tagged `json:"-"`, an embedded struct, a field that another of its name hides, the `Value` of a `validation.Sometimes`, or the form itself, unless the next row is about it | refers to an unexported or `json:"-"` field |
+| A part of a struct that input gives as text, such as the `Year` of a `date.Date`, or an embedded struct, or the form itself, that starts with such a struct | can't reference a subfield inside a scalar field |
+| A field of a struct that a field of the form points to | can't reference a field through a pointer field |
+| A field whose name has a dot or is `*`, or a field inside one | has a JSON name with path syntax |
+| Another variable, or a part of one | doesn't point to a field of the form |
+
+| Question | Answer |
+| --- | --- |
+| Which calls are read | `validation.For` and `validation.Validate`, and `ValidateInto`, `ValidateIntoBag`, and `QueryInto` of `web.Request` |
+| Which pointers are read | Each one written as `&x.A.B` in the call: a `rule.Field`'s, and that of `rule.Same`, `rule.Different`, `rule.GT`, `rule.GTE`, `rule.LT`, `rule.LTE`, `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, and `rule.DateEquals`, also inside a `rule.Each`, a `rule.When`, or a `rule.Message` |
+| When another variable is reported | When it can't share memory with the form. Two variables never do. When one of them is a pointer, their types tell: a pointer to a type that the form holds may lead into the form, so it isn't reported |
+| What an embedded pointer changes | The framework also looks into the struct that a pointer such as `*Base` leads to. A pointer to a place that such a struct may hold isn't reported, and neither is a `rule.Each` on it |
+
+> [!NOTE]
+> When the pointer goes through a field that is nil, as `&form.Address.City` does in a new form, the program panics in Go's words before `validation.For` runs. The advice of the report is the same: define the rules on the struct that the field points to.
 
 ### `rule.Each` on a field without items
 
@@ -373,16 +478,44 @@ validation.For(&form,
 <td>
 
 ```go
-var form struct {
-	Title string `json:"-"`
+type StoreOrder struct {
+	Shipping struct{ City string }
 }
+
+var form StoreOrder
+shipping := &form.Shipping
 validation.For(&form,
-	rule.Field(&form.Title, rule.Each(rule.Max(10))),
+	rule.Field(&shipping.City, rule.Required),
 )
 ```
 
 </td>
-<td>The framework panics on the field's pointer first, in other words, since input can't name the field. A check of this is planned.</td>
+<td>The variable points into the form, so the pointer is right. The analyzer reports no pointer variable whose type the form holds.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func rules(form, other *StoreProduct) validation.Rules {
+	return validation.For(form,
+		rule.Field(&other.SKU, rule.Required),
+	)
+}
+```
+
+</td>
+<td>Both may point to one form.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Tags []string }
+validation.For(&form, rule.Field(&form.Tags[0], rule.Required))
+```
+
+</td>
+<td>The items of a list may be anywhere in memory. The framework refuses the pointer: give the rules to the items with <code>rule.Each</code>.</td>
 </tr>
 <tr>
 <td>
@@ -406,14 +539,15 @@ func (f *StorePage[T]) Rules() validation.Rules {
 </tbody>
 </table>
 
-The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go).
+The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of field pointers are in [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go).
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
 | [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes` that the analyzer finds, and on none when it finds none. |
+| [Random pointers](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/pointer_oracle_test.go) | Pointers to parts of such forms, and of other variables that may lead into them, are given to `validation.For`, which must take each field that the analyzer takes, and refuse the others in the words of the report. |
 | [Lean proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Walk.lean) | A report is the framework's first panic. A form that a binding call accepts has no misplaced `Sometimes` at any depth. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
@@ -421,7 +555,6 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 ## What is still planned
 
-- A field pointer that is not a JSON-visible field of the `For` target
 - A `Rules` method with a signature the validator can't call
 - A pattern with the delimiters of PHP, such as `"/^x$/"`
 

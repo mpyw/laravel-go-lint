@@ -96,6 +96,34 @@ var Cases = []Case{
 	return b.String()
 }
 
+// oracleSeeds is how many seeds each oracle runs.
+func oracleSeeds() uint64 {
+	if n, err := strconv.ParseUint(os.Getenv("LGL_ORACLE_SEEDS"), 10, 64); err == nil {
+		return n
+	}
+
+	return 10
+}
+
+// oracleRun runs the program src in the module that genModule made in dir, and
+// reads the JSON that it prints into out.
+func oracleRun(t *testing.T, dir, src string, out any) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("go", "run", ".")
+	cmd.Dir, cmd.Env = dir, append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
+	cmd.Stderr = os.Stderr
+	b, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("the generated program in %s failed: %v", dir, err)
+	}
+	if err := json.Unmarshal(b, out); err != nil {
+		t.Fatal(err)
+	}
+}
+
 const oracleWords = " can only be used as a direct struct field"
 
 // TestWalkAgreesWithTheFramework gives generated forms to web.Request's
@@ -113,30 +141,15 @@ const oracleWords = " can only be used as a direct struct field"
 // It runs the framework, so it builds with the schemaoracle tag, and needs
 // go.laravel.com in the module cache.
 func TestWalkAgreesWithTheFramework(t *testing.T) {
-	seeds := uint64(10)
-	if n, err := strconv.ParseUint(os.Getenv("LGL_ORACLE_SEEDS"), 10, 64); err == nil {
-		seeds = n
-	}
+	seeds := oracleSeeds()
 	counts := map[string]int{}
 	for seed := range seeds {
 		g := genSeed(seed, counts)
 		forms := g.write()
 		dir := t.TempDir()
 		read := genModule(t, dir, g, forms, oracleCases(forms))
-		if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(oracleMain), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		cmd := exec.Command("go", "run", ".")
-		cmd.Dir, cmd.Env = dir, append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
-		cmd.Stderr = os.Stderr
-		out, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("seed %d: the generated program failed: %v\n%s", seed, err, g.src.String())
-		}
 		var framework []struct{ Bind, Validate string }
-		if err := json.Unmarshal(out, &framework); err != nil {
-			t.Fatal(err)
-		}
+		oracleRun(t, dir, oracleMain, &framework)
 		if len(framework) != len(forms) {
 			t.Fatalf("seed %d: the program ran %d of %d forms", seed, len(framework), len(forms))
 		}
