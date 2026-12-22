@@ -48,6 +48,9 @@ func TestTypeStringIsReflects(t *testing.T) {
 			t.Errorf("typeSpell(%s) = %q, %v, but reflect writes %q", c.expr, got, spelled, c.want)
 		}
 	}
+	if got, spelled := typeSpell(types.Typ[types.UntypedNil]); got != "<nil>" || !spelled {
+		t.Errorf("typeSpell(nil) = %q, %v, but %%T prints <nil>", got, spelled)
+	}
 	if _, spelled := typeSpell(types.Typ[types.Invalid]); spelled {
 		t.Errorf("typeSpell spells the invalid type, which no value has")
 	}

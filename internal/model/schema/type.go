@@ -24,7 +24,8 @@ func TypeSpellable(t types.Type) bool {
 }
 
 // TypeWords writes a message, with each types.Type among args as reflect's
-// String gives it. It returns "" when TypeString can't tell that of one.
+// String gives it, and an untyped nil's as <nil>. It returns "" when
+// TypeString can't tell that of one.
 func TypeWords(format string, args ...any) string {
 	words := slices.Clone(args)
 	for i, arg := range args {
@@ -68,6 +69,9 @@ func (w *typeWriter) typ(t types.Type) {
 		switch t.Kind() {
 		case types.UnsafePointer:
 			w.WriteString("unsafe.Pointer")
+		case types.UntypedNil:
+			// A nil has no type to reflect, and %T prints this.
+			w.WriteString("<nil>")
 		case types.Invalid:
 			w.unknown = true
 		default:

@@ -825,15 +825,10 @@ func (ch *checker) parentArg(m *schema.Model) bool {
 	case !c.Spec.Struct && pointer && isStruct(p.Elem()):
 		return true
 	}
-	var given any = t
-	if null {
-		// The framework's %T of a nil interface.
-		given = "<nil>"
-	}
 	if c.Spec.Struct {
-		ch.reportRelations(arg, "%s takes a model or a non-nil pointer to a model, but was given %s", c.Name, given)
+		ch.reportRelations(arg, "%s takes a model or a non-nil pointer to a model, but was given %s", c.Name, t)
 	} else {
-		ch.reportRelations(arg, "%s takes a non-nil pointer to a parent model, but was given %s", c.Name, given)
+		ch.reportRelations(arg, "%s takes a non-nil pointer to a parent model, but was given %s", c.Name, t)
 	}
 
 	return false

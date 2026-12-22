@@ -830,8 +830,8 @@ control "a join row's model whose name isn't known is named" internal/model/sche
 control "an embed is given a type whose name isn't known" internal/model/check/check.go \
     's/return schema\.TypeString\(t\), schema\.TypeSpellable\(t\)/return schema.TypeString(t), true/' \
     go test -count=1 -run TestAnalyzer ./modelcolumn
-control "a nil parent is given by its type" internal/model/check/check.go \
-    's/\tif null \{/\tif false {/' \
+control "a nil parent is given by its type" internal/model/schema/type.go \
+    's/case types\.UntypedNil:/case types.UntypedRune:/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
 control "a tag's words with a type that isn't known are reported" modeltag/modeltag.go \
     's/if !ok \|\| words == "" \{/if !ok {/' \
