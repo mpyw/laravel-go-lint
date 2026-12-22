@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, and Q of the queries of `go.laravel.com/db`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, and R of the route area, `go.laravel.com/routing`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -17,7 +17,7 @@ The families A to N are of the model area, `go.laravel.com/model`, P of the fact
 | Open | Nothing checks it. The row says what would. |
 
 A row's evidence column names every check that applies. The status is the strongest one.
-Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, and in family U under `testdata/auth/`.
+Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, and in family R under `testdata/route/`.
 
 > [!NOTE]
 > `relation.go:226-241` is `OrderUnsure`.
@@ -29,12 +29,12 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | Status | Rows |
 | --- | --- |
 | Lean | 24 |
-| Lean + diff | 23 |
-| Oracle | 107 |
-| Test | 45 |
+| Lean + diff | 26 |
+| Oracle | 112 |
+| Test | 46 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 201 |
+| Total | 210 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. `test_all.sh` and CI run it.
 
@@ -43,7 +43,7 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 Each link checks one step from the framework to a report.
 
 1. **Lean proves the model.** A theorem shows that a port of the analyzer agrees with a port of the framework. Some prove a property instead, such as strict progress. `proof/verify.sh` builds every file and fails when a theorem in `proof/Axioms.lean` rests on an axiom beyond Lean's standard three.
-2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, `internal/model/schema/lean_column_test.go`, `internal/model/schema/lean_relation_test.go`, `internal/schedule/chain/lean_test.go`, and `internal/schedule/tick/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
+2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, `internal/model/schema/lean_column_test.go`, `internal/model/schema/lean_relation_test.go`, `internal/schedule/chain/lean_test.go`, `internal/schedule/tick/lean_test.go`, and `internal/route/uri/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
 3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with want comments must panic with a message one of them matches in full, and each want must be the panic of some case, since a call with several mistakes panics at only one. A case without one must not panic with the framework's own message. `internal/model/schema/oracle_test.go` does the same for schema reading on random types, `internal/model/check/runtime_oracle_test.go` for `Factory.runtime`, the Lean model of the framework's factory methods, on generated calls, and `internal/schedule/chain/runtime_oracle_test.go` for `Schedule.runtime`, the Lean model of the scheduler's `Check`, on generated chains. `internal/schedule/tick/runtime_oracle_test.go` does so for `Tick.runtime`, the Lean model of `checkTicks`, on generated lists of ticks. A schedule case must make `Check` fail with an error a want matches in full, in place of a panic, and a case of ticks must make `laravel.New` fail with every want, and no other error of a tick.
 4. **Controls show each check can fail.** `scripts/controls.sh` seeds a known bug, runs the check, and fails if the check still passes.
 
@@ -52,6 +52,7 @@ Each link checks one step from the framework to a report.
 > Path, Column, Table, Check, Call, Monotone, the aggregate half of Tag, and the walk in Fix have no diff test.
 > Factory's model is tested on both sides: `TestFactoryAgreesWithLean` holds the analyzer to `Factory.analyze`, and `TestLeanRuntimeAgreesWithTheFramework` holds the framework to `Factory.runtime`, on one generator. It compares a call exactly where `Factory.reachesTail` is false. A panic in words the analyzer doesn't give, `.other`, carries the step that panics (`Factory.Other`), and must be the framework's panic at that step, rendered from the framework's format. A call that reaches a model function's tail, which the model leaves open, must do what the oracle predicts from the world, in the scoped silence of P20. Its unread type is a Loop whose tag the framework panics on, which the analyzer's side reads too, so `Schema.unread` is tested on both sides.
 > The scheduler's model is tested on both sides too: `TestScheduleAgreesWithLean` holds the analyzer to `Analyze.analyze`, and `TestLeanRuntimeAgreesWithTheFramework` in `internal/schedule/chain` holds `Check` to `Schedule.runtime`, on one generator, exactly on every chain. Every problem of `Check` is this area's, rendered from the framework's format, but for the unregistered command, `.noCommand`, which the analyzer leaves out (T14).
+> The model of a route's path is one port for both sides, since the analyzer's parser is the framework's own: `TestTheParserIsTheFrameworks` holds `internal/route/uri` to the framework's source, and `TestProblemAgreesWithLean` holds the model to `internal/route/uri`.
 > No other test runs Lean's model of the framework: every other framework-side definition is tied to go.laravel.com by reading.
 > For those, the oracle fixtures named in the row are the only run-time link to the framework.
 
@@ -60,7 +61,7 @@ Each link checks one step from the framework to a report.
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | S0 | Each diagnostic names a check that fails: with the call's other mistakes fixed, every order the framework may take panics with it, in the framework's words. The first diagnostic of a call is the first panic of some run. A later one need not be (`With("a", "b")` with both wrong). When unsure, the analyzer stays silent. | Oracle | `Check.genuine_run`, `Check.head_reports_run`, `Check.stopped_genuine`; `Check.s0_too_strong` refutes "every diagnostic is a first panic". `TestFrameworkPanicsExactlyWhereTheAnalyzersReport`, `TestFrameworkPanicsOnExactlyTheTagsReported`, `TestReaderAgreesWithTheFramework`. |
-| S1 | Every panic and fixed error of `model`, `factory`, `schedule`, `task`, `auth`, `validation/rule`, the root package `go.laravel.com`, and the `go.laravel.com` packages the first six import has one row in `proof/SITES.md`: Reported by analyzers, under rows of this file; Missed, when constants in the user's source can decide it, under issues or items of "Missed reports still open"; Out of scope, when they can't; or Internal, each with its reason. A fixed error includes the words of an error type's `Error` method, and those it builds in a variable that it returns. Each pattern of each want of the fixtures is the words of a row Reported by its analyzer, and a want inside a wrapper's words, such as `the task %s: %s`, counts only when its inner words are too. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the packages and the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, a Reported row that no want of its analyzer's fixtures gives the words of, and a want pattern that no Reported row gives the words of. `TestEnumerateFindsRecorders` holds the enumeration to recorders, of its own package and of another, holders, error types, and the shapes it must fail on, `TestReadWantsReadsEveryPattern` to every pattern of a want, and `TestUnreportedPeelsWrappers` to a wrapper's inner words. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there", "a want is the words of no row of SITES.md", "the site list leaves out the imported packages", "the site list leaves out the root package", "a recorder's call isn't a site", "a recorder of another package isn't found", "a recorder of a format parameter isn't found", "an Error method's words aren't sites", "a message an Error method returns in a variable isn't a site", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a variable that starts empty isn't a holder", "a verb with words after it takes words", "a recorder's format doesn't wrap an err", "a recorder's wrapper counts without its inner words", "fmt.Errorf or errors.New as a value is allowed", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", "a wrapper's inner words aren't checked". |
+| S1 | Every panic and fixed error of `model`, `factory`, `schedule`, `task`, `auth`, `validation/rule`, `routing`, the root package `go.laravel.com`, and the `go.laravel.com` packages the first seven import has one row in `proof/SITES.md`: Reported by analyzers, under rows of this file; Missed, when constants in the user's source can decide it, under issues or items of "Missed reports still open"; Out of scope, when they can't; or Internal, each with its reason. A fixed error includes the words of an error type's `Error` method, and those it builds in a variable that it returns. Each pattern of each want of the fixtures is the words of a row Reported by its analyzer, and a want inside a wrapper's words, such as `the task %s: %s`, counts only when its inner words are too. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the packages and the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, a Reported row that no want of its analyzer's fixtures gives the words of, and a want pattern that no Reported row gives the words of. `TestEnumerateFindsRecorders` holds the enumeration to recorders, of its own package and of another, holders, error types, and the shapes it must fail on, `TestReadWantsReadsEveryPattern` to every pattern of a want, and `TestUnreportedPeelsWrappers` to a wrapper's inner words. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there", "a want is the words of no row of SITES.md", "the site list leaves out the imported packages", "the site list leaves out the root package", "a recorder's call isn't a site", "a recorder of another package isn't found", "a recorder of a format parameter isn't found", "an Error method's words aren't sites", "a message an Error method returns in a variable isn't a site", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a variable that starts empty isn't a holder", "a verb with words after it takes words", "a recorder's format doesn't wrap an err", "a recorder's wrapper counts without its inner words", "fmt.Errorf or errors.New as a value is allowed", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", "a wrapper's inner words aren't checked". |
 
 ## A. Columns
 
@@ -350,6 +351,22 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 | Q4 | The analyzer reads a call that names the method: on a builder, on a type that embeds one, in parentheses, or as a method expression. It leaves out a method of the same name on another type, a call through a variable or an interface, an operator that isn't a constant, and a call whose arguments are one call of several results. | Oracle | `operator/operator.go`, `operator/unsure.go` (analysistest only: the framework refuses the operator). Controls "an operator in a variable is read as empty", "a call of several results has an operator", "a query method through a variable has a callee", "a method of any type with the builder's names is read", "the receiver of a method expression is its first argument", "an embedded builder has no model". |
 | Q5 | Each call of a chain is reported on its own, as S0 says of a call's mistakes. A query returns its first error, and a chain of a `model.Builder` panics at the first wrong name, so a mistake in an earlier call comes first, and the report is what the framework says once that one is fixed. | Test | `operator/operator.go` (the chain with two refused operators, which the oracle runs, and which returns the first). `operator/unsure.go` (`later`, analysistest only: a `WhereIn` of a number and a wrong column before the operator). |
 
+## R. Routes
+
+The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with `(*routing.Router).Handler`, which returns an error for each route it rejects, and the application doesn't boot. R1 to R9 are of a route's path, which the `routetable` analyzer checks. Fixture paths in this family are under `testdata/route/`. `internal/route/uri` is the framework's own parser, copied, and `Route/Path.lean` is a port of it. The analyzer runs the parser on less than the framework does, the constant prefixes and the path of one expression, and the theorems say what a report on them means for the whole path. The oracle compiles each case twice, on a new router and on one with the prefix `/area/{zone}`.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| R1 | A report on a path means that the framework rejects the route, whatever prefix the router had before the part that the analyzer reads. | Lean + diff | `Route.Path.sound`, over `Route.Path.runtime_eq`: the path is the segments of its prefixes and of its own text, in order, and a space in any comes first. `TestProblemAgreesWithLean`. `path/path.go`, which the oracle runs under a prefix too. Control "the Lean model calls a wildcard before the end one after an optional parameter". |
+| R2 | The words of a report are the framework's when that prefix is fine: it has no space, each of its segments is text or a `{name}`, and no name in it repeats or is in the part that the analyzer reads. Otherwise the framework may give another mistake first, one of the prefix or one that starts in it, and the report is what is left once the prefix is changed. | Lean + diff | `Route.Path.sound_words`, `Route.Path.sound_words_witness`. `Route.Path.other_words` shows why each condition is needed. The oracle's second run, under `/area/{zone}`. |
+| R3 | On a router without a prefix before the part that it reads, the analyzer reports the framework's first mistake of the path, and is silent when there is none. A mistake that only the whole path has, such as a parameter that the unread prefix has too, is missed. | Lean + diff | `Route.Path.complete`, `Route.Path.missed`. `path/path.go` (the cases of several mistakes). `path/unsure.go`. |
+| R4 | The analyzer's parser is the framework's: the segments, the order of the checks, and the words (`internal/routepattern/routepattern.go:16-61`, `routing/pattern.go:18-66`, `routing/router.go:476-480`). | Oracle | `TestTheParserIsTheFrameworks` compares each declaration with the framework's source. `path/path.go` (`Paths`). Controls "the parser's words differ from the framework's", "a space in a route's path passes", "an empty segment passes", "a brace on one side of a segment is a parameter", "a parameter's name may have a hyphen", "the rest of a path may name a field", "a parameter's field may be empty", "a segment may follow an optional parameter", "a segment may follow the rest of the path", "a parameter may appear twice". |
+| R5 | The analyzer reads the path of each method of `*routing.Router` that returns the route it registers: its `uri`, `from`, or `pattern` argument. In `Handle`'s, the path is what follows the first space, without the spaces around it (`routing/router.go:155-157`). A `Fallback`'s path is its router's prefix (`routing/table.go:153`). `Resource` and `Singleton`, which register several routes, aren't read. | Oracle | `path/path.go` (`Methods`, and the fallbacks of `Prefixes`). `TestMethodsAreTheFrameworks`. Controls "a redirect's path is its destination", "Handle's method is a part of its path", "the spaces after Handle's method are a part of its path", "the prefix of a fallback isn't read". |
+| R6 | The analyzer reads the constant prefixes at the end of the chain of calls that makes the router, in their order. `Prefix` is the only method that writes a router's prefix, so the others keep it. A prefix that isn't a constant ends the reading, and so does a router in a variable, a parameter, or a field. | Oracle | `path/path.go` (`Prefixes`). `TestOnlyPrefixSetsThePrefix`. `path/unsure.go`. Controls "a prefix and a path keep the slashes between them", "a prefix it can't read is skipped", "a router's other settings drop its prefix", "a prefix is read after the ones before it". |
+| R7 | The framework rejects a route without a handler before it reads its path (`routing/table.go:182-186`), so the analyzer is silent when the handler is a literal nil. `Handle` wraps its handler, so its route always has one. A handler in a variable, or a converted nil such as `web.Handler(nil)`, is taken as one: when it is nil, the framework says that first, and the report is what it says once there is a handler. | Oracle | `path/path.go` (`Others`, and `Handle` with nil). Control "the path of a route without a handler is reported". |
+| R8 | A report doesn't depend on where the call is: in an `if`, in a helper that is given the router, or on any router. As I2 says, a report assumes that the run reaches the call, and here that the router is compiled after it. A router serves nothing before it is compiled, so a route that a report is wrong about is one that nothing serves. | Oracle | `path/path.go` (`Places`). |
+| R9 | A report leaves out the start of the framework's line, which holds the place, the methods, the domain, and the whole path, since the analyzer can't see the prefix of the router that a routes function is given (`router.go:31-50`). It is at the first argument by whose end the path has the mistake: the path, or a prefix. The analyzer is silent on a path that isn't a constant, a method called through a variable, an interface, or a method expression, and the methods of other types. | Test | `path/path.go` (the reports at a line of a chain), `path/unsure.go`. Controls "a wrong prefix is reported at the path", "a path it can't read is empty", "a call of several results has a path", "a method of any type with a router's names is read", "a function in a field is a router's method", "a route's want isn't what the framework says". |
+
 ## Violations found
 
 The independent enumeration found V1 to V25. The proofs found two more.
@@ -388,7 +405,7 @@ Commits are on `main`.
 ## Controls
 
 `scripts/controls.sh` seeds each bug in turn and requires the check after it to fail.
-CI runs all 230 controls and fails when one isn't caught. The script names the check for each.
+CI runs all 258 controls and fails when one isn't caught. The script names the check for each.
 
 | control |
 | --- |
@@ -589,6 +606,34 @@ CI runs all 230 controls and fails when one isn't caught. The script names the c
 | a provider's want isn't what the framework says |
 | the auth page shows a report the analyzer doesn't give |
 | the auth page lists a silent example that reports |
+| a space in a route's path passes |
+| an empty segment passes |
+| a brace on one side of a segment is a parameter |
+| a parameter's name may have a hyphen |
+| the rest of a path may name a field |
+| a parameter's field may be empty |
+| a segment may follow an optional parameter |
+| a segment may follow the rest of the path |
+| a parameter may appear twice |
+| a prefix and a path keep the slashes between them |
+| the parser's words differ from the framework's |
+| the Lean model calls a wildcard before the end one after an optional parameter |
+| the path of a route without a handler is reported |
+| Handle's method is a part of its path |
+| the spaces after Handle's method are a part of its path |
+| a call of several results has a path |
+| the prefix of a fallback isn't read |
+| a path it can't read is empty |
+| a prefix it can't read is skipped |
+| a router's other settings drop its prefix |
+| a prefix is read after the ones before it |
+| a method of any type with a router's names is read |
+| a function in a field is a router's method |
+| a wrong prefix is reported at the path |
+| a redirect's path is its destination |
+| a route's want isn't what the framework says |
+| the routes page shows a report the analyzer doesn't give |
+| the routes page lists a silent example that reports |
 | the patterns of Regex aren't read |
 | the patterns of NotRegex aren't read |
 | the functions of any package named rule are read |
@@ -689,3 +734,8 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR71 | A rule whose own `Validate` method is called, outside `validation.For`, panics whatever its arguments: `rule.Each(...)` and `rule.When(...)` (`validation/rule/rule.go:218`, `:238`), and a rule given a field pointer, such as `rule.Same(&f.Email)` (`:96`). A custom rule that wraps one does this. No analyzer reads it, and #5 lists it as not planned. |
 | MR72 | `rule.Regex` and `rule.NotRegex` given a pattern that doesn't compile and isn't a constant, such as one in a variable that is never assigned again, or called through a variable, panic and aren't reported (K2). |
 | MR80 | An operator that the builder refuses isn't reported when it isn't a constant, or in a call through a variable or an interface (Q4). In a `model.Builder` method that checks a name it isn't either when the name isn't a constant, when T is a type parameter or an instance such as `Box[int]`, or when the column may be of a table whose name isn't known (Q2). |
+| MR90 | A route's path that the analyzer reads as fine, or doesn't read, stops the boot and isn't reported when: `http.ServeMux` refuses it in its own words (`routing/table.go:234`), such as one with a dot segment, `/a/../b`, or a `Handle` pattern whose text before the space isn't a method, such as `/a /b`, or a method given to `Match` that isn't one; the mistake is in a prefix in a variable or around a `Group`, or needs that prefix, as a parameter in both does (R3, R6); or the method is called through a variable, an interface, or a method expression (R9). #7 plans the conflicts of `http.ServeMux`, and the paths of `Resource` and `Singleton`. |
+| MR91 | Constants given to `broadcast` decide errors that #4 and #15 don't plan: a connection's name that the application doesn't have, given to `broadcast.Via` (`broadcast/broadcast.go:508`), and a payload with an `__inertia` field beside Inertia props (`:555`), both of which #4 lists as not planned; Inertia props that aren't a JSON object (`:545`); a `broadcast.Reverb` literal without its ID, key, secret, or a URL that is an origin (`broadcast/connection.go:53`, `:56`, `:60`), as REVERB_ variables in an Env literal are too (MR29); and `Broadcaster.Authorize` on a connection that isn't Reverb's (`:614`), for a presence channel without a member (`:620`), with a member whose `Info` can't encode (`:627`), or with a socket ID of the wrong form (`broadcast/socket.go:63`). So does a name given to `Channel.UnmarshalText` (`:145`). |
+| MR92 | A `feature.Definition`, which `feature.Find` or a list of flags gives, has no scope or value type that the compiler checks. A scope of another type than the flag's, given to `Features.ValueOf`, `Scoped.ValueOf`, or `Scoped.Set` (`feature/features.go:98`, `:114`, `:476`), and a constant value that doesn't fit the flag's, given to `Scoped.Set` (`feature/check.go:206`), return an error. No analyzer reads them, and #11 doesn't list them. |
+| MR93 | A route without `inertia.Middleware` fails `inertia.Render` and panics in `inertia.Share` and the other functions that change the page (`inertia/inertia.go:104`, `:115`). The routes and their middleware are in the source, across packages, and #7 lists the check as not planned. A prop of a type that can't encode as JSON and isn't a function, such as a channel, fails the render (`inertia/page.go:156`, `:168`), and #8 plans only the functions. A live prop whose event's `BroadcastOn` returns no channels fails it too (`inertia/props.go:184`), and #8 leaves it out. |
+| MR94 | The functions of a view, such as `date`, `round`, and `groupBy`, fail the render when they are given the wrong number or type of arguments, or a field or a feature that isn't there, and those that need the request panic without one (`view/auth.go`, `feature.go`, `format.go`, `lists.go`, `markup.go`, `view.go:214`). A template gives the arguments, from its own text and from the data that Go gives the view. A Go program can also call the functions that `view.Funcs` returns. #7 and #8 leave templates to a linter of their own. |

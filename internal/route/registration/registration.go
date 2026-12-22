@@ -1,0 +1,174 @@
+// Package registration reads the registrations of routes on a
+// *routing.Router, of go.laravel.com/routing, and reports the constant paths
+// that the framework can't read. (*routing.Router).Handler returns an error
+// for such a route, which stops the application from booting.
+package registration
+
+import (
+	"go/ast"
+	"go/constant"
+	"go/types"
+	"slices"
+	"strings"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/inspector"
+
+	"github.com/mpyw/laravel-go-lint/internal/route/uri"
+)
+
+const router = "(*go.laravel.com/routing.Router)."
+
+// A method is how a method of *routing.Router registers a route.
+type method struct {
+	// path is the place of the route's path in the arguments, or -1 for
+	// Fallback, whose path is its router's prefix alone.
+	path int
+	// handler is whether the last argument is the route's web.Handler. The
+	// framework rejects a route without one before it reads the path
+	// (routing/table.go:182-186).
+	handler bool
+}
+
+// methods are the methods of *routing.Router that return the route they
+// register, which TestMethodsAreTheFrameworks reads from its source.
+// Resource and Singleton, which register several, aren't read.
+var methods = map[string]method{
+	"Get":               {0, true},
+	"Post":              {0, true},
+	"Put":               {0, true},
+	"Patch":             {0, true},
+	"Delete":            {0, true},
+	"Options":           {0, true},
+	"Any":               {0, true},
+	"Match":             {1, true},
+	"Handle":            {0, false},
+	"Redirect":          {0, false},
+	"PermanentRedirect": {0, false},
+	"View":              {0, false},
+	"Inertia":           {0, false},
+	"Fallback":          {-1, true},
+}
+
+// Run reports each registration whose constant path, with the constant
+// prefixes written before it in the same expression, has a problem. No
+// router can serve such a route, so where the call is, and whether it runs,
+// doesn't matter.
+//
+// The report leaves out the start of the framework's line, such as
+// "routes/web.go:12: GET /admin/users/user-{id}: ". It holds the whole
+// path, and a routes function can't see the prefix of the router it is
+// given, such as the API's.
+func Run(pass *analysis.Pass) {
+	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+		call := n.(*ast.CallExpr)
+		name, on := routerMethod(pass.TypesInfo, call)
+		m, ok := methods[name]
+		if !ok || m.handler && pass.TypesInfo.Types[call.Args[len(call.Args)-1]].IsNil() {
+			return
+		}
+		// A fallback answers its prefix, joined with "/"
+		// (routing/table.go:153).
+		own, path := ast.Expr(call), "/"
+		if m.path >= 0 {
+			// The arguments may be one call of several results, as in
+			// Match(route()).
+			if m.path >= len(call.Args) {
+				return
+			}
+			own = call.Args[m.path]
+			if path, ok = text(pass.TypesInfo, own); !ok {
+				return
+			}
+			if name == "Handle" {
+				path = handled(path)
+			}
+		}
+		args, parts := prefixes(pass.TypesInfo, on)
+		args, parts = append(args, own), append(parts, path)
+		problem := uri.Problem(parts...)
+		if problem == "" {
+			return
+		}
+		// The argument that holds the problem is the first by whose end the
+		// path has it. A space comes before every other problem, so the path
+		// may have another one before.
+		at := 0
+		for uri.Problem(parts[:at+1]...) != problem {
+			at++
+		}
+		pass.ReportRangef(args[at], "%s", problem)
+	})
+}
+
+// handled is the path in Handle's pattern, which may start with a method
+// (routing/router.go:155).
+func handled(pattern string) string {
+	if _, path, ok := strings.Cut(pattern, " "); ok {
+		return strings.TrimSpace(path)
+	}
+
+	return pattern
+}
+
+// prefixes reads the constant prefixes at the end of the chain of calls that
+// makes a router, as in route.Prefix("/admin").Middleware(m), in their
+// order. A prefix that isn't a constant ends the reading, as a router in a
+// variable does. Every other method keeps the router's prefix.
+func prefixes(info *types.Info, router ast.Expr) (args []ast.Expr, parts []string) {
+	for {
+		call, ok := ast.Unparen(router).(*ast.CallExpr)
+		if !ok {
+			break
+		}
+		name, on := routerMethod(info, call)
+		if name == "" {
+			break
+		}
+		if name == "Prefix" {
+			prefix, ok := text(info, call.Args[0])
+			if !ok {
+				break
+			}
+			args, parts = append(args, call.Args[0]), append(parts, prefix)
+		}
+		router = on
+	}
+	slices.Reverse(args)
+	slices.Reverse(parts)
+
+	return args, parts
+}
+
+// routerMethod is the name of the method of *routing.Router that call calls,
+// and the router it calls it on, or "" for any other call. A method
+// expression, as in (*routing.Router).Get(route, "/", home), has the router
+// where the method has its path, so it has no constant there.
+func routerMethod(info *types.Info, call *ast.CallExpr) (name string, on ast.Expr) {
+	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+	if !ok {
+		return "", nil
+	}
+	fn, ok := info.Uses[sel.Sel].(*types.Func)
+	if !ok {
+		return "", nil
+	}
+	name, ok = strings.CutPrefix(fn.FullName(), router)
+	if !ok {
+		return "", nil
+	}
+
+	return name, sel.X
+}
+
+// text is the constant string e.
+func text(info *types.Info, e ast.Expr) (string, bool) {
+	value := info.Types[e].Value
+	if value == nil {
+		return "", false
+	}
+
+	return constant.StringVal(value), true
+}

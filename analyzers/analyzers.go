@@ -9,6 +9,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
+	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/schedule"
 	"github.com/mpyw/laravel-go-lint/validation"
 )
@@ -22,4 +23,5 @@ var All = []*analysis.Analyzer{
 	schedule.Analyzer,
 	validation.Analyzer,
 	dbquery.Analyzer,
+	routetable.Analyzer,
 }

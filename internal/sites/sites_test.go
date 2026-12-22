@@ -692,6 +692,7 @@ var fixtures = map[string]string{
 	"task":     "schedule",
 	"regex":    "validation",
 	"operator": "dbquery",
+	"path":     "routetable",
 }
 
 // patternRE matches one pattern of a want, and wantRE a want: its
@@ -973,16 +974,16 @@ func read(t *testing.T, path string) string {
 }
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
-// each site of model, factory, schedule, task, auth, validation/rule, the
-// root package, and the go.laravel.com packages the first six import, and no
-// row for a site that isn't there. Each want of the fixtures is the words of a
+// each site of model, factory, schedule, task, auth, validation/rule, routing,
+// the root package, and the go.laravel.com packages the first seven import, and
+// no row for a site that isn't there. Each want of the fixtures is the words of a
 // Reported row.
 func TestEverySiteHasARow(t *testing.T) {
 	var sites []site
 	var errs []string
 	wraps := map[site]bool{}
 	root := framework.Root(t)
-	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t)}, root)
+	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t)}, root)
 	seen := map[string]bool{}
 	for _, pkg := range pkgs {
 		seen[pkg.PkgPath] = true
