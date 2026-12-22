@@ -37,9 +37,8 @@ var validationArea = func() area {
 		use:     func(context.Context) {},
 		outcome: func(run func()) (string, bool) {
 			got := panicOf(run)
-			rest, ok := strings.CutPrefix(got, "validation: ")
-			if ok && validationWords.MatchString(rest) {
-				return rest, true
+			if rest, ok := strings.CutPrefix(got, "validation: "); ok {
+				return rest, validationWords.MatchString(rest)
 			}
 
 			return got, strings.HasPrefix(got, "regexp: ")
