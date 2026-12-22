@@ -606,6 +606,9 @@ control "the functions of any package named task are read" internal/schedule/tas
 control "a call of several results is read as the arguments of a task call" internal/schedule/task/task.go \
     's/ \|\| boot\.Spread\(pass\.TypesInfo, call\)//' \
     go test -count=1 ./schedule
+control "a task call through a variable has a callee" internal/schedule/task/task.go \
+    's/fn == nil \|\| //' \
+    go test -count=1 ./schedule
 control "a limit is reported at its call" internal/schedule/task/task.go \
     's/ReportRangef\(call\.Args\[limitArg\], /ReportRangef(call, /' \
     go test -count=1 ./schedule
@@ -662,6 +665,9 @@ control "a recorder of a format parameter isn't found" internal/sites/sites_test
 control "an Error method's words aren't sites" internal/sites/sites_test.go \
     's/if errorMethod && message\(r\)/if false \&\& errorMethod \&\& message(r)/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a message an Error method returns in a variable isn't a site" internal/sites/sites_test.go \
+    's/holder \|\| returned\[types\.ExprString\(lhs\)\]/holder/' \
+    go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites
 control "a local declaration ends a function's holders" internal/sites/sites_test.go \
     's/(\t+)case \*ast\.ValueSpec:\n/$1case *ast.DeclStmt:\n$1\tholders = nil\n$1case *ast.ValueSpec:\n/' \
     go test -count=1 -run TestEnumerateFindsRecorders ./internal/sites

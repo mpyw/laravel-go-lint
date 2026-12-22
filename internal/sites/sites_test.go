@@ -47,10 +47,12 @@ type site struct {
 //     starts from a field that a recorder writes, as Task.check's problem,
 //     or from "" when an error or a panic ends with a verb that takes it, as
 //     checkTicks's problem,
-//   - every return of a message from an Error method, and every message
-//     written to a field that an Error method returns whole, by an
-//     assignment or a composite literal, given without a key to a composite
-//     literal of a type that has an Error method, or converted to one.
+//   - every return of a message from an Error method, every message given
+//     or appended to a variable that such a method returns whole, as
+//     httpclient's StatusError builds its own, and every message written
+//     to a field that an Error method returns whole, by an assignment or a
+//     composite literal, given without a key to a composite literal of a
+//     type that has an Error method, or converted to one.
 //
 // A message is an expression that holds a string literal, such as "x",
 // fmt.Sprintf("x %s", v), or "x " + v.
@@ -89,25 +91,35 @@ func enumerate(pkg *packages.Package, w words) (sites []site, wraps map[site]boo
 		}
 		for _, d := range f.Decls {
 			inRecorder, errorMethod := false, false
+			// returned are the variables that an Error method returns whole.
+			returned := map[string]bool{}
 			if fd, ok := d.(*ast.FuncDecl); ok {
 				inRecorder = len(w.recorders[in.declared(fd)]) > 0
 				errorMethod = isErrorMethod(fd)
+				if errorMethod {
+					for _, e := range returnedWhole(fd) {
+						if id, ok := e.(*ast.Ident); ok {
+							returned[id.Name] = true
+						}
+					}
+				}
 			}
 			holders, carried, called := []string{}, w.carried(in, d), map[ast.Expr]bool{}
-			// assign handles lhs = rhs, with a nil rhs when one call
-			// gives several values.
+			// assign handles lhs = rhs, and lhs += rhs, with a nil rhs
+			// when one call gives several values.
 			assign := func(n ast.Node, lhs, rhs ast.Expr) {
 				_, isField := rhs.(*ast.SelectorExpr)
 				if isField && w.fields[in.key(rhs)] || carried[types.ExprString(lhs)] && empty(rhs) {
 					holders = append(holders, types.ExprString(lhs))
 					return
 				}
-				if slices.Contains(holders, types.ExprString(lhs)) {
+				holder := slices.Contains(holders, types.ExprString(lhs))
+				if holder || returned[types.ExprString(lhs)] {
 					switch {
 					case errorText(rhs):
 					case rhs != nil && message(rhs):
 						add(n, "error", rhs, nil, holders)
-					default:
+					case holder:
 						fail(n, "gives the holder %s a value that isn't a message", types.ExprString(lhs))
 					}
 				}
@@ -452,27 +464,38 @@ func (w words) readErrorMethod(in file, fd *ast.FuncDecl) {
 			w.messageFields[in.key(e)] = true
 		}
 	}
+	for _, e := range returnedWhole(fd) {
+		whole(e)
+	}
 	ast.Inspect(fd.Body, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.ReturnStmt:
-			for _, r := range n.Results {
+		if n, ok := n.(*ast.AssignStmt); ok && n.Tok == token.DEFINE {
+			for _, r := range n.Rhs {
 				whole(r)
-				if call, ok := r.(*ast.CallExpr); ok && !strings.HasPrefix(types.ExprString(call.Fun), "fmt.") {
-					for _, arg := range call.Args {
-						whole(arg)
-					}
-				}
 			}
-		case *ast.AssignStmt:
-			if n.Tok == token.DEFINE {
-				for _, r := range n.Rhs {
-					whole(r)
+		}
+
+		return true
+	})
+}
+
+// returnedWhole gives the expressions that the Error method fd returns
+// whole: each result, and each argument of a call in a result, unless the
+// call is fmt's.
+func returnedWhole(fd *ast.FuncDecl) (out []ast.Expr) {
+	ast.Inspect(fd, func(n ast.Node) bool {
+		if ret, ok := n.(*ast.ReturnStmt); ok {
+			for _, r := range ret.Results {
+				out = append(out, r)
+				if call, ok := r.(*ast.CallExpr); ok && !strings.HasPrefix(types.ExprString(call.Fun), "fmt.") {
+					out = append(out, call.Args...)
 				}
 			}
 		}
 
 		return true
 	})
+
+	return out
 }
 
 // message reports whether e writes words of its own: whether it holds a
@@ -1140,6 +1163,17 @@ func missing(name string) error {
 	first = cmp.Or(first, name)
 	return fmt.Errorf("q %q before it", first)
 }
+
+type answer struct{ status int }
+
+func (a answer) Error() string {
+	built := fmt.Sprintf("aa %d", a.status)
+	body := "not returned"
+	if a.status > 0 {
+		built += ": " + body
+	}
+	return built
+}
 `
 
 // consoleSource is a package that recorderSource imports, with recorders
@@ -1194,7 +1228,7 @@ func TestEnumerateFindsRecorders(t *testing.T) {
 		at(71, "error", "line"), at(75, "error", "schedule: %v"), at(79, "error", "o %s"), at(79, "error", "p %d"),
 		at(83, "error", "r %d"), at(83, "error", "s"), at(83, "error", "t"), at(83, "error", "u"),
 		at(89, "error", "v"), at(91, "error", "w %d: %v"), at(92, "error", "x %q %s"), at(99, "error", "y"), at(101, "error", "z"),
-		at(108, "error", "q %q before it"),
+		at(108, "error", "q %q before it"), at(114, "error", "aa %d"), at(117, "error", ": %v"),
 	}
 	if !slices.Equal(sites, want) {
 		t.Errorf("the sites are %v, want %v", sites, want)

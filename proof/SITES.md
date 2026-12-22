@@ -31,7 +31,7 @@ The test finds each one in the source, so the list isn't chosen by hand. It list
 - every call of `panic`, `fmt.Errorf`, and `errors.New`, wherever the error goes,
 - every call of a recorder: a function of any `go.laravel.com` package, listed or not, that writes words its caller gives. It passes a string parameter of its own to `fmt.Sprintf` and writes the result to a field, as `schedule`'s `Task.fail` keeps the first problem in `Task.invalid`. Or it passes the parameter in the first argument of `fmt.Errorf`, `errors.New`, or `fmt.Sprintf`, for an error or a panic, as `console.Usagef` gives `&UsageError{fmt.Sprintf(format, args...)}`. Or it writes the parameter itself to a field that an `Error` method returns, in a composite literal, as `validation`'s `Field.Fail` does,
 - every message assigned to a holder: a variable that a function starts from a recorder's field, as `Task.check` starts `problem` from `Task.invalid`, or from `""` when an error or a panic ends with a verb that takes it, as `laravel/ticks.go:148` takes `checkTicks`'s `problem`. When the words go on after the verb, as `urls/urls.go:452`'s do, the variable holds a value, not words,
-- every message that an `Error() string` method returns, as `db.NotFoundError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, given without a key to a composite literal of a type with such a method, or converted to such a type.
+- every message that an `Error() string` method returns, as `db.NotFoundError`'s does, or gives or appends to a variable that it returns whole, as `httpclient.StatusError`'s does, and every message written to a field that such a method returns whole, by an assignment or a composite literal, given without a key to a composite literal of a type with such a method, or converted to such a type.
 
 A message is an expression that holds a string literal, such as `"x"`, `fmt.Sprintf("x %s", v)`, or `"x " + v`.
 The test finds the recorders, holders, and error types too. It fails on these, since the list would miss the words they write:
@@ -40,10 +40,17 @@ The test finds the recorders, holders, and error types too. It fails on these, s
 - a holder given anything but a message, the field it starts from, or an error's `Error()`,
 - `fmt` or `errors` imported under another name, and `fmt.Errorf` or `errors.New` used as a value.
 
-It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. A scan by name of the packages that `task` imports found one, `web.Abortf`, which hands its words on to `web.Errorf`. Only `middleware` and `routing` call it, and they aren't listed. The shapes are:
+It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For the packages that `task` imports, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program:
+
+- `web.Abortf` hands its words on to `web.Errorf`. Only `middleware` and `routing` call it, and they aren't listed.
+- `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:157`).
+- `web.InputError`'s returns the message of the one field that failed, which the field's rule wrote (`web/error.go:210`).
+
+The shapes are:
 
 - a function that hands its parameter on to a recorder, or formats it in a variable first. The call it makes is a site, but not its callers' words,
 - a function that writes its parameter to a field through a call other than `fmt.Sprintf`, such as `fmt.Sprint`. When the call is `fmt.Errorf` or `errors.New` and the parameter is in its first argument, the function is a recorder all the same,
+- an `Error` method that returns words it gets, without a string literal of its own, from a call other than another error's `Error()`, such as `reason.Phrase(e.Status)`, or from an element of a slice,
 - a recorder used as a value, or called through a variable that has the name of an imported package,
 - an element of a slice or a map of errors that leaves out its type, such as `[]*Failure{{Message: "x"}}`.
 
@@ -95,7 +102,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
 | `head` | 0 | 6 | 0 | 0 | 6 |
-| `httpclient` | 0 | 15 | 4 | 1 | 20 |
+| `httpclient` | 0 | 16 | 5 | 1 | 22 |
 | `internal/authguard` | 0 | 1 | 0 | 0 | 1 |
 | `internal/aws` | 0 | 0 | 45 | 0 | 45 |
 | `internal/dot` | 0 | 1 | 0 | 0 | 1 |
@@ -112,7 +119,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation` | 0 | 30 | 3 | 0 | 33 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 102 | 434 | 180 | 42 | 758 |
+| total | 102 | 435 | 181 | 42 | 760 |
 
 ## Sites
 
@@ -632,7 +639,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `httpclient/client.go:213` | error | `"httpclient: the %s header's value isn't valid"` | Missed | MR45 |
 | `httpclient/client.go:292` | error | `"httpclient: give the URL parameters as names and values in pairs"` | Missed | #3 |
 | `httpclient/client.go:311` | error | `"httpclient: the JSON body can't be encoded: %w"` | Missed | #15 |
-| `httpclient/response.go:106` | error | `"httpclient: the request to %s failed: %s"` | Out of scope | `ConnectionError` reports a request that got no response, which the network and the other server decide. |
+| `httpclient/response.go:106` | error | `"httpclient: the request to %s failed: %s"` | Missed | MR45 |
+| `httpclient/response.go:129` | error | `"httpclient: the request to %s returned %d %s"` | Out of scope | `StatusError` reports a status outside 2xx, which the other server, or a test's fake, answers. |
+| `httpclient/response.go:131` | error | `": %v"` | Out of scope | `StatusError` adds the start of the body that came with the status. |
 | `httpclient/response.go:175` | error | `"httpclient: the response from %s (%d) can't be decoded as %s (%s): %v"` | Missed | MR45 |
 | `httpclient/send.go:27` | error | `"timed out"` | Internal | `errTimedOut`, the cause of an attempt's context, which reaches no user: `connectionError` (`send.go:266`) and `idleBody.Read` (`:349`) give `context.DeadlineExceeded` in its place. |
 | `httpclient/send.go:211` | error | `"httpclient: the request to %s can't be made: %w"` | Missed | MR45 |
