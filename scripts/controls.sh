@@ -413,6 +413,12 @@ control "a nil isn't a zero ID" internal/model/calls/parent.go \
 control "a converted parent isn't read" internal/model/calls/parent.go \
     's/if !ok \|\| !info\.Types\[call\.Fun\]\.IsType\(\) \{/if true || !ok || !info.Types[call.Fun].IsType() {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
+control "a type parameter's literal is read as a struct" internal/model/calls/parent.go \
+    's/if !ok \{(\n\t\t\t\/\/ A type parameter)/if false \&\& !ok {$1/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
+control "a value behind an unsafe.Pointer is read as the model" internal/model/calls/parent.go \
+    's/ok && b\.Kind\(\) == types\.UnsafePointer/ok \&\& b == nil/' \
+    go test -count=1 -run TestAnalyzer ./modelrelation
 control "a zero ID is reported as no model" internal/model/check/check.go \
     's/if p\.ZeroID \{/if !p.ZeroID {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation

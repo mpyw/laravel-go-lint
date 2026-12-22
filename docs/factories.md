@@ -328,6 +328,7 @@ The cases are in [`testdata/factory/relation/cover_keys.go`](https://github.com/
 
 ## What is still planned
 
+- `Recycle` given a parent of the wrong model
 - The relationship that a call without a name infers: none or several that fit
 - `InsertMany` on a factory with `Has`, `Attach`, or a `For` that would create a parent
 - Faker calls with constant arguments that always panic

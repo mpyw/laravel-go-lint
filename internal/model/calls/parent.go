@@ -153,7 +153,12 @@ func parentIDAt(info *types.Info, e ast.Expr, index []int) parentIDState {
 		}
 		return parentIDAt(info, e.Args[0], index)
 	case *ast.CompositeLit:
-		field := info.TypeOf(e).Underlying().(*types.Struct).Field(index[0])
+		st, ok := info.TypeOf(e).Underlying().(*types.Struct)
+		if !ok {
+			// A type parameter's literal, converted to a struct.
+			return parentIDUnknown
+		}
+		field := st.Field(index[0])
 		value := parentElement(e, field.Name(), index[0])
 		switch {
 		case value == nil:
@@ -243,12 +248,15 @@ func parentNil(info *types.Info, e ast.Expr) bool {
 
 // parentOperand returns e without its parentheses and the conversions
 // around it, which change neither a struct's fields nor whether a pointer
-// is nil.
+// is nil. It keeps a conversion of an unsafe.Pointer, which may change both.
 func parentOperand(info *types.Info, e ast.Expr) ast.Expr {
 	for {
 		e = ast.Unparen(e)
 		call, ok := e.(*ast.CallExpr)
 		if !ok || !info.Types[call.Fun].IsType() {
+			return e
+		}
+		if b, ok := info.TypeOf(call.Args[0]).Underlying().(*types.Basic); ok && b.Kind() == types.UnsafePointer {
 			return e
 		}
 		e = call.Args[0]

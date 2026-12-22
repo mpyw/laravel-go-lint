@@ -1,6 +1,8 @@
 package relation
 
 import (
+	"unsafe"
+
 	"github.com/google/uuid"
 
 	"go.laravel.com/factory"
@@ -188,4 +190,11 @@ func StoredUnsure[T any](value T, id int64) {
 	posts.Recycle(parent, value, unset)
 	posts.Recycle([]User{{}})
 	posts.Recycle([]any{1}...)
+	posts.For((*User)(unsafe.Pointer(&struct{}{})))
+}
+
+// storedAs converts a type parameter's literal, whose fields the analyzer
+// doesn't read, to a model. The oracle doesn't run it.
+func storedAs[T ~struct{ ID int64 }]() {
+	posts.For(keyed(T{}))
 }
