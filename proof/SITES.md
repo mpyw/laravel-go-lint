@@ -13,7 +13,12 @@ Each site has one row, which says whether an analyzer reports it, and if not, wh
 Together they hold all the framework code that a call into a checked package can run, with two exceptions:
 
 - code that the application supplies, through an interface or a function, such as a database driver or a hook,
-- code of three packages that aren't listed, which the root package's implementations call: `redis`, whose `Connections.Client` errors `laravel/caches.go:79` wraps for `cache.Use("redis")`, `queue`, whose errors a listener that `laravel.ListenQueued` makes returns to `event.Dispatch`, such as for a job that can't be encoded, and `web`, whose `Kernel.Report` logs an error that `Report` or `ReportFailure` is given and writes no words of its own.
+- code of packages that aren't listed, which the root package's implementations and listeners call, such as:
+  - `redis`, whose `Connections.Client` errors `laravel/caches.go:79` wraps for `cache.Use("redis")`,
+  - `queue`, whose errors a listener that `laravel.ListenQueued` makes returns to `event.Dispatch`, such as for a job that can't be encoded,
+  - `broadcast`, whose errors `event.Dispatch` returns for an event that the application broadcasts, such as for a channel name with a space. #4 plans the check of those names,
+  - `search`, whose listener reports, and doesn't return, a failed sync of the index after a model is written,
+  - `web`, whose `Kernel.Report` logs an error that `Report` or `ReportFailure` is given and writes no words of its own.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as MR9 says.
 
