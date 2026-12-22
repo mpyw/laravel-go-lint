@@ -52,7 +52,6 @@ func runTagCases(t *testing.T, file string, attested, ran map[string]bool) (want
 	if err != nil {
 		t.Fatal(err)
 	}
-	byLine := readWants(t, file)
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, file, nil, 0)
 	if err != nil {
@@ -66,7 +65,7 @@ func runTagCases(t *testing.T, file string, attested, ran map[string]bool) (want
 		spec := gen.Specs[0].(*ast.TypeSpec)
 		var want []*regexp.Regexp
 		for line := fset.Position(spec.Pos()).Line; line <= fset.Position(spec.End()).Line; line++ {
-			want = append(want, byLine[line]...)
+			want = append(want, wantsAt(t, file, line)...)
 		}
 		if _, ok := ast.Unparen(spec.Type).(*ast.StructType); !ok {
 			if len(want) > 0 {

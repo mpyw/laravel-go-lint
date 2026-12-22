@@ -29,7 +29,7 @@ func TestNewRejectsExactlyTheTicksTheAnalyzerReports(t *testing.T) {
 		fn := runtime.FuncForPC(reflect.ValueOf(origin).Pointer())
 		file, line := fn.FileLine(fn.Entry())
 		t.Run(fmt.Sprintf("%s:%d", filepath.Base(file), line), func(t *testing.T) {
-			got, want := tickErrors(build()), readWants(t, file)[line]
+			got, want := tickErrors(build()), wantsAt(t, file, line)
 			if len(got) != len(want) {
 				t.Fatalf("laravel.New rejects the ticks with %q, but the wants are %v", got, want)
 			}

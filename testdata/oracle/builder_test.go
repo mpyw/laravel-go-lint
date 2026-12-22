@@ -111,7 +111,7 @@ func drops[T any](t *testing.T, group string, cases []builder.Case[T], fresh fun
 			if kept := does(t, c.Keep(fresh())); kept == untouched {
 				t.Errorf("with the value that Keep returns, the framework does what it does without it:\n%s", kept)
 			}
-			reported := len(readWants(t, file)[line]) > 0
+			reported := len(wantsAt(t, file, line)) > 0
 			if reported && dropped != untouched {
 				t.Errorf("an analyzer reports the call, but it has an effect: the framework does\n%s\nand without the call\n%s", dropped, untouched)
 			}

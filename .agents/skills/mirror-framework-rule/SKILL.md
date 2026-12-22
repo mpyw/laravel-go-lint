@@ -52,7 +52,7 @@ A check that presupposes another is reported only when that other passes. A coun
 `coverage.sh` shows that a test ran a branch. It doesn't show that a test fails when the branch is wrong.
 
 - For each branch you add, add a control to `scripts/controls.sh` that deletes or flips it, and name the test that must then fail. A fixture added only to reach 100% coverage often passes with its branch removed.
-- Put a fixture that confirms a report in a case function that the area's oracle lists in `groups`, such as `column.Columns` in `testdata/oracle/model_test.go`. A case outside those functions is checked by `analysistest` only, which holds the analyzer to its own wants.
+- Put a fixture that confirms a report in a case function that the area's oracle lists in `groups`, such as `column.Columns` in `testdata/oracle/model_test.go`. The oracle fails on a want that no case runs, unless `unrun` in `testdata/oracle/wants_test.go` names its declaration with a reason. Only `analysistest` checks those, which holds the analyzer to its own wants.
 - Moving a fixture to another package changes the package path in the framework's messages, such as `example.com/app/model/tag.Post`. Update the wants, and run the oracle, which compares them with the framework.
 
 ## A change is done when

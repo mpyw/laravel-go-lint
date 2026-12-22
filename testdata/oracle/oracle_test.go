@@ -79,7 +79,6 @@ func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 		a.use(ctx)
 	}
 
-	wants := map[string]map[int][]*regexp.Regexp{}
 	// A case with several wants makes the framework fail with only one of
 	// them. Each of the others must be the failure of some other case.
 	attested := map[string]bool{}
@@ -96,12 +95,9 @@ func TestFrameworkPanicsExactlyWhereTheAnalyzersReport(t *testing.T) {
 			}
 			fn := runtime.FuncForPC(reflect.ValueOf(origin).Pointer())
 			file, line := fn.FileLine(fn.Entry())
-			if wants[file] == nil {
-				wants[file] = readWants(t, file)
-			}
 			t.Run(fmt.Sprintf("%s:%d", name, line), func(t *testing.T) {
 				got, own := outcomes[name](run)
-				want := wants[file][line]
+				want := wantsAt(t, file, line)
 				for _, w := range want {
 					all = append(all, pending{fmt.Sprintf("%s:%d", file, line), w})
 				}
@@ -154,19 +150,21 @@ func matching(patterns []*regexp.Regexp, s string) *regexp.Regexp {
 
 var wantComment = regexp.MustCompile("// want (.*)$")
 
+// otherWant is a want that analysistest reads and wantComment doesn't.
+var otherWant = regexp.MustCompile(`(//|/\*)\s*want\b`)
+
 // readWants reads the want comments of file by the line that the case
 // holding each, the innermost function around it, starts on. The analyzer's
 // suggestion of a near name is its own, so the patterns drop it.
-func readWants(t *testing.T, file string) map[int][]*regexp.Regexp {
-	t.Helper()
+func readWants(file string) (map[int][]*regexp.Regexp, error) {
 	src, err := os.ReadFile(file)
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, file, src, 0)
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	caseOf := map[int]int{}
 	ast.Inspect(f, func(n ast.Node) bool {
@@ -182,6 +180,9 @@ func readWants(t *testing.T, file string) map[int][]*regexp.Regexp {
 	wants := map[int][]*regexp.Regexp{}
 	for i, line := range strings.Split(string(src), "\n") {
 		m := wantComment.FindStringSubmatch(line)
+		if m == nil && otherWant.MatchString(line) {
+			return nil, fmt.Errorf("%s:%d: write the want as \"// want \" and its patterns", file, i+1)
+		}
 		if m == nil {
 			continue
 		}
@@ -189,7 +190,7 @@ func readWants(t *testing.T, file string) map[int][]*regexp.Regexp {
 		for rest != "" {
 			quoted, err := strconv.QuotedPrefix(rest)
 			if err != nil {
-				t.Fatalf("%s:%d: %v", file, i+1, err)
+				return nil, fmt.Errorf("%s:%d: %w", file, i+1, err)
 			}
 			pattern, _ := strconv.Unquote(quoted)
 			if at := strings.Index(pattern, "did you mean"); at >= 0 {
@@ -204,5 +205,5 @@ func readWants(t *testing.T, file string) map[int][]*regexp.Regexp {
 		}
 	}
 
-	return wants
+	return wants, nil
 }
