@@ -1519,10 +1519,10 @@ control "a database rule on a field that isn't known is read" internal/validatio
     's/if field == nil \{\n\t\treturn\n/if false {\n\t\treturn\n/' \
     go test -count=1 ./validationrule
 control "the fix of a database rule is always rule.Each" internal/validation/rules/rules.go \
-    's/if ok, _ := form\.Compares\(item\); ok && !isByte\(item\) \{/if item == nil || !isByte(item) {/' \
+    's/if holdsValues\(field\.Type\) \{/if true {/' \
     go test -count=1 ./validationrule
 control "the fix of a database rule is never given" internal/validation/rules/rules.go \
-    's/form\.Compares\(item\); ok && !isByte/form.Compares(item); false \&\& ok \&\& !isByte/' \
+    's/if holdsValues\(field\.Type\) \{/if false {/' \
     go test -count=1 ./validationrule
 control "the fix of a database rule on bytes is rule.Each" internal/validation/rules/rules.go \
     's/ && !isByte\(item\)//' \
@@ -1550,6 +1550,125 @@ control --in-place "a rule that fails without a query has no want" testdata/vali
     sh -c 'cd testdata && go test -count=1 -run TestADatabaseRuleFailsWithoutAQuery ./oracle'
 control "the validation page shows a database rule in words the analyzer doesn't give" docs/validation.md \
     's/fails for every value, without a query: it/fails for each value, without a query: it/' \
+    go test -count=1 ./internal/readme
+
+# The rules that need a rule.Each: rule.Distinct, and those of an upload.
+control "a rule.Distinct isn't read" internal/validation/rules/rules.go \
+    's/case "Distinct":/case "distinct":/' \
+    go test -count=1 ./validationrule
+control "a rule.Distinct in a rule.Each is reported" internal/validation/rules/rules.go \
+    's/if field == nil \|\| inEach\(field\) \{/if field == nil {/' \
+    go test -count=1 ./validationrule
+control "a rule.Distinct on a field whose name has a * is in a rule.Each" internal/validation/rules/rules.go \
+    's/slices\.Contains\(strings\.Split\(field\.Path, "\."\), "\*"\)/strings.Contains(field.Path, "*")/' \
+    go test -count=1 ./validationrule
+control "a rule.Distinct on a field that isn't known is read" internal/validation/rules/rules.go \
+    's/if field == nil \|\| inEach/if inEach/' \
+    go test -count=1 ./validationrule
+control "the fix of a rule.Distinct is always rule.Each" internal/validation/rules/rules.go \
+    's/(value to compare with"\n\tif )holdsValues\(field\.Type\)/$1true/' \
+    go test -count=1 ./validationrule
+control "the fix of a rule.Distinct is never given" internal/validation/rules/rules.go \
+    's/(value to compare with"\n\tif )holdsValues\(field\.Type\)/$1false/' \
+    go test -count=1 ./validationrule
+control "a rule that is a variable isn't known" internal/validation/rules/rules.go \
+    's/return c\.ready\(ast\.Unparen\(e\)\), nil/return "", nil/' \
+    go test -count=1 ./validationrule
+control "a rule in parentheses isn't known" internal/validation/rules/rules.go \
+    's/c\.ready\(ast\.Unparen\(e\)\)/c.ready(e)/' \
+    go test -count=1 ./validationrule
+control "a rule of a package with a name isn't known" internal/validation/rules/rules.go \
+    's/e = sel\.Sel/_ = sel/' \
+    go test -count=1 ./validationrule
+control "a rule of a dot import isn't known" internal/validation/rules/rules.go \
+    's/if sel, ok := e\.\(\*ast\.SelectorExpr\); ok \{\n\t\te = sel\.Sel\n\t\}/sel, isSel := e.(*ast.SelectorExpr)\n\tif !isSel {\n\t\treturn ""\n\t}\n\te = sel.Sel/' \
+    go test -count=1 ./validationrule
+control "a rule that is a variable of any package is the framework's" internal/validation/rules/rules.go \
+    's/if !ok \|\| v\.Pkg\(\)\.Path\(\) != rulePath/if !ok/' \
+    go test -count=1 ./validationrule
+control "a rule that is no variable is one" internal/validation/rules/rules.go \
+    's/if !ok \|\| v\.Pkg/if _ = ok; v.Pkg/' \
+    go test -count=1 ./validationrule
+control "an upload rule isn't read" internal/validation/rules/rules.go \
+    's/if fileRules\[name\] \{/if false {/' \
+    go test -count=1 ./validationrule
+control "an upload rule isn't known" internal/validation/rules/rules.go \
+    's/\n\t"Mimes": [^\n]*//' \
+    go test -count=1 -run TestFileRulesAreTheFrameworks ./internal/validation/rules
+control "an upload rule on a field that isn't known is read" internal/validation/rules/rules.go \
+    's/if field == nil \|\| !form\.NeverUpload/if !form.NeverUpload/' \
+    go test -count=1 ./validationrule
+control "the fix of an upload rule is always rule.Each" internal/validation/rules/rules.go \
+    's/ && form\.HoldsUploads\(field\.Type\)//' \
+    go test -count=1 ./validationrule
+control "the fix of an upload rule in a rule.Each is another" internal/validation/rules/rules.go \
+    's/ && !inEach\(field\) && form/ \&\& form/' \
+    go test -count=1 ./validationrule
+control "every call gives the rules uploads" internal/validation/rules/rules.go \
+    's/if c\.uploads && /if /' \
+    go test -count=1 ./validationrule
+control "a query string has uploads" internal/validation/rules/rules.go \
+    's/uploads: target != request\+"QueryInto" && /uploads: /' \
+    go test -count=1 ./validationrule
+control "validation.Validate gives the rules uploads" internal/validation/rules/rules.go \
+    's/ && target != "go\.laravel\.com\/validation\.Validate"//' \
+    go test -count=1 ./validationrule
+control "an upload rule's field whose text isn't known is given" internal/validation/rules/rules.go \
+    's/words != "" (\{\n\t\tc\.pass\.ReportRangef\(e,)/true $1/' \
+    go test -count=1 ./validationrule
+control "a list may be one upload" internal/validation/form/form.go \
+    's/case \*types\.Slice, \*types\.Array, \*types\.Map:/case *types.Array, *types.Map:/' \
+    go test -count=1 ./validationrule
+control "an array may be one upload" internal/validation/form/form.go \
+    's/case \*types\.Slice, \*types\.Array, \*types\.Map:/case *types.Slice, *types.Map:/' \
+    go test -count=1 ./validationrule
+control "a map may be one upload" internal/validation/form/form.go \
+    's/case \*types\.Slice, \*types\.Array, \*types\.Map:/case *types.Slice, *types.Array:/' \
+    go test -count=1 ./validationrule
+control "a field that isn't a list never has one upload" internal/validation/form/form.go \
+    's/return false(\n\}\n\n\/\/ HoldsUploads)/return true$1/' \
+    go test -count=1 ./validationrule
+control "a list with the methods of an upload is none" internal/validation/form/form.go \
+    's/ \|\| mayHaveMethod\(t, "ContentType"\)//' \
+    go test -count=1 ./validationrule
+control "an upload rule on a field of an unknown type is read" internal/validation/form/form.go \
+    's/if t == nil \|\| mayHaveMethod/if mayHaveMethod/' \
+    go test -count=1 ./validationrule
+control "a Sometimes of uploads holds none" internal/validation/form/form.go \
+    's/if value := sometimesValue\(t\); value != nil \{\n\t\tt = value\n\t\}\n\t_, isList/_, isList/' \
+    go test -count=1 ./validationrule
+control "a request binds uploads to a named list" internal/validation/form/form.go \
+    's/types\.Unalias\(t\)\.\(\*types\.Slice\)/t.Underlying().(*types.Slice)/' \
+    go test -count=1 ./validationrule
+control "a request binds uploads to an array" internal/validation/form/form.go \
+    's/if !isList && !isMap \{/if false \&\& !isList \&\& !isMap {/' \
+    go test -count=1 ./validationrule
+control "a request binds no uploads to a map" internal/validation/form/form.go \
+    's/if !isList && !isMap \{/if _ = isMap; !isList {/' \
+    go test -count=1 ./validationrule
+control "a pointer to any type is an upload" internal/validation/form/form.go \
+    's/return ok && isDeclared\(p\.Elem\(\), webPath, "Upload"\)/_ = p\n\n\treturn ok/' \
+    go test -count=1 ./validationrule
+control "another name of *web.Upload is no upload" internal/validation/form/form.go \
+    's/types\.Unalias\(element\(t\)\)/element(t)/' \
+    go test -count=1 ./validationrule
+control --in-place "a rule.Distinct that fails has a want" testdata/validation/distinct/distinct.go \
+    's/(&f\.Meta, rule\.Each\([^\n]*)/$1 \/\/ want `passes`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADistinctOutsideAnEachNeverFails ./oracle'
+control --in-place "a rule.Distinct that never fails has no want" testdata/validation/distinct/distinct.go \
+    's/(&f\.Meta, rule\.Distinct[^\n]*?) \/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADistinctOutsideAnEachNeverFails ./oracle'
+control --in-place "an upload rule that passes has a want" testdata/validation/upload/upload.go \
+    's/(&f\.Docs, rule\.Each\([^\n]*)/$1 \/\/ want `fails`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnUploadRuleFailsOnAList ./oracle'
+control --in-place "an upload rule that always fails has no want" testdata/validation/upload/upload.go \
+    's/(&f\.Docs, rule\.Image[^\n]*?) \/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnUploadRuleFailsOnAList ./oracle'
+control "the validation page shows a rule.Distinct in words the analyzer doesn't give" docs/validation.md \
+    's/never fails: outside/always passes: outside/' \
+    go test -count=1 ./internal/readme
+control "the validation page shows an upload rule in words the analyzer doesn't give" docs/validation.md \
+    's/it checks one upload, not/it takes one upload, not/' \
     go test -count=1 ./internal/readme
 
 # The operators of queries, the dbquery analyzer's check.
@@ -2131,7 +2250,7 @@ control "a method of any type with a router's names is a builder" internal/route
     's/builders\[fn\.FullName\(\)\]/builders[router+fn.Name()]/' \
     go test -count=1 ./builderresult
 control "the reports of builderresult need rows in SITES.md" internal/sites/sites_test.go \
-    's/silent = \[\]string\{"builder", "database"\}/silent = []string{}/' \
+    's/silent = \[\]string\{"builder", "database", "distinct", "upload"\}/silent = []string{}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the routes page shows a dropped result the analyzer doesn't report" docs/routes.md \
     's/WithKey returns a new throttle/WithKey gives a new throttle/' \

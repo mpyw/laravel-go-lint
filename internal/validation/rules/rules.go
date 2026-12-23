@@ -2,8 +2,10 @@
 // what validation.For panics on among them: a field pointer that isn't of a
 // field that input can name, and a rule.Each on a field that holds no items,
 // such as a string. It also reports a database rule, such as rule.Exists, on
-// a field that the rule can't compare with a column, such as a list, which
-// fails for every value. Line numbers are those of go.laravel.com v0.5.0.
+// a field that the rule can't compare with a column, such as a list, and an
+// upload rule, such as rule.Image, on a list, both of which fail for every
+// value, and a rule.Distinct outside rule.Each, which never fails. Line numbers
+// are those of go.laravel.com v0.5.0.
 package rules
 
 import (
@@ -60,6 +62,15 @@ var comparisons = map[string]bool{
 	"Same":          true,
 }
 
+// fileRules are the functions and variables of package rule that check an
+// upload. TestFileRulesAreTheFrameworks reads the framework's source for them.
+var fileRules = map[string]bool{
+	"Extensions": true,
+	"File":       true,
+	"Image":      true,
+	"Mimes":      true,
+}
+
 // copies are the methods that return a copy of what they are called on, with
 // the same field pointer and rules, or for a database rule the same table and
 // column. None changes the value that a database rule compares, so a chain of
@@ -90,8 +101,9 @@ var copies = map[string]bool{
 }
 
 // Run reports each field pointer and each rule.Each, written in a call that
-// takes a form's rules, that the framework is known to refuse, and each
-// database rule there that is known to fail for every value.
+// takes a form's rules, that the framework is known to refuse, each database
+// or upload rule there that is known to fail for every value, and each
+// rule.Distinct there that is known never to fail.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
@@ -100,12 +112,15 @@ func Run(pass *analysis.Pass) {
 		if fn == nil {
 			return
 		}
-		at, ok := targets[fn.Origin().FullName()]
+		target := fn.Origin().FullName()
+		at, ok := targets[target]
 		args := entry.Args(pass.TypesInfo, call)
 		if !ok || at >= len(args) {
 			return
 		}
-		c := check{pass: pass}
+		// A query string has no uploads, and validation.Validate gives a rule
+		// the *web.Upload of the form, which isn't a validation.File.
+		c := check{pass: pass, uploads: target != request+"QueryInto" && target != "go.laravel.com/validation.Validate"}
 		if !c.readTarget(args[at]) {
 			return
 		}
@@ -121,6 +136,8 @@ func Run(pass *analysis.Pass) {
 type check struct {
 	pass *analysis.Pass
 	form form.Target
+	// uploads is whether the call may give the rules a request's uploads.
+	uploads bool
 }
 
 // readTarget reads the pointer to the form. It reports false when the form's
@@ -211,9 +228,14 @@ func (c *check) rules(list []ast.Expr, field *form.Field) {
 			c.database("rule."+name, call, field)
 		case "model.Exists", "model.Unique":
 			c.database(name, call, field)
+		case "Distinct":
+			c.distinct(e, field)
 		default:
 			if comparisons[name] {
 				c.pointer(call.Args[0])
+			}
+			if fileRules[name] {
+				c.upload(name, e, field)
 			}
 		}
 	}
@@ -231,9 +253,8 @@ func (c *check) database(name string, call *ast.CallExpr, field *form.Field) {
 		return
 	}
 	format := "%s on %s.%s fails for every value, without a query: it can't compare %s with a column"
-	item, _ := form.Item(field.Type)
-	if ok, _ := form.Compares(item); ok && !isByte(item) {
-		format += "; use rule.Each to check each element"
+	if holdsValues(field.Type) {
+		format += eachFix
 		if name == "model.Unique" && len(call.Args) == 0 {
 			// The rule takes the column from the last part of the element's
 			// path, which is its index or key (model/rule.go:327).
@@ -245,8 +266,57 @@ func (c *check) database(name string, call *ast.CallExpr, field *form.Field) {
 	}
 }
 
+// distinct reports e, a rule.Distinct, when no rule.Each is around it. The rule
+// fails when the pattern of its field names another field with the same value
+// (validation/field.go:690), and only the * of a rule.Each names more than one
+// (validation/paths.go:236). For takes no field of a form whose text isn't known.
+func (c *check) distinct(e ast.Expr, field *form.Field) {
+	if field == nil || inEach(field) {
+		return
+	}
+	format := "rule.Distinct on %s.%s never fails: outside rule.Each, it has no other value to compare with"
+	if holdsValues(field.Type) {
+		format += eachFix
+	}
+	c.pass.ReportRangef(e, format, schema.TypeString(c.form.Type), field.Path)
+}
+
+// upload reports e, the rule of that name, which fails for any value but one
+// upload (validation/rule/file.go:55), when field never has one. It isn't
+// checked for a value that is missing or null.
+func (c *check) upload(name string, e ast.Expr, field *form.Field) {
+	if field == nil || !form.NeverUpload(field.Type) {
+		return
+	}
+	format := "rule.%s on %s.%s fails for every value: it checks one upload, not %s"
+	if c.uploads && !inEach(field) && form.HoldsUploads(field.Type) {
+		format += eachFix
+	}
+	if words := schema.TypeWords(format, name, c.form.Type, field.Path, field.Type); words != "" {
+		c.pass.ReportRangef(e, "%s", words)
+	}
+}
+
+// eachFix ends a report whose fix is known to be the rule in a rule.Each.
+const eachFix = "; use rule.Each to check each element"
+
+// inEach reports whether field is the items of another, which a rule.Each
+// gives its rules to. A part of the path that is a * is one that the rule.Each
+// added, since For refuses a field with that name or with a dot in its name
+// (validation/for.go:215). It takes a name such as a*b.
+func inEach(field *form.Field) bool { return slices.Contains(strings.Split(field.Path, "."), "*") }
+
+// holdsValues reports whether rule.Each takes a field of type t, and gives its
+// rules values that a database rule and rule.Distinct are known to compare.
+func holdsValues(t types.Type) bool {
+	item, _ := form.Item(t)
+	ok, _ := form.Compares(item)
+
+	return ok && !isByte(item)
+}
+
 // isByte reports whether t is a byte, whose list is one value to its user, such
-// as a hash or a json.RawMessage. A lookup of each byte is no fix for that.
+// as a hash or a json.RawMessage. A rule on each byte is no fix for that.
 func isByte(t types.Type) bool {
 	b, ok := t.Underlying().(*types.Basic)
 
@@ -254,12 +324,13 @@ func isByte(t types.Type) bool {
 }
 
 // built returns the name and the call of the function of package rule or
-// model that builds e, with the package's name for model's, or "" when another
-// expression does.
+// model that builds e, with the package's name for model's, the name alone of a
+// rule that is a variable of package rule, such as rule.Distinct, or "" when
+// another expression gives e.
 func (c *check) built(e ast.Expr) (string, *ast.CallExpr) {
 	call, ok := ast.Unparen(e).(*ast.CallExpr)
 	if !ok {
-		return "", nil
+		return c.ready(ast.Unparen(e)), nil
 	}
 	fn := typeutil.StaticCallee(c.pass.TypesInfo, call)
 	if fn == nil {
@@ -277,6 +348,21 @@ func (c *check) built(e ast.Expr) (string, *ast.CallExpr) {
 	}
 
 	return "", nil
+}
+
+// ready returns the name of the variable of package rule that e is, or "" for
+// another expression.
+func (c *check) ready(e ast.Expr) string {
+	if sel, ok := e.(*ast.SelectorExpr); ok {
+		e = sel.Sel
+	}
+	id, _ := e.(*ast.Ident)
+	v, ok := c.pass.TypesInfo.Uses[id].(*types.Var)
+	if !ok || v.Pkg().Path() != rulePath {
+		return ""
+	}
+
+	return v.Name()
 }
 
 // addressed returns x when e is &x, and nil otherwise.
