@@ -2606,7 +2606,7 @@ control "a method of any type with a router's names is a builder" internal/route
     's/builders\[fn\.FullName\(\)\]/builders[router+fn.Name()]/' \
     go test -count=1 ./builderresult
 control "the reports of builderresult need rows in SITES.md" internal/sites/sites_test.go \
-    's/silent = \[\]string\{"builder", "database", "distinct", "upload", "conflict"\}/silent = []string{}/' \
+    's/var silent = \[\]string\{[^}]*\}/var silent = []string{}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the routes page shows a dropped result the analyzer doesn't report" docs/routes.md \
     's/WithKey returns a new throttle/WithKey gives a new throttle/' \
