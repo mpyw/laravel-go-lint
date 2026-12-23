@@ -127,7 +127,7 @@ jobs:
   # The proof checks run as parallel jobs, since each needs only the Lean
   # model, which builds in under a minute: the proofs and the diff tests,
   # the two oracles of the Lean model of the framework, and the controls
-  # in four shards. Within a shard, controls on Go files run in parallel,
+  # in eight shards. Within a shard, controls on Go files run in parallel,
   # their bug passed to go through -overlay. The others edit a file in
   # place, so a shard needs a checkout of its own, which a job is.
   proof:
@@ -158,14 +158,22 @@ jobs:
           - name: Schedule oracle
             run: go test -tags scheduleoracle -count=1 -timeout 25m -v ./internal/schedule/...
           # Each seeded bug must make a check fail.
-          - name: Controls 1/4
-            run: LGL_CONTROLS_SHARD=1/4 ./scripts/controls.sh
-          - name: Controls 2/4
-            run: LGL_CONTROLS_SHARD=2/4 ./scripts/controls.sh
-          - name: Controls 3/4
-            run: LGL_CONTROLS_SHARD=3/4 ./scripts/controls.sh
-          - name: Controls 4/4
-            run: LGL_CONTROLS_SHARD=4/4 ./scripts/controls.sh
+          - name: Controls 1/8
+            run: LGL_CONTROLS_SHARD=1/8 ./scripts/controls.sh
+          - name: Controls 2/8
+            run: LGL_CONTROLS_SHARD=2/8 ./scripts/controls.sh
+          - name: Controls 3/8
+            run: LGL_CONTROLS_SHARD=3/8 ./scripts/controls.sh
+          - name: Controls 4/8
+            run: LGL_CONTROLS_SHARD=4/8 ./scripts/controls.sh
+          - name: Controls 5/8
+            run: LGL_CONTROLS_SHARD=5/8 ./scripts/controls.sh
+          - name: Controls 6/8
+            run: LGL_CONTROLS_SHARD=6/8 ./scripts/controls.sh
+          - name: Controls 7/8
+            run: LGL_CONTROLS_SHARD=7/8 ./scripts/controls.sh
+          - name: Controls 8/8
+            run: LGL_CONTROLS_SHARD=8/8 ./scripts/controls.sh
 
     steps:
       - name: Checkout code
