@@ -92,29 +92,65 @@ func Validated(t types.Type, given bool) *Problem {
 // when it isn't known, as in an interface, or when t isn't. refused is whether
 // validation.For panics, since t holds no items.
 func Item(t types.Type) (item types.Type, refused bool) {
-	if t == nil {
+	t = unwrap(t)
+	if t == nil || types.IsInterface(t) {
 		return nil, false
 	}
+	item = element(t)
+
+	return item, item == nil
+}
+
+// Compares mirrors isScalar (internal/dbrule/dbrule.go:67): it reports whether
+// a database rule, such as rule.Exists, compares a value of a field of type t
+// with a column. When it doesn't, as for a list, the rule fails without a
+// query. known is false when the type doesn't tell, as an interface doesn't,
+// and when t isn't known.
+func Compares(t types.Type) (ok, known bool) {
+	t = unwrap(t)
+	if t == nil || types.IsInterface(t) {
+		return false, false
+	}
+	if value, _ := methodNamed(t, "Value"); value != nil {
+		// The framework has a value, so a method of the pointer makes it no
+		// driver.Valuer. That is left unknown, as is one of another signature.
+		ok = isValuer(value.Signature()) && types.NewMethodSet(t).Lookup(nil, "Value") != nil
+		return ok, ok
+	}
+	pointer := types.NewPointer(t)
+	if types.Implements(t, textMarshaler) && types.Implements(pointer, textUnmarshaler) && !types.Implements(pointer, scanner) {
+		return true, true
+	}
+	b, ok := t.Underlying().(*types.Basic)
+
+	return ok && b.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString) != 0, true
+}
+
+// isValuer reports whether sig is that of driver.Valuer's Value.
+func isValuer(sig *types.Signature) bool {
+	return sig.Params().Len() == 0 && sig.Results().Len() == 2 &&
+		isDeclared(sig.Results().At(0).Type(), "database/sql/driver", "Value") && isError(sig.Results().At(1).Type())
+}
+
+// unwrap mirrors unwrap (validation/paths.go:124): it returns the type that
+// input fills in t, past pointers and Sometimes. It returns nil for nil, and
+// for a type such as type P *P, which the framework never gets out of.
+func unwrap(t types.Type) types.Type {
 	var seen []types.Type
-	for !contains(seen, t) {
+	for t != nil && !contains(seen, t) {
 		seen = append(seen, t)
 		if value := sometimesValue(t); value != nil {
 			t = value
 			continue
 		}
-		switch u := t.Underlying().(type) {
-		case *types.Pointer:
-			t = u.Elem()
-		case *types.Interface:
-			return nil, false
-		default:
-			item = element(t)
-			return item, item == nil
+		p, ok := t.Underlying().(*types.Pointer)
+		if !ok {
+			return t
 		}
+		t = p.Elem()
 	}
 
-	// The framework never gets out of a type such as type P *P.
-	return nil, false
+	return nil
 }
 
 // A walk is one run of checkSometimes (internal/dot/struct.go:214), or, when
@@ -423,7 +459,7 @@ func isRequest(t types.Type) bool {
 }
 
 func isError(t types.Type) bool {
-	return types.Identical(t, types.Universe.Lookup("error").Type())
+	return types.Identical(t, errorType)
 }
 
 // embedsRules mirrors embeddedHasRules (validation/structs.go:686): whether
@@ -495,12 +531,31 @@ func mayHaveMethod(t types.Type, name string) bool {
 	return index != nil
 }
 
-// textUnmarshaler is encoding.TextUnmarshaler.
-var textUnmarshaler = types.NewInterfaceType([]*types.Func{
-	types.NewFunc(token.NoPos, nil, "UnmarshalText", types.NewSignatureType(nil, nil, nil,
-		types.NewTuple(types.NewParam(token.NoPos, nil, "text", types.NewSlice(types.Typ[types.Uint8]))),
-		types.NewTuple(types.NewParam(token.NoPos, nil, "", types.Universe.Lookup("error").Type())), false)),
-}, nil).Complete()
+var (
+	bytesType = types.NewSlice(types.Typ[types.Uint8])
+	errorType = types.Universe.Lookup("error").Type()
+
+	textMarshaler   = oneMethod("MarshalText", nil, []types.Type{bytesType, errorType})
+	textUnmarshaler = oneMethod("UnmarshalText", []types.Type{bytesType}, []types.Type{errorType})
+	// scanner is sql.Scanner.
+	scanner = oneMethod("Scan", []types.Type{types.Universe.Lookup("any").Type()}, []types.Type{errorType})
+)
+
+// oneMethod returns the interface whose only method has the name, the
+// parameters, and the results.
+func oneMethod(name string, params, results []types.Type) *types.Interface {
+	tuple := func(ts []types.Type) *types.Tuple {
+		vars := make([]*types.Var, len(ts))
+		for i, t := range ts {
+			vars[i] = types.NewParam(token.NoPos, nil, "", t)
+		}
+
+		return types.NewTuple(vars...)
+	}
+	sig := types.NewSignatureType(nil, nil, nil, tuple(params), tuple(results), false)
+
+	return types.NewInterfaceType([]*types.Func{types.NewFunc(token.NoPos, nil, name, sig)}, nil).Complete()
+}
 
 // readsText mirrors isPlainStruct (validation/paths.go:697), which is false
 // for a struct type that reads text. The framework also names time.Time,

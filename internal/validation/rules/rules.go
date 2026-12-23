@@ -1,7 +1,9 @@
 // Package rules reads the rules that a call gives with a form, and reports
 // what validation.For panics on among them: a field pointer that isn't of a
 // field that input can name, and a rule.Each on a field that holds no items,
-// such as a string. Line numbers are those of go.laravel.com v0.5.0.
+// such as a string. It also reports a database rule, such as rule.Exists, on
+// a field that the rule can't compare with a column, such as a list, which
+// fails for every value. Line numbers are those of go.laravel.com v0.5.0.
 package rules
 
 import (
@@ -23,8 +25,9 @@ import (
 )
 
 const (
-	request  = "(*go.laravel.com/web.Request)."
-	rulePath = "go.laravel.com/validation/rule"
+	request   = "(*go.laravel.com/web.Request)."
+	rulePath  = "go.laravel.com/validation/rule"
+	modelPath = "go.laravel.com/model"
 )
 
 // targets are the exported functions that hand the rules they are given to
@@ -57,8 +60,38 @@ var comparisons = map[string]bool{
 	"Same":          true,
 }
 
+// copies are the methods that return a copy of what they are called on, with
+// the same field pointer and rules, or for a database rule the same table and
+// column. None changes the value that a database rule compares, so a chain of
+// them is read as the call that it starts with. TestCopiesAreTheFrameworks
+// reads the framework's source for them.
+var copies = map[string]bool{
+	"(" + rulePath + ".Check).Message":             true,
+	"(" + rulePath + ".EachRule).Invalid":          true,
+	"(" + rulePath + ".EachRule).Label":            true,
+	"(" + rulePath + ".ExistsRule).Message":        true,
+	"(" + rulePath + ".ExistsRule).Where":          true,
+	"(" + rulePath + ".ExistsRule).WhereGroup":     true,
+	"(" + rulePath + ".FieldRules).Invalid":        true,
+	"(" + rulePath + ".FieldRules).Label":          true,
+	"(" + rulePath + ".UniqueRule).Ignore":         true,
+	"(" + rulePath + ".UniqueRule).IgnoreCase":     true,
+	"(" + rulePath + ".UniqueRule).Message":        true,
+	"(" + rulePath + ".UniqueRule).Where":          true,
+	"(" + rulePath + ".UniqueRule).WhereGroup":     true,
+	"(" + modelPath + ".ExistsRule[T]).Message":    true,
+	"(" + modelPath + ".ExistsRule[T]).Where":      true,
+	"(" + modelPath + ".ExistsRule[T]).WhereGroup": true,
+	"(" + modelPath + ".UniqueRule[T]).Ignore":     true,
+	"(" + modelPath + ".UniqueRule[T]).IgnoreCase": true,
+	"(" + modelPath + ".UniqueRule[T]).Message":    true,
+	"(" + modelPath + ".UniqueRule[T]).Where":      true,
+	"(" + modelPath + ".UniqueRule[T]).WhereGroup": true,
+}
+
 // Run reports each field pointer and each rule.Each, written in a call that
-// takes a form's rules, that the framework is known to refuse.
+// takes a form's rules, that the framework is known to refuse, and each
+// database rule there that is known to fail for every value.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
@@ -174,6 +207,10 @@ func (c *check) rules(list []ast.Expr, field *form.Field) {
 			if words := schema.TypeWords("rule.Each on %s.%s requires a slice, array, or map field, not %s", c.form.Type, field.Path, field.Type); words != "" {
 				c.pass.ReportRangef(call, "%s", words)
 			}
+		case "Exists", "Unique":
+			c.database("rule."+name, call, field)
+		case "model.Exists", "model.Unique":
+			c.database(name, call, field)
 		default:
 			if comparisons[name] {
 				c.pointer(call.Args[0])
@@ -182,9 +219,35 @@ func (c *check) rules(list []ast.Expr, field *form.Field) {
 	}
 }
 
-// built returns the name and the call of the function of package rule that
-// builds e, or "" when another expression does. A method such as Label
-// returns a copy with the same rules, or the same pointer.
+// database reports the database rule that call builds when the framework never
+// compares the value of field with a column (validation/rule/database.go:206,
+// model/rule.go:279). It isn't checked for a value that is missing or null, and
+// fails for any other, an empty list too.
+func (c *check) database(name string, call *ast.CallExpr, field *form.Field) {
+	if field == nil {
+		return
+	}
+	if ok, known := form.Compares(field.Type); ok || !known {
+		return
+	}
+	format := "%s on %s.%s fails for every value without a query: it can't compare %s with a column"
+	item, _ := form.Item(field.Type)
+	if ok, _ := form.Compares(item); ok {
+		format += "; use rule.Each to check each element"
+		if name == "model.Unique" && len(call.Args) == 0 {
+			// The rule takes the column from the last part of the element's
+			// path, which is its index or key (model/rule.go:327).
+			format += ", and name the column"
+		}
+	}
+	if words := schema.TypeWords(format, name, c.form.Type, field.Path, field.Type); words != "" {
+		c.pass.ReportRangef(call, "%s", words)
+	}
+}
+
+// built returns the name and the call of the function of package rule or
+// model that builds e, with the package's name for model's, or "" when another
+// expression does.
 func (c *check) built(e ast.Expr) (string, *ast.CallExpr) {
 	call, ok := ast.Unparen(e).(*ast.CallExpr)
 	if !ok {
@@ -194,15 +257,15 @@ func (c *check) built(e ast.Expr) (string, *ast.CallExpr) {
 	if fn == nil {
 		return "", nil
 	}
-	switch full := fn.Origin().FullName(); full {
-	case "(" + rulePath + ".FieldRules).Label", "(" + rulePath + ".FieldRules).Invalid",
-		"(" + rulePath + ".EachRule).Label", "(" + rulePath + ".EachRule).Invalid",
-		"(" + rulePath + ".Check).Message":
+	full := fn.Origin().FullName()
+	if copies[full] {
 		return c.built(ast.Unparen(call.Fun).(*ast.SelectorExpr).X)
-	default:
-		if name, ok := strings.CutPrefix(full, rulePath+"."); ok {
-			return name, call
-		}
+	}
+	if name, ok := strings.CutPrefix(full, rulePath+"."); ok {
+		return name, call
+	}
+	if name, ok := strings.CutPrefix(full, modelPath+"."); ok {
+		return "model." + name, call
 	}
 
 	return "", nil
