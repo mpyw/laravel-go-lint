@@ -16,14 +16,14 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
 )
 
-// Run reports each clash that the router has with a prefix before the paths
-// that the function shows, and without one. The two differ in how "/" is
-// registered: as /{$} alone, which /{path...} covers, and as /api under a
-// prefix, which /api/{path...} doesn't.
+// Run reports each clash in tables that the router has with a prefix before
+// the paths that the function shows, and without one. The two differ in how
+// "/" is registered: as /{$} alone, which /{path...} covers, and as /api
+// under a prefix, which /api/{path...} doesn't.
 //
 // The words are those of a router without a prefix.
-func Run(pass *analysis.Pass) {
-	for _, t := range table.Of(pass) {
+func Run(pass *analysis.Pass, tables []*table.Table) {
+	for _, t := range tables {
 		bare, prefixed := compile(t.Routes, ""), compile(t.Routes, "/prefix")
 		for i, r := range t.Routes {
 			if bare[i].conflict != "" && prefixed[i].conflict != "" {

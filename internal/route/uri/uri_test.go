@@ -26,7 +26,7 @@ func TestTheParserIsTheFrameworks(t *testing.T) {
 		t.Fatal(err)
 	}
 	theirs := declarations(t, routing.Fset, slices.Concat(pattern.Syntax, routing.Syntax))
-	wrappers := []string{"problem", "joined", "paths", "fills", "add"}
+	wrappers := []string{"problem", "joined", "paths", "fills", "nameable", "add"}
 	compared := 0
 	for name, got := range declarations(t, fset, []*ast.File{ours}) {
 		if slices.Contains(wrappers, name) {

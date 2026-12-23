@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
@@ -55,11 +56,17 @@ func (r *Route) String() string {
 	return methods + " " + r.Domain + r.URI
 }
 
-// Of returns the tables that the functions of a package register routes on.
-// Two routers have one table only when the same function derives them from
-// one router.
-func Of(pass *analysis.Pass) []*Table {
-	w := &walk{info: pass.TypesInfo, inlined: map[*ast.FuncLit]bool{}, routers: map[*types.Var]*router{}, lost: map[*types.Var]bool{}}
+// Whole has the parameters of each route, by the call that registers it, whose
+// router the function makes with routing.New. No other prefix or domain adds
+// to them. The framework accepts the route, unless one of its constraints is
+// on a parameter that it lacks.
+type Whole map[*ast.CallExpr][]string
+
+// Of returns the tables that the functions of a package register routes on,
+// and the routes whose parameters are all known. Two routers have one table
+// only when the same function derives them from one router.
+func Of(pass *analysis.Pass) ([]*Table, Whole) {
+	w := &walk{info: pass.TypesInfo, whole: Whole{}, inlined: map[*ast.FuncLit]bool{}, routers: map[*types.Var]*router{}, lost: map[*types.Var]bool{}}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	// A package that reads or writes a router through its pointer, as in
 	// *route = *route.Prefix("/admin"), can change one in place, and any
@@ -70,7 +77,7 @@ func Of(pass *analysis.Pass) []*Table {
 		inPlace = inPlace || types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n.(ast.Expr))), nil) == routerType
 	})
 	if inPlace {
-		return nil
+		return nil, nil
 	}
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)}, func(n ast.Node) {
 		var body *ast.BlockStmt
@@ -88,16 +95,20 @@ func Of(pass *analysis.Pass) []*Table {
 		}
 	})
 
-	return w.tables
+	return w.tables, w.whole
 }
 
-const routerType = "go.laravel.com/routing.Router"
+const (
+	routerType = "go.laravel.com/routing.Router"
+	newRouter  = "go.laravel.com/routing.New"
+)
 
 // A router is what is known of a *routing.Router: its table, and what it
-// adds to the routes registered on it.
+// adds to the routes registered on it. It is whole when it adds nothing else.
 type router struct {
 	table                 *Table
 	prefix, names, domain string
+	whole                 bool
 }
 
 // A walk follows the statements of one function after the other. It enters a
@@ -107,6 +118,7 @@ type router struct {
 type walk struct {
 	info   *types.Info
 	tables []*Table
+	whole  Whole
 	// function is the one that the walk is in, and inlined are the literals
 	// of the groups that it has entered.
 	function ast.Node
@@ -246,6 +258,9 @@ func (w *walk) router(e ast.Expr) *router {
 
 	name, on := registration.RouterMethod(w.info, call)
 	if name == "" {
+		fn := typeutil.StaticCallee(w.info, call)
+		unknown.whole = fn != nil && fn.FullName() == newRouter
+
 		return unknown
 	}
 	// Each method of a router that gives a router gives a copy of the same
@@ -334,13 +349,19 @@ func (w *walk) route(call *ast.CallExpr) {
 	on := w.router(r.Router)
 	added := &Route{Methods: methods, Domain: on.domain, URI: uri.Joined(on.prefix, r.Path), Path: r.At}
 	_, params, ok := uri.Paths(added.Domain, added.URI)
-	if !ok || slices.ContainsFunc(restricted, func(name string) bool { return !slices.Contains(params, name) }) {
+	if !ok {
 		return
 	}
 	if r.Method == "Redirect" || r.Method == "PermanentRedirect" {
 		if to, ok := registration.Text(w.info, call.Args[1]); !ok || !uri.Fills(to, params) {
 			return
 		}
+	}
+	if on.whole {
+		w.whole[call] = params
+	}
+	if slices.ContainsFunc(restricted, func(name string) bool { return !slices.Contains(params, name) }) {
+		return
 	}
 	if named != nil {
 		if name, ok := registration.Text(w.info, named); ok {

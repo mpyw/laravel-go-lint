@@ -2,7 +2,7 @@
 
 Three analyzers check the routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them:
 
-- `routetable` checks their paths, and finds [two routes that can't stand together](#two-routes-that-cant-stand-together). `laravel.New` compiles every route when the application boots, and one that the framework rejects stops the boot. The analyzer reports that error before the program runs, in the framework's words.
+- `routetable` checks their paths, and finds [two routes that can't stand together](#two-routes-that-cant-stand-together) and [constraints that stop the boot](#constraints-that-stop-the-boot). `laravel.New` compiles every route when the application boots, and one that the framework rejects stops the boot. The analyzer reports that error before the program runs, in the framework's words.
 - `builderresult` finds the [dropped results](#dropped-results) of functions that return a changed copy, such as `route.Middleware(auth.Authenticate{})` as a statement of its own. The framework gives no message for these.
 - `routeurl` checks the parameters of the [URLs of named routes](#urls-of-named-routes), which `urls.Route`, `web.RedirectRoute`, and the functions of signed URLs are given. The framework returns an error when the call runs.
 
@@ -391,6 +391,141 @@ route.Prefix("/teams/{page}").Fallback(show)
 
 The cases are in [`conflict.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/conflict/conflict.go), [`table.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/table.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/unsure.go).
 
+## Constraints that stop the boot
+
+`Where` on a route restricts one of its parameters. The framework rejects a route that doesn't have the parameter, and the application doesn't boot. `routing.Matches` panics for a pattern that doesn't compile, while the routes are registered. `routetable` reports both.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+route.Get("/users/{user}", show).Where("{user}", routing.Number)
+```
+
+</td>
+<td><code>it restricts the parameter "{user}", but the route has no such parameter</code>. The name goes without the braces</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get("/posts/{post:slug}", show).Where("post:slug", routing.Alpha)
+```
+
+</td>
+<td><code>it restricts the parameter "post:slug", but the route has no such parameter</code>. The parameter is <code>post</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+router := routing.New()
+router.Get("/users/{user}", show).Where("id", routing.Number)
+```
+
+</td>
+<td><code>it restricts the parameter "id", but the route has no such parameter</code>. The function makes the router, so it shows every parameter</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get("/posts/{slug}", show).Where("slug", routing.Matches("[a-z"))
+```
+
+</td>
+<td><code>routing.Matches: error parsing regexp: missing closing ]: `[a-z)$`</code>. The framework puts the pattern in <code>^(?:</code> and <code>)$</code> first, and the words show the end of that</td>
+</tr>
+</tbody>
+</table>
+
+> [!IMPORTANT]
+> Most routes functions are given their router, and that router may have a prefix or a domain with more parameters. There the analyzer reports only a name that no parameter can have, such as `{user}`, `year?`, or `path...`. It doesn't report a wrong name such as `id`, which such a prefix may hold.
+
+> [!NOTE]
+> The words after `routing.Matches:` are those of the Go version that built the linter.
+
+The analyzer leaves this code alone:
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+route.Get("/users/{user}", show).Where("id", routing.Number)
+```
+
+</td>
+<td>The router that the function is given may have a prefix such as <code>/teams/{id}</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Where("id", routing.Number).Get("/about", show)
+```
+
+</td>
+<td>This is the <code>Where</code> of a router. It is for the routes that have the parameter, and the framework leaves the others alone.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Fallback(show).Where("{user}", routing.Number)
+```
+
+</td>
+<td>The framework doesn't check the constraints of a fallback.</td>
+</tr>
+<tr>
+<td>
+
+```go
+page := route.Get("/users/{user}", show)
+page.Where("{user}", routing.Number)
+```
+
+</td>
+<td>The route is in a variable, which may hold a fallback.</td>
+</tr>
+<tr>
+<td>
+
+```go
+router := routing.New()
+if debug {
+	router.Get("/users/{user}", show).Where("id", routing.Number)
+}
+```
+
+</td>
+<td>The analyzer follows a router only through the statements that surely run, as for <a href="#two-routes-that-cant-stand-together">two routes</a>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get("/posts/{slug}", show).Where("slug", routing.Matches(path))
+```
+
+</td>
+<td>The pattern isn't a constant.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`constraint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/constraint.go), [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/pattern.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/unsure.go).
+
 ## Dropped results
 
 A router's `Middleware` doesn't change the router. It returns a new router with the middleware, and the old one stays as it was. When the program drops the new router, the routes registered after the call don't have the middleware, and nothing says so. `builderresult` reports each such call.
@@ -664,6 +799,7 @@ The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main
 | [The parser](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/uri/uri_test.go) | The analyzer reads a path with a copy of the framework's functions. A test compares the copy with the framework's source. |
 | [Proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Route/Path.lean) | A Lean model of the parser proves that a reported path is rejected under every prefix, and in the same words under a prefix that is fine and shares no parameter with it. A differential test holds the model to the Go code. |
 | [Two routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_table_test.go) | The framework compiles the routes of each case of [`conflict.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/conflict/conflict.go) and [`table.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/table.go), on a router that adds nothing and on one with a domain, a prefix, and a prefix of names. The routes that it rejects both times for a conflict or a name must be those with a report, in its words. |
+| [Constraints](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_constraint_test.go) | The framework compiles the routes of each case of [`constraint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/constraint.go). A case that is given its router is compiled on three: one that adds nothing, one whose prefix has a parameter, and one whose domain has. The routes that it rejects on every one must be those with a report, in its words. It also makes each constraint of [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/pattern.go), and must panic with the report. |
 | [Dropped results](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. |
 | [The list of functions](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/builder/builder_test.go) | A test compares the functions that `builderresult` reads, and their source, with the framework's. |
 | [URLs of named routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
