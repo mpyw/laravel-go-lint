@@ -637,7 +637,7 @@ db.Table("posts").
 
 ```go
 model.Query[Post]().
-	Latest().
+	OrderBy("votes").
 	Delete(ctx)
 ```
 
