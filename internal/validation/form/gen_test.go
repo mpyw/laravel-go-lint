@@ -100,6 +100,11 @@ func (g *gen) genTyp(limit int, byValue bool, depth int, open string) string {
 		return "Placed[" + inner(byValue) + "]"
 	}
 
+	if g.oneIn(80) {
+		// Input can't be bound to it.
+		return "func()"
+	}
+
 	return []string{"string", "int", "any", "time.Time", "[]byte"}[g.r.IntN(5)]
 }
 
@@ -161,6 +166,10 @@ func (g *gen) genFields(i int, open string) {
 			if g.oneIn(3) {
 				tag = fmt.Sprintf(" `json:%q`", []string{"a.b", "*"}[g.r.IntN(2)])
 			}
+		case 6:
+			if g.oneIn(3) {
+				tag = fmt.Sprintf(" `transform:%q`", []string{"lowercase", "title"}[g.r.IntN(2)])
+			}
 		}
 		fmt.Fprintf(&g.src, "\t%s%s\n", typ, tag)
 	}
@@ -175,6 +184,20 @@ func (g *gen) genMethods(name string) {
 	case 3:
 		g.shapes["refused Rules"]++
 		fmt.Fprintf(&g.src, "func (%s) Rules() []validation.Rule { return nil }\n\n", name)
+	case 4:
+		g.shapes["refused Rules"]++
+		fmt.Fprintf(&g.src, "func (*%s) %s\n\n", name, []string{
+			"Rules() (validation.Rules, error) { return validation.Rules{}, nil }",
+			"Rules(...*web.Request) validation.Rules { return validation.Rules{} }",
+			"Rules(*web.Request) validation.Rules { return validation.Rules{} }",
+			"Rules() {}",
+		}[g.r.IntN(4)])
+	case 5:
+		g.shapes["Rules of a request"]++
+		fmt.Fprintf(&g.src, "func (*%s) Rules(*web.Request) (validation.Rules, error) { return validation.Rules{}, nil }\n\n", name)
+	}
+	if g.oneIn(20) {
+		fmt.Fprintf(&g.src, "func (*%s) Authorize(*web.Request) error { return nil }\n\n", name)
 	}
 	if g.oneIn(12) {
 		fmt.Fprintf(&g.src, "func (*%s) UnmarshalText([]byte) error { return nil }\n\n", name)
@@ -185,7 +208,7 @@ func (g *gen) genMethods(name string) {
 // which for a generic one is an instance.
 type genForm struct {
 	name, instance string
-	// loops is whether validation.Validate never ends on it.
+	// loops is whether checkSchema never ends on it.
 	loops bool
 }
 
@@ -198,7 +221,7 @@ func (g *gen) write() []genForm {
 		}
 		g.names = append(g.names, name)
 	}
-	g.src.WriteString("package forms\n\nimport (\n\t\"time\"\n\n\t\"go.laravel.com/validation\"\n)\n\nvar _ time.Time\n" + genDecls)
+	g.src.WriteString("package forms\n\nimport (\n\t\"time\"\n\n\t\"go.laravel.com/validation\"\n\t\"go.laravel.com/web\"\n)\n\nvar (\n\t_ time.Time\n\t_ *web.Request\n)\n" + genDecls)
 	g.src.WriteString("\n// Ruled isn't a struct.\ntype Ruled []int\n\nfunc (Ruled) Rules() validation.Rules { return validation.Rules{} }\n\n")
 	var forms []genForm
 	for i, name := range g.names {

@@ -8,7 +8,8 @@
 // calls of go.laravel.com/task that panic for a limit below 1 or no functions.
 // It checks the patterns of go.laravel.com/validation/rule's Regex and
 // NotRegex, which panic on one that doesn't compile, and the forms that web
-// and validation are given, which panic on a misplaced validation.Sometimes.
+// and validation are given, which panic on a misplaced validation.Sometimes
+// or a Rules method that they can't call.
 // It checks the field pointers that a form's rules are given, which panic when
 // they aren't of a field that input can name, and the fields that rule.Each is
 // given to, which panics on one that isn't a slice, an array, or a map with

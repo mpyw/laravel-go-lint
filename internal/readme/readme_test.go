@@ -511,7 +511,8 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 			pos := act.Package.Fset.Position(d.Pos)
 			for i, s := range spans {
 				if pos.Filename == s.path && pos.Line >= s.start && pos.Line <= s.end {
-					got[i] = append(got[i], d.Message)
+					// The pages name the example's package requests.
+					got[i] = append(got[i], strings.ReplaceAll(d.Message, fmt.Sprintf("example%d.", i), "requests."))
 				}
 			}
 		}

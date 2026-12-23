@@ -864,7 +864,7 @@ control "a binding call takes a field that reads text as a scalar" internal/vali
     's/w\.schema && len\(w\.seen\) > 0 && /len(w.seen) > 0 \&\& /' \
     go test -count=1 ./validationform
 control "the Rules method of a type that reads text is no problem" internal/validation/form/form.go \
-    's/return mayHaveRules\(t\)/return false/' \
+    's/return mayHaveMethod\(t, "Rules"\)/return false/' \
     go test -count=1 ./validationform
 control "two fields of one name are no problem" internal/validation/form/form.go \
     's/\(duplicate \|\| /(false \&\& duplicate || /' \
@@ -879,7 +879,7 @@ control "a name may be an asterisk" internal/validation/form/form.go \
     's/ \|\| f\.name == "\*"//' \
     go test -count=1 ./validationform
 control "a Rules method that Validate can't call is no problem" internal/validation/form/form.go \
-    's/ \|\| mayRefuseRules\(t, st\)\)/)/' \
+    's/ rules != nil \{/ false \&\& rules != nil {/' \
     go test -count=1 ./validationform
 control "a binding call looks for other problems" internal/validation/form/form.go \
     's/if w\.schema && \(duplicate/if (duplicate/' \
@@ -921,7 +921,7 @@ control "arrays aren't walked" internal/validation/form/form.go \
     's/case \*types\.Array:\n\t\treturn u\.Elem\(\)/case *types.Array:\n\t\treturn nil/' \
     go test -count=1 ./validationform
 control "the Sometimes of any package is validation's" internal/validation/form/form.go \
-    's/ && n\.Obj\(\)\.Pkg\(\)\.Path\(\) == validationPath//' \
+    's/ && n\.Obj\(\)\.Pkg\(\)\.Path\(\) == path//' \
     go test -count=1 ./validationform
 control "a field that an outer one hides is the form's" internal/validation/form/form.go \
     's/case !hidden\[name\]:/default:/' \
@@ -951,13 +951,13 @@ control "the options of a json tag are a name" internal/validation/form/form.go 
     's/Get\("json"\), ","\)/Get("json"), ";")/' \
     go test -count=1 ./validationform
 control "a Rules method may take a parameter" internal/validation/form/form.go \
-    's/sig\.Params\(\)\.Len\(\) > 0 \|\| //' \
+    's/if params\.Len\(\) == 0 \{/if true {/' \
     go test -count=1 ./validationform
 control "a Rules method may give two results" internal/validation/form/form.go \
-    's/sig\.Results\(\)\.Len\(\) != 1/sig.Results().Len() < 1/' \
+    's/return results\.Len\(\) == 1/return true/' \
     go test -count=1 ./validationform
 control "a Rules method may give anything" internal/validation/form/form.go \
-    's/ \|\| !isDeclared\(sig\.Results\(\)\.At\(0\)\.Type\(\), "Rules"\)//' \
+    's/ \|\| !isDeclared\(results\.At\(0\)\.Type\(\), validationPath, "Rules"\)//' \
     go test -count=1 ./validationform
 control "an embedded list may have a Rules method" internal/validation/form/form.go \
     's/if !isStruct \|\| /if false \&\& !isStruct || /' \
@@ -978,13 +978,13 @@ control "a function that walks a form isn't read" internal/validation/entry/entr
     's/\n\trequest \+ "Query": [^\n]*//' \
     go test -count=1 -run TestPointsAreTheFrameworks ./internal/validation/entry
 control "a form is another argument" internal/validation/entry/entry.go \
-    's/\{1, true, false\}/{0, true, false}/' \
+    's/\{1, requests\}/{0, requests}/' \
     go test -count=1 ./validationform
 control "Validate walks as a binding call does" internal/validation/entry/entry.go \
-    's/\{1, true, true\}/{1, true, false}/' \
+    's/\{1, validates\}/{1, binds}/' \
     go test -count=1 ./validationform
 control "a form that isn't a struct is walked by every call" internal/validation/entry/entry.go \
-    's/p\.structOnly && !ok/false \&\& p.structOnly \&\& !ok/' \
+    's/p\.walk != binds && !ok/false \&\& !ok/' \
     go test -count=1 ./validationform
 control "a binding function through a variable has a callee" internal/validation/entry/entry.go \
     's/if fn == nil \{/if false {/' \
@@ -1002,25 +1002,25 @@ control "a form in an interface is known" internal/validation/entry/entry.go \
     's/if !ok \{\n\t\t\treturn nil\n\t\t\}\n\t\tt = /if false \&\& !ok {\n\t\t\treturn nil\n\t\t}\n\t\tt = /' \
     go test -count=1 ./validationform
 control "a type whose words aren't known is reported" internal/validation/entry/entry.go \
-    's/ \|\| !schema\.TypeSpellable\(m\.Type\)//' \
+    's/if words == "" \{/if false {/' \
     go test -count=1 ./validationform
 control "a mistake is reported at each call" internal/validation/entry/entry.go \
-    's/fields\[f\.Origin\(\)\] = true/fields[f.Origin()] = false/' \
+    's/reported\[mistake\] = mistake != nil/reported[mistake] = false/' \
     go test -count=1 ./validationform
 control "a form that is a mistake itself is reported at each call" internal/validation/entry/entry.go \
     's/forms\.Set\(t, true\) != nil/forms.Set(t, true) == false/' \
     go test -count=1 ./validationform
 control "a generic type's mistake is reported for each instance" internal/validation/entry/entry.go \
-    's/fields\[f\.Origin\(\)\]/fields[f]/g' \
+    's/found\.Field\.Origin\(\)/found.Field/' \
     go test -count=1 ./validationform
 control "a mistake is reported in another package" internal/validation/entry/entry.go \
-    's/if f\.Pkg\(\) == pass\.Pkg \{/if f.Pkg() != nil {/' \
+    's/found\.Field\.Pkg\(\) == pass\.Pkg/found.Field.Pkg() != nil/' \
     go test -count=1 ./validationform
 control "a mistake in a field is reported at the call" internal/validation/entry/entry.go \
-    's/at = field\{f\}/at = call/' \
+    's/at = name\{found\.Field\}/at = call/' \
     go test -count=1 ./validationform
 control --lean "the Lean model walks into a field that reads text" proof/Main.lean \
-    's/text := ← j\.getObjValAs\? Bool "text", fails/text := (← j.getObjValAs? Bool "text") \&\& false, fails/' \
+    's/text := ← j\.getObjValAs\? Bool "text", refuses/text := (← j.getObjValAs? Bool "text") \&\& false, refuses/' \
     go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
 control "generated forms pass with a struct embedded twice claiming its names once" internal/validation/form/form.go \
     's/next\[j\]\.count = 2/next[j].count = 1/' \
@@ -1030,6 +1030,192 @@ control --in-place "a misplaced Sometimes's want isn't what the framework says" 
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "the validation page shows a report the analyzer doesn't give" docs/validation.md \
     's/validation\.Sometimes\[string\] can only be used/validation.Sometimes[int] can only be used/' \
+    go test -count=1 ./internal/readme
+control "an embedded type's Rules method is no problem" internal/validation/form/form.go \
+    's/ \|\| mayRefuseEmbeds\(st\)\)/)/' \
+    go test -count=1 ./validationform
+control "a form's own Rules method is read when the call gives rules" internal/validation/form/form.go \
+    's/\(len\(w\.seen\) > 0 \|\| !w\.given\)/true/' \
+    go test -count=1 ./validationform
+control "the rules of a call take the place of every Rules method" internal/validation/form/form.go \
+    's/\(len\(w\.seen\) > 0 \|\| !w\.given\)/!w.given/' \
+    go test -count=1 ./validationform
+control "the Rules method of an embedded struct is the form's" internal/validation/form/form.go \
+    's/!own && embedsRules\(t, nil\)/(own \&\& false)/' \
+    go test -count=1 ./validationform
+control "a Rules method that a form has from another type is no problem" internal/validation/form/form.go \
+    's/!own && embedsRules\(t, nil\)/!own/' \
+    go test -count=1 ./validationform
+control "a form's Rules method is that of a struct it embeds" internal/validation/form/form.go \
+    's/!own && embedsRules\(t, nil\)/(own || true) \&\& embedsRules(t, nil)/' \
+    go test -count=1 ./validationform
+control "the structs that an embedded struct embeds have no Rules" internal/validation/form/form.go \
+    's/ \|\| !types\.IsInterface\(inner\) && embedsRules\(inner, seen\)//' \
+    go test -count=1 ./validationform
+control "the Rules method of an embedded interface is the form's" internal/validation/form/form.go \
+    's/ruler := /ruler := false \&\& /' \
+    go test -count=1 ./validationform
+control "the framework finds an unexported embedded interface" internal/validation/form/form.go \
+    's/f\.Embedded\(\) && f\.Exported\(\) && types\.IsInterface/f.Embedded() \&\& types.IsInterface/' \
+    go test -count=1 ./validationform
+control "a field of an interface type is embedded" internal/validation/form/form.go \
+    's/f\.Embedded\(\) && f\.Exported\(\) && types\.IsInterface/f.Exported() \&\& types.IsInterface/' \
+    go test -count=1 ./validationform
+control "an embedded struct with a json tag gives the form its Rules" internal/validation/form/form.go \
+    's/direct := ok && name == ""/direct := ok \&\& name != "-"/' \
+    go test -count=1 ./validationform
+control "reflection finds a generic method" internal/validation/form/form.go \
+    's/ \|\| method\.Signature\(\)\.TypeParams\(\)\.Len\(\) > 0//' \
+    go test -count=1 ./validationform
+control "a Rules method that takes the request can't be called" internal/validation/form/form.go \
+    's/return w\.request && /return false \&\& w.request \&\& /' \
+    go test -count=1 ./validationform
+control "validation.Validate has a request for a Rules method" internal/validation/form/form.go \
+    's/return w\.request && /return /' \
+    go test -count=1 ./validationform
+control "a Rules method may take the request and more" internal/validation/form/form.go \
+    's/params\.Len\(\) == 1 && isRequest/isRequest/' \
+    go test -count=1 ./validationform
+control "a Rules method may take anything for the request" internal/validation/form/form.go \
+    's/ && isRequest\(params\.At\(0\)\.Type\(\)\)//' \
+    go test -count=1 ./validationform
+control "a Rules method that takes the request may give one result" internal/validation/form/form.go \
+    's/ && results\.Len\(\) == 2 && isError/ \&\& isError/' \
+    go test -count=1 ./validationform
+control "a Rules method that takes the request may give any second result" internal/validation/form/form.go \
+    's/ && isError\(results\.At\(1\)\.Type\(\)\)//' \
+    go test -count=1 ./validationform
+control "a Rules method with a parameter is ignored for its result" internal/validation/form/form.go \
+    's/if sig\.Params\(\)\.Len\(\) == 0 && sig/if sig/' \
+    go test -count=1 ./validationform
+control "a Rules method without a result is ignored for it" internal/validation/form/form.go \
+    's/ && sig\.Results\(\)\.Len\(\) == 1 \{/ {/' \
+    go test -count=1 ./validationform
+control "a variadic Rules method takes a list" internal/validation/form/form.go \
+    's/sig\.Variadic\(\)\)/false)/' \
+    go test -count=1 ./validationform
+control "a call of web.Request looks for a Sometimes after the Rules methods" internal/validation/form/request.go \
+    's/if w\.visit\(t, false, nil, nil\) \|\| /if /' \
+    go test -count=1 ./validationform
+control "a call of web.Request reads no other problem before the Rules methods" internal/validation/form/request.go \
+    's/ \|\| \(&requestDoubt\{\}\)\.visit\(t, true, nil\)//' \
+    go test -count=1 ./validationform
+control "a request is authorized before no Rules method" internal/validation/form/request.go \
+    's/if mayHaveMethod\(t, "Authorize"\) && /if false \&\& /' \
+    go test -count=1 ./validationform
+control "no form authorizes the request" internal/validation/form/request.go \
+    's/ && \(!root \|\| !authorizes\(t\)\)//' \
+    go test -count=1 ./validationform
+control "a form's Authorize method may have any signature" internal/validation/form/request.go \
+    's/\(!root \|\| !authorizes\(t\)\)/!root/' \
+    go test -count=1 ./validationform
+control "a struct inside a form may authorize the request" internal/validation/form/request.go \
+    's/\(!root \|\| !authorizes\(t\)\)/!authorizes(t)/' \
+    go test -count=1 ./validationform
+control "a form inside itself may authorize the request" internal/validation/form/request.go \
+    's/if mayHaveMethod\(t, "Authorize"\)/if !contains(d.seen, t) \&\& mayHaveMethod(t, "Authorize")/' \
+    go test -count=1 ./validationform
+control "an Authorize method may take anything" internal/validation/form/request.go \
+    's/ && isRequest\(params\.At\(0\)\.Type\(\)\)//' \
+    go test -count=1 ./validationform
+control "an Authorize method may take nothing" internal/validation/form/request.go \
+    's/params\.Len\(\) == 1 && isRequest/isRequest/' \
+    go test -count=1 ./validationform
+control "an Authorize method may give two results" internal/validation/form/request.go \
+    's/ && results\.Len\(\) == 1//' \
+    go test -count=1 ./validationform
+control "an Authorize method may give anything" internal/validation/form/request.go \
+    's/ && isError\(results\.At\(0\)\.Type\(\)\)//' \
+    go test -count=1 ./validationform
+control "a field called Authorize is a method" internal/validation/form/request.go \
+    's/if method == nil \{\n\t\treturn false/if method == nil {\n\t\treturn true/' \
+    go test -count=1 ./validationform
+control "a call of web.Request walks a tree to its end" internal/validation/form/request.go \
+    's/return contains\(wraps, t\) \|\| d\.visit/return !contains(wraps, t) \&\& d.visit/' \
+    go test -count=1 ./validationform
+control "a call of web.Request takes two fields of one name" internal/validation/form/request.go \
+    's/if duplicate \{\n\t\treturn true/if duplicate {\n\t\treturn false/' \
+    go test -count=1 ./validationform
+control "a call of web.Request looks at no embedded struct" internal/validation/form/request.go \
+    's/if f\.Embedded\(\) && d\.visit/if false \&\& d.visit/' \
+    go test -count=1 ./validationform
+control "input binds to any type" internal/validation/form/request.go \
+    's/return !mayBind\(t\)/return false/' \
+    go test -count=1 ./validationform
+control "input binds to no interface" internal/validation/form/request.go \
+    's/return u\.Empty\(\)/return false/' \
+    go test -count=1 ./validationform
+control "input binds to any interface" internal/validation/form/request.go \
+    's/return u\.Empty\(\)/return true/' \
+    go test -count=1 ./validationform
+control "input binds to a function" internal/validation/form/request.go \
+    's/case \*types\.Signature, \*types\.Chan:/case *types.Chan:/' \
+    go test -count=1 ./validationform
+control "input binds to a complex number" internal/validation/form/request.go \
+    's/u\.Info\(\)&types\.IsComplex == 0 && //' \
+    go test -count=1 ./validationform
+control "a transform tag is never refused" internal/validation/form/request.go \
+    's/if tag == "" \{/if true {/' \
+    go test -count=1 ./validationform
+control "a transform tag may name anything" internal/validation/form/request.go \
+    's/ && \(tag == "lowercase" \|\| tag == "uppercase"\)//' \
+    go test -count=1 ./validationform
+control "a transform tag may be on a field of any type" internal/validation/form/request.go \
+    's/ && basic\.Kind\(\) == types\.String/ \&\& basic != nil/' \
+    go test -count=1 ./validationform
+control "a transform tag may be on a field that reads text" internal/validation/form/request.go \
+    's/if readsText\(t\) \{/if false {/' \
+    go test -count=1 ./validationform
+control "a transform tag may not be on a Sometimes" internal/validation/form/request.go \
+    's/value := sometimesValue\(t\); value != nil/value := sometimesValue(t); false \&\& value != nil/' \
+    go test -count=1 ./validationform
+control "a transform tag may not be on a list" internal/validation/form/request.go \
+    's/elem := element\(t\); elem != nil \{\n\t\t\tt = elem/elem := element(t); false \&\& elem != nil {\n\t\t\tt = elem/' \
+    go test -count=1 ./validationform
+control "a call that only binds a form reads its Rules methods" internal/validation/entry/entry.go \
+    's/\{0, binds\}/{0, requests}/' \
+    go test -count=1 ./validationform
+control "a call that validates a form only binds it" internal/validation/entry/entry.go \
+    's/\{-1, requests\}/{-1, binds}/' \
+    go test -count=1 -run TestPointsAreTheFrameworks ./internal/validation/entry
+control "a call never gives rules" internal/validation/entry/entry.go \
+    's/given := /given := false \&\& /' \
+    go test -count=1 ./validationform
+control "the name of an error bag is a rule" internal/validation/entry/entry.go \
+    's/given := p\.target >= 0 && /given := /' \
+    go test -count=1 ./validationform
+control "the receiver of a method expression is a rule" internal/validation/entry/entry.go \
+    's/len\(Args\(info, call\)\)/len(call.Args)/' \
+    go test -count=1 ./validationform
+control "a list of rules isn't empty" internal/validation/entry/entry.go \
+    's/p\.target\+1 && !unsure/p.target+1/' \
+    go test -count=1 ./validationform
+control "a list of rules is empty" internal/validation/entry/entry.go \
+    's/if unsure && /if false \&\& unsure \&\& /' \
+    go test -count=1 ./validationform
+control "a generic type's Rules method is reported for each instance" internal/validation/entry/entry.go \
+    's/found\.Rules\.Origin\(\)/found.Rules/' \
+    go test -count=1 ./validationform
+control "a Rules method is reported in another package" internal/validation/entry/entry.go \
+    's/found\.Rules\.Pkg\(\) == pass\.Pkg/found.Rules.Pkg() != nil/' \
+    go test -count=1 ./validationform
+control "a Rules method is reported at the call" internal/validation/entry/entry.go \
+    's/at = name\{found\.Rules\}/at = call/' \
+    go test -count=1 ./validationform
+control "a Rules method that takes the request is itself the mistake" internal/validation/entry/entry.go \
+    's/case found\.OfCall\(\):/case false:/' \
+    go test -count=1 ./validationform
+control --lean "the Lean model calls every Rules method" proof/Main.lean \
+    's/refuses := ← j\.getObjValAs\? Bool "refuses"/refuses := (← j.getObjValAs? Bool "refuses") \&\& false/' \
+    go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
+control "generated forms pass with an embedded struct's Rules method as the form's" internal/validation/form/form.go \
+    's/!own && embedsRules\(t, nil\)/(own \&\& false)/' \
+    go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
+control --in-place "a refused Rules method's want isn't what the framework says" testdata/validation/signature/signature.go \
+    's/so Laravel would ignore it/so Laravel may ignore it/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the validation page shows a Rules method in words the analyzer doesn't give" docs/validation.md \
+    's/returns \[\]validation\.Rule, so/returns []validation.Rules, so/' \
     go test -count=1 ./internal/readme
 control "the validation page lists a silent example that reports" docs/validation.md \
     's/Bio validation\.Sometimes\[\*string\]/Bio *validation.Sometimes[string]/' \

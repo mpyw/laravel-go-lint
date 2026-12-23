@@ -423,38 +423,6 @@ type Rows struct {
 // Rules gives the rules of a row.
 func (*Rows) Rules() validation.Rules { return validation.Rules{} }
 
-// Listed has one that ignores its result.
-type Listed struct {
-	Count int
-}
-
-// Rules isn't a method that Validate can call.
-func (*Listed) Rules() []validation.Rule { return nil }
-
-// Requested has one for web.Request, which validation.Validate refuses.
-type Requested struct {
-	Count int
-}
-
-// Rules isn't a method that validation.Validate can call.
-func (*Requested) Rules(*web.Request) (validation.Rules, error) { return validation.Rules{}, nil }
-
-// Counted has one with a parameter.
-type Counted struct {
-	Count int
-}
-
-// Rules isn't a method that Validate can call.
-func (*Counted) Rules(int) validation.Rules { return validation.Rules{} }
-
-// Counting has one with two results.
-type Counting struct {
-	Count int
-}
-
-// Rules isn't a method that Validate can call.
-func (*Counting) Rules() (validation.Rules, error) { return validation.Rules{}, nil }
-
 // Numbers has one, and isn't a struct.
 type Numbers []int
 
@@ -475,7 +443,7 @@ func (*Moment) Rules() validation.Rules { return validation.Rules{} }
 // both embeds two Rules methods, and so has none.
 type both struct {
 	Rows
-	*Listed
+	*shared.Listed
 }
 
 // Validates are the forms that validation.Validate walks another way. It
@@ -584,28 +552,28 @@ var Validates = []func(r *web.Request){
 	},
 	func(*web.Request) {
 		var form struct {
-			Listed Listed
+			Listed shared.Listed // want `the Rules method of shared\.Listed returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Listed\) Rules\(\) validation\.Rules`
 			Tags   []validation.Sometimes[string]
 		}
 		_, _ = validation.Validate(ctx, &form)
 	},
 	func(*web.Request) {
 		var form struct {
-			Rows Requested
+			Rows shared.Requested
+			Tags []validation.Sometimes[string]
+		}
+		_, _ = validation.Validate(ctx, &form) // want `the Rules method of shared\.Requested has signature func\(\*shared\.Requested, \*web\.Request\) \(validation\.Rules, error\), which cannot be called here: declare it as func \(\*shared\.Requested\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
+	},
+	func(*web.Request) {
+		var form struct {
+			Rows shared.Counted // want `the Rules method of shared\.Counted has signature func\(\*shared\.Counted, int\) validation\.Rules, which cannot be called here: declare it as func \(\*shared\.Counted\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
 			Tags []validation.Sometimes[string]
 		}
 		_, _ = validation.Validate(ctx, &form)
 	},
 	func(*web.Request) {
 		var form struct {
-			Rows Counted
-			Tags []validation.Sometimes[string]
-		}
-		_, _ = validation.Validate(ctx, &form)
-	},
-	func(*web.Request) {
-		var form struct {
-			Rows Counting
+			Rows shared.Counting // want `the Rules method of shared\.Counting has signature func\(\*shared\.Counting\) \(validation\.Rules, error\), which cannot be called here: declare it as func \(\*shared\.Counting\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
 			Tags []validation.Sometimes[string]
 		}
 		_, _ = validation.Validate(ctx, &form)
@@ -642,7 +610,7 @@ var Validates = []func(r *web.Request){
 	func(*web.Request) {
 		var form struct {
 			Tags   []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
-			Listed Listed
+			Listed shared.Listed
 		}
 		_, _ = validation.Validate(ctx, &form)
 	},

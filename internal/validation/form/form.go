@@ -3,9 +3,10 @@
 // type with reflection before it reads any input.
 //
 // Two of the framework's walks refuse a misplaced validation.Sometimes, in
-// the same words. A binding call of web.Request walks with
-// dot.CheckSometimes, and validation.Validate with checkSchema. Line numbers
-// are those of go.laravel.com v0.4.0.
+// the same words. A call of web.Request walks with dot.CheckSometimes, and
+// validation.Validate with checkSchema, which also refuses a Rules method that
+// it can't call. A call of web.Request that validates walks with both, in
+// this order. Line numbers are those of go.laravel.com v0.4.0.
 package form
 
 import (
@@ -14,37 +15,73 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+
+	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
-const validationPath = "go.laravel.com/validation"
+const (
+	validationPath = "go.laravel.com/validation"
+	webPath        = "go.laravel.com/web"
+)
 
-// A Misplaced is a validation.Sometimes that isn't the type of a struct's
-// named field, which the framework refuses.
-type Misplaced struct {
-	// Type is the instance of Sometimes.
+// A Problem is what the framework refuses in a form's type: a
+// validation.Sometimes that isn't the type of a struct's named field, or a
+// struct's Rules method that it can't call.
+type Problem struct {
+	// Type is the instance of Sometimes, or the struct.
 	Type types.Type
-	// Field is the field whose declared type has the Sometimes, or nil when
-	// the type that the call gives has it outside any field. The framework
-	// doesn't name it.
+	// Rules is the struct's method, and nil for a Sometimes.
+	Rules *types.Func
+	// Field is the field whose declared type has the Sometimes or the struct,
+	// or nil when the type that the call gives has it outside any field. The
+	// framework doesn't name it.
 	Field *types.Var
+}
+
+// Words returns the framework's panic, without its prefix, or "" when the text
+// of a type in it isn't known.
+func (p *Problem) Words() string {
+	if p.Rules == nil {
+		return schema.TypeWords("%s can only be used as a direct struct field", p.Type)
+	}
+	sig := p.Rules.Signature()
+	if sig.Params().Len() == 0 && sig.Results().Len() == 1 {
+		return schema.TypeWords("the Rules method of %s returns %s, so Laravel would ignore it: declare it as func (*%s) Rules() validation.Rules",
+			p.Type, sig.Results().At(0).Type(), p.Type)
+	}
+	// reflect gives a method's type with the receiver as its first parameter.
+	params := []*types.Var{types.NewParam(token.NoPos, nil, "", types.NewPointer(p.Type))}
+	params = slices.AppendSeq(params, sig.Params().Variables())
+	method := types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), sig.Variadic())
+
+	return schema.TypeWords("the Rules method of %s has signature %s, which cannot be called here: declare it as func (*%s) Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)",
+		p.Type, method, p.Type)
+}
+
+// OfCall reports whether the call is the mistake, and not the form: the Rules
+// method is one that web.Request calls, but validation.Validate is given the
+// form.
+func (p *Problem) OfCall() bool {
+	return p.Rules != nil && (&walk{request: true}).calls(p.Rules.Signature())
 }
 
 // Bound returns the misplaced Sometimes that dot.CheckSometimes
 // (internal/dot/struct.go:201) panics on for t, the first it meets, or nil.
 // It looks for nothing else, so no other problem of t comes before.
-func Bound(t types.Type) *Misplaced {
+func Bound(t types.Type) *Problem {
 	var w walk
 	w.visit(t, false, nil, nil)
 
 	return w.found
 }
 
-// Validated returns the misplaced Sometimes that checkSchema
-// (validation/structs.go:446) panics on for the struct type t, or nil. That
-// walk also looks for other problems. Validated returns nil when one of
-// them comes first, or may.
-func Validated(t types.Type) *Misplaced {
-	w := walk{schema: true}
+// Validated returns the problem that checkSchema (validation/structs.go:446)
+// panics on for the struct type t, or nil. That walk also looks for problems
+// that a Problem doesn't hold. Validated returns nil when one of them comes
+// first, or may. given is whether the call gives rules for t itself, which
+// take the place of its own Rules method, so that nothing looks at that.
+func Validated(t types.Type, given bool) *Problem {
+	w := walk{schema: true, given: given}
 	w.visit(t, false, nil, nil)
 
 	return w.found
@@ -84,6 +121,11 @@ func Item(t types.Type) (item types.Type, refused bool) {
 // schema is set, of checkSchema.
 type walk struct {
 	schema bool
+	// request is whether a call of web.Request makes the walk of checkSchema,
+	// so that a Rules method may take the request.
+	request bool
+	// given is Validated's.
+	given bool
 	// declared is set for a look into the type that a generic type declares
 	// a field with. A type parameter then holds nothing, and one that is a
 	// map's key may be a string.
@@ -91,17 +133,17 @@ type walk struct {
 	// seen holds the types that the framework doesn't walk twice: structs,
 	// and in checkSometimes every type but Sometimes.
 	seen  []types.Type
-	found *Misplaced
+	found *Problem
 }
 
 // visit walks t, and reports whether the walk ends there, with found set
-// when the framework is known to refuse a Sometimes. direct is whether t is
-// a named field's type. wraps are the pointers, slices, arrays, and maps
-// around t since the last struct, and field is Misplaced's.
+// when the framework is known to refuse a Sometimes or a Rules method. direct
+// is whether t is a named field's type. wraps are the pointers, slices,
+// arrays, and maps around t since the last struct, and field is Problem's.
 func (w *walk) visit(t types.Type, direct bool, wraps []types.Type, field *types.Var) bool {
 	if value := sometimesValue(t); value != nil {
 		if !direct {
-			w.found = &Misplaced{t, field}
+			w.found = &Problem{Type: t, Field: field}
 			return true
 		}
 		return w.visit(value, false, wraps, field)
@@ -136,14 +178,20 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 	// checkSchema takes a type that reads text as a scalar, unless it is the
 	// form itself, which is the first struct.
 	if w.schema && len(w.seen) > 0 && readsText(t) {
-		return mayHaveRules(t)
+		return mayHaveMethod(t, "Rules")
+	}
+	if w.schema && (len(w.seen) > 0 || !w.given) {
+		if rules := w.refusedRules(t); rules != nil {
+			w.found = &Problem{t, rules, field}
+			return true
+		}
 	}
 	if contains(w.seen, t) {
 		return false
 	}
 	w.seen = append(w.seen, t)
 	fields, duplicate := inputFields(t)
-	if w.schema && (duplicate || slices.ContainsFunc(fields, inputField.hasPathSyntax) || mayRefuseRules(t, st)) {
+	if w.schema && (duplicate || slices.ContainsFunc(fields, inputField.hasPathSyntax) || mayRefuseEmbeds(st)) {
 		return true
 	}
 	for i := range st.NumFields() {
@@ -161,16 +209,16 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 	return false
 }
 
-// holder returns the field that a Sometimes inside f's type is written in: f,
+// holder returns the field that a problem inside f's type is written in: f,
 // or outer, the field around f's struct, when a type argument of the struct
 // gives it, as in Page[validation.Sometimes[string]], whose field is declared
-// as Items []T. It is f's when f's type as it is declared has a misplaced
-// one, whatever the type parameters stand for.
+// as Items []T. It is f's when f's type as it is declared has a problem,
+// whatever the type parameters stand for.
 func (w *walk) holder(f *types.Var, direct bool, outer *types.Var) *types.Var {
 	if w.declared || f.Origin() == f {
 		return f
 	}
-	d := walk{schema: w.schema, declared: true}
+	d := walk{schema: w.schema, request: w.request, declared: true}
 	d.visit(f.Origin().Type(), direct, nil, nil)
 	if d.found != nil {
 		return f
@@ -214,24 +262,25 @@ func element(t types.Type) types.Type {
 // returns T when t is validation.Sometimes[T], and nil otherwise.
 func sometimesValue(t types.Type) types.Type {
 	n, ok := types.Unalias(t).(*types.Named)
-	if !ok || !isDeclared(n, "Sometimes") {
+	if !ok || !isDeclared(n, validationPath, "Sometimes") {
 		return nil
 	}
 
 	return n.TypeArgs().At(0)
 }
 
-// isDeclared reports whether t is the type of package validation called name.
-func isDeclared(t types.Type, name string) bool {
+// isDeclared reports whether t is the type of the package at path called name.
+func isDeclared(t types.Type, path, name string) bool {
 	n, ok := types.Unalias(t).(*types.Named)
 
-	return ok && n.Obj().Name() == name && n.Obj().Pkg().Path() == validationPath
+	return ok && n.Obj().Name() == name && n.Obj().Pkg().Path() == path
 }
 
 // An inputField is a struct field that input names.
 type inputField struct {
 	name string
 	v    *types.Var
+	tag  string
 	// index leads to the field from the struct, through the embedded structs
 	// that hold it, as reflect's does. pointer is whether one of those is
 	// embedded by a pointer.
@@ -282,7 +331,7 @@ func inputFields(t types.Type) (fields []inputField, duplicate bool) {
 					}
 				case !hidden[name]:
 					if named[name] == 0 {
-						found = append(found, inputField{name, f, index, at.pointer})
+						found = append(found, inputField{name, f, st.Tag(i), index, at.pointer})
 					}
 					named[name] += at.count
 				}
@@ -334,23 +383,96 @@ func jsonName(tag string) string {
 	return name
 }
 
-// mayRefuseRules reports whether checkMethods or checkAnonymousEmbeds
-// (validation/structs.go:504, :569) may panic on the struct type t, whose
-// Rules method, or that of a type it embeds, Validate can't call. It is
-// true for some types that they accept, such as one that embeds an
-// interface with a Rules method.
-func mayRefuseRules(t types.Type, st *types.Struct) bool {
-	obj, _, _ := types.LookupFieldOrMethod(t, true, nil, "Rules")
-	if rules, ok := obj.(*types.Func); ok {
-		sig := rules.Signature()
-		if sig.Params().Len() > 0 || sig.Results().Len() != 1 || !isDeclared(sig.Results().At(0).Type(), "Rules") {
-			return true
-		}
+// refusedRules mirrors checkMethods (validation/structs.go:569): it returns the
+// Rules method of the struct type t when checkSchema can't call it, and nil
+// otherwise, as when t has none. A method that t has from a struct it embeds
+// counts only when the walk doesn't come to that struct, which has the method
+// itself.
+//
+// The framework tells t's own method from an embedded struct's by the file of
+// its first instruction, which the compiler never takes from a function that
+// it inlined there (cmd/compile/internal/ssagen/ssa.go:7308, Go 1.27.3).
+func (w *walk) refusedRules(t types.Type) *types.Func {
+	rules, own := methodNamed(t, "Rules")
+	if rules == nil || !own && embedsRules(t, nil) || w.calls(rules.Signature()) {
+		return nil
 	}
+
+	return rules
+}
+
+// calls reports whether checkSchema can call a Rules method of signature sig:
+// one of rulesType (validation/structs.go:139), and in a call of web.Request
+// also one of requestRulesType (web/validate.go:730).
+func (w *walk) calls(sig *types.Signature) bool {
+	params, results := sig.Params(), sig.Results()
+	if results.Len() == 0 || !isDeclared(results.At(0).Type(), validationPath, "Rules") {
+		return false
+	}
+	if params.Len() == 0 {
+		return results.Len() == 1
+	}
+
+	return w.request && params.Len() == 1 && isRequest(params.At(0).Type()) && results.Len() == 2 && isError(results.At(1).Type())
+}
+
+func isRequest(t types.Type) bool {
+	p, ok := types.Unalias(t).(*types.Pointer)
+
+	return ok && isDeclared(p.Elem(), webPath, "Request")
+}
+
+func isError(t types.Type) bool {
+	return types.Identical(t, types.Universe.Lookup("error").Type())
+}
+
+// embedsRules mirrors embeddedHasRules (validation/structs.go:686): whether
+// the walk comes to a Rules method of a struct or an interface that t embeds.
+func embedsRules(t types.Type, seen []types.Type) bool {
+	if contains(seen, t) {
+		return false
+	}
+	seen = append(seen, t)
+	st := t.Underlying().(*types.Struct)
 	for i := range st.NumFields() {
 		f := st.Field(i)
 		inner := deref(f.Type())
-		if !f.Embedded() || !mayHaveRules(inner) {
+		name, ok := fieldName(f, st.Tag(i))
+		direct := ok && name == ""
+		ruler := f.Embedded() && f.Exported() && types.IsInterface(inner)
+		if !direct && !ruler {
+			continue
+		}
+		if rules, _ := methodNamed(inner, "Rules"); rules != nil || !types.IsInterface(inner) && embedsRules(inner, seen) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// methodNamed returns the method called name that reflection finds for a
+// pointer to t, or nil, and whether t declares it itself. Reflection finds no
+// generic method.
+func methodNamed(t types.Type, name string) (method *types.Func, own bool) {
+	obj, index, _ := types.LookupFieldOrMethod(t, true, nil, name)
+	method, ok := obj.(*types.Func)
+	if !ok || method.Signature().TypeParams().Len() > 0 {
+		return nil, false
+	}
+
+	return method, len(index) == 1
+}
+
+// mayRefuseEmbeds reports whether checkAnonymousEmbeds
+// (validation/structs.go:504) may panic on the struct type st, which embeds a
+// type whose Rules method Validate can't call. It is true for some that it
+// accepts, such as one that embeds an interface with a Rules method.
+func mayRefuseEmbeds(st *types.Struct) bool {
+	for i := range st.NumFields() {
+		f := st.Field(i)
+		inner := deref(f.Type())
+		if !f.Embedded() || !mayHaveMethod(inner, "Rules") {
 			continue
 		}
 		_, isStruct := inner.Underlying().(*types.Struct)
@@ -362,13 +484,13 @@ func mayRefuseRules(t types.Type, st *types.Struct) bool {
 	return false
 }
 
-// mayHaveRules is true when structOrEmbedHasRules
-// (validation/structs.go:720) is: when t, or a type it embeds at any depth,
-// has a Rules method. The lookup gives an index also for a method that two
-// embedded types have, so that t itself has none, and for a field called
-// Rules, which may hide one.
-func mayHaveRules(t types.Type) bool {
-	_, index, _ := types.LookupFieldOrMethod(t, true, nil, "Rules")
+// mayHaveMethod is true when structOrEmbedHasRules
+// (validation/structs.go:720), and its like for Authorize, is: when t, or a
+// type it embeds at any depth, has a method called name. The lookup gives an
+// index also for a method that two embedded types have, so that t itself has
+// none, and for a field called name, which may hide one.
+func mayHaveMethod(t types.Type, name string) bool {
+	_, index, _ := types.LookupFieldOrMethod(t, true, nil, name)
 
 	return index != nil
 }

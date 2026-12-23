@@ -131,11 +131,11 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 0 | 31 | 10 | 2 | 43 |
 | `urls` | 0 | 21 | 1 | 0 | 22 |
-| `validation` | 7 | 23 | 3 | 0 | 33 |
+| `validation` | 9 | 21 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 127 | 548 | 205 | 51 | 931 |
+| total | 129 | 546 | 205 | 51 | 931 |
 
 ## Sites
 
@@ -971,8 +971,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/structs.go:542` | panic | `"validation: embedded non-struct type %s on %s defines Rules, which Laravel cannot invoke; embed a struct or define Rules on %s"` | Missed | #5 |
 | `validation/structs.go:560` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as Rules() validation.Rules"` | Missed | #5 |
 | `validation/structs.go:563` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Missed | #5 |
-| `validation/structs.go:588` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as func (*%s) Rules() validation.Rules"` | Missed | #5 |
-| `validation/structs.go:591` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as func (*%s) Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Missed | #5 |
+| `validation/structs.go:588` | panic | `"validation: the Rules method of %s returns %s, so Laravel would ignore it: declare it as func (*%s) Rules() validation.Rules"` | Reported | validationform: K17 |
+| `validation/structs.go:591` | panic | `"validation: the Rules method of %s has signature %s, which cannot be called here: declare it as func (*%s) Rules() validation.Rules or validate through web.Request when using Rules(*web.Request) (validation.Rules, error)"` | Reported | validationform: K17 |
 | `validation/validation.go:120` | error | `"the %v rule failed"` | Out of scope | `Failure`'s words for a failed rule without a message report input that a rule rejects, the result validation exists to give, not a mistake in the program. |
 | `validation/validation.go:268` | panic | `"validation: Validate requires a non-nil pointer to a struct, not nil %T"` | Missed | #5 |
 | `validation/validation.go:271` | panic | `"validation: Validate requires a pointer to a struct, not %T"` | Missed | #5 |
