@@ -110,7 +110,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 8 | 78 | 50 | 9 | 145 |
+| `db` | 10 | 76 | 50 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -138,7 +138,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 20 | 5 | 60 |
-| total | 132 | 566 | 207 | 52 | 957 |
+| total | 134 | 564 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -725,8 +725,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/write.go:237` | error | `"db: an insert needs at least one column"` | Missed | #10 |
 | `db/write.go:258` | error | `"db: every inserted row needs the same columns, but row %d has %d and row 0 has %d"` | Missed | #10 |
 | `db/write.go:267` | error | `"db: every inserted row needs the same columns, but row %d has no %s"` | Missed | #10 |
-| `db/write.go:488` | error | `"db: an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(\"id\", subquery)"` | Missed | #10 |
-| `db/write.go:519` | error | `"db: the query reads the subquery %s, so it can't insert, update, or delete rows"` | Missed | #10 |
+| `db/write.go:488` | error | `"db: an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(\"id\", subquery)"` | Reported | dbquery: Q18, Q22 |
+| `db/write.go:519` | error | `"db: the query reads the subquery %s, so it can't insert, update, or delete rows"` | Reported | dbquery: Q19, Q22 |
 | `db/write.go:538` | error | `"db: UpdateOrInsert needs at least one lookup attribute or Where condition: use Insert to insert without a lookup"` | Missed | MR36 |
 | `db/write.go:585` | error | `"db: InsertReturning needs at least one row"` | Missed | #10 |
 | `db/write.go:616` | error | `"db: UpdateReturning needs at least one column to update"` | Missed | #10 |

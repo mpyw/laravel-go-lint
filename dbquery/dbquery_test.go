@@ -18,10 +18,11 @@ const (
 	lists        = "example.com/app/database/list"
 	embeddings   = "example.com/app/database/embedding"
 	destinations = "example.com/app/database/destination"
+	writes       = "example.com/app/database/write"
 )
 
 func TestAnalyzer(t *testing.T) {
-	analysistest.Run(t, testdata(t), dbquery.Analyzer, operators, lists, embeddings, destinations)
+	analysistest.Run(t, testdata(t), dbquery.Analyzer, operators, lists, embeddings, destinations, writes)
 }
 
 // unheld takes the mismatches of another analyzer's reports with the want

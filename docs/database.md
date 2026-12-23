@@ -1,6 +1,6 @@
 # Database
 
-The `dbquery` analyzer checks the queries of `go.laravel.com/db`. Today it checks four things. A mistake in any of them compiles.
+The `dbquery` analyzer checks the queries of `go.laravel.com/db`. Today it checks five things. A mistake in any of them compiles.
 
 | What it checks | Where | What a mistake does |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ The `dbquery` analyzer checks the queries of `go.laravel.com/db`. Today it check
 | The list of `WhereIn` | The same, and `db.In` | The same |
 | The embedding of `WhereVectorSimilarTo` and `OrderByVectorDistance` | The query builders of `db.Table` and `model.Query` | The same |
 | The destination of rows, as in `GetInto(ctx, &users)` | The query builder of `db.Table`, `db`'s functions, and `*db.DB` | The method panics |
+| An update or delete on a query with joins, groups, an order, or a limit, or on one that reads a subquery | The query builder of `db.Table` and `db.TableSub` | The method returns an error, and writes nothing |
 
 ## What it reports
 
@@ -370,6 +371,82 @@ The report is at the destination. It is the framework's panic without its `db: `
 > [!NOTE]
 > Where the panic comes after the query, it needs a query that succeeds. It doesn't need a row. When the query fails, as a returning clause does on MySQL, the method returns the query's error, and the framework panics once you fix that. `SelectSets` reaches a later destination only when the query returns that many result sets.
 
+### Updates and deletes that the query can't take
+
+An update or delete can't have joins, groups, a `Having`, an order, a limit, or an offset. With one, the method that writes returns an error, and nothing changes in the database. A query that `db.TableSub` starts can't write at all.
+
+`posts` is a `*db.Query`, and `id` is an `int64`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+db.Table("jobs").
+	OrderBy("id").
+	Limit(10).
+	Delete(ctx)
+```
+
+</td>
+<td><code>an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(&quot;id&quot;, subquery)</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("posts").
+	Join("users", "users.id", "=", "posts.user_id").
+	WhereEq("users.active", false).
+	Update(ctx, db.Values{"hidden": true})
+```
+
+</td>
+<td><code>an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(&quot;id&quot;, subquery)</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("posts").
+	Latest().
+	WhereEq("user_id", id).
+	Increment(ctx, "votes", 1)
+```
+
+</td>
+<td><code>an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(&quot;id&quot;, subquery)</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+db.TableSub(posts, "p").
+	WhereEq("user_id", id).
+	Delete(ctx)
+```
+
+</td>
+<td><code>the query reads the subquery p, so it can't insert, update, or delete rows</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is at the method that writes. It is the framework's error without its `db: ` prefix.
+
+| | Methods |
+| --- | --- |
+| Checked | `Update`, `UpdateReturning`, `UpdateReturningInto`, `Increment`, `Decrement`, `Delete`, `DeleteReturning`, `DeleteReturningInto` |
+| Add a clause | The joins, `GroupBy`, `Having`, `OrHaving`, `HavingRaw`, each `OrderBy…`, `WhereVectorSimilarTo`, `Latest`, `Oldest`, `InRandomOrder`, `InOrderOf`, `Limit`, `ForPage`, and `Offset` of a positive number |
+| Take one away | `Reorder` the orders, `WithoutLimit` the limit, and `Offset(0)` the offset |
+
+> [!TIP]
+> Choose the rows in a subquery, as in `db.Table("jobs").WhereIn("id", db.Table("jobs").Select("id").OrderBy("id").Limit(10)).Delete(ctx)`. MySQL and MariaDB refuse some subqueries of this kind, such as one with a limit. There, read the IDs first.
+
 ## When it stays silent
 
 <table>
@@ -507,6 +584,77 @@ db.Table("users").
 </td>
 <td>A pointer to a slice is a pointer. The framework doesn't panic. The method returns an error: of <code>database/sql</code>, or that no row was found.</td>
 </tr>
+<tr>
+<td>
+
+```go
+q := db.Table("jobs").OrderBy("id")
+q.Delete(ctx)
+```
+
+</td>
+<td>The query is in a variable. Only one built in the same expression, from <code>db.Table</code> or <code>db.TableSub</code>, is checked.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("jobs").
+	OrderBy("id").
+	When(id > 0, narrow).
+	Delete(ctx)
+```
+
+</td>
+<td>The function given to <code>When</code>, or to <code>Scope</code>, may clear the order.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("jobs").
+	Offset(offset).
+	Delete(ctx)
+```
+
+</td>
+<td>The offset may be 0. <code>Limit</code> is reported for any number.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("posts").
+	Latest().
+	Update(ctx, values)
+```
+
+</td>
+<td>The values may be empty, and such an update does nothing. A <code>validation.Sometimes</code> among them may be absent, so it doesn't count as a value either.</td>
+</tr>
+<tr>
+<td>
+
+```go
+model.Query[Post]().
+	OrderBy("votes").
+	Delete(ctx)
+```
+
+</td>
+<td>The updates and deletes of a model's builder aren't checked. The framework refuses them in the same way.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.TableSub(posts, "p").
+	Truncate(ctx)
+```
+
+</td>
+<td>Of the writes to a subquery, only updates and deletes are checked.</td>
+</tr>
 </tbody>
 </table>
 
@@ -518,18 +666,19 @@ A value whose type is declared in a generic function isn't reported, since Go ad
 
 A nil given to `InsertReturningInto`, `UpdateReturningInto`, or `DeleteReturningInto` isn't reported. The framework crashes on it with a nil pointer dereference, which says nothing of the mistake.
 
-The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), and [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination).
+A mistake in an earlier call of the chain comes first, such as an operator that the builder refuses. The framework returns that error, and the one about the update or delete once you fix it.
+
+The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), and [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write).
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) on an SQLite database in memory. Each report must be the error or the panic, word for word. |
-| Source tests | The operators, what counts as a list or an embedding, what each scan needs, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory. Each report must be the error or the panic, word for word. |
+| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
 
 ## What is still planned
 
-- An update or delete on a query with joins, groups, an order, or a limit
 - Problems in the migration list
 
 The plan is in [mpyw/laravel-go-lint#10](https://github.com/mpyw/laravel-go-lint/issues/10), which lists every planned check, in order of value.
