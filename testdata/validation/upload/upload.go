@@ -141,7 +141,7 @@ var Fields = []Case{
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f late
-		return sent(r.ValidateInto(&f, rule.Field(&f.Photos, rule.Image))) // want `rule\.Image on upload\.late\.photos fails for every value: it checks one upload, not validation\.Sometimes\[\[\]\*web\.Upload\]; use rule\.Each to check each element$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Photos, rule.Image))) // want `rule\.Image on upload\.late\.photos fails for every value: it checks one upload, not validation\.Sometimes\[\[\]\*go\.laravel\.com/web\.Upload\]; use rule\.Each to check each element$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f post
