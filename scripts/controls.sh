@@ -2423,7 +2423,20 @@ control --in-place "a file that the framework warns of has no want" testdata/dat
     's/ \/\/ want .*//' \
     sh -c 'cd testdata && go test -count=1 -run TestStatusWarnsOfTheFilesReported ./oracle'
 control "the words of migrate:status need a row in SITES.md" internal/sites/sites_test.go \
-    's/, "migrations"\}/}/' \
+    's/"migrations", "transaction"\}/"transaction"}/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The queries outside their transaction, the dbtransaction analyzer.
+control "the analyzer of transactions reports nothing" dbtransaction/dbtransaction.go \
+    's/Run:        bypass\.Run,/Run:        func(*analysis.Pass) (any, error) { return nil, nil },/' \
+    go test -count=1 -run TestAnalyzer ./dbtransaction
+control --in-place "a query outside its transaction has no want" testdata/database/transaction/transaction.go \
+    's/(return query\(ctx\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAQueryWithAnOuterContextRunsOutside ./oracle'
+control --in-place "a query inside its transaction has a want" testdata/database/transaction/transaction.go \
+    's/(return query\(tx\))\n/$1 \/\/ want `x`\n/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAQueryWithAnOuterContextRunsOutside ./oracle'
+control "the words of txbypass need a row in SITES.md" internal/sites/sites_test.go \
+    's/, "transaction"\}/}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \

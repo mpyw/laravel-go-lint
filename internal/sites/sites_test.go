@@ -765,6 +765,7 @@ var fixtures = map[string]string{
 	"defaults":    "dbmigrate",
 	"refused":     "dbmigrate",
 	"migrations":  "dbmigrate",
+	"transaction": "dbtransaction",
 	"path":        "routetable",
 	"table":       "routetable",
 	"conflict":    "routetable",
@@ -785,8 +786,8 @@ var fixtures = map[string]string{
 // wants of conflict are in the words of net/http, which routing/table.go:234
 // forwards, and its row has only "%v". Those of migrations are in the words of
 // a warning that migrate:status prints, which is no error, so it has no row. The
-// oracle compares both.
-var silent = []string{"builder", "database", "distinct", "upload", "layout", "delimiter", "conflict", "migrations"}
+// oracle compares both. Those of transaction are in the words of txbypass.
+var silent = []string{"builder", "database", "distinct", "upload", "layout", "delimiter", "conflict", "migrations", "transaction"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".

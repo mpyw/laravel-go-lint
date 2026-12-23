@@ -290,6 +290,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/schema"
+	"go.laravel.com/web"
 
 	. "example.com/app/model/models"
 )
@@ -312,13 +313,17 @@ var (
 	score      Score
 	args       []any
 	shared     []db.Migration
+	r          *web.Request
+	conn       *db.DB
 	_          *model.Builder[User]
-	_          = []any{ctx, id, ids, posts, op, column, name, user, users, comments, floats, offset, values, narrow, table, score, args, shared, time.Second}
+	_          = []any{ctx, id, ids, posts, op, column, name, user, users, comments, floats, offset, values, narrow, table, score, args, shared, r, conn, time.Second}
 )
 
 func createPostsTable(context.Context) error { return nil }
 
 func createTagsTable(context.Context) error { return nil }
+
+func register(r *web.Request, user *User) error { return model.Create(r, user) }
 `
 
 // The routes preamble declares what the routes page's examples use, but for

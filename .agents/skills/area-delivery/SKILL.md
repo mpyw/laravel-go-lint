@@ -1,6 +1,6 @@
 ---
 name: area-delivery
-description: "Plan and deliver an area of Laravel for Go in laravel-go-lint: survey the framework's source, verify the candidates, file the area's issue, and ship it in PRs. Read before surveying a go.laravel.com package, before writing or editing an area issue (one linked from #1's table), and before choosing the words of a new kind of report."
+description: "Plan and deliver an area of Laravel Go in laravel-go-lint: survey the framework's source, verify the candidates, file the area's issue, and ship it in PRs. Read before surveying a go.laravel.com package, before writing or editing an area issue (one linked from #1's table), and before choosing the words of a new kind of report."
 ---
 
 # Delivering an area
@@ -59,6 +59,7 @@ Issue #1 sets these rules for every area:
 | Returns a fixed error | The framework's message, word for word. The oracle checks it as it checks a panic |
 | Does nothing, with no message | Our words: what the framework does instead, and the fix. Each such check needs an oracle case that shows the framework skipping the code |
 | Fails the input, with a message that doesn't tell what is wrong with the code | Our words: what always happens, and the fix where one is certain. Each such check needs an oracle case that shows the failure |
+| Runs a query outside the transaction around it, with no message | txbypass's words, since `dbtransaction` is txbypass. Change them in its repository. The oracle shows where the query ran |
 
 In each case, report only what the framework does on every run, and stay silent when unsure.
 

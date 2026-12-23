@@ -1,11 +1,12 @@
 # Database
 
-The code that uses `go.laravel.com/db` is checked today, by two analyzers. A mistake in any of the things they check compiles.
+The code that uses `go.laravel.com/db` is checked today, by three analyzers. A mistake in any of the things they check compiles.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, and [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take |
 | [`dbmigrate`](#dbmigrate) | [Defaults of columns](#column-defaults) that a migration can't take, wrong [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all) |
+| [`dbtransaction`](#dbtransaction) | Queries that run outside the transaction around them, such as one given the request inside the callback of `db.Transaction` |
 
 ## What it reports
 
@@ -597,6 +598,72 @@ It reports a file only when all of these are true:
 > [!TIP]
 > Add the entry that `make:migration` would, as in `{Name: "2026_11_11_080000_create_tags_table", Run: createTagsTable},`.
 
+### dbtransaction
+
+`db.Transaction` gives its callback a context that carries the transaction. A query with another context, such as the request of the handler, runs outside it. The framework says nothing: the write stays when the transaction rolls back, and it may wait for a lock that the transaction holds.
+
+This analyzer is [txbypass](https://github.com/mpyw/txbypass), which laravel-go-lint runs under this name. Its reports are in txbypass's words, and end with the name of its rule.
+
+`r` is a `*web.Request`, `user` is a `User`, and `conn` is a `*db.DB`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+db.Transaction(r, func(ctx context.Context) error {
+	return model.Create(r, &user)
+})
+```
+
+</td>
+<td><code>r bypasses the transaction opened with db.Transaction; use ctx instead [outer-context]</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(r, func(outer context.Context) error {
+	return db.Transaction(outer, func(ctx context.Context) error {
+		return model.Create(outer, &user)
+	})
+})
+```
+
+</td>
+<td><code>outer bypasses the transaction opened with db.Transaction; use ctx instead [outer-context]</code>. A nested transaction holds the connection until it ends, so the framework refuses this query with <code>db.ErrSavepointOpen</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+tx, err := conn.Begin(ctx)
+if err != nil {
+	return
+}
+defer tx.Rollback(ctx)
+conn.Exec(ctx, "delete from users")
+tx.Commit(ctx)
+```
+
+</td>
+<td><code>conn bypasses the transaction opened with Begin; use tx instead [outer-handle]</code></td>
+</tr>
+</tbody>
+</table>
+
+It reads the callbacks of `db.Transaction`, `db.TransactionValue`, and the two `WithAttempts` functions, and what comes between the `Begin` of a `*db.DB` and its `Commit` or `Rollback`. A report is on any use of the outer context as a context, also one that runs no query, such as a log line: the callback's context has the same values, so the fix is the same.
+
+> [!TIP]
+> Name the callback's context as the outer one, as in `db.Transaction(ctx, func(ctx context.Context) error {…})`. Then the outer one can't be reached.
+
+> [!NOTE]
+> txbypass reads other libraries too, such as `database/sql` and pgx, which an application may use beside the framework. Its [README](https://github.com/mpyw/txbypass#supported-libraries) lists them. If you run txbypass on its own as well, turn this one off with `laravelgolint -dbtransaction=false ./...`, or each report comes twice. The settings of txbypass, such as `-invokes`, don't reach this analyzer.
+
 ## When it stays silent
 
 ### Silent cases of `dbquery`
@@ -950,16 +1017,113 @@ A default whose type is declared in a generic function isn't reported either, no
 
 The cases are in [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults) and [`migration`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration).
 
+### Silent cases of `dbtransaction`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+db.Transaction(r, func(ctx context.Context) error {
+	return model.Create(db.Outside(ctx), &user)
+})
+```
+
+</td>
+<td><code>db.Outside</code> says that the query runs outside the transaction on purpose. <code>db.Outside(r)</code> does too.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(r, func(ctx context.Context) error {
+	return db.AfterCommit(ctx, func(context.Context) error {
+		return model.Create(r, &user)
+	})
+})
+```
+
+</td>
+<td>The function runs after the commit, when the transaction has ended. The same goes for <code>laravel.Background</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(r, func(ctx context.Context) error {
+	//txbypass:ignore outer-context // must survive a rollback
+	return model.Create(r, &user)
+})
+```
+
+</td>
+<td>An ignore of txbypass, with a reason, silences the rule on the line below.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(r, func(ctx context.Context) error {
+	return register(r, &user)
+})
+```
+
+</td>
+<td><code>register</code> takes a <code>*web.Request</code>, which the callback's context isn't, and the analyzer doesn't read the function. A query in it with <code>r</code> runs outside the transaction. Let it take a <code>context.Context</code>, or give it <code>r.WithContext(ctx)</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+conn := db.From(r)
+db.Transaction(r, func(ctx context.Context) error {
+	_, err := conn.Exec(ctx, "delete from users")
+	return err
+})
+```
+
+</td>
+<td>The connection is taken before the callback. The analyzer follows the context, not a connection made from it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+tx, err := conn.Begin(ctx)
+if err != nil {
+	return
+}
+defer tx.Rollback(ctx)
+model.Create(ctx, &user)
+tx.Commit(ctx)
+```
+
+</td>
+<td>The analyzer follows <code>conn</code> here, not the context. The query needs <code>tx.Context(ctx)</code> to join the transaction.</td>
+</tr>
+</tbody>
+</table>
+
+A callback that isn't a function literal isn't read, and neither is a function that the callback calls. A helper of your own that gives its callback to `db.Transaction` needs a `//txbypass:invokes` comment. [txbypass's README](https://github.com/mpyw/txbypass#limits) lists the other limits.
+
+One report can be wrong: `conn.Within(ctx)` after `conn.Begin`, with the context of the transaction, gives the transaction. Use `tx` there.
+
+The cases are in [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction), and the rest in txbypass's own repository.
+
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). It gives a migrator the entries of [`refused.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| [Transactions](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose. |
 | Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, what a migration list needs, which migration files the framework warns of, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
 
 ## What is still planned
 
-- Queries in a `db.Transaction` callback that use the ctx from outside it
 - Calls of a blueprint that make a migration fail, such as an `Enum` without values
 
 The plan is in [mpyw/laravel-go-lint#10](https://github.com/mpyw/laravel-go-lint/issues/10), which lists every planned check, in order of value.
