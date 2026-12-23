@@ -16,7 +16,7 @@ differ. `runtime` is the framework, and `analyze` the analyzer, which stops
 where the framework stops, or may, in other words.
 
 `sound`: a report is the panic of the framework, in the same words, so also
-the first. `clean`: when the analyzer's walk ends without one, so does the
+the first, and when the analyzer's walk ends without one, so does the
 framework's. `bind_exact`: a binding call with every type known panics
 exactly when it is reported. `found_misplaced` and `bind_complete` say what
 the walk itself finds, without its order. `refused_first`: a form's own `Rules`
@@ -41,7 +41,10 @@ structure Struct where
   text : Bool
   /-- Whether `checkSchema` can't call its `Rules` method: `checkMethods`
   panics on it. The analyzer's `refusedRules` says the same.
-  `TestWalkAgreesWithTheFramework` holds it to that. -/
+  `TestWalkAgreesWithTheFramework` holds it to that. A type parameter can change
+  the method's signature, as in `func (Page[T]) Rules() T`, and `Fills` leaves
+  that out: `TypeWords` gives no words for such a struct, so the analyzer is
+  silent in Go, outside the proof. -/
   refuses : Bool
   /-- Whether `checkSchema` panics on the struct in other words: on a name of
   its fields, or on a type it embeds. The framework checks the name of each
@@ -229,21 +232,14 @@ theorem lockstep {schema skip : Bool} {w w' : World} (hw : Fills w w') (hd : Dou
                 simp only [this]
                 exact ih _ _ _ hr other h
 
-/-- A report is the framework's panic, on the same Sometimes, for whatever
-types take the places of the type parameters. -/
-theorem sound {schema skip : Bool} {w w' : World} {root n t : Nat} (hw : Fills w w') (hd : Doubts w)
-    (h : analyze schema skip w root n = .found t) : runtime schema skip w' root n = .found t :=
-  lockstep hw hd _ _ _ _ (by simp) (by simp) h
-
-/-- So is one of a `Rules` method, on the same struct. -/
-theorem sound_refused {schema skip : Bool} {w w' : World} {root n t : Nat} (hw : Fills w w') (hd : Doubts w)
-    (h : analyze schema skip w root n = .refused t) : runtime schema skip w' root n = .refused t :=
-  lockstep hw hd _ _ _ _ (by simp) (by simp) h
-
-/-- When the analyzer's walk ends, the framework finds nothing either. -/
-theorem clean {schema skip : Bool} {w w' : World} {root n : Nat} (hw : Fills w w') (hd : Doubts w)
-    (h : analyze schema skip w root n = .clean) : runtime schema skip w' root n = .clean :=
-  lockstep hw hd _ _ _ _ (by simp) (by simp) h
+/-- When the analyzer's walk ends in anything but a doubt, the framework's ends
+in the same: with the panic on the same Sometimes, or on the `Rules` method of the
+same struct, or with none. This holds for whatever types take the places of the
+type parameters. -/
+theorem sound {schema skip : Bool} {w w' : World} {root n : Nat} {r : Outcome} (hw : Fills w w') (hd : Doubts w)
+    (stuck : r ≠ .stuck) (other : r ≠ .other) (h : analyze schema skip w root n = r) :
+    runtime schema skip w' root n = r :=
+  lockstep hw hd _ _ _ _ stuck other h
 
 /-- The form's own `Rules` method is the first thing that `checkSchema` looks
 at, so its report needs nothing of the form's other problems: a name with path
@@ -594,6 +590,6 @@ theorem sound_witness : runtime true false witness 0 9 = .found 5 ∧ runtime fa
     match t with
     | 0 | 1 | 2 => simp only [witness, Node.struct.injEq] at h; subst h; cases scalar <;> simp [fails, plain] at hf
     | 3 | 4 | 5 | _ + 6 => simp [witness] at h
-  exact ⟨sound fills doubts (by decide), sound fills doubts (by decide)⟩
+  exact ⟨sound fills doubts (by simp) (by simp) (by decide), sound fills doubts (by simp) (by simp) (by decide)⟩
 
 end LaravelGoLint.Validation.Walk

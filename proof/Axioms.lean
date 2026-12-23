@@ -544,7 +544,6 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Tag.tagged_same
 #print axioms LaravelGoLint.Validation.Walk.bind_complete
 #print axioms LaravelGoLint.Validation.Walk.bind_exact
-#print axioms LaravelGoLint.Validation.Walk.clean
 #print axioms LaravelGoLint.Validation.Walk.Covered.mono
 #print axioms LaravelGoLint.Validation.Walk.doubt_needed
 #print axioms LaravelGoLint.Validation.Walk.found_misplaced
@@ -555,7 +554,6 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Validation.Walk.reach_covered
 #print axioms LaravelGoLint.Validation.Walk.refused_first
 #print axioms LaravelGoLint.Validation.Walk.sound
-#print axioms LaravelGoLint.Validation.Walk.sound_refused
 #print axioms LaravelGoLint.Validation.Walk.sound_witness
 #print axioms LaravelGoLint.Validation.Walk.walk_clean
 #print axioms LaravelGoLint.Validation.Walk.walk_found

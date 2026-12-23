@@ -20,8 +20,8 @@ type Signup struct {
 // Rules gives another type than validation.Rules.
 func (f *Signup) Rules() []validation.Rule { return nil } // want `the Rules method of own\.Signup returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*own\.Signup\) Rules\(\) validation\.Rules`
 
-// Login holds a struct whose method takes the request, which only
-// validation.Validate refuses.
+// Login holds a struct whose method takes the request. The mistake is a call
+// that gives it to validation.Validate.
 type Login struct {
 	Device validation.Sometimes[Device]
 }
@@ -32,7 +32,7 @@ type Device struct {
 }
 
 // Rules has the request.
-func (Device) Rules(r *web.Request) (validation.Rules, error) { // want `the Rules method of own\.Device has signature func\(\*own\.Device, \*web\.Request\) \(validation\.Rules, error\), which cannot be called here: declare it as func \(\*own\.Device\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
+func (Device) Rules(r *web.Request) (validation.Rules, error) {
 	return validation.Rules{}, nil
 }
 
@@ -87,6 +87,9 @@ var Calls = []func(r *web.Request){
 	func(r *web.Request) { _, _ = r.Validate[Signup]() },
 	func(*web.Request) { _, _ = validation.Validate(ctx, &Signup{}) },
 	func(r *web.Request) { _, _ = r.Validate[Login]() },
+	func(*web.Request) {
+		_, _ = validation.Validate(ctx, &Login{}) // want `the Rules method of own\.Device has signature func\(\*own\.Device, \*web\.Request\) \(validation\.Rules, error\), which cannot be called here: declare it as func \(\*own\.Device\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
+	},
 	func(*web.Request) { _, _ = validation.Validate(ctx, &Login{}) },
 	func(r *web.Request) { _, _ = r.Validate[List[int]]() },
 	func(r *web.Request) { _, _ = r.Validate[List[string]]() },

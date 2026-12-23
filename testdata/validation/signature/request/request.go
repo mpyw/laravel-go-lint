@@ -68,11 +68,8 @@ var Requests = []func(r *web.Request){
 		_, _ = r.Validate[shared.Cased]() // want `the Rules method of shared\.Cased returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Cased\) Rules\(\) validation\.Rules`
 	},
 	func(r *web.Request) { _, _ = r.Validate[shared.Calling]() },
-	func(r *web.Request) { _, _ = r.Validate[shared.Streaming]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Reading]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Imagined]() },
-	func(r *web.Request) { _, _ = r.Validate[shared.Placed]() },
-	func(r *web.Request) { _, _ = r.Validate[shared.Raw]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Retitled]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Recased]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Moved]() },

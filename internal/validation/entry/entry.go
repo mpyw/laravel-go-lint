@@ -67,7 +67,9 @@ var points = map[string]point{
 // is at the field declared with the Sometimes, or with the method's struct,
 // when this package declares the field, and else at the first call that meets
 // it. Without a field, as for []validation.Sometimes[string], the form's type
-// itself has the mistake.
+// itself has the mistake. A Rules method that takes the request is right for
+// web.Request, so the first call that gives the form to validation.Validate is
+// reported.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	// The methods and fields that are reported.
@@ -97,6 +99,7 @@ func Run(pass *analysis.Pass) {
 		}
 		var mistake types.Object
 		switch {
+		case found.OfCall():
 		case found.Rules != nil:
 			mistake = found.Rules.Origin()
 		case found.Field != nil:
@@ -107,9 +110,11 @@ func Run(pass *analysis.Pass) {
 		}
 		reported[mistake] = mistake != nil
 		var at analysis.Range = call
-		if found.Rules != nil && found.Rules.Pkg() == pass.Pkg {
+		switch {
+		case mistake == nil:
+		case found.Rules != nil && found.Rules.Pkg() == pass.Pkg:
 			at = name{found.Rules}
-		} else if found.Field != nil && found.Field.Pkg() == pass.Pkg {
+		case found.Field != nil && found.Field.Pkg() == pass.Pkg:
 			at = name{found.Field}
 		}
 		pass.ReportRangef(at, "%s", words)

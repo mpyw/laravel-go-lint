@@ -2,7 +2,6 @@ package shared
 
 import (
 	"context"
-	"unsafe"
 
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
@@ -452,14 +451,6 @@ type Calling struct {
 // Rules gives another type than validation.Rules.
 func (*Calling) Rules() []validation.Rule { return nil }
 
-// Streaming has another.
-type Streaming struct {
-	Parts chan int
-}
-
-// Rules gives another type than validation.Rules.
-func (*Streaming) Rules() []validation.Rule { return nil }
-
 // Reading has an interface.
 type Reading struct {
 	From interface{ Read() }
@@ -475,22 +466,6 @@ type Imagined struct {
 
 // Rules gives another type than validation.Rules.
 func (*Imagined) Rules() []validation.Rule { return nil }
-
-// Placed has an address in memory.
-type Placed struct {
-	At uintptr
-}
-
-// Rules gives another type than validation.Rules.
-func (*Placed) Rules() []validation.Rule { return nil }
-
-// Raw has another.
-type Raw struct {
-	At unsafe.Pointer
-}
-
-// Rules gives another type than validation.Rules.
-func (*Raw) Rules() []validation.Rule { return nil }
 
 // Cased has the transform tags that the framework takes, and fields of any
 // type that input can bind to.

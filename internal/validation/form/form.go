@@ -58,6 +58,13 @@ func (p *Problem) Words() string {
 		p.Type, method, p.Type)
 }
 
+// OfCall reports whether the call is the mistake, and not the form: the Rules
+// method is one that web.Request calls, but validation.Validate is given the
+// form.
+func (p *Problem) OfCall() bool {
+	return p.Rules != nil && (&walk{request: true}).calls(p.Rules.Signature())
+}
+
 // Bound returns the misplaced Sometimes that dot.CheckSometimes
 // (internal/dot/struct.go:201) panics on for t, the first it meets, or nil.
 // It looks for nothing else, so no other problem of t comes before.

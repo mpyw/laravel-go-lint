@@ -559,21 +559,21 @@ var Validates = []func(r *web.Request){
 	},
 	func(*web.Request) {
 		var form struct {
-			Rows shared.Requested // want `the Rules method of shared\.Requested has signature func\(\*shared\.Requested,\ \*web\.Request\)\ \(validation\.Rules,\ error\), which cannot be called here: declare it as func \(\*shared\.Requested\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
+			Rows shared.Requested
+			Tags []validation.Sometimes[string]
+		}
+		_, _ = validation.Validate(ctx, &form) // want `the Rules method of shared\.Requested has signature func\(\*shared\.Requested, \*web\.Request\) \(validation\.Rules, error\), which cannot be called here: declare it as func \(\*shared\.Requested\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
+	},
+	func(*web.Request) {
+		var form struct {
+			Rows shared.Counted // want `the Rules method of shared\.Counted has signature func\(\*shared\.Counted, int\) validation\.Rules, which cannot be called here: declare it as func \(\*shared\.Counted\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
 			Tags []validation.Sometimes[string]
 		}
 		_, _ = validation.Validate(ctx, &form)
 	},
 	func(*web.Request) {
 		var form struct {
-			Rows shared.Counted // want `the Rules method of shared\.Counted has signature func\(\*shared\.Counted,\ int\)\ validation\.Rules, which cannot be called here: declare it as func \(\*shared\.Counted\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
-			Tags []validation.Sometimes[string]
-		}
-		_, _ = validation.Validate(ctx, &form)
-	},
-	func(*web.Request) {
-		var form struct {
-			Rows shared.Counting // want `the Rules method of shared\.Counting has signature func\(\*shared\.Counting\)\ \(validation\.Rules,\ error\), which cannot be called here: declare it as func \(\*shared\.Counting\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
+			Rows shared.Counting // want `the Rules method of shared\.Counting has signature func\(\*shared\.Counting\) \(validation\.Rules, error\), which cannot be called here: declare it as func \(\*shared\.Counting\) Rules\(\) validation\.Rules or validate through web\.Request when using Rules\(\*web\.Request\) \(validation\.Rules, error\)`
 			Tags []validation.Sometimes[string]
 		}
 		_, _ = validation.Validate(ctx, &form)

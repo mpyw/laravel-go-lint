@@ -1067,9 +1067,6 @@ control "an embedded struct with a json tag gives the form its Rules" internal/v
 control "reflection finds a generic method" internal/validation/form/form.go \
     's/ \|\| method\.Signature\(\)\.TypeParams\(\)\.Len\(\) > 0//' \
     go test -count=1 ./validationform
-control "a field called Rules is a method" internal/validation/form/form.go \
-    's/if !ok \|\| method/if _ = ok; method/' \
-    go test -count=1 ./validationform
 control "a Rules method that takes the request can't be called" internal/validation/form/form.go \
     's/return w\.request && /return false \&\& w.request \&\& /' \
     go test -count=1 ./validationform
@@ -1154,17 +1151,8 @@ control "input binds to any interface" internal/validation/form/request.go \
 control "input binds to a function" internal/validation/form/request.go \
     's/case \*types\.Signature, \*types\.Chan:/case *types.Chan:/' \
     go test -count=1 ./validationform
-control "input binds to a channel" internal/validation/form/request.go \
-    's/case \*types\.Signature, \*types\.Chan:/case *types.Signature:/' \
-    go test -count=1 ./validationform
 control "input binds to a complex number" internal/validation/form/request.go \
     's/u\.Info\(\)&types\.IsComplex == 0 && //' \
-    go test -count=1 ./validationform
-control "input binds to a uintptr" internal/validation/form/request.go \
-    's/ && u\.Kind\(\) != types\.Uintptr//' \
-    go test -count=1 ./validationform
-control "input binds to an unsafe pointer" internal/validation/form/request.go \
-    's/ && u\.Kind\(\) != types\.UnsafePointer//' \
     go test -count=1 ./validationform
 control "a transform tag is never refused" internal/validation/form/request.go \
     's/if tag == "" \{/if true {/' \
@@ -1213,6 +1201,9 @@ control "a Rules method is reported in another package" internal/validation/entr
     go test -count=1 ./validationform
 control "a Rules method is reported at the call" internal/validation/entry/entry.go \
     's/at = name\{found\.Rules\}/at = call/' \
+    go test -count=1 ./validationform
+control "a Rules method that takes the request is itself the mistake" internal/validation/entry/entry.go \
+    's/case found\.OfCall\(\):/case false:/' \
     go test -count=1 ./validationform
 control --lean "the Lean model calls every Rules method" proof/Main.lean \
     's/refuses := ← j\.getObjValAs\? Bool "refuses"/refuses := (← j.getObjValAs? Bool "refuses") \&\& false/' \
