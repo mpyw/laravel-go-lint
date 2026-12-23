@@ -1,7 +1,8 @@
 // Package registration reads the registrations of routes on a
-// *routing.Router, of go.laravel.com/routing, and reports the constant paths
-// that the framework can't read. (*routing.Router).Handler returns an error
-// for such a route, which stops the application from booting.
+// *routing.Router, of go.laravel.com/routing, also for package table, and
+// reports the constant paths that the framework can't read.
+// (*routing.Router).Handler returns an error for such a route, which stops
+// the application from booting.
 package registration
 
 import (
@@ -18,7 +19,10 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
 )
 
-const router = "(*go.laravel.com/routing.Router)."
+const (
+	router = "(*go.laravel.com/routing.Router)."
+	route  = "(*go.laravel.com/routing.Route)."
+)
 
 // A method is how a method of *routing.Router registers a route.
 type method struct {
@@ -51,6 +55,48 @@ var methods = map[string]method{
 	"Fallback":          {-1, true},
 }
 
+// A Registration is a call that registers one route.
+type Registration struct {
+	// Method is the name of the method of *routing.Router that it calls, and
+	// Router the router it calls it on.
+	Method string
+	Router ast.Expr
+	// Path is the route's own path, which the argument At holds. For a
+	// fallback, it is "/", and At is the call.
+	Path string
+	At   ast.Expr
+}
+
+// Of reads call as a registration of a route with a constant path. It
+// returns false for any other call, and for a route whose handler is a
+// literal nil, which the framework rejects before it reads the path.
+func Of(info *types.Info, call *ast.CallExpr) (Registration, bool) {
+	name, on := RouterMethod(info, call)
+	m, ok := methods[name]
+	if !ok || m.handler && info.Types[call.Args[len(call.Args)-1]].IsNil() {
+		return Registration{}, false
+	}
+	// A fallback answers its prefix, joined with "/"
+	// (routing/table.go:153).
+	own, path := ast.Expr(call), "/"
+	if m.path >= 0 {
+		// The arguments may be one call of several results, as in
+		// Match(route()).
+		if m.path >= len(call.Args) {
+			return Registration{}, false
+		}
+		own = call.Args[m.path]
+		if path, ok = Text(info, own); !ok {
+			return Registration{}, false
+		}
+		if name == "Handle" {
+			path = handled(path)
+		}
+	}
+
+	return Registration{Method: name, Router: on, Path: path, At: own}, true
+}
+
 // Run reports each registration whose constant path, with the constant
 // prefixes written before it in the same expression, has a problem. No
 // router can serve such a route, so where the call is, and whether it runs,
@@ -63,31 +109,12 @@ var methods = map[string]method{
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
-		call := n.(*ast.CallExpr)
-		name, on := routerMethod(pass.TypesInfo, call)
-		m, ok := methods[name]
-		if !ok || m.handler && pass.TypesInfo.Types[call.Args[len(call.Args)-1]].IsNil() {
+		r, ok := Of(pass.TypesInfo, n.(*ast.CallExpr))
+		if !ok {
 			return
 		}
-		// A fallback answers its prefix, joined with "/"
-		// (routing/table.go:153).
-		own, path := ast.Expr(call), "/"
-		if m.path >= 0 {
-			// The arguments may be one call of several results, as in
-			// Match(route()).
-			if m.path >= len(call.Args) {
-				return
-			}
-			own = call.Args[m.path]
-			if path, ok = text(pass.TypesInfo, own); !ok {
-				return
-			}
-			if name == "Handle" {
-				path = handled(path)
-			}
-		}
-		args, parts := prefixes(pass.TypesInfo, on)
-		args, parts = append(args, own), append(parts, path)
+		args, parts := prefixes(pass.TypesInfo, r.Router)
+		args, parts = append(args, r.At), append(parts, r.Path)
 		problem := uri.Problem(parts...)
 		if problem == "" {
 			return
@@ -123,12 +150,12 @@ func prefixes(info *types.Info, router ast.Expr) (args []ast.Expr, parts []strin
 		if !ok {
 			break
 		}
-		name, on := routerMethod(info, call)
+		name, on := RouterMethod(info, call)
 		if name == "" {
 			break
 		}
 		if name == "Prefix" {
-			prefix, ok := text(info, call.Args[0])
+			prefix, ok := Text(info, call.Args[0])
 			if !ok {
 				break
 			}
@@ -142,11 +169,20 @@ func prefixes(info *types.Info, router ast.Expr) (args []ast.Expr, parts []strin
 	return args, parts
 }
 
-// routerMethod is the name of the method of *routing.Router that call calls,
+// RouterMethod is the name of the method of *routing.Router that call calls,
 // and the router it calls it on, or "" for any other call. A method
 // expression, as in (*routing.Router).Get(route, "/", home), has the router
 // where the method has its path, so it has no constant there.
-func routerMethod(info *types.Info, call *ast.CallExpr) (name string, on ast.Expr) {
+func RouterMethod(info *types.Info, call *ast.CallExpr) (name string, on ast.Expr) {
+	return methodOf(info, call, router)
+}
+
+// RouteMethod is the same for the methods of *routing.Route.
+func RouteMethod(info *types.Info, call *ast.CallExpr) (name string, on ast.Expr) {
+	return methodOf(info, call, route)
+}
+
+func methodOf(info *types.Info, call *ast.CallExpr, receiver string) (name string, on ast.Expr) {
 	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 	if !ok {
 		return "", nil
@@ -155,7 +191,7 @@ func routerMethod(info *types.Info, call *ast.CallExpr) (name string, on ast.Exp
 	if !ok {
 		return "", nil
 	}
-	name, ok = strings.CutPrefix(fn.FullName(), router)
+	name, ok = strings.CutPrefix(fn.FullName(), receiver)
 	if !ok {
 		return "", nil
 	}
@@ -163,8 +199,8 @@ func routerMethod(info *types.Info, call *ast.CallExpr) (name string, on ast.Exp
 	return name, sel.X
 }
 
-// text is the constant string e.
-func text(info *types.Info, e ast.Expr) (string, bool) {
+// Text is the constant string e.
+func Text(info *types.Info, e ast.Expr) (string, bool) {
 	value := info.Types[e].Value
 	if value == nil {
 		return "", false

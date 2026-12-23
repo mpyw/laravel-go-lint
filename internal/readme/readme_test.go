@@ -336,6 +336,8 @@ var (
 	key      any
 	path     string
 	team     string
+	debug    bool
+	admin    func(*routing.Router)
 	show     web.Handler
 	metrics  http.Handler
 	throttle middleware.Throttle

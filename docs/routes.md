@@ -2,7 +2,7 @@
 
 Three analyzers check the routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them:
 
-- `routetable` checks their paths. `laravel.New` compiles every route when the application boots, and one path that the framework can't read stops the boot. The analyzer reports that error before the program runs, in the framework's words.
+- `routetable` checks their paths, and finds [two routes that can't stand together](#two-routes-that-cant-stand-together). `laravel.New` compiles every route when the application boots, and one that the framework rejects stops the boot. The analyzer reports that error before the program runs, in the framework's words.
 - `builderresult` finds the [dropped results](#dropped-results) of functions that return a changed copy, such as `route.Middleware(auth.Authenticate{})` as a statement of its own. The framework gives no message for these.
 - `routeurl` checks the parameters of the [URLs of named routes](#urls-of-named-routes), which `urls.Route`, `web.RedirectRoute`, and the functions of signed URLs are given. The framework returns an error when the call runs.
 
@@ -192,6 +192,204 @@ route.Get("/a/../b", show)
 </table>
 
 The cases are in [`path.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/path/path.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/path/unsure.go).
+
+## Two routes that can't stand together
+
+Two routes can each be fine and still stop the boot together. `http.ServeMux`, which the framework registers the routes in, refuses a route when it can't tell which of the two answers a request. And two routes can't have one name. `routetable` reports the later one, as the framework does.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+route.Get("/users/{user}", show)
+route.Get("/users/{id}", show)
+```
+
+</td>
+<td><code>pattern "GET /users/{id}" conflicts with pattern "GET /users/{user}": GET /users/{id} matches the same requests as GET /users/{user}</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get("/posts", show)
+route.Get("/posts/{page?}", show)
+```
+
+</td>
+<td><code>pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts</code>. An optional parameter stands for two paths</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Redirect("/old", "/new")
+route.Get("/{path...}", show)
+```
+
+</td>
+<td><code>pattern "GET /{path...}" conflicts with pattern "/old": GET /{path...} matches fewer methods than /old, but has a more general path pattern</code>. A redirect answers every method</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get("/users/{user}", show).Name("users.show")
+route.Get("/account", show).Name("users.show")
+```
+
+</td>
+<td><code>the name "users.show" already belongs to GET /users/{user}</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+admin := route.Prefix("/admin").Name("admin.")
+admin.Get("/", show).Name("home")
+route.Name("admin.").Group(func(route *routing.Router) {
+	route.Get("/dashboard", show).Name("home")
+})
+```
+
+</td>
+<td><code>the name "admin.home" already belongs to GET /admin</code>. The prefixes of a router in a variable and of a group are read</td>
+</tr>
+</tbody>
+</table>
+
+It compares the routes that one function registers on one router, one after the other. It reads the constant parts of each: the methods, the path, and the name of the route, and the `Prefix`, `Name`, and `Domain` of its router, also through a variable set with `:=` or `=`, or the function literal of a `Group`. Routes of two domains don't conflict, but they share their names.
+
+A report leaves out what the function can't see. When its router has a prefix, such as `/api`, the framework's words have it in each path. A report is right with any prefix.
+
+> [!NOTE]
+> The words of a conflict come from `net/http`. They are those of the Go version that built the linter, and your application may be built with another. When a route conflicts with several others, the framework names one of them, which may be another one in each run.
+
+> [!NOTE]
+> Another function may register routes on the same router first. If one of them has the name too, or conflicts too, the framework names that one, or gives only its error at first. The application doesn't boot either way.
+
+The analyzer leaves this code alone:
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+if debug {
+	route.Get("/status", show).Name("status")
+}
+route.Get("/health", show).Name("status")
+```
+
+</td>
+<td>The first route may not be registered. A loop, and a function literal that isn't the argument of <code>Group</code>, are left out in the same way.</td>
+</tr>
+<tr>
+<td>
+
+```go
+if !debug {
+	return
+}
+route.Get("/debug/{id}", show)
+route.Get("/debug/{name}", show)
+```
+
+</td>
+<td>What comes after a statement that may return may not run.</td>
+</tr>
+<tr>
+<td>
+
+```go
+admin(route)
+route.Get("/admin", show).Name("admin")
+```
+
+</td>
+<td>Another function registers routes too. The analyzer reads one function at a time, so it doesn't compare the routes for web with those for the API, or with a package's.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get(path, show).Name("page")
+route.Get("/about", show).Name("page")
+```
+
+</td>
+<td>The path isn't a constant, so the framework may reject the first route. It then doesn't hold its name.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var admin = route.Name("admin.")
+admin.Get("/admin", show).Name("home")
+route.Get("/", show).Name("admin.home")
+```
+
+</td>
+<td>The value of a <code>var</code> declaration isn't read. Neither is a router in a struct's field, which is taken as another router at each use.</td>
+</tr>
+<tr>
+<td>
+
+```go
+page := route.Get("/about", show)
+page.Name("about")
+route.Get("/about-us", show).Name("about")
+```
+
+</td>
+<td>The first route is kept in a variable, so its name may change later.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Any("/", show)
+route.Get("/{path...}", show)
+```
+
+</td>
+<td>These conflict only on a router without a prefix. Under <code>/api</code>, the second doesn't match <code>/api</code> itself.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Resource("photos", routing.Resource{Index: show})
+route.Get("/pictures", show).Name("photos.index")
+```
+
+</td>
+<td>The routes of <code>Resource</code> and <code>Singleton</code> aren't read yet.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Prefix("/{team}/docs").Fallback(show)
+route.Prefix("/teams/{page}").Fallback(show)
+```
+
+</td>
+<td>The framework keeps fallbacks apart from the other routes. They aren't compared.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`conflict.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/conflict/conflict.go), [`table.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/table.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/unsure.go).
 
 ## Dropped results
 
@@ -465,6 +663,7 @@ The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route) | The oracle compiles each route of [`path.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/path/path.go) with the framework, twice: as written, and under a prefix. Each report must be the framework's error both times, word for word, and a case without a report must not have one of these errors. |
 | [The parser](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/uri/uri_test.go) | The analyzer reads a path with a copy of the framework's functions. A test compares the copy with the framework's source. |
 | [Proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Route/Path.lean) | A Lean model of the parser proves that a reported path is rejected under every prefix, and in the same words under a prefix that is fine and shares no parameter with it. A differential test holds the model to the Go code. |
+| [Two routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_table_test.go) | The framework compiles the routes of each case of [`conflict.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/conflict/conflict.go) and [`table.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/table.go), on a router that adds nothing and on one with a domain, a prefix, and a prefix of names. The routes that it rejects both times for a conflict or a name must be those with a report, in its words. |
 | [Dropped results](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. |
 | [The list of functions](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/builder/builder_test.go) | A test compares the functions that `builderresult` reads, and their source, with the framework's. |
 | [URLs of named routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
@@ -475,8 +674,7 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 ## What is still planned
 
 - The paths of `Resource` and `Singleton`
-- Two routes that conflict in `http.ServeMux`
-- A route name used twice
+- Two routes that can't stand together when `Resource` or `Singleton` registers one
 - A route name or parameter that the route table lacks
 
 The plan is in [mpyw/laravel-go-lint#7](https://github.com/mpyw/laravel-go-lint/issues/7), which lists every planned check, in order of value.

@@ -34,16 +34,18 @@ func TestMethodsAreTheFrameworks(t *testing.T) {
 	}
 }
 
-// TestOnlyPrefixSetsThePrefix holds prefixes to the framework's source: no
-// other method that returns a router writes the prefix of its scope.
-func TestOnlyPrefixSetsThePrefix(t *testing.T) {
+// TestWhatSetsARoutesPathNameAndDomain holds prefixes, and package table, to
+// the framework's source: only Prefix, Name, and Domain write the prefix, the
+// names, and the domain of a router's scope, only the Name of a route writes
+// its name, and only its Where the parameters that it must have.
+func TestWhatSetsARoutesPathNameAndDomain(t *testing.T) {
 	var got []string
 	for _, f := range framework.Routing(t).Syntax {
 		for _, d := range f.Decls {
 			ast.Inspect(d, func(n ast.Node) bool {
 				if assign, ok := n.(*ast.AssignStmt); ok {
 					for _, lhs := range assign.Lhs {
-						if sel, ok := lhs.(*ast.SelectorExpr); ok && (sel.Sel.Name == "prefix" || sel.Sel.Name == "scope") {
+						if sel, ok := lhs.(*ast.SelectorExpr); ok && slices.Contains([]string{"prefix", "names", "domain", "scope", "table", "name", "uri", "methods", "own"}, sel.Sel.Name) {
 							got = append(got, d.(*ast.FuncDecl).Name.Name+": "+types.ExprString(lhs)+" = "+types.ExprString(assign.Rhs[0]))
 						}
 					}
@@ -53,7 +55,15 @@ func TestOnlyPrefixSetsThePrefix(t *testing.T) {
 			})
 		}
 	}
-	if want := []string{"Prefix: scoped.scope.prefix = join(rt.scope.prefix, prefix)"}; !slices.Equal(got, want) {
-		t.Errorf("the framework writes a prefix in %q, not %q", got, want)
+	want := []string{
+		"Domain: scoped.scope.domain = domain",
+		"Handler: rt.table.names = names",
+		"Name: route.name = route.names + name",
+		"Name: scoped.scope.names = rt.scope.names + prefix",
+		"Prefix: scoped.scope.prefix = join(rt.scope.prefix, prefix)",
+		"Where: route.own = append(route.own, name)",
+	}
+	if slices.Sort(got); !slices.Equal(got, want) {
+		t.Errorf("the framework writes these fields in %q, not %q", got, want)
 	}
 }
