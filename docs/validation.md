@@ -1,11 +1,11 @@
 # Validation
 
-The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Most of the mistakes panic on every request to the route, and the analyzers report that panic before the program runs. The last three don't panic. A [database rule](#a-database-rule-on-a-list-a-map-or-a-struct) or an [upload rule](#an-upload-rule-on-a-list) on a wrong field fails every value it is given, with a message that doesn't tell why, and a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each` never fails.
+The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Most of the mistakes panic on every request to the route, and the analyzers report that panic before the program runs. The rest don't panic. A [database rule](#a-database-rule-on-a-list-a-map-or-a-struct) or an [upload rule](#an-upload-rule-on-a-list) on a wrong field fails every value it is given, with a message that doesn't tell why, and a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each` never fails. A [pattern](#patterns-that-no-text-matches) or a [date layout](#date-layouts) written as PHP writes it matches no text, or only itself.
 
 | Analyzer | Checks | Reports |
 | --- | --- | --- |
 | [`validationform`](#validationform) | How a form's struct is built | A [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, and a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call |
-| [`validationrule`](#validationrule) | How a form's rules are written | [Patterns](#patterns) that don't compile, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, and an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list |
+| [`validationrule`](#validationrule) | How a form's rules are written | [Patterns](#patterns) that don't compile, or that [no text matches](#patterns-that-no-text-matches), a [value](#dates-to-compare-with) that `rule.After` and the like refuse, a [layout](#date-layouts) of `rule.DateFormat` without a date or a time, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, and an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list |
 
 ## What it reports
 
@@ -255,6 +255,157 @@ The report is the whole panic message, at the pattern. Go's [`regexp` syntax](ht
 
 > [!IMPORTANT]
 > The analyzer compiles the pattern itself, so the Go version that built `laravelgolint` decides which patterns compile, and the words of the report. The application's Go version decides what the framework does. Build both with the same Go version when a report seems wrong: a later one may accept more patterns.
+
+#### Patterns that no text matches
+
+PHP writes a pattern between delimiters, as in `/^[a-z]+$/`. Go has none, and reads them as characters. No text has a character before its start or after its end, so `rule.Regex` with such a pattern fails for every value, and `rule.NotRegex` passes every text. The framework says only `The slug field format is invalid.`, or nothing.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+rule.Regex("/^[a-z0-9-]+$/")
+```
+
+</td>
+<td><code>rule.Regex fails for every value: no text matches `/^[a-z0-9-]+$/`, whose delimiters Go reads as characters; write `^[a-z0-9-]+$`</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.NotRegex("/^admin/i")
+```
+
+</td>
+<td><code>rule.NotRegex passes every text: no text matches `/^admin/i`, whose delimiters Go reads as characters; write `(?i)^admin`</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.Regex("#^[0-9a-f]{6}$")
+```
+
+</td>
+<td><code>rule.Regex fails for every value: no text matches `#^[0-9a-f]{6}$`, which needs a character before the start or after the end of the text</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the linter's own words, at the pattern.
+
+| Question | Answer |
+| --- | --- |
+| Which patterns are reported | A constant one where every way to match needs a character before `^` or `\A`, or after `$` or `\z`. The analyzer follows each branch and each repeat of the pattern, so one with a branch that can match isn't reported |
+| When the report gives the pattern to write | When the pattern is between two of `/`, `#`, `~`, `@`, `%`, or `!`, the flags after it are of `i`, `m`, `s`, `U`, and `u`, a text can match what is inside, and Go reads that as PHP does. With `u`, it doesn't when the pattern has `\w`, `\d`, `\s`, `\b`, their capitals, or a class such as `[:alpha:]`: PHP then takes letters and digits of every script, and Go takes ASCII. In Go, write `\p{L}` for a letter and `\p{Nd}` for a digit |
+| Where the pattern to write still differs | PHP's `$` also matches before a line feed at the end of the text, and without `u` PHP reads bytes, so `.` is a part of a character such as `é`. Go's `$` is the end of the text, and its `.` is a character |
+| What a field without a value does | The framework doesn't check one that is missing, null, or blank |
+
+#### Dates to compare with
+
+`rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, and `rule.DateEquals` take a pointer to another field, a `date.Date`, or a `time.Time`. They take no text, as `after:2026-01-01` and `after:starts_on` do in PHP. On any other value they panic when the rule is built, which a form's `Rules` method does on every request.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+rule.After("2026-01-01")
+```
+
+</td>
+<td><code>rule.after takes a field pointer, date.Date, or time.Time, not string</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.DateEquals(nil)
+```
+
+</td>
+<td><code>rule.date_equals takes a field pointer, date.Date, or time.Time, not &lt;nil&gt;</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.BeforeOrEqual(date.Date{Year: 2026, Month: 2, Day: 29})
+```
+
+</td>
+<td><code>rule.before_or_equal requires a valid date.Date (pass &amp;f.Field to compare against another field)</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.AfterOrEqual(time.Time{})
+```
+
+</td>
+<td><code>rule.after_or_equal requires a non-zero time.Time (pass &amp;f.Field to compare against another field)</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's panic message, without its `validation: ` prefix, at the value.
+
+| Question | Answer |
+| --- | --- |
+| Which types are reported | Every type but a pointer, `date.Date`, `time.Time`, and an interface, also when the value is in a variable. A type of your own made from one of them, such as `type Day date.Date`, is another type, and the framework refuses it |
+| Which values of the right type are reported | A `date.Date` written with constants that is no day of the calendar, with a year from 1 to 9999, a `time.Time{}`, and a nil pointer such as `(*date.Date)(nil)` |
+| What to write for a fixed date | `date.Date{Year: 2026, Month: time.January, Day: 1}`, or a `time.Time` for a field that holds a time |
+
+#### Date layouts
+
+`rule.DateFormat` takes Go's layouts, which write January 2, 2006 at 15:04:05 in the wanted form. Go finds no date or time in a layout of PHP, such as `Y-m-d`, and the rule then accepts that text alone. The user sees `The birthday field must match the format Y-m-d.` for every date.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+rule.DateFormat("Y-m-d")
+```
+
+</td>
+<td><code>rule.DateFormat accepts only the text `Y-m-d`: write the layout as Go does, with January 2, 2006 at 15:04:05, such as `2006-01-02`</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.DateFormat("DD/MM/YYYY", "DD.MM.YYYY")
+```
+
+</td>
+<td><code>rule.DateFormat accepts only the text `DD/MM/YYYY` or `DD.MM.YYYY`: write the layout as Go does, with January 2, 2006 at 15:04:05, such as `2006-01-02`</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the linter's own words, at the call. The analyzer asks Go's `time` package whether a layout has a part of a date or a time. It has no list of the letters of other languages.
+
+| Question | Answer |
+| --- | --- |
+| Which calls are reported | One whose layouts are all constants, and none has a part of a date or a time |
+| Why one good layout is enough | The rule then accepts dates, and the other may be there to accept a word, as in `rule.DateFormat("2006-01-02", "unknown")` |
+| What a field without a value does | The framework doesn't check one that is missing, null, or blank |
 
 #### Field pointers
 
@@ -654,11 +805,65 @@ rule.Regex("^[A-Z]{3")
 <td>
 
 ```go
-rule.Regex("/^x$/")
+rule.Regex("/[a-z]+/")
 ```
 
 </td>
-<td>The pattern compiles, with the <code>/</code> delimiters of PHP as characters, so no text matches it. A check of this is planned.</td>
+<td>A text with both <code>/</code>, such as <code>/posts/</code>, matches the pattern. The delimiters may be a mistake, or not.</td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.Regex("(?m)/^[a-z]+$/")
+```
+
+</td>
+<td>Under <code>(?m)</code>, <code>^</code> is the start of a line, which may have text before it. Here none can, since the character before is a <code>/</code>, but the analyzer doesn't look at that.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ StartsOn, EndsOn date.Date }
+validation.For(&form,
+	rule.Field(&form.EndsOn, rule.After(form.StartsOn)),
+)
+```
+
+</td>
+<td>The value of a variable isn't known. The framework panics when it is zero. To compare the fields, give <code>&amp;form.StartsOn</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var launch any = "2026-01-01"
+rule.After(launch)
+```
+
+</td>
+<td>The interface may hold a date.</td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.DateFormat("2006-01-02", "unknown")
+```
+
+</td>
+<td>The rule accepts dates, and one word.</td>
+</tr>
+<tr>
+<td>
+
+```go
+rule.DateFormat("Y-m-d 15:04")
+```
+
+</td>
+<td>Go reads a time in the layout, so the rule accepts a text such as <code>Y-m-d 09:30</code>. The analyzer reports only a layout with no part of a date or a time.</td>
 </tr>
 <tr>
 <td>
@@ -939,15 +1144,17 @@ func (f *StorePage[T]) Rules() validation.Rules {
 </tbody>
 </table>
 
-The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of `Rules` methods are in [`signature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation/signature). Those of field pointers are in [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go). Those of database rules are in [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/unsure.go). Those of `rule.Distinct` are in [`distinct.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/distinct.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/unsure.go), and those of upload rules in [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/unsure.go).
+The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go), and of those that no text matches in [`delimiter.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/delimiter/delimiter.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/delimiter/unsure.go). Those of dates to compare with are in [`moment.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/moment/moment.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/moment/unsure.go), and those of layouts in [`layout.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/layout/layout.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/layout/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of `Rules` methods are in [`signature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation/signature). Those of field pointers are in [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go). Those of database rules are in [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/unsure.go). Those of `rule.Distinct` are in [`distinct.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/distinct.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/unsure.go), and those of upload rules in [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/unsure.go).
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`moment.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/moment/moment.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
 | [Database rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/dbrule_test.go) | Each case of [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) runs without a database. A rule with a report must fail all the same, and one without must ask for the database. |
 | [`rule.Distinct` and upload rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/listrule_test.go) | Each case of [`distinct.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/distinct.go) runs with a repeat in its value. A rule with a report must pass all the same, and one without must fail. Each case of [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go) is given a request with images. A rule with a report must fail all the same, and one without must pass. |
+| [Layouts, and patterns that no text matches](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/argument_test.go) | Each case of [`layout.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/layout/layout.go) and [`delimiter.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/delimiter/delimiter.go) is given texts. A `rule.DateFormat` with a report must accept its layouts and none of the dates, in many forms. A `rule.Regex` with a report must fail every text, a `rule.NotRegex` with one must pass them, and each pattern that a report says to write must match. |
+| [Random patterns](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/argument/pattern_test.go) | Go's `regexp` matches patterns made at random with every short text. A pattern that the analyzer reports must match none. |
 | [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes` or the `Rules` method that the analyzer finds, and on none when it finds none. |
 | [Random pointers](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/pointer_oracle_test.go) | Pointers to parts of such forms, and of other variables that may lead into them, are given to `validation.For`, which must take each field that the analyzer takes, and refuse the others in the words of the report. |
 | [Lean proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Walk.lean) | A report is the framework's first panic. A form that a binding call accepts has no misplaced `Sometimes` at any depth. |
@@ -958,6 +1165,5 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 ## What is still planned
 
 - In `validationform`, an embedded type whose `Rules` method the validator can't reach, two fields of one JSON name, and a JSON name with a dot
-- In `validationrule`, a pattern with the delimiters of PHP, such as `"/^x$/"`
 
 The plan is in [mpyw/laravel-go-lint#5](https://github.com/mpyw/laravel-go-lint/issues/5), which lists every planned check, in order of value.

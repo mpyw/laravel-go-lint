@@ -18,3 +18,9 @@ func Each(...validation.Rule) validation.Rule { return nil }
 
 // Exists gives no rule.
 func Exists(table, column string) validation.Rule { return nil }
+
+// After gives no rule.
+func After(any) validation.Rule { return nil }
+
+// DateFormat gives no rule.
+func DateFormat(...string) validation.Rule { return nil }

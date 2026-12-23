@@ -249,7 +249,9 @@ const validationPreamble = `package %s
 import (
 	"context"
 	"database/sql/driver"
+	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -269,6 +271,8 @@ var (
 	pattern string
 	_       context.Context
 	_       driver.Value
+	_       date.Date
+	_       time.Time
 	_       model.Model
 	_       validation.Rules
 	_       rule.Check
