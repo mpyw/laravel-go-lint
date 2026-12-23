@@ -1906,7 +1906,7 @@ control "a function that takes a named route's parameters isn't read" internal/r
     's/\n\t"go\.laravel\.com\/web\.RedirectRoute": [^\n]*//' \
     go test -count=1 -run TestFunctionsAreTheFrameworks ./internal/route/params
 control "the analyzer's words of a name without a value differ from the framework's" internal/route/params/params.go \
-    's/as names and values in pairs/in pairs of names and values/' \
+    's/give the parameters as names and values in pairs/give the parameters in pairs/' \
     go test -count=1 -run TestParametersAreReadAsTheFrameworkDoes ./internal/route/params
 control "the analyzer's words of a name that isn't a string differ from the framework's" internal/route/params/params.go \
     's/the parameter name %v/the name %v/' \
