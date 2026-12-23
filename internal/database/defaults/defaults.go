@@ -38,9 +38,11 @@ func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
-		if c.Owner != call.Column || c.Name != "Default" {
+		if c.Name != "Default" {
 			return
 		}
+		// A function named Default has no receiver, and the receiver of any other
+		// method so named adds no column.
 		name, ok := column(pass.TypesInfo, c.Receiver)
 		if !ok {
 			return

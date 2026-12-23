@@ -1821,7 +1821,7 @@ control --in-place "a refused write's want isn't what the framework says" testda
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The defaults of columns, the dbmigrate analyzer's check.
 control "any method of a column is given a default" internal/database/defaults/defaults.go \
-    's/ \|\| c\.Name != "Default"//' \
+    's/c\.Name != "Default"/false/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a default of an interface type is refused" internal/database/defaults/defaults.go \
     's/!types\.IsInterface\(t\) && !literal/!literal/' \
