@@ -199,8 +199,9 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 				ours := oracleWords.MatchString(call.got)
 				kind := call.name
 				switch {
-				case found != nil && found.Words() == "":
-					// The words name the type parameter.
+				case found != nil && (found.Words() == "" || f.name != f.instance && types.Identical(found.Type, read[i])):
+					// The words name the type parameter, or the generic form
+					// itself, which no call can give without type arguments.
 					kind += " unspelled"
 				case found != nil:
 					kind += " found"
