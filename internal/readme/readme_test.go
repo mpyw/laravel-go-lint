@@ -289,8 +289,11 @@ var (
 	users      []User
 	comments   []Comment
 	floats     []float64
+	offset     int
+	values     db.Values
+	narrow     func(*db.Query) *db.Query
 	_          *model.Builder[User]
-	_          = []any{ctx, id, ids, posts, op, column, user, users, comments, floats}
+	_          = []any{ctx, id, ids, posts, op, column, user, users, comments, floats, offset, values, narrow}
 )
 `
 

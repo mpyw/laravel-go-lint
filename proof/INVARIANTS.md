@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 31 |
-| Oracle | 132 |
-| Test | 55 |
+| Oracle | 136 |
+| Test | 56 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 244 |
+| Total | 249 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -361,7 +361,7 @@ The validation area, `go.laravel.com/validation` and its package `rule`. Fixture
 
 ## Q. Database queries
 
-The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), a value that it can't read as a list (Q6 to Q9), a destination that rows can't be scanned into (Q10 to Q14), and a value that it can't read as an embedding (Q15 to Q17). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators, lists, and embeddings to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, the others read one type, which Q9, Q14, and Q17 do, and Q2 uses the readers of families A and B.
+The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), a value that it can't read as a list (Q6 to Q9), a destination that rows can't be scanned into (Q10 to Q14), a value that it can't read as an embedding (Q15 to Q17), and an update or delete on a query that can't take it (Q18 to Q22). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators, lists, and embeddings to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, three read one type, which Q9, Q14, and Q17 hold to it, the last keeps six flags along a chain, from a table that Q22 holds to it, and Q2 uses the readers of families A and B.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -382,6 +382,11 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 | Q15 | A report on the embedding of `WhereVectorSimilarTo` or `OrderByVectorDistance` is the error that the call gives its query, `"db: %s expects a string, db.Vector, or []float32, got %T"` without its prefix, whatever the value is at run time. A type switch takes `db.Vector`, `*db.Vector`, `[]float32`, `string`, and the type that `db.Embed` returns, each itself and not a type defined as it (`db/vector.go:144`), before the column is checked. In a method of `model.Builder`, the column comes first, as Q2 says. The calls are read as Q4 says. | Oracle | `embedding/embedding.go` (`Queries`, `Builders`, and `Panics`, on which the framework panics in the model's words). `TestNoCallGetsTwoReports`. Controls "a text isn't an embedding", "a slice of float32 isn't an embedding", "a type defined as a text is an embedding", "a type defined as a slice of float32 is an embedding", "a pointer to a db.Vector isn't an embedding", "a type defined as a *db.Vector is an embedding", "any type named Vector is an embedding", "any type of db is an embedding", "a call of several results has an embedding", "an embedding is reported at its call", "an embedding is reported past a wrong column", "an embedding's want isn't what the framework says". |
 | Q16 | The type in a report on an embedding is the one that `%T` prints, as Q7 says of a list. The analyzer is silent on a value whose type is an interface, as that of `db.Embed`'s result is, or a type parameter, and on a type that `schema.TypeSpellable` doesn't know. | Oracle | `embedding/embedding.go` (`Queries`), `embedding/unsure.go` (`Unsure`, `generic`, analysistest only: the framework refuses the values). Controls "a value of an interface type is refused as an embedding", "an embedding that %T prints in a way of its own is named". |
 | Q17 | The types of an embedding, the words, and the places of the embeddings among the arguments are the framework's. Each exported method of `db.Query` and `model.Builder` that hands a parameter to `coerceVectorInput`, directly or through others, has a place, and no other does. | Test | `TestPlacesAreTheFrameworks` and `TestCheckIsTheFrameworks` in `internal/database/embedding` read them from the framework's source. Controls "a method that takes an embedding has no place", "the analyzer's words of an embedding differ from the framework's". |
+| Q18 | A report on an update or delete is the error that `writeSQL` returns before any statement runs, `"db: an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(\"id\", subquery)"` without its prefix (`db/write.go:487`). The query then has a join, a group, a condition of `Having`, an order, a limit, or a positive offset on every run: a call adds it whatever its other arguments are, and no later call clears it. `Limit` counts for any number, `Offset` for a positive constant, and `GroupBy` and `InOrderOf` for a value written in the call. `Reorder` clears the orders, `WithoutLimit` the limit, and `Offset` and `ForPage` replace the offset. A mistake in an earlier call or in a value of the update comes first, as Q5 says of a chain. | Oracle | `write/write.go` (`Clauses`: each method that adds a clause; `Kept`: queries that the framework writes with; `Calls`: a chain that fails first). The oracle runs each write on a table of the fixture's own. Controls "a clause stays when a later call clears it", "a clause goes when a later call adds nothing", "an offset in a variable is a clause", "an offset of 0 is a clause", "a positive offset isn't a clause", "an order of no values is a clause", "a slice that may be empty adds a clause", "a method that needs no value reads a slice as empty", "an order's column is one of its values", "a refused write is reported at its query", "a refused write's want isn't what the framework says". |
+| Q19 | A report on a write to a query that `db.TableSub` started is the error `"db: the query reads the subquery %s, so it can't insert, update, or delete rows"` without its prefix, with the alias (`db/write.go:519`). `writable` returns it before `writeSQL` reads the clauses, so such a query gets no report of Q18. The analyzer is silent when the alias isn't a constant. | Oracle | `write/write.go` (`Subqueries`), `write/unsure.go` (analysistest only: the framework refuses the writes). Controls "db.TableSub starts no query", "the clauses of a subquery's query come first", "an alias in a variable is given", "a call of several results has an alias". |
+| Q20 | An `Update` without values returns no error, and an `UpdateReturning` or `UpdateReturningInto` returns one of its own, before either reads the query (`db/write.go:328`, `:615`). A value with an `OptionalValue() (any, bool)` method, such as a `validation.Sometimes`, is left out when it is absent (`db/write.go:646`). So one of the three is reported only when its values are a literal in the call with a value whose type isn't an interface or a type parameter, and has no such method. `Increment` and `Decrement` always write one value, and a delete takes none. | Oracle | `write/write.go` (`Values`), `write/unsure.go` (analysistest only). Controls "a call of several results has values", "an update without values is refused", "values in a variable are taken for some", "a value of an interface type is taken for kept", "an absent value is taken for kept", "values in parentheses aren't read". |
+| Q21 | The query's calls are all in one expression, from `db.Table` or `db.TableSub` to the write, and each is one that Q4 reads. A builder doesn't change its receiver, so nothing else changes the query. The analyzer is silent when the query comes from a variable or another function, and when `When` or `Scope` is in the chain, since a function of the caller's makes the query that they return. The functions given to `WhereGroup`, `JoinOn`, and the like get a query of their own, whose conditions alone are read. | Oracle | `write/write.go` (`Kept`, `Calls`), `write/unsure.go` (analysistest only). Controls "a query that a function of the caller's makes is known", "a query in a variable is read as empty", "db.Table starts no query", "a query in parentheses isn't read", "a method with a type argument has no receiver", "the receiver of a method expression is its type". |
+| Q22 | What each method does to the clauses, the methods that write, what an update does without values, and the words are the framework's. Each exported method of `db.Query` that returns a query has an effect, read from the fields that it sets, and no other does but `When` and `Scope`. Each exported one that calls `writeSQL`, directly or through others, is a write, but for `UpdateOrInsert`, which gets there only when it finds a row. | Test | `TestEffectsAreTheFrameworks`, `TestWritesAreTheFrameworks`, `TestCheckIsTheFrameworks` (`internal/database/write`). Controls "a method that joins adds no clause", "a page keeps the offset before it", "a method that may add no clause always does", "a method that keeps the query has no effect listed", "a method that hands its query to a function is listed", "a method that deletes isn't a write", "an update's destination is its values", "the analyzer's words of a refused write differ from the framework's", "the analyzer's words of a write to a subquery differ from the framework's", "an optional value doesn't say whether it is present". |
 
 ## R. Routes
 
@@ -1009,6 +1014,43 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the analyzer's words of a destination differ from the framework's |
 | the analyzer's words of SoleInto differ from the framework's |
 | a destination's want isn't what the framework says |
+| a clause stays when a later call clears it |
+| a clause goes when a later call adds nothing |
+| an offset in a variable is a clause |
+| an offset of 0 is a clause |
+| a positive offset isn't a clause |
+| an order of no values is a clause |
+| a slice that may be empty adds a clause |
+| a method that needs no value reads a slice as empty |
+| an order's column is one of its values |
+| a query that a function of the caller's makes is known |
+| a query in a variable is read as empty |
+| db.Table starts no query |
+| db.TableSub starts no query |
+| the clauses of a subquery's query come first |
+| an alias in a variable is given |
+| a call of several results has an alias |
+| a call of several results has values |
+| an update without values is refused |
+| values in a variable are taken for some |
+| a value of an interface type is taken for kept |
+| an absent value is taken for kept |
+| a query in parentheses isn't read |
+| values in parentheses aren't read |
+| a refused write is reported at its query |
+| a method with a type argument has no receiver |
+| the receiver of a method expression is its type |
+| a method that joins adds no clause |
+| a page keeps the offset before it |
+| a method that may add no clause always does |
+| a method that keeps the query has no effect listed |
+| a method that hands its query to a function is listed |
+| a method that deletes isn't a write |
+| an update's destination is its values |
+| the analyzer's words of a refused write differ from the framework's |
+| the analyzer's words of a write to a subquery differ from the framework's |
+| an optional value doesn't say whether it is present |
+| a refused write's want isn't what the framework says |
 
 ## Missed reports still open
 
@@ -1093,3 +1135,8 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR100 | Translation files written as constants, such as an `fstest.MapFS` literal given to `laravel.Options.Translations` (`laravel/views.go:69`) or `Registrar.Translations`, stop the boot when one isn't valid (`internal/translations/files.go:46`, `:75`, `:104`, `:112`, `:118`, `:122`) or when there are none (`files.go:51`), as does a nil given to `Registrar.Translations` (`laravel/package.go:294`). The files are most often JSON files that `go:embed` reads. No analyzer reads them, and no issue plans it. |
 | MR101 | A text given to `WhereVectorSimilarTo` or `OrderByVectorDistance`, or to `db.Embed` for a write, fails the query when the connection has no embedder (`db/vector.go:40`), and one that `db.Open` returns has none until `WithEmbedder` gives it one. The calls are in the source. No analyzer follows a connection to where it was opened, and no issue plans it. |
 | MR102 | A value that `WhereVectorSimilarTo` or `OrderByVectorDistance` refuses as an embedding isn't reported when its type is an interface, a type parameter, or one whose text isn't known (Q16), or in a call that Q2 and Q4 leave out: of a `model.Builder` whose column isn't a constant, through a variable, or with one call of several results. |
+| MR113 | An update or delete that the framework refuses for its query's clauses, or for its subquery, isn't reported when the query's calls aren't all in one expression from `db.Table` or `db.TableSub` (Q21), such as `q.OrderBy("id").Delete(ctx)` with `q` in a variable, or when `When` or `Scope` is among them. |
+| MR114 | An `Update`, `UpdateReturning`, or `UpdateReturningInto` on such a query isn't reported when its values are in a variable, or each is of an interface type or may be absent (Q20). |
+| MR115 | An update or delete of a `model.Builder` with joins, groups, an order, or a limit returns the same error, since `Update`, `Increment`, `Decrement`, and `Delete` end in those of its `db.Query` (`model/query.go:829`, `:853`). No analyzer reads the builder's chain, whose methods are many more than `db.Query`'s, and an update first panics on a wrong column. No issue plans it. |
+| MR116 | A clause whose arguments decide it isn't seen when they aren't written in the call (Q18): `Offset(n)`, `GroupBy(columns...)`, and `InOrderOf("status", values...)`. Neither is the offset that `ForPage(3, 10).WithoutLimit()` leaves, whose arguments are constants. |
+| MR117 | A write to a query that `db.TableSub` started isn't reported when the alias isn't a constant (Q19), or when the method is another one that `writable` refuses: `Insert`, `InsertOrIgnore`, `InsertGetID`, `InsertUsing`, `InsertReturning`, `InsertReturningInto`, `Upsert`, `UpsertSet`, `Truncate`, and `UpdateOrInsert`. `UpdateOrInsert` also returns Q18's error for a query with clauses, but only when it finds a row to update. |
