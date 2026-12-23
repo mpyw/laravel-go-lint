@@ -305,12 +305,17 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
+	"go.laravel.com/urls"
 	"go.laravel.com/view"
 	"go.laravel.com/web"
 )
 
 var (
 	ctx      context.Context
+	id       int64
+	post     struct{ ID int64 }
+	comment  struct{ ID int64 }
+	params   []any
 	path     string
 	team     string
 	show     web.Handler
@@ -320,6 +325,7 @@ var (
 	_        routing.Resource
 	_        auth.Authenticate
 	_        = view.Share
+	_        = urls.Route
 )
 `
 

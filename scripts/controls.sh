@@ -1850,6 +1850,82 @@ control "the routes page shows a dropped result the analyzer doesn't report" doc
 control "the routes page lists a kept result that is dropped" docs/routes.md \
     's/admin := route\.Prefix\("\/admin"\)\n_ = admin/route.Prefix("\/admin")/' \
     go test -count=1 ./internal/readme
+# The parameters of a named route's URL, the routeurl analyzer.
+control "a named route's function in a variable has a callee" internal/route/params/params.go \
+    's/fn == nil \|\| //' \
+    go test -count=1 ./routeurl
+control "any function named Route takes a named route's parameters" internal/route/params/params.go \
+    's/functions\[fn\.FullName\(\)\]/functions[generator+fn.Name()]/' \
+    go test -count=1 ./routeurl
+control "a method expression's parameters start with the route's name" internal/route/params/params.go \
+    's/pass\.TypesInfo\.TypeOf\(call\.Fun\)\.\(\*types\.Signature\)/fn.Signature()/' \
+    go test -count=1 ./routeurl
+control "a value alone needs a name" internal/route/params/params.go \
+    's/< first\+2/< first+1/' \
+    go test -count=1 ./routeurl
+control "models need names" internal/route/params/params.go \
+    's/ \|\| !isString\(pass\.TypesInfo, call\.Args\[first\]\)//' \
+    go test -count=1 ./routeurl
+control "a name without a value passes" internal/route/params/params.go \
+    's/len\(params\)%2 != 0/len(params) == 0/' \
+    go test -count=1 ./routeurl
+control "the names are read before the count" internal/route/params/params.go \
+    's/len\(params\)%2 != 0/$& \&\& isString(pass.TypesInfo, params[len(params)-1])/' \
+    go test -count=1 ./routeurl
+control "the names after the second aren't read" internal/route/params/params.go \
+    's/\n\t\t\t\tcontinue\n/\n\t\t\t\treturn\n/' \
+    go test -count=1 ./routeurl
+control "a name after one that isn't a string is reported" internal/route/params/params.go \
+    's/\}\n\n\t\t\treturn\n/}\n/' \
+    go test -count=1 ./routeurl
+control "a wrong name is reported at its call" internal/route/params/params.go \
+    's/ReportRangef\(params\[i\]/ReportRangef(call/' \
+    go test -count=1 ./routeurl
+control "a type defined as a string can be a name" internal/route/params/params.go \
+    's/info\.TypeOf\(e\), types/info.TypeOf(e).Underlying(), types/' \
+    go test -count=1 ./routeurl
+control "a nil name has no text" internal/route/params/params.go \
+    's/if tv\.IsNil\(\)/if false \&\& tv.IsNil()/' \
+    go test -count=1 ./routeurl
+control "a name in a variable has a text" internal/route/params/params.go \
+    's/tv\.Value == nil \|\| //' \
+    go test -count=1 ./routeurl
+control "a name with a String method is printed as its text" internal/route/params/params.go \
+    's/ \|\| types\.NewMethodSet\(tv\.Type\)\.Len\(\) > 0//' \
+    go test -count=1 ./routeurl
+control "a name of a type defined as a string has no text" internal/route/params/params.go \
+    's/constant\.StringVal\(tv\.Value\), true/constant.StringVal(tv.Value), false/' \
+    go test -count=1 ./routeurl
+control "a bool has no text" internal/route/params/params.go \
+    's/types\.IsInteger\|types\.IsBoolean/types.IsInteger/' \
+    go test -count=1 ./routeurl
+control "a float is printed as a whole number" internal/route/params/params.go \
+    's/types\.IsInteger\|types\.IsBoolean/types.IsNumeric|types.IsBoolean/' \
+    go test -count=1 ./routeurl
+control "a function that takes a named route's parameters isn't read" internal/route/params/params.go \
+    's/\n\t"go\.laravel\.com\/web\.RedirectRoute": [^\n]*//' \
+    go test -count=1 -run TestFunctionsAreTheFrameworks ./internal/route/params
+control "the analyzer's words of a name without a value differ from the framework's" internal/route/params/params.go \
+    's/as names and values in pairs/in pairs of names and values/' \
+    go test -count=1 -run TestParametersAreReadAsTheFrameworkDoes ./internal/route/params
+control "the analyzer's words of a name that isn't a string differ from the framework's" internal/route/params/params.go \
+    's/the parameter name %v/the name %v/' \
+    go test -count=1 -run TestParametersAreReadAsTheFrameworkDoes ./internal/route/params
+control --in-place "the want of a route's parameter isn't what the framework says" testdata/route/params/params.go \
+    's/the parameter name 97 isn/the parameter name a isn/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "parameters that only some routes refuse in these words have a want" testdata/route/params/params.go \
+    's/urls\.Route\(ctx, name, 1, 2\)/$& \/\/ want `the parameter name 1 isn.t a string`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "parameters that no route takes are fine" testdata/route/params/params.go \
+    's/urls\.Route\(ctx, name, id\)/urls.Route(ctx, name, 1, 2)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the routes page shows a report on parameters the analyzer doesn't give" docs/routes.md \
+    's/the parameter name 2 isn/the parameter 2 isn/' \
+    go test -count=1 ./internal/readme
+control "the routes page lists parameters as silent that report" docs/routes.md \
+    's/urls\.Route\(r, "posts\.show", params\.\.\.\)/urls.Route(r, "posts.show", "post", 1, "tab")/' \
+    go test -count=1 ./internal/readme
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     go test -count=1 ./modeltag

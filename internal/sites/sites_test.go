@@ -758,6 +758,7 @@ var fixtures = map[string]string{
 	"destination": "dbquery",
 	"path":        "routetable",
 	"builder":     "builderresult",
+	"params":      "routeurl",
 }
 
 // silent are the analyzers whose reports are of calls that the framework

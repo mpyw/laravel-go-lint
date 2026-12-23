@@ -11,6 +11,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
 	"github.com/mpyw/laravel-go-lint/routetable"
+	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
@@ -28,4 +29,5 @@ var All = []*analysis.Analyzer{
 	dbquery.Analyzer,
 	routetable.Analyzer,
 	builderresult.Analyzer,
+	routeurl.Analyzer,
 }
