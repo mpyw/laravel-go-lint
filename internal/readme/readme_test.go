@@ -322,6 +322,8 @@ var (
 func createPostsTable(context.Context) error { return nil }
 
 func createTagsTable(context.Context) error { return nil }
+
+func register(r *web.Request, user *User) error { return model.Create(r, user) }
 `
 
 // The routes preamble declares what the routes page's examples use, but for

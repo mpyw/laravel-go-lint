@@ -1,7 +1,8 @@
 // Package dbtransaction defines an analyzer that reports the queries that run
 // outside the transaction around them, such as one with a handler's request
 // inside the callback of db.Transaction. It is github.com/mpyw/txbypass, under
-// a name of this repository.
+// a name of this repository. A program can't run txbypass.Analyzer beside it in
+// one multichecker, which refuses two analyzers with the same facts.
 package dbtransaction
 
 import (

@@ -656,13 +656,13 @@ tx.Commit(ctx)
 </tbody>
 </table>
 
-It reads the callbacks of `db.Transaction`, `db.TransactionValue`, and the two `WithAttempts` functions, and what comes between the `Begin` of a `*db.DB` and its `Commit` or `Rollback`. A report is on any use of the outer context, also one that runs no query, such as a log line: the callback's context has the same values, so the fix is the same.
+It reads the callbacks of `db.Transaction`, `db.TransactionValue`, and the two `WithAttempts` functions, and what comes between the `Begin` of a `*db.DB` and its `Commit` or `Rollback`. A report is on any use of the outer context as a context, also one that runs no query, such as a log line: the callback's context has the same values, so the fix is the same.
 
 > [!TIP]
 > Name the callback's context as the outer one, as in `db.Transaction(ctx, func(ctx context.Context) error {…})`. Then the outer one can't be reached.
 
 > [!NOTE]
-> txbypass reads other libraries too, such as `database/sql` and pgx, which an application may use beside the framework. Its [README](https://github.com/mpyw/txbypass#supported-libraries) lists them. If you run txbypass on its own as well, turn one of the two off, as in `laravelgolint -dbtransaction=false ./...`, or each report comes twice.
+> txbypass reads other libraries too, such as `database/sql` and pgx, which an application may use beside the framework. Its [README](https://github.com/mpyw/txbypass#supported-libraries) lists them. If you run txbypass on its own as well, turn this one off with `laravelgolint -dbtransaction=false ./...`, or each report comes twice. The settings of txbypass, such as `-invokes`, don't reach this analyzer.
 
 ## When it stays silent
 
@@ -1067,6 +1067,18 @@ db.Transaction(r, func(ctx context.Context) error {
 <td>
 
 ```go
+db.Transaction(r, func(ctx context.Context) error {
+	return register(r, &user)
+})
+```
+
+</td>
+<td><code>register</code> takes a <code>*web.Request</code>, which the callback's context isn't, and the analyzer doesn't read the function. A query in it with <code>r</code> runs outside the transaction. Let it take a <code>context.Context</code>, or give it <code>r.WithContext(ctx)</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
 conn := db.From(r)
 db.Transaction(r, func(ctx context.Context) error {
 	_, err := conn.Exec(ctx, "delete from users")
@@ -1097,6 +1109,8 @@ tx.Commit(ctx)
 </table>
 
 A callback that isn't a function literal isn't read, and neither is a function that the callback calls. A helper of your own that gives its callback to `db.Transaction` needs a `//txbypass:invokes` comment. [txbypass's README](https://github.com/mpyw/txbypass#limits) lists the other limits.
+
+One report can be wrong: `conn.Within(ctx)` after `conn.Begin`, with the context of the transaction, gives the transaction. Use `tx` there.
 
 The cases are in [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction), and the rest in txbypass's own repository.
 

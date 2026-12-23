@@ -5,7 +5,7 @@ description: "Add or change a check in laravel-go-lint: a new model function or 
 
 # Mirroring a framework rule
 
-The analyzers promise one thing: a report is a panic that the framework raises, or a fixed error that it returns, in its words. A silent no-op has no words of the framework's, and [area-delivery](../area-delivery/SKILL.md) says what its report needs. Everything below serves that promise. Where the code goes is in [AGENTS.md](../../../AGENTS.md).
+The analyzers promise one thing: a report is a panic that the framework raises, or a fixed error that it returns, in its words. A silent no-op, or a query outside its transaction, has no words of the framework's, and [area-delivery](../area-delivery/SKILL.md) says what its report needs. Everything below serves that promise. Where the code goes is in [AGENTS.md](../../../AGENTS.md).
 
 ## Read the framework first
 
