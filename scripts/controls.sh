@@ -1707,6 +1707,118 @@ control "the analyzer's words of SoleInto differ from the framework's" internal/
 control --in-place "a destination's want isn't what the framework says" testdata/database/destination/destination.go \
     's/on uint8 Value`/on byte Value`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The updates and deletes of queries, dbquery's fifth check.
+control "a clause stays when a later call clears it" internal/database/write/write.go \
+    's/q\.clauses&\^does\.clears/q.clauses/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a clause goes when a later call adds nothing" internal/database/write/write.go \
+    's/q\.clauses&\^does\.clears \| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an offset in a variable is a clause" internal/database/write/write.go \
+    's/v != nil && constant\.Sign/v == nil || constant.Sign/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an offset of 0 is a clause" internal/database/write/write.go \
+    's/constant\.Sign\(v\) > 0/constant.Sign(v) >= 0/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a positive offset isn't a clause" internal/database/write/write.go \
+    's/\t\t\treturn offset\n/\t\t\treturn 0\n/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an order of no values is a clause" internal/database/write/write.go \
+    's/len\(c\.Args\) < e\.least \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a slice that may be empty adds a clause" internal/database/write/write.go \
+    's/ \|\| c\.Spread\(\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method that needs no value reads a slice as empty" internal/database/write/write.go \
+    's/e\.least > 0 && \(/e.least >= 0 \&\& (/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an order's column is one of its values" internal/database/write/write.go \
+    's/least: 2/least: 1/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query that a function of the caller's makes is known" internal/database/write/write.go \
+    's/!known \|\| !ok/!known \&\& !ok/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query in a variable is read as empty" internal/database/write/write.go \
+    's/!known \|\| !ok/!known || !ok \&\& false/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "db.Table starts no query" internal/database/write/write.go \
+    's/q\.subquery \|\| c\.Name == "Table"/q.subquery/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "db.TableSub starts no query" internal/database/write/write.go \
+    's/subquery: c\.Name == "TableSub"/subquery: false/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the clauses of a subquery's query come first" internal/database/write/write.go \
+    's/if q\.subquery \{/if q.subquery \&\& q.clauses == 0 {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an alias in a variable is given" internal/database/write/write.go \
+    's/if q\.alias != nil \{/if true {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a call of several results has an alias" internal/database/write/write.go \
+    's/ && len\(c\.Args\) == 2//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a call of several results has values" internal/database/write/write.go \
+    's/values >= len\(c\.Args\) \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an update without values is refused" internal/database/write/write.go \
+    's/\(values >= len\(c\.Args\) \|\| [^\n]*\) \{/values >= len(c.Args) {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "values in a variable are taken for some" internal/database/write/write.go \
+    's/return ok && slices/return !ok || slices/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a value of an interface type is taken for kept" internal/database/write/write.go \
+    's/!types\.IsInterface\(t\) && //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an absent value is taken for kept" internal/database/write/write.go \
+    's/ && !types\.Implements\(t, optional\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query in parentheses isn't read" internal/database/write/write.go \
+    's/ast\.Unparen\(e\)\.\(\*ast\.CallExpr\)/e.(*ast.CallExpr)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "values in parentheses aren't read" internal/database/write/write.go \
+    's/ast\.Unparen\(e\)\.\(\*ast\.CompositeLit\)/e.(*ast.CompositeLit)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a refused write is reported at its query" internal/database/write/write.go \
+    's/ReportRangef\(c\.Selector, clausesWords/ReportRangef(n, clausesWords/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method with a type argument has no receiver" internal/database/call/call.go \
+    's/\(\*ast\.IndexExpr\); ok \{/(*ast.IndexExpr); ok \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the receiver of a method expression is its type" internal/database/call/call.go \
+    's/c\.Receiver, c\.Args = c\.Args\[0\], /c.Args = /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method that joins adds no clause" internal/database/write/write.go \
+    's/"CrossJoin": \{adds: joins\}/"CrossJoin": {}/' \
+    go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+control "a page keeps the offset before it" internal/database/write/write.go \
+    's/\{adds: limit, clears: offset\}/{adds: limit}/' \
+    go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+control "a method that may add no clause always does" internal/database/write/write.go \
+    's/\{adds: groups, least: 1\}/{adds: groups}/' \
+    go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+control "a method that keeps the query has no effect listed" internal/database/write/write.go \
+    's/, "Distinct": \{\}//' \
+    go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+control "a method that hands its query to a function is listed" internal/database/write/write.go \
+    's/"On": \{\}/"On": {}, "Scope": {}/' \
+    go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+control "a method that deletes isn't a write" internal/database/write/write.go \
+    's/"DeleteReturning": none, //' \
+    go test -count=1 -run TestWritesAreTheFrameworks ./internal/database/write
+control "an update's destination is its values" internal/database/write/write.go \
+    's/"UpdateReturningInto": 2/"UpdateReturningInto": 1/' \
+    go test -count=1 -run TestWritesAreTheFrameworks ./internal/database/write
+control "the analyzer's words of a refused write differ from the framework's" internal/database/write/write.go \
+    's/`an update or delete can/`a write can/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/write
+control "the analyzer's words of a write to a subquery differ from the framework's" internal/database/write/write.go \
+    's/"the query reads the subquery/"the query reads/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/write
+control "an optional value doesn't say whether it is present" internal/database/write/write.go \
+    's/\n[^\n]*types\.Typ\[types\.Bool\]\),//' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/write
+control --in-place "a refused write's want isn't what the framework says" testdata/database/write/write.go \
+    's/subquery js, so/subquery j, so/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
     's/ContainsAny\(uri, " \\t"\)/ContainsAny(uri, "\\t")/' \

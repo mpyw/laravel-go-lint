@@ -8,6 +8,7 @@ import (
 	"example.com/app/database/embedding"
 	"example.com/app/database/list"
 	"example.com/app/database/operator"
+	"example.com/app/database/write"
 )
 
 // databaseArea is the cases of go.laravel.com/db's query builder. The
@@ -15,7 +16,8 @@ import (
 // returns. Each case gives a query, and the oracle asks for its SQL, which
 // returns the error in the same way and runs no statement. A case of a
 // destination runs its query on a table of its own, since the framework
-// panics on a destination once the query has succeeded.
+// panics on a destination once the query has succeeded. A case of a write runs
+// it on a table of its own too, since only a write checks its query's clauses.
 // The Unsure of each package, its later, embedding's generic, list's generic
 // and unbound, and destination's generic and failing, aren't here (see their comments).
 var databaseArea = func() area {
@@ -28,6 +30,7 @@ var databaseArea = func() area {
 			ctx = c
 			list.Use(c)
 			destination.Use(c)
+			write.Use(c)
 		},
 		outcome: func(run func()) (string, bool) {
 			var err error
@@ -42,7 +45,8 @@ var databaseArea = func() area {
 
 			return got, strings.Contains(got, " isn't an operator: ") || strings.Contains(got, "In needs a slice") ||
 				strings.Contains(got, " expects a string, db.Vector, ") ||
-				strings.Contains(got, " needs a pointer") || strings.HasPrefix(got, "reflect: call of ")
+				strings.Contains(got, " needs a pointer") || strings.HasPrefix(got, "reflect: call of ") ||
+				strings.HasPrefix(got, "an update or delete can't have ") || strings.HasPrefix(got, "the query reads the subquery ")
 		},
 	}
 	for name, cases := range map[string][]func() operator.Built{
@@ -59,6 +63,11 @@ var databaseArea = func() area {
 		"database/destination.Queries": destination.Queries,
 		"database/destination.Conns":   destination.Conns,
 		"database/destination.Sets":    destination.Sets,
+		"database/write.Clauses":       write.Clauses,
+		"database/write.Kept":          write.Kept,
+		"database/write.Values":        write.Values,
+		"database/write.Subqueries":    write.Subqueries,
+		"database/write.Calls":         write.Calls,
 	} {
 		for _, c := range cases {
 			a.groups[name] = append(a.groups[name], func() { built = c() })

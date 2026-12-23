@@ -34,6 +34,10 @@ type Call struct {
 	// expression such as (*db.Query).Where takes first. They may be one
 	// call of several results, as in Where(condition()).
 	Args []ast.Expr
+	// Receiver is the value that a method is called on, and Selector the
+	// method's name in the call. They are nil for a function.
+	Receiver ast.Expr
+	Selector *ast.Ident
 
 	expr   *ast.CallExpr
 	method *types.Selection
@@ -52,15 +56,26 @@ func Of(info *types.Info, expr *ast.CallExpr) Call {
 		Args:  expr.Args,
 		expr:  expr,
 	}
-	if sel, ok := ast.Unparen(expr.Fun).(*ast.SelectorExpr); ok {
-		// Selections has no entry for a package's function.
-		c.method = info.Selections[sel]
+	fun := ast.Unparen(expr.Fun)
+	if index, ok := fun.(*ast.IndexExpr); ok {
+		// A type argument, as in q.UpdateReturning[Post](ctx, values).
+		fun = ast.Unparen(index.X)
+	}
+	// Selections has no entry for a package's function.
+	if sel, ok := fun.(*ast.SelectorExpr); ok && info.Selections[sel] != nil {
+		c.method, c.Receiver, c.Selector = info.Selections[sel], sel.X, sel.Sel
 	}
 	if c.method != nil && c.method.Kind() == types.MethodExpr {
-		c.Args = c.Args[1:]
+		c.Receiver, c.Args = c.Args[0], c.Args[1:]
 	}
 
 	return c
+}
+
+// Spread reports whether the last argument of c is a slice of its last ones,
+// as in GroupBy(columns...).
+func (c Call) Spread() bool {
+	return c.expr.Ellipsis.IsValid()
 }
 
 // ReachesQuery reports whether the framework is known to get past every name
