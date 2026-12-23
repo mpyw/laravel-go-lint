@@ -128,7 +128,7 @@ type Chosen struct {
 }
 
 // Rules is generic.
-func (*Chosen) Rules[T any]() []T { return nil }
+func (*Chosen) Rules[T any]() []validation.Rule { return nil }
 
 // Written has a field in place of the method.
 type Written struct {
