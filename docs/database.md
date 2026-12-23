@@ -1,9 +1,15 @@
 # Database
 
-Two analyzers check the code that uses `go.laravel.com/db`. A mistake in any of the things they check compiles.
+The code that uses `go.laravel.com/db` is checked today, by two analyzers. A mistake in any of the things they check compiles.
 
-- `dbquery` checks queries. Today it checks the first five things in this table.
-- `dbmigrate` checks migrations: the last three things, which are the [defaults of columns](#column-defaults), the [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all).
+| Analyzer | Reports |
+| --- | --- |
+| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, and [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take |
+| [`dbmigrate`](#dbmigrate) | [Defaults of columns](#column-defaults) that a migration can't take, wrong [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all) |
+
+## What it reports
+
+### dbquery
 
 | What it checks | Where | What a mistake does |
 | --- | --- | --- |
@@ -12,13 +18,8 @@ Two analyzers check the code that uses `go.laravel.com/db`. A mistake in any of 
 | The embedding of `WhereVectorSimilarTo` and `OrderByVectorDistance` | The query builders of `db.Table` and `model.Query` | The same |
 | The destination of rows, as in `GetInto(ctx, &users)` | The query builder of `db.Table`, `db`'s functions, and `*db.DB` | The method panics |
 | An update or delete on a query with joins, groups, an order, or a limit, or on one that reads a subquery | The query builder of `db.Table` and `db.TableSub` | The method returns an error, and writes nothing |
-| The default of a column, as in `table.Integer("seats").Default(180)` | The blueprint of `schema.Create` and `schema.Alter`, and of `db`'s `SchemaBuilder` | `Create` or `Alter` returns an error, and runs no SQL, so the migration fails |
-| An entry of a migration list, as in `var All = []db.Migration{{Name: "…"}}` | A package's variable `All` | `migrate` and `migrate:status` return an error, and no migration runs |
-| A migration file that isn't in `All` | `database/migrations` | `migrate` skips it, with no message. Only `migrate:status` warns of it |
 
-## What it reports
-
-### Operators
+#### Operators
 
 The operators are `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`, `like`, and `not like`. The builder ignores case and the spaces around one, so `"LIKE"` and `" = "` pass.
 
@@ -127,7 +128,7 @@ These methods take an operator:
 > [!NOTE]
 > Each call of a chain is checked on its own, and a query returns only its first error. So when an earlier call of the chain fails too, the framework gives that mistake first, and this one once you fix it.
 
-### Values that can't be a list
+#### Values that can't be a list
 
 `WhereIn` and `WhereNotIn` take a slice, an array, or a subquery, which is a `*db.Query`. `FindMany` hands its keys to `WhereIn`, and `db.In` takes a slice or an array. The analyzer reports a value of any other type.
 
@@ -214,7 +215,7 @@ The report is at the value, and it ends with the value's type. The framework say
 > [!NOTE]
 > `db.In` keeps its error in the value it returns, and a query that binds the value returns the error. The analyzer reports the call without looking for that query. As with operators, a mistake in an earlier call of the chain comes first.
 
-### Values that can't be an embedding
+#### Values that can't be an embedding
 
 `WhereVectorSimilarTo` and `OrderByVectorDistance` take a `string`, a `db.Vector` or a pointer to one, a `[]float32`, or what `db.Embed` returns. The analyzer reports a value of any other type, including one defined from these, such as `type Text string`.
 
@@ -266,7 +267,7 @@ The report is at the value, and it ends with the value's type. As with operators
 > [!NOTE]
 > The analyzer doesn't check that the database has vectors, or that the connection has an embedder for a text.
 
-### Destinations that aren't the pointer a scan needs
+#### Destinations that aren't the pointer a scan needs
 
 A method that scans rows into a value needs the value's pointer. `GetInto`, `SelectInto`, and each destination of `SelectSets` need a pointer to a slice. The others need a pointer to anything. Without it, the framework panics.
 
@@ -377,7 +378,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 > [!NOTE]
 > Where the panic comes after the query, it needs a query that succeeds. It doesn't need a row. When the query fails, as a returning clause does on MySQL, the method returns the query's error, and the framework panics once you fix that. `SelectSets` reaches a later destination only when the query returns that many result sets.
 
-### Updates and deletes that the query can't take
+#### Updates and deletes that the query can't take
 
 An update or delete can't have joins, groups, a `Having`, an order, a limit, or an offset. With one, the method that writes returns an error, and nothing changes in the database. A query that `db.TableSub` starts can't write at all.
 
@@ -453,7 +454,15 @@ The report is at the method that writes. It is the framework's error without its
 > [!TIP]
 > Choose the rows in a subquery, as in `db.Table("jobs").WhereIn("id", db.Table("jobs").Select("id").OrderBy("id").Limit(10)).Delete(ctx)`. MySQL and MariaDB refuse some subqueries of this kind, such as one with a limit. There, read the IDs first.
 
-### Column defaults
+### dbmigrate
+
+| What it checks | Where | What a mistake does |
+| --- | --- | --- |
+| The default of a column, as in `table.Integer("seats").Default(180)` | The blueprint of `schema.Create` and `schema.Alter`, and of `db`'s `SchemaBuilder` | `Create` or `Alter` returns an error, and runs no SQL, so the migration fails |
+| An entry of a migration list, as in `var All = []db.Migration{{Name: "…"}}` | A package's variable `All` | `migrate` and `migrate:status` return an error, and no migration runs |
+| A migration file that isn't in `All` | `database/migrations` | `migrate` skips it, with no message. Only `migrate:status` warns of it |
+
+#### Column defaults
 
 `Default` takes a string, a bool, an integer, a float, nil, or a `db.Raw`. The analyzer reports a value of any other type, including one defined from these, such as `time.Duration` or `type Status string`. It also reports a `db.Raw` with arguments, since a default can't bind them.
 
@@ -519,7 +528,7 @@ The report is at the value. It is the framework's error without its `db: ` prefi
 > [!NOTE]
 > Each default is checked on its own, and `Create` or `Alter` returns only its blueprint's first error. So a mistake in an earlier call, such as an `Enum` without values, comes first, and this one once you fix it.
 
-### The list of migrations
+#### The list of migrations
 
 A package lists its migrations in `var All = []db.Migration{…}`. The framework refuses the whole list when an entry has no name or no `Run` function, or when two entries have one name.
 
@@ -570,7 +579,7 @@ var All = []db.Migration{
 
 The report is at the entry, and for a name that is taken, at the later one. It is the framework's error without its `db: ` prefix. The framework gives only the first error of the list, and the next one once you fix it.
 
-### Migration files that aren't in `All`
+#### Migration files that aren't in `All`
 
 Go can't find the functions of a directory while a program runs, so `migrate` runs only what `All` lists. A file that you add by hand, or that a merge drops from the list, is skipped. The analyzer reports such a file at its `package` clause, in the words of `migrate:status`:
 
@@ -589,6 +598,8 @@ It reports a file only when all of these are true:
 > Add the entry that `make:migration` would, as in `{Name: "2026_11_11_080000_create_tags_table", Run: createTagsTable},`.
 
 ## When it stays silent
+
+### Silent cases of `dbquery`
 
 <table>
 <thead>
@@ -796,6 +807,30 @@ db.TableSub(posts, "p").
 </td>
 <td>Of the writes to a subquery, only updates and deletes are checked.</td>
 </tr>
+</tbody>
+</table>
+
+On a model's builder, a call with a wrong column or relationship gets only the [`modelcolumn`](models.md#modelcolumn) or [`modelrelation`](models.md#modelrelation) report. The framework panics on that name before it reads the operator, the list, or the embedding. A comparison of an [embedded struct](models.md#modelcolumn) gets only `modelcolumn`'s report too, since it takes no operator but `=`.
+
+A call through an interface isn't read, and neither is one whose arguments are one call of several results, as in `Where(condition())`. On a `model.Builder`, a call that names a column isn't read when the model is an instance of a generic type, such as `Box[int]`, or when the column has a table's name before it and the model's `TableName` doesn't return a constant. `model.FindMany` isn't read either when its model is an instance or a type parameter.
+
+A value whose type is declared in a generic function isn't reported, since Go adds the function's type arguments to the type's name, as in `app.row[int]`. Neither is one with a struct type written out in a type argument, such as `Box[struct{ X int }]`, or a type declared in a function there, such as `Box[row]`. Where the report is `reflect`'s, it names only the kind, so both are reported.
+
+A nil given to `InsertReturningInto`, `UpdateReturningInto`, or `DeleteReturningInto` isn't reported. The framework crashes on it with a nil pointer dereference, which says nothing of the mistake.
+
+For an update or delete, `GroupBy` and `InOrderOf` count only with values written in the call, so not in `GroupBy(columns...)`, and the alias of a `db.TableSub` must be a constant.
+
+A mistake in an earlier call of the chain comes first, such as an operator that the builder refuses. The framework returns that error, and the one about the update or delete once you fix it.
+
+The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), and [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write).
+
+### Silent cases of `dbmigrate`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
 <tr>
 <td>
 
@@ -907,23 +942,13 @@ var All = []db.Migration{
 </tbody>
 </table>
 
-On a model's builder, a call with a wrong column or relationship gets only the [`modelcolumn`](models.md#modelcolumn) or [`modelrelation`](models.md#modelrelation) report. The framework panics on that name before it reads the operator, the list, or the embedding. A comparison of an [embedded struct](models.md#modelcolumn) gets only `modelcolumn`'s report too, since it takes no operator but `=`.
-
-A call through an interface isn't read, and neither is one whose arguments are one call of several results, as in `Where(condition())`. On a `model.Builder`, a call that names a column isn't read when the model is an instance of a generic type, such as `Box[int]`, or when the column has a table's name before it and the model's `TableName` doesn't return a constant. `model.FindMany` isn't read either when its model is an instance or a type parameter.
-
-A value whose type is declared in a generic function isn't reported, since Go adds the function's type arguments to the type's name, as in `app.row[int]`. Neither is one with a struct type written out in a type argument, such as `Box[struct{ X int }]`, or a type declared in a function there, such as `Box[row]`. Where the report is `reflect`'s, it names only the kind, so both are reported.
-
-A nil given to `InsertReturningInto`, `UpdateReturningInto`, or `DeleteReturningInto` isn't reported. The framework crashes on it with a nil pointer dereference, which says nothing of the mistake.
-
-For an update or delete, `GroupBy` and `InOrderOf` count only with values written in the call, so not in `GroupBy(columns...)`, and the alias of a `db.TableSub` must be a constant.
-
-A mistake in an earlier call of the chain comes first, such as an operator that the builder refuses. The framework returns that error, and the one about the update or delete once you fix it.
-
 A default given to `table.ID()` isn't reported. Neither is a `db.Expr` that isn't written as a `db.Raw` in the call, such as `db.In(ids)` or one in a variable.
+
+A default whose type is declared in a generic function isn't reported either, nor is one with a struct type written out in a type argument, such as `Box[struct{ X int }]`. A column whose arguments are one call of several results, as in `table.Decimal(price())`, isn't read.
 
 `migrate:status` also warns of files that the analyzer leaves alone. A file may hold only helpers, or its migration may run under another name than the file's. The analyzer can't tell whether another package uses an exported name or method, or whether another build uses the function when a build constraint leaves a file out of the package. In a list, it leaves alone an entry in a variable, a `Run` in a variable that may be nil, and every entry when one has an index. It assumes that no other package changes the list, as `migrations.All[0].Run = f` would. It doesn't compare the names of an application's list with those of a Laravel package's.
 
-The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults), and [`migration`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration).
+The cases are in [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults) and [`migration`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration).
 
 ## How it is checked
 

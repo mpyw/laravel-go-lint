@@ -1,14 +1,22 @@
 # Routes
 
-Three analyzers check the routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them:
+The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them, are checked today, by three analyzers.
 
-- `routetable` checks their paths, and finds [two routes that can't stand together](#two-routes-that-cant-stand-together) and [constraints that stop the boot](#constraints-that-stop-the-boot). `laravel.New` compiles every route when the application boots, and one that the framework rejects stops the boot. The analyzer reports that error before the program runs, in the framework's words.
-- `builderresult` finds the [dropped results](#dropped-results) of functions that return a changed copy, such as `route.Middleware(auth.Authenticate{})` as a statement of its own. The framework gives no message for these.
-- `routeurl` checks the parameters of the [URLs of named routes](#urls-of-named-routes), which `urls.Route`, `web.RedirectRoute`, and the functions of signed URLs are given. The framework returns an error when the call runs.
+| Analyzer | Reports |
+| --- | --- |
+| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), and [constraints that stop the boot](#constraints-that-stop-the-boot) |
+| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as `route.Middleware(auth.Authenticate{})` as a statement of its own |
+| [`routeurl`](#routeurl) | Parameters that the URL of a named route can't take, given to `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
 
 ## What it reports
 
 In the examples, `route` is a `*routing.Router`, and `show` is a handler.
+
+### routetable
+
+`laravel.New` compiles every route when the application boots, and one that the framework rejects stops the boot. The analyzer reports that error before the program runs, in the framework's words.
+
+#### Paths
 
 <table>
 <thead>
@@ -118,82 +126,7 @@ A report is at the argument that holds the mistake, the path or a prefix. It lea
 > [!NOTE]
 > The framework gives only the first mistake of a path, and so does the analyzer. When the prefix that it can't see has a mistake, or can't come before this path, such as one that holds a parameter of the same name, the framework may give that one first.
 
-## When it stays silent
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-route.Get(path, show)
-```
-
-</td>
-<td>The path isn't a constant.</td>
-</tr>
-<tr>
-<td>
-
-```go
-team := route.Prefix("/{team}")
-team.Get("/{team}", show)
-```
-
-</td>
-<td>The prefix is in another expression. The path alone is fine.</td>
-</tr>
-<tr>
-<td>
-
-```go
-route.Prefix("/{team}").Group(func(route *routing.Router) {
-	route.Get("/{team}", show)
-})
-```
-
-</td>
-<td>The same, with a group.</td>
-</tr>
-<tr>
-<td>
-
-```go
-route.Resource("user-{id}", routing.Resource{Index: show})
-```
-
-</td>
-<td><code>Resource</code> and <code>Singleton</code> register several routes, one for each handler they are given. They aren't read yet.</td>
-</tr>
-<tr>
-<td>
-
-```go
-route.Get("/users/user-{id}", nil)
-```
-
-</td>
-<td>The framework rejects a route without a handler before it reads the path. That mistake isn't reported yet.</td>
-</tr>
-<tr>
-<td>
-
-```go
-route.Get("/a/../b", show)
-```
-
-</td>
-<td>The framework can read the path, and <code>http.ServeMux</code> then refuses it in words of its own.</td>
-</tr>
-</tbody>
-</table>
-
-The cases are in [`path.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/path/path.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/path/unsure.go).
-
-## Two routes that can't stand together
+#### Two routes that can't stand together
 
 Two routes can each be fine and still stop the boot together. `http.ServeMux`, which the framework registers the routes in, refuses a route when it can't tell which of the two answers a request. And two routes can't have one name. `routetable` reports the later one, as the framework does.
 
@@ -273,7 +206,282 @@ A report leaves out what the function can't see. When its router has a prefix, s
 > [!NOTE]
 > Another function may register routes on the same router first. If one of them has the name too, or conflicts too, the framework names that one, or gives only its error at first. The application doesn't boot either way.
 
-The analyzer leaves this code alone:
+#### Constraints that stop the boot
+
+`Where` on a route restricts one of its parameters. The framework rejects a route that doesn't have the parameter, and the application doesn't boot. `routing.Matches` panics for a pattern that doesn't compile, while the routes are registered. `routetable` reports both.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+route.Get("/users/{user}", show).Where("{user}", routing.Number)
+```
+
+</td>
+<td><code>it restricts the parameter "{user}", but the route has no such parameter</code>. The name goes without the braces</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get("/posts/{post:slug}", show).Where("post:slug", routing.Alpha)
+```
+
+</td>
+<td><code>it restricts the parameter "post:slug", but the route has no such parameter</code>. The parameter is <code>post</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+router := routing.New()
+router.Get("/users/{user}", show).Where("id", routing.Number)
+```
+
+</td>
+<td><code>it restricts the parameter "id", but the route has no such parameter</code>. The function makes the router, so it shows every parameter</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get("/posts/{slug}", show).Where("slug", routing.Matches("[a-z"))
+```
+
+</td>
+<td><code>routing.Matches: error parsing regexp: missing closing ]: `[a-z)$`</code>. The framework puts the pattern in <code>^(?:</code> and <code>)$</code> first, and the words show the end of that</td>
+</tr>
+</tbody>
+</table>
+
+> [!IMPORTANT]
+> Most routes functions are given their router, and that router may have a prefix or a domain with more parameters. There the analyzer reports only a name that no parameter can have, such as `{user}`, `year?`, or `path...`. It doesn't report a wrong name such as `id`, which such a prefix may hold.
+
+> [!NOTE]
+> The Go version that built the linter decides which patterns compile, and the words after `routing.Matches:`. Build the linter and your application with the same Go version when a report seems wrong.
+
+### builderresult
+
+A router's `Middleware` doesn't change the router. It returns a new router with the middleware, and the old one stays as it was. When the program drops the new router, the routes registered after the call don't have the middleware, and nothing says so. `builderresult` reports each such call.
+
+In the examples, `throttle` is a `middleware.Throttle`, and `r` is a `*web.Request`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+route.Middleware(auth.Authenticate{})
+route.Get("/admin", show)
+```
+
+</td>
+<td><code>Middleware returns a new router and leaves the old one as it was, so this call has no effect: use the router it returns</code>. Anyone can open <code>/admin</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = route.Prefix("/admin").Name("admin.")
+```
+
+</td>
+<td><code>Name returns a new router and leaves the old one as it was, so this call has no effect: use the router it returns</code>. The report names the last call, whose result is dropped</td>
+</tr>
+<tr>
+<td>
+
+```go
+throttle.WithKey("team:9")
+```
+
+</td>
+<td><code>WithKey returns a new throttle and leaves the old one as it was, so this call has no effect: use the throttle it returns</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+view.Share(r, "team", team)
+```
+
+</td>
+<td><code>Share returns a new request and leaves the old one as it was, so this call has no effect: use the request it returns</code></td>
+</tr>
+</tbody>
+</table>
+
+To fix a report, use the value that the call returns:
+
+```go
+admin := route.Middleware(auth.Authenticate{})
+admin.Get("/admin", show)
+```
+
+A result is dropped when the call is a statement of its own, is assigned to `_`, or comes after `go` or `defer`. These are all the functions and methods of `routing`, `middleware`, `web`, and `view` that return a changed copy and do nothing else:
+
+| Of | Functions and methods |
+| --- | --- |
+| `*routing.Router` | `Domain`, `JSON`, `Limits`, `Middleware`, `Name`, `Precognitive`, `Prefix`, `Timeout`, `Where`, `WithHead`, `Without` |
+| `middleware.Throttle` | `Globally`, `WithBucket`, `WithKey`, `WithLimits` |
+| `middleware.FeatureRequirement` | `For`, `Otherwise` |
+| `web.Handler` | `Through`, `Within` |
+| `*web.Request` | `WithHTTP` |
+| `web` | `Capture`, `LogHandler` |
+| `view` | `Share` |
+
+### routeurl
+
+`urls.Route` takes a route's parameters as names and values in pairs, or as one `urls.Params`. A route with one parameter also takes its value alone, and a route with several takes models without names. Go can't check that, since each parameter is an `any`. Parameters that the framework can't read fail when the call runs: `urls.Route` returns an error, and `web.RedirectRoute` answers with a 500. `routeurl` reports them before that.
+
+In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `comment` are models.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+urls.Route(r, "posts.show", "post", 1, "tab")
+```
+
+</td>
+<td><code>give the parameters as names and values in pairs, or as one urls.Params</code>. <code>tab</code> has no value</td>
+</tr>
+<tr>
+<td>
+
+```go
+web.RedirectRoute("comments.show", "post", &post, &comment)
+```
+
+</td>
+<td><code>give the parameters as names and values in pairs, or as one urls.Params</code>. The first one has a name, so the others need one too</td>
+</tr>
+<tr>
+<td>
+
+```go
+urls.SignedRoute(r, "posts.show", "post", id, 2, "page")
+```
+
+</td>
+<td><code>the parameter name 2 isn't a string</code>. The name and the value are the wrong way around</td>
+</tr>
+<tr>
+<td>
+
+```go
+urls.Route(r, "posts.show", "post", id, nil, "all")
+```
+
+</td>
+<td><code>the parameter name &lt;nil&gt; isn't a string</code></td>
+</tr>
+</tbody>
+</table>
+
+It reads the calls of `Route`, `SignedRoute`, `TemporarySignedRoute`, and `TemporarySignedRouteUntil`, both the functions of `urls` and the methods of `*urls.Generator`, and of `web.RedirectRoute`. A name has to be of the type `string` itself. The framework refuses a constant of a type defined as a string, such as `const tab Field = "tab"`.
+
+Functions that pass their parameters on to these aren't read, such as `auth.RedirectIntendedRoute` and `workflow.Through`.
+
+A report leaves out the start of the framework's message, which names the route: `urls: route "posts.show":`.
+
+> [!NOTE]
+> A report is true for every route, so the analyzer doesn't need to know the route. The framework finds three mistakes first: a context that doesn't carry the application, such as `context.Background()`, which panics, a name that no route has, and a signed URL without an application key. The report is what it says once those are fixed.
+
+## When it stays silent
+
+### Silent cases of `routetable`
+
+On a path:
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+route.Get(path, show)
+```
+
+</td>
+<td>The path isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+team := route.Prefix("/{team}")
+team.Get("/{team}", show)
+```
+
+</td>
+<td>The prefix is in another expression. The path alone is fine.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Prefix("/{team}").Group(func(route *routing.Router) {
+	route.Get("/{team}", show)
+})
+```
+
+</td>
+<td>The same, with a group.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Resource("user-{id}", routing.Resource{Index: show})
+```
+
+</td>
+<td><code>Resource</code> and <code>Singleton</code> register several routes, one for each handler they are given. They aren't read yet.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get("/users/user-{id}", nil)
+```
+
+</td>
+<td>The framework rejects a route without a handler before it reads the path. That mistake isn't reported yet.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get("/a/../b", show)
+```
+
+</td>
+<td>The framework can read the path, and <code>http.ServeMux</code> then refuses it in words of its own.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`path.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/path/path.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/path/unsure.go).
+
+On two routes:
 
 <table>
 <thead>
@@ -391,66 +599,7 @@ route.Prefix("/teams/{page}").Fallback(show)
 
 The cases are in [`conflict.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/conflict/conflict.go), [`table.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/table.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/unsure.go).
 
-## Constraints that stop the boot
-
-`Where` on a route restricts one of its parameters. The framework rejects a route that doesn't have the parameter, and the application doesn't boot. `routing.Matches` panics for a pattern that doesn't compile, while the routes are registered. `routetable` reports both.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-route.Get("/users/{user}", show).Where("{user}", routing.Number)
-```
-
-</td>
-<td><code>it restricts the parameter "{user}", but the route has no such parameter</code>. The name goes without the braces</td>
-</tr>
-<tr>
-<td>
-
-```go
-route.Get("/posts/{post:slug}", show).Where("post:slug", routing.Alpha)
-```
-
-</td>
-<td><code>it restricts the parameter "post:slug", but the route has no such parameter</code>. The parameter is <code>post</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-router := routing.New()
-router.Get("/users/{user}", show).Where("id", routing.Number)
-```
-
-</td>
-<td><code>it restricts the parameter "id", but the route has no such parameter</code>. The function makes the router, so it shows every parameter</td>
-</tr>
-<tr>
-<td>
-
-```go
-route.Get("/posts/{slug}", show).Where("slug", routing.Matches("[a-z"))
-```
-
-</td>
-<td><code>routing.Matches: error parsing regexp: missing closing ]: `[a-z)$`</code>. The framework puts the pattern in <code>^(?:</code> and <code>)$</code> first, and the words show the end of that</td>
-</tr>
-</tbody>
-</table>
-
-> [!IMPORTANT]
-> Most routes functions are given their router, and that router may have a prefix or a domain with more parameters. There the analyzer reports only a name that no parameter can have, such as `{user}`, `year?`, or `path...`. It doesn't report a wrong name such as `id`, which such a prefix may hold.
-
-> [!NOTE]
-> The Go version that built the linter decides which patterns compile, and the words after `routing.Matches:`. Build the linter and your application with the same Go version when a report seems wrong.
-
-The analyzer leaves this code alone:
+On a constraint:
 
 <table>
 <thead>
@@ -526,81 +675,7 @@ route.Get("/posts/{slug}", show).Where("slug", routing.Matches(path))
 
 The cases are in [`constraint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/constraint.go), [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/pattern.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/unsure.go).
 
-## Dropped results
-
-A router's `Middleware` doesn't change the router. It returns a new router with the middleware, and the old one stays as it was. When the program drops the new router, the routes registered after the call don't have the middleware, and nothing says so. `builderresult` reports each such call.
-
-In the examples, `throttle` is a `middleware.Throttle`, and `r` is a `*web.Request`.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-route.Middleware(auth.Authenticate{})
-route.Get("/admin", show)
-```
-
-</td>
-<td><code>Middleware returns a new router and leaves the old one as it was, so this call has no effect: use the router it returns</code>. Anyone can open <code>/admin</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-_ = route.Prefix("/admin").Name("admin.")
-```
-
-</td>
-<td><code>Name returns a new router and leaves the old one as it was, so this call has no effect: use the router it returns</code>. The report names the last call, whose result is dropped</td>
-</tr>
-<tr>
-<td>
-
-```go
-throttle.WithKey("team:9")
-```
-
-</td>
-<td><code>WithKey returns a new throttle and leaves the old one as it was, so this call has no effect: use the throttle it returns</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-view.Share(r, "team", team)
-```
-
-</td>
-<td><code>Share returns a new request and leaves the old one as it was, so this call has no effect: use the request it returns</code></td>
-</tr>
-</tbody>
-</table>
-
-To fix a report, use the value that the call returns:
-
-```go
-admin := route.Middleware(auth.Authenticate{})
-admin.Get("/admin", show)
-```
-
-A result is dropped when the call is a statement of its own, is assigned to `_`, or comes after `go` or `defer`. These are all the functions and methods of `routing`, `middleware`, `web`, and `view` that return a changed copy and do nothing else:
-
-| Of | Functions and methods |
-| --- | --- |
-| `*routing.Router` | `Domain`, `JSON`, `Limits`, `Middleware`, `Name`, `Precognitive`, `Prefix`, `Timeout`, `Where`, `WithHead`, `Without` |
-| `middleware.Throttle` | `Globally`, `WithBucket`, `WithKey`, `WithLimits` |
-| `middleware.FeatureRequirement` | `For`, `Otherwise` |
-| `web.Handler` | `Through`, `Within` |
-| `*web.Request` | `WithHTTP` |
-| `web` | `Capture`, `LogHandler` |
-| `view` | `Share` |
-
-The analyzer leaves this code alone:
+### Silent cases of `builderresult`
 
 <table>
 <thead>
@@ -656,70 +731,7 @@ The functions of other packages that return a changed copy aren't checked yet, s
 
 The cases are in [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/unsure.go).
 
-## URLs of named routes
-
-`urls.Route` takes a route's parameters as names and values in pairs, or as one `urls.Params`. A route with one parameter also takes its value alone, and a route with several takes models without names. Go can't check that, since each parameter is an `any`. Parameters that the framework can't read fail when the call runs: `urls.Route` returns an error, and `web.RedirectRoute` answers with a 500. `routeurl` reports them before that.
-
-In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `comment` are models.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-urls.Route(r, "posts.show", "post", 1, "tab")
-```
-
-</td>
-<td><code>give the parameters as names and values in pairs, or as one urls.Params</code>. <code>tab</code> has no value</td>
-</tr>
-<tr>
-<td>
-
-```go
-web.RedirectRoute("comments.show", "post", &post, &comment)
-```
-
-</td>
-<td><code>give the parameters as names and values in pairs, or as one urls.Params</code>. The first one has a name, so the others need one too</td>
-</tr>
-<tr>
-<td>
-
-```go
-urls.SignedRoute(r, "posts.show", "post", id, 2, "page")
-```
-
-</td>
-<td><code>the parameter name 2 isn't a string</code>. The name and the value are the wrong way around</td>
-</tr>
-<tr>
-<td>
-
-```go
-urls.Route(r, "posts.show", "post", id, nil, "all")
-```
-
-</td>
-<td><code>the parameter name &lt;nil&gt; isn't a string</code></td>
-</tr>
-</tbody>
-</table>
-
-It reads the calls of `Route`, `SignedRoute`, `TemporarySignedRoute`, and `TemporarySignedRouteUntil`, both the functions of `urls` and the methods of `*urls.Generator`, and of `web.RedirectRoute`. A name has to be of the type `string` itself. The framework refuses a constant of a type defined as a string, such as `const tab Field = "tab"`.
-
-Functions that pass their parameters on to these aren't read, such as `auth.RedirectIntendedRoute` and `workflow.Through`.
-
-A report leaves out the start of the framework's message, which names the route: `urls: route "posts.show":`.
-
-> [!NOTE]
-> A report is true for every route, so the analyzer doesn't need to know the route. The framework finds three mistakes first: a context that doesn't carry the application, such as `context.Background()`, which panics, a name that no route has, and a signed URL without an application key. The report is what it says once those are fixed.
-
-The analyzer leaves this code alone:
+### Silent cases of `routeurl`
 
 <table>
 <thead>

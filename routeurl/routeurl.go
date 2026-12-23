@@ -16,7 +16,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "routeurl",
 	Doc:      "report URLs of named routes that go.laravel.com/urls can't build: parameters of urls.Route, web.RedirectRoute, or a signed URL that aren't names and values in pairs, such as urls.Route(r, \"posts.show\", \"post\", 1, \"tab\")",
-	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#urls-of-named-routes",
+	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#routeurl",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		params.Run(pass)

@@ -1,6 +1,13 @@
 # Factories
 
-The `go.laravel.com/factory` package's relationship methods are checked today, by the model analyzers. So are the parents that `For` and `Recycle` are given.
+The `go.laravel.com/factory` package's relationship methods are checked today, by two of the [model analyzers](models.md). So are the parents that `For` and `Recycle` are given.
+
+| Analyzer | Reports |
+| --- | --- |
+| [`modelrelation`](#modelrelation) | Relationships that a method can't take, and parents and children that aren't the relationship's |
+| [`modelcolumn`](#modelcolumn) | Factories of a model that the framework can't read, or of a join row in a write |
+
+Each method gets the checks of the functions it calls:
 
 | Method | Calls | Checked by |
 | --- | --- | --- |
@@ -12,11 +19,13 @@ The `go.laravel.com/factory` package's relationship methods are checked today, b
 | `Recycle` | Checks that each value is a model with an ID | [`modelrelation`](models.md#modelrelation) |
 | `Attach` | Infers the relationship, then `model.AttachTo` when `Create` runs | [`modelrelation`](models.md#modelrelation) |
 
-The relationship name is the last argument, as in `users.Has(2, posts, "posts")`, except for `AttachTo`, which takes it first. Each method finds the relationship by that name, then passes it to the model functions, so it gets their checks, and the report is the framework's panic, in its words. A factory of a model the framework can't read, or of a join row in a write, gets the [`modelcolumn`](models.md#modelcolumn) report of the model function.
+The relationship name is the last argument, as in `users.Has(2, posts, "posts")`, except for `AttachTo`, which takes it first. Each method finds the relationship by that name, then passes it to the model functions, so it gets their checks, and the report is the framework's panic, in its words.
 
 Without a name, the framework picks the one relationship that fits the models, and panics when none or several do. The analyzers don't check that choice yet. Beside a parent that `For` refuses, they report only `Attach` and `AttachWith` given values that aren't models, from which the framework can't infer a relationship.
 
 ## What it reports
+
+### modelrelation
 
 <table>
 <thead>
@@ -167,6 +176,10 @@ The cases are in [`testdata/factory`](https://github.com/mpyw/laravel-go-lint/tr
 
 > [!NOTE]
 > Each method of a chain is checked on its own. A report means that the method panics when the program gets to it. A method before it can panic first. In `posts.For(nil, "user").Has(1, comments, "zzz")`, both are reported, but `For` panics on the nil parent before `Has` runs. In `users.Has(1, posts, "zzz").Has(1, posts, "yyy")`, both are reported, and the program panics on the first. The cases are in [`chain.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/factory/relation/chain.go).
+
+### modelcolumn
+
+A factory of a model the framework can't read, or of a join row in a write, gets the report that [`modelcolumn`](models.md#modelcolumn) gives for the model function.
 
 ## When it stays silent
 
