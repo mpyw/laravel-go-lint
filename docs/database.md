@@ -1,11 +1,12 @@
 # Database
 
-The `dbquery` analyzer checks the queries of `go.laravel.com/db`. Today it checks three things. A mistake in any of them compiles.
+The `dbquery` analyzer checks the queries of `go.laravel.com/db`. Today it checks four things. A mistake in any of them compiles.
 
 | What it checks | Where | What a mistake does |
 | --- | --- | --- |
 | The operator of a comparison | The query builders of `db.Table` and `model.Query` | The method that runs the query, such as `Get`, returns an error |
 | The list of `WhereIn` | The same, and `db.In` | The same |
+| The embedding of `WhereVectorSimilarTo` and `OrderByVectorDistance` | The query builders of `db.Table` and `model.Query` | The same |
 | The destination of rows, as in `GetInto(ctx, &users)` | The query builder of `db.Table`, `db`'s functions, and `*db.DB` | The method panics |
 
 ## What it reports
@@ -206,6 +207,58 @@ The report is at the value, and it ends with the value's type. The framework say
 > [!NOTE]
 > `db.In` keeps its error in the value it returns, and a query that binds the value returns the error. The analyzer reports the call without looking for that query. As with operators, a mistake in an earlier call of the chain comes first.
 
+### Values that can't be an embedding
+
+`WhereVectorSimilarTo` and `OrderByVectorDistance` take a `string`, a `db.Vector` or a pointer to one, a `[]float32`, or what `db.Embed` returns. The analyzer reports a value of any other type, including one defined from these, such as `type Text string`.
+
+`floats` is a `[]float64`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+db.Table("documents").
+	WhereVectorSimilarTo("embedding", floats, 0.4)
+```
+
+</td>
+<td><code>WhereVectorSimilarTo expects a string, db.Vector, or []float32, got []float64</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("documents").
+	OrderByVectorDistance("embedding", &floats)
+```
+
+</td>
+<td><code>OrderByVectorDistance expects a string, db.Vector, or []float32, got *[]float64</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+model.Query[Post]().
+	OrderByVectorDistance("title", nil)
+```
+
+</td>
+<td><code>OrderByVectorDistance expects a string, db.Vector, or []float32, got &lt;nil&gt;</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is at the value, and it ends with the value's type. As with operators, a mistake in an earlier call of the chain comes first.
+
+> [!NOTE]
+> The analyzer doesn't check that the database has vectors, or that the connection has an embedder for a text.
+
 ### Destinations that aren't the pointer a scan needs
 
 A method that scans rows into a value needs the value's pointer. `GetInto`, `SelectInto`, and each destination of `SelectSets` need a pointer to a slice. The others need a pointer to anything. Without it, the framework panics.
@@ -386,6 +439,18 @@ db.Table("users").
 <td>
 
 ```go
+var value any = floats
+db.Table("documents").
+	OrderByVectorDistance("embedding", value)
+```
+
+</td>
+<td>The value's type is an interface, which may hold a <code>db.Vector</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
 func Find[T any](value T) *db.Query {
 	return db.Table("users").
 		WhereIn("id", value)
@@ -445,7 +510,7 @@ db.Table("users").
 </tbody>
 </table>
 
-On a model's builder, a call with a wrong column or relationship gets only the [`modelcolumn`](models.md#modelcolumn) or [`modelrelation`](models.md#modelrelation) report. The framework panics on that name before it reads the operator or the list. A comparison of an [embedded struct](models.md#modelcolumn) gets only `modelcolumn`'s report too, since it takes no operator but `=`.
+On a model's builder, a call with a wrong column or relationship gets only the [`modelcolumn`](models.md#modelcolumn) or [`modelrelation`](models.md#modelrelation) report. The framework panics on that name before it reads the operator, the list, or the embedding. A comparison of an [embedded struct](models.md#modelcolumn) gets only `modelcolumn`'s report too, since it takes no operator but `=`.
 
 A call through an interface isn't read, and neither is one whose arguments are one call of several results, as in `Where(condition())`. On a `model.Builder`, a call that names a column isn't read when the model is an instance of a generic type, such as `Box[int]`, or when the column has a table's name before it and the model's `TableName` doesn't return a constant. `model.FindMany` isn't read either when its model is an instance or a type parameter.
 
@@ -453,14 +518,14 @@ A value whose type is declared in a generic function isn't reported, since Go ad
 
 A nil given to `InsertReturningInto`, `UpdateReturningInto`, or `DeleteReturningInto` isn't reported. The framework crashes on it with a nil pointer dereference, which says nothing of the mistake.
 
-The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), and [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination).
+The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), and [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination).
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go) and [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) on an SQLite database in memory. Each report must be the error or the panic, word for word. |
-| Source tests | The operators, what counts as a list, what each scan needs, the words, and the functions that take an operator, a list, or a destination are read from the framework's source. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) on an SQLite database in memory. Each report must be the error or the panic, word for word. |
+| Source tests | The operators, what counts as a list or an embedding, what each scan needs, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
 
 ## What is still planned
 

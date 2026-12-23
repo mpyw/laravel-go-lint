@@ -110,7 +110,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 7 | 79 | 50 | 9 | 145 |
+| `db` | 8 | 78 | 50 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -138,7 +138,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 20 | 5 | 60 |
-| total | 129 | 569 | 207 | 52 | 957 |
+| total | 130 | 568 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -718,7 +718,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/vector.go:82` | error | `"db: %q isn't a vector: %w"` | Out of scope | It reads a value of a row that the database returns. |
 | `db/vector.go:87` | error | `"db: a vector of %d bytes isn't a whole number of floats"` | Out of scope | It reads a value of a row that the database returns. |
 | `db/vector.go:95` | error | `"db: a %T can't be read as a vector"` | Out of scope | It depends on the Go type that the driver gives the column's value at run time. |
-| `db/vector.go:160` | error | `"db: %s expects a string, db.Vector, or []float32, got %T"` | Missed | MR102 |
+| `db/vector.go:160` | error | `"db: %s expects a string, db.Vector, or []float32, got %T"` | Reported | dbquery: Q15, Q16 |
 | `db/vector.go:239` | error | `"db: embedder returned %d vectors for %d texts"` | Out of scope | It depends on what the connection's embedder, such as an AI provider, returns when the query runs. |
 | `db/vector.go:249` | error | `"db: vectors run on PostgreSQL with pgvector and on MariaDB 11.7 or later, not %s"` | Missed | MR28 |
 | `db/write.go:185` | error | `"db: db.Excluded(%q) names an upsert's incoming column, so it's only for Query.UpsertSet"` | Missed | #10 |

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"example.com/app/database/destination"
+	"example.com/app/database/embedding"
 	"example.com/app/database/list"
 	"example.com/app/database/operator"
 )
@@ -15,8 +16,8 @@ import (
 // returns the error in the same way and runs no statement. A case of a
 // destination runs its query on a table of its own, since the framework
 // panics on a destination once the query has succeeded.
-// The Unsure of each package, its later, list's generic and unbound, and
-// destination's generic and failing, aren't here (see their comments).
+// The Unsure of each package, its later, embedding's generic, list's generic
+// and unbound, and destination's generic and failing, aren't here (see their comments).
 var databaseArea = func() area {
 	ctx := context.Background()
 	var built operator.Built
@@ -40,6 +41,7 @@ var databaseArea = func() area {
 			got = strings.TrimPrefix(got, "db: ")
 
 			return got, strings.Contains(got, " isn't an operator: ") || strings.Contains(got, "In needs a slice") ||
+				strings.Contains(got, " expects a string, db.Vector, ") ||
 				strings.Contains(got, " needs a pointer") || strings.HasPrefix(got, "reflect: call of ")
 		},
 	}
@@ -51,6 +53,9 @@ var databaseArea = func() area {
 		"database/list.Builders":       list.Builders,
 		"database/list.Ins":            list.Ins,
 		"database/list.Panics":         list.Panics,
+		"database/embedding.Queries":   embedding.Queries,
+		"database/embedding.Builders":  embedding.Builders,
+		"database/embedding.Panics":    embedding.Panics,
 		"database/destination.Queries": destination.Queries,
 		"database/destination.Conns":   destination.Conns,
 		"database/destination.Sets":    destination.Sets,
