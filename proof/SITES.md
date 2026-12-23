@@ -20,7 +20,7 @@ Together they hold all the framework code that a call into a checked package can
   - `ai`, whose embedder a query of `db` calls for the text it compares, such as with an error of the AI provider's,
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
-`dbquery` checks calls of `db`, and `builderresult` calls of `web` and `view`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
+`dbquery` checks calls of `db`, `builderresult` calls of `web` and `view`, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
 `validationform` and `validationrule` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
@@ -110,7 +110,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 8 | 78 | 50 | 9 | 145 |
+| `db` | 10 | 76 | 50 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -133,12 +133,12 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `rate` | 0 | 2 | 2 | 0 | 4 |
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 0 | 31 | 10 | 2 | 43 |
-| `urls` | 0 | 21 | 1 | 0 | 22 |
+| `urls` | 2 | 19 | 1 | 0 | 22 |
 | `validation` | 9 | 21 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 20 | 5 | 60 |
-| total | 130 | 568 | 207 | 52 | 957 |
+| total | 134 | 564 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -725,8 +725,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/write.go:237` | error | `"db: an insert needs at least one column"` | Missed | #10 |
 | `db/write.go:258` | error | `"db: every inserted row needs the same columns, but row %d has %d and row 0 has %d"` | Missed | #10 |
 | `db/write.go:267` | error | `"db: every inserted row needs the same columns, but row %d has no %s"` | Missed | #10 |
-| `db/write.go:488` | error | `"db: an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(\"id\", subquery)"` | Missed | #10 |
-| `db/write.go:519` | error | `"db: the query reads the subquery %s, so it can't insert, update, or delete rows"` | Missed | #10 |
+| `db/write.go:488` | error | `"db: an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(\"id\", subquery)"` | Reported | dbquery: Q18, Q22 |
+| `db/write.go:519` | error | `"db: the query reads the subquery %s, so it can't insert, update, or delete rows"` | Reported | dbquery: Q19, Q22 |
 | `db/write.go:538` | error | `"db: UpdateOrInsert needs at least one lookup attribute or Where condition: use Insert to insert without a lookup"` | Missed | MR36 |
 | `db/write.go:585` | error | `"db: InsertReturning needs at least one row"` | Missed | #10 |
 | `db/write.go:616` | error | `"db: UpdateReturning needs at least one column to update"` | Missed | #10 |
@@ -962,12 +962,12 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `urls/signed.go:90` | error | `"urls: %w"` | Missed | MR49 |
 | `urls/signed.go:93` | error | `"urls: %w"` | Missed | MR49 |
 | `urls/signed.go:127` | error | `"%q is reserved in signed URLs, so rename the parameter"` | Missed | #7, MR49 |
-| `urls/urls.go:270` | error | `"give the parameters as names and values in pairs, or as one urls.Params"` | Missed | #7 |
-| `urls/urls.go:277` | error | `"the parameter name %v isn't a string"` | Missed | #7 |
+| `urls/urls.go:270` | error | `"give the parameters as names and values in pairs, or as one urls.Params"` | Reported | routeurl: R13 |
+| `urls/urls.go:277` | error | `"the parameter name %v isn't a string"` | Reported | routeurl: R13, R15 |
 | `urls/urls.go:290` | error | `"can't match %T to a route parameter; name the parameters explicitly"` | Missed | MR49 |
 | `urls/urls.go:293` | error | `"multiple models match the %q parameter; name the parameters explicitly"` | Missed | MR49 |
 | `urls/urls.go:313` | error | `"urls: no route is named %q"` | Missed | #7 |
-| `urls/urls.go:318` | error | `"urls: route %q: %w"` | Missed | #7, MR49 |
+| `urls/urls.go:318` | error | `"urls: route %q: %w"` | Missed | #7, MR49, MR103 |
 | `urls/urls.go:322` | error | `"urls: route %q: %w"` | Missed | #7 |
 | `urls/urls.go:329` | error | `"urls: route %q: %w"` | Missed | MR16 |
 | `urls/urls.go:341` | error | `"urls: route %q: %w"` | Missed | #7 |

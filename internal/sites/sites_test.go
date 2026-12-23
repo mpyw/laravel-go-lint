@@ -756,9 +756,11 @@ var fixtures = map[string]string{
 	"list":        "dbquery",
 	"embedding":   "dbquery",
 	"destination": "dbquery",
+	"write":       "dbquery",
 	"path":        "routetable",
 	"builder":     "builderresult",
 	"database":    "validationrule",
+	"params":      "routeurl",
 }
 
 // silent are the fixture packages whose wants are in our words, since the

@@ -298,8 +298,11 @@ var (
 	users      []User
 	comments   []Comment
 	floats     []float64
+	offset     int
+	values     db.Values
+	narrow     func(*db.Query) *db.Query
 	_          *model.Builder[User]
-	_          = []any{ctx, id, ids, posts, op, column, user, users, comments, floats}
+	_          = []any{ctx, id, ids, posts, op, column, user, users, comments, floats, offset, values, narrow}
 )
 `
 
@@ -314,12 +317,18 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
+	"go.laravel.com/urls"
 	"go.laravel.com/view"
 	"go.laravel.com/web"
 )
 
 var (
 	ctx      context.Context
+	id       int64
+	post     struct{ ID int64 }
+	comment  struct{ ID int64 }
+	params   []any
+	key      any
 	path     string
 	team     string
 	show     web.Handler
@@ -329,6 +338,7 @@ var (
 	_        routing.Resource
 	_        auth.Authenticate
 	_        = view.Share
+	_        = urls.Route
 )
 `
 

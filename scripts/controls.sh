@@ -1799,6 +1799,118 @@ control "the analyzer's words of SoleInto differ from the framework's" internal/
 control --in-place "a destination's want isn't what the framework says" testdata/database/destination/destination.go \
     's/on uint8 Value`/on byte Value`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The updates and deletes of queries, dbquery's fifth check.
+control "a clause stays when a later call clears it" internal/database/write/write.go \
+    's/q\.clauses&\^does\.clears/q.clauses/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a clause goes when a later call adds nothing" internal/database/write/write.go \
+    's/q\.clauses&\^does\.clears \| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an offset in a variable is a clause" internal/database/write/write.go \
+    's/v != nil && constant\.Sign/v == nil || constant.Sign/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an offset of 0 is a clause" internal/database/write/write.go \
+    's/constant\.Sign\(v\) > 0/constant.Sign(v) >= 0/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a positive offset isn't a clause" internal/database/write/write.go \
+    's/\t\t\treturn offset\n/\t\t\treturn 0\n/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an order of no values is a clause" internal/database/write/write.go \
+    's/len\(c\.Args\) < e\.least \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a slice that may be empty adds a clause" internal/database/write/write.go \
+    's/ \|\| c\.Spread\(\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method that needs no value reads a slice as empty" internal/database/write/write.go \
+    's/e\.least > 0 && \(/e.least >= 0 \&\& (/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an order's column is one of its values" internal/database/write/write.go \
+    's/least: 2/least: 1/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query that a function of the caller's makes is known" internal/database/write/write.go \
+    's/!known \|\| !ok/!known \&\& !ok/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query in a variable is read as empty" internal/database/write/write.go \
+    's/!known \|\| !ok/!known || !ok \&\& false/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "db.Table starts no query" internal/database/write/write.go \
+    's/q\.subquery \|\| c\.Name == "Table"/q.subquery/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "db.TableSub starts no query" internal/database/write/write.go \
+    's/subquery: c\.Name == "TableSub"/subquery: false/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the clauses of a subquery's query come first" internal/database/write/write.go \
+    's/if q\.subquery \{/if q.subquery \&\& q.clauses == 0 {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an alias in a variable is given" internal/database/write/write.go \
+    's/if q\.alias != nil \{/if true {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a call of several results has an alias" internal/database/write/write.go \
+    's/ && len\(c\.Args\) == 2//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a call of several results has values" internal/database/write/write.go \
+    's/values >= len\(c\.Args\) \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an update without values is refused" internal/database/write/write.go \
+    's/\(values >= len\(c\.Args\) \|\| [^\n]*\) \{/values >= len(c.Args) {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "values in a variable are taken for some" internal/database/write/write.go \
+    's/return ok && slices/return !ok || slices/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a value of an interface type is taken for kept" internal/database/write/write.go \
+    's/!types\.IsInterface\(t\) && //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an absent value is taken for kept" internal/database/write/write.go \
+    's/ && !types\.Implements\(t, optional\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query in parentheses isn't read" internal/database/write/write.go \
+    's/ast\.Unparen\(e\)\.\(\*ast\.CallExpr\)/e.(*ast.CallExpr)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "values in parentheses aren't read" internal/database/write/write.go \
+    's/ast\.Unparen\(e\)\.\(\*ast\.CompositeLit\)/e.(*ast.CompositeLit)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a refused write is reported at its query" internal/database/write/write.go \
+    's/ReportRangef\(c\.Selector, clausesWords/ReportRangef(n, clausesWords/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method with a type argument has no receiver" internal/database/call/call.go \
+    's/\(\*ast\.IndexExpr\); ok \{/(*ast.IndexExpr); ok \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the receiver of a method expression is its type" internal/database/call/call.go \
+    's/c\.Receiver, c\.Args = c\.Args\[0\], /c.Args = /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method that joins adds no clause" internal/database/write/write.go \
+    's/"CrossJoin": \{adds: joins\}/"CrossJoin": {}/' \
+    go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+control "a page keeps the offset before it" internal/database/write/write.go \
+    's/\{adds: limit, clears: offset\}/{adds: limit}/' \
+    go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+control "a method that may add no clause always does" internal/database/write/write.go \
+    's/\{adds: groups, least: 1\}/{adds: groups}/' \
+    go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+control "a method that keeps the query has no effect listed" internal/database/write/write.go \
+    's/, "Distinct": \{\}//' \
+    go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+control "a method that hands its query to a function is listed" internal/database/write/write.go \
+    's/"On": \{\}/"On": {}, "Scope": {}/' \
+    go test -count=1 -run TestEffectsAreTheFrameworks ./internal/database/write
+control "a method that deletes isn't a write" internal/database/write/write.go \
+    's/"DeleteReturning": none, //' \
+    go test -count=1 -run TestWritesAreTheFrameworks ./internal/database/write
+control "an update's destination is its values" internal/database/write/write.go \
+    's/"UpdateReturningInto": 2/"UpdateReturningInto": 1/' \
+    go test -count=1 -run TestWritesAreTheFrameworks ./internal/database/write
+control "the analyzer's words of a refused write differ from the framework's" internal/database/write/write.go \
+    's/`an update or delete can/`a write can/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/write
+control "the analyzer's words of a write to a subquery differ from the framework's" internal/database/write/write.go \
+    's/"the query reads the subquery/"the query reads/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/write
+control "an optional value doesn't say whether it is present" internal/database/write/write.go \
+    's/\n[^\n]*types\.Typ\[types\.Bool\]\),//' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/write
+control --in-place "a refused write's want isn't what the framework says" testdata/database/write/write.go \
+    's/subquery js, so/subquery j, so/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
     's/ContainsAny\(uri, " \\t"\)/ContainsAny(uri, "\\t")/' \
@@ -1941,6 +2053,82 @@ control "the routes page shows a dropped result the analyzer doesn't report" doc
     go test -count=1 ./internal/readme
 control "the routes page lists a kept result that is dropped" docs/routes.md \
     's/admin := route\.Prefix\("\/admin"\)\n_ = admin/route.Prefix("\/admin")/' \
+    go test -count=1 ./internal/readme
+# The parameters of a named route's URL, the routeurl analyzer.
+control "a named route's function in a variable has a callee" internal/route/params/params.go \
+    's/fn == nil \|\| //' \
+    go test -count=1 ./routeurl
+control "any function named Route takes a named route's parameters" internal/route/params/params.go \
+    's/functions\[fn\.FullName\(\)\]/functions[generator+fn.Name()]/' \
+    go test -count=1 ./routeurl
+control "a method expression's parameters start with the route's name" internal/route/params/params.go \
+    's/pass\.TypesInfo\.TypeOf\(call\.Fun\)\.\(\*types\.Signature\)/fn.Signature()/' \
+    go test -count=1 ./routeurl
+control "a value alone needs a name" internal/route/params/params.go \
+    's/< first\+2/< first+1/' \
+    go test -count=1 ./routeurl
+control "models need names" internal/route/params/params.go \
+    's/ \|\| !isString\(pass\.TypesInfo, call\.Args\[first\]\)//' \
+    go test -count=1 ./routeurl
+control "a name without a value passes" internal/route/params/params.go \
+    's/len\(params\)%2 != 0/len(params) == 0/' \
+    go test -count=1 ./routeurl
+control "the names are read before the count" internal/route/params/params.go \
+    's/len\(params\)%2 != 0/$& \&\& isString(pass.TypesInfo, params[len(params)-1])/' \
+    go test -count=1 ./routeurl
+control "the names after the second aren't read" internal/route/params/params.go \
+    's/\n\t\t\t\tcontinue\n/\n\t\t\t\treturn\n/' \
+    go test -count=1 ./routeurl
+control "a name after one that isn't a string is reported" internal/route/params/params.go \
+    's/\}\n\n\t\t\treturn\n/}\n/' \
+    go test -count=1 ./routeurl
+control "a wrong name is reported at its call" internal/route/params/params.go \
+    's/ReportRangef\(params\[i\]/ReportRangef(call/' \
+    go test -count=1 ./routeurl
+control "a type defined as a string can be a name" internal/route/params/params.go \
+    's/info\.TypeOf\(e\), types/info.TypeOf(e).Underlying(), types/' \
+    go test -count=1 ./routeurl
+control "a nil name has no text" internal/route/params/params.go \
+    's/if tv\.IsNil\(\)/if false \&\& tv.IsNil()/' \
+    go test -count=1 ./routeurl
+control "a name in a variable has a text" internal/route/params/params.go \
+    's/tv\.Value == nil \|\| //' \
+    go test -count=1 ./routeurl
+control "a name with a String method is printed as its text" internal/route/params/params.go \
+    's/ \|\| types\.NewMethodSet\(tv\.Type\)\.Len\(\) > 0//' \
+    go test -count=1 ./routeurl
+control "a name of a type defined as a string has no text" internal/route/params/params.go \
+    's/constant\.StringVal\(tv\.Value\), true/constant.StringVal(tv.Value), false/' \
+    go test -count=1 ./routeurl
+control "a bool has no text" internal/route/params/params.go \
+    's/types\.IsInteger\|types\.IsBoolean/types.IsInteger/' \
+    go test -count=1 ./routeurl
+control "a float is printed as a whole number" internal/route/params/params.go \
+    's/types\.IsInteger\|types\.IsBoolean/types.IsNumeric|types.IsBoolean/' \
+    go test -count=1 ./routeurl
+control "a function that takes a named route's parameters isn't read" internal/route/params/params.go \
+    's/\n\t"go\.laravel\.com\/web\.RedirectRoute": [^\n]*//' \
+    go test -count=1 -run TestFunctionsAreTheFrameworks ./internal/route/params
+control "the analyzer's words of a name without a value differ from the framework's" internal/route/params/params.go \
+    's/give the parameters as names and values in pairs/give the parameters in pairs/' \
+    go test -count=1 -run TestParametersAreReadAsTheFrameworkDoes ./internal/route/params
+control "the analyzer's words of a name that isn't a string differ from the framework's" internal/route/params/params.go \
+    's/the parameter name %v/the name %v/' \
+    go test -count=1 -run TestParametersAreReadAsTheFrameworkDoes ./internal/route/params
+control --in-place "the want of a route's parameter isn't what the framework says" testdata/route/params/params.go \
+    's/the parameter name 97 isn/the parameter name a isn/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "parameters that only some routes refuse in these words have a want" testdata/route/params/params.go \
+    's/urls\.Route\(ctx, name, 1, 2\)/$& \/\/ want `the parameter name 1 isn.t a string`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "parameters that no route takes are fine" testdata/route/params/params.go \
+    's/urls\.Route\(ctx, name, id\)/urls.Route(ctx, name, 1, 2)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the routes page shows a report on parameters the analyzer doesn't give" docs/routes.md \
+    's/the parameter name 2 isn/the parameter 2 isn/' \
+    go test -count=1 ./internal/readme
+control "the routes page lists parameters as silent that report" docs/routes.md \
+    's/urls\.Route\(r, "posts\.show", params\.\.\.\)/urls.Route(r, "posts.show", "post", 1, "tab")/' \
     go test -count=1 ./internal/readme
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \

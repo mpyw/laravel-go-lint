@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 31 |
-| Oracle | 135 |
-| Test | 56 |
+| Oracle | 142 |
+| Test | 57 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 248 |
+| Total | 256 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -365,7 +365,7 @@ The validation area, `go.laravel.com/validation` and its package `rule`. Fixture
 
 ## Q. Database queries
 
-The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), a value that it can't read as a list (Q6 to Q9), a destination that rows can't be scanned into (Q10 to Q14), and a value that it can't read as an embedding (Q15 to Q17). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators, lists, and embeddings to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, the others read one type, which Q9, Q14, and Q17 do, and Q2 uses the readers of families A and B.
+The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), a value that it can't read as a list (Q6 to Q9), a destination that rows can't be scanned into (Q10 to Q14), a value that it can't read as an embedding (Q15 to Q17), and an update or delete on a query that can't take it (Q18 to Q22). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators, lists, and embeddings to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, three read one type, which Q9, Q14, and Q17 hold to it, the last keeps six flags along a chain, from a table that Q22 holds to it, and Q2 uses the readers of families A and B.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -386,10 +386,15 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 | Q15 | A report on the embedding of `WhereVectorSimilarTo` or `OrderByVectorDistance` is the error that the call gives its query, `"db: %s expects a string, db.Vector, or []float32, got %T"` without its prefix, whatever the value is at run time. A type switch takes `db.Vector`, `*db.Vector`, `[]float32`, `string`, and the type that `db.Embed` returns, each itself and not a type defined as it (`db/vector.go:144`), before the column is checked. In a method of `model.Builder`, the column comes first, as Q2 says. The calls are read as Q4 says. | Oracle | `embedding/embedding.go` (`Queries`, `Builders`, and `Panics`, on which the framework panics in the model's words). `TestNoCallGetsTwoReports`. Controls "a text isn't an embedding", "a slice of float32 isn't an embedding", "a type defined as a text is an embedding", "a type defined as a slice of float32 is an embedding", "a pointer to a db.Vector isn't an embedding", "a type defined as a *db.Vector is an embedding", "any type named Vector is an embedding", "any type of db is an embedding", "a call of several results has an embedding", "an embedding is reported at its call", "an embedding is reported past a wrong column", "an embedding's want isn't what the framework says". |
 | Q16 | The type in a report on an embedding is the one that `%T` prints, as Q7 says of a list. The analyzer is silent on a value whose type is an interface, as that of `db.Embed`'s result is, or a type parameter, and on a type that `schema.TypeSpellable` doesn't know. | Oracle | `embedding/embedding.go` (`Queries`), `embedding/unsure.go` (`Unsure`, `generic`, analysistest only: the framework refuses the values). Controls "a value of an interface type is refused as an embedding", "an embedding that %T prints in a way of its own is named". |
 | Q17 | The types of an embedding, the words, and the places of the embeddings among the arguments are the framework's. Each exported method of `db.Query` and `model.Builder` that hands a parameter to `coerceVectorInput`, directly or through others, has a place, and no other does. | Test | `TestPlacesAreTheFrameworks` and `TestCheckIsTheFrameworks` in `internal/database/embedding` read them from the framework's source. Controls "a method that takes an embedding has no place", "the analyzer's words of an embedding differ from the framework's". |
+| Q18 | A report on an update or delete is the error that `writeSQL` returns before any statement runs, `"db: an update or delete can't have joins, groups, an order, or a limit: filter by a subquery instead, such as WhereIn(\"id\", subquery)"` without its prefix (`db/write.go:487`). The query then has a join, a group, a condition of `Having`, an order, a limit, or a positive offset on every run: a call adds it whatever its other arguments are, and no later call clears it. `Limit` counts for any number, `Offset` for a positive constant, and `GroupBy` and `InOrderOf` for a value written in the call. `Reorder` clears the orders, `WithoutLimit` the limit, and `Offset` and `ForPage` replace the offset. A mistake in an earlier call or in a value of the update comes first, as Q5 says of a chain. | Oracle | `write/write.go` (`Clauses`: each method that adds a clause; `Kept`: queries that the framework writes with; `Calls`: a chain that fails first). The oracle runs each write on a table of the fixture's own. Controls "a clause stays when a later call clears it", "a clause goes when a later call adds nothing", "an offset in a variable is a clause", "an offset of 0 is a clause", "a positive offset isn't a clause", "an order of no values is a clause", "a slice that may be empty adds a clause", "a method that needs no value reads a slice as empty", "an order's column is one of its values", "a refused write is reported at its query", "a refused write's want isn't what the framework says". |
+| Q19 | A report on a write to a query that `db.TableSub` started is the error `"db: the query reads the subquery %s, so it can't insert, update, or delete rows"` without its prefix, with the alias (`db/write.go:519`). `writable` returns it before `writeSQL` reads the clauses, so such a query gets no report of Q18. The analyzer is silent when the alias isn't a constant. | Oracle | `write/write.go` (`Subqueries`), `write/unsure.go` (analysistest only: the framework refuses the writes). Controls "db.TableSub starts no query", "the clauses of a subquery's query come first", "an alias in a variable is given", "a call of several results has an alias". |
+| Q20 | An `Update` without values returns no error, and an `UpdateReturning` or `UpdateReturningInto` returns one of its own, before either reads the query (`db/write.go:328`, `:615`). A value with an `OptionalValue() (any, bool)` method, such as a `validation.Sometimes`, is left out when it is absent (`db/write.go:646`). So one of the three is reported only when its values are a literal in the call with a value whose type isn't an interface or a type parameter, and has no such method. `Increment` and `Decrement` always write one value, and a delete takes none. | Oracle | `write/write.go` (`Values`), `write/unsure.go` (analysistest only). Controls "a call of several results has values", "an update without values is refused", "values in a variable are taken for some", "a value of an interface type is taken for kept", "an absent value is taken for kept", "values in parentheses aren't read". |
+| Q21 | The query's calls are all in one expression, from `db.Table` or `db.TableSub` to the write, and each is one that Q4 reads. A builder doesn't change its receiver, so nothing else changes the query. The analyzer is silent when the query comes from a variable or another function, and when `When` or `Scope` is in the chain, since a function of the caller's makes the query that they return. The functions given to `WhereGroup`, `JoinOn`, and the like get a query of their own, whose conditions alone are read. | Oracle | `write/write.go` (`Kept`, `Calls`), `write/unsure.go` (analysistest only). Controls "a query that a function of the caller's makes is known", "a query in a variable is read as empty", "db.Table starts no query", "a query in parentheses isn't read", "a method with a type argument has no receiver", "the receiver of a method expression is its type". |
+| Q22 | What each method does to the clauses, the methods that write, what an update does without values, and the words are the framework's. Each exported method of `db.Query` that returns a query has an effect, read from the fields that it sets, and no other does but `When` and `Scope`. Each exported one that calls `writeSQL`, directly or through others, is a write, but for `UpdateOrInsert`, which gets there only when it finds a row. | Test | `TestEffectsAreTheFrameworks`, `TestWritesAreTheFrameworks`, `TestCheckIsTheFrameworks` (`internal/database/write`). Controls "a method that joins adds no clause", "a page keeps the offset before it", "a method that may add no clause always does", "a method that keeps the query has no effect listed", "a method that hands its query to a function is listed", "a method that deletes isn't a write", "an update's destination is its values", "the analyzer's words of a refused write differ from the framework's", "the analyzer's words of a write to a subquery differ from the framework's", "an optional value doesn't say whether it is present". |
 
 ## R. Routes
 
-The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with `(*routing.Router).Handler`, which returns an error for each route it rejects, and the application doesn't boot. R1 to R9 are of a route's path, which the `routetable` analyzer checks. R10 to R12 are of a dropped result, which the `builderresult` analyzer reports, also of functions of `go.laravel.com/middleware`, `web`, and `view`. Fixture paths in this family are under `testdata/route/`. `internal/route/uri` is the framework's own parser, copied, and `Route/Path.lean` is a port of it. The analyzer runs the parser on less than the framework does, the constant prefixes and the path of one expression, and the theorems say what a report on them means for the whole path. The oracle compiles each case twice, on a new router and on one with the prefix `/area/{zone}`.
+The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with `(*routing.Router).Handler`, which returns an error for each route it rejects, and the application doesn't boot. R1 to R9 are of a route's path, which the `routetable` analyzer checks. R10 to R12 are of a dropped result, which the `builderresult` analyzer reports, also of functions of `go.laravel.com/middleware`, `web`, and `view`. R13 to R15 are of the parameters of a named route's URL, which the `routeurl` analyzer checks in calls of `go.laravel.com/urls` and `web`. Fixture paths in this family are under `testdata/route/`. `internal/route/uri` is the framework's own parser, copied, and `Route/Path.lean` is a port of it. The analyzer runs the parser on less than the framework does, the constant prefixes and the path of one expression, and the theorems say what a report on them means for the whole path. The oracle compiles each case twice, on a new router and on one with the prefix `/area/{zone}`.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -405,6 +410,9 @@ The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with
 | R10 | A report of `builderresult` is on a call that changes nothing: whatever its arguments are, the framework does afterwards what it does without the call. With the value that the call returns, it does what the call asks for. The framework gives no message, so the words are ours: what the function returns, and the fix. As I2 says, a report assumes that the run reaches the call, and here that the receiver isn't a nil pointer, for which each method of a pointer panics. The arguments are evaluated all the same. | Oracle | `TestADroppedCopyHasNoEffect` runs each case of `builder/builder.go`, one or more for each function, and compares what the framework answers without the call, after it, and with what it returns. The methods of `*routing.Route` and `*web.Response` in the same file do have an effect, and have no want. Controls "a call that has an effect has a want", "a call without an effect has no want", "a case whose fix changes nothing". |
 | R11 | The functions and methods that `builderresult` reads are all those of `routing`, `middleware`, `web`, and `view` that are exported, return one value, of the type of their receiver or else of their first parameter, change nothing, and don't panic for an argument. `(*web.Request).WithContext` is left out since it panics for a nil context, and the methods of `*routing.Route` and `*web.Response` since they change their receiver. | Test | `TestBuildersAreTheFrameworks` finds the functions of that shape in the framework's source. `TestBuildersDoNothingElse` compares the source of those that are read, and of what they call, with `internal/route/builder/source.go.golden`, which a person has read. Controls "a function that returns a changed copy isn't read", "WithContext is read", "the source of a builder has changed". |
 | R12 | A result is dropped when the call is a statement of its own, is assigned to `_`, or is the call of a `go` or a `defer`, in parentheses or not. The analyzer finds the function by its declaration, so it reads a method expression and a method promoted from an embedded router, and is silent on another type's method of the same name, and on a call through a variable or an interface. It is silent on every other use, such as a variable that nothing reads. | Oracle | `builder/builder.go` (`Forms`), `builder/unsure.go` (analysistest only). Controls "a statement of its own drops nothing", "go drops nothing", "defer drops nothing", "an assignment to _ drops nothing", "an assignment to a name drops the value", "the first name of an assignment decides for all", "a call in parentheses isn't a call", "a receive is a call", "a builder called through a variable has a callee", "a method of any type with a router's names is a builder". |
+| R13 | A report of `routeurl` is the error that the framework returns for the call, for every route and every generator that knows the route's name. From two parameters on, a `string` at the start makes the framework read them as names and values: an odd number of them fails first, and then the first name that isn't of the type `string` itself (`urls/urls.go:252-283`). The analyzer reports only the first. Three mistakes come before: the functions of `urls` panic for a context that doesn't carry the application (`internal/scope/scope.go:54`), and an application that lacks the route, or a signed URL without a key, fails (`urls/urls.go:313`, `urls/signed.go:113`). The report is what is left once they are fixed. As I2 says, a report assumes that the run reaches the call, and for `web.RedirectRoute` that the response is sent, which turns the error into a 500 (`web/response.go:121-128`). | Oracle | `params/params.go` (`Counts`, `Names`): the oracle builds the URL of each of seven routes, of no parameter to three, with a generator that matches models to parameters and with one that doesn't, and each must fail with the want. `TestParametersAreReadAsTheFrameworkDoes` compares the conditions, their order, and the words with the framework's source. Controls "a name without a value passes", "the names are read before the count", "the names after the second aren't read", "a name after one that isn't a string is reported", "a wrong name is reported at its call", "a type defined as a string can be a name", "the analyzer's words of a name without a value differ from the framework's", "the analyzer's words of a name that isn't a string differ from the framework's", "the want of a route's parameter isn't what the framework says". |
+| R14 | The analyzer reads each exported function and method of `urls` and `web` that hands its last, variadic parameter to `paramsOf`, by its declaration, so also in a method expression, and a method promoted from an embedded generator. It is silent on a slice given as `params...`, on one call of several results, on a call through a variable or an interface, and on another type's method of the same name. | Oracle | `TestFunctionsAreTheFrameworks`. `params/params.go` (`Counts`), `params/unsure.go` (analysistest only). Controls "a function that takes a named route's parameters isn't read", "a named route's function in a variable has a callee", "any function named Route takes a named route's parameters", "a method expression's parameters start with the route's name". |
+| R15 | The analyzer is silent when what the framework says depends on the route: on one value alone, which is the value of a route's only parameter, and on values that start with anything but a `string`, which are models for a route of several parameters. It is silent too when the words hold a value that it can't print as `%v` does: a name of an interface type or a type parameter, one in a variable of another type, a constant whose type has a method, and a float or a complex constant. | Oracle | `params/params.go`: some route must take each case of `Fine`, and for each of `Depends` the errors of the routes must differ. `params/unsure.go` (analysistest only). Controls "a value alone needs a name", "models need names", "a nil name has no text", "a name in a variable has a text", "a name with a String method is printed as its text", "a name of a type defined as a string has no text", "a bool has no text", "a float is printed as a whole number", "parameters that only some routes refuse in these words have a want", "parameters that no route takes are fine". |
 
 ## Violations found
 
@@ -699,6 +707,31 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the reports of builderresult need rows in SITES.md |
 | the routes page shows a dropped result the analyzer doesn't report |
 | the routes page lists a kept result that is dropped |
+| a named route's function in a variable has a callee |
+| any function named Route takes a named route's parameters |
+| a method expression's parameters start with the route's name |
+| a value alone needs a name |
+| models need names |
+| a name without a value passes |
+| the names are read before the count |
+| the names after the second aren't read |
+| a name after one that isn't a string is reported |
+| a wrong name is reported at its call |
+| a type defined as a string can be a name |
+| a nil name has no text |
+| a name in a variable has a text |
+| a name with a String method is printed as its text |
+| a name of a type defined as a string has no text |
+| a bool has no text |
+| a float is printed as a whole number |
+| a function that takes a named route's parameters isn't read |
+| the analyzer's words of a name without a value differ from the framework's |
+| the analyzer's words of a name that isn't a string differ from the framework's |
+| the want of a route's parameter isn't what the framework says |
+| parameters that only some routes refuse in these words have a want |
+| parameters that no route takes are fine |
+| the routes page shows a report on parameters the analyzer doesn't give |
+| the routes page lists parameters as silent that report |
 | the patterns of Regex aren't read |
 | the patterns of NotRegex aren't read |
 | the functions of any package named rule are read |
@@ -1043,6 +1076,43 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the analyzer's words of a destination differ from the framework's |
 | the analyzer's words of SoleInto differ from the framework's |
 | a destination's want isn't what the framework says |
+| a clause stays when a later call clears it |
+| a clause goes when a later call adds nothing |
+| an offset in a variable is a clause |
+| an offset of 0 is a clause |
+| a positive offset isn't a clause |
+| an order of no values is a clause |
+| a slice that may be empty adds a clause |
+| a method that needs no value reads a slice as empty |
+| an order's column is one of its values |
+| a query that a function of the caller's makes is known |
+| a query in a variable is read as empty |
+| db.Table starts no query |
+| db.TableSub starts no query |
+| the clauses of a subquery's query come first |
+| an alias in a variable is given |
+| a call of several results has an alias |
+| a call of several results has values |
+| an update without values is refused |
+| values in a variable are taken for some |
+| a value of an interface type is taken for kept |
+| an absent value is taken for kept |
+| a query in parentheses isn't read |
+| values in parentheses aren't read |
+| a refused write is reported at its query |
+| a method with a type argument has no receiver |
+| the receiver of a method expression is its type |
+| a method that joins adds no clause |
+| a page keeps the offset before it |
+| a method that may add no clause always does |
+| a method that keeps the query has no effect listed |
+| a method that hands its query to a function is listed |
+| a method that deletes isn't a write |
+| an update's destination is its values |
+| the analyzer's words of a refused write differ from the framework's |
+| the analyzer's words of a write to a subquery differ from the framework's |
+| an optional value doesn't say whether it is present |
+| a refused write's want isn't what the framework says |
 
 ## Missed reports still open
 
@@ -1127,4 +1197,10 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR100 | Translation files written as constants, such as an `fstest.MapFS` literal given to `laravel.Options.Translations` (`laravel/views.go:69`) or `Registrar.Translations`, stop the boot when one isn't valid (`internal/translations/files.go:46`, `:75`, `:104`, `:112`, `:118`, `:122`) or when there are none (`files.go:51`), as does a nil given to `Registrar.Translations` (`laravel/package.go:294`). The files are most often JSON files that `go:embed` reads. No analyzer reads them, and no issue plans it. |
 | MR101 | A text given to `WhereVectorSimilarTo` or `OrderByVectorDistance`, or to `db.Embed` for a write, fails the query when the connection has no embedder (`db/vector.go:40`), and one that `db.Open` returns has none until `WithEmbedder` gives it one. The calls are in the source. No analyzer follows a connection to where it was opened, and no issue plans it. |
 | MR102 | A value that `WhereVectorSimilarTo` or `OrderByVectorDistance` refuses as an embedding isn't reported when its type is an interface, a type parameter, or one whose text isn't known (Q16), or in a call that Q2 and Q4 leave out: of a `model.Builder` whose column isn't a constant, through a variable, or with one call of several results. |
+| MR103 | Parameters of a named route's URL that the framework refuses aren't reported when its words, or whether it refuses them, depend on the route, or when its words hold a value that the call doesn't show (R15), such as `urls.Route(r, "comments.show", 1, 2)`, whose error is `the parameter name 1 isn't a string` for a route of one parameter or none, and `can't match int to a route parameter; name the parameters explicitly` for one of several. #7 plans the route table, which would tell. The functions that hand their parameters to those of R14 aren't read either: `auth.RedirectIntendedRoute` (`auth/middleware.go:221`); `workflow.Through`, whose parameters `ResumeURL` and `WebhookURL` give to the functions of signed URLs with the run's token added (`workflow/url.go:53`, `:117-122`); the `route` function of a template (`view/view.go:123`); and, in tests, `Route`, `SignedRoute`, `TemporarySignedRoute`, and `GetRoute` of `laraveltest`'s `Client` (`laraveltest/urls.go`), and `AssertRedirectToRoute` and `AssertRedirectToSignedRoute` of `webtest`'s `Response` (`webtest/response.go:462`, `:477`, `:519`). |
+| MR113 | An update or delete that the framework refuses for its query's clauses, or for its subquery, isn't reported when the query's calls aren't all in one expression from `db.Table` or `db.TableSub` (Q21), such as `q.OrderBy("id").Delete(ctx)` with `q` in a variable, or when `When` or `Scope` is among them. |
+| MR114 | An `Update`, `UpdateReturning`, or `UpdateReturningInto` on such a query isn't reported when its values are in a variable, or each is of an interface type or may be absent (Q20). |
+| MR115 | An update or delete of a `model.Builder` with joins, groups, an order, or a limit returns the same error, since `Update`, `Increment`, `Decrement`, and `Delete` end in those of its `db.Query` (`model/query.go:829`, `:853`). No analyzer reads the builder's chain, whose methods are many more than `db.Query`'s, and an update first panics on a wrong column. No issue plans it. |
+| MR116 | A clause whose arguments decide it isn't seen when they aren't written in the call (Q18): `Offset(n)`, `GroupBy(columns...)`, and `InOrderOf("status", values...)`. Neither is the offset that `ForPage(3, 10).WithoutLimit()` leaves, whose arguments are constants. |
+| MR117 | A write to a query that `db.TableSub` started isn't reported when the alias isn't a constant (Q19), or when the method is another one that `writable` refuses: `Insert`, `InsertOrIgnore`, `InsertGetID`, `InsertUsing`, `InsertReturning`, `InsertReturningInto`, `Upsert`, `UpsertSet`, `Truncate`, and `UpdateOrInsert`. `UpdateOrInsert` also returns Q18's error for a query with clauses, but only when it finds a row to update. |
 | MR123 | A database rule that fails for every value of its field, and the analyzer leaves alone: one that isn't written in the call, such as one in a variable, also with a method called on it; one of a field or a form that MR75 leaves out; one on a field whose type has a method called `Value` that doesn't make it a `driver.Valuer`, such as one of the pointer alone; one on an interface that always holds a list; one on a `uintptr`; and one on a type whose text isn't known (K22 to K25). |
