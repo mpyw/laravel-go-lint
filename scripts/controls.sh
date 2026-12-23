@@ -169,7 +169,8 @@ seed() {
 }
 
 # check <name> <log> <command> runs the command that must fail. A test that
-# times out also fails, but proves nothing about the bug.
+# times out also fails, but proves nothing about the bug. Neither does one that
+# the bug keeps from building.
 check() {
     local name="$1" log="$2"
     shift 2
@@ -177,6 +178,8 @@ check() {
         echo "MISSED $name: the check passed with the bug seeded"
     elif grep -q 'test timed out after' "$log"; then
         echo "INCONCLUSIVE $name: the check timed out, so it proves nothing"
+    elif grep -qE '\[(build|setup) failed\]' "$log"; then
+        echo "BROKEN $name: the code doesn't build with the bug, so the compiler catches it, not the check"
     else
         echo "caught $name"
     fi
