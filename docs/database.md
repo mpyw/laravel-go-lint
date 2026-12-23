@@ -666,6 +666,8 @@ A value whose type is declared in a generic function isn't reported, since Go ad
 
 A nil given to `InsertReturningInto`, `UpdateReturningInto`, or `DeleteReturningInto` isn't reported. The framework crashes on it with a nil pointer dereference, which says nothing of the mistake.
 
+For an update or delete, `GroupBy` and `InOrderOf` count only with values written in the call, so not in `GroupBy(columns...)`, and the alias of a `db.TableSub` must be a constant.
+
 A mistake in an earlier call of the chain comes first, such as an operator that the builder refuses. The framework returns that error, and the one about the update or delete once you fix it.
 
 The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), and [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write).
