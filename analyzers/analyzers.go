@@ -6,6 +6,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/mpyw/laravel-go-lint/builderresult"
+	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
@@ -27,6 +28,7 @@ var All = []*analysis.Analyzer{
 	validationform.Analyzer,
 	validationrule.Analyzer,
 	dbquery.Analyzer,
+	dbmigrate.Analyzer,
 	routetable.Analyzer,
 	builderresult.Analyzer,
 	routeurl.Analyzer,
