@@ -251,6 +251,11 @@ var Routers = []Case{
 	},
 }
 
+// A site has the methods of the router that it embeds.
+type site struct{ *routing.Router }
+
+func (s *site) enter() { s.Router = s.Prefix("/admin").Name("admin.") }
+
 // Fine are the cases where only one of the routes is registered, or on
 // another router than it seems.
 var Fine = []Case{
@@ -361,6 +366,27 @@ var Fine = []Case{
 		admin, _ = two(route.Name("admin."))
 		admin.Get("/a", home).Name("a")
 		route.Get("/b", home).Name("a")
+	},
+	// A struct's router changes without a change of the struct's variable.
+	func(route *routing.Router) {
+		s := site{route}
+		s.Get("/", home).Name("index")
+		s.Router = s.Router.Prefix("/admin").Name("admin.")
+		s.Get("/", home).Name("index")
+	},
+	func(route *routing.Router) {
+		s := &site{route}
+		s.Get("/", home).Name("index")
+		s.enter()
+		s.Get("/", home).Name("index")
+	},
+	func(route *routing.Router) {
+		s := site{route}
+		admin := s.Name("admin.")
+		admin.Get("/a", home).Name("a")
+		s.Router = admin
+		s.Name("b.").Get("/b", home).Name("a")
+		s.Get("/c", home).Name("b")
 	},
 	func(route *routing.Router) {
 		shared = route

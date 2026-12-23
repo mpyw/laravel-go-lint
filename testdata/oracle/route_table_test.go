@@ -16,11 +16,12 @@ import (
 	"go.laravel.com/routing"
 
 	"example.com/app/route/conflict"
+	"example.com/app/route/inplace"
 	"example.com/app/route/table"
 )
 
-// TestHandlerRejectsExactlyTheRoutesReported runs each case of packages table
-// and conflict against the framework. A case registers several routes, and
+// TestHandlerRejectsExactlyTheRoutesReported runs each case of packages table,
+// conflict, and inplace against the framework. A case registers several routes, and
 // each may have an error, so the cases aren't an area, whose cases fail once.
 //
 // The analyzer can't see what the router that a function is given adds, so
@@ -42,6 +43,7 @@ func TestHandlerRejectsExactlyTheRoutesReported(t *testing.T) {
 		"route/conflict.Names":   conflict.Names,
 		"route/conflict.Depends": conflict.Depends,
 		"route/conflict.Varying": conflict.Varying,
+		"route/inplace.Fine":     inplace.Fine,
 	} {
 		for _, c := range cases {
 			file, start, end := linesOf(t, c)

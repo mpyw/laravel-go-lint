@@ -61,6 +61,17 @@ func (r *Route) String() string {
 func Of(pass *analysis.Pass) []*Table {
 	w := &walk{info: pass.TypesInfo, inlined: map[*ast.FuncLit]bool{}, routers: map[*types.Var]*router{}, lost: map[*types.Var]bool{}}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	// A package that reads or writes a router through its pointer, as in
+	// *route = *route.Prefix("/admin"), can change one in place, and any
+	// variable may hold it. Nothing else in the package can: a router's
+	// fields aren't exported.
+	inPlace := false
+	in.Preorder([]ast.Node{(*ast.StarExpr)(nil)}, func(n ast.Node) {
+		inPlace = inPlace || types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n.(ast.Expr))), nil) == routerType
+	})
+	if inPlace {
+		return nil
+	}
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)}, func(n ast.Node) {
 		var body *ast.BlockStmt
 		switch n := n.(type) {
@@ -79,6 +90,8 @@ func Of(pass *analysis.Pass) []*Table {
 
 	return w.tables
 }
+
+const routerType = "go.laravel.com/routing.Router"
 
 // A router is what is known of a *routing.Router: its table, and what it
 // adds to the routes registered on it.
@@ -213,14 +226,15 @@ func (w *walk) assign(stmt *ast.AssignStmt) {
 
 // router reads the router that e gives. When the walk can't tell, it is one
 // of a new table. A variable of the function keeps it until the function
-// sets the variable again. One from outside may change between two uses, so
+// sets the variable again. One from outside may change between two uses, and
+// so may the router that a struct embeds, whose methods the struct has, so
 // each use gives a new one.
 func (w *walk) router(e ast.Expr) *router {
 	unknown := &router{table: &Table{}}
 	call, ok := ast.Unparen(e).(*ast.CallExpr)
 	if !ok {
 		v := w.variable(e)
-		if v == nil || w.lost[v] || v.Pos() < w.function.Pos() || v.Pos() >= w.function.End() {
+		if v == nil || types.TypeString(types.Unalias(v.Type()), nil) != "*"+routerType || w.lost[v] || v.Pos() < w.function.Pos() || v.Pos() >= w.function.End() {
 			return unknown
 		}
 		if w.routers[v] == nil {

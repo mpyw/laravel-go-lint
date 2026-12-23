@@ -2128,6 +2128,12 @@ control "a pointer to a router sets no router" internal/route/table/table.go \
 control "a router that anything may set is known" internal/route/table/table.go \
     's/ \|\| w\.lost\[v\]//' \
     go test -count=1 ./routetable
+control "a struct is the router that it embeds" internal/route/table/table.go \
+    's/ \|\| types\.TypeString\(types\.Unalias\(v\.Type\(\)\), nil\) != "\*"\+routerType//' \
+    go test -count=1 ./routetable
+control "no router changes in place" internal/route/table/table.go \
+    's/if inPlace \{/if inPlace \&\& false {/' \
+    go test -count=1 ./routetable
 control "a router from outside the function is known" internal/route/table/table.go \
     's/ \|\| v\.Pos\(\) < w\.function\.Pos\(\) \|\| v\.Pos\(\) >= w\.function\.End\(\)//' \
     go test -count=1 ./routetable

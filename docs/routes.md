@@ -263,12 +263,15 @@ route.Name("admin.").Group(func(route *routing.Router) {
 </tbody>
 </table>
 
-It compares the routes that one function registers on one router, one after the other. It reads the constant parts of each: the methods, the path, and the name of the route, and the `Prefix`, `Name`, and `Domain` of its router, also through a variable or the function literal of a `Group`. Routes of two domains don't conflict, but they share their names.
+It compares the routes that one function registers on one router, one after the other. It reads the constant parts of each: the methods, the path, and the name of the route, and the `Prefix`, `Name`, and `Domain` of its router, also through a variable set with `:=` or `=`, or the function literal of a `Group`. Routes of two domains don't conflict, but they share their names.
 
 A report leaves out what the function can't see. When its router has a prefix, such as `/api`, the framework's words have it in each path. A report is right with any prefix.
 
 > [!NOTE]
 > The words of a conflict come from `net/http`. They are those of the Go version that built the linter, and your application may be built with another. When a route conflicts with several others, the framework names one of them, which may be another one in each run.
+
+> [!NOTE]
+> Another function may register routes on the same router first. If one of them has the name too, or conflicts too, the framework names that one, or gives only its error at first. The application doesn't boot either way.
 
 The analyzer leaves this code alone:
 
@@ -325,6 +328,30 @@ route.Get("/about", show).Name("page")
 
 </td>
 <td>The path isn't a constant, so the framework may reject the first route. It then doesn't hold its name.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var admin = route.Name("admin.")
+admin.Get("/admin", show).Name("home")
+route.Get("/", show).Name("admin.home")
+```
+
+</td>
+<td>The value of a <code>var</code> declaration isn't read. Neither is a router in a struct's field, which is taken as another router at each use.</td>
+</tr>
+<tr>
+<td>
+
+```go
+page := route.Get("/about", show)
+page.Name("about")
+route.Get("/about-us", show).Name("about")
+```
+
+</td>
+<td>The first route is kept in a variable, so its name may change later.</td>
 </tr>
 <tr>
 <td>
