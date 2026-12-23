@@ -2,6 +2,7 @@ package argument
 
 import (
 	"fmt"
+	"regexp"
 	"regexp/syntax"
 	"strings"
 )
@@ -26,18 +27,32 @@ func Pattern(name, pattern string) string {
 	return fmt.Sprintf("rule.%s %s: no text matches %#q, %s", name, what, pattern, why)
 }
 
+// patternDiffers and patternDiffersInUnicode match a pattern with a part that
+// PHP reads in another way than Go, always and under the flag u. \v is any
+// vertical space in PHP and one character in Go, and {,2} is a repeat in newer
+// versions of PHP and text in Go. Under u, PHP's \w, \d, \s, \b, and classes such
+// as [:alpha:] know every script, and Go's know ASCII. An escape is read whole, so
+// that the w of \\w isn't one.
+var (
+	patternDiffers          = regexp.MustCompile(`(?s)^(?:[^\\]|\\.)*(?:\\v|\{,)`)
+	patternDiffersInUnicode = regexp.MustCompile(`(?s)^(?:[^\\]|\\.)*(?:\\[bBdDsSwW]|\[:)`)
+)
+
 // patternWithoutDelimiters returns the Go pattern for one written as PHP writes
 // it, such as "/^a$/i", or "" when pattern isn't one, or its Go pattern isn't
-// known to work. A delimiter is one that Go reads as the character itself, so
-// that the start of a Go pattern isn't taken for one.
+// known to work, or to mean the same. A delimiter is one that Go reads as the
+// character itself, so that the start of a Go pattern isn't taken for one.
 func patternWithoutDelimiters(pattern string) string {
 	end := strings.LastIndex(pattern, pattern[:1])
 	if end == 0 || !strings.Contains("/#~@%!", pattern[:1]) {
 		return ""
 	}
-	// Go always reads a pattern as UTF-8, as u asks for.
-	inner, flags := pattern[1:end], strings.ReplaceAll(pattern[end+1:], "u", "")
-	if strings.Trim(flags, "imsU") != "" {
+	inner, flags, unicode := pattern[1:end], pattern[end+1:], false
+	if strings.Contains(flags, "u") {
+		// Go always reads characters, not bytes, and folds the case of each.
+		flags, unicode = strings.ReplaceAll(flags, "u", ""), true
+	}
+	if strings.Trim(flags, "imsU") != "" || patternDiffers.MatchString(inner) || unicode && patternDiffersInUnicode.MatchString(inner) {
 		return ""
 	}
 	if flags != "" {

@@ -1,5 +1,5 @@
 // Package validationrule defines an analyzer that reports mistakes in how a
-// form's rules are written. The first four panic on every request.
+// form's rules are written. The first three panic on every request.
 //
 // One is a rule of go.laravel.com/validation/rule that panics when it is
 // built: Regex or NotRegex given a constant pattern that doesn't compile, such

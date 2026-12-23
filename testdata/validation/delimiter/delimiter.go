@@ -44,6 +44,10 @@ var Regexes = []Case{
 	func() (validation.Rule, string) {
 		return rule.Regex(`~\A[a-z]+\z~`), "abc" // want "; write `\\\\A\\[a-z\\]\\+\\\\z`$"
 	},
+	// The \ is escaped, so this is no \w.
+	func() (validation.Rule, string) {
+		return rule.Regex(`/^a\\w$/u`), `a\w` // want "; write `\\^a\\\\\\\\w\\$`$"
+	},
 	// One of ^ and $ is enough.
 	func() (validation.Rule, string) {
 		return rule.Regex("/^[a-z]+/"), "abc" // want "; write `\\^\\[a-z\\]\\+`$"
@@ -61,7 +65,23 @@ var Regexes = []Case{
 	func() (validation.Rule, string) {
 		return rule.Regex("/(^a)+/").Message("Wrong."), "a" // want "; write `\\(\\^a\\)\\+`$"
 	},
-	// The rest has no Go pattern that is known to be the one that is meant.
+	// The rest has no Go pattern that is known to be the one that is meant. Under u,
+	// PHP's \w is a letter of any script, and Go's isn't.
+	func() (validation.Rule, string) {
+		return rule.Regex(`/^[\w\s]+$/u`), "José 山田" // want ", which needs a character before the start or after the end of the text$"
+	},
+	func() (validation.Rule, string) {
+		return rule.Regex(`/^\d+$/iu`), "１２" // want ", which needs a character before the start or after the end of the text$"
+	},
+	func() (validation.Rule, string) {
+		return rule.Regex(`/^[[:alpha:]]+$/u`), "José" // want ", which needs a character before the start or after the end of the text$"
+	},
+	func() (validation.Rule, string) {
+		return rule.Regex(`/^a\vb$/`), "a\vb" // want ", which needs a character before the start or after the end of the text$"
+	},
+	func() (validation.Rule, string) {
+		return rule.Regex(`/^a{,2}$/`), "aa" // want ", which needs a character before the start or after the end of the text$"
+	},
 	func() (validation.Rule, string) {
 		return rule.Regex("/^[a-z]+$/x"), "abc" // want "rule\\.Regex fails for every value: no text matches `/\\^\\[a-z\\]\\+\\$/x`, which needs a character before the start or after the end of the text$"
 	},
@@ -123,6 +143,7 @@ var Fixes = []Case{
 	func() (validation.Rule, string) { return rule.Regex("(?m)^b$"), "a\nb" },
 	func() (validation.Rule, string) { return rule.Regex("^/posts/[0-9]+$"), "/posts/1" },
 	func() (validation.Rule, string) { return rule.Regex(`\A[a-z]+\z`), "abc" },
+	func() (validation.Rule, string) { return rule.Regex(`^a\\w$`), `a\w` },
 	func() (validation.Rule, string) { return rule.Regex("^[a-z]+"), "abc" },
 	func() (validation.Rule, string) { return rule.Regex("[a-z]+$"), "abc" },
 	func() (validation.Rule, string) { return rule.Regex("^a|b$"), "a" },

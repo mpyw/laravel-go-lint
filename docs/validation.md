@@ -303,7 +303,8 @@ The report is in the linter's own words, at the pattern.
 | Question | Answer |
 | --- | --- |
 | Which patterns are reported | A constant one where every way to match needs a character before `^` or `\A`, or after `$` or `\z`. The analyzer follows each branch and each repeat of the pattern, so one with a branch that can match isn't reported |
-| When the report gives the pattern to write | When the pattern is between two of `/`, `#`, `~`, `@`, `%`, or `!`, the flags after it are of `i`, `m`, `s`, `U`, and `u`, and a text can match what is inside. Go always reads a pattern as UTF-8, so it needs no `u` |
+| When the report gives the pattern to write | When the pattern is between two of `/`, `#`, `~`, `@`, `%`, or `!`, the flags after it are of `i`, `m`, `s`, `U`, and `u`, a text can match what is inside, and Go reads that as PHP does. With `u`, it doesn't when the pattern has `\w`, `\d`, `\s`, `\b`, their capitals, or a class such as `[:alpha:]`: PHP then takes letters and digits of every script, and Go takes ASCII. In Go, write `\p{L}` for a letter and `\p{Nd}` for a digit |
+| Where the pattern to write still differs | PHP's `$` also matches before a line feed at the end of the text, and without `u` PHP reads bytes, so `.` is a part of a character such as `é`. Go's `$` is the end of the text, and its `.` is a character |
 | What a field without a value does | The framework doesn't check one that is missing, null, or blank |
 
 #### Dates to compare with
@@ -404,6 +405,7 @@ The report is in the linter's own words, at the call. The analyzer asks Go's `ti
 | --- | --- |
 | Which calls are reported | One whose layouts are all constants, and none has a part of a date or a time |
 | Why one good layout is enough | The rule then accepts dates, and the other may be there to accept a word, as in `rule.DateFormat("2006-01-02", "unknown")` |
+| What a field without a value does | The framework doesn't check one that is missing, null, or blank |
 
 #### Field pointers
 

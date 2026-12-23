@@ -1800,10 +1800,22 @@ control "any character is a delimiter" internal/validation/argument/pattern.go \
     's/ \|\| !strings\.Contains\("[^"]*", pattern\[:1\]\)//' \
     go test -count=1 ./validationrule
 control "Go has PHP's flag u" internal/validation/argument/pattern.go \
-    's/strings\.ReplaceAll\(pattern\[end\+1:\], "u", ""\)/pattern[end+1:]/' \
+    's/strings\.ReplaceAll\(flags, "u", ""\), true/strings.ReplaceAll(flags, "u", "u"), true/' \
     go test -count=1 ./validationrule
 control "any text after a pattern is its flags" internal/validation/argument/pattern.go \
-    's/if strings\.Trim\(flags, "imsU"\) != "" \{/if false {/' \
+    's/if strings\.Trim\(flags, "imsU"\) != "" \|\| /if /' \
+    go test -count=1 ./validationrule
+control "Go's classes know every script, as PHP's do under u" internal/validation/argument/pattern.go \
+    's/ \|\| unicode && patternDiffersInUnicode/ || false \&\& unicode \&\& patternDiffersInUnicode/' \
+    go test -count=1 ./validationrule
+control "PHP's flag u changes the classes that it doesn't" internal/validation/argument/pattern.go \
+    's/unicode && patternDiffersInUnicode/(unicode || true) \&\& patternDiffersInUnicode/' \
+    go test -count=1 ./validationrule
+control "an escaped backslash starts another escape" internal/validation/argument/pattern.go \
+    's/\^\(\?:\[\^\\\\\]\|\\\\\.\)\*\(\?:\\\\\[bB/(?:\\\\[bB/' \
+    go test -count=1 ./validationrule
+control "PHP reads every other part of a pattern as Go does" internal/validation/argument/pattern.go \
+    's/ \|\| patternDiffers\.MatchString\(inner\)/ || false \&\& patternDiffers.MatchString(inner)/' \
     go test -count=1 ./validationrule
 control "the flags of a pattern are dropped" internal/validation/argument/pattern.go \
     's/if flags != "" \{/if false {/' \
