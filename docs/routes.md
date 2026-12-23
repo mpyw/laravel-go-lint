@@ -379,10 +379,12 @@ urls.Route(r, "posts.show", "post", id, nil, "all")
 
 It reads the calls of `Route`, `SignedRoute`, `TemporarySignedRoute`, and `TemporarySignedRouteUntil`, both the functions of `urls` and the methods of `*urls.Generator`, and of `web.RedirectRoute`. A name has to be of the type `string` itself. The framework refuses a constant of a type defined as a string, such as `const tab Field = "tab"`.
 
+Functions that pass their parameters on to these aren't read, such as `auth.RedirectIntendedRoute` and `workflow.Through`.
+
 A report leaves out the start of the framework's message, which names the route: `urls: route "posts.show":`.
 
 > [!NOTE]
-> A report is true for every route, so the analyzer doesn't need to know the route. When no route has the name, or a signed URL has no application key, the framework says that first, and the report is what it says once that is fixed.
+> A report is true for every route, so the analyzer doesn't need to know the route. The framework finds three mistakes first: a context that doesn't carry the application, such as `context.Background()`, which panics, a name that no route has, and a signed URL without an application key. The report is what it says once those are fixed.
 
 The analyzer leaves this code alone:
 
@@ -430,6 +432,16 @@ urls.Route(r, "posts.show", "post", 1, id, "all")
 
 </td>
 <td>The framework's message holds the value of <code>id</code>, which isn't known before the program runs.</td>
+</tr>
+<tr>
+<td>
+
+```go
+urls.Route(r, "posts.show", "post", 1, key, "all")
+```
+
+</td>
+<td><code>key</code> is an <code>any</code>, which may hold a string.</td>
 </tr>
 <tr>
 <td>
