@@ -2118,6 +2118,151 @@ control "the analyzer's words of a default with arguments differ from the framew
 control --in-place "a default's want isn't what the framework says" testdata/database/defaults/defaults.go \
     's/is a uintptr:/is a uint:/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The list of migrations, the dbmigrate analyzer's second check.
+control "a list of any name is the application's" internal/database/migrations/migrations.go \
+    's/v\.Name\(\) == "All" && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an All of any type is a list of migrations" internal/database/migrations/migrations.go \
+    's/nil\) == "\[\]"\+call\.DB/nil) != "x"+call.DB/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list of the package's tests is the application's" internal/database/migrations/migrations.go \
+    's/ && !test\(fileAt\(pass, v\.Pos\(\)\)\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list with an index is read" internal/database/migrations/migrations.go \
+    's/ \|\| slices\.ContainsFunc\(list\.Elts, keyed\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list that init completes is read as it is written" internal/database/migrations/migrations.go \
+    's/if changed \{/if changed \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list with an unknown name leaves files out" internal/database/migrations/migrations.go \
+    's/!known \|\| /!known \&\& false || /' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an entry in a variable has a known name" internal/database/migrations/migrations.go \
+    's/(!ok \{\n\t+)known = false/$1known = true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a name in a variable is known" internal/database/migrations/migrations.go \
+    's/(value == nil \{\n\t+)known = false/$1known = true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an entry that leaves Name out has an unknown name" internal/database/migrations/migrations.go \
+    's/value := constant\.MakeString\(""\)/var value constant.Value/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an entry that leaves Run out has a function" internal/database/migrations/migrations.go \
+    's/run != nil && !pass/!pass/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a nil Run is a function" internal/database/migrations/migrations.go \
+    's/ && !pass\.TypesInfo\.Types\[run\]\.IsNil\(\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an entry without a name or a function has no function first" internal/database/migrations/migrations.go \
+    's/case name == "":/case name == "" && runs:/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a refused entry takes its name" internal/database/migrations/migrations.go \
+    's/names\[name\] \|\| runs/true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a refused entry frees its name" internal/database/migrations/migrations.go \
+    's/names\[name\] \|\| runs/runs/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "Run is the first field of an entry without keys" internal/database/migrations/migrations.go \
+    's/!ok && i == place/!ok && i == 0/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "the first field of an entry is any field" internal/database/migrations/migrations.go \
+    's/ && kv\.Key\.\(\*ast\.Ident\)\.Name == name//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an entry without a name is reported at its list" internal/database/migrations/migrations.go \
+    's/ReportRangef\(entry, nameless/ReportRangef(list, nameless/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an entry without a function is reported at its list" internal/database/migrations/migrations.go \
+    's/ReportRangef\(entry, runless/ReportRangef(list, runless/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an entry with a taken name is reported at its list" internal/database/migrations/migrations.go \
+    's/ReportRangef\(entry, repeated/ReportRangef(list, repeated/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a file that another build uses is left out" internal/database/migrations/migrations.go \
+    's/ \|\| slices\.ContainsFunc\(pass\.IgnoredFiles, .*\) \{/ {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a test that another build holds may run a migration" internal/database/migrations/migrations.go \
+    's/return !test\(name\) \}/return true }/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any function of a file is a migration" internal/database/migrations/migrations.go \
+    's/types\.Identical\(fn\.Type\(\), run\)/fn != nil \&\& run != nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a file of helpers holds a migration" internal/database/migrations/migrations.go \
+    's/!holds\[at\] \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "no other package uses an exported migration" internal/database/migrations/migrations.go \
+    's/if obj\.Exported\(\) \{/if false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "no other package calls an exported method" internal/database/migrations/migrations.go \
+    's/fn\.Name\.IsExported\(\)/false/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a file whose name is in the list is left out of it" internal/database/migrations/migrations.go \
+    's/listed \|\| !holds/listed \&\& false || !holds/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration that runs under another name is left out" internal/database/migrations/migrations.go \
+    's/used\[at\] \|\| test/test/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a test file is a migration" internal/database/migrations/migrations.go \
+    's/ \|\| test\(at\) \{/ {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a file of any directory is a migration" internal/database/migrations/migrations.go \
+    's/strings\.HasSuffix\(dir, "\/"\+directory\+"\/"\)/dir != ""/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a file of any name is a migration" internal/database/migrations/migrations.go \
+    's/ && file\.MatchString\(base\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a file that isn't in the list is reported at its imports" internal/database/migrations/migrations.go \
+    's/ReportRangef\(f\.Name, /ReportRangef(f.Decls[0], /' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a test that calls a migration runs it" internal/database/migrations/migrations.go \
+    's/if test\(own\) \{/if false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a file that uses itself is used" internal/database/migrations/migrations.go \
+    's/_, function := obj\.\(\*types\.Func\)/function := true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that init uses is unused" internal/database/migrations/migrations.go \
+    's/fn\.Name\.Name == "init"/fn == nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a method named init runs at the start" internal/database/migrations/migrations.go \
+    's/fn\.Recv == nil && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that a variable's value calls is unused" internal/database/migrations/migrations.go \
+    's/starts := !ok \|\|/starts := ok \&\&/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that another file uses is unused" internal/database/migrations/migrations.go \
+    's/at != own \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "the analyzer's words of an entry without a name differ from the framework's" internal/database/migrations/migrations.go \
+    's/a migration has no name/the migration has no name/' \
+    go test -count=1 -run TestEntriesAreTheFrameworks ./internal/database/migrations
+control "the analyzer's words of an entry without a function differ from the framework's" internal/database/migrations/migrations.go \
+    's/has no Run function"/has no Run"/' \
+    go test -count=1 -run TestEntriesAreTheFrameworks ./internal/database/migrations
+control "the analyzer's words of a taken name differ from the framework's" internal/database/migrations/migrations.go \
+    's/two migrations are named/two migrations have the name/' \
+    go test -count=1 -run TestEntriesAreTheFrameworks ./internal/database/migrations
+control "the places of Name and Run aren't the framework's" internal/database/migrations/migrations.go \
+    's/nameField = iota\n\trunField/runField = iota\n\tnameField/' \
+    go test -count=1 -run TestEntriesAreTheFrameworks ./internal/database/migrations
+control "the analyzer's words of a file that isn't in the list differ from the framework's" internal/database/migrations/migrations.go \
+    's/isn'\''t in `All`, so/isn'\''t in All, so/' \
+    go test -count=1 -run TestFilesAreTheFrameworks ./internal/database/migrations
+control "the names of migration files aren't the framework's" internal/database/migrations/migrations.go \
+    's/_\\d\{6\}_/_\\d{4}_/' \
+    go test -count=1 -run TestFilesAreTheFrameworks ./internal/database/migrations
+control "the directory of migrations isn't the framework's" internal/database/migrations/migrations.go \
+    's/= "database\/migrations"/= "migrations"/' \
+    go test -count=1 -run TestFilesAreTheFrameworks ./internal/database/migrations
+control --in-place "a refused migration's want isn't what the framework says" testdata/database/migration/refused/refused.go \
+    's/create_likes_table` has no Run function/create_likes_table` has no function/' \
+    sh -c 'cd testdata && go test -count=1 -run TestMigratorRefusesExactlyTheEntriesReported ./oracle'
+control --in-place "a file of migrations has a want and the framework says nothing" testdata/database/migration/app/database/migrations/2026_11_10_120000_create_users_table.go \
+    's/package migrations/package migrations \/\/ want "x"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestStatusWarnsOfTheFilesReported ./oracle'
+control --in-place "a file that the framework warns of has no want" testdata/database/migration/app/database/migrations/2026_11_11_080000_create_tags_table.go \
+    's/ \/\/ want .*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestStatusWarnsOfTheFilesReported ./oracle'
+control "the words of migrate:status need a row in SITES.md" internal/sites/sites_test.go \
+    's/, "migrations"\}/}/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
     's/ContainsAny\(uri, " \\t"\)/ContainsAny(uri, "\\t")/' \
@@ -2395,7 +2540,7 @@ control "the start of a line of routing's error needs a want" internal/sites/sit
     's/\|%s: %s\): /): /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the words of net/http need a row in SITES.md" internal/sites/sites_test.go \
-    's/, "conflict"\}/}/' \
+    's/ "conflict",//' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The constraints of a route, and the patterns of routing.Matches.
 control "a route's constraint isn't read" internal/route/constraint/constraint.go \
@@ -2517,7 +2662,7 @@ control "a method of any type with a router's names is a builder" internal/route
     's/builders\[fn\.FullName\(\)\]/builders[router+fn.Name()]/' \
     go test -count=1 ./builderresult
 control "the reports of builderresult need rows in SITES.md" internal/sites/sites_test.go \
-    's/silent = \[\]string\{"builder", "database", "distinct", "upload", "conflict"\}/silent = []string{}/' \
+    's/silent = \[\]string\{"builder", "database", "distinct", "upload", "conflict", "migrations"\}/silent = []string{}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the routes page shows a dropped result the analyzer doesn't report" docs/routes.md \
     's/WithKey returns a new throttle/WithKey gives a new throttle/' \

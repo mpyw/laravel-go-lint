@@ -763,6 +763,8 @@ var fixtures = map[string]string{
 	"destination": "dbquery",
 	"write":       "dbquery",
 	"defaults":    "dbmigrate",
+	"refused":     "dbmigrate",
+	"migrations":  "dbmigrate",
 	"path":        "routetable",
 	"table":       "routetable",
 	"conflict":    "routetable",
@@ -778,8 +780,10 @@ var fixtures = map[string]string{
 // framework says nothing, or not what is wrong, so SITES.md has no row with
 // their words. The oracle shows instead what the framework does for each. The
 // wants of conflict are in the words of net/http, which routing/table.go:234
-// forwards, and its row has only "%v". The oracle compares them.
-var silent = []string{"builder", "database", "distinct", "upload", "conflict"}
+// forwards, and its row has only "%v". Those of migrations are in the words of
+// a warning that migrate:status prints, which is no error, so it has no row. The
+// oracle compares both.
+var silent = []string{"builder", "database", "distinct", "upload", "conflict", "migrations"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
