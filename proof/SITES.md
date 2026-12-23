@@ -20,7 +20,7 @@ Together they hold all the framework code that a call into a checked package can
   - `ai`, whose embedder a query of `db` calls for the text it compares, such as with an error of the AI provider's,
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
-`dbquery` checks calls of `db`, `builderresult` calls of `web` and `view`, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
+`dbquery` and `dbmigrate` check calls of `db`, `builderresult` calls of `web` and `view`, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
 `validationform` and `validationrule` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
@@ -110,7 +110,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 10 | 76 | 50 | 9 | 145 |
+| `db` | 12 | 74 | 50 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -138,7 +138,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 20 | 5 | 60 |
-| total | 134 | 564 | 207 | 52 | 957 |
+| total | 136 | 562 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -670,8 +670,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/schema_blueprint.go:491` | error | `` "db: the vector index on `%s` can't be created: %w" `` | Missed | MR28 |
 | `db/schema_blueprint.go:510` | error | ``"db: an index on `%s` needs at least one column"`` | Missed | #10 |
 | `db/schema_blueprint.go:687` | error | ``"db: the foreign key `%s` references no table: call References or Constrained"`` | Missed | #10 |
-| `db/schema_blueprint.go:781` | error | ``"db: the default of `%s` can't have ? placeholders: write its values into the SQL"`` | Missed | #10 |
-| `db/schema_blueprint.go:785` | error | ``"db: the default of `%s` is a %T: use a string, a number, a bool, or db.Raw"`` | Missed | #10 |
+| `db/schema_blueprint.go:781` | error | ``"db: the default of `%s` can't have ? placeholders: write its values into the SQL"`` | Reported | dbmigrate: Q24, Q26 |
+| `db/schema_blueprint.go:785` | error | ``"db: the default of `%s` is a %T: use a string, a number, a bool, or db.Raw"`` | Reported | dbmigrate: Q23, Q26 |
 | `db/schema_blueprint.go:951` | error | ``"db: Fixed is for Binary columns, but `%s` isn't one"`` | Missed | #10 |
 | `db/schema_blueprint.go:1018` | error | ``"db: the column `%s` can't change in Create, which makes a new table: use Alter"`` | Missed | #10 |
 | `db/schema_dump.go:45` | error | `"db: dumping a schema needs a connection pool, but this DB is a transaction"` | Out of scope | Whether the DB is a transaction depends on the ctx or DB passed at run time; the framework's own commands pass the connection pool. |

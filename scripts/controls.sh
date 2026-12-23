@@ -2030,6 +2030,91 @@ control "an optional value doesn't say whether it is present" internal/database/
 control --in-place "a refused write's want isn't what the framework says" testdata/database/write/write.go \
     's/subquery js, so/subquery j, so/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The defaults of columns, the dbmigrate analyzer's check.
+control "any method of a column is given a default" internal/database/defaults/defaults.go \
+    's/c\.Name != "Default"/false/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a default of an interface type is refused" internal/database/defaults/defaults.go \
+    's/!types\.IsInterface\(t\) && !literal/!literal/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a default that %T prints in a way of its own is named" internal/database/defaults/defaults.go \
+    's/ && schema\.TypeSpellable\(t\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a nil default is refused" internal/database/defaults/defaults.go \
+    's/types\.UntypedNil, //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a type defined as a string is a default" internal/database/defaults/defaults.go \
+    's/types\.Unalias\(t\)\.\(\*types\.Basic\)/t.Underlying().(*types.Basic)/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a db.Expr is refused as a default" internal/database/defaults/defaults.go \
+    's/case isExpr\(t\):/case false:/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any type of db is a db.Expr" internal/database/defaults/defaults.go \
+    's/n\.Obj\(\)\.Name\(\) == "Expr" && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any type named Expr is a db.Expr" internal/database/defaults/defaults.go \
+    's/ && n\.Obj\(\)\.Pkg\(\)\.Path\(\) == call\.DB//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a db.Raw without arguments has some" internal/database/defaults/defaults.go \
+    's/len\(c\.Args\) < 2/len(c.Args) < 1/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a slice of arguments that may be empty has some" internal/database/defaults/defaults.go \
+    's/c\.Spread\(\) \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an argument of an interface type is kept" internal/database/defaults/defaults.go \
+    's/types\.IsInterface\(t\) \|\| isExpr/isExpr/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a db.Expr among the arguments is kept" internal/database/defaults/defaults.go \
+    's/ \|\| isExpr\(t\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any function of db keeps its arguments" internal/database/defaults/defaults.go \
+    's/ \|\| c\.Name != "Raw"//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any function named Raw is db.Raw" internal/database/defaults/defaults.go \
+    's/c\.Owner != call\.DB \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a db.Raw in parentheses isn't read" internal/database/defaults/defaults.go \
+    's/ast\.Unparen\(value\)\.\(/value.(/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column in parentheses isn't read" internal/database/defaults/defaults.go \
+    's/ast\.Unparen\(e\)\.\(/e.(/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a modifier hides the column before it" internal/database/defaults/defaults.go \
+    's/return column\(info, c\.Receiver\)/return "", false/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function of the caller's adds the column it is given" internal/database/defaults/defaults.go \
+    's/c\.Owner != call\.Blueprint \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column that some databases refuse is checked" internal/database/defaults/defaults.go \
+    's/ \|\| dialectal\[c\.Name\]//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column without a name is read" internal/database/defaults/defaults.go \
+    's/ \|\| len\(c\.Args\) == 0//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column's name in a variable is given" internal/database/defaults/defaults.go \
+    's/if name == nil \{/if false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a refused default is reported at its column" internal/database/defaults/defaults.go \
+    's/ReportRangef\(value, typeFormat/ReportRangef(n, typeFormat/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a default with arguments is reported at its column" internal/database/defaults/defaults.go \
+    's/ReportRangef\(value, argsFormat/ReportRangef(n, argsFormat/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a method that reads the dialect isn't known" internal/database/defaults/defaults.go \
+    's/, "Vector": true//' \
+    go test -count=1 -run TestColumnsAreTheFrameworks ./internal/database/defaults
+control "a type that Default writes isn't known" internal/database/defaults/defaults.go \
+    's/types\.Int8, //' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/defaults
+control "the analyzer's words of a refused default differ from the framework's" internal/database/defaults/defaults.go \
+    's/: use a string, a number/: use a string, number/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/defaults
+control "the analyzer's words of a default with arguments differ from the framework's" internal/database/defaults/defaults.go \
+    's/: write its values/: put its values/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/defaults
+control --in-place "a default's want isn't what the framework says" testdata/database/defaults/defaults.go \
+    's/is a uintptr:/is a uint:/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
     's/ContainsAny\(uri, " \\t"\)/ContainsAny(uri, "\\t")/' \

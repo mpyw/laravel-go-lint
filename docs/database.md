@@ -1,6 +1,9 @@
 # Database
 
-The `dbquery` analyzer checks the queries of `go.laravel.com/db`. Today it checks five things. A mistake in any of them compiles.
+Two analyzers check the code that uses `go.laravel.com/db`. A mistake in any of the things they check compiles.
+
+- `dbquery` checks queries. Today it checks the first five things in this table.
+- `dbmigrate` checks migrations. Today it checks the last one, the [defaults of columns](#column-defaults).
 
 | What it checks | Where | What a mistake does |
 | --- | --- | --- |
@@ -9,6 +12,7 @@ The `dbquery` analyzer checks the queries of `go.laravel.com/db`. Today it check
 | The embedding of `WhereVectorSimilarTo` and `OrderByVectorDistance` | The query builders of `db.Table` and `model.Query` | The same |
 | The destination of rows, as in `GetInto(ctx, &users)` | The query builder of `db.Table`, `db`'s functions, and `*db.DB` | The method panics |
 | An update or delete on a query with joins, groups, an order, or a limit, or on one that reads a subquery | The query builder of `db.Table` and `db.TableSub` | The method returns an error, and writes nothing |
+| The default of a column, as in `table.Integer("seats").Default(180)` | The blueprint of `schema.Create` and `schema.Alter`, and of `db`'s `SchemaBuilder` | `Create` or `Alter` returns an error, and runs no SQL, so the migration fails |
 
 ## What it reports
 
@@ -447,6 +451,72 @@ The report is at the method that writes. It is the framework's error without its
 > [!TIP]
 > Choose the rows in a subquery, as in `db.Table("jobs").WhereIn("id", db.Table("jobs").Select("id").OrderBy("id").Limit(10)).Delete(ctx)`. MySQL and MariaDB refuse some subqueries of this kind, such as one with a limit. There, read the IDs first.
 
+### Column defaults
+
+`Default` takes a string, a bool, an integer, a float, nil, or a `db.Raw`. The analyzer reports a value of any other type, including one defined from these, such as `time.Duration` or `type Status string`. It also reports a `db.Raw` with arguments, since a default can't bind them.
+
+`table` is a `*schema.Blueprint`, and `score` is a `Score`, which is defined as `type Score int`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+table.Integer("score").
+	Default(score)
+```
+
+</td>
+<td><code>the default of `score` is a models.Score: use a string, a number, a bool, or db.Raw</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+table.BigInteger("timeout").
+	Default(30 * time.Second)
+```
+
+</td>
+<td><code>the default of `timeout` is a time.Duration: use a string, a number, a bool, or db.Raw</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+table.JSON("tags").
+	Default([]string{})
+```
+
+</td>
+<td><code>the default of `tags` is a []string: use a string, a number, a bool, or db.Raw</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+table.Integer("seats").
+	Default(db.Raw("(? * 2)", 90))
+```
+
+</td>
+<td><code>the default of `seats` can't have ? placeholders: write its values into the SQL</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is at the value. It is the framework's error without its `db: ` prefix, and it is the same on every database.
+
+> [!TIP]
+> Convert a value of your own type, as in `Default(string(StatusDraft))` or `Default(int(score))`. For JSON, write the text, as in `Default("[]")`. For an expression, write its values into the SQL, as in `db.Raw("(90 * 2)")`.
+
+> [!NOTE]
+> Each default is checked on its own, and `Create` or `Alter` returns only its blueprint's first error. So a mistake in an earlier call, such as an `Enum` without values, comes first, and this one once you fix it.
+
 ## When it stays silent
 
 <table>
@@ -655,6 +725,73 @@ db.TableSub(posts, "p").
 </td>
 <td>Of the writes to a subquery, only updates and deletes are checked.</td>
 </tr>
+<tr>
+<td>
+
+```go
+var value any = score
+table.Integer("score").
+	Default(value)
+```
+
+</td>
+<td>The default's type is an interface, which may hold an <code>int</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+c := table.Integer("score")
+c.Default(score)
+```
+
+</td>
+<td>The column is in a variable. Only a default in the same expression as its column is checked, since the report names the column.</td>
+</tr>
+<tr>
+<td>
+
+```go
+table.Integer(column).
+	Default(score)
+```
+
+</td>
+<td>The column's name isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+table.Vector("embedding", 3).
+	Default(floats)
+```
+
+</td>
+<td>Some databases have no such column, and there the framework refuses the column first. <code>Set</code> is left alone for the same reason.</td>
+</tr>
+<tr>
+<td>
+
+```go
+table.Integer("seats").
+	Default(db.Raw("(?)", args...))
+```
+
+</td>
+<td>The slice may be empty.</td>
+</tr>
+<tr>
+<td>
+
+```go
+table.Integer("seats").
+	Default(db.Raw("(? * ?)", db.Raw("2"), 90))
+```
+
+</td>
+<td>One argument is a <code>db.Expr</code>, which <code>db.Raw</code> writes into the SQL. When that one holds an error, <code>db.Raw</code> drops the other arguments too, and the framework reports nothing. A value whose type is an interface may be a <code>db.Expr</code>.</td>
+</tr>
 </tbody>
 </table>
 
@@ -666,16 +803,20 @@ A value whose type is declared in a generic function isn't reported, since Go ad
 
 A nil given to `InsertReturningInto`, `UpdateReturningInto`, or `DeleteReturningInto` isn't reported. The framework crashes on it with a nil pointer dereference, which says nothing of the mistake.
 
+For an update or delete, `GroupBy` and `InOrderOf` count only with values written in the call, so not in `GroupBy(columns...)`, and the alias of a `db.TableSub` must be a constant.
+
 A mistake in an earlier call of the chain comes first, such as an operator that the builder refuses. The framework returns that error, and the one about the update or delete once you fix it.
 
-The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), and [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write).
+A default given to `table.ID()` isn't reported. Neither is a `db.Expr` that isn't written as a `db.Raw` in the call, such as `db.In(ids)` or one in a variable.
+
+The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), and [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults).
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory. Each report must be the error or the panic, word for word. |
-| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). Each report must be the error or the panic, word for word. |
+| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
 
 ## What is still planned
 
