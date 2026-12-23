@@ -1,7 +1,7 @@
 // Package layout holds the cases of the layouts of rule.DateFormat. Go finds no
 // date or time in a layout such as "Y-m-d", and the rule then accepts that text
-// alone. The framework says only that the field must match the format, so the
-// wants are in our words.
+// alone. The framework says only that the field must match the format, so our
+// own words are in the wants.
 package layout
 
 import (

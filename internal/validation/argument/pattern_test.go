@@ -20,7 +20,7 @@ func TestPatternMayMatchAgreesWithRegexp(t *testing.T) {
 	texts := patternTexts("a/", 5)
 	rng := rand.New(rand.NewPCG(1, 2))
 	never, may := 0, 0
-	for range 5000 {
+	for range 20000 {
 		pattern := patternAtRandom(rng, 3)
 		at := slices.IndexFunc(texts, regexp.MustCompile(pattern).MatchString)
 		if !patternMayMatch(pattern) {
