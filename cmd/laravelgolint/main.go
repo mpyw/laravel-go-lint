@@ -1,5 +1,5 @@
 // Command laravelgolint reports, before a program runs, the mistakes that
-// Laravel for Go (go.laravel.com) panics on at run time. Today it checks
+// Laravel Go (go.laravel.com) panics on at run time. Today it checks
 // go.laravel.com/model: the relationship and column names that calls pass,
 // and the model and db struct tags that declare them. It checks the column
 // that an auth.ModelUsers finds the user of a login by. It checks the cron
@@ -18,7 +18,8 @@
 // values that it can't read as a list, and the destinations that it can't scan
 // rows into. It checks the defaults of a migration's columns, and the list of
 // migrations, which migrate refuses for a wrong entry, and which may leave out a
-// file that migrate then skips.
+// file that migrate then skips. It reports the queries that run outside the
+// transaction around them, as github.com/mpyw/txbypass does.
 // It checks the paths of go.laravel.com/routing routes, one of which stops the
 // boot when the router can't read it.
 // And it reports the calls that do nothing, with no message, because the

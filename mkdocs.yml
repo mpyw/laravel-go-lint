@@ -1,5 +1,5 @@
 site_name: laravel-go-lint
-site_description: Go analyzers for Laravel for Go that find, before the program runs, the mistakes the framework would panic on at run time.
+site_description: Go analyzers for Laravel Go that find, before the program runs, the mistakes the framework would panic on at run time.
 site_url: https://mpyw.github.io/laravel-go-lint/
 repo_url: https://github.com/mpyw/laravel-go-lint
 repo_name: mpyw/laravel-go-lint

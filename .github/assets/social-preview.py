@@ -11,7 +11,7 @@ icon_path, out_path = sys.argv[1], sys.argv[2]
 W, H = 1280, 640
 BG = (28, 24, 38)
 NAME = "laravel-go-lint"
-TAGLINE = ["Catch what Laravel for Go panics on,", "before the code runs"]
+TAGLINE = ["Catch what Laravel Go panics on,", "before the code runs"]
 
 img = Image.new("RGBA", (W, H), BG + (255,))
 
