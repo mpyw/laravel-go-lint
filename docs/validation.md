@@ -1,11 +1,11 @@
 # Validation
 
-The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Each mistake panics on every request to the route, and the analyzers report that panic before the program runs.
+The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Each mistake but the last panics on every request to the route, and the analyzers report that panic before the program runs. The last fails every request that gives the field a value, with a message that doesn't tell why.
 
 | Analyzer | Checks | Reports |
 | --- | --- | --- |
 | [`validationform`](#validationform) | How a form's struct is built | A [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, and a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call |
-| [`validationrule`](#validationrule) | How a form's rules are written | [Patterns](#patterns) that don't compile, [field pointers](#field-pointers) that `validation.For` refuses, and a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items |
+| [`validationrule`](#validationrule) | How a form's rules are written | [Patterns](#patterns) that don't compile, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, and a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column |
 
 ## What it reports
 
@@ -426,6 +426,82 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 > [!NOTE]
 > A `rule.When` drops its rules when its condition is false, so a `rule.Each` inside panics only on the requests where it is true. The analyzer reports it unless the condition is the constant `false`. In the same way, a call of `web.Request` panics only on a request that is authorized and whose input can be read.
 
+#### A database rule on a list, a map, or a struct
+
+`rule.Exists`, `rule.Unique`, `model.Exists`, and `model.Unique` look for the field's value in a column. They can't compare a list, a map, or a struct with one. The rule then fails for every value, without a query, and the user sees its usual message, such as `The selected name is invalid.`. Nothing says that the rule is on the wrong field.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+var form struct{ TagIDs []int64 }
+validation.For(&form,
+	rule.Field(&form.TagIDs, model.Exists[Tag]()),
+)
+```
+
+</td>
+<td><code>model.Exists on struct { TagIDs []int64 }.TagIDs fails for every value, without a query: it can't compare []int64 with a column; use rule.Each to check each element</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type StoreTags struct {
+	Names []string `json:"names"`
+}
+
+var form StoreTags
+r.ValidateInto(&form,
+	rule.Field(&form.Names, model.Unique[Tag]()),
+)
+```
+
+</td>
+<td><code>model.Unique on requests.StoreTags.names fails for every value, without a query: it can't compare []string with a column; use rule.Each to check each element, and name the column</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Author struct{ ID int64 }
+
+var form struct{ Author Author }
+validation.Validate(ctx, &form,
+	rule.Field(&form.Author,
+		rule.Exists("users", "id").Where("active", true),
+	),
+)
+```
+
+</td>
+<td><code>rule.Exists on struct { Author requests.Author }.Author fails for every value, without a query: it can't compare requests.Author with a column</code></td>
+</tr>
+</tbody>
+</table>
+
+The framework has no message that tells what is wrong, so the report is in the linter's own words, at the rule. To fix a list, give the rule to its elements:
+
+```go
+rule.Field(&form.TagIDs, rule.Max(20), rule.Each(model.Exists[Tag]()))
+```
+
+| Question | Answer |
+| --- | --- |
+| Which types are reported | A list, a map, and a struct, also behind a pointer or in a `validation.Sometimes`. An empty list fails too. A field that is missing or null has no value, so the rule doesn't run |
+| Which types the rules compare | A bool, a number, and a string, also of a named type, a `driver.Valuer`, such as `uuid.UUID` or `date.Date`, and a type that writes and reads text, such as `time.Time`, unless its pointer is a `sql.Scanner` |
+| When the report names `rule.Each` | When the rule can compare the elements: those of a list or of a map with string keys. It doesn't for a struct, or for a list of structs: give the rule to a field inside instead. It doesn't for bytes either, such as a `[]byte`, a `json.RawMessage`, or a `[32]byte`, since the rule would look for each byte |
+| Why `model.Unique` needs a column there | Without one, it takes the column from the field's name. An element has none, so the framework panics |
+| Which rules are read | One written in the call, where a `rule.Each` is read too. `Where`, `WhereGroup`, `Ignore`, `IgnoreCase`, and `Message` don't change the value that a rule compares |
+
+> [!NOTE]
+> `model.Unique[Tag]()` on a field whose name isn't a column of `Tag` panics first, in the framework's words. The report is what the rule does once it names a column.
+
 ## When it stays silent
 
 <table>
@@ -614,6 +690,47 @@ validation.For(&form,
 <td>
 
 ```go
+var form struct{ TagIDs []int64 }
+validation.For(&form,
+	rule.Field(&form.TagIDs, rule.Each(model.Exists[Tag]())),
+)
+```
+
+</td>
+<td>The rule looks for each element.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Tag any }
+validation.For(&form, rule.Field(&form.Tag, model.Exists[Tag]()))
+```
+
+</td>
+<td>The field may hold a list or a number.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Codes []string
+
+func (c *Codes) Value() (driver.Value, error) { return "", nil }
+
+var form struct{ Codes Codes }
+validation.For(&form,
+	rule.Field(&form.Codes, rule.Exists("products", "codes")),
+)
+```
+
+</td>
+<td>The type has a method called <code>Value</code>, which may make it a <code>driver.Valuer</code>. Here it doesn't, since only the pointer has the method, and the rule fails for every value.</td>
+</tr>
+<tr>
+<td>
+
+```go
 type StoreOrder struct {
 	Shipping struct{ City string }
 }
@@ -675,13 +792,14 @@ func (f *StorePage[T]) Rules() validation.Rules {
 </tbody>
 </table>
 
-The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of `Rules` methods are in [`signature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation/signature). Those of field pointers are in [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go).
+The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of `Rules` methods are in [`signature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation/signature). Those of field pointers are in [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go). Those of database rules are in [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/unsure.go).
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
+| [Database rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/dbrule_test.go) | Each case of [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) runs without a database. A rule with a report must fail all the same, and one without must ask for the database. |
 | [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes` or the `Rules` method that the analyzer finds, and on none when it finds none. |
 | [Random pointers](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/pointer_oracle_test.go) | Pointers to parts of such forms, and of other variables that may lead into them, are given to `validation.For`, which must take each field that the analyzer takes, and refuse the others in the words of the report. |
 | [Lean proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Walk.lean) | A report is the framework's first panic. A form that a binding call accepts has no misplaced `Sometimes` at any depth. |

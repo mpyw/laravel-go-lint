@@ -1277,16 +1277,16 @@ control "a field's type whose text isn't known is given" internal/validation/rul
     's/field\.Type\); words != "" \{/field.Type); true {/' \
     go test -count=1 ./validationrule
 control "a field with a Label isn't read" internal/validation/rules/rules.go \
-    's/"\(" \+ rulePath \+ "\.FieldRules\)\.Label", //' \
+    's/\t"\(" \+ rulePath \+ "\.FieldRules\)\.Label": [^\n]*\n//' \
     go test -count=1 ./validationrule
 control "a field with an Invalid isn't read" internal/validation/rules/rules.go \
-    's/, "\(" \+ rulePath \+ "\.FieldRules\)\.Invalid"//' \
+    's/\t"\(" \+ rulePath \+ "\.FieldRules\)\.Invalid": [^\n]*\n//' \
     go test -count=1 ./validationrule
 control "an Each with a Label isn't read" internal/validation/rules/rules.go \
-    's/"\(" \+ rulePath \+ "\.EachRule\)\.Label", //' \
+    's/\t"\(" \+ rulePath \+ "\.EachRule\)\.Label": [^\n]*\n//' \
     go test -count=1 ./validationrule
 control "an Each with an Invalid isn't read" internal/validation/rules/rules.go \
-    's/, "\(" \+ rulePath \+ "\.EachRule\)\.Invalid"//' \
+    's/\t"\(" \+ rulePath \+ "\.EachRule\)\.Invalid": [^\n]*\n//' \
     go test -count=1 ./validationrule
 control "the Each of any package is the framework's" internal/validation/rules/rules.go \
     's/strings\.CutPrefix\(full, /strings.CutPrefix(rulePath+"."+fn.Name(), /' \
@@ -1331,16 +1331,16 @@ control "a field of a struct in the form has no path" internal/validation/form/p
     's/at\.path = around\.path \+ "\." \+ f\.name/at.path = f.name/' \
     go test -count=1 ./validationrule
 control "a pointer to a list holds no items" internal/validation/form/form.go \
-    's/t = u\.Elem\(\)/_ = u\n\t\t\treturn nil, true/' \
+    's/\t\tt = p\.Elem\(\)\n/\t\t_ = p\n\t\tt = types.Typ[types.Int]\n/' \
     go test -count=1 ./validationrule
 control "a Sometimes of a list holds no items" internal/validation/form/form.go \
-    's/t = value\n\t\t\tcontinue/return nil, true/' \
+    's/t = value\n\t\t\tcontinue/t = types.Typ[types.Int]\n\t\t\tcontinue/' \
     go test -count=1 ./validationrule
 control "an interface holds no items" internal/validation/form/form.go \
-    's/return nil, false\n\t\tdefault/return nil, true\n\t\tdefault/' \
+    's/if t == nil \|\| types\.IsInterface\(t\) \{\n\t\treturn nil, false/if t == nil {\n\t\treturn nil, false/' \
     go test -count=1 ./validationrule
 control "a type that points to itself holds no items" internal/validation/form/form.go \
-    's/(type P \*P\.\n\treturn nil, )false/$1true/' \
+    's/\t\tt = p\.Elem\(\)\n\t\}\n\n\treturn nil/\t\tt = p.Elem()\n\t}\n\tif t != nil {\n\t\treturn types.Typ[types.Int]\n\t}\n\n\treturn nil/' \
     go test -count=1 ./validationrule
 control --in-place "a refused Each's want isn't what the framework says" testdata/validation/each/each.go \
     's/requires a slice, array, or map field, not map/needs a slice, array, or map field, not map/' \
@@ -1349,7 +1349,7 @@ control "the validation page shows an Each in words the analyzer doesn't give" d
     's/\.Title requires a slice/.Title needs a slice/' \
     go test -count=1 ./internal/readme
 control "the rules inside an item of an unknown type aren't read" internal/validation/form/form.go \
-    's/if t == nil \{\n\t\treturn nil, false/if t == nil {\n\t\treturn nil, true/' \
+    's/(\tt = unwrap\(t\)\n)(\tif t == nil \|\| types\.IsInterface\(t\) \{\n\t\treturn nil, false)/$1\tif t == nil {\n\t\treturn nil, true\n\t}\n$2/' \
     go test -count=1 ./validationrule
 control "a rule that takes a field pointer isn't known" internal/validation/rules/rules.go \
     's/\n\t"Same": [^\n]*//' \
@@ -1358,7 +1358,7 @@ control "the pointer of a comparison isn't read" internal/validation/rules/rules
     's/if comparisons\[name\] \{/if false {/' \
     go test -count=1 ./validationrule
 control "a comparison with a Message isn't read" internal/validation/rules/rules.go \
-    's/,\n\t\t"\(" \+ rulePath \+ "\.Check\)\.Message"//' \
+    's/\t"\(" \+ rulePath \+ "\.Check\)\.Message": [^\n]*\n//' \
     go test -count=1 ./validationrule
 control "the rules of an Each on a refused field are read" internal/validation/rules/rules.go \
     's/if field == nil \{/if false {/' \
@@ -1458,6 +1458,98 @@ control --in-place "a refused pointer's want isn't what the framework says" test
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "the validation page shows a pointer in words the analyzer doesn't give" docs/validation.md \
     's/refers to an unexported or/refers to a hidden or/' \
+    go test -count=1 ./internal/readme
+
+# The database rules, such as rule.Exists, on fields that they can't compare.
+control "a database rule compares a list" internal/validation/form/form.go \
+    's/return ok && b\.Info/return true || ok \&\& b.Info/' \
+    go test -count=1 ./validationrule
+control "a database rule doesn't compare a bool" internal/validation/form/form.go \
+    's/types\.IsBoolean\|types\.IsInteger/types.IsInteger/' \
+    go test -count=1 ./validationrule
+control "a database rule doesn't compare an integer" internal/validation/form/form.go \
+    's/types\.IsBoolean\|types\.IsInteger/types.IsBoolean/' \
+    go test -count=1 ./validationrule
+control "a database rule doesn't compare a float" internal/validation/form/form.go \
+    's/types\.IsInteger\|types\.IsFloat/types.IsInteger/' \
+    go test -count=1 ./validationrule
+control "a database rule doesn't compare a string" internal/validation/form/form.go \
+    's/types\.IsFloat\|types\.IsString/types.IsFloat/' \
+    go test -count=1 ./validationrule
+control "a database rule compares a complex number" internal/validation/form/form.go \
+    's/types\.IsFloat\|types\.IsString/types.IsFloat|types.IsString|types.IsComplex/' \
+    go test -count=1 ./validationrule
+control "a database rule doesn't compare a type with a text form" internal/validation/form/form.go \
+    's/if types\.Implements\(t, textMarshaler\)/if false \&\& types.Implements(t, textMarshaler)/' \
+    go test -count=1 ./validationrule
+control "a type whose pointer alone gives a text has a text form" internal/validation/form/form.go \
+    's/types\.Implements\(t, textMarshaler\) && //' \
+    go test -count=1 ./validationrule
+control "a text form that nothing reads is compared" internal/validation/form/form.go \
+    's/types\.Implements\(pointer, textUnmarshaler\) && //' \
+    go test -count=1 ./validationrule
+control "a type that reads a column and gives it no value is compared" internal/validation/form/form.go \
+    's/ && !types\.Implements\(pointer, scanner\)//' \
+    go test -count=1 ./validationrule
+control "a driver.Valuer isn't compared" internal/validation/form/form.go \
+    's/; value != nil \{\n\t\t\/\/ The framework has a value/; false \&\& value != nil {\n\t\t\/\/ The framework has a value/' \
+    go test -count=1 ./validationrule
+control "a Value method of the pointer is the value's" internal/validation/form/form.go \
+    's/ && types\.NewMethodSet\(t\)\.Lookup\(nil, "Value"\) != nil//' \
+    go test -count=1 ./validationrule
+control "a Value method of any signature is driver.Valuer's" internal/validation/form/form.go \
+    's/isValuer\(value\.Signature\(\)\) && //' \
+    go test -count=1 ./validationrule
+control "a type with a Value method is known not to be compared" internal/validation/form/form.go \
+    's/return ok, ok/return ok, true/' \
+    go test -count=1 ./validationrule
+control "an interface is known not to be compared" internal/validation/form/form.go \
+    's/if t == nil \|\| types\.IsInterface\(t\) \{\n\t\treturn false, false/if t == nil {\n\t\treturn false, false/' \
+    go test -count=1 ./validationrule
+control "an unknown type is compared" internal/validation/form/form.go \
+    's/if t == nil \|\| types\.IsInterface\(t\) \{\n\t\treturn false, false/if types.IsInterface(t) {\n\t\treturn false, false/' \
+    go test -count=1 ./validationrule
+control "rule.Exists and rule.Unique aren't read" internal/validation/rules/rules.go \
+    's/case "Exists", "Unique":/case "exists":/' \
+    go test -count=1 ./validationrule
+control "model.Exists and model.Unique aren't read" internal/validation/rules/rules.go \
+    's/case "model\.Exists", "model\.Unique":/case "exists":/' \
+    go test -count=1 ./validationrule
+control "a database rule on a field that isn't known is read" internal/validation/rules/rules.go \
+    's/if field == nil \{\n\t\treturn\n/if false {\n\t\treturn\n/' \
+    go test -count=1 ./validationrule
+control "the fix of a database rule is always rule.Each" internal/validation/rules/rules.go \
+    's/if ok, _ := form\.Compares\(item\); ok && !isByte\(item\) \{/if item == nil || !isByte(item) {/' \
+    go test -count=1 ./validationrule
+control "the fix of a database rule is never given" internal/validation/rules/rules.go \
+    's/form\.Compares\(item\); ok && !isByte/form.Compares(item); false \&\& ok \&\& !isByte/' \
+    go test -count=1 ./validationrule
+control "the fix of a database rule on bytes is rule.Each" internal/validation/rules/rules.go \
+    's/ && !isByte\(item\)//' \
+    go test -count=1 ./validationrule
+control "a model.Unique with a column has to name it" internal/validation/rules/rules.go \
+    's/ && len\(call\.Args\) == 0//' \
+    go test -count=1 ./validationrule
+control "a model.Exists has to name a column" internal/validation/rules/rules.go \
+    's/name == "model\.Unique" && //' \
+    go test -count=1 ./validationrule
+control "a database rule's field whose text isn't known is given" internal/validation/rules/rules.go \
+    's/(format, name, c\.form\.Type, field\.Path, field\.Type\)); words != ""/$1; true/' \
+    go test -count=1 ./validationrule
+control "a chain of a rule's methods isn't read" internal/validation/rules/rules.go \
+    's/if copies\[full\] \{/if false {/' \
+    go test -count=1 ./validationrule
+control "a method that returns a copy isn't known" internal/validation/rules/rules.go \
+    's/\t"\(" \+ modelPath \+ "\.UniqueRule\[T\]\)\.IgnoreCase": [^\n]*\n//' \
+    go test -count=1 -run TestCopiesAreTheFrameworks ./internal/validation/rules
+control --in-place "a rule that asks for the database has a want" testdata/validation/database/database.go \
+    's/(&f\.Codes, rule\.Each\([^\n]*)/$1 \/\/ want `fails`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADatabaseRuleFailsWithoutAQuery ./oracle'
+control --in-place "a rule that fails without a query has no want" testdata/validation/database/database.go \
+    's/(&f\.Codes, rule\.Exists\([^\n]*?) \/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADatabaseRuleFailsWithoutAQuery ./oracle'
+control "the validation page shows a database rule in words the analyzer doesn't give" docs/validation.md \
+    's/fails for every value, without a query: it/fails for each value, without a query: it/' \
     go test -count=1 ./internal/readme
 
 # The operators of queries, the dbquery analyzer's check.
@@ -2039,13 +2131,89 @@ control "a method of any type with a router's names is a builder" internal/route
     's/builders\[fn\.FullName\(\)\]/builders[router+fn.Name()]/' \
     go test -count=1 ./builderresult
 control "the reports of builderresult need rows in SITES.md" internal/sites/sites_test.go \
-    's/silent = \[\]string\{"builderresult"\}/silent = []string{}/' \
+    's/silent = \[\]string\{"builder", "database"\}/silent = []string{}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the routes page shows a dropped result the analyzer doesn't report" docs/routes.md \
     's/WithKey returns a new throttle/WithKey gives a new throttle/' \
     go test -count=1 ./internal/readme
 control "the routes page lists a kept result that is dropped" docs/routes.md \
     's/admin := route\.Prefix\("\/admin"\)\n_ = admin/route.Prefix("\/admin")/' \
+    go test -count=1 ./internal/readme
+# The parameters of a named route's URL, the routeurl analyzer.
+control "a named route's function in a variable has a callee" internal/route/params/params.go \
+    's/fn == nil \|\| //' \
+    go test -count=1 ./routeurl
+control "any function named Route takes a named route's parameters" internal/route/params/params.go \
+    's/functions\[fn\.FullName\(\)\]/functions[generator+fn.Name()]/' \
+    go test -count=1 ./routeurl
+control "a method expression's parameters start with the route's name" internal/route/params/params.go \
+    's/pass\.TypesInfo\.TypeOf\(call\.Fun\)\.\(\*types\.Signature\)/fn.Signature()/' \
+    go test -count=1 ./routeurl
+control "a value alone needs a name" internal/route/params/params.go \
+    's/< first\+2/< first+1/' \
+    go test -count=1 ./routeurl
+control "models need names" internal/route/params/params.go \
+    's/ \|\| !isString\(pass\.TypesInfo, call\.Args\[first\]\)//' \
+    go test -count=1 ./routeurl
+control "a name without a value passes" internal/route/params/params.go \
+    's/len\(params\)%2 != 0/len(params) == 0/' \
+    go test -count=1 ./routeurl
+control "the names are read before the count" internal/route/params/params.go \
+    's/len\(params\)%2 != 0/$& \&\& isString(pass.TypesInfo, params[len(params)-1])/' \
+    go test -count=1 ./routeurl
+control "the names after the second aren't read" internal/route/params/params.go \
+    's/\n\t\t\t\tcontinue\n/\n\t\t\t\treturn\n/' \
+    go test -count=1 ./routeurl
+control "a name after one that isn't a string is reported" internal/route/params/params.go \
+    's/\}\n\n\t\t\treturn\n/}\n/' \
+    go test -count=1 ./routeurl
+control "a wrong name is reported at its call" internal/route/params/params.go \
+    's/ReportRangef\(params\[i\]/ReportRangef(call/' \
+    go test -count=1 ./routeurl
+control "a type defined as a string can be a name" internal/route/params/params.go \
+    's/info\.TypeOf\(e\), types/info.TypeOf(e).Underlying(), types/' \
+    go test -count=1 ./routeurl
+control "a nil name has no text" internal/route/params/params.go \
+    's/if tv\.IsNil\(\)/if false \&\& tv.IsNil()/' \
+    go test -count=1 ./routeurl
+control "a name in a variable has a text" internal/route/params/params.go \
+    's/tv\.Value == nil \|\| //' \
+    go test -count=1 ./routeurl
+control "a name with a String method is printed as its text" internal/route/params/params.go \
+    's/ \|\| types\.NewMethodSet\(tv\.Type\)\.Len\(\) > 0//' \
+    go test -count=1 ./routeurl
+control "a name of a type defined as a string has no text" internal/route/params/params.go \
+    's/constant\.StringVal\(tv\.Value\), true/constant.StringVal(tv.Value), false/' \
+    go test -count=1 ./routeurl
+control "a bool has no text" internal/route/params/params.go \
+    's/types\.IsInteger\|types\.IsBoolean/types.IsInteger/' \
+    go test -count=1 ./routeurl
+control "a float is printed as a whole number" internal/route/params/params.go \
+    's/types\.IsInteger\|types\.IsBoolean/types.IsNumeric|types.IsBoolean/' \
+    go test -count=1 ./routeurl
+control "a function that takes a named route's parameters isn't read" internal/route/params/params.go \
+    's/\n\t"go\.laravel\.com\/web\.RedirectRoute": [^\n]*//' \
+    go test -count=1 -run TestFunctionsAreTheFrameworks ./internal/route/params
+control "the analyzer's words of a name without a value differ from the framework's" internal/route/params/params.go \
+    's/give the parameters as names and values in pairs/give the parameters in pairs/' \
+    go test -count=1 -run TestParametersAreReadAsTheFrameworkDoes ./internal/route/params
+control "the analyzer's words of a name that isn't a string differ from the framework's" internal/route/params/params.go \
+    's/the parameter name %v/the name %v/' \
+    go test -count=1 -run TestParametersAreReadAsTheFrameworkDoes ./internal/route/params
+control --in-place "the want of a route's parameter isn't what the framework says" testdata/route/params/params.go \
+    's/the parameter name 97 isn/the parameter name a isn/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "parameters that only some routes refuse in these words have a want" testdata/route/params/params.go \
+    's/urls\.Route\(ctx, name, 1, 2\)/$& \/\/ want `the parameter name 1 isn.t a string`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "parameters that no route takes are fine" testdata/route/params/params.go \
+    's/urls\.Route\(ctx, name, id\)/urls.Route(ctx, name, 1, 2)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the routes page shows a report on parameters the analyzer doesn't give" docs/routes.md \
+    's/the parameter name 2 isn/the parameter 2 isn/' \
+    go test -count=1 ./internal/readme
+control "the routes page lists parameters as silent that report" docs/routes.md \
+    's/urls\.Route\(r, "posts\.show", params\.\.\.\)/urls.Route(r, "posts.show", "post", 1, "tab")/' \
     go test -count=1 ./internal/readme
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \

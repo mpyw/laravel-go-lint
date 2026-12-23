@@ -1,5 +1,5 @@
-// Package validationrule defines an analyzer that reports three mistakes in
-// how a form's rules are written, each of which panics on every request.
+// Package validationrule defines an analyzer that reports four mistakes in
+// how a form's rules are written. The first three panic on every request.
 //
 // One is a rule of go.laravel.com/validation/rule that panics when it is
 // built: Regex or NotRegex given a constant pattern that doesn't compile, such
@@ -12,6 +12,10 @@
 //
 // The third is a rule.Each there on a field that holds no items, such as a
 // string.
+//
+// The last is a rule that looks for the field's value in a database, such as
+// rule.Exists, there on a field that it can't compare with a column, such as a
+// list. It fails for every value, without a query.
 //
 // The framework compiles a pattern with regexp.MustCompile, and so does
 // the analyzer. The Go version that built the analyzer decides which
@@ -34,11 +38,12 @@ import (
 const rulePath = "go.laravel.com/validation/rule"
 
 // Analyzer reports constant patterns of rule.Regex and rule.NotRegex that
-// don't compile, field pointers that validation.For refuses, and each
-// rule.Each on a field that holds no items.
+// don't compile, field pointers that validation.For refuses, each rule.Each on
+// a field that holds no items, and each database rule on a field that it can't
+// compare with a column.
 var Analyzer = &analysis.Analyzer{
 	Name:     "validationrule",
-	Doc:      "report go.laravel.com/validation/rule's Regex and NotRegex given a constant pattern that doesn't compile, which panic when the rule is built, a pointer given to rule.Field or a comparison such as rule.Same that isn't of a field of the form that input can name, and rule.Each on a field that isn't a slice, an array, or a map with string keys, both of which validation.For panics on",
+	Doc:      "report go.laravel.com/validation/rule's Regex and NotRegex given a constant pattern that doesn't compile, which panic when the rule is built, a pointer given to rule.Field or a comparison such as rule.Same that isn't of a field of the form that input can name, and rule.Each on a field that isn't a slice, an array, or a map with string keys, both of which validation.For panics on, and rule.Exists, rule.Unique, model.Exists, and model.Unique on a list, a map, or a struct, which they fail without a query",
 	URL:      "https://mpyw.github.io/laravel-go-lint/validation/#validationrule",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {

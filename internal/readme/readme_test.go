@@ -242,13 +242,15 @@ var (
 `
 
 // The validation preamble declares what the validation page's examples use:
-// a form, whose Rules method an example declares, and a pattern. The request
+// a form, whose Rules method an example declares, a model, and a pattern. The request
 // is given to the function around an example.
 const validationPreamble = `package %s
 
 import (
 	"context"
+	"database/sql/driver"
 
+	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -258,9 +260,16 @@ type StoreProduct struct {
 	SKU string
 }
 
+type Tag struct {
+	ID    int64
+	Names string
+}
+
 var (
 	pattern string
 	_       context.Context
+	_       driver.Value
+	_       model.Model
 	_       validation.Rules
 	_       rule.Check
 	_       *web.Request
@@ -313,12 +322,18 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
+	"go.laravel.com/urls"
 	"go.laravel.com/view"
 	"go.laravel.com/web"
 )
 
 var (
 	ctx      context.Context
+	id       int64
+	post     struct{ ID int64 }
+	comment  struct{ ID int64 }
+	params   []any
+	key      any
 	path     string
 	team     string
 	show     web.Handler
@@ -328,6 +343,7 @@ var (
 	_        routing.Resource
 	_        auth.Authenticate
 	_        = view.Share
+	_        = urls.Route
 )
 `
 

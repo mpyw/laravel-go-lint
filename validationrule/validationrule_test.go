@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, validationrule.Analyzer, "example.com/app/validation/each", "example.com/app/validation/pointer", "example.com/app/validation/regex")
+	analysistest.Run(t, dir, validationrule.Analyzer, "example.com/app/validation/database", "example.com/app/validation/each", "example.com/app/validation/pointer", "example.com/app/validation/regex")
 }
