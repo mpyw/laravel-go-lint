@@ -45,6 +45,8 @@ run_test "docs" bash -c 'python3 -I .github/scripts/check-docs-links.py && pytho
 # INVARIANTS.md's Counts table matches its rows, in every family, and its
 # Controls table matches controls.sh, whose controls are each whole.
 run_test "invariants" bash -c 'python3 -I scripts/check-invariants.py && python3 -I scripts/test-check-invariants.py'
+# The command that moves the rows of SITES.md at a framework upgrade.
+run_test "move-sites" python3 -I scripts/test-move-sites.py
 run_test "lean model" env LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel" go test -tags leanmodel -count=1 ./...
 # The framework runs generated factory calls, and must do what the Lean
 # model's port of it says. It needs the Lean model built, as above.

@@ -216,3 +216,7 @@ jobs:
       # and the Controls table matches controls.sh, whose controls are whole.
       - name: Check INVARIANTS.md and the controls
         run: python3 -I scripts/check-invariants.py && python3 -I scripts/test-check-invariants.py
+
+      # The command that moves the rows of SITES.md at a framework upgrade.
+      - name: Test move-sites.py
+        run: python3 -I scripts/test-move-sites.py

@@ -48,6 +48,14 @@ Stay silent unless you can show that the framework panics. A missed mistake cost
 
 A check that presupposes another is reported only when that other passes. A count field presupposes its relationship. An aggregate's column presupposes the aggregate's field. A column of a relationship's model presupposes the relationship. Without the guard, the report vanishes once the user fixes the first mistake, and so it was false. `proof/LaravelGoLint/Core/Check.lean` shows why the guard is needed.
 
+## Upgrade the framework
+
+1. Read the whole diff of the packages the analyzers check, and follow each rule that changed.
+2. Require the new version in `go.mod` and `testdata/go.mod`, and run `go mod tidy` in both.
+3. Run `python3 -I scripts/move-sites.py <old> <new>` once, on the rows of the old version. It moves the rows of `proof/SITES.md` whose site only moved, and prints the rows that a person must read.
+4. Run `TestEverySiteHasARow` in the sandbox. It gives the row of each new site. Read each site before you classify it.
+5. Update the other places that cite the framework by file and line, such as `proof/INVARIANTS.md`, the Lean files, and comments. No command does this.
+
 ## Tests that can fail
 
 `coverage.sh` shows that a test ran a branch. It doesn't show that a test fails when the branch is wrong.
