@@ -759,13 +759,14 @@ var fixtures = map[string]string{
 	"write":       "dbquery",
 	"path":        "routetable",
 	"builder":     "builderresult",
+	"database":    "validationrule",
 	"params":      "routeurl",
 }
 
-// silent are the analyzers whose reports are of calls that the framework
-// says nothing about, so SITES.md has no row with their words. The oracle
-// shows instead that the framework does nothing for each.
-var silent = []string{"builderresult"}
+// silent are the fixture packages whose wants are in our words, since the
+// framework says nothing, or not what is wrong, so SITES.md has no row with
+// their words. The oracle shows instead what the framework does for each.
+var silent = []string{"builder", "database"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
@@ -774,9 +775,9 @@ var (
 	wantRE    = regexp.MustCompile(`// want ((?:(?:` + patternRE.String() + `)[ \t]*)+)`)
 )
 
-// readWants gives each pattern of each analyzer's wants in testdata, as
-// literal text: a pattern is a regexp of the framework's message, and its
-// escapes are dropped.
+// readWants gives each pattern of each analyzer's wants in testdata, but for
+// those of the silent packages, as literal text: a pattern is a regexp of the
+// framework's message, and its escapes are dropped.
 func readWants(root string) (map[string][]string, error) {
 	out := map[string][]string{}
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -788,9 +789,13 @@ func readWants(root string) (map[string][]string, error) {
 			return err
 		}
 		for _, m := range wantRE.FindAllStringSubmatch(string(src), -1) {
-			analyzer, ok := fixtures[filepath.Base(filepath.Dir(path))]
+			pkg := filepath.Base(filepath.Dir(path))
+			analyzer, ok := fixtures[pkg]
 			if !ok {
 				return fmt.Errorf("%s holds a want, but its package isn't in fixtures", path)
+			}
+			if slices.Contains(silent, pkg) {
+				continue
 			}
 			for _, p := range patternRE.FindAllString(m[1], -1) {
 				want := p[1 : len(p)-1]
@@ -1049,7 +1054,7 @@ func read(t *testing.T, path string) string {
 // each site of model, factory, schedule, task, auth, validation/rule, routing,
 // middleware, the root package, and the go.laravel.com packages the first eight
 // import, and no row for a site that isn't there. Each want of the fixtures is the
-// words of a Reported row, but for those of the silent analyzers.
+// words of a Reported row, but for those of the silent packages.
 func TestEverySiteHasARow(t *testing.T) {
 	var sites []site
 	var errs []string
@@ -1075,7 +1080,6 @@ func TestEverySiteHasARow(t *testing.T) {
 		t.Fatal(err)
 	}
 	errs = append(errs, compare(sites, rows, ids, missed, wants)...)
-	maps.DeleteFunc(wants, func(analyzer string, _ []string) bool { return slices.Contains(silent, analyzer) })
 	errs = append(errs, unreported(rows, wraps, wants)...)
 	for _, e := range append(errs, counts(text, rows)...) {
 		t.Error(e)

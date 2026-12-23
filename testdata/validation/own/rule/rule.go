@@ -12,3 +12,6 @@ func NotRegex(pattern string) string { return pattern }
 
 // Each gives no rule.
 func Each(...validation.Rule) validation.Rule { return nil }
+
+// Exists gives no rule.
+func Exists(table, column string) validation.Rule { return nil }

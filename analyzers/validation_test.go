@@ -36,5 +36,5 @@ func TestValidationAnalyzersReportOnlyTheWants(t *testing.T) {
 			return nil, nil
 		},
 	}
-	analysistest.Run(t, dir, both, "example.com/app/validation/command", "example.com/app/validation/each", "example.com/app/validation/pointer", "example.com/app/validation/regex", "example.com/app/validation/shared", "example.com/app/validation/sometimes")
+	analysistest.Run(t, dir, both, "example.com/app/validation/command", "example.com/app/validation/database", "example.com/app/validation/each", "example.com/app/validation/pointer", "example.com/app/validation/regex", "example.com/app/validation/shared", "example.com/app/validation/sometimes")
 }

@@ -58,6 +58,7 @@ Issue #1 sets these rules for every area:
 | Panics | The framework's message, word for word |
 | Returns a fixed error | The framework's message, word for word. The oracle checks it as it checks a panic |
 | Does nothing, with no message | Our words: what the framework does instead, and the fix. Each such check needs an oracle case that shows the framework skipping the code |
+| Fails the input, with a message that doesn't tell what is wrong with the code | Our words: what always happens, and the fix where one is certain. Each such check needs an oracle case that shows the failure |
 
 In each case, report only what the framework does on every run, and stay silent when unsure.
 

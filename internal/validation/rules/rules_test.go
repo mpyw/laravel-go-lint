@@ -39,6 +39,26 @@ func TestTargetsAreTheFrameworks(t *testing.T) {
 	}
 }
 
+// TestCopiesAreTheFrameworks holds copies to the framework's source: it has
+// each exported method of its types that returns one value, of the type that it
+// is called on, and no other.
+func TestCopiesAreTheFrameworks(t *testing.T) {
+	got := map[string]bool{}
+	read := map[string]bool{"Check": true, "EachRule": true, "ExistsRule": true, "FieldRules": true, "UniqueRule": true}
+	for fn := range framework.Declared([]*packages.Package{framework.Rule(t), framework.Model(t)}) {
+		sig := fn.Signature()
+		if sig.Recv() == nil || !fn.Exported() || sig.Results().Len() != 1 || !types.Identical(sig.Results().At(0).Type(), sig.Recv().Type()) {
+			continue
+		}
+		if n, ok := sig.Recv().Type().(*types.Named); ok && read[n.Obj().Name()] {
+			got[fn.FullName()] = true
+		}
+	}
+	if !maps.Equal(got, copies) {
+		t.Errorf("the framework's methods that return a copy are\n%v\nbut copies has\n%v", got, copies)
+	}
+}
+
 // TestComparisonsAreTheFrameworks holds comparisons to the framework's source:
 // it has each exported function of package rule that makes a Check with an
 // otherPtr, itself or through a helper of the package, and no other. Its only
