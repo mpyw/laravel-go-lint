@@ -583,7 +583,7 @@ It reports a file only when all of these are true:
 - The file is in a directory `database/migrations`, and its name is a migration's, such as `2026_11_11_080000_create_tags_table.go`.
 - No entry of `All` has the file's name.
 - The file declares a function that an entry could run, a `func(context.Context) error`.
-- Nothing in the file is exported, and the rest of the package uses nothing in it. Tests don't count.
+- Nothing in the file is exported, methods included, and the rest of the package uses nothing in it. Tests don't count.
 
 > [!TIP]
 > Add the entry that `make:migration` would, as in `{Name: "2026_11_11_080000_create_tags_table", Run: createTagsTable},`.
@@ -921,7 +921,7 @@ A mistake in an earlier call of the chain comes first, such as an operator that 
 
 A default given to `table.ID()` isn't reported. Neither is a `db.Expr` that isn't written as a `db.Raw` in the call, such as `db.In(ids)` or one in a variable.
 
-`migrate:status` also warns of files that the analyzer leaves alone. A file may hold only helpers, or its migration may run under another name than the file's. The analyzer can't tell whether another package uses an exported function, or whether another build uses the function when a build constraint leaves a file out of the package. In a list, it leaves alone an entry in a variable, a `Run` in a variable that may be nil, and every entry when one has an index. It doesn't compare the names of an application's list with those of a Laravel package's.
+`migrate:status` also warns of files that the analyzer leaves alone. A file may hold only helpers, or its migration may run under another name than the file's. The analyzer can't tell whether another package uses an exported name or method, or whether another build uses the function when a build constraint leaves a file out of the package. In a list, it leaves alone an entry in a variable, a `Run` in a variable that may be nil, and every entry when one has an index. It assumes that no other package changes the list, as `migrations.All[0].Run = f` would. It doesn't compare the names of an application's list with those of a Laravel package's.
 
 The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults), and [`migration`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration).
 

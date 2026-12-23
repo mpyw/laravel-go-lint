@@ -2120,7 +2120,7 @@ control "a list of any name is the application's" internal/database/migrations/m
     's/v\.Name\(\) == "All" && //' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "an All of any type is a list of migrations" internal/database/migrations/migrations.go \
-    's/types\.TypeString\(v\.Type\(\)\.Underlying\(\), nil\) == "\[\]"\+call\.DB\+"\.Migration" && //' \
+    's/nil\) == "\[\]"\+call\.DB/nil) != "x"+call.DB/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a list of the package's tests is the application's" internal/database/migrations/migrations.go \
     's/ && !test\(fileAt\(pass, v\.Pos\(\)\)\)//' \
@@ -2187,6 +2187,9 @@ control "a file of helpers holds a migration" internal/database/migrations/migra
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "no other package uses an exported migration" internal/database/migrations/migrations.go \
     's/if obj\.Exported\(\) \{/if false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "no other package calls an exported method" internal/database/migrations/migrations.go \
+    's/fn\.Name\.IsExported\(\)/false/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a file whose name is in the list is left out of it" internal/database/migrations/migrations.go \
     's/listed \|\| !holds/listed \&\& false || !holds/' \

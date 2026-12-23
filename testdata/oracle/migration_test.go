@@ -114,6 +114,7 @@ var unwarned = map[string]string{
 	"2026_11_11_110000_create_plans_table.go": "another package may list its migration",
 	"2026_11_11_120000_seed_plans.go":         "init gives its function to the program",
 	"2026_11_11_130000_seed_roles.go":         "the program runs its function when it starts",
+	"2026_11_11_160000_seed_tags.go":          "another package may call its exported method",
 }
 
 // TestStatusWarnsOfTheFilesReported runs migrate:status on an application of

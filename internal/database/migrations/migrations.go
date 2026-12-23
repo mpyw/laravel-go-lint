@@ -163,8 +163,8 @@ func field(entry *ast.CompositeLit, place int, name string) ast.Expr {
 }
 
 // uses gives the files that hold something the rest of the package uses, or a
-// function that the file itself gives to a variable or uses in init, and
-// whether the package uses all. It leaves the package's tests out.
+// function that the file itself gives to a variable or uses in init, or an
+// exported method, and whether the package uses all. It leaves the package's tests out.
 func uses(pass *analysis.Pass, all *types.Var) (files map[string]bool, changed bool) {
 	files = map[string]bool{}
 	for _, f := range pass.Files {
@@ -174,6 +174,10 @@ func uses(pass *analysis.Pass, all *types.Var) (files map[string]bool, changed b
 		}
 		for _, decl := range f.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
+			// Another package may call an exported method, on a value that it gets.
+			if ok && fn.Recv != nil && fn.Name.IsExported() {
+				files[own] = true
+			}
 			starts := !ok || fn.Recv == nil && fn.Name.Name == "init"
 			ast.Inspect(decl, func(n ast.Node) bool {
 				id, ok := n.(*ast.Ident)
