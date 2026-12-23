@@ -129,6 +129,15 @@ type agent struct {
 // Refused are pointers to a part of the form, or of what it points to, that
 // isn't a field that input can name.
 var Refused = []func(r *web.Request){
+	// A form declared in a function is named as any other.
+	func(*web.Request) {
+		type form struct {
+			Title  string
+			secret string
+		}
+		var f form
+		_ = validation.For(&f, rule.Field(&f.secret, rule.Required)) // want `field pointer of type \*string on pointer\.form refers to an unexported or json:"-" field`
+	},
 	func(*web.Request) {
 		var f order
 		_ = validation.For(&f, rule.Field(&f.secret, rule.Required)) // want `field pointer of type \*string on pointer\.order refers to an unexported or json:"-" field`

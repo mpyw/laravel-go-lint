@@ -89,6 +89,14 @@ func text[T any](v T) validation.Rules {
 	return validation.For(&f, rule.Field(&v, rule.Required))
 }
 
+// locally declares a form, which reflection prints as pointer.form with T's
+// type in brackets.
+func locally[T any]() {
+	type form struct{ secret string }
+	var f form
+	_ = validation.For(&f, rule.Field(&f.secret, rule.Required))
+}
+
 // Unsure are pointers that the analyzer leaves alone. The framework panics on
 // most of them. The oracle doesn't run them.
 var Unsure = []func(r *web.Request){
@@ -121,6 +129,7 @@ var Unsure = []func(r *web.Request){
 		_ = inBox(&f, &f.Box)
 	},
 	func(*web.Request) { _ = text("") },
+	func(*web.Request) { locally[int]() },
 
 	// A pointer field may lead to the same place, and the framework then
 	// names that field.

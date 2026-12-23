@@ -34,12 +34,26 @@ func (f *page[T]) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Total, rule.Each(rule.Max(10))))
 }
 
+// locally declares a form, which reflection prints as each.form with T's type
+// in brackets.
 func locally[T any]() {
-	type row struct{ ID T }
 	type form struct{ Title string }
 	var f form
 	_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
-	_ = row{}
+}
+
+// Locally does so in a method of a generic type.
+func (page[_]) Locally() {
+	type form struct{ Title string }
+	var f form
+	_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
+}
+
+// titledBy has a field of a type that it declares.
+func titledBy[T any]() {
+	type title struct{ Text string }
+	var f struct{ Title *title }
+	_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))))
 }
 
 // crate has a field whose type reflection prints in a way of its own.
@@ -114,6 +128,8 @@ var Unsure = []func(r *web.Request){
 	func(*web.Request) { _, _ = validation.Validate(target()) },
 	func(*web.Request) { _ = (&page[int]{}).Rules() },
 	func(*web.Request) { locally[int]() },
+	func(*web.Request) { page[int]{}.Locally() },
+	func(*web.Request) { titledBy[int]() },
 
 	// The call isn't read.
 	func(*web.Request) {

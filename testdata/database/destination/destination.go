@@ -100,6 +100,11 @@ var Queries = []func() Built{
 	func() Built { return ran{members().GetInto(ctx, load)} },                 // want `scanning rows needs a pointer to a slice, but it was given func\(\) \[\]destination\.member`
 	func() Built { return ran{members().GetInto(ctx, box[member]{})} },        // want `scanning rows needs a pointer to a slice, but it was given destination\.box\[example\.com/app/database/destination\.member\]`
 	func() Built { return ran{members().GetInto(ctx, unsafe.Pointer(&one))} }, // want `scanning rows needs a pointer to a slice, but it was given unsafe\.Pointer`
+	// A type declared in a function is named as any other.
+	func() Built {
+		type row struct{ ID int64 }
+		return ran{members().GetInto(ctx, []row{})} // want `scanning rows needs a pointer to a slice, but it was given \[\]destination\.row`
+	},
 
 	func() Built { return ran{members().GetInto(ctx, &people)} },
 	func() Built { return ran{members().GetInto(ctx, (&people))} },

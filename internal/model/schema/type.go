@@ -1,7 +1,9 @@
 package schema
 
 import (
+	"fmt"
 	"go/types"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -21,22 +23,31 @@ func TypeSpellable(t types.Type) bool {
 	return ok
 }
 
-// TypeMentionsLocal reports whether TypeString's text of t names a type
-// declared in a function. In a generic function, the compiler adds the type
-// arguments that the function was called with to that name, as in
-// app.row[int], and TypeString, which can't tell, writes app.row.
-func TypeMentionsLocal(t types.Type) bool {
-	var w typeWriter
-	w.typ(t)
+// TypeWords writes a message, with each types.Type among args as reflect's
+// String gives it, and an untyped nil's as <nil>. It returns "" when
+// TypeString can't tell that of one.
+func TypeWords(format string, args ...any) string {
+	words := slices.Clone(args)
+	for i, arg := range args {
+		if t, ok := arg.(types.Type); ok {
+			s, ok := typeSpell(t)
+			if !ok {
+				return ""
+			}
+			words[i] = s
+		}
+	}
 
-	return w.local
+	return fmt.Sprintf(format, words...)
 }
 
 // typeSpell writes t as reflect's String does, and reports whether it knows
 // that reflect writes it so. The compiler writes the string, as its
 // NameString, and writes an instance's type arguments as link names, with
-// each package's path, which for a command is main. A struct or interface literal, or a type declared
-// in a function, is written there in a way spell doesn't follow.
+// each package's path, which for a command is main. A struct or interface
+// literal, or a type declared in a function, is written there in a way spell
+// doesn't follow. A type declared in a generic function has a name that spell
+// can't tell anywhere, as typeInGeneric says.
 func typeSpell(t types.Type) (string, bool) {
 	var w typeWriter
 	w.typ(t)
@@ -50,8 +61,6 @@ type typeWriter struct {
 	strings.Builder
 	link    bool
 	unknown bool
-	// local is set once a type declared in a function is written.
-	local bool
 }
 
 func (w *typeWriter) typ(t types.Type) {
@@ -60,6 +69,9 @@ func (w *typeWriter) typ(t types.Type) {
 		switch t.Kind() {
 		case types.UnsafePointer:
 			w.WriteString("unsafe.Pointer")
+		case types.UntypedNil:
+			// A nil has no type to reflect, and %T prints this.
+			w.WriteString("<nil>")
 		case types.Invalid:
 			w.unknown = true
 		default:
@@ -110,12 +122,12 @@ func (w *typeWriter) named(t *types.Named) {
 		w.WriteString(obj.Name())
 		return
 	}
-	local := obj.Parent() != obj.Pkg().Scope()
-	w.local = w.local || local
+	// The link name of a type declared in a function ends in a number that
+	// the compiler gives it, which any other name leaves out.
+	if obj.Parent() != obj.Pkg().Scope() && (w.link || typeInGeneric(obj)) {
+		w.unknown = true
+	}
 	if w.link {
-		// The link name of a type declared in a function ends in a
-		// number that the compiler gives it.
-		w.unknown = w.unknown || local
 		w.WriteString(typePathPrefix(typeLinkPath(obj.Pkg())))
 	} else {
 		w.WriteString(obj.Pkg().Name())
@@ -136,6 +148,48 @@ func (w *typeWriter) named(t *types.Named) {
 	}
 	w.WriteByte(']')
 	w.link = link
+}
+
+// typeInGeneric reports whether obj, a type declared in a function, is in one
+// with type parameters, of its own or of its receiver. The compiler adds what
+// they stand for to the type's name, as in app.row[int], also when they are
+// blank, and when the type is in a closure or doesn't mention them
+// (cmd/compile/internal/noder: withTParams in writer.go, mangle in reader.go,
+// Go 1.27.3). Any other function adds nothing: neither its own name, nor a
+// number that tells two types of one name apart.
+//
+// A closure outside any function has no type parameters. A function named _
+// isn't found, and never runs. Neither is one of an imported package, but
+// nothing there can give away a type that a function declares.
+func typeInGeneric(obj *types.TypeName) bool {
+	holds := func(fn *types.Func) bool {
+		sig := fn.Signature()
+		if sig.TypeParams().Len() == 0 && sig.RecvTypeParams().Len() == 0 {
+			return false
+		}
+		for s := obj.Parent(); s != nil; s = s.Parent() {
+			if s == fn.Scope() {
+				return true
+			}
+		}
+
+		return false
+	}
+	scope := obj.Pkg().Scope()
+	for _, name := range scope.Names() {
+		switch o := scope.Lookup(name).(type) {
+		case *types.Func:
+			if holds(o) {
+				return true
+			}
+		case *types.TypeName:
+			if n, ok := o.Type().(*types.Named); ok && slices.ContainsFunc(slices.Collect(n.Methods()), holds) {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 func (w *typeWriter) chanType(t *types.Chan) {

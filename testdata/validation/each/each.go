@@ -108,6 +108,18 @@ var Calls = []func(r *web.Request){
 		var f note
 		_ = rule.Field(&f.Title, rule.Each(rule.Max(10)))
 	},
+
+	// A type declared in a function is named as any other.
+	func(r *web.Request) {
+		type form struct{ Title string }
+		var f form
+		_ = r.ValidateInto(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.form\.Title requires a slice, array, or map field, not string`
+	},
+	func(*web.Request) {
+		type title struct{ Text string }
+		var f struct{ Title *title }
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on struct \{ Title \*each\.title \}\.Title requires a slice, array, or map field, not \*each\.title`
+	},
 }
 
 // Rules are the ways to give a field its rules.

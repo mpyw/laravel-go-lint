@@ -30,8 +30,9 @@ func NewReader(constant func(*types.Func) (string, bool)) *Reader {
 func (r *Reader) Read(t types.Type) *Model {
 	t = types.Unalias(t)
 	// An instance such as Box[int] isn't read: nothing here follows its
-	// type arguments into the fields, so stay silent on it.
-	if n, ok := t.(*types.Named); ok && n.TypeArgs().Len() > 0 || HasTypeParam(t) {
+	// type arguments into the fields, so stay silent on it. Neither is a
+	// type declared in a generic function, whose name isn't known.
+	if n, ok := t.(*types.Named); ok && (n.TypeArgs().Len() > 0 || !TypeSpellable(n)) || HasTypeParam(t) {
 		return nil
 	}
 	if m, ok := r.read[t]; ok {
@@ -153,6 +154,10 @@ func (r *Reader) readModel(t types.Type) *Model {
 			return m.Model
 		}
 		m.JoinRow, m.Model.Model, m.Name = true, embedded.Type(), typeName(embedded.Type())
+		// Every message of a join row names one of the two.
+		if !TypeSpellable(t) || !TypeSpellable(embedded.Type()) {
+			m.stop("", false)
+		}
 		relationsFrom = embedded.Type()
 		// The framework reads the join row's columns with db.Fields.
 		_, issues, ok := fieldColumns(join.Type(), nil, 0, nil)

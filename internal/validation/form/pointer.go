@@ -6,7 +6,6 @@
 package form
 
 import (
-	"fmt"
 	"go/types"
 	"slices"
 
@@ -44,7 +43,7 @@ func (t Target) Lookup(sizes types.Sizes, v *types.Var, index []int) (field *Fie
 	at := t.follow(v, index)
 	// A type parameter may stand for the form. Two fields without a size may
 	// have one address, which For refuses in other words.
-	if !Spelled(at.around[0]) || sizes.Sizeof(at.last()) == 0 {
+	if !schema.TypeSpellable(at.around[0]) || sizes.Sizeof(at.last()) == 0 {
 		return nil, ""
 	}
 	fields := indexFields(t.Type, indexed{})
@@ -61,7 +60,7 @@ func (t Target) Lookup(sizes types.Sizes, v *types.Var, index []int) (field *Fie
 	}
 	if found >= 0 {
 		f := fields[found]
-		return nil, words("JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *", f.syntax, t.Type, f.path)
+		return nil, schema.TypeWords("JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *", f.syntax, t.Type, f.path)
 	}
 	apart := at.declared && t.Value
 	if !at.inForm && !apart && at.mayBeIn(t.Type) {
@@ -73,7 +72,7 @@ func (t Target) Lookup(sizes types.Sizes, v *types.Var, index []int) (field *Fie
 			continue
 		}
 		if slices.Equal(f.index, at.through) {
-			return nil, words("cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When", t.Type, f.path, p.Elem())
+			return nil, schema.TypeWords("cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When", t.Type, f.path, p.Elem())
 		}
 		// For names the first of its pointers whose struct holds the address.
 		if at.mayBeIn(p.Elem()) {
@@ -82,7 +81,7 @@ func (t Target) Lookup(sizes types.Sizes, v *types.Var, index []int) (field *Fie
 	}
 	pointer := types.NewPointer(at.last())
 	if !at.inForm {
-		return nil, words("field pointer of type %s does not point to a field of %s (pass pointers to fields of the struct given to validation.For)", pointer, t.Type)
+		return nil, schema.TypeWords("field pointer of type %s does not point to a field of %s (pass pointers to fields of the struct given to validation.For)", pointer, t.Type)
 	}
 	// An embedded struct starts where its first field does, so the pointer may
 	// also be to a value around the field.
@@ -90,32 +89,11 @@ func (t Target) Lookup(sizes types.Sizes, v *types.Var, index []int) (field *Fie
 	for _, f := range fields {
 		start := offsetOf(sizes, t.Type, f.index)
 		if isStruct(f.t) && readsText(f.t) && start <= offset && offset < start+sizes.Sizeof(f.t) {
-			return nil, words("cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly", t.Type, f.path, f.t, t.Type, f.path)
+			return nil, schema.TypeWords("cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly", t.Type, f.path, f.t, t.Type, f.path)
 		}
 	}
 
-	return nil, words("field pointer of type %s on %s refers to an unexported or json:\"-\" field", pointer, t.Type)
-}
-
-// Spelled reports whether reflect's text of t is known. The compiler adds
-// type arguments to the name of a type declared in a generic function.
-func Spelled(t types.Type) bool {
-	return schema.TypeSpellable(t) && !schema.TypeMentionsLocal(t)
-}
-
-// words writes a message, with each type among args as reflect prints it, or
-// "" when that isn't known.
-func words(format string, args ...any) string {
-	for i, arg := range args {
-		if t, ok := arg.(types.Type); ok {
-			if !Spelled(t) {
-				return ""
-			}
-			args[i] = schema.TypeString(t)
-		}
-	}
-
-	return fmt.Sprintf(format, args...)
+	return nil, schema.TypeWords("field pointer of type %s on %s refers to an unexported or json:\"-\" field", pointer, t.Type)
 }
 
 // A place is where a pointer leads to.

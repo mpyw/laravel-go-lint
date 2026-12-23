@@ -76,10 +76,10 @@ func recycledParents(info *types.Info, call *ast.CallExpr) []RefusedParent {
 }
 
 // refuseParent returns arg, whose parentID is t and id, when modelValue
-// panics on it in words that name t, and how reflect writes t is known. It
-// isn't for a tuple, the results of one call that gives every argument.
+// panics on it. It isn't for a tuple, the results of one call that gives
+// every argument.
 func refuseParent(arg ast.Expr, t types.Type, id parentIDState) []RefusedParent {
-	if id != parentIDZero && id != parentNotModel || schema.HasTypeParam(t) || !schema.TypeSpellable(t) {
+	if id != parentIDZero && id != parentNotModel {
 		return nil
 	}
 

@@ -43,17 +43,22 @@ var Unsure = []func() Built{
 
 	// The words aren't known: a struct literal in a type argument.
 	func() Built { return ran{members().GetInto(ctx, box[struct{ X int }]{})} },
-	// A type declared in a function, which may be a generic one.
+	// A type declared in a function has a number of the compiler's there.
 	func() Built {
 		type row struct{ ID int64 }
-		return ran{members().GetInto(ctx, row{})}
+		return ran{members().GetInto(ctx, box[row]{})}
 	},
 }
 
 // generic takes a value of any type, and a pointer to a slice of one. The
-// oracle doesn't run it.
+// oracle doesn't run it. %T prints row as destination.row with the types of T,
+// L, and P in brackets.
 func generic[T any, L []T, P *[]T | *[]string](one T, list L, into P) []Built {
+	type row struct{ ID int64 }
+
 	return []Built{
+		ran{members().GetInto(ctx, row{})},
+		ran{members().SoleInto(ctx, []row{})},
 		ran{members().GetInto(ctx, one)},
 		ran{members().GetInto(ctx, &one)},
 		ran{members().GetInto(ctx, []T{one})},

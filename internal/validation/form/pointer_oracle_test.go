@@ -278,7 +278,7 @@ func (l *lookups) add(t types.Type, all []types.Type) {
 	field(pointer, l.variable("g", types.NewPointer(g)), fmt.Sprintf("f := new(%s)\n\t\tw.Fill(f)\n\t\tg := Pick[%s](w)", name(t), name(g)))
 	// The form is a part of a variable.
 	src, _, part := l.steps(t, true)
-	if !Spelled(part) {
+	if !schema.TypeSpellable(part) {
 		return
 	}
 	field(Target{l.variable("f", types.NewPointer(part)), false, part}, l.variable("g", t), fmt.Sprintf("var g %s\n\t\tw.Fill(&g)\n\t\tf := &g%s", name(t), src))

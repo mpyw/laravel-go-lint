@@ -86,7 +86,8 @@ var Unsure = []func(r *web.Request){
 	func(r *web.Request) { _ = r.BindInto(nil) },
 	func(*web.Request) { _, _ = validation.Validate[Unbound](ctx, nil) },
 
-	// The words would hold a number that the compiler gives the type.
+	// The words would hold a number that the compiler gives the type, also in
+	// a function that isn't generic.
 	func(r *web.Request) {
 		type row struct{ ID int }
 		var form struct {

@@ -78,9 +78,6 @@ func Run(pass *analysis.Pass) {
 // interface's or a type parameter's, or one that %T prints in a way
 // schema.TypeString doesn't follow.
 func refused(value types.TypeAndValue, subquery bool) (string, bool) {
-	if value.IsNil() {
-		return "<nil>", true
-	}
 	// A type parameter's underlying type is its constraint, an interface.
 	switch value.Type.Underlying().(type) {
 	case *types.Slice, *types.Array, *types.Interface:
@@ -90,7 +87,7 @@ func refused(value types.TypeAndValue, subquery bool) (string, bool) {
 		return "", false
 	}
 
-	return schema.TypeString(value.Type), schema.TypeSpellable(value.Type) && !schema.TypeMentionsLocal(value.Type)
+	return schema.TypeString(value.Type), schema.TypeSpellable(value.Type)
 }
 
 // isQuery reports whether t is *db.Query itself, and not a type defined as it.
