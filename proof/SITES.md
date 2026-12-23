@@ -101,7 +101,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `auth` | 0 | 12 | 6 | 0 | 18 |
-| `validation/rule` | 2 | 6 | 0 | 0 | 8 |
+| `validation/rule` | 5 | 3 | 0 | 0 | 8 |
 | `routing` | 6 | 10 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
@@ -138,7 +138,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 20 | 5 | 60 |
-| total | 138 | 560 | 207 | 52 | 957 |
+| total | 141 | 557 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -314,9 +314,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/verification.go:125` | error | `"auth: VerifyEmail stores the verification with the application's Users, but %T has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers"` | Missed | #6 |
 | `auth/verification.go:146` | error | `"This link has expired."` | Out of scope | It depends on the link that the user followed, and when. |
 | `auth/verification.go:148` | error | `"Invalid signature."` | Out of scope | It depends on the link that the user followed, and when. |
-| `validation/rule/date.go:131` | panic | `"validation: rule.%s requires a valid date.Date (pass &f.Field to compare against another field)"` | Missed | #5, MR70 |
-| `validation/rule/date.go:138` | panic | `"validation: rule.%s requires a non-zero time.Time (pass &f.Field to compare against another field)"` | Missed | #5 |
-| `validation/rule/date.go:150` | panic | `"validation: rule.%s takes a field pointer, date.Date, or time.Time, not %T"` | Missed | #5, MR70 |
+| `validation/rule/date.go:131` | panic | `"validation: rule.%s requires a valid date.Date (pass &f.Field to compare against another field)"` | Reported | validationrule: K30 |
+| `validation/rule/date.go:138` | panic | `"validation: rule.%s requires a non-zero time.Time (pass &f.Field to compare against another field)"` | Reported | validationrule: K30 |
+| `validation/rule/date.go:150` | panic | `"validation: rule.%s takes a field pointer, date.Date, or time.Time, not %T"` | Reported | validationrule: K30 |
 | `validation/rule/format.go:238` | panic | `"regexp: Compile(%v): %v"` | Reported | validationrule: K1 |
 | `validation/rule/format.go:244` | panic | `"regexp: Compile(%v): %v"` | Reported | validationrule: K1 |
 | `validation/rule/rule.go:96` | panic | `"validation: rule.%s must be used inside validation.For"` | Missed | MR71 |

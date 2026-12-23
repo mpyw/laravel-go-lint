@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"example.com/app/validation/each"
+	"example.com/app/validation/moment"
 	"example.com/app/validation/pointer"
 	"example.com/app/validation/regex"
 	"example.com/app/validation/signature"
@@ -24,14 +25,14 @@ import (
 // validationrule reports at a field pointer, since validation.Validate says the
 // same of a form's type, which no analyzer reports. It also leaves out those of
 // an embedded interface's Rules method, which don't say to declare a func.
-var validationWords = regexp.MustCompile(` can only be used as a direct struct field$|^rule\.Each on |^cannot reference |^field pointer of type .* (does not point to|refers to an unexported)|^the Rules method of .* declare it as func `)
+var validationWords = regexp.MustCompile(` can only be used as a direct struct field$|^rule\.Each on |^cannot reference |^field pointer of type .* (does not point to|refers to an unexported)|^the Rules method of .* declare it as func |^rule\.\w+ (takes a field pointer, |requires a (valid date\.Date|non-zero time\.Time) )`)
 
 // validationArea is the cases of the rules of go.laravel.com/validation/rule
 // that panic when they are built, of the forms with a misplaced
 // validation.Sometimes or a Rules method that can't be called, of the rule.Each
 // given to a field without items, and of the pointers that aren't of a form's
-// field. regex.Unsure, sometimes.Unsure, unsure.Unsure, each.Unsure, and
-// pointer.Unsure aren't here: the analyzers are silent on them, and the
+// field. regex.Unsure, moment.Unsure, sometimes.Unsure, unsure.Unsure,
+// each.Unsure, and pointer.Unsure aren't here: the analyzers are silent on them, and the
 // framework panics. Neither are sometimes.Once and own.Calls, whose wants are
 // outside their cases.
 var validationArea = func() area {
@@ -39,6 +40,7 @@ var validationArea = func() area {
 		groups: map[string][]func(){
 			"validation/regex.Patterns": regex.Patterns,
 			"validation/regex.Imports":  regex.Imports,
+			"validation/moment.Moments": moment.Moments,
 		},
 		origins: map[string][]any{},
 		use:     func(context.Context) {},

@@ -765,6 +765,9 @@ var fixtures = map[string]string{
 	"database":    "validationrule",
 	"distinct":    "validationrule",
 	"upload":      "validationrule",
+	"moment":      "validationrule",
+	"layout":      "validationrule",
+	"delimiter":   "validationrule",
 	"params":      "routeurl",
 }
 
@@ -773,7 +776,7 @@ var fixtures = map[string]string{
 // their words. The oracle shows instead what the framework does for each. The
 // wants of conflict are in the words of net/http, which routing/table.go:234
 // forwards, and its row has only "%v". The oracle compares them.
-var silent = []string{"builder", "database", "distinct", "upload", "conflict"}
+var silent = []string{"builder", "database", "distinct", "upload", "layout", "delimiter", "conflict"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".

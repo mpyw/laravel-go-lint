@@ -1671,6 +1671,156 @@ control "the validation page shows an upload rule in words the analyzer doesn't 
     's/it checks one upload, not/it takes one upload, not/' \
     go test -count=1 ./internal/readme
 
+# The arguments that a rule is built with: the dates of rule.After and the like.
+control "a rule that compares dates isn't known" internal/validation/argument/moment.go \
+    's/\tmomentRules \+ "DateEquals":[^\n]*\n//' \
+    go test -count=1 ./validationrule
+control "a refused date is reported at its call" validationrule/validationrule.go \
+    's/(argument\.Moment\([^\n]*\n\t+pass\.ReportRangef\()call\.Args\[0\]/$1call/' \
+    go test -count=1 ./validationrule
+control "a date that is no day of the calendar is fine" internal/validation/argument/moment.go \
+    's/ok && momentIsNoDay\(info, lit\)/ok \&\& momentIsNoDay(info, lit) \&\& false/' \
+    go test -count=1 ./validationrule
+control "a date with a part that isn't a constant is no day" internal/validation/argument/moment.go \
+    's/if value == nil \{\n\t+return false/if value == nil {\n\t\t\treturn true/' \
+    go test -count=1 ./validationrule
+control "the year 0 is in the calendar" internal/validation/argument/moment.go \
+    's/ \|\| fields\["Year"\] == 0//' \
+    go test -count=1 ./validationrule
+control "the parts of a date are read by their place" internal/validation/argument/moment.go \
+    's/name, elt = kv\.Key\.\(\*ast\.Ident\)\.Name, kv\.Value/elt = kv.Value/' \
+    go test -count=1 ./validationrule
+control "a zero time is fine" internal/validation/argument/moment.go \
+    's/if _, ok := e\.\(\*ast\.CompositeLit\); ok \{/if false {/' \
+    go test -count=1 ./validationrule
+control "a time in a variable is zero" internal/validation/argument/moment.go \
+    's/if _, ok := e\.\(\*ast\.CompositeLit\); ok \{/if true {/' \
+    go test -count=1 ./validationrule
+control "another name of date.Date is another type" internal/validation/argument/moment.go \
+    's/types\.TypeString\(types\.Unalias\(t\), nil\)/types.TypeString(t, nil)/' \
+    go test -count=1 ./validationrule
+control "an interface holds no date" internal/validation/argument/moment.go \
+    's/case \*types\.Interface:/case *types.Chan:/' \
+    go test -count=1 ./validationrule
+control "a pointer that isn't known to be nil is refused" internal/validation/argument/moment.go \
+    's/if !momentIsNilPointer\(info, e\) \{/if false \&\& !momentIsNilPointer(info, e) {/' \
+    go test -count=1 ./validationrule
+control "a nil pointer is taken" internal/validation/argument/moment.go \
+    's/if !momentIsNilPointer\(info, e\) \{/if true || !momentIsNilPointer(info, e) {/' \
+    go test -count=1 ./validationrule
+control "a function given nil returns nil" internal/validation/argument/moment.go \
+    's/return ok && info\.Types\[call\.Fun\]\.IsType\(\)/return ok/' \
+    go test -count=1 ./validationrule
+control "a pointer converted to a type is nil" internal/validation/argument/moment.go \
+    's/ && info\.Types\[call\.Args\[0\]\]\.IsNil\(\)//' \
+    go test -count=1 ./validationrule
+control --in-place "a refused date's want isn't what the framework says" testdata/validation/moment/moment.go \
+    's/not int64`/not int`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the name that the framework gives a rule of dates differs" internal/validation/argument/moment.go \
+    's/"before_or_equal"/"before_or_equals"/' \
+    go test -count=1 -run TestMomentsAreTheFrameworks ./internal/validation/argument
+control "the validation page shows a refused date in words the analyzer doesn't give" docs/validation.md \
+    's/rule\.after takes a field pointer/rule.After takes a field pointer/' \
+    go test -count=1 ./internal/readme
+
+# The layouts of rule.DateFormat.
+control "a layout isn't read" validationrule/validationrule.go \
+    's/case rulePath \+ "\.DateFormat":/case rulePath + ".dateFormat":/' \
+    go test -count=1 ./validationrule
+control "a layout with a part of a date is reported" internal/validation/argument/layout.go \
+    's/if layoutProbe\.Format\(layout\) != layout \{/if false \&\& layoutProbe.Format(layout) != layout {/' \
+    go test -count=1 ./validationrule
+control "a layout that isn't a constant is left out" internal/validation/argument/layout.go \
+    's/if value == nil \{\n\t+return ""/if value == nil {\n\t\t\tcontinue/' \
+    go test -count=1 ./validationrule
+control "a call without a layout is reported" internal/validation/argument/layout.go \
+    's/if len\(call\.Args\) == 0 \{/if false {/' \
+    go test -count=1 ./validationrule
+control "the probe writes a part of a layout as it is" internal/validation/argument/layout.go \
+    's/time\.FixedZone\("XXX", 60\*60\)/time.UTC/' \
+    go test -count=1 ./internal/validation/argument
+control --in-place "a layout that accepts dates has a want" testdata/validation/layout/layout.go \
+    's/(rule\.DateFormat\(iso\), [^\n]*)/$1 \/\/ want `accepts`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestALayoutWithoutADateAcceptsOnlyItself ./oracle'
+control --in-place "a layout that accepts only itself has no want" testdata/validation/layout/layout.go \
+    's/(rule\.DateFormat\("%Y-%m-%d"\), [^\n]*?) \/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestALayoutWithoutADateAcceptsOnlyItself ./oracle'
+control "the validation page shows a layout in words the analyzer doesn't give" docs/validation.md \
+    's/accepts only the text `Y-m-d`: write/takes only the text `Y-m-d`: write/' \
+    go test -count=1 ./internal/readme
+
+# The patterns that no text matches.
+control "a pattern that no text matches is fine" internal/validation/argument/pattern.go \
+    's/if patternMayMatch\(pattern\) \{/if true || patternMayMatch(pattern) {/' \
+    go test -count=1 ./validationrule
+control "a ^ may come after text" internal/validation/argument/pattern.go \
+    's/case syntax\.OpBeginText:/case syntax.OpBeginLine:/' \
+    go test -count=1 ./validationrule
+control "the end of the text may come before text" internal/validation/argument/pattern.go \
+    's/case syntax\.OpEndText:/case syntax.OpEndLine:/' \
+    go test -count=1 ./validationrule
+control "the start of a line is the start of the text" internal/validation/argument/pattern.go \
+    's/case syntax\.OpBeginText:/case syntax.OpBeginText, syntax.OpBeginLine:/' \
+    go test -count=1 ./validationrule
+control "the end of a line is the end of the text" internal/validation/argument/pattern.go \
+    's/case syntax\.OpEndText:/case syntax.OpEndText, syntax.OpEndLine:/' \
+    go test -count=1 ./validationrule
+control "a character may come after the end of the text" internal/validation/argument/pattern.go \
+    's/if from&\(patternStart\|patternInside\) == 0 \{/if from == 0 {/' \
+    go test -count=1 ./validationrule
+control "a pattern needs its last branch" internal/validation/argument/pattern.go \
+    's/ends \|= patternEnds\(sub, from\)/ends = patternEnds(sub, from)/' \
+    go test -count=1 ./validationrule
+control "a part under a ? is needed" internal/validation/argument/pattern.go \
+    's/case syntax\.OpCapture, syntax\.OpPlus:/case syntax.OpCapture, syntax.OpPlus, syntax.OpQuest:/' \
+    go test -count=1 ./validationrule
+control "a part under a * is needed" internal/validation/argument/pattern.go \
+    's/case syntax\.OpCapture, syntax\.OpPlus:/case syntax.OpCapture, syntax.OpPlus, syntax.OpStar:/' \
+    go test -count=1 ./validationrule
+control "a part under a + may be left out" internal/validation/argument/pattern.go \
+    's/case syntax\.OpCapture, syntax\.OpPlus:/case syntax.OpCapture:/' \
+    go test -count=1 ./validationrule
+control "a pattern with a repeat isn't written out" internal/validation/argument/pattern.go \
+    's/re\.Simplify\(\)/re/' \
+    go test -count=1 -run TestPatternMayMatchReadsRepeats ./internal/validation/argument
+control "regexp matches a pattern that no text should" internal/validation/argument/pattern.go \
+    's/case syntax\.OpBeginText:/case syntax.OpBeginText, syntax.OpBeginLine, syntax.OpEndLine:/' \
+    go test -count=1 -run TestPatternMayMatchAgreesWithRegexp ./internal/validation/argument
+control "NotRegex fails for a pattern that no text matches" internal/validation/argument/pattern.go \
+    's/if name == "NotRegex" \{/if false {/' \
+    go test -count=1 ./validationrule
+control "the delimiters of a pattern aren't known" internal/validation/argument/pattern.go \
+    's/if end == 0 \|\| /if true || end == 0 || /' \
+    go test -count=1 ./validationrule
+control "a pattern with one delimiter has two" internal/validation/argument/pattern.go \
+    's/if end == 0 \|\| /if /' \
+    go test -count=1 ./validationrule
+control "any character is a delimiter" internal/validation/argument/pattern.go \
+    's/ \|\| !strings\.Contains\("[^"]*", pattern\[:1\]\)//' \
+    go test -count=1 ./validationrule
+control "Go has PHP's flag u" internal/validation/argument/pattern.go \
+    's/strings\.ReplaceAll\(pattern\[end\+1:\], "u", ""\)/pattern[end+1:]/' \
+    go test -count=1 ./validationrule
+control "any text after a pattern is its flags" internal/validation/argument/pattern.go \
+    's/if strings\.Trim\(flags, "imsU"\) != "" \{/if false {/' \
+    go test -count=1 ./validationrule
+control "the flags of a pattern are dropped" internal/validation/argument/pattern.go \
+    's/if flags != "" \{/if false {/' \
+    go test -count=1 ./validationrule
+control "a pattern to write that no text matches is given" internal/validation/argument/pattern.go \
+    's/if !patternMayMatch\(inner\) \{/if false {/' \
+    go test -count=1 ./validationrule
+control --in-place "a pattern that a text matches has a want" testdata/validation/delimiter/delimiter.go \
+    's/("\/\[a-z\]\+\/"\), "\/abc\/" \},)/$1 \/\/ want `fails`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPatternThatNoTextMatches ./oracle'
+control --in-place "a pattern that no text matches has no want" testdata/validation/delimiter/delimiter.go \
+    's/("\/\^\[a-z\]\+\$\/"\), "abc") \/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPatternThatNoTextMatches ./oracle'
+control "the validation page shows a pattern in words the analyzer doesn't give" docs/validation.md \
+    's/whose delimiters Go reads as characters/whose delimiters Go takes as characters/' \
+    go test -count=1 ./internal/readme
+
 # The operators of queries, the dbquery analyzer's check.
 control "an operator in capitals is refused" internal/database/operator/operator.go \
     's/strings\.ToLower\(strings\.TrimSpace\(operator\)\)/strings.TrimSpace(operator)/' \
