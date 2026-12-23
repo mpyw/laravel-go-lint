@@ -1,11 +1,11 @@
 # Validation
 
-The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Each mistake but the last panics on every request to the route, and the analyzers report that panic before the program runs. The last fails every request that gives the field a value, with a message that doesn't tell why.
+The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Most of the mistakes panic on every request to the route, and the analyzers report that panic before the program runs. The last three don't panic. A [database rule](#a-database-rule-on-a-list-a-map-or-a-struct) or an [upload rule](#an-upload-rule-on-a-list) on a wrong field fails every value it is given, with a message that doesn't tell why, and a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each` never fails.
 
 | Analyzer | Checks | Reports |
 | --- | --- | --- |
 | [`validationform`](#validationform) | How a form's struct is built | A [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, and a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call |
-| [`validationrule`](#validationrule) | How a form's rules are written | [Patterns](#patterns) that don't compile, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, and a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column |
+| [`validationrule`](#validationrule) | How a form's rules are written | [Patterns](#patterns) that don't compile, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, and an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list |
 
 ## What it reports
 
@@ -502,6 +502,116 @@ rule.Field(&form.TagIDs, rule.Max(20), rule.Each(model.Exists[Tag]()))
 > [!NOTE]
 > `model.Unique[Tag]()` on a field whose name isn't a column of `Tag` panics first, in the framework's words. The report is what the rule does once it names a column.
 
+#### `rule.Distinct` outside `rule.Each`
+
+`rule.Distinct` compares a value with the others that the same `rule.Each` gives it. On the list itself there is only one value, the list, so the rule never fails, and repeats pass. The framework says nothing.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type StorePost struct {
+	Tags []string `json:"tags"`
+}
+
+var form StorePost
+validation.For(&form,
+	rule.Field(&form.Tags, rule.Max(5), rule.Distinct),
+)
+```
+
+</td>
+<td><code>rule.Distinct on requests.StorePost.tags never fails: outside rule.Each, it has no other value to compare with; use rule.Each to check each element</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type OrderLine struct{ SKU string }
+
+func (l *OrderLine) Rules() validation.Rules {
+	return validation.For(l,
+		rule.Field(&l.SKU, rule.Distinct),
+	)
+}
+```
+
+</td>
+<td><code>rule.Distinct on requests.OrderLine.SKU never fails: outside rule.Each, it has no other value to compare with</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the linter's own words, at the rule. To fix a list, give the rule to its elements:
+
+```go
+rule.Field(&form.Tags, rule.Max(5), rule.Each(rule.Distinct))
+```
+
+| Question | Answer |
+| --- | --- |
+| Which fields are reported | A field of any type, since the rule has one value there whatever it is |
+| What of a form inside a list | Its `Rules` method gives the rule to one item at a time, so the items aren't compared with each other. That needs a `rule.Func` on the list |
+| When the report names `rule.Each` | When the elements are bools, numbers, strings, or other values that a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct) compares, but not bytes. `rule.Each(rule.Distinct)` also compares structs, lists, and the elements of an `any`, though the report doesn't say so |
+
+#### An upload rule on a list
+
+`rule.File`, `rule.Image`, `rule.Mimes`, and `rule.Extensions` check one upload. A field that is a list never has one: the framework gives the rule a list even when the request has a single file. So the rule fails for every value, and the user sees a message such as `The photos field must be an image.` for photos that are images.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type StoreAlbum struct {
+	Photos []*web.Upload `json:"photos"`
+}
+
+var form StoreAlbum
+r.ValidateInto(&form,
+	rule.Field(&form.Photos, rule.Required, rule.Image),
+)
+```
+
+</td>
+<td><code>rule.Image on requests.StoreAlbum.photos fails for every value: it checks one upload, not []*web.Upload; use rule.Each to check each element</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Pair [2]*web.Upload }
+validation.For(&form,
+	rule.Field(&form.Pair, rule.Mimes("pdf")),
+)
+```
+
+</td>
+<td><code>rule.Mimes on struct { Pair [2]*web.Upload }.Pair fails for every value: it checks one upload, not [2]*web.Upload</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the linter's own words, at the rule. To fix it, give the rule to each upload. `rule.Max` counts the uploads of a list, and measures one upload in kilobytes, so it works in both places:
+
+```go
+rule.Field(&form.Photos, rule.Max(10), rule.Each(rule.Image, rule.Max(2048)))
+```
+
+| Question | Answer |
+| --- | --- |
+| Which types are reported | A slice, an array, and a map, of any elements, also behind a pointer or in a `validation.Sometimes`. A field that is missing or null has no value, so the rule doesn't run |
+| When the report names `rule.Each` | When a request can bind an upload to each element: in a `[]*web.Upload`, and in a map of `*web.Upload` with string keys. A request with a list of uploads for an array, or for a list type of your own, is refused before the rules run: use a `[]*web.Upload`. Calls of `QueryInto` and `validation.Validate` have no uploads that the rules can read, so it isn't named there |
+
 ## When it stays silent
 
 <table>
@@ -731,6 +841,43 @@ validation.For(&form,
 <td>
 
 ```go
+var form struct{ Tags []string }
+validation.For(&form,
+	rule.Field(&form.Tags, rule.Each(rule.Distinct)),
+)
+```
+
+</td>
+<td>The rule compares the elements.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ File any }
+validation.For(&form, rule.Field(&form.File, rule.Image))
+```
+
+</td>
+<td>The field may hold one upload.</td>
+</tr>
+<tr>
+<td>
+
+```go
+image := rule.Image
+
+var form struct{ Photos []*web.Upload }
+validation.For(&form, rule.Field(&form.Photos, image))
+```
+
+</td>
+<td>The rule isn't written in the call.</td>
+</tr>
+<tr>
+<td>
+
+```go
 type StoreOrder struct {
 	Shipping struct{ City string }
 }
@@ -792,7 +939,7 @@ func (f *StorePage[T]) Rules() validation.Rules {
 </tbody>
 </table>
 
-The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of `Rules` methods are in [`signature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation/signature). Those of field pointers are in [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go). Those of database rules are in [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/unsure.go).
+The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/unsure.go). Those of `Sometimes` are in [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go). Those of `Rules` methods are in [`signature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation/signature). Those of field pointers are in [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/unsure.go). Those of `rule.Each` are in [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/unsure.go). Those of database rules are in [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/unsure.go). Those of `rule.Distinct` are in [`distinct.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/distinct.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/unsure.go), and those of upload rules in [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/unsure.go).
 
 ## How it is checked
 
@@ -800,6 +947,7 @@ The cases of patterns are in [`regex.go`](https://github.com/mpyw/laravel-go-lin
 | --- | --- |
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
 | [Database rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/dbrule_test.go) | Each case of [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) runs without a database. A rule with a report must fail all the same, and one without must ask for the database. |
+| [`rule.Distinct` and upload rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/listrule_test.go) | Each case of [`distinct.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/distinct.go) runs with a repeat in its value. A rule with a report must pass all the same, and one without must fail. Each case of [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go) is given a request with images. A rule with a report must fail all the same, and one without must pass. |
 | [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes` or the `Rules` method that the analyzer finds, and on none when it finds none. |
 | [Random pointers](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/pointer_oracle_test.go) | Pointers to parts of such forms, and of other variables that may lead into them, are given to `validation.For`, which must take each field that the analyzer takes, and refuse the others in the words of the report. |
 | [Lean proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Walk.lean) | A report is the framework's first panic. A form that a binding call accepts has no misplaced `Sometimes` at any depth. |

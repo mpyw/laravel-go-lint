@@ -111,3 +111,53 @@ func TestComparisonsAreTheFrameworks(t *testing.T) {
 		t.Errorf("the framework's rules that take a field pointer are\n%v\nbut comparisons has\n%v", got, comparisons)
 	}
 }
+
+// TestFileRulesAreTheFrameworks holds fileRules to the framework's source: it
+// has each exported function and variable of package rule that asks a field for
+// its File, itself or through a function of the package, and no other.
+func TestFileRulesAreTheFrameworks(t *testing.T) {
+	pkg := framework.Rule(t)
+	bodies := map[types.Object]ast.Node{}
+	for _, f := range pkg.Syntax {
+		for _, decl := range f.Decls {
+			switch decl := decl.(type) {
+			case *ast.FuncDecl:
+				bodies[pkg.TypesInfo.Defs[decl.Name]] = decl
+			case *ast.GenDecl:
+				for _, spec := range decl.Specs {
+					if spec, ok := spec.(*ast.ValueSpec); ok {
+						for i, value := range spec.Values {
+							bodies[pkg.TypesInfo.Defs[spec.Names[i]]] = value
+						}
+					}
+				}
+			}
+		}
+	}
+	asks := map[types.Object]bool{}
+	for grew := true; grew; {
+		grew = false
+		for obj, body := range bodies {
+			ast.Inspect(body, func(n ast.Node) bool {
+				if id, ok := n.(*ast.Ident); ok && !asks[obj] {
+					used := pkg.TypesInfo.Uses[id]
+					fn, isFunc := used.(*types.Func)
+					if asks[used] || isFunc && fn.FullName() == "(go.laravel.com/validation.Field).File" {
+						asks[obj], grew = true, true
+					}
+				}
+
+				return true
+			})
+		}
+	}
+	got := map[string]bool{}
+	for obj := range asks {
+		if obj.Exported() {
+			got[obj.Name()] = true
+		}
+	}
+	if !maps.Equal(got, fileRules) {
+		t.Errorf("the framework's rules that check an upload are\n%v\nbut fileRules has\n%v", got, fileRules)
+	}
+}

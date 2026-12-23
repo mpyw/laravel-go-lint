@@ -4,6 +4,9 @@ package rule
 
 import "go.laravel.com/validation"
 
+// Distinct and Image are no rules.
+var Distinct, Image validation.Rule
+
 // Regex returns the pattern as it is.
 func Regex(pattern string) string { return pattern }
 
