@@ -230,9 +230,9 @@ func (c *check) database(name string, call *ast.CallExpr, field *form.Field) {
 	if ok, known := form.Compares(field.Type); ok || !known {
 		return
 	}
-	format := "%s on %s.%s fails for every value without a query: it can't compare %s with a column"
+	format := "%s on %s.%s fails for every value, without a query: it can't compare %s with a column"
 	item, _ := form.Item(field.Type)
-	if ok, _ := form.Compares(item); ok {
+	if ok, _ := form.Compares(item); ok && !isByte(item) {
 		format += "; use rule.Each to check each element"
 		if name == "model.Unique" && len(call.Args) == 0 {
 			// The rule takes the column from the last part of the element's
@@ -243,6 +243,14 @@ func (c *check) database(name string, call *ast.CallExpr, field *form.Field) {
 	if words := schema.TypeWords(format, name, c.form.Type, field.Path, field.Type); words != "" {
 		c.pass.ReportRangef(call, "%s", words)
 	}
+}
+
+// isByte reports whether t is a byte, whose list is one value to its user, such
+// as a hash or a json.RawMessage. A lookup of each byte is no fix for that.
+func isByte(t types.Type) bool {
+	b, ok := t.Underlying().(*types.Basic)
+
+	return ok && b.Kind() == types.Uint8
 }
 
 // built returns the name and the call of the function of package rule or

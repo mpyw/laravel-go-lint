@@ -1,6 +1,6 @@
 # Validation
 
-The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Each mistake but the last panics on every request to the route, and the analyzers report that panic before the program runs. The last fails the request, whatever its input is, with a message that doesn't tell why.
+The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Each mistake but the last panics on every request to the route, and the analyzers report that panic before the program runs. The last fails every request that gives the field a value, with a message that doesn't tell why.
 
 | Analyzer | Checks | Reports |
 | --- | --- | --- |
@@ -428,7 +428,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 
 #### A database rule on a list, a map, or a struct
 
-`rule.Exists`, `rule.Unique`, `model.Exists`, and `model.Unique` look for the field's value in a column. They can't compare a list, a map, or a struct with one. The rule then fails without a query, whatever the value is, and the user sees its usual message, such as `The selected name is invalid.`. Nothing says that the rule is on the wrong field.
+`rule.Exists`, `rule.Unique`, `model.Exists`, and `model.Unique` look for the field's value in a column. They can't compare a list, a map, or a struct with one. The rule then fails for every value, without a query, and the user sees its usual message, such as `The selected name is invalid.`. Nothing says that the rule is on the wrong field.
 
 <table>
 <thead>
@@ -446,7 +446,7 @@ validation.For(&form,
 ```
 
 </td>
-<td><code>model.Exists on struct { TagIDs []int64 }.TagIDs fails for every value without a query: it can't compare []int64 with a column; use rule.Each to check each element</code></td>
+<td><code>model.Exists on struct { TagIDs []int64 }.TagIDs fails for every value, without a query: it can't compare []int64 with a column; use rule.Each to check each element</code></td>
 </tr>
 <tr>
 <td>
@@ -463,7 +463,7 @@ r.ValidateInto(&form,
 ```
 
 </td>
-<td><code>model.Unique on requests.StoreTags.names fails for every value without a query: it can't compare []string with a column; use rule.Each to check each element, and name the column</code></td>
+<td><code>model.Unique on requests.StoreTags.names fails for every value, without a query: it can't compare []string with a column; use rule.Each to check each element, and name the column</code></td>
 </tr>
 <tr>
 <td>
@@ -480,7 +480,7 @@ validation.Validate(ctx, &form,
 ```
 
 </td>
-<td><code>rule.Exists on struct { Author requests.Author }.Author fails for every value without a query: it can't compare requests.Author with a column</code></td>
+<td><code>rule.Exists on struct { Author requests.Author }.Author fails for every value, without a query: it can't compare requests.Author with a column</code></td>
 </tr>
 </tbody>
 </table>
@@ -495,7 +495,7 @@ rule.Field(&form.TagIDs, rule.Max(20), rule.Each(model.Exists[Tag]()))
 | --- | --- |
 | Which types are reported | A list, a map, and a struct, also behind a pointer or in a `validation.Sometimes`. An empty list fails too. A field that is missing or null has no value, so the rule doesn't run |
 | Which types the rules compare | A bool, a number, and a string, also of a named type, a `driver.Valuer`, such as `uuid.UUID` or `date.Date`, and a type that writes and reads text, such as `time.Time`, unless its pointer is a `sql.Scanner` |
-| When the report names `rule.Each` | When the rule can compare the elements: those of a list or of a map with string keys. It doesn't for a struct, or for a list of structs. Give the rule to a field inside instead |
+| When the report names `rule.Each` | When the rule can compare the elements: those of a list or of a map with string keys. It doesn't for a struct, or for a list of structs: give the rule to a field inside instead. It doesn't for bytes either, such as a `[]byte`, a `json.RawMessage`, or a `[32]byte`, since the rule would look for each byte |
 | Why `model.Unique` needs a column there | Without one, it takes the column from the field's name. An element has none, so the framework panics |
 | Which rules are read | One written in the call, where a `rule.Each` is read too. `Where`, `WhereGroup`, `Ignore`, `IgnoreCase`, and `Message` don't change the value that a rule compares |
 

@@ -19,6 +19,11 @@ var (
 	find   = rule.Exists
 )
 
+// crate has a field whose type reflection prints in a way of its own.
+type crate struct {
+	Box shared.Page[struct{ ID int }]
+}
+
 // typed has a field whose type isn't known.
 func typed[T ~[]int64](ctx context.Context) (validation.Errors, error) {
 	var f struct{ IDs T }
@@ -55,7 +60,7 @@ var Unsure = []Case{
 	},
 	// Its text isn't.
 	func(ctx context.Context) (validation.Errors, error) {
-		var f struct{ Box shared.Page[struct{ ID int }] }
+		var f crate
 		return validation.Validate(ctx, &f, rule.Field(&f.Box, rule.Exists("tags", "id")))
 	},
 	// The field isn't.

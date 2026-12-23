@@ -1519,10 +1519,13 @@ control "a database rule on a field that isn't known is read" internal/validatio
     's/if field == nil \{\n\t\treturn\n/if false {\n\t\treturn\n/' \
     go test -count=1 ./validationrule
 control "the fix of a database rule is always rule.Each" internal/validation/rules/rules.go \
-    's/if ok, _ := form\.Compares\(item\); ok \{/if true {\n\t\t_ = item/' \
+    's/if ok, _ := form\.Compares\(item\); ok && !isByte\(item\) \{/if item == nil || !isByte(item) {/' \
     go test -count=1 ./validationrule
 control "the fix of a database rule is never given" internal/validation/rules/rules.go \
-    's/if ok, _ := form\.Compares\(item\); ok \{/if ok, _ := form.Compares(item); false \&\& ok {/' \
+    's/form\.Compares\(item\); ok && !isByte/form.Compares(item); false \&\& ok \&\& !isByte/' \
+    go test -count=1 ./validationrule
+control "the fix of a database rule on bytes is rule.Each" internal/validation/rules/rules.go \
+    's/ && !isByte\(item\)//' \
     go test -count=1 ./validationrule
 control "a model.Unique with a column has to name it" internal/validation/rules/rules.go \
     's/ && len\(call\.Args\) == 0//' \
@@ -1546,7 +1549,7 @@ control --in-place "a rule that fails without a query has no want" testdata/vali
     's/(&f\.Codes, rule\.Exists\([^\n]*?) \/\/ want [^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestADatabaseRuleFailsWithoutAQuery ./oracle'
 control "the validation page shows a database rule in words the analyzer doesn't give" docs/validation.md \
-    's/fails for every value without a query/fails for each value without a query/' \
+    's/fails for every value, without a query: it/fails for each value, without a query: it/' \
     go test -count=1 ./internal/readme
 
 # The operators of queries, the dbquery analyzer's check.
