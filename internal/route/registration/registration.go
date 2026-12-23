@@ -182,6 +182,24 @@ func RouteMethod(info *types.Info, call *ast.CallExpr) (name string, on ast.Expr
 	return methodOf(info, call, route)
 }
 
+// Registering is the call that registers the route e, and the name of the
+// method of *routing.Router that it calls, when e is that call, or calls of
+// *routing.Route's methods on it, as in route.Get("/", home).Name("home").
+// The name is "" for any other route, such as one in a variable.
+func Registering(info *types.Info, e ast.Expr) (name string, call *ast.CallExpr) {
+	for {
+		call, ok := ast.Unparen(e).(*ast.CallExpr)
+		if !ok {
+			return "", nil
+		}
+		if _, e = RouteMethod(info, call); e == nil {
+			name, _ = RouterMethod(info, call)
+
+			return name, call
+		}
+	}
+}
+
 func methodOf(info *types.Info, call *ast.CallExpr, receiver string) (name string, on ast.Expr) {
 	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 	if !ok {

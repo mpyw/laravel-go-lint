@@ -75,6 +75,11 @@ func Fills(to string, params []string) bool {
 	return checkDestination(to, params) == nil
 }
 
+// Nameable reports whether a parameter of a path or a domain can have a name.
+func Nameable(name string) bool {
+	return isName(name)
+}
+
 // Add registers a pattern in mux, and returns what the framework says when
 // mux refuses it, or "". The words are those of the net/http that the
 // program is built with.

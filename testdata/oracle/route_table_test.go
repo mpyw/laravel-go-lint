@@ -68,8 +68,9 @@ func TestHandlerRejectsExactlyTheRoutesReported(t *testing.T) {
 	}
 }
 
-// linesOf returns the file of a case, and its first and last line.
-func linesOf(t *testing.T, c table.Case) (file string, start, end int) {
+// linesOf returns the file of a case, which is a function, and its first and
+// last line.
+func linesOf(t *testing.T, c any) (file string, start, end int) {
 	t.Helper()
 	fn := runtime.FuncForPC(reflect.ValueOf(c).Pointer())
 	file, start = fn.FileLine(fn.Entry())
