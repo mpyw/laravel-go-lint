@@ -758,6 +758,8 @@ var fixtures = map[string]string{
 	"destination": "dbquery",
 	"write":       "dbquery",
 	"path":        "routetable",
+	"table":       "routetable",
+	"conflict":    "routetable",
 	"builder":     "builderresult",
 	"database":    "validationrule",
 	"params":      "routeurl",
@@ -765,8 +767,10 @@ var fixtures = map[string]string{
 
 // silent are the fixture packages whose wants are in our words, since the
 // framework says nothing, or not what is wrong, so SITES.md has no row with
-// their words. The oracle shows instead what the framework does for each.
-var silent = []string{"builder", "database"}
+// their words. The oracle shows instead what the framework does for each. The
+// wants of conflict are in the words of net/http, which routing/table.go:234
+// forwards, and its row has only "%v". The oracle compares them.
+var silent = []string{"builder", "database", "conflict"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
@@ -814,12 +818,14 @@ func readWants(root string) (map[string][]string, error) {
 
 var verbRE = regexp.MustCompile(`%(\[[0-9]+\])?[-+# 0]*[0-9]*(\.[0-9]+)?[a-zA-Z]`)
 
-var prefixRE = regexp.MustCompile(`^[a-z]+: `)
+// prefixRE matches the start of a format that the reports leave out: a
+// package's prefix, such as "db: ", or the place and the route that start a
+// line of routing's error.
+var prefixRE = regexp.MustCompile(`^(?:[a-z]+|%s: %s): `)
 
 // instance gives a regexp that matches the words of format with any
-// values, without the package's prefix, such as "db: ", which the reports
-// leave out. They keep that of mustCompile and of bareElem, which names no
-// package of the framework.
+// values, without what prefixRE matches. The reports keep the start of
+// mustCompile and of bareElem, which names no package of the framework.
 func instance(format string) *regexp.Regexp {
 	if format != mustCompile && format != bareElem {
 		format = prefixRE.ReplaceAllString(format, "")

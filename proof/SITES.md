@@ -48,7 +48,7 @@ It reads the source without its types, so it doesn't see words written in any ot
 
 - `auth.Denial`'s `Error` method returns the policy's message, or the phrase of an HTTP status (`auth/policy.go:67`).
 - `web.Abortf` hands its words on to `web.Errorf`. `middleware` and `routing` call it. `middleware`'s words answer a request to a host that isn't trusted (`middleware/hosts.go:43`), or for a feature that isn't active (`middleware/feature.go:80`). `routing`'s words answer a request that isn't a well-formed broadcast authorization (`routing/channels.go:214`, `:251`), or a live validation that the route doesn't take (`routing/table.go:249`).
-- `http.ServeMux` writes the words of the panic that `routing/table.go:234` turns into an error.
+- `http.ServeMux` writes the words of the panic that `routing/table.go:234` turns into an error. `routetable` reports those of a conflict (R18 in `INVARIANTS.md`).
 - `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:158`).
 - `web.InputError`'s returns what its method `summary` gives: the message of the first field that failed, which the field's rule wrote, or `The given data was invalid.`, translated, with a translated `(and :count more errors)` after it when more fail (`web/error.go:202`).
 - The `telemetry.Failure` that a request's trace span gets for a status of 500 or more has the phrase of that status, from `net/http` (`web/tracing.go:47`).
@@ -87,7 +87,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`).
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes. The oracle compares them with the framework's.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -102,7 +102,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `auth` | 0 | 12 | 6 | 0 | 18 |
 | `validation/rule` | 2 | 6 | 0 | 0 | 8 |
-| `routing` | 4 | 12 | 2 | 4 | 22 |
+| `routing` | 6 | 10 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
@@ -138,7 +138,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 20 | 5 | 60 |
-| total | 134 | 564 | 207 | 52 | 957 |
+| total | 136 | 562 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -338,12 +338,12 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `routing/pattern.go:111` | error | `"the domain %q must be host labels or {parameters}, without a scheme or a port"` | Missed | #7 |
 | `routing/pattern.go:192` | error | `"it redirects to %q, but the route has no %q parameter"` | Missed | #7 |
 | `routing/table.go:29` | error | `"%s: %s: %w"` | Internal | It wraps the route's own problem, which has a row of its own, and adds only the route and its place. |
-| `routing/table.go:37` | error | `"%s: %s: the name %q already belongs to %s"` | Missed | #7 |
+| `routing/table.go:37` | error | `"%s: %s: the name %q already belongs to %s"` | Reported | routetable: R19 |
 | `routing/table.go:45` | error | `"%s: %s: %w"` | Internal | It wraps the fallback's own problem, which has a row of its own, and adds only the fallback and its place. |
 | `routing/table.go:49` | error | `"routing: %d of the routes can't be registered:\n%w"` | Internal | It counts the routes that can't be registered, and lists the problem of each, which has a row of its own. |
 | `routing/table.go:183` | error | `"the handler is nil"` | Missed | #7 |
 | `routing/table.go:197` | error | `"the parameter %q is in both the domain and the path"` | Missed | #7 |
-| `routing/table.go:234` | error | `"%v"` | Missed | #7, MR90 |
+| `routing/table.go:234` | error | `"%v"` | Reported | routetable: R18 |
 | `middleware/csrf.go:26` | error | `"CSRF token mismatch."` | Out of scope | It answers a request whose CSRF token isn't the session's. |
 | `middleware/csrf.go:73` | error | `"middleware: ValidateCSRFToken needs a session: it must run inside the StartSession middleware"` | Missed | #7 |
 | `middleware/csrf.go:103` | error | `"Origin mismatch."` | Out of scope | It answers a request from another origin, as its headers say. |

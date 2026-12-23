@@ -1976,7 +1976,7 @@ control "a prefix is read after the ones before it" internal/route/registration/
     's/\n\tslices\.Reverse\(args\)\n\tslices\.Reverse\(parts\)//; s/\n\t"slices"//' \
     go test -count=1 ./routetable
 control "a method of any type with a router's names is read" internal/route/registration/registration.go \
-    's/name, ok = strings\.CutPrefix\(fn\.FullName\(\), router\)/name, ok = fn.Name(), true/' \
+    's/name, ok = strings\.CutPrefix\(fn\.FullName\(\), receiver\)/name, ok = fn.Name(), true/' \
     go test -count=1 ./routetable
 control "a function in a field is a router's method" internal/route/registration/registration.go \
     's/(\.\(\*types\.Func\)\n\tif )!ok \{/$1false \&\& !ok {/' \
@@ -1996,6 +1996,194 @@ control "the routes page shows a report the analyzer doesn't give" docs/routes.m
 control "the routes page lists a silent example that reports" docs/routes.md \
     's/route\.Get\(path, show\)/route.Get("\/a\/\/b", show)/' \
     go test -count=1 ./internal/readme
+# Two routes that can't stand together: the routes of one router table, and
+# their conflicts and names.
+control "the literal of a group is read twice" internal/route/table/table.go \
+    's/if !w\.inlined\[n\] \{/if true {/' \
+    go test -count=1 ./routetable
+control "the routes after a return are certain" internal/route/table/table.go \
+    's/if !w\.statement\(stmt\) \{/if !w.statement(stmt) \&\& i < 0 {/' \
+    go test -count=1 ./routetable
+control "a router set after a return isn't" internal/route/table/table.go \
+    's/w\.skip\(rest\)/_ = rest/' \
+    go test -count=1 ./routetable
+control "a return in a block leaves only the block" internal/route/table/table.go \
+    's/return w\.block\(stmt\)/return w.block(stmt) || true/' \
+    go test -count=1 ./routetable
+control "the statements of a block aren't read" internal/route/table/table.go \
+    's/return w\.block\(stmt\)/return w.skip(stmt)/' \
+    go test -count=1 ./routetable
+control "a return in a statement goes on after it" internal/route/table/table.go \
+    's/goesOn = false/goesOn = goesOn || false/' \
+    go test -count=1 ./routetable
+control "a goto goes on after it" internal/route/table/table.go \
+    's/n\.Tok != token\.GOTO/n.Tok != token.BREAK/' \
+    go test -count=1 ./routetable
+control "a return in a literal leaves the function around it" internal/route/table/table.go \
+    's/(w\.skip\(n\.Body\)\n\n\t+return )false/$1true/' \
+    go test -count=1 ./routetable
+control "a call sets no router" internal/route/table/table.go \
+    's/w\.skip\(call\)/_ = call/' \
+    go test -count=1 ./routetable
+control "the value of an assignment sets no router" internal/route/table/table.go \
+    's/w\.skip\(e\)/_ = e/' \
+    go test -count=1 ./routetable
+control "the router of a group sets no other" internal/route/table/table.go \
+    's/w\.skip\(on\)/_ = on/' \
+    go test -count=1 ./routetable
+control "an assignment that may not run sets no router" internal/route/table/table.go \
+    's/w\.lose\(n\.Lhs\.\.\.\)/_ = n.Lhs/' \
+    go test -count=1 ./routetable
+control "a loop sets no router" internal/route/table/table.go \
+    's/w\.lose\(n\.Key, n\.Value\)/_ = n.Key/' \
+    go test -count=1 ./routetable
+control "a pointer to a router sets no router" internal/route/table/table.go \
+    's/w\.lose\(n\.X\)/_ = n.X/' \
+    go test -count=1 ./routetable
+control "a router that anything may set is known" internal/route/table/table.go \
+    's/ \|\| w\.lost\[v\]//' \
+    go test -count=1 ./routetable
+control "a router from outside the function is known" internal/route/table/table.go \
+    's/ \|\| v\.Pos\(\) < w\.function\.Pos\(\) \|\| v\.Pos\(\) >= w\.function\.End\(\)//' \
+    go test -count=1 ./routetable
+control "each variable of an assignment gets the first router" internal/route/table/table.go \
+    's/= values\[i\]\n/= values[i*0]\n/' \
+    go test -count=1 ./routetable
+control "a router with middleware has a table of its own" internal/route/table/table.go \
+    's/return &scoped(\n\t\}\n\tvalue)/return unknown$1/' \
+    go test -count=1 ./routetable
+control "a router with a prefix it can't read is the same" internal/route/table/table.go \
+    's/case !ok:\n\t+return unknown\n\t//' \
+    go test -count=1 ./routetable
+control "a router without its domain has the one it is given" internal/route/table/table.go \
+    's/case value == "":/case value == "-":/' \
+    go test -count=1 ./routetable
+control "a router's last prefix is all of it" internal/route/table/table.go \
+    's/uri\.Joined\(scoped\.prefix, value\)/uri.Joined(value)/' \
+    go test -count=1 ./routetable
+control "a router's last prefix of names is all of it" internal/route/table/table.go \
+    's/scoped\.names \+= value/scoped.names = value/' \
+    go test -count=1 ./routetable
+control "the routes of a group aren't read with those around it" internal/route/table/table.go \
+    's/if !w\.group\(call\) \{/if true {/' \
+    go test -count=1 ./routetable
+control "a group's literal is given another router" internal/route/table/table.go \
+    's/w\.routers\[w\.variable\(parameter\)\] = w\.router\(on\)/_ = parameter/' \
+    go test -count=1 ./routetable
+control "a function given to a group is a literal" internal/route/table/table.go \
+    's/(\.\(\*ast\.FuncLit\)\n\tif )!ok \{/$1false \&\& !ok {/' \
+    go test -count=1 ./routetable
+control "a route's first name counts" internal/route/table/table.go \
+    's/name == "Name" && named == nil/name == "Name"/' \
+    go test -count=1 ./routetable
+control "a route in a variable is a call" internal/route/table/table.go \
+    's/(ast\.Unparen\(on\)\.\(\*ast\.CallExpr\); )!ok/$1false \&\& !ok/' \
+    go test -count=1 ./routetable
+control "a fallback holds its name" internal/route/table/table.go \
+    's/ \|\| r\.Method == "Fallback"//' \
+    go test -count=1 ./routetable
+control "a route restricted by a parameter it lacks holds its name" internal/route/table/table.go \
+    's/return !slices\.Contains\(params, name\)/return !slices.Contains(append(params, name), name)/' \
+    go test -count=1 ./routetable
+control "a route whose path or domain can't be read holds its name" internal/route/table/table.go \
+    's/if !ok \|\| slices/if slices/' \
+    go test -count=1 ./routetable
+control "a redirect to a parameter its route lacks holds its name" internal/route/table/table.go \
+    's/!uri\.Fills\(to, params\)/!uri.Fills("", params) || to == "-"/' \
+    go test -count=1 ./routetable
+control "a redirect to anywhere is fine" internal/route/table/table.go \
+    's/!ok \|\| !uri\.Fills/!ok \&\& !uri.Fills/' \
+    go test -count=1 ./routetable
+control "a name it can't read is empty" internal/route/table/table.go \
+    's/(registration\.Text\(w\.info, named\); )ok/$1ok || true/' \
+    go test -count=1 ./routetable
+control "a table with two routes is read twice" internal/route/table/table.go \
+    's/if len\(on\.table\.Routes\) == 0 \{/if true {/' \
+    go test -count=1 ./routetable
+control "an Inertia page's method is its function's name" internal/route/table/table.go \
+    's/"View", "Inertia":/"View":/' \
+    go test -count=1 ./routetable
+control "a permanent redirect's method is its function's name" internal/route/table/table.go \
+    's/"Redirect", "PermanentRedirect":/"Redirect":/' \
+    go test -count=1 ./routetable
+control "the method in Handle's pattern keeps its case" internal/route/table/table.go \
+    's/strings\.ToUpper\(method\)\}, true/method}, true/' \
+    go test -count=1 ./routetable
+control "Match with nil is unknown" internal/route/table/table.go \
+    's/return nil, w\.info\.Types\[call\.Args\[0\]\]\.IsNil\(\)/return nil, false/' \
+    go test -count=1 ./routetable
+control "Match with a list in a variable takes every method" internal/route/table/table.go \
+    's/return nil, w\.info\.Types\[call\.Args\[0\]\]\.IsNil\(\)/return nil, true/' \
+    go test -count=1 ./routetable
+control "Match with a method in a variable takes none" internal/route/table/table.go \
+    's/(registration\.Text\(w\.info, e\)\n\t+if )!ok/$1false \&\& !ok/' \
+    go test -count=1 ./routetable
+control "the methods given to Match keep their case" internal/route/table/table.go \
+    's/append\(methods, strings\.ToUpper\(method\)\)/append(methods, method)/' \
+    go test -count=1 ./routetable
+control "a route's method is in the case of its function" internal/route/table/table.go \
+    's/\[\]string\{strings\.ToUpper\(name\)\}/[]string{name}/' \
+    go test -count=1 ./routetable
+control "a route of every method is printed with none" internal/route/table/table.go \
+    's/methods := "ANY"/methods := ""/' \
+    go test -count=1 ./routetable
+control "a parameter of the domain may be in the path" internal/route/uri/uri.go \
+    's/return slices\.Contains\(params, name\) \}\)/return slices.Contains(params, "-"+name) })/' \
+    go test -count=1 ./routetable
+control "a domain's parameters aren't the route's" internal/route/uri/uri.go \
+    's/append\(params, host\.params\.\.\.\)/params/' \
+    go test -count=1 ./routetable
+control "a conflict that a prefix ends is reported" internal/route/clash/clash.go \
+    's/ && prefixed\[i\]\.conflict != ""//' \
+    go test -count=1 ./routetable
+control "a name that a prefix frees is reported" internal/route/clash/clash.go \
+    's/ && prefixed\[i\]\.taken != ""//' \
+    go test -count=1 ./routetable
+control "a pattern that a mux can't parse is a conflict" internal/route/clash/clash.go \
+    's/if strings\.HasPrefix\(refused, "pattern "\) \{/if true {/' \
+    go test -count=1 ./routetable
+control "a route that a mux refuses holds its name" internal/route/clash/clash.go \
+    's/(problems\[i\]\.conflict = refused\n\t+\}\n)\n\t+continue\n/$1/' \
+    go test -count=1 ./routetable
+control "an empty name is a name" internal/route/clash/clash.go \
+    's/if r\.Name == "" \{/if r.Name == "-" {/' \
+    go test -count=1 ./routetable
+control "the last route of a name holds it" internal/route/clash/clash.go \
+    's/(already belongs to %s", r\.Name, other\)\n)\n\t+continue\n/$1/' \
+    go test -count=1 ./routetable
+control "every domain has one mux" internal/route/clash/clash.go \
+    's/hosts\[r\.Domain\]/hosts[r.Domain[:0]]/g' \
+    go test -count=1 ./routetable
+control "a route of every method answers GET alone" internal/route/clash/clash.go \
+    's/methods = \[\]string\{""\}/methods = []string{"GET"}/' \
+    go test -count=1 ./routetable
+control "a conflict with text in its path is settled" internal/route/clash/clash.go \
+    's/if text \|\| /if text \&\& path == "" || /' \
+    go test -count=1 ./routetable
+control "a conflict with the rest of a path is settled" internal/route/clash/clash.go \
+    's/text \|\| strings\.Contains\([^\n]*\) \{/text {/' \
+    go test -count=1 ./routetable
+control "a conflict is settled on the last route" internal/route/clash/clash.go \
+    's/(refused = words\n)\n\t+break\n/$1/' \
+    go test -count=1 ./routetable
+control --in-place "the analyzer cleans a mux's words in another way" internal/route/uri/uri.go \
+    's/\(registered at/(registered by/' \
+    go test -count=1 -run TestTheParserIsTheFrameworks ./internal/route/uri
+control --in-place "a conflict's want isn't what the framework says" testdata/route/conflict/conflict.go \
+    's/fewer methods than/less methods than/g' \
+    sh -c 'cd testdata && go test -count=1 -run TestHandlerRejectsExactlyTheRoutesReported ./oracle'
+control --in-place "a route that the framework rejects has no want" testdata/route/table/table.go \
+    's/(Name\("users\.show"\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestHandlerRejectsExactlyTheRoutesReported ./oracle'
+control --in-place "a conflict that a prefix ends has a want" testdata/route/conflict/conflict.go \
+    's/(route\.Any\("\/", home\)\n\t+route\.Get\("\/\{path\.\.\.\}", home\))\n/$1 \/\/ want `pattern "GET \/{path\\.\\.\\.}" conflicts with pattern "\/{\\\$}": .*`\n/' \
+    sh -c 'cd testdata && go test -count=1 -run TestHandlerRejectsExactlyTheRoutesReported ./oracle'
+control "the start of a line of routing's error needs a want" internal/sites/sites_test.go \
+    's/\|%s: %s\): /): /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "the words of net/http need a row in SITES.md" internal/sites/sites_test.go \
+    's/, "conflict"\}/}/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The dropped results of builders, the builderresult analyzer.
 control --in-place "a call that has an effect has a want" testdata/route/builder/builder.go \
     's/(func\(route \*routing\.Route\) \{ route\.Precognitive\(\) \},)/$1 \/\/ want `x`/' \
@@ -2046,7 +2234,7 @@ control "a method of any type with a router's names is a builder" internal/route
     's/builders\[fn\.FullName\(\)\]/builders[router+fn.Name()]/' \
     go test -count=1 ./builderresult
 control "the reports of builderresult need rows in SITES.md" internal/sites/sites_test.go \
-    's/silent = \[\]string\{"builder", "database"\}/silent = []string{}/' \
+    's/silent = \[\]string\{"builder", "database", "conflict"\}/silent = []string{}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the routes page shows a dropped result the analyzer doesn't report" docs/routes.md \
     's/WithKey returns a new throttle/WithKey gives a new throttle/' \

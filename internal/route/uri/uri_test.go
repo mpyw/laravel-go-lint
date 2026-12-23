@@ -12,9 +12,9 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/framework"
 )
 
-// TestTheParserIsTheFrameworks holds each function of uri.go but Problem,
-// the parameter kinds, and the regular expression of a name to the
-// framework's source: the same tokens, apart from the comments, the case of
+// TestTheParserIsTheFrameworks holds each declaration of uri.go but the
+// exported functions, which call them, to the framework's source: the same
+// tokens, apart from the comments, the case of
 // a name's letters, and the package that a name is in. So a change of the
 // framework's grammar, of its order, or of its words fails it.
 func TestTheParserIsTheFrameworks(t *testing.T) {
@@ -26,9 +26,10 @@ func TestTheParserIsTheFrameworks(t *testing.T) {
 		t.Fatal(err)
 	}
 	theirs := declarations(t, routing.Fset, slices.Concat(pattern.Syntax, routing.Syntax))
+	wrappers := []string{"problem", "joined", "paths", "fills", "add"}
 	compared := 0
 	for name, got := range declarations(t, fset, []*ast.File{ours}) {
-		if name == "problem" {
+		if slices.Contains(wrappers, name) {
 			continue
 		}
 		compared++
@@ -36,9 +37,12 @@ func TestTheParserIsTheFrameworks(t *testing.T) {
 			t.Errorf("uri.go has\n%s\nbut the framework has\n%s", got, want)
 		}
 	}
-	// kind, its constants, identifier, isName, parse, expand, and join.
-	if compared != 7 {
-		t.Errorf("compared %d declarations, not 7", compared)
+	// Of a path: kind, its constants, identifier, isName, parse, expand, and
+	// join. Of a domain: isHostLabel, domain, label, and parseDomain. Of a
+	// redirect: placeholder and checkDestination. Of a mux: registeredAt and
+	// register.
+	if compared != 15 {
+		t.Errorf("compared %d declarations, not 15", compared)
 	}
 }
 
