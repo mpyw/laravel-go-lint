@@ -50,7 +50,7 @@ It reads the source without its types, so it doesn't see words written in any ot
 - `web.Abortf` hands its words on to `web.Errorf`. `middleware` and `routing` call it. `middleware`'s words answer a request to a host that isn't trusted (`middleware/hosts.go:43`), or for a feature that isn't active (`middleware/feature.go:80`). `routing`'s words answer a request that isn't a well-formed broadcast authorization (`routing/channels.go:214`, `:251`), or a live validation that the route doesn't take (`routing/table.go:249`).
 - `http.ServeMux` writes the words of the panic that `routing/table.go:234` turns into an error.
 - `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:158`).
-- `web.InputError`'s returns what its method `summary` gives: the message of the first field that failed, which the field's rule wrote, or `The given data was invalid.`, translated (`web/error.go:202`).
+- `web.InputError`'s returns what its method `summary` gives: the message of the first field that failed, which the field's rule wrote, or `The given data was invalid.`, translated, with a translated `(and :count more errors)` after it when more fail (`web/error.go:202`).
 - The `telemetry.Failure` that a request's trace span gets for a status of 500 or more has the phrase of that status, from `net/http` (`web/tracing.go:47`).
 
 The shapes are:

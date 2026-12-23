@@ -54,7 +54,7 @@ A check that presupposes another is reported only when that other passes. A coun
 2. Require the new version in `go.mod` and `testdata/go.mod`, and run `go mod tidy` in both.
 3. Run `python3 -I scripts/move-sites.py <old> <new>` once, on the rows of the old version. It moves the rows of `proof/SITES.md` whose site only moved, and prints the rows that a person must read.
 4. Run `TestEverySiteHasARow` in the sandbox. It gives the row of each new site. Read each site before you classify it.
-5. Update the other places that cite the framework by file and line, such as `proof/INVARIANTS.md`, the Lean files, and comments. No command does this.
+5. Update the other places that cite the framework by file and line, such as `proof/INVARIANTS.md`, the Lean files, comments, and the prose and details of `proof/SITES.md` itself. No command does this.
 
 ## Tests that can fail
 
