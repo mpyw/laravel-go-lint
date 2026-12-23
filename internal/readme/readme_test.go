@@ -296,6 +296,7 @@ var (
 	ids        []int64
 	posts      *db.Query
 	op, column string
+	name       string
 	user       User
 	users      []User
 	comments   []Comment
@@ -306,9 +307,14 @@ var (
 	table      *schema.Blueprint
 	score      Score
 	args       []any
+	shared     []db.Migration
 	_          *model.Builder[User]
-	_          = []any{ctx, id, ids, posts, op, column, user, users, comments, floats, offset, values, narrow, table, score, args, time.Second}
+	_          = []any{ctx, id, ids, posts, op, column, name, user, users, comments, floats, offset, values, narrow, table, score, args, shared, time.Second}
 )
+
+func createPostsTable(context.Context) error { return nil }
+
+func createTagsTable(context.Context) error { return nil }
 `
 
 // The routes preamble declares what the routes page's examples use, but for
@@ -437,6 +443,7 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "//"),
 			strings.HasPrefix(line, "type "),
 			strings.HasPrefix(line, "func "),
+			strings.HasPrefix(line, "var All = "),
 			strings.HasPrefix(line, "}"):
 			continue
 		}

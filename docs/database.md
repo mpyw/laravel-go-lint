@@ -3,7 +3,7 @@
 Two analyzers check the code that uses `go.laravel.com/db`. A mistake in any of the things they check compiles.
 
 - `dbquery` checks queries. Today it checks the first five things in this table.
-- `dbmigrate` checks migrations. Today it checks the last one, the [defaults of columns](#column-defaults).
+- `dbmigrate` checks migrations: the last three things, which are the [defaults of columns](#column-defaults), the [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all).
 
 | What it checks | Where | What a mistake does |
 | --- | --- | --- |
@@ -13,6 +13,8 @@ Two analyzers check the code that uses `go.laravel.com/db`. A mistake in any of 
 | The destination of rows, as in `GetInto(ctx, &users)` | The query builder of `db.Table`, `db`'s functions, and `*db.DB` | The method panics |
 | An update or delete on a query with joins, groups, an order, or a limit, or on one that reads a subquery | The query builder of `db.Table` and `db.TableSub` | The method returns an error, and writes nothing |
 | The default of a column, as in `table.Integer("seats").Default(180)` | The blueprint of `schema.Create` and `schema.Alter`, and of `db`'s `SchemaBuilder` | `Create` or `Alter` returns an error, and runs no SQL, so the migration fails |
+| An entry of a migration list, as in `var All = []db.Migration{{Name: "…"}}` | A package's variable `All` | `migrate` and `migrate:status` return an error, and no migration runs |
+| A migration file that isn't in `All` | `database/migrations` | `migrate` skips it, with no message. Only `migrate:status` warns of it |
 
 ## What it reports
 
@@ -517,6 +519,75 @@ The report is at the value. It is the framework's error without its `db: ` prefi
 > [!NOTE]
 > Each default is checked on its own, and `Create` or `Alter` returns only its blueprint's first error. So a mistake in an earlier call, such as an `Enum` without values, comes first, and this one once you fix it.
 
+### The list of migrations
+
+A package lists its migrations in `var All = []db.Migration{…}`. The framework refuses the whole list when an entry has no name or no `Run` function, or when two entries have one name.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+var All = []db.Migration{
+	{Run: createPostsTable},
+}
+```
+
+</td>
+<td><code>a migration has no name</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var All = []db.Migration{
+	{Name: "2026_11_10_120000_create_posts_table"},
+}
+```
+
+</td>
+<td><code>the migration `2026_11_10_120000_create_posts_table` has no Run function</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var All = []db.Migration{
+	{Name: "2026_11_10_120000_create_posts_table", Run: createPostsTable},
+	{Name: "2026_11_10_120000_create_posts_table", Run: createTagsTable},
+}
+```
+
+</td>
+<td><code>two migrations are named `2026_11_10_120000_create_posts_table`</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is at the entry, and for a name that is taken, at the later one. It is the framework's error without its `db: ` prefix. The framework gives only the first error of the list, and the next one once you fix it.
+
+### Migration files that aren't in `All`
+
+Go can't find the functions of a directory while a program runs, so `migrate` runs only what `All` lists. A file that you add by hand, or that a merge drops from the list, is skipped. The analyzer reports such a file at its `package` clause, in the words of `migrate:status`:
+
+```text
+The migration in `database/migrations/2026_11_11_080000_create_tags_table.go` isn't in `All`, so `migrate` doesn't run it.
+```
+
+It reports a file only when all of these are true:
+
+- The file is in a directory `database/migrations`, and its name is a migration's, such as `2026_11_11_080000_create_tags_table.go`.
+- No entry of `All` has the file's name.
+- The file declares a function that an entry could run, a `func(context.Context) error`.
+- Nothing in the file is exported, and the rest of the package uses nothing in it. Tests don't count.
+
+> [!TIP]
+> Add the entry that `make:migration` would, as in `{Name: "2026_11_11_080000_create_tags_table", Run: createTagsTable},`.
+
 ## When it stays silent
 
 <table>
@@ -792,6 +863,47 @@ table.Integer("seats").
 </td>
 <td>One argument is a <code>db.Expr</code>, which <code>db.Raw</code> writes into the SQL. When that one holds an error, <code>db.Raw</code> drops the other arguments too, and the framework reports nothing. A value whose type is an interface may be a <code>db.Expr</code>.</td>
 </tr>
+<tr>
+<td>
+
+```go
+var All = append(shared, []db.Migration{
+	{Run: createPostsTable},
+}...)
+```
+
+</td>
+<td>The list isn't one literal, so the analyzer reads neither its entries nor the files that it leaves out.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var All = []db.Migration{
+	{Name: "create_posts_table"},
+}
+
+func init() {
+	All[0].Run = createPostsTable
+}
+```
+
+</td>
+<td>The package uses <code>All</code> elsewhere, so it may complete the list. A function that only reads it silences the check too. A test doesn't.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var All = []db.Migration{
+	{Name: name, Run: createPostsTable},
+	{Name: name, Run: createTagsTable},
+}
+```
+
+</td>
+<td>The names aren't constants. The other entries are still checked, but not the files, since one of these names may be a file's.</td>
+</tr>
 </tbody>
 </table>
 
@@ -809,17 +921,20 @@ A mistake in an earlier call of the chain comes first, such as an operator that 
 
 A default given to `table.ID()` isn't reported. Neither is a `db.Expr` that isn't written as a `db.Raw` in the call, such as `db.In(ids)` or one in a variable.
 
-The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), and [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults).
+`migrate:status` also warns of files that the analyzer leaves alone. A file may hold only helpers, or its migration may run under another name than the file's. The analyzer can't tell whether another package uses an exported function, or whether another build uses the function when a build constraint leaves a file out of the package. In a list, it leaves alone an entry in a variable, a `Run` in a variable that may be nil, and every entry when one has an index. It doesn't compare the names of an application's list with those of a Laravel package's.
+
+The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults), and [`migration`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration).
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). Each report must be the error or the panic, word for word. |
-| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). It gives a migrator the entries of [`refused.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, what a migration list needs, which migration files the framework warns of, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
 
 ## What is still planned
 
-- Problems in the migration list
+- Queries in a `db.Transaction` callback that use the ctx from outside it
+- Calls of a blueprint that make a migration fail, such as an `Enum` without values
 
 The plan is in [mpyw/laravel-go-lint#10](https://github.com/mpyw/laravel-go-lint/issues/10), which lists every planned check, in order of value.

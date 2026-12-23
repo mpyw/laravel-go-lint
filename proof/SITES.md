@@ -87,7 +87,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes. The oracle compares them with the framework's.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error. The oracle compares both with the framework's.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -110,7 +110,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 12 | 74 | 50 | 9 | 145 |
+| `db` | 15 | 71 | 50 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -138,7 +138,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 20 | 5 | 60 |
-| total | 138 | 560 | 207 | 52 | 957 |
+| total | 141 | 557 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -623,9 +623,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/migrate.go:128` | error | ``"loading the schema dump `%s` failed: %w"`` | Out of scope | It wraps the error of loading the schema dump file into the database, which depends on the file and the server at run time. |
 | `db/migrate.go:149` | error | ``"migration `%s` failed: %w"`` | Out of scope | It wraps whatever the migration's `Run` returns, most often a database error at run time. The blueprint errors it can carry have rows of their own (`schema_blueprint.go:238` and the rest). |
 | `db/migrate.go:177` | error | `"db: the migration ran in another process"` | Internal | `errRanElsewhere`, which `Migrator.run` returns (`migrate.go:208`) and `Migrator.migrate` drops (`migrate.go:147`), so no user sees it. |
-| `db/migrate.go:267` | error | `"db: a migration has no name"` | Missed | #10 |
-| `db/migrate.go:269` | error | ``"db: the migration `%s` has no Run function"`` | Missed | #10 |
-| `db/migrate.go:271` | error | ``"db: two migrations are named `%s`"`` | Missed | #10 |
+| `db/migrate.go:267` | error | `"db: a migration has no name"` | Reported | dbmigrate: Q27, Q28, Q30 |
+| `db/migrate.go:269` | error | ``"db: the migration `%s` has no Run function"`` | Reported | dbmigrate: Q27, Q28, Q30 |
+| `db/migrate.go:271` | error | ``"db: two migrations are named `%s`"`` | Reported | dbmigrate: Q27, Q28, Q30 |
 | `db/migrate.go:341` | error | `"db: migrations need a connection pool, but this DB is a transaction"` | Out of scope | Whether the DB is a transaction depends on the ctx or DB passed at run time; the framework's own commands pass the connection pool. |
 | `db/migrate.go:361` | error | `"db: migrations need two or more connections, one of them to hold the migration lock: set DB_MAX_CONNECTIONS to 2 or more"` | Missed | MR29 |
 | `db/migrate.go:382` | error | `"db: another migrate held the migration lock for a day"` | Out of scope | Another process holding the migration lock is process state at run time. #10 lists lock errors as not planned (R-8). |
