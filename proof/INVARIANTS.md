@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 31 |
-| Oracle | 136 |
-| Test | 56 |
+| Oracle | 139 |
+| Test | 57 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 249 |
+| Total | 253 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -359,9 +359,9 @@ The validation area, `go.laravel.com/validation` and its package `rule`. Fixture
 | K20 | When a call gives rules for the form, nothing looks at the form's own `Rules` method (`validation/validation.go:481`), but the methods of the structs inside are looked at, also when one is of the form's type. When the call gives them as a list, as in `rules...`, the list may be empty, so a form whose own method is wrong isn't reported. | Lean + diff | `Validation.Walk.given_needed`. `TestWalkAgreesWithLean`. `signature/given/given.go`, which the oracle runs. `signature/unsure/unsure.go` (analysistest only). Controls "a form's own Rules method is read when the call gives rules", "the rules of a call take the place of every Rules method", "a call never gives rules", "the name of an error bag is a rule", "the receiver of a method expression is a rule", "a list of rules isn't empty", "a list of rules is empty". |
 | K21 | A `Rules` method gets one report in a package: at its name when the package declares it, and otherwise where K9 puts a Sometimes, at the field that holds the struct or at the first call. A method that takes the request is right for `web.Request`, so when `validation.Validate` refuses it, the call is the mistake: the first such call for each form is reported, wherever the method is. A method named `Rules` of a type that no call gives to the framework gets none. | Test | `signature/own/own.go`, `signature/nested/nested.go`. Controls "a generic type's Rules method is reported for each instance", "a Rules method is reported in another package", "a Rules method is reported at the call", "a Rules method that takes the request is itself the mistake". |
 
-## Q. Database queries
+## Q. Database queries and columns
 
-The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), a value that it can't read as a list (Q6 to Q9), a destination that rows can't be scanned into (Q10 to Q14), a value that it can't read as an embedding (Q15 to Q17), and an update or delete on a query that can't take it (Q18 to Q22). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators, lists, and embeddings to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, three read one type, which Q9, Q14, and Q17 hold to it, the last keeps six flags along a chain, from a table that Q22 holds to it, and Q2 uses the readers of families A and B.
+The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), a value that it can't read as a list (Q6 to Q9), a destination that rows can't be scanned into (Q10 to Q14), a value that it can't read as an embedding (Q15 to Q17), and an update or delete on a query that can't take it (Q18 to Q22). The `dbmigrate` analyzer reports a column's default that the framework refuses (Q23 to Q26). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators, lists, and embeddings to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, three read one type, which Q9, Q14, and Q17 hold to it, the check of updates and deletes keeps six flags along a chain, from a table that Q22 holds to it, that of defaults reads the types of a value and its arguments, which Q26 holds to it, and Q2 uses the readers of families A and B.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -387,6 +387,10 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 | Q20 | An `Update` without values returns no error, and an `UpdateReturning` or `UpdateReturningInto` returns one of its own, before either reads the query (`db/write.go:328`, `:615`). A value with an `OptionalValue() (any, bool)` method, such as a `validation.Sometimes`, is left out when it is absent (`db/write.go:646`). So one of the three is reported only when its values are a literal in the call with a value whose type isn't an interface or a type parameter, and has no such method. `Increment` and `Decrement` always write one value, and a delete takes none. | Oracle | `write/write.go` (`Values`), `write/unsure.go` (analysistest only). Controls "a call of several results has values", "an update without values is refused", "values in a variable are taken for some", "a value of an interface type is taken for kept", "an absent value is taken for kept", "values in parentheses aren't read". |
 | Q21 | The query's calls are all in one expression, from `db.Table` or `db.TableSub` to the write, and each is one that Q4 reads. A builder doesn't change its receiver, so nothing else changes the query. The analyzer is silent when the query comes from a variable or another function, and when `When` or `Scope` is in the chain, since a function of the caller's makes the query that they return. The functions given to `WhereGroup`, `JoinOn`, and the like get a query of their own, whose conditions alone are read. | Oracle | `write/write.go` (`Kept`, `Calls`), `write/unsure.go` (analysistest only). Controls "a query that a function of the caller's makes is known", "a query in a variable is read as empty", "db.Table starts no query", "a query in parentheses isn't read", "a method with a type argument has no receiver", "the receiver of a method expression is its type". |
 | Q22 | What each method does to the clauses, the methods that write, what an update does without values, and the words are the framework's. Each exported method of `db.Query` that returns a query has an effect, read from the fields that it sets, and no other does but `When` and `Scope`. Each exported one that calls `writeSQL`, directly or through others, is a write, but for `UpdateOrInsert`, which gets there only when it finds a row. | Test | `TestEffectsAreTheFrameworks`, `TestWritesAreTheFrameworks`, `TestCheckIsTheFrameworks` (`internal/database/write`). Controls "a method that joins adds no clause", "a page keeps the offset before it", "a method that may add no clause always does", "a method that keeps the query has no effect listed", "a method that hands its query to a function is listed", "a method that deletes isn't a write", "an update's destination is its values", "the analyzer's words of a refused write differ from the framework's", "the analyzer's words of a write to a subquery differ from the framework's", "an optional value doesn't say whether it is present". |
+| Q23 | A report on the type of a column's default is the error that `Default` gives its blueprint, ``"db: the default of `%s` is a %T: use a string, a number, a bool, or db.Raw"`` without its prefix, with the column's name (`db/schema_blueprint.go:785`). A type switch takes nil, `string`, `bool`, the integers but `uintptr`, and the floats, each itself and not a type defined as it, and `db.Expr`. It reads no dialect, and no method of the blueprint or the column takes the error back, so `Create` or `Alter` returns it before any SQL runs, whatever the database is (`db/schema.go:92-101`). The blueprint keeps its first error, so another mistake in an earlier call comes first. The type is the one that `%T` prints, as Q7 says of a list. The analyzer is silent on a value whose type is an interface or a type parameter, and on a type that `schema.TypeSpellable` doesn't know. | Oracle | `defaults/defaults.go` (`Columns`: the oracle creates a table with each column), `defaults/unsure.go` (`Unsure`, `Later`, `generic`, analysistest only: the framework refuses the defaults, or fails first). Controls "any method of a column is given a default", "a default of an interface type is refused", "a default that %T prints in a way of its own is named", "a nil default is refused", "a type defined as a string is a default", "a db.Expr is refused as a default", "any type of db is a db.Expr", "any type named Expr is a db.Expr", "a refused default is reported at its column", "a default's want isn't what the framework says". |
+| Q24 | A report on a `db.Raw` given as a default is the error ``"db: the default of `%s` can't have ? placeholders: write its values into the SQL"`` without its prefix (`db/schema_blueprint.go:781`). `Default` returns it for a `db.Expr` with arguments, whether or not a placeholder takes them. `Raw` keeps its arguments unless one is a `db.Expr`. It writes that one into the SQL, and gives no arguments at all when that one holds an error, which `Default` doesn't read. So the call is reported only when it writes an argument, and the type of none is `db.Expr`, an interface, or a type parameter. | Oracle | `defaults/defaults.go` (`Raws`), `defaults/unsure.go` (`Unsure`, `generic`, analysistest only). Controls "a db.Raw without arguments has some", "a slice of arguments that may be empty has some", "an argument of an interface type is kept", "a db.Expr among the arguments is kept", "any function of db keeps its arguments", "any function named Raw is db.Raw", "a db.Raw in parentheses isn't read", "a default with arguments is reported at its column". |
+| Q25 | The name in a report is the column's. It is the constant given to the method of `db.Blueprint` that adds the column, in the same expression as `Default`, and each modifier between them returns its own column. The calls are read as Q4 says. The analyzer is silent when the column comes from a variable or another function, when its name isn't a constant, for `ID`, which takes no name, and for `Set` and `Vector`, which fail first on the databases that have no such column. | Oracle | `defaults/defaults.go` (`Columns`), `defaults/unsure.go` (`Unsure`, analysistest only). Controls "a column in parentheses isn't read", "a modifier hides the column before it", "a function of the caller's adds the column it is given", "a column that some databases refuse is checked", "a column without a name is read", "a column's name in a variable is given". |
+| Q26 | The types that `Default` takes, the words, what `Raw` keeps, and how a name is read are the framework's. The body of `Default` is the one that Q23 and Q24 describe. Each exported method of `db.Blueprint` that returns a column, but `ID`, takes its name first, and `Set` and `Vector` are those that read the dialect. Each exported method of `db.Column` that returns a column returns its own. | Test | `TestCheckIsTheFrameworks`, `TestRawKeepsItsArguments`, `TestColumnsAreTheFrameworks` (`internal/database/defaults`). Controls "a method that reads the dialect isn't known", "a type that Default writes isn't known", "the analyzer's words of a refused default differ from the framework's", "the analyzer's words of a default with arguments differ from the framework's". |
 
 ## R. Routes
 
@@ -1051,6 +1055,34 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the analyzer's words of a write to a subquery differ from the framework's |
 | an optional value doesn't say whether it is present |
 | a refused write's want isn't what the framework says |
+| any method of a column is given a default |
+| a default of an interface type is refused |
+| a default that %T prints in a way of its own is named |
+| a nil default is refused |
+| a type defined as a string is a default |
+| a db.Expr is refused as a default |
+| any type of db is a db.Expr |
+| any type named Expr is a db.Expr |
+| a db.Raw without arguments has some |
+| a slice of arguments that may be empty has some |
+| an argument of an interface type is kept |
+| a db.Expr among the arguments is kept |
+| any function of db keeps its arguments |
+| any function named Raw is db.Raw |
+| a db.Raw in parentheses isn't read |
+| a column in parentheses isn't read |
+| a modifier hides the column before it |
+| a function of the caller's adds the column it is given |
+| a column that some databases refuse is checked |
+| a column without a name is read |
+| a column's name in a variable is given |
+| a refused default is reported at its column |
+| a default with arguments is reported at its column |
+| a method that reads the dialect isn't known |
+| a type that Default writes isn't known |
+| the analyzer's words of a refused default differ from the framework's |
+| the analyzer's words of a default with arguments differ from the framework's |
+| a default's want isn't what the framework says |
 
 ## Missed reports still open
 
@@ -1140,3 +1172,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR115 | An update or delete of a `model.Builder` with joins, groups, an order, or a limit returns the same error, since `Update`, `Increment`, `Decrement`, and `Delete` end in those of its `db.Query` (`model/query.go:829`, `:853`). No analyzer reads the builder's chain, whose methods are many more than `db.Query`'s, and an update first panics on a wrong column. No issue plans it. |
 | MR116 | A clause whose arguments decide it isn't seen when they aren't written in the call (Q18): `Offset(n)`, `GroupBy(columns...)`, and `InOrderOf("status", values...)`. Neither is the offset that `ForPage(3, 10).WithoutLimit()` leaves, whose arguments are constants. |
 | MR117 | A write to a query that `db.TableSub` started isn't reported when the alias isn't a constant (Q19), or when the method is another one that `writable` refuses: `Insert`, `InsertOrIgnore`, `InsertGetID`, `InsertUsing`, `InsertReturning`, `InsertReturningInto`, `Upsert`, `UpsertSet`, `Truncate`, and `UpdateOrInsert`. `UpdateOrInsert` also returns Q18's error for a query with clauses, but only when it finds a row to update. |
+| MR133 | A default that the framework refuses isn't reported when the column's name isn't known (Q25): it isn't a constant, the column is in a variable, as in `c := table.String("status")` followed by `c.Default(draft)`, or comes from another function, or `ID` adds it. |
+| MR134 | Neither is one whose type is an interface, a type parameter, or one whose text isn't known (Q23). |
+| MR135 | Neither is a `db.Expr` with arguments that aren't all written in a call of `db.Raw` (Q24): one in a variable or a literal, what `db.In`, `db.Rows`, or `db.Excluded` returns, `db.Raw(sql, args...)`, and a `db.Raw` with an argument that is, or may be, a `db.Expr`. One that holds an error, as `db.Raw("?", db.In([]int{}))` does, gets no error from the framework: the default has no SQL. |
+| MR136 | Neither is a default of a `Set` or `Vector` column (Q25). On the databases that have the column, the framework refuses it in the same words. |

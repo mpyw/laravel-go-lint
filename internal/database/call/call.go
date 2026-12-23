@@ -1,6 +1,6 @@
-// Package call reads the calls that dbquery checks: those of functions of
-// go.laravel.com/db and go.laravel.com/model, and of the methods of db.DB and
-// of their query builders.
+// Package call reads the calls that dbquery and dbmigrate check: those of
+// functions of go.laravel.com/db and go.laravel.com/model, and of the methods
+// of db.DB, of their query builders, and of a table's blueprint and columns.
 package call
 
 import (
@@ -16,14 +16,16 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
-// The owners of the functions and methods that dbquery checks: a package, or
-// a method's receiver as types.Func.FullName writes it.
+// The owners of the functions and methods that dbquery and dbmigrate check: a
+// package, or a method's receiver as types.Func.FullName writes it.
 const (
-	DB      = "go.laravel.com/db"
-	Conn    = "(*go.laravel.com/db.DB)"
-	Query   = "(*go.laravel.com/db.Query)"
-	Model   = "go.laravel.com/model"
-	Builder = "(*go.laravel.com/model.Builder[T])"
+	DB        = "go.laravel.com/db"
+	Conn      = "(*go.laravel.com/db.DB)"
+	Query     = "(*go.laravel.com/db.Query)"
+	Blueprint = "(*go.laravel.com/db.Blueprint)"
+	Column    = "(*go.laravel.com/db.Column)"
+	Model     = "go.laravel.com/model"
+	Builder   = "(*go.laravel.com/model.Builder[T])"
 )
 
 // A Call is a call that names its function or method.
