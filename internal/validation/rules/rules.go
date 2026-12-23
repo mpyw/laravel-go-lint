@@ -1,7 +1,7 @@
 // Package rules reads the rules that a call gives with a form, and reports
 // what validation.For panics on among them: a field pointer that isn't of a
 // field that input can name, and a rule.Each on a field that holds no items,
-// such as a string. Line numbers are those of go.laravel.com v0.4.0.
+// such as a string. Line numbers are those of go.laravel.com v0.5.0.
 package rules
 
 import (

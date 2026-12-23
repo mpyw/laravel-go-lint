@@ -34,7 +34,7 @@ const (
 )
 
 // Run reports each tick that laravel.New rejects, in the two lists it
-// joins and checks (laravel.go:551-552): the Ticks of a laravel.Options
+// joins and checks (laravel.go:587-588): the Ticks of a laravel.Options
 // literal that a function returns, or that is given to laravel.New or
 // laravel.Run, and the ticks that a Register function gives to
 // Registrar.Ticks. Other code may change an Options literal held anywhere

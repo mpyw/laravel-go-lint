@@ -13,7 +13,7 @@ import (
 
 // A RefusedParent is a value given to a factory's For or Recycle that the
 // framework's modelValue (factory/factory.go:621-634 of go.laravel.com
-// v0.4.0) panics on.
+// v0.5.0) panics on.
 type RefusedParent struct {
 	Expr ast.Expr
 	// Type is the value's type, or the model's for a ZeroID.

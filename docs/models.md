@@ -484,4 +484,4 @@ The checks every area has are in [How it is checked](../README.md#how-it-is-chec
 | --- | --- |
 | The schema oracle, [`internal/model/schema/oracle_test.go`](https://github.com/mpyw/laravel-go-lint/blob/main/internal/model/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
 
-The analyzers also ran over the framework's own repository at `v0.4.0`. Its 184 calls into `model` from other packages, tests included, give no report. The `model` package's own tests give 65, each one inside a test that expects that panic.
+The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.

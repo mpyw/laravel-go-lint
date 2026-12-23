@@ -393,7 +393,7 @@ type factoryMethod struct {
 
 // factory are the methods of *factory.Factory[M] that pass a relationship
 // name to model functions, by name (factory/factory.go of go.laravel.com
-// v0.4.0).
+// v0.5.0).
 var factory = map[string]factoryMethod{
 	"For": {name: last(1), calls: []string{"factory.For", "Associated"}},
 	// Has, HasOne, and HasWith call has.
@@ -407,7 +407,7 @@ var factory = map[string]factoryMethod{
 }
 
 // relationOf is what the framework's hooks.FactoryRelation
-// (model/reflected.go of go.laravel.com v0.4.0) checks for each factory
+// (model/reflected.go of go.laravel.com v0.5.0) checks for each factory
 // method, by the name its messages give the method. Given a name, it
 // finds the relationship by it, and for For checks its kind and that it
 // accepts the parent. Given none, it picks the one relationship that fits
@@ -437,7 +437,7 @@ func viaFactory(fn string, name Arg) *Spec {
 }
 
 // login is what ModelUsers.FindForLogin (auth/users.go:81-85 of
-// go.laravel.com v0.4.0) checks: it calls Where on a Query[U] with
+// go.laravel.com v0.5.0) checks: it calls Where on a Query[U] with
 // Username, =, and the login, a string.
 var login = Spec{Args: []Arg{where(0)}, Compares: "=", Gives: "string"}
 

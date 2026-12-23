@@ -5,7 +5,7 @@ import LaravelGoLint.Schedule.Text
 
 `laravel.New` joins the ticks that packages register with
 `Options.Ticks`, and stops on the ones that `checkTicks` rejects
-(`laravel.go:551-552`, `ticks.go:129-152`). `runtime` is a port of
+(`laravel.go:587-588`, `ticks.go:129-152`). `runtime` is a port of
 `checkTicks`. `analyze` is a port of `internal/schedule/tick`, which reads
 one list of `laravel.Tick` literals, and so sees neither the ticks of the
 lists before it nor a value that isn't a constant.

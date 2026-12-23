@@ -293,10 +293,10 @@ control "a page writes two spaces that HTML shows as one" docs/scheduling.md \
     's/"0 0 &nbsp;\* \*" needs five fields/"0 0  * *" needs five fields/' \
     go test -count=1 ./internal/readme
 control "the README names another framework version" README.md \
-    's/mirror `go\.laravel\.com` `v0\.4\.0`/mirror `go.laravel.com` `v0.3.0`/' \
+    's/mirror `go\.laravel\.com` `v0\.5\.0`/mirror `go.laravel.com` `v0.3.0`/' \
     go test -count=1 -run Version ./internal/readme
 control "testdata requires another framework version" testdata/go.mod \
-    's/go\.laravel\.com v0\.4\.0/go.laravel.com v0.3.0/' \
+    's/go\.laravel\.com v0\.5\.0/go.laravel.com v0.3.0/' \
     go test -count=1 -run Version ./internal/readme
 control --in-place "a second want has no case of its own" testdata/model/column/column.go \
     's/"name", "nme"\) \}, (\s*\/\/ want `User has no column "emal"[^`]*`) `User has no column "nme"/"name", "nmz") }, $1 `User has no column "nmz"/' \

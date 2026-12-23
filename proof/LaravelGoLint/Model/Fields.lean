@@ -4,7 +4,7 @@
 Two algorithms that the analyzer mirrors from the framework.
 
 * **Duplicate columns.** The framework's `db.fieldsOf`
-  (`go.laravel.com@v0.4.0/db/scan.go:60-79`) keeps one field per column
+  (`go.laravel.com@v0.5.0/db/scan.go:60-79`) keeps one field per column
   name: the shallowest, or the first of those as shallow. The analyzer's
   `dedupeColumns` (`internal/model/schema/column.go:129-142`) does the same with
   a linear search. Both are ported here, proved equal, and the result is
