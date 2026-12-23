@@ -108,7 +108,7 @@ A report has to be a panic the framework would raise, or a fixed error it would 
 
 | Method | Command | Needs |
 | --- | --- | --- |
-| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.5.0"` | Nothing. Installs the prebuilt binary |
+| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.5.1"` | Nothing. Installs the prebuilt binary |
 | `go tool` | `go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
 | `go install` | `go install github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
 | Release archive | See below | Nothing |
@@ -126,7 +126,7 @@ Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn o
 
 ```toml
 [tools]
-"github:mpyw/laravel-go-lint" = "0.5.0"
+"github:mpyw/laravel-go-lint" = "0.5.1"
 ```
 
 As a tool dependency in `go.mod`:
@@ -151,7 +151,7 @@ go run github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest ./...
 From a release archive, verified against the published checksums:
 
 ```bash
-VERSION=0.5.0
+VERSION=0.5.1
 REPO=https://github.com/mpyw/laravel-go-lint
 BASE="${REPO}/releases/download/v${VERSION}"
 curl -LO "${BASE}/laravelgolint_${VERSION}_darwin_arm64.tar.gz"
@@ -167,7 +167,7 @@ version: v2.13.1  # the golangci-lint release to build
 plugins:
   - module: github.com/mpyw/laravel-go-lint
     import: github.com/mpyw/laravel-go-lint/plugin
-    version: v0.5.0
+    version: v0.5.1
 ```
 
 Turn it on in `.golangci.yml`:
