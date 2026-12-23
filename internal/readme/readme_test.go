@@ -288,8 +288,9 @@ var (
 	user       User
 	users      []User
 	comments   []Comment
+	floats     []float64
 	_          *model.Builder[User]
-	_          = []any{ctx, id, ids, posts, op, column, user, users, comments}
+	_          = []any{ctx, id, ids, posts, op, column, user, users, comments, floats}
 )
 `
 

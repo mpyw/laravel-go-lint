@@ -6,7 +6,7 @@
 // the same words. A call of web.Request walks with dot.CheckSometimes, and
 // validation.Validate with checkSchema, which also refuses a Rules method that
 // it can't call. A call of web.Request that validates walks with both, in
-// this order. Line numbers are those of go.laravel.com v0.4.0.
+// this order. Line numbers are those of go.laravel.com v0.5.0.
 package form
 
 import (

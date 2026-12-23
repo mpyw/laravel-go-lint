@@ -11,7 +11,7 @@ The framework checks a column name one of four ways, and the analyzer's
 | --- | --- | --- |
 | `Column`, `AggregateColumn` | `schema.column`, `model/model.go:479-496` | cut a JSON path, trim spaces, cut a table; check unless the table is another one's |
 | `WhereColumn`, `RelatedColumn` | `Builder.Where`, `query.go:118-124`; `whereRelation`, `relation.go:906-907` | an embedded struct's name, else as `Column` |
-| `WriteColumn` | `schema.touched`, `query.go:858-862`; `updating`, `write.go:424-427` | an embedded struct's name, else the name before `->`, exactly |
+| `WriteColumn` | `schema.touched`, `query.go:859-863`; `updating`, `write.go:424-427` | an embedded struct's name, else the name before `->`, exactly |
 | `CreateColumn` | `FirstOrCreate`, `write.go:633-636` | an embedded struct's name, else the name exactly |
 | `Field` | `schema.field`, `model.go:467-473` | the name exactly |
 

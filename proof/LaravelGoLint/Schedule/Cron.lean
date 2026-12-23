@@ -3,7 +3,7 @@ import LaravelGoLint.Schedule.Text
 /-!
 # The framework's cron parser
 
-A port of `schedule/cron.go` of `go.laravel.com` v0.4.0: `parseExpression`
+A port of `schedule/cron.go` of `go.laravel.com` v0.5.0: `parseExpression`
 (`:38-68`), `splitFields` (`:70-77`), `withoutLast` (`:80-92`),
 `field.parse` (`:94-137`), and `field.value` (`:139-151`). A field's set
 is a `Nat` whose bits are the values it matches, as the framework's

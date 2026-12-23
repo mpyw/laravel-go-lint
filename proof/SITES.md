@@ -8,7 +8,7 @@ Each site has one row, which says whether an analyzer reports it, and if not, wh
 
 - The packages the analyzers check.
 - Every `go.laravel.com` package that they import, directly or not. The test reads the imports from the source, so a package that a framework upgrade adds is listed without a change to the test.
-- The root package, `go.laravel.com`, whose sites are named `laravel/`. Its `App` implements the interfaces through which the listed packages reach the application, such as `db.Connection`'s, which panics at `laravel/scope.go:67`, and `cache.Use`'s, which gets its words from `laravel/caches.go`. The test lists all of the root package's sites, but not those of the packages it imports, since it imports nearly every package of the framework.
+- The root package, `go.laravel.com`, whose sites are named `laravel/`. Its `App` implements the interfaces through which the listed packages reach the application, such as `db.Connection`'s, which panics at `laravel/scope.go:69`, and `cache.Use`'s, which gets its words from `laravel/caches.go`. The test lists all of the root package's sites, but not those of the packages it imports, since it imports nearly every package of the framework.
 
 Together they hold all the framework code that a call into a checked package can run, with two exceptions:
 
@@ -17,6 +17,7 @@ Together they hold all the framework code that a call into a checked package can
   - `redis`, whose `Connections.Client` errors `laravel/caches.go:79` wraps for `cache.Use("redis")`,
   - `queue`, whose errors a listener that `laravel.ListenQueued` makes returns to `event.Dispatch`, such as for a job that can't be encoded,
   - `search`, whose listener reports, and doesn't return, a failed sync of the index after a model is written,
+  - `ai`, whose embedder a query of `db` calls for the text it compares, such as with an error of the AI provider's,
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
 `dbquery` checks calls of `db`, and `builderresult` calls of `web` and `view`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
@@ -43,13 +44,13 @@ The test finds the recorders, holders, and error types too. It fails on these, s
 - a holder given anything but a message, the field it starts from, or an error's `Error()`,
 - `fmt` or `errors` imported under another name, and `fmt.Errorf` or `errors.New` used as a value.
 
-It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For `auth`, `routing`, `middleware`, and the packages that they and `task` import, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program:
+It reads the source without its types, so it doesn't see words written in any other way, and doesn't fail on them. Words that reach a site through any other variable belong to that site's row. A scan of v0.4.0 with types, made once by hand, found none of these shapes, which the test skips, in the packages listed then. For `auth`, `routing`, `middleware`, and the packages that they and `task` import, a scan by name and a reading of every `Error` method found these, and none writes the words of a mistake in the program. The source that v0.5.0 changed and added in the listed packages, read by hand, has no other:
 
 - `auth.Denial`'s `Error` method returns the policy's message, or the phrase of an HTTP status (`auth/policy.go:67`).
 - `web.Abortf` hands its words on to `web.Errorf`. `middleware` and `routing` call it. `middleware`'s words answer a request to a host that isn't trusted (`middleware/hosts.go:43`), or for a feature that isn't active (`middleware/feature.go:80`). `routing`'s words answer a request that isn't a well-formed broadcast authorization (`routing/channels.go:214`, `:251`), or a live validation that the route doesn't take (`routing/table.go:249`).
 - `http.ServeMux` writes the words of the panic that `routing/table.go:234` turns into an error.
-- `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:157`).
-- `web.InputError`'s returns the message of the one field that failed, which the field's rule wrote (`web/error.go:210`).
+- `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:158`).
+- `web.InputError`'s returns what its method `summary` gives: the message of the first field that failed, which the field's rule wrote, or `The given data was invalid.`, translated, with a translated `(and :count more errors)` after it when more fail (`web/error.go:202`).
 - The `telemetry.Failure` that a request's trace span gets for a status of 500 or more has the phrase of that status, from `net/http` (`web/tracing.go:47`).
 
 The shapes are:
@@ -103,13 +104,13 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation/rule` | 2 | 6 | 0 | 0 | 8 |
 | `routing` | 4 | 12 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
-| `laravel` | 6 | 118 | 20 | 4 | 148 |
+| `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 7 | 77 | 49 | 9 | 142 |
+| `db` | 8 | 78 | 50 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -123,7 +124,9 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `internal/queryarg` | 1 | 0 | 0 | 0 | 1 |
 | `internal/routepattern` | 3 | 0 | 0 | 0 | 3 |
 | `internal/scope` | 0 | 3 | 3 | 0 | 6 |
+| `internal/translations` | 0 | 10 | 2 | 0 | 12 |
 | `internal/values` | 0 | 1 | 1 | 0 | 2 |
+| `lang` | 0 | 2 | 0 | 0 | 2 |
 | `mail` | 0 | 25 | 1 | 0 | 26 |
 | `numeric` | 0 | 3 | 2 | 0 | 5 |
 | `pagination` | 0 | 2 | 0 | 0 | 2 |
@@ -134,8 +137,8 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation` | 9 | 21 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
-| `web` | 0 | 35 | 23 | 4 | 62 |
-| total | 129 | 546 | 205 | 51 | 931 |
+| `web` | 0 | 35 | 20 | 5 | 60 |
+| total | 130 | 568 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -298,19 +301,19 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `auth/auth.go:153` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6 |
 | `auth/auth.go:164` | panic | `"auth: ctx has no authentication for %s: on a route, append auth.Session[%[1]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via; %s"` | Missed | #6, MR53 |
 | `auth/auth.go:173` | panic | `"auth: ctx has no authentication: on a route, append auth.Session to the web middleware group, after StartSession, or protect the route with auth.Via; %v"` | Missed | #6, MR53 |
-| `auth/guard.go:84` | error | `"auth: Session[%s] needs a session: append it to the web middleware group, after StartSession"` | Missed | #6 |
-| `auth/guard.go:128` | error | `"auth: Via[%s].OrSession() needs a session guard: move the route to the web group, add auth.Session[%[1]s]{} after StartSession, or remove .OrSession() on stateless routes"` | Missed | MR53 |
-| `auth/guard.go:134` | error | `"auth: Via[%s].OrSession() needs auth.Session[%[1]s]{}, but this route's session guard logs in %s"` | Missed | MR53 |
-| `auth/guard.go:646` | panic | `"auth: RequireVerifiedEmail reads whether %s verified their email, but %[1]s doesn't implement auth.MustVerifyEmail: add HasVerifiedEmail and EmailForVerification methods with value receivers"` | Missed | #6 |
-| `auth/guard.go:716` | error | `"auth: %s needs a session, but this request uses a request guard or auth.WithUser instead of auth.Session"` | Missed | MR53 |
+| `auth/guard.go:86` | error | `"auth: Session[%s] needs a session: append it to the web middleware group, after StartSession"` | Missed | #6 |
+| `auth/guard.go:130` | error | `"auth: Via[%s].OrSession() needs a session guard: move the route to the web group, add auth.Session[%[1]s]{} after StartSession, or remove .OrSession() on stateless routes"` | Missed | MR53 |
+| `auth/guard.go:136` | error | `"auth: Via[%s].OrSession() needs auth.Session[%[1]s]{}, but this route's session guard logs in %s"` | Missed | MR53 |
+| `auth/guard.go:653` | panic | `"auth: RequireVerifiedEmail reads whether %s verified their email, but %[1]s doesn't implement auth.MustVerifyEmail: add HasVerifiedEmail and EmailForVerification methods with value receivers"` | Missed | #6 |
+| `auth/guard.go:723` | error | `"auth: %s needs a session, but this request uses a request guard or auth.WithUser instead of auth.Session"` | Missed | MR53 |
 | `auth/middleware.go:72` | error | `"Your email address is not verified."` | Out of scope | It answers a user who hasn't verified their email address, which the database says. |
 | `auth/middleware.go:97` | panic | `"auth: Via requires a non-nil guard function"` | Missed | MR53 |
 | `auth/middleware.go:117` | panic | `"auth: RequestGuard.Or requires a non-nil guard function"` | Missed | MR53 |
 | `auth/policy.go:84` | error | `"%v"` | Out of scope | `Allow` gives `Deny` the words that a denied user sees. A denial is a policy's answer, not a mistake in the program. |
-| `auth/verification.go:25` | error | `"This verification link is invalid."` | Out of scope | It depends on the link that the user followed, and when. |
-| `auth/verification.go:124` | error | `"auth: VerifyEmail stores the verification with the application's Users, but %T has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers"` | Missed | #6 |
-| `auth/verification.go:145` | error | `"This link has expired."` | Out of scope | It depends on the link that the user followed, and when. |
-| `auth/verification.go:147` | error | `"Invalid signature."` | Out of scope | It depends on the link that the user followed, and when. |
+| `auth/verification.go:26` | error | `"This verification link is invalid."` | Out of scope | It depends on the link that the user followed, and when. |
+| `auth/verification.go:125` | error | `"auth: VerifyEmail stores the verification with the application's Users, but %T has no MarkEmailAsVerified method: add one, or embed auth.ModelUsers"` | Missed | #6 |
+| `auth/verification.go:146` | error | `"This link has expired."` | Out of scope | It depends on the link that the user followed, and when. |
+| `auth/verification.go:148` | error | `"Invalid signature."` | Out of scope | It depends on the link that the user followed, and when. |
 | `validation/rule/date.go:131` | panic | `"validation: rule.%s requires a valid date.Date (pass &f.Field to compare against another field)"` | Missed | #5, MR70 |
 | `validation/rule/date.go:138` | panic | `"validation: rule.%s requires a non-zero time.Time (pass &f.Field to compare against another field)"` | Missed | #5 |
 | `validation/rule/date.go:150` | panic | `"validation: rule.%s takes a field pointer, date.Date, or time.Time, not %T"` | Missed | #5, MR70 |
@@ -355,9 +358,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
-| `laravel/builtin.go:126` | error | `"expected a whole number"` | Missed | MR30 |
-| `laravel/builtin.go:128` | error | `"expected a number from 0 to 65535"` | Missed | MR30 |
-| `laravel/builtin.go:431` | error | `` "an application key is already set; pass `--force` to replace it, which signs out every visitor and makes existing encrypted data unreadable unless the old key is in `APP_PREVIOUS_KEYS`" `` | Missed | MR30 |
+| `laravel/builtin.go:127` | error | `"expected a whole number"` | Missed | MR30 |
+| `laravel/builtin.go:129` | error | `"expected a number from 0 to 65535"` | Missed | MR30 |
+| `laravel/builtin.go:432` | error | `` "an application key is already set; pass `--force` to replace it, which signs out every visitor and makes existing encrypted data unreadable unless the old key is in `APP_PREVIOUS_KEYS`" `` | Missed | MR30 |
 | `laravel/caches.go:72` | error | `"laravel: %s database, but the application has no database: set DATABASE_URL"` | Missed | MR24, MR29 |
 | `laravel/caches.go:79` | error | `"laravel: %s redis, but REDIS_CACHE_CONNECTION or REDIS_CACHE_LOCK_CONNECTION can't be used: %w"` | Missed | MR24, MR29 |
 | `laravel/caches.go:96` | error | `"laravel: %s failover, but config.Cache.FailoverStores lists no stores"` | Missed | MR24, MR29 |
@@ -385,19 +388,22 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/command.go:751` | error | `` "invalid value `%s` for `%s`\n%s" `` | Missed | MR30 |
 | `laravel/command.go:765` | error | `` "missing required argument `<%s>`" `` | Missed | #11, MR30 |
 | `laravel/command.go:767` | error | `` "unexpected argument `%s`" `` | Missed | #11, MR30 |
-| `laravel/laravel.go:788` | panic | `"laravel: the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages"` | Missed | #11 |
-| `laravel/laravel.go:804` | error | `"laravel: Options.LogHandler: %w"` | Out of scope | It wraps the error that the application's own `Options.LogHandler` function returns at startup. |
-| `laravel/laravel.go:850` | error | `"laravel: the application has no database: set DATABASE_URL, such as postgres://postgres@127.0.0.1/laravel"` | Missed | MR29 |
-| `laravel/laravel.go:881` | error | `"laravel: the database connection %s has no URL: set it in config.Database.Connections"` | Missed | MR29 |
-| `laravel/laravel.go:887` | error | `"the database connection %s: %w"` | Missed | MR27 |
-| `laravel/laravel.go:954` | error | `"laravel: Options.SocialProviders[%q] has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Missed | #6 |
-| `laravel/laravel.go:971` | error | `"laravel: DB_CONNECTION is set to %q, which isn't a connection in config.Database.Connections"` | Missed | MR29 |
-| `laravel/laravel.go:1069` | error | `"laravel: %s is set to %q, which isn't a connection in config.Database.Connections"` | Missed | MR29 |
-| `laravel/laravel.go:1083` | error | `"laravel: FEATURE_STORE is set to database, but the application has no database: set DATABASE_URL"` | Missed | MR29 |
-| `laravel/laravel.go:1087` | error | `"laravel: FEATURE_STORE is set to %q, which isn't a feature store: use %s, or set Options.FeatureStore to a store of your own"` | Missed | MR29 |
-| `laravel/laravel.go:1109` | error | `"laravel: SESSION_DRIVER is set to database, but the application has no database: set DATABASE_URL"` | Missed | MR29 |
-| `laravel/laravel.go:1122` | error | `"laravel: SESSION_DRIVER is set to redis, but SESSION_CONNECTION can't be used: %w"` | Missed | MR29 |
-| `laravel/laravel.go:1127` | error | `"laravel: SESSION_DRIVER is set to %q, which isn't a session driver: use %s, or replace the StartSession middleware with one that has your store"` | Missed | MR29 |
+| `laravel/lang_publish.go:53` | error | `` "`%s` isn't a language code, such as `es` or `pt_BR`" `` | Missed | MR30 |
+| `laravel/lang_publish.go:65` | error | `"%s isn't valid: %w"` | Out of scope | It reports a translation file of the application that isn't valid, which is a file. |
+| `laravel/lang_publish.go:75` | error | `"%s isn't valid: %w"` | Out of scope | It reports a translation file of the application that isn't valid, which is a file. |
+| `laravel/laravel.go:828` | panic | `"laravel: the application has no services of type %s: build them in laravel.Options.Services, or install the package that registers them in laravel.Options.Packages"` | Missed | #11 |
+| `laravel/laravel.go:844` | error | `"laravel: Options.LogHandler: %w"` | Out of scope | It wraps the error that the application's own `Options.LogHandler` function returns at startup. |
+| `laravel/laravel.go:890` | error | `"laravel: the application has no database: set DATABASE_URL, such as postgres://postgres@127.0.0.1/laravel"` | Missed | MR29 |
+| `laravel/laravel.go:921` | error | `"laravel: the database connection %s has no URL: set it in config.Database.Connections"` | Missed | MR29 |
+| `laravel/laravel.go:927` | error | `"the database connection %s: %w"` | Missed | MR27 |
+| `laravel/laravel.go:994` | error | `"laravel: Options.SocialProviders[%q] has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Missed | #6 |
+| `laravel/laravel.go:1011` | error | `"laravel: DB_CONNECTION is set to %q, which isn't a connection in config.Database.Connections"` | Missed | MR29 |
+| `laravel/laravel.go:1109` | error | `"laravel: %s is set to %q, which isn't a connection in config.Database.Connections"` | Missed | MR29 |
+| `laravel/laravel.go:1123` | error | `"laravel: FEATURE_STORE is set to database, but the application has no database: set DATABASE_URL"` | Missed | MR29 |
+| `laravel/laravel.go:1127` | error | `"laravel: FEATURE_STORE is set to %q, which isn't a feature store: use %s, or set Options.FeatureStore to a store of your own"` | Missed | MR29 |
+| `laravel/laravel.go:1149` | error | `"laravel: SESSION_DRIVER is set to database, but the application has no database: set DATABASE_URL"` | Missed | MR29 |
+| `laravel/laravel.go:1162` | error | `"laravel: SESSION_DRIVER is set to redis, but SESSION_CONNECTION can't be used: %w"` | Missed | MR29 |
+| `laravel/laravel.go:1167` | error | `"laravel: SESSION_DRIVER is set to %q, which isn't a session driver: use %s, or replace the StartSession middleware with one that has your store"` | Missed | MR29 |
 | `laravel/listen.go:282` | error | `"laravel: the queued listener %T can't push to the queue connection %q: %w"` | Missed | MR29 |
 | `laravel/log.go:47` | error | `"log: the %s channel is listed twice"` | Missed | MR29 |
 | `laravel/log.go:53` | error | `"log: the %s channel's format is %q, which isn't text or json"` | Missed | MR29 |
@@ -432,32 +438,39 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/migrate.go:588` | error | `` "`%s` has no `All` list to add to" `` | Out of scope | It reports a migrations file without an `All` list, which is a file of the application. |
 | `laravel/migrate.go:598` | error | `` "`%s` can't be formatted: %w" `` | Out of scope | It reports a migrations file that can't be formatted after the edit, which depends on the file. |
 | `laravel/migrate.go:670` | panic | `"laravel: the migration stub doesn't parse: %v"` | Internal | The framework's own embedded stub fails to parse, which no user's code or input causes. |
-| `laravel/package.go:133` | error | `"Packages is given nil: pass the value that the package's constructor returns, such as inspire.New()"` | Missed | MR31 |
-| `laravel/package.go:163` | panic | `"laravel.Builder: registrar is nil"` | Missed | MR31 |
-| `laravel/package.go:261` | error | `"the views namespace %s is Laravel's: give the package's views a namespace of its own"` | Missed | #11 |
-| `laravel/package.go:287` | error | `"the mailer has no name: give it a name, such as postmark"` | Missed | #11 |
-| `laravel/package.go:289` | error | `"the mailer %s has no transport: give it a mail.Transport value"` | Missed | #11 |
-| `laravel/package.go:291` | error | `"the mailer %s is already taken by another package"` | Missed | #11 |
-| `laravel/package.go:307` | error | `"the search engine has no name: give it a name, such as algolia"` | Missed | #11 |
-| `laravel/package.go:309` | error | `"the search engine %s is nil: give it a search.Engine value"` | Missed | #11 |
-| `laravel/package.go:311` | error | `"the search engine %s is already taken by another package"` | Missed | #11 |
-| `laravel/package.go:329` | error | `"the social provider name %q is Laravel's: give the package's provider a name of its own"` | Missed | #6 |
-| `laravel/package.go:331` | error | `"the social provider %s has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Missed | #6 |
-| `laravel/package.go:333` | error | `"the social provider %s is already taken by another package"` | Missed | MR31 |
-| `laravel/package.go:370` | error | `"Services is given nil: give it the package's own value, such as the one its constructor returns"` | Missed | #11 |
-| `laravel/package.go:378` | error | `"its services are a %T, as another package's are: give them a type of the package's own"` | Missed | MR31 |
-| `laravel/package.go:380` | error | `"registers %T in Services more than once: register each service type once"` | Missed | MR31 |
-| `laravel/package.go:395` | error | `"the queue connection has no name: give it a name, such as cloudflare"` | Missed | #11 |
-| `laravel/package.go:397` | error | `"the queue connection %s has no driver: set Connection.Driver"` | Missed | #11 |
-| `laravel/package.go:399` | error | `"the queue connection %s is already taken by another package"` | Missed | #11 |
-| `laravel/package.go:470` | error | `"the %s store %s is nil: give it the store's value"` | Missed | #11 |
-| `laravel/package.go:472` | error | `"the %s store name %q is Laravel's: give the package's store a name of its own"` | Missed | #11 |
-| `laravel/package.go:474` | error | `"the %s store %s is already taken by another package"` | Missed | #11 |
-| `laravel/package.go:612` | error | `"the %s namespace %q isn't a name: use letters, digits, dashes, and underscores"` | Missed | #11 |
-| `laravel/package.go:614` | error | `"the %s namespace %s has no files: give it an fs.FS, such as an embed.FS"` | Missed | #11 |
-| `laravel/package.go:616` | error | `"the %s namespace %s is already taken by another package"` | Missed | #11 |
-| `laravel/package.go:670` | error | `"laravel: %s: %w"` | Missed | #11, #6, MR31 |
-| `laravel/package.go:686` | error | `"laravel: Options.Packages[%d] is nil: list the value that the package's constructor returns, such as inspire.New()"` | Missed | #11 |
+| `laravel/package.go:138` | error | `"Packages is given nil: pass the value that the package's constructor returns, such as inspire.New()"` | Missed | MR31 |
+| `laravel/package.go:168` | panic | `"laravel.Builder: registrar is nil"` | Missed | MR31 |
+| `laravel/package.go:266` | error | `"the views namespace %s is Laravel's: give the package's views a namespace of its own"` | Missed | #11 |
+| `laravel/package.go:294` | error | `"the translations have no files: give them an fs.FS, such as an embed.FS"` | Missed | MR100 |
+| `laravel/package.go:325` | error | `"the mailer has no name: give it a name, such as postmark"` | Missed | #11 |
+| `laravel/package.go:327` | error | `"the mailer %s has no transport: give it a mail.Transport value"` | Missed | #11 |
+| `laravel/package.go:329` | error | `"the mailer %s is already taken by another package"` | Missed | #11 |
+| `laravel/package.go:345` | error | `"the search engine has no name: give it a name, such as algolia"` | Missed | #11 |
+| `laravel/package.go:347` | error | `"the search engine %s is nil: give it a search.Engine value"` | Missed | #11 |
+| `laravel/package.go:349` | error | `"the search engine %s is already taken by another package"` | Missed | #11 |
+| `laravel/package.go:364` | error | `"the AI provider has no name: give it a name, such as bedrock"` | Missed | MR31 |
+| `laravel/package.go:366` | error | `"the AI provider %s is nil: give it an ai.TextProvider value"` | Missed | MR31 |
+| `laravel/package.go:368` | error | `"the AI provider %s is already taken by another package"` | Missed | MR31 |
+| `laravel/package.go:383` | error | `"the AI driver has no name: give it a name, such as bedrock"` | Missed | MR31 |
+| `laravel/package.go:385` | error | `"the AI driver %s is nil: give it an ai.DriverFactory function"` | Missed | MR31 |
+| `laravel/package.go:387` | error | `"the AI driver %s is already taken by another package"` | Missed | MR31 |
+| `laravel/package.go:405` | error | `"the social provider name %q is Laravel's: give the package's provider a name of its own"` | Missed | #6 |
+| `laravel/package.go:407` | error | `"the social provider %s has no User function: set User, such as to social.UserInfo with the provider's user info URL"` | Missed | #6 |
+| `laravel/package.go:409` | error | `"the social provider %s is already taken by another package"` | Missed | MR31 |
+| `laravel/package.go:446` | error | `"Services is given nil: give it the package's own value, such as the one its constructor returns"` | Missed | #11 |
+| `laravel/package.go:454` | error | `"its services are a %T, as another package's are: give them a type of the package's own"` | Missed | MR31 |
+| `laravel/package.go:456` | error | `"registers %T in Services more than once: register each service type once"` | Missed | MR31 |
+| `laravel/package.go:471` | error | `"the queue connection has no name: give it a name, such as cloudflare"` | Missed | #11 |
+| `laravel/package.go:473` | error | `"the queue connection %s has no driver: set Connection.Driver"` | Missed | #11 |
+| `laravel/package.go:475` | error | `"the queue connection %s is already taken by another package"` | Missed | #11 |
+| `laravel/package.go:546` | error | `"the %s store %s is nil: give it the store's value"` | Missed | #11 |
+| `laravel/package.go:548` | error | `"the %s store name %q is Laravel's: give the package's store a name of its own"` | Missed | #11 |
+| `laravel/package.go:550` | error | `"the %s store %s is already taken by another package"` | Missed | #11 |
+| `laravel/package.go:688` | error | `"the %s namespace %q isn't a name: use letters, digits, dashes, and underscores"` | Missed | #11 |
+| `laravel/package.go:690` | error | `"the %s namespace %s has no files: give it an fs.FS, such as an embed.FS"` | Missed | #11 |
+| `laravel/package.go:692` | error | `"the %s namespace %s is already taken by another package"` | Missed | #11 |
+| `laravel/package.go:746` | error | `"laravel: %s: %w"` | Missed | #11, #6, MR31 |
+| `laravel/package.go:762` | error | `"laravel: Options.Packages[%d] is nil: list the value that the package's constructor returns, such as inspire.New()"` | Missed | #11 |
 | `laravel/queue_commands.go:82` | error | `` "invalid value `%d` for `--concurrency`\nexpected a number from 1 to 65535" `` | Missed | MR30 |
 | `laravel/queue_commands.go:202` | error | `` "queue connection `%s` isn't defined" `` | Missed | MR30 |
 | `laravel/queue_commands.go:331` | error | `` "queue connection `%s` isn't defined" `` | Missed | MR30 |
@@ -478,8 +491,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/router.go:84` | error | `"laravel: %s %s can't be reached, since the health check answers %s: give one of them another path"` | Missed | #7 |
 | `laravel/schedule_commands.go:294` | error | `` "scheduled task `%s` has no occurrence within four years" `` | Missed | #13 |
 | `laravel/schedule_commands.go:366` | error | `` "cache store `%s` keeps nothing, so no scheduler would see this; set `CACHE_STORE` to a shared store, such as `database`, or call `UseCache` with one" `` | Missed | MR29, MR30 |
-| `laravel/scope.go:67` | panic | `"laravel: the application has no database connection named %q: add it to config.Database.Connections"` | Missed | #11 |
-| `laravel/scope.go:70` | panic | `"laravel: the application has no database connection named %q: its connections are %s"` | Missed | #11 |
+| `laravel/scope.go:69` | panic | `"laravel: the application has no database connection named %q: add it to config.Database.Connections"` | Missed | #11 |
+| `laravel/scope.go:72` | panic | `"laravel: the application has no database connection named %q: its connections are %s"` | Missed | #11 |
 | `laravel/seed.go:112` | error | `` "seeding `%s`: %w" `` | Out of scope | It wraps the error that a seeder's own `Run` returns, most often a database error at run time. |
 | `laravel/seed.go:140` | error | `` "seeder `%s` isn't defined; add it to Options.Seeders" `` | Missed | #10, MR30 |
 | `laravel/seed.go:143` | error | `` "seeder `%s` isn't defined; the seeders are `%s`" `` | Missed | #10, MR30 |
@@ -493,6 +506,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `laravel/users.go:31` | error | `"laravel: Options.Users has two for %s, %T and %T: keep one"` | Missed | #6 |
 | `laravel/vendor_publish.go:41` | error | `` "there are no views in the `%s` namespace; use one of %s" `` | Missed | MR30 |
 | `laravel/vendor_publish.go:67` | error | `` "the `%s` namespace has no view named `%s`" `` | Missed | MR30 |
+| `laravel/views.go:69` | error | `"laravel: Options.Translations: %w"` | Missed | MR100 |
 | `laravel/workflows.go:51` | error | `"laravel: WORKFLOW_STORE is set to %q, which isn't a workflow store: use %s, or set Options.WorkflowStore to a store of your own"` | Missed | MR29 |
 | `laravel/workflows.go:86` | error | `"expected pending, running, waiting, completed, failed, or cancelled"` | Missed | MR30 |
 | `laravel/workflows.go:96` | error | `` "expected `name=value`" `` | Missed | MR30 |
@@ -529,10 +543,10 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `cache/lock.go:156` | panic | `"cache: the lock %s needs a positive lifetime, but it was given %s"` | Missed | #3 |
 | `cache/lock.go:212` | error | `"cache: the lock %v is held by someone else"` | Out of scope | `LockTimeoutError` reports a lock that another process held past the wait, which is state at run time. |
 | `config/broadcasting.go:90` | error | `"isn't http or https"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
-| `config/config.go:394` | error | `"isn't a supported cipher: aes-128-cbc, aes-256-cbc, aes-128-gcm, or aes-256-gcm"` | Internal | `parseCipher` puts these words in place of `crypt/crypt.go:82`'s, and they reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
-| `config/config.go:403` | error | `"isn't a port from 1 to 65535"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`, and `config/config.go:375` drops them. |
-| `config/config.go:412` | error | `"isn't a whole number of zero or more"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
-| `config/config.go:440` | error | `"isn't lax, strict, or none"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/config.go:405` | error | `"isn't a supported cipher: aes-128-cbc, aes-256-cbc, aes-128-gcm, or aes-256-gcm"` | Internal | `parseCipher` puts these words in place of `crypt/crypt.go:82`'s, and they reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/config.go:414` | error | `"isn't a port from 1 to 65535"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`, and `config/config.go:386` drops them. |
+| `config/config.go:423` | error | `"isn't a whole number of zero or more"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
+| `config/config.go:451` | error | `"isn't lax, strict, or none"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/database.go:165` | error | `"isn't a number of fractional digits from 0 to 6"` | Internal | A parse function's words, which reach no user on their own: `Env.Value` wraps them in `config/env.go:245`. |
 | `config/env.go:72` | error | `"config: %s: %w"` | Out of scope | It reports a .env file that can't be read or parsed, which is a file of the deployment. |
 | `config/env.go:175` | panic | `"config.Env.%v accepts at most one fallback; pass the variable name and a single default value"` | Missed | MR38 |
@@ -572,20 +586,20 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `date/civil.go:41` | error | `"date: %q isn't a date written as 2026-10-05"` | Missed | MR25 |
 | `date/civil.go:160` | error | `"date: the column is NULL, which a date.Date can't hold: declare the field as a *date.Date"` | Out of scope | Whether the column is NULL is the value of a row. |
 | `date/civil.go:163` | error | `"date: a date column holds a time or text, but this one holds a %T"` | Out of scope | The Go type the driver gives for the column is a value at run time. |
-| `db/db.go:217` | error | `"db: password provider failed"` | Out of scope | `ErrPassword`, which `db.go:229` wraps the error of the application's own `Config.Password` callback in when a connection opens. |
-| `db/db.go:229` | error | `"%w: %w"` | Out of scope | It wraps the error that the application's own `Config.Password` callback returns when a connection opens. |
-| `db/db.go:260` | error | `"db: driver connection does not support ExecContext for Init statements"` | Out of scope | Whether the connection implements `driver.ExecerContext` depends on the driver that the database URL picks at run time, and `Init` comes from configuration. |
-| `db/db.go:268` | error | `"db: connection init %q: %w"` | Out of scope | It wraps the database server's error for an `Init` statement from configuration, when a connection opens. |
-| `db/db.go:295` | error | `"db: the time precision %v isn't a power of ten from 1µs to 1s, such as time.Millisecond"` | Missed | #10 |
-| `db/db.go:356` | error | `"db: %q isn't a database URL, such as postgres://user@127.0.0.1/app"` | Missed | MR27 |
-| `db/db.go:368` | error | `"db: the database URL's scheme is %s, but the application has no database drivers: add one, such as postgres.Driver, to Options.Drivers"` | Missed | MR27 |
-| `db/db.go:374` | error | `"db: the database URL's scheme is %s, but the application's drivers open %s: add the driver for %s to Options.Drivers"` | Missed | MR27 |
-| `db/db.go:540` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
-| `db/db.go:617` | error | `"db: the query returned %d result sets, but SelectSets was given %d slices to scan them into"` | Out of scope | The number of result sets is what the query, such as a stored procedure, returns from the server at run time. |
-| `db/db.go:907` | error | `"%v (SQL: %s)"` | Out of scope | `QueryError` wraps the database server's error for a statement, with its SQL, which depends on the server and its data at run time. |
-| `db/db.go:941` | error | `"db: no row matched the query"` | Out of scope | `NotFoundError` reports that no row matched, which is database contents. |
-| `db/db.go:944` | error | `"db: no row in %v matched the query"` | Out of scope | `NotFoundError` reports that no row of the table matched, which is database contents. |
-| `db/db.go:968` | error | `"db: more than one row in %v matched a query that expected one"` | Out of scope | `MultipleRowsError` reports that more than one row matched, which is database contents. |
+| `db/db.go:219` | error | `"db: password provider failed"` | Out of scope | `ErrPassword`, which `db.go:231` wraps the error of the application's own `Config.Password` callback in when a connection opens. |
+| `db/db.go:231` | error | `"%w: %w"` | Out of scope | It wraps the error that the application's own `Config.Password` callback returns when a connection opens. |
+| `db/db.go:262` | error | `"db: driver connection does not support ExecContext for Init statements"` | Out of scope | Whether the connection implements `driver.ExecerContext` depends on the driver that the database URL picks at run time, and `Init` comes from configuration. |
+| `db/db.go:270` | error | `"db: connection init %q: %w"` | Out of scope | It wraps the database server's error for an `Init` statement from configuration, when a connection opens. |
+| `db/db.go:297` | error | `"db: the time precision %v isn't a power of ten from 1µs to 1s, such as time.Millisecond"` | Missed | #10 |
+| `db/db.go:359` | error | `"db: %q isn't a database URL, such as postgres://user@127.0.0.1/app"` | Missed | MR27 |
+| `db/db.go:371` | error | `"db: the database URL's scheme is %s, but the application has no database drivers: add one, such as postgres.Driver, to Options.Drivers"` | Missed | MR27 |
+| `db/db.go:377` | error | `"db: the database URL's scheme is %s, but the application's drivers open %s: add the driver for %s to Options.Drivers"` | Missed | MR27 |
+| `db/db.go:550` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
+| `db/db.go:627` | error | `"db: the query returned %d result sets, but SelectSets was given %d slices to scan them into"` | Out of scope | The number of result sets is what the query, such as a stored procedure, returns from the server at run time. |
+| `db/db.go:933` | error | `"%v (SQL: %s)"` | Out of scope | `QueryError` wraps the database server's error for a statement, with its SQL, which depends on the server and its data at run time. |
+| `db/db.go:967` | error | `"db: no row matched the query"` | Out of scope | `NotFoundError` reports that no row matched, which is database contents. |
+| `db/db.go:970` | error | `"db: no row in %v matched the query"` | Out of scope | `NotFoundError` reports that no row of the table matched, which is database contents. |
+| `db/db.go:994` | error | `"db: more than one row in %v matched a query that expected one"` | Out of scope | `MultipleRowsError` reports that more than one row matched, which is database contents. |
 | `db/expand.go:22` | error | `"db: In needs a slice, but it was given %T"` | Reported | dbquery: Q8, Q9 |
 | `db/expand.go:24` | error | `"db: In was given an empty slice, which no SQL list can hold: check for one before you run the query"` | Missed | MR26 |
 | `db/expand.go:81` | error | `"db: Rows needs a slice, but it was given %T"` | Missed | #10 |
@@ -623,7 +637,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/paginate.go:344` | error | `"db: CursorPaginate can't order by %s: %w"` | Out of scope | It wraps `cursorValueOf`'s error: a NULL in the row, or the type that the driver reads for the column (`paginate.go:392`), neither of which the source holds. |
 | `db/paginate.go:392` | error | `"a cursor can't hold a %s"` | Internal | The words of `cursorValueOf`, which reach no user on their own: its only caller wraps them in `paginate.go:344`. |
 | `db/paginate.go:395` | error | `"a row holds NULL in it, and a cursor can't place a row past NULL: order by columns that can't be NULL"` | Internal | The sentinel `errNullCursor`, which reaches no user on its own: `paginate.go:340` wraps it, and `cursorValueOf` returns it only to `paginate.go:344`, which wraps it. |
-| `db/prepared.go:88` | error | `"db: a prepared statement's connection only runs the statement"` | Internal | `errPrepared` is returned only by `preparer.Begin` and `prepared.Exec` and `Query`, which database/sql never calls: no one begins a transaction on the private pools of preparers, and database/sql runs a statement through its `ExecContext` and `QueryContext`. |
+| `db/prepared.go:90` | error | `"db: a prepared statement's connection only runs the statement"` | Internal | `errPrepared` is returned only by `preparer.Begin` and `prepared.Exec` and `Query`, which database/sql never calls: no one begins a transaction on the private pools of preparers, and database/sql runs a statement through its `ExecContext` and `QueryContext`. |
 | `db/query.go:407` | error | `"db: a %s needs a condition: add one in the function, or use CrossJoin"` | Missed | #10 |
 | `db/query.go:433` | error | `"db: %q isn't an operator: use one of %s"` | Reported | dbquery: Q1, Q3 |
 | `db/query.go:685` | error | `"db: WhereIn needs a slice or a subquery, but it was given %T"` | Reported | dbquery: Q6, Q9 |
@@ -636,7 +650,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/read.go:1066` | error | `"db: ChunkByID pages by %s, but a row holds NULL in it: page by a column that can't be NULL"` | Out of scope | A NULL in the key column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
 | `db/read.go:1141` | error | `"db: Chunk needs an order, so the pages don't overlap: add OrderBy, or use ChunkByID"` | Missed | #10 |
 | `db/read.go:1144` | error | `"db: Chunk needs a size of at least 1, but it was given %d"` | Missed | #10 |
-| `db/replay.go:108` | error | `"db: replayed rows run no statements"` | Internal | `errReplay` is returned only by the `Prepare` and `Begin` methods of `replay` (`replay.go:110`, `:112`) and `stream` (`:181`, `:183`), which database/sql never calls: each of their pools runs one query through `QueryContext`, the replay pool inside `replay.row` and `rows`, and the stream pool inside `stream.rows` (`db.go:707`) and `prepared.go:162`. |
+| `db/replay.go:108` | error | `"db: replayed rows run no statements"` | Internal | `errReplay` is returned only by the `Prepare` and `Begin` methods of `replay` (`replay.go:110`, `:112`) and `stream` (`:181`, `:183`), which database/sql never calls: each of their pools runs one query through `QueryContext`, the replay pool inside `replay.row` and `rows`, and the stream pool inside `stream.rows` (`db.go:730`) and `prepared.go:170`. |
 | `db/replicas.go:28` | error | `"db: the write URL %s: %w"` | Missed | MR27 |
 | `db/replicas.go:51` | error | `"db: the read host %s needs a database server's URL to take the rest of its URL from, such as postgres://user@primary/app, but the URL is %s"` | Missed | MR27 |
 | `db/replicas.go:62` | error | `"db: the read host %s: %w"` | Missed | MR27 |
@@ -693,17 +707,20 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/tx.go:724` | error | `"db: AfterCommit can't run because the transaction's commit outcome is unknown"` | Out of scope | It depends on whether the connection dropped before the database replied to COMMIT, which happens at run time. |
 | `db/tx.go:726` | error | `"db: AfterCommit needs a transaction that hasn't rolled back"` | Out of scope | It depends on whether the ctx's transaction has already rolled back when AfterCommit runs, which is state at run time. #10 lists goroutines and transactions as not planned (R-5, R-6). |
 | `db/tx.go:731` | error | `"db: AfterCommit needs a transaction that hasn't rolled back"` | Internal | Unreachable: `hold`'s switch returns for each of the three `frameState` constants (`db/tx.go:659-663`), so no user sees it. `db/tx.go:726` gives the same words. |
-| `db/values.go:154` | error | `"db: a crypt.Encrypted column needs an encrypter, but this connection has none; the application's connections have its encrypter when APP_KEY holds a valid key, and a connection you open yourself takes one from WithEncrypter"` | Missed | MR29 |
-| `db/values.go:199` | error | `"db: the column is NULL, which a %s can't hold: declare the field as a *%[1]s"` | Out of scope | A NULL in the column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
-| `db/values.go:226` | error | `"db: a %s reads text, but the column holds a %T"` | Out of scope | The Go type the driver reads depends on the driver and the column's type in the database. |
-| `db/values.go:241` | error | `"db: an encrypted column holds text, but this one holds a %T"` | Out of scope | The Go type the driver reads depends on the driver and the column's type in the database. |
-| `db/values.go:260` | error | `"db: a time column holds a time or text, but this one holds a %T"` | Out of scope | It runs only on SQLite, chosen by the URL at run time, and the Go type depends on the driver and the column. |
-| `db/values.go:270` | error | `"db: the column is NULL, which a time.Time can't hold: declare the field as a *time.Time"` | Out of scope | A NULL in the column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
-| `db/values.go:332` | error | `"db: %q isn't a time that SQLite writes"` | Out of scope | The text stored in the column is row data, read on SQLite only. |
-| `db/vector.go:54` | error | `"db: %q isn't a vector: %w"` | Out of scope | It reads a value of a row that the database returns. |
-| `db/vector.go:59` | error | `"db: a vector of %d bytes isn't a whole number of floats"` | Out of scope | It reads a value of a row that the database returns. |
-| `db/vector.go:67` | error | `"db: a %T can't be read as a vector"` | Out of scope | It depends on the Go type that the driver gives the column's value at run time. |
-| `db/vector.go:133` | error | `"db: vectors run on PostgreSQL with pgvector and on MariaDB 11.7 or later, not %s"` | Missed | MR28 |
+| `db/values.go:159` | error | `"db: a crypt.Encrypted column needs an encrypter, but this connection has none; the application's connections have its encrypter when APP_KEY holds a valid key, and a connection you open yourself takes one from WithEncrypter"` | Missed | MR29 |
+| `db/values.go:204` | error | `"db: the column is NULL, which a %s can't hold: declare the field as a *%[1]s"` | Out of scope | A NULL in the column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
+| `db/values.go:231` | error | `"db: a %s reads text, but the column holds a %T"` | Out of scope | The Go type the driver reads depends on the driver and the column's type in the database. |
+| `db/values.go:246` | error | `"db: an encrypted column holds text, but this one holds a %T"` | Out of scope | The Go type the driver reads depends on the driver and the column's type in the database. |
+| `db/values.go:265` | error | `"db: a time column holds a time or text, but this one holds a %T"` | Out of scope | It runs only on SQLite, chosen by the URL at run time, and the Go type depends on the driver and the column. |
+| `db/values.go:275` | error | `"db: the column is NULL, which a time.Time can't hold: declare the field as a *time.Time"` | Out of scope | A NULL in the column is row data. #10 lists NULLs as not planned (R-4, R-11, R-16, R-17). |
+| `db/values.go:337` | error | `"db: %q isn't a time that SQLite writes"` | Out of scope | The text stored in the column is row data, read on SQLite only. |
+| `db/vector.go:40` | error | `"db: embedding text in a query needs an embedder, but this connection has none; connections opened by laravel.New use the AI SDK automatically, and a standalone connection takes one from WithEmbedder"` | Missed | MR101 |
+| `db/vector.go:82` | error | `"db: %q isn't a vector: %w"` | Out of scope | It reads a value of a row that the database returns. |
+| `db/vector.go:87` | error | `"db: a vector of %d bytes isn't a whole number of floats"` | Out of scope | It reads a value of a row that the database returns. |
+| `db/vector.go:95` | error | `"db: a %T can't be read as a vector"` | Out of scope | It depends on the Go type that the driver gives the column's value at run time. |
+| `db/vector.go:160` | error | `"db: %s expects a string, db.Vector, or []float32, got %T"` | Reported | dbquery: Q15, Q16 |
+| `db/vector.go:239` | error | `"db: embedder returned %d vectors for %d texts"` | Out of scope | It depends on what the connection's embedder, such as an AI provider, returns when the query runs. |
+| `db/vector.go:249` | error | `"db: vectors run on PostgreSQL with pgvector and on MariaDB 11.7 or later, not %s"` | Missed | MR28 |
 | `db/write.go:185` | error | `"db: db.Excluded(%q) names an upsert's incoming column, so it's only for Query.UpsertSet"` | Missed | #10 |
 | `db/write.go:237` | error | `"db: an insert needs at least one column"` | Missed | #10 |
 | `db/write.go:258` | error | `"db: every inserted row needs the same columns, but row %d has %d and row 0 has %d"` | Missed | #10 |
@@ -840,8 +857,22 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `internal/scope/finish.go:168` | error | `"panic: %v"` | Out of scope | It logs a panic in the application's own finish callback when it runs. |
 | `internal/scope/once.go:71` | panic | `"%s: the function calls itself with the same key while it computes the value, directly or through another value it needs, so it would wait for itself forever; compute the inner value with another function or key"` | Missed | #11 |
 | `internal/scope/scope.go:54` | panic | `"%v needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()"` | Missed | #14 |
+| `internal/translations/files.go:31` | error | `"the translations can't be read: %w"` | Out of scope | It wraps the error of reading the directory of an `fs.FS` at startup. |
+| `internal/translations/files.go:42` | error | `"the translations can't be read: %w"` | Out of scope | It wraps the error of reading a file of an `fs.FS` at startup. |
+| `internal/translations/files.go:46` | error | `"the translations in %s aren't valid: %w"` | Missed | MR100 |
+| `internal/translations/files.go:51` | error | `"the translations have no JSON files, such as es.json, at the root of their fs.FS: embed them from their own directory, or pass it with fs.Sub(files, \"lang\")"` | Missed | MR100 |
+| `internal/translations/files.go:75` | error | `"the translation of %q %w"` | Missed | MR100 |
+| `internal/translations/files.go:104` | error | `"must be a string or an object of plural forms"` | Missed | MR100 |
+| `internal/translations/files.go:112` | error | `"has plural forms but no form named other, which the rest fall back to"` | Missed | MR100 |
+| `internal/translations/files.go:118` | error | `"has the unknown plural form %q: use zero, one, two, few, many, other, or a number such as =0"` | Missed | MR100 |
+| `internal/translations/files.go:122` | error | `"has a plural form %q that isn't a string"` | Missed | MR100 |
+| `internal/translations/replace.go:16` | error | `"give the placeholders as names and values in pairs, such as \"name\", user.Name"` | Missed | MR94, MR99 |
+| `internal/translations/replace.go:20` | error | `"give the placeholders as names and values in pairs, such as \"name\", user.Name: %v is a %T, not a name"` | Missed | MR94, MR99 |
+| `internal/translations/replace.go:119` | error | `"the count must be a number, not %T"` | Missed | MR94 |
 | `internal/values/codec.go:68` | error | `"context values are a JSON %s, not an object"` | Out of scope | `decodeObject` reads the context values that a job or a workflow run stored, read back from the queue or the store at run time. Only `queue` and `workflow` call `values.Restore`, which reaches it, and neither is listed. |
-| `internal/values/values.go:173` | error | `` "the hidden context value `%s` can't be encoded as JSON: %w" `` | Missed | #15 |
+| `internal/values/values.go:191` | error | `` "the hidden context value `%s` can't be encoded as JSON: %w" `` | Missed | #15 |
+| `lang/lang.go:70` | panic | `"lang.Get: %v"` | Missed | MR99 |
+| `lang/lang.go:103` | panic | `"lang.Choice: %v"` | Missed | MR99 |
 | `mail/attachment.go:184` | error | `"the disk %s isn't open: send the email with a mailer that has disks"` | Missed | MR54 |
 | `mail/attachment.go:195` | error | `"mail: couldn't read the attachment %s: %w"` | Missed | MR54 |
 | `mail/attachment.go:228` | error | `"%s answered %s"` | Out of scope | It depends on the answer of the server that `AttachURL` names. |
@@ -854,19 +885,19 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `mail/email.go:87` | error | `"mail: couldn't read the transport option %s: %w"` | Missed | MR54 |
 | `mail/email.go:144` | error | `"mail: couldn't encode the transport option %s: %w"` | Missed | #15 |
 | `mail/email.go:201` | error | `"mail: the email has no recipients: add them with To, or in the message"` | Missed | #4 |
-| `mail/mail.go:164` | error | `"mail: the failover mailer names %q, which isn't a mailer: use one of %s"` | Missed | MR29 |
-| `mail/mail.go:172` | error | `"laravel: MAIL_MAILER is set to %q, which isn't a mailer: use one of %s"` | Missed | MR29 |
-| `mail/mail.go:284` | panic | `"mail: there's no mailer named %q: use one of %s"` | Missed | MR54 |
-| `mail/mail.go:432` | error | `"mail: the mailer has no views, so it can't render the email's view: set mail.Options.Views"` | Missed | MR54 |
-| `mail/mail.go:451` | error | `"mail: the email's view failed to render: %w"` | Missed | MR54 |
-| `mail/mail.go:484` | error | `"mail: the %s mailer didn't send the email: %w"` | Missed | MR29 |
-| `mail/message.go:67` | error | `"mail: the %s address %q isn't a valid email address"` | Missed | #4 |
-| `mail/message.go:172` | error | `"mail: the header name %q must be printable ASCII without spaces or colons"` | Missed | #4 |
-| `mail/message.go:175` | error | `"mail: the %s header comes from the message's own fields, so it can't be set as a header"` | Missed | #4 |
-| `mail/message.go:207` | error | `"mail: %s %q can't contain line breaks or control characters"` | Missed | MR54 |
-| `mail/message.go:220` | error | `"mail: %s %q must be 1 to 256 ASCII letters, digits, _, or -"` | Missed | #4 |
-| `mail/queue.go:106` | error | `"mail: the email can't be queued: %w"` | Missed | #15 |
-| `mail/queue.go:120` | error | `"mail: Queue needs Options.Queue, which laravel.New sets"` | Missed | MR54 |
+| `mail/mail.go:172` | error | `"mail: the failover mailer names %q, which isn't a mailer: use one of %s"` | Missed | MR29 |
+| `mail/mail.go:180` | error | `"laravel: MAIL_MAILER is set to %q, which isn't a mailer: use one of %s"` | Missed | MR29 |
+| `mail/mail.go:300` | panic | `"mail: there's no mailer named %q: use one of %s"` | Missed | MR54 |
+| `mail/mail.go:495` | error | `"mail: the mailer has no views, so it can't render the email's view: set mail.Options.Views"` | Missed | MR54 |
+| `mail/mail.go:511` | error | `"mail: the email's view failed to render: %w"` | Missed | MR54 |
+| `mail/mail.go:544` | error | `"mail: the %s mailer didn't send the email: %w"` | Missed | MR29 |
+| `mail/message.go:68` | error | `"mail: the %s address %q isn't a valid email address"` | Missed | #4 |
+| `mail/message.go:176` | error | `"mail: the header name %q must be printable ASCII without spaces or colons"` | Missed | #4 |
+| `mail/message.go:179` | error | `"mail: the %s header comes from the message's own fields, so it can't be set as a header"` | Missed | #4 |
+| `mail/message.go:211` | error | `"mail: %s %q can't contain line breaks or control characters"` | Missed | MR54 |
+| `mail/message.go:224` | error | `"mail: %s %q must be 1 to 256 ASCII letters, digits, _, or -"` | Missed | #4 |
+| `mail/queue.go:107` | error | `"mail: the email can't be queued: %w"` | Missed | #15 |
+| `mail/queue.go:121` | error | `"mail: Queue needs Options.Queue, which laravel.New sets"` | Missed | MR54 |
 | `mail/transport.go:69` | error | `"the %s mailer: %w"` | Missed | MR29 |
 | `numeric/numeric.go:113` | error | `"numeric: %q isn't a decimal number, such as 19.99"` | Missed | #3 |
 | `numeric/numeric.go:121` | panic | `"%v"` | Missed | #3 |
@@ -977,8 +1008,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/validation.go:268` | panic | `"validation: Validate requires a non-nil pointer to a struct, not nil %T"` | Missed | #5 |
 | `validation/validation.go:271` | panic | `"validation: Validate requires a pointer to a struct, not %T"` | Missed | #5 |
 | `validation/validation.go:302` | panic | `"validation: Input.Target must be a non-nil pointer to a struct, not %T"` | Missed | #5 |
-| `validation/validation.go:707` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
-| `validation/validation.go:732` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
+| `validation/validation.go:711` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
+| `validation/validation.go:736` | error | `"validation: %s: %w"` | Out of scope | It wraps an error other than a failure that a rule returns at run time, such as a database rule's query error. |
 | `view/auth.go:40` | error | `"view: the ability must be an auth.Ability or an auth.GuestAbility, such as a policy returns, not a %T"` | Missed | MR94 |
 | `view/feature.go:17` | error | `"view: feature %q takes at most one scope, got %d"` | Missed | MR94 |
 | `view/feature.go:22` | error | `"view: there is no feature named %s"` | Missed | MR94 |
@@ -1005,7 +1036,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `view/lists.go:410` | error | `"seq's step can't be 0"` | Missed | MR94 |
 | `view/lists.go:456` | error | `"%s and %s can't be compared"` | Missed | MR94 |
 | `view/markup.go:37` | error | `"view: %q isn't a valid attribute name"` | Missed | MR94 |
-| `view/view.go:214` | panic | `"view: the function needs the request, but the view isn't rendering for one: render it with web.View, or view.Render with the request, and leave it out of mail views"` | Missed | MR94 |
+| `view/view.go:232` | panic | `"view: the function needs the request, but the view isn't rendering for one: render it with web.View, or view.Render with the request, and leave it out of mail views"` | Missed | MR94 |
 | `vite/vite.go:38` | error | ``"vite: the manifest can't be read: run `npm run build`, or `npm run dev` for the development server"`` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `vite/vite.go:187` | error | `"vite: %s isn't in the manifest %s: add it to the plugin's input and build again"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `vite/vite.go:276` | error | `"vite: %s isn't in the manifest %s: add it to the plugin's assets and build again"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
@@ -1032,22 +1063,19 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `web/body.go:669` | error | `"%s: %w"` | Out of scope | Whether the request passes its limits depends on what the client sent. |
 | `web/body.go:669` | error | `"The POST data is too large."` | Out of scope | Whether the request passes its limits depends on what the client sent. |
 | `web/connbody.go:124` | error | `"The request body took too long to arrive."` | Out of scope | It depends on how fast the client sends the request's body. |
-| `web/error.go:30` | error | `"web: the server shut down while the request was in progress"` | Out of scope | `ErrShutdown` is the cause of a context that the server's shutdown ends while a request runs. |
-| `web/error.go:91` | error | `"web: Fail needs an error, but it was given nil"` | Missed | #8 |
-| `web/error.go:129` | error | `"%v"` | Out of scope | `Abortf` hands `Errorf` the words that the application shows its visitor, not a mistake in the program. |
-| `web/error.go:144` | error | `"%v"` | Out of scope | `Errorf` formats the words that the application shows its visitor, not a mistake in the program. |
-| `web/error.go:154` | error | `"%v: %v"` | Out of scope | `Error` gives the status text, and the error that the application wrapped at run time. |
-| `web/error.go:208` | error | `"The given data was invalid."` | Out of scope | `InputError` reports input that a rule rejects, the result validation exists to give, not a mistake in the program. |
-| `web/error.go:212` | error | `"%v (and 1 more error)"` | Out of scope | `InputError` reports input that a rule rejects, the result validation exists to give, not a mistake in the program. |
-| `web/error.go:215` | error | `"%s (and %d more errors)"` | Out of scope | `InputError` reports input that a rule rejects, the result validation exists to give, not a mistake in the program. |
-| `web/error.go:237` | error | `"panic: %v"` | Out of scope | `PanicError` reports a panic in a handler, or in a function given to package `task`, when it runs. |
-| `web/error.go:250` | panic | `"%v"` | Internal | It panics again with `http.ErrAbortHandler`, which net/http's server recovers without logging it. |
+| `web/error.go:31` | error | `"web: the server shut down while the request was in progress"` | Out of scope | `ErrShutdown` is the cause of a context that the server's shutdown ends while a request runs. |
+| `web/error.go:92` | error | `"web: Fail needs an error, but it was given nil"` | Missed | #8 |
+| `web/error.go:130` | error | `"%v"` | Out of scope | `Abortf` hands `Errorf` the words that the application shows its visitor, not a mistake in the program. |
+| `web/error.go:145` | error | `"%v"` | Out of scope | `Errorf` formats the words that the application shows its visitor, not a mistake in the program. |
+| `web/error.go:155` | error | `"%v: %v"` | Out of scope | `Error` gives the status text, and the error that the application wrapped at run time. |
+| `web/error.go:242` | error | `"panic: %v"` | Out of scope | `PanicError` reports a panic in a handler, or in a function given to package `task`, when it runs. |
+| `web/error.go:255` | panic | `"%v"` | Internal | It panics again with `http.ErrAbortHandler`, which net/http's server recovers without logging it. |
 | `web/precognition.go:39` | error | `"precognitive validation passed"` | Out of scope | Whether the request is a live validation that passes depends on what the client sent. `Fail` answers it with a 204. |
 | `web/proxy.go:36` | error | `"web: %q isn't an IP address or network, such as 10.0.0.0/8"` | Missed | #7 |
-| `web/request.go:547` | panic | `"web: %s %s has no session: add the StartSession middleware to its route"` | Missed | MR51 |
-| `web/request.go:564` | panic | `"web: %s %s has no authentication for %s: append auth.Session[%[3]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via"` | Missed | #6 |
-| `web/request.go:569` | panic | `"web: %s %s logs in %s, not %s"` | Missed | #6 |
-| `web/request.go:676` | error | `"web: the %s cookie is %d bytes, and browsers ignore cookies over %d bytes, so they won't keep it: store less in it, or, for the session cookie, choose another session driver"` | Missed | MR50 |
+| `web/request.go:584` | panic | `"web: %s %s has no session: add the StartSession middleware to its route"` | Missed | MR51 |
+| `web/request.go:601` | panic | `"web: %s %s has no authentication for %s: append auth.Session[%[3]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via"` | Missed | #6 |
+| `web/request.go:606` | panic | `"web: %s %s logs in %s, not %s"` | Missed | #6 |
+| `web/request.go:713` | error | `"web: the %s cookie is %d bytes, and browsers ignore cookies over %d bytes, so they won't keep it: store less in it, or, for the session cookie, choose another session driver"` | Missed | MR50 |
 | `web/response.go:84` | error | `"web: encoding a JSON response: %w"` | Missed | #15 |
 | `web/response.go:387` | error | `"web: can't redirect to %q: it isn't a valid header value"` | Missed | MR50 |
 | `web/stream.go:83` | error | `"web: encoding a JSON stream's key: %w"` | Missed | MR50 |
@@ -1056,10 +1084,11 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `web/stream.go:139` | error | `"%w: %w"` | Out of scope | It wraps the error of a write to a client that left. |
 | `web/stream.go:153` | panic | `"%v"` | Internal | It panics with `http.ErrAbortHandler`, which net/http's server recovers without logging it, to cut the connection. |
 | `web/stream.go:171` | panic | `"%v"` | Internal | It panics with `http.ErrAbortHandler`, which net/http's server recovers without logging it, to cut the connection. |
-| `web/stream.go:369` | error | `"web: an event's name can't contain line breaks: %q"` | Missed | MR50 |
-| `web/stream.go:372` | error | `"web: an event's ID can't contain line breaks: %q"` | Missed | MR50 |
-| `web/stream.go:384` | error | `"web: rendering an event's view: %w"` | Missed | #8 |
-| `web/stream.go:390` | error | `"web: encoding an event's data: %w"` | Missed | #15 |
+| `web/stream.go:372` | error | `"update"` | Internal | It is the name of an event that has none, not words. The error at `web/stream.go:374` quotes the name only when it holds a line break. |
+| `web/stream.go:374` | error | `"web: an event's name can't contain line breaks: %q"` | Missed | MR50 |
+| `web/stream.go:378` | error | `"web: an event's ID can't contain line breaks: %q"` | Missed | MR50 |
+| `web/stream.go:390` | error | `"web: rendering an event's view: %w"` | Missed | #8 |
+| `web/stream.go:396` | error | `"web: encoding an event's data: %w"` | Missed | #15 |
 | `web/validate.go:143` | panic | `"web: %s needs a non-nil pointer to a struct, not %T"` | Missed | #8 |
 | `web/validate.go:195` | panic | `"web: embedded interface %s on %s defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto"` | Missed | #8 |
 | `web/validate.go:211` | panic | `"web: embedded pointer struct *%s on %s defines Authorize, which cannot run on a nil pointer; embed %s by value or initialize it before ValidateInto"` | Missed | #8 |

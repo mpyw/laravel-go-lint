@@ -223,7 +223,7 @@ func TestReaderAgreesWithTheFramework(t *testing.T) {
 
 		dir := t.TempDir()
 		files := map[string]string{
-			"go.mod":  "module oracle\n\ngo 1.27.0\n\nrequire go.laravel.com v0.4.0\n",
+			"go.mod":  "module oracle\n\ngo 1.27.0\n\nrequire go.laravel.com v0.5.0\n",
 			"go.sum":  string(sum),
 			"main.go": g.src.String(),
 		}

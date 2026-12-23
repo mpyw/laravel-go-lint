@@ -754,6 +754,7 @@ var fixtures = map[string]string{
 	"each":        "validationrule",
 	"pointer":     "validationrule",
 	"list":        "dbquery",
+	"embedding":   "dbquery",
 	"destination": "dbquery",
 	"path":        "routetable",
 	"builder":     "builderresult",

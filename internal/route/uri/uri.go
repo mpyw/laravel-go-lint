@@ -3,7 +3,7 @@
 //
 // Its declarations but for [Problem] are the framework's own, taken from
 // internal/routepattern/routepattern.go and routing/pattern.go of
-// go.laravel.com v0.4.0 (MIT License, Copyright (c) Laravel Holdings Inc.).
+// go.laravel.com v0.5.0 (MIT License, Copyright (c) Laravel Holdings Inc.).
 // TestTheParserIsTheFrameworks compares each with the framework's source, so
 // change one only when the framework does. proof/LaravelGoLint/Route/Path.lean
 // is a port of them.

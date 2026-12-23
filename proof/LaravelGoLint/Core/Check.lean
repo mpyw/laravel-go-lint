@@ -50,7 +50,7 @@ tell every check and it stops only at a check that fails (`stopped_complete`).
 The framework doesn't make every check in a fixed order. It walks a
 `db.Values` literal in Go's map order: `expand` (`model/embed.go:80-95`)
 for each embedded struct's value, then, for each column, `touched`
-(`model/query.go:859-862`), `updating` after an Updating hook
+(`model/query.go:860-863`), `updating` after an Updating hook
 (`model/write.go:424-427`), and `FirstOrCreate`'s values
 (`model/write.go:633-636`). `checkHooks` (`model/hooks.go:60-70`) walks
 a map of hooks too, which is why the schema reader marks a model with two

@@ -293,10 +293,10 @@ control "a page writes two spaces that HTML shows as one" docs/scheduling.md \
     's/"0 0 &nbsp;\* \*" needs five fields/"0 0  * *" needs five fields/' \
     go test -count=1 ./internal/readme
 control "the README names another framework version" README.md \
-    's/mirror `go\.laravel\.com` `v0\.4\.0`/mirror `go.laravel.com` `v0.3.0`/' \
+    's/mirror `go\.laravel\.com` `v0\.5\.0`/mirror `go.laravel.com` `v0.3.0`/' \
     go test -count=1 -run Version ./internal/readme
 control "testdata requires another framework version" testdata/go.mod \
-    's/go\.laravel\.com v0\.4\.0/go.laravel.com v0.3.0/' \
+    's/go\.laravel\.com v0\.5\.0/go.laravel.com v0.3.0/' \
     go test -count=1 -run Version ./internal/readme
 control --in-place "a second want has no case of its own" testdata/model/column/column.go \
     's/"name", "nme"\) \}, (\s*\/\/ want `User has no column "emal"[^`]*`) `User has no column "nme"/"name", "nmz") }, $1 `User has no column "nmz"/' \
@@ -1603,7 +1603,56 @@ control "the analyzer's words of db.In differ from the framework's" internal/dat
 control --in-place "a list's want isn't what the framework says" testdata/database/list/list.go \
     's/it was given int32`/it was given rune`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
-# The destinations of rows, dbquery's third check.
+# The embeddings of queries, dbquery's third check.
+control "a text isn't an embedding" internal/database/embedding/embedding.go \
+    's/types\.Identical\(t, types\.Typ\[types\.String\]\) \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a slice of float32 isn't an embedding" internal/database/embedding/embedding.go \
+    's/ \|\| types\.Identical\(t, types\.NewSlice\(types\.Typ\[types\.Float32\]\)\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a type defined as a text is an embedding" internal/database/embedding/embedding.go \
+    's/types\.Identical\(t, types\.Typ/types.Identical(t.Underlying(), types.Typ/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a type defined as a slice of float32 is an embedding" internal/database/embedding/embedding.go \
+    's/types\.Identical\(t, types\.NewSlice/types.Identical(t.Underlying(), types.NewSlice/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a pointer to a db.Vector isn't an embedding" internal/database/embedding/embedding.go \
+    's/t = p\.Elem\(\)/_ = p/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a type defined as a *db.Vector is an embedding" internal/database/embedding/embedding.go \
+    's/types\.Unalias\(t\)\.\(\*types\.Pointer\)/t.Underlying().(*types.Pointer)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "any type named Vector is an embedding" internal/database/embedding/embedding.go \
+    's/ && n\.Obj\(\)\.Pkg\(\)\.Path\(\) == call\.DB//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "any type of db is an embedding" internal/database/embedding/embedding.go \
+    's/n\.Obj\(\)\.Name\(\) == "Vector" && //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a value of an interface type is refused as an embedding" internal/database/embedding/embedding.go \
+    's/types\.IsInterface\(t\) \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an embedding that %T prints in a way of its own is named" internal/database/embedding/embedding.go \
+    's/!schema\.TypeSpellable\(t\) \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a call of several results has an embedding" internal/database/embedding/embedding.go \
+    's/ \|\| place >= len\(c\.Args\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an embedding is reported at its call" internal/database/embedding/embedding.go \
+    's/ReportRangef\(c\.Args\[place\], /ReportRangef(n, /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an embedding is reported past a wrong column" internal/database/embedding/embedding.go \
+    's/!c\.ReachesQuery\(pass, reader\)/!c.ReachesQuery(pass, reader) \&\& false/' \
+    go test -count=1 -run TestNoCallGetsTwoReports ./dbquery
+control "a method that takes an embedding has no place" internal/database/embedding/embedding.go \
+    's/, "OrderByVectorDistance": 1\},\n\tcall/},\n\tcall/' \
+    go test -count=1 -run TestPlacesAreTheFrameworks ./internal/database/embedding
+control "the analyzer's words of an embedding differ from the framework's" internal/database/embedding/embedding.go \
+    's/expects a string/takes a string/' \
+    go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/embedding
+control --in-place "an embedding's want isn't what the framework says" testdata/database/embedding/embedding.go \
+    's/got embedding\\\.text`/got embedding\.words`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The destinations of rows, dbquery's fourth check.
 control "a pointer to a slice is refused" internal/database/destination/destination.go \
     's/; ok \|\| needed != rows \{/; ok \&\& needed != rows {/' \
     go test -count=1 -run TestAnalyzer ./dbquery
