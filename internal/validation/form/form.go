@@ -132,6 +132,42 @@ func isValuer(sig *types.Signature) bool {
 		isDeclared(sig.Results().At(0).Type(), "database/sql/driver", "Value") && isError(sig.Results().At(1).Type())
 }
 
+// NeverUpload reports whether the framework never gives a rule one upload as
+// the value of a field of type t. It makes a list of the uploads of a field
+// that Kind (validation/field.go:93) takes for a list, even of a single one
+// (validation/validation.go:829). A type with a ContentType method may be a
+// validation.File itself, when it is validated without its input.
+func NeverUpload(t types.Type) bool {
+	t = unwrap(t)
+	if t == nil || mayHaveMethod(t, "ContentType") {
+		return false
+	}
+	switch t.Underlying().(type) {
+	case *types.Slice, *types.Array, *types.Map:
+		return true
+	}
+
+	return false
+}
+
+// HoldsUploads reports whether a request can bind an upload to each item of a
+// field of type t. It binds a list of uploads only to []*web.Upload itself: a
+// named list, an array, or a pointer to a list refuses them (web/bind.go:295,
+// :389). A map takes them under its keys.
+func HoldsUploads(t types.Type) bool {
+	if value := sometimesValue(t); value != nil {
+		t = value
+	}
+	_, isList := types.Unalias(t).(*types.Slice)
+	_, isMap := t.Underlying().(*types.Map)
+	if !isList && !isMap {
+		return false
+	}
+	p, ok := types.Unalias(element(t)).(*types.Pointer)
+
+	return ok && isDeclared(p.Elem(), webPath, "Upload")
+}
+
 // unwrap mirrors unwrap (validation/paths.go:124): it returns the type that
 // input fills in t, past pointers and Sometimes. It returns nil for nil, and
 // for a type such as type P *P, which the framework never gets out of.

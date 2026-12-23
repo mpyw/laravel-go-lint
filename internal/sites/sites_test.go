@@ -760,13 +760,15 @@ var fixtures = map[string]string{
 	"path":        "routetable",
 	"builder":     "builderresult",
 	"database":    "validationrule",
+	"distinct":    "validationrule",
+	"upload":      "validationrule",
 	"params":      "routeurl",
 }
 
 // silent are the fixture packages whose wants are in our words, since the
 // framework says nothing, or not what is wrong, so SITES.md has no row with
 // their words. The oracle shows instead what the framework does for each.
-var silent = []string{"builder", "database"}
+var silent = []string{"builder", "database", "distinct", "upload"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".

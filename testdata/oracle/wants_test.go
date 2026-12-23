@@ -27,10 +27,12 @@ var unrun = map[string][]string{
 	},
 	"no query returns its error":                  {"database/list.unbound"},
 	"its panic is recovered, or its call skipped": {"schedule/task.unreached", "validation/regex.unreached"},
+	"no case gives its rules a value":             {"validation/upload.forms", "validation/upload.queried"},
 	"its call panics only for some arguments":     {"validation/each.unmet"},
 	"it ends the process":                         {"schedule/tick.Main"},
 	"no package can import a command":             {"validation/command.form"},
 	"its report is at a method or a field, or at the first of the calls that share it": {
+		"validation/distinct.Rules",
 		"validation/signature/own.Calls", "validation/signature/own.Rules", "validation/signature/own.Shipment",
 		"validation/sometimes.Contact", "validation/sometimes.List", "validation/sometimes.Nested",
 		"validation/sometimes.Once", "validation/sometimes.Paired", "validation/sometimes.Sack",
