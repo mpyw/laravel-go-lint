@@ -214,6 +214,11 @@ func enumerate(pkg *packages.Package, w words) (sites []site, wraps map[site]boo
 // library writes its words, so no call of panic in the framework does.
 const mustCompile = "regexp: Compile(%v): %v"
 
+// matches is the format of routing.Matches's panic. Its last verb takes the
+// error of regexp.Compile, whose words are the standard library's, so no row
+// has them.
+const matches = "routing.Matches: %v"
+
 // bareElem is the format of the panic of reflect.Value.Elem on a value that
 // isn't a pointer or an interface, which reflect writes.
 const bareElem = "reflect: call of reflect.Value.Elem on %v Value"
@@ -763,6 +768,7 @@ var fixtures = map[string]string{
 	"path":        "routetable",
 	"table":       "routetable",
 	"conflict":    "routetable",
+	"constraint":  "routetable",
 	"builder":     "builderresult",
 	"database":    "validationrule",
 	"distinct":    "validationrule",
@@ -946,7 +952,7 @@ func unreported(rows []row, wraps map[site]bool, wants map[string][]string) []st
 			if !reportedBy(r, analyzer) || !letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
 				continue
 			}
-			if wraps[r.site] {
+			if wraps[r.site] && r.site.format != matches {
 				head := r.site.format[:lastVerbRE.FindStringIndex(r.site.format)[0]]
 				heads = append(heads, regexp.MustCompile("^(?:"+instance(head).String()+")$"))
 			} else {

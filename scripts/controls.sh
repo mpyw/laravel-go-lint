@@ -2257,6 +2257,9 @@ control --in-place "a file of migrations has a want and the framework says nothi
 control --in-place "a file that the framework warns of has no want" testdata/database/migration/app/database/migrations/2026_11_11_080000_create_tags_table.go \
     's/ \/\/ want .*//' \
     sh -c 'cd testdata && go test -count=1 -run TestStatusWarnsOfTheFilesReported ./oracle'
+control "the words of migrate:status need a row in SITES.md" internal/sites/sites_test.go \
+    's/, "migrations"\}/}/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
     's/ContainsAny\(uri, " \\t"\)/ContainsAny(uri, "\\t")/' \
@@ -2438,7 +2441,7 @@ control "a route restricted by a parameter it lacks holds its name" internal/rou
     's/return !slices\.Contains\(params, name\)/return !slices.Contains(append(params, name), name)/' \
     go test -count=1 ./routetable
 control "a route whose path or domain can't be read holds its name" internal/route/table/table.go \
-    's/if !ok \|\| slices/if slices/' \
+    's/(uri\.Paths\([^\n]*\n\tif )!ok/$1false \&\& !ok/' \
     go test -count=1 ./routetable
 control "a redirect to a parameter its route lacks holds its name" internal/route/table/table.go \
     's/!uri\.Fills\(to, params\)/!uri.Fills("", params) || to == "-"/' \
@@ -2534,7 +2537,77 @@ control "the start of a line of routing's error needs a want" internal/sites/sit
     's/\|%s: %s\): /): /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the words of net/http need a row in SITES.md" internal/sites/sites_test.go \
-    's/, "conflict"\}/}/' \
+    's/ "conflict",//' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The constraints of a route, and the patterns of routing.Matches.
+control "a route's constraint isn't read" internal/route/constraint/constraint.go \
+    's/name == "Where"/name == "Wheres"/' \
+    go test -count=1 ./routetable
+control "a constraint's name that it can't read is empty" internal/route/constraint/constraint.go \
+    's/(TypesInfo, name\)\n\tif )!ok/$1false \&\& !ok/' \
+    go test -count=1 ./routetable
+control "a route in a variable may not be a fallback" internal/route/constraint/constraint.go \
+    's/if method == "" \|\| /if /' \
+    go test -count=1 ./routetable
+control "a fallback's constraint is checked" internal/route/constraint/constraint.go \
+    's/ \|\| method == "Fallback"//' \
+    go test -count=1 ./routetable
+control "a parameter can have any name" internal/route/constraint/constraint.go \
+    's/uri\.Nameable\(parameter\)/(uri.Nameable(parameter) || true)/' \
+    go test -count=1 ./routetable
+control "a route has no parameters but those it shows" internal/route/constraint/constraint.go \
+    's/!known \|\| /!known \&\& false || /' \
+    go test -count=1 ./routetable
+control "a parameter that the route has is missing" internal/route/constraint/constraint.go \
+    's/slices\.Contains\(params, parameter\)/slices.Contains(params, "-"+parameter)/' \
+    go test -count=1 ./routetable
+control "a constraint is reported at its call" internal/route/constraint/constraint.go \
+    's/ReportRangef\(call\.Args\[0\], /ReportRangef(call, /' \
+    go test -count=1 ./routetable
+control "the patterns of Matches aren't read" internal/route/constraint/constraint.go \
+    's/routing\.Matches" \{/routing.Match" {/' \
+    go test -count=1 ./routetable
+control "any function named Matches compiles a pattern" internal/route/constraint/constraint.go \
+    's/fn\.FullName\(\) == "go\.laravel\.com\/routing\.Matches"/fn.Name() == "Matches"/' \
+    go test -count=1 ./routetable
+control "a constraint made through a variable has a callee" internal/route/constraint/constraint.go \
+    's/fn != nil && fn/fn/' \
+    go test -count=1 ./routetable
+control "a constraint's pattern that it can't read doesn't compile" internal/route/constraint/constraint.go \
+    's/(TypesInfo, pattern\)\n\tif !ok \{\n\t\treturn )""/$1"x"/' \
+    go test -count=1 ./routetable
+control "a constraint's pattern compiles alone" internal/route/constraint/constraint.go \
+    's/`\^\(\?:` \+ text \+ `\)\$`/text/' \
+    go test -count=1 ./routetable
+control "a route's other settings hide the call that registers it" internal/route/registration/registration.go \
+    's/(if _, e = RouteMethod\(info, call\); )e == nil/$1true/' \
+    go test -count=1 ./routetable
+control "a router of routing.New may have a prefix" internal/route/table/table.go \
+    's/== newRouter/== routerType/' \
+    go test -count=1 ./routetable
+control "a router of any function has no prefix" internal/route/table/table.go \
+    's/fn\.FullName\(\) == newRouter/fn.FullName() != ""/' \
+    go test -count=1 ./routetable
+control "a router made through a variable has a callee" internal/route/table/table.go \
+    's/fn != nil && fn/fn/' \
+    go test -count=1 ./routetable
+control "the router that a function is given has no prefix" internal/route/table/table.go \
+    's/if on\.whole \{/if true {/' \
+    go test -count=1 ./routetable
+control "a constraint is checked before the route's redirect" internal/route/table/table.go \
+    's/(\tif r\.Method == "Redirect" )/\tif on.whole {\n\t\tw.whole[call] = params\n\t}\n$1/' \
+    go test -count=1 ./routetable
+control --in-place "a constraint's want isn't what the framework says" testdata/route/constraint/constraint.go \
+    's/but the route has no such parameter/but it has no such parameter/' \
+    sh -c 'cd testdata && go test -count=1 -run TestHandlerRejectsExactlyTheConstraintsReported ./oracle'
+control --in-place "a constraint that a prefix may allow has a want" testdata/route/constraint/constraint.go \
+    's/(\/users\/\{user\}", home\)\.Where\("zone", routing\.Alpha\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestSomeRoutersTakeTheConstraintsLeftAlone ./oracle'
+control --in-place "a constraint's pattern has a want that isn't what the framework says" testdata/route/constraint/pattern.go \
+    's/missing argument to repetition/missing argument for repetition/' \
+    sh -c 'cd testdata && go test -count=1 -run TestMatchesPanicsExactlyOnThePatternsReported ./oracle'
+control "the words of regexp inside routing.Matches's need a row in SITES.md" internal/sites/sites_test.go \
+    's/ && r\.site\.format != matches//' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The dropped results of builders, the builderresult analyzer.
 control --in-place "a call that has an effect has a want" testdata/route/builder/builder.go \
@@ -2586,7 +2659,7 @@ control "a method of any type with a router's names is a builder" internal/route
     's/builders\[fn\.FullName\(\)\]/builders[router+fn.Name()]/' \
     go test -count=1 ./builderresult
 control "the reports of builderresult need rows in SITES.md" internal/sites/sites_test.go \
-    's/silent = \[\]string\{"builder", "database", "distinct", "upload", "conflict"\}/silent = []string{}/' \
+    's/silent = \[\]string\{"builder", "database", "distinct", "upload", "conflict", "migrations"\}/silent = []string{}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the routes page shows a dropped result the analyzer doesn't report" docs/routes.md \
     's/WithKey returns a new throttle/WithKey gives a new throttle/' \

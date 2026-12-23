@@ -87,7 +87,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error. The oracle compares both with the framework's.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error. The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -102,7 +102,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `auth` | 0 | 12 | 6 | 0 | 18 |
 | `validation/rule` | 2 | 6 | 0 | 0 | 8 |
-| `routing` | 6 | 10 | 2 | 4 | 22 |
+| `routing` | 8 | 8 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
@@ -138,7 +138,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 0 | 35 | 20 | 5 | 60 |
-| total | 141 | 557 | 207 | 52 | 957 |
+| total | 143 | 555 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -327,8 +327,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `routing/channels.go:150` | panic | `"routing: the broadcast channel %s isn't a channel name with {parameters}"` | Missed | #4, #7 |
 | `routing/channels.go:156` | panic | `"routing: the broadcast channel %s has an invalid or repeated parameter %s"` | Missed | #4, #7 |
 | `routing/channels.go:231` | error | `"the channel's callback refused it: %w"` | Out of scope | It wraps the error that the application's own channel callback returns for a request. |
-| `routing/constraint.go:92` | panic | `"routing.Matches: %v"` | Missed | #7 |
-| `routing/constraint.go:146` | error | `"it restricts the parameter %q, but the route has no such parameter"` | Missed | #7 |
+| `routing/constraint.go:92` | panic | `"routing.Matches: %v"` | Reported | routetable: R24 |
+| `routing/constraint.go:146` | error | `"it restricts the parameter %q, but the route has no such parameter"` | Reported | routetable: R21, R22 |
 | `routing/limits.go:88` | error | `"routing: %s took longer than %s to answer"` | Out of scope | It reports a handler that takes longer than its route's timeout, which depends on what the handler does when it runs. |
 | `routing/pattern.go:20` | error | `"a route's path can't contain spaces"` | Reported | routetable: R1, R4 |
 | `routing/pattern.go:45` | error | `"only the last parameters of a path may be optional, and %q follows one"` | Reported | routetable: R1, R4 |
