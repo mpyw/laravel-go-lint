@@ -1,0 +1,83 @@
+// Package constraint reports two constraints of go.laravel.com/routing that
+// stop the application from booting: one that the Where of a route puts on a
+// parameter that the route is certain to lack, for which
+// (*routing.Router).Handler returns an error, and a pattern of routing.Matches
+// that doesn't compile, for which Matches panics. Line numbers are those of
+// go.laravel.com v0.5.0.
+//
+// The Where of a router isn't read. It applies to the routes that have the
+// parameter, and leaves the others alone (routing/constraint.go:98-101).
+package constraint
+
+import (
+	"fmt"
+	"go/ast"
+	"regexp"
+	"slices"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/inspector"
+	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/route/registration"
+	"github.com/mpyw/laravel-go-lint/internal/route/table"
+	"github.com/mpyw/laravel-go-lint/internal/route/uri"
+)
+
+// Run reports each wrong constraint of a package. whole has the routes whose
+// parameters are all known.
+func Run(pass *analysis.Pass, whole table.Whole) {
+	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+		call := n.(*ast.CallExpr)
+		problem := ""
+		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Where" {
+			problem = restricted(pass, whole, route, call.Args[0])
+		} else if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil && fn.FullName() == "go.laravel.com/routing.Matches" {
+			problem = uncompiled(pass, call.Args[0])
+		}
+		if problem != "" {
+			pass.ReportRangef(call.Args[0], "%s", problem)
+		}
+	})
+}
+
+// restricted is what the framework says of a route whose Where names a
+// parameter that it lacks (routing/constraint.go:143-151), or "" when it may
+// have the parameter. The router that a function is given may have a prefix or
+// a domain with any parameter, so only a name that no parameter can have is
+// certain to be missing there. A fallback's constraints aren't checked
+// (routing/table.go:151-177).
+func restricted(pass *analysis.Pass, whole table.Whole, route, name ast.Expr) string {
+	parameter, ok := registration.Text(pass.TypesInfo, name)
+	if !ok {
+		return ""
+	}
+	method, call := registration.Registering(pass.TypesInfo, route)
+	if method == "" || method == "Fallback" {
+		return ""
+	}
+	params, known := whole[call]
+	if uri.Nameable(parameter) && (!known || slices.Contains(params, parameter)) {
+		return ""
+	}
+
+	return fmt.Sprintf("it restricts the parameter %q, but the route has no such parameter", parameter)
+}
+
+// uncompiled is what routing.Matches panics with for a constant pattern, or ""
+// when the pattern compiles or isn't a constant (routing/constraint.go:89-96).
+// What compiles is the pattern in a group between anchors: \Q[ compiles only
+// alone, and a)(?:b only there.
+func uncompiled(pass *analysis.Pass, pattern ast.Expr) string {
+	text, ok := registration.Text(pass.TypesInfo, pattern)
+	if !ok {
+		return ""
+	}
+	if _, err := regexp.Compile(`^(?:` + text + `)$`); err != nil {
+		return fmt.Sprintf("routing.Matches: %v", err)
+	}
+
+	return ""
+}

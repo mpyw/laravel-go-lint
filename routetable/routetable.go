@@ -3,8 +3,10 @@
 // booting. laravel.New compiles the routes with (*routing.Router).Handler,
 // which returns an error for each route it rejects. Today it reports a
 // constant path that the framework can't read, such as "/users/user-{id}",
-// and a route that can't stand beside one that the same function registers
-// before it, for its path or its name.
+// a constraint on a parameter that the route is certain to lack, and a route
+// that can't stand beside one that the same function registers before it, for
+// its path or its name. It also reports a pattern of routing.Matches that
+// doesn't compile, which panics before the routes are compiled.
 package routetable
 
 import (
@@ -12,18 +14,22 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
 	"github.com/mpyw/laravel-go-lint/internal/route/clash"
+	"github.com/mpyw/laravel-go-lint/internal/route/constraint"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
+	"github.com/mpyw/laravel-go-lint/internal/route/table"
 )
 
 // Analyzer reports routes that the framework rejects when it boots.
 var Analyzer = &analysis.Analyzer{
 	Name:     "routetable",
-	Doc:      "report go.laravel.com/routing routes that stop the application from booting: a constant path that the router can't read, such as /users/user-{id}, or one with a parameter twice, and two routes with one name, or that match the same requests",
+	Doc:      "report go.laravel.com/routing routes that stop the application from booting: a constant path that the router can't read, such as /users/user-{id}, or one with a parameter twice, a Where on a parameter that the route is certain to lack, such as {user}, a pattern of routing.Matches that doesn't compile, and two routes with one name, or that match the same requests",
 	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#what-it-reports",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		registration.Run(pass)
-		clash.Run(pass)
+		tables, whole := table.Of(pass)
+		constraint.Run(pass, whole)
+		clash.Run(pass, tables)
 		return nil, nil
 	},
 }
