@@ -133,6 +133,10 @@ jobs:
   proof:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    # The jobs take about 12 minutes. A runner that dies leaves its job
+    # running for hours, so this ends it. The tests time out before it, to
+    # print where they hang.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -147,12 +151,12 @@ jobs:
           # what the Lean model's port of the framework, Factory.runtime,
           # says.
           - name: Factory oracle
-            run: go test -tags factoryoracle -count=1 -timeout 45m -v ./internal/model/check
+            run: go test -tags factoryoracle -count=1 -timeout 25m -v ./internal/model/check
           # Generated schedule chains and lists of ticks, run on the
           # framework, whose Check and New must say what the Lean model's
           # ports of them, Schedule.runtime and Tick.runtime, say.
           - name: Schedule oracle
-            run: go test -tags scheduleoracle -count=1 -timeout 30m -v ./internal/schedule/...
+            run: go test -tags scheduleoracle -count=1 -timeout 25m -v ./internal/schedule/...
           # Each seeded bug must make a check fail.
           - name: Controls 1/4
             run: LGL_CONTROLS_SHARD=1/4 ./scripts/controls.sh
