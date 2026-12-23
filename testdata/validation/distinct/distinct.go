@@ -36,13 +36,14 @@ type post struct {
 	Extra   any
 	Author  author
 
-	Scores map[int]int
-	Raw    []byte
-	Title  string
+	Scores  map[int]int
+	Raw     []byte
+	Title   string
+	Starred []string `json:"a*b"`
 }
 
-// Rules are the ways to write the rule.
-var Rules = []Case{
+// Written are the ways to write the rule.
+var Written = []Case{
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Tags: []string{"a", "a"}}
 		return validation.Validate(ctx, &f, rule.Field(&f.Tags, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.tags never fails: outside rule\.Each, it has no other value to compare with; use rule\.Each to check each element$`
@@ -114,6 +115,11 @@ var Fields = []Case{
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Author: author{Names: []string{"a", "a"}}}
 		return validation.Validate(ctx, &f, rule.Field(&f.Author.Names, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Author\.Names never fails: outside rule\.Each, it has no other value to compare with; use rule\.Each to check each element$`
+	},
+	// A name with a * in it is no pattern.
+	func(ctx context.Context) (validation.Errors, error) {
+		f := post{Starred: []string{"a", "a"}}
+		return validation.Validate(ctx, &f, rule.Field(&f.Starred, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.a\*b never fails: outside rule\.Each, it has no other value to compare with; use rule\.Each to check each element$`
 	},
 	// Distinct compares these elements too, but the fix isn't named for them.
 	func(ctx context.Context) (validation.Errors, error) {

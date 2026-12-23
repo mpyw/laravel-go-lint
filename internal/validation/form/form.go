@@ -151,9 +151,10 @@ func NeverUpload(t types.Type) bool {
 }
 
 // HoldsUploads reports whether a request can bind an upload to each item of a
-// field of type t. It binds a list of uploads only to []*web.Upload itself: a
-// named list, an array, or a pointer to a list refuses them (web/bind.go:295,
-// :389). A map takes them under its keys.
+// field of type t. It binds a list of uploads only to []*web.Upload itself
+// (web/bind.go:295). A named list or an array takes the first upload for its
+// value, which is no list (:390, :405), and a pointer to a list hands it on to
+// decodeUploads, which refuses any value (:461). A map takes them under its keys.
 func HoldsUploads(t types.Type) bool {
 	if value := sometimesValue(t); value != nil {
 		t = value

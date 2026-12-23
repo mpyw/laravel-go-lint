@@ -40,7 +40,7 @@ var (
 // distinct.Unsure isn't here: the analyzer is silent on it.
 func TestADistinctOutsideAnEachNeverFails(t *testing.T) {
 	for group, cases := range map[string][]distinct.Case{
-		"Rules": distinct.Rules, "Fields": distinct.Fields, "Elements": distinct.Elements, "Inputs": distinct.Inputs, "Nested": distinct.Nested,
+		"Written": distinct.Written, "Fields": distinct.Fields, "Elements": distinct.Elements, "Inputs": distinct.Inputs, "Nested": distinct.Nested,
 	} {
 		if len(cases) == 0 {
 			t.Errorf("%s has no cases", group)

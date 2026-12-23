@@ -1559,6 +1559,9 @@ control "a rule.Distinct isn't read" internal/validation/rules/rules.go \
 control "a rule.Distinct in a rule.Each is reported" internal/validation/rules/rules.go \
     's/if field == nil \|\| inEach\(field\) \{/if field == nil {/' \
     go test -count=1 ./validationrule
+control "a rule.Distinct on a field whose name has a * is in a rule.Each" internal/validation/rules/rules.go \
+    's/slices\.Contains\(strings\.Split\(field\.Path, "\."\), "\*"\)/strings.Contains(field.Path, "*")/' \
+    go test -count=1 ./validationrule
 control "a rule.Distinct on a field that isn't known is read" internal/validation/rules/rules.go \
     's/if field == nil \|\| inEach/if inEach/' \
     go test -count=1 ./validationrule

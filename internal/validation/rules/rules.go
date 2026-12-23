@@ -269,7 +269,7 @@ func (c *check) database(name string, call *ast.CallExpr, field *form.Field) {
 // distinct reports e, a rule.Distinct, when no rule.Each is around it. The rule
 // fails when the pattern of its field names another field with the same value
 // (validation/field.go:690), and only the * of a rule.Each names more than one
-// (validation/paths.go:194). For takes no field of a form whose text isn't known.
+// (validation/paths.go:236). For takes no field of a form whose text isn't known.
 func (c *check) distinct(e ast.Expr, field *form.Field) {
 	if field == nil || inEach(field) {
 		return
@@ -301,8 +301,10 @@ func (c *check) upload(name string, e ast.Expr, field *form.Field) {
 const eachFix = "; use rule.Each to check each element"
 
 // inEach reports whether field is the items of another, which a rule.Each
-// gives its rules to. The name of a field that For takes has no *.
-func inEach(field *form.Field) bool { return strings.Contains(field.Path, "*") }
+// gives its rules to. A part of the path that is a * is one that the rule.Each
+// added, since For refuses a field with that name or with a dot in its name
+// (validation/for.go:215). It takes a name such as a*b.
+func inEach(field *form.Field) bool { return slices.Contains(strings.Split(field.Path, "."), "*") }
 
 // holdsValues reports whether rule.Each takes a field of type t, and gives its
 // rules values that a database rule and rule.Distinct are known to compare.
