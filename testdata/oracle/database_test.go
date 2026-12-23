@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"example.com/app/database/defaults"
 	"example.com/app/database/destination"
 	"example.com/app/database/embedding"
 	"example.com/app/database/list"
@@ -18,8 +19,10 @@ import (
 // destination runs its query on a table of its own, since the framework
 // panics on a destination once the query has succeeded. A case of a write runs
 // it on a table of its own too, since only a write checks its query's clauses.
+// A case of a default creates a table with its column.
 // The Unsure of each package, its later, embedding's generic, list's generic
-// and unbound, and destination's generic and failing, aren't here (see their comments).
+// and unbound, destination's generic and failing, and defaults's Later and
+// generic, aren't here (see their comments).
 var databaseArea = func() area {
 	ctx := context.Background()
 	var built operator.Built
@@ -28,6 +31,7 @@ var databaseArea = func() area {
 		origins: map[string][]any{},
 		use: func(c context.Context) {
 			ctx = c
+			defaults.Use(c)
 			list.Use(c)
 			destination.Use(c)
 			write.Use(c)
@@ -46,7 +50,8 @@ var databaseArea = func() area {
 			return got, strings.Contains(got, " isn't an operator: ") || strings.Contains(got, "In needs a slice") ||
 				strings.Contains(got, " expects a string, db.Vector, ") ||
 				strings.Contains(got, " needs a pointer") || strings.HasPrefix(got, "reflect: call of ") ||
-				strings.HasPrefix(got, "an update or delete can't have ") || strings.HasPrefix(got, "the query reads the subquery ")
+				strings.HasPrefix(got, "an update or delete can't have ") || strings.HasPrefix(got, "the query reads the subquery ") ||
+				strings.HasPrefix(got, "the default of `")
 		},
 	}
 	for name, cases := range map[string][]func() operator.Built{
@@ -71,6 +76,15 @@ var databaseArea = func() area {
 	} {
 		for _, c := range cases {
 			a.groups[name] = append(a.groups[name], func() { built = c() })
+			a.origins[name] = append(a.origins[name], c)
+		}
+	}
+	for name, cases := range map[string][]func(defaults.T) defaults.C{
+		"database/defaults.Columns": defaults.Columns,
+		"database/defaults.Raws":    defaults.Raws,
+	} {
+		for _, c := range cases {
+			a.groups[name] = append(a.groups[name], func() { built = defaults.Created(c) })
 			a.origins[name] = append(a.origins[name], c)
 		}
 	}

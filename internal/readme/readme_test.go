@@ -281,9 +281,11 @@ const databasePreamble = `package %s
 
 import (
 	"context"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/schema"
 
 	. "example.com/app/model/models"
 )
@@ -301,8 +303,11 @@ var (
 	offset     int
 	values     db.Values
 	narrow     func(*db.Query) *db.Query
+	table      *schema.Blueprint
+	score      Score
+	args       []any
 	_          *model.Builder[User]
-	_          = []any{ctx, id, ids, posts, op, column, user, users, comments, floats, offset, values, narrow}
+	_          = []any{ctx, id, ids, posts, op, column, user, users, comments, floats, offset, values, narrow, table, score, args, time.Second}
 )
 `
 

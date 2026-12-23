@@ -757,6 +757,7 @@ var fixtures = map[string]string{
 	"embedding":   "dbquery",
 	"destination": "dbquery",
 	"write":       "dbquery",
+	"defaults":    "dbmigrate",
 	"path":        "routetable",
 	"table":       "routetable",
 	"conflict":    "routetable",
