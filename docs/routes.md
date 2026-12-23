@@ -448,7 +448,7 @@ route.Get("/posts/{slug}", show).Where("slug", routing.Matches("[a-z"))
 > Most routes functions are given their router, and that router may have a prefix or a domain with more parameters. There the analyzer reports only a name that no parameter can have, such as `{user}`, `year?`, or `path...`. It doesn't report a wrong name such as `id`, which such a prefix may hold.
 
 > [!NOTE]
-> The words after `routing.Matches:` are those of the Go version that built the linter.
+> The Go version that built the linter decides which patterns compile, and the words after `routing.Matches:`. Build the linter and your application with the same Go version when a report seems wrong.
 
 The analyzer leaves this code alone:
 
@@ -509,7 +509,7 @@ if debug {
 ```
 
 </td>
-<td>The analyzer follows a router only through the statements that surely run, as for <a href="#two-routes-that-cant-stand-together">two routes</a>.</td>
+<td>The analyzer follows a router only through the statements that surely run, as for <a href="#two-routes-that-cant-stand-together">two routes</a>. It also leaves out a route whose value is used, as in <code>page := router.Get("/users/{user}", show).Where("id", routing.Number)</code>.</td>
 </tr>
 <tr>
 <td>
