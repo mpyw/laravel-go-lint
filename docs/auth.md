@@ -1,6 +1,12 @@
 # Authentication and authorization
 
-One mistake of `go.laravel.com/auth` is checked today, by [`modelcolumn`](models.md#modelcolumn). An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
+One mistake of `go.laravel.com/auth` is checked today, by one of the [model analyzers](models.md).
+
+| Analyzer | Reports |
+| --- | --- |
+| [`modelcolumn`](#modelcolumn) | A `Username` of `auth.ModelUsers` that names a column the user model lacks |
+
+An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
 
 The examples below use `Member`, a user type, and `Accounts`, a provider that embeds `auth.ModelUsers`, from [`testdata/auth/column`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/column/column.go). Each report is the output of `laravelgolint` on the example:
 
@@ -21,7 +27,9 @@ type Accounts struct {
 
 ## What it reports
 
-`modelcolumn` reads a value that is written where the framework gets it: given to `laravel.Users`, or with `FindForLogin` called on it. The report is the panic of `FindForLogin`, in the framework's words. The rules for the column are those of [`Where`](models.md#modelcolumn), which `FindForLogin` calls.
+### modelcolumn
+
+The analyzer reads a value that is written where the framework gets it: given to `laravel.Users`, or with `FindForLogin` called on it. The report is the panic of `FindForLogin`, in the framework's words. The rules for the column are those of [`Where`](models.md#modelcolumn), which `FindForLogin` calls.
 
 <table>
 <thead>

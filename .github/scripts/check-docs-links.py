@@ -11,6 +11,11 @@ standard library.
 A page of an area that isn't implemented has the coming-soon shape: a title, a
 note that links the area's issue, and a short "What it will check" list.
 
+A page of an area with checks has the shape of docs/models.md: a table that
+links each analyzer, and under "## What it reports" a heading of each
+analyzer's name, with its topics one level down. An analyzer's URL is the
+heading of its name.
+
 Run: `python3 -I .github/scripts/check-docs-links.py` (test_all.sh, the Pages
 workflow and `mise docs-build` run it).
 """
@@ -61,6 +66,60 @@ COMING_SOON_RE = re.compile(
     r"The issue lists every planned check, in order of value\.\n"
 )
 
+SECTIONS = ["What it reports", "When it stays silent", "How it is checked", "What is still planned"]
+HEADING_RE = re.compile(r"^(#+) (.+?)[ \t]*$", re.MULTILINE)
+ANALYZER_RE = re.compile(r"^\t(\w+)\.Analyzer,$", re.MULTILINE)
+URL_RE = re.compile(r'^\tURL:\s+"https://mpyw\.github\.io/laravel-go-lint/([\w-]+)/#([^"]*)"', re.MULTILINE)
+
+
+def analyzer_names() -> list[str]:
+    """The analyzers that analyzers.All lists."""
+    return ANALYZER_RE.findall((REPO / "analyzers" / "analyzers.go").read_text(encoding="utf-8"))
+
+
+def reported(text: str) -> list[str]:
+    """The third-level headings under "## What it reports" of a page."""
+    names, section = [], ""
+    for m in HEADING_RE.finditer(without_fences(text)):
+        if len(m.group(1)) == 2:
+            section = m.group(2)
+        elif len(m.group(1)) == 3 and section == SECTIONS[0]:
+            names.append(m.group(2))
+    return names
+
+
+def shape_errors(name: str, text: str, analyzers: list[str]) -> list[str]:
+    """Why the page of an area with checks doesn't have the shape of docs/models.md."""
+    errors: list[str] = []
+    headings = [(len(m.group(1)), m.group(2)) for m in HEADING_RE.finditer(without_fences(text))]
+    seconds = [h for level, h in headings if level == 2]
+    if seconds != [s for s in SECTIONS if s in seconds] or SECTIONS[0] not in seconds:
+        errors.append(f'docs/{name}: its "## " headings are {seconds}, but they may only be, in this order, {SECTIONS}')
+    names = reported(text)
+    if not names:
+        errors.append(f'docs/{name}: "## What it reports" has no heading of an analyzer')
+    for n in names:
+        if n not in analyzers:
+            errors.append(f'docs/{name}: "### {n}" isn\'t an analyzer: put a topic at "#### ", under its analyzer')
+        elif f"\n| [`{n}`](#{n}) | " not in text:
+            errors.append(f"docs/{name}: the table of analyzers has no row that starts with | [`{n}`](#{n}) |")
+    silent = {f"Silent cases of `{n}`" for n in names}
+    for level, h in headings:
+        if level == 3 and h not in names and h not in silent:
+            errors.append(f'docs/{name}: "### {h}" is neither an analyzer nor its "Silent cases of `…`"')
+    return errors
+
+
+def url_errors(docs: Path, analyzers: list[str]) -> list[str]:
+    """Each analyzer whose URL isn't the heading of its name on a docs page."""
+    errors: list[str] = []
+    for n in analyzers:
+        m = URL_RE.search((REPO / n / f"{n}.go").read_text(encoding="utf-8"))
+        page = docs / f"{m.group(1)}.md" if m else None
+        if not m or m.group(2) != n or not page.is_file() or n not in reported(page.read_text(encoding="utf-8")):
+            errors.append(f'{n}/{n}.go: the URL must be that of "### {n}" on a docs page, such as …/laravel-go-lint/models/#{n}')
+    return errors
+
 
 def link_error(target: str, pages: set[str]) -> str | None:
     """Why a docs page may not link to target, or None when it may."""
@@ -91,6 +150,12 @@ def without_code(text: str) -> str:
     return "\n".join(lines)
 
 
+def without_fences(text: str) -> str:
+    """text with its fenced code blanked, each line kept in place."""
+    fences = _b.Fences()
+    return "\n".join("" if fences.is_code(line) else line for line in text.splitlines())
+
+
 def page_errors(name: str, text: str, pages: set[str]) -> list[str]:
     """Every problem with the docs page called name, whose text is text."""
     errors: list[str] = []
@@ -117,17 +182,22 @@ def docs_errors(docs: Path) -> tuple[int, list[str]]:
     """The number of pages under docs, and every problem with them."""
     files = sorted(docs.rglob("*.md"))
     pages = {f.name for f in files if f.parent == docs}
+    analyzers = analyzer_names()
     errors: list[str] = []
     for f in files:
         name = f.relative_to(docs).as_posix()
         if "/" in name:
             errors.append(f"docs/{name}: the site serves no page in a subfolder: move it to docs/")
-        errors += page_errors(name, f.read_text(encoding="utf-8"), pages)
+        text = f.read_text(encoding="utf-8")
+        errors += page_errors(name, text, pages)
+        if "Coming soon" not in text:
+            errors += shape_errors(name, text, analyzers)
     return len(files), errors
 
 
 def main() -> int:
     count, errors = docs_errors(DOCS)
+    errors += url_errors(DOCS, analyzer_names())
     for e in errors:
         print(e, file=sys.stderr)
     if errors:

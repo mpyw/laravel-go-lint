@@ -438,13 +438,44 @@ class DocsLinkTests(unittest.TestCase):
         count, errors = d.docs_errors(d.DOCS)
         self.assertGreater(count, 0)
         self.assertEqual(errors, [])
+        self.assertGreater(len(d.analyzer_names()), 0)
+        self.assertEqual(d.url_errors(d.DOCS, d.analyzer_names()), [])
+
+    def test_the_shape_of_an_area_with_checks(self):
+        page = (
+            "# Routes\n\n| Analyzer | Reports |\n| --- | --- |\n| [`routetable`](#routetable) | Paths |\n\n"
+            "## What it reports\n\n### routetable\n\n#### Paths\n\n```sh\n## a comment\n```\n\n"
+            "## When it stays silent\n\n### Silent cases of `routetable`\n\n## What is still planned\n"
+        )
+
+        def errors(old: str, new: str) -> list[str]:
+            self.assertIn(old, page)
+            return d.shape_errors("routes.md", page.replace(old, new), ["routetable", "routeurl"])
+
+        self.assertEqual(errors("", ""), [])
+        self.assertIn("isn't an analyzer", errors("#### Paths", "### Paths")[0])
+        self.assertIn("has no heading of an analyzer", errors("### routetable\n", "")[0])
+        self.assertIn("no row", errors("(#routetable)", "(#paths)")[0])
+        self.assertIn("in this order", errors("## What is still planned", "## Dropped results")[0])
+        self.assertIn("in this order", errors("## What it reports", "## How it is checked")[0])
+        self.assertIn("is neither", errors("Silent cases of `routetable`", "Silent cases of `routeurl`")[0])
+
+    def test_an_analyzer_url_names_its_heading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = Path(tmp)
+            self.assertEqual(len(d.url_errors(docs, ["routetable"])), 1)
+            (docs / "routes.md").write_text("## What it reports\n\n### Paths\n", encoding="utf-8")
+            self.assertEqual(len(d.url_errors(docs, ["routetable"])), 1)
+            (docs / "routes.md").write_text("## What it reports\n\n### routetable\n", encoding="utf-8")
+            self.assertEqual(d.url_errors(docs, ["routetable"]), [])
 
     def test_a_page_in_a_subfolder_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             docs = Path(tmp)
             (docs / "sub").mkdir()
-            (docs / "models.md").write_text("[x](x.md)\n", encoding="utf-8")
-            (docs / "sub" / "x.md").write_text("[y](../go.mod)\n", encoding="utf-8")
+            shape = "| [`modeltag`](#modeltag) | Tags |\n\n## What it reports\n\n### modeltag\n"
+            (docs / "models.md").write_text("[x](x.md)\n" + shape, encoding="utf-8")
+            (docs / "sub" / "x.md").write_text("[y](../go.mod)\n" + shape, encoding="utf-8")
             count, errors = d.docs_errors(docs)
         self.assertEqual(count, 2)
         self.assertEqual([e.split(": ")[0] for e in errors], ["docs/models.md:1", "docs/sub/x.md", "docs/sub/x.md:1"])

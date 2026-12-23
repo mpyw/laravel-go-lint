@@ -33,7 +33,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "dbquery",
 	Doc:      "report operators, such as in or ==, values that can't be a list, such as an int64 in WhereIn, and values that can't be an embedding, such as a []float64 in OrderByVectorDistance, that the query builders of go.laravel.com/db and go.laravel.com/model refuse, destinations that aren't the pointer that a scan needs, such as a slice in GetInto, and updates and deletes on a query with joins, groups, an order, or a limit, or on one that reads a subquery",
-	URL:      "https://mpyw.github.io/laravel-go-lint/database/#what-it-reports",
+	URL:      "https://mpyw.github.io/laravel-go-lint/database/#dbquery",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		operator.Run(pass)

@@ -17,7 +17,7 @@ import (
 var Analyzer = &analysis.Analyzer{
 	Name:     "builderresult",
 	Doc:      "report calls that have no effect because the changed copy they return is dropped, such as route.Middleware(auth.Authenticate{}) as a statement of its own, after which no route has the middleware",
-	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#dropped-results",
+	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#builderresult",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		builder.Run(pass)
