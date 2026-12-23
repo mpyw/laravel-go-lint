@@ -250,7 +250,7 @@ The cases are in [`testdata/schedule/cron`](https://github.com/mpyw/laravel-go-l
 
 It can't see whether a function that returns options is the application's, whether its caller changes them, or whether a package is installed, so it takes the shape as the sign.
 
-`flush` is a function, and `run`, `name`, `every`, and `more` are variables.
+`flush` is a function.
 
 <table>
 <thead>
@@ -548,7 +548,7 @@ s.Call("report", run).YearlyOn(time.February, 30, "00:00")
 
 The cases are in [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/unsure.go), [`receiver.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/receiver.go), and [`later.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/later.go), and the kinds and options in `Kinds` in [`cron.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go).
 
-On a tick:
+On a tick, where `run`, `name`, `every`, and `more` are variables:
 
 <table>
 <thead>

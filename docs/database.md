@@ -944,6 +944,8 @@ var All = []db.Migration{
 
 A default given to `table.ID()` isn't reported. Neither is a `db.Expr` that isn't written as a `db.Raw` in the call, such as `db.In(ids)` or one in a variable.
 
+A default whose type is declared in a generic function isn't reported either, nor is one with a struct type written out in a type argument, such as `Box[struct{ X int }]`. A column whose arguments are one call of several results, as in `table.Decimal(price())`, isn't read.
+
 `migrate:status` also warns of files that the analyzer leaves alone. A file may hold only helpers, or its migration may run under another name than the file's. The analyzer can't tell whether another package uses an exported name or method, or whether another build uses the function when a build constraint leaves a file out of the package. In a list, it leaves alone an entry in a variable, a `Run` in a variable that may be nil, and every entry when one has an index. It assumes that no other package changes the list, as `migrations.All[0].Run = f` would. It doesn't compare the names of an application's list with those of a Laravel package's.
 
 The cases are in [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults) and [`migration`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration).

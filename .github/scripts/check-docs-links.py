@@ -103,10 +103,26 @@ def shape_errors(name: str, text: str, analyzers: list[str]) -> list[str]:
             errors.append(f'docs/{name}: "### {n}" isn\'t an analyzer: put a topic at "#### ", under its analyzer')
         elif f"\n| [`{n}`](#{n}) | " not in text:
             errors.append(f"docs/{name}: the table of analyzers has no row that starts with | [`{n}`](#{n}) |")
-    silent = {f"Silent cases of `{n}`" for n in names}
+    if len(set(names)) != len(names):
+        errors.append(f"docs/{name}: an analyzer has two headings: {names}")
+    silent = []
+    section = above = ""
     for level, h in headings:
-        if level == 3 and h not in names and h not in silent:
-            errors.append(f'docs/{name}: "### {h}" is neither an analyzer nor its "Silent cases of `…`"')
+        if level == 2:
+            section, above = h, ""
+        elif level == 3:
+            above = h
+            if section == SECTIONS[1]:
+                silent.append(h)
+            elif section != SECTIONS[0]:
+                errors.append(f'docs/{name}: "### {h}" is under "## {section}", which has no parts')
+        elif level == 4 and not above:
+            errors.append(f'docs/{name}: "#### {h}" has no analyzer above it')
+    if silent and silent != [f"Silent cases of `{n}`" for n in names]:
+        errors.append(
+            f'docs/{name}: the headings under "## {SECTIONS[1]}" are {silent}, but there must be none, '
+            "or `### Silent cases of ...` for each analyzer, in the order of the reports"
+        )
     return errors
 
 

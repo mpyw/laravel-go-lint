@@ -458,7 +458,20 @@ class DocsLinkTests(unittest.TestCase):
         self.assertIn("no row", errors("(#routetable)", "(#paths)")[0])
         self.assertIn("in this order", errors("## What is still planned", "## Dropped results")[0])
         self.assertIn("in this order", errors("## What it reports", "## How it is checked")[0])
-        self.assertIn("is neither", errors("Silent cases of `routetable`", "Silent cases of `routeurl`")[0])
+        self.assertIn("there must be none", errors("Silent cases of `routetable`", "Silent cases of `routeurl`")[0])
+        self.assertIn("there must be none", errors("Silent cases of `routetable`", "routetable")[0])
+        self.assertEqual(errors("### Silent cases of `routetable`\n", ""), [])
+        self.assertIn("two headings", errors("#### Paths", "### routetable")[0])
+        self.assertIn("no analyzer above", errors("### routetable\n", "#### Paths\n\n### routetable\n")[0])
+        self.assertIn("has no parts", errors("## What is still planned\n", "## What is still planned\n\n### routetable\n")[0])
+
+    def test_silent_cases_have_a_heading_for_each_analyzer_or_none(self):
+        table = "| [`routetable`](#routetable) | Paths |\n| [`routeurl`](#routeurl) | URLs |\n\n"
+        page = "\n" + table + "## What it reports\n\n### routetable\n\n### routeurl\n\n## When it stays silent\n\n"
+        names = ["routetable", "routeurl"]
+        one, both = "### Silent cases of `routetable`\n", "### Silent cases of `routetable`\n\n### Silent cases of `routeurl`\n"
+        self.assertEqual(len(d.shape_errors("routes.md", page + one, names)), 1)
+        self.assertEqual(d.shape_errors("routes.md", page + both, names), [])
 
     def test_an_analyzer_url_names_its_heading(self):
         with tempfile.TemporaryDirectory() as tmp:
