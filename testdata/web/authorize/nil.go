@@ -18,9 +18,22 @@ var Nil = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		type form struct {
-			shared.Policy // want `embedded interface shared\.Policy on authorize\.form defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto`
+			shared.Policy // want `embedded interface shared\.Policy on authorize\.form defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto(?<hint> \(the call makes a form whose Policy is nil: fill one yourself, and give it to ValidateIntoBag\))$`
 		}
 		_, _ = r.ValidateIn[form]("post")
+	},
+
+	func(r *web.Request) {
+		type form struct {
+			shared.Policy // want `embedded interface shared\.Policy on authorize\.form defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto(?<hint> \(the call makes a form whose Policy is nil: fill one yourself, and give it to ValidateInto\))$`
+		}
+		_, _ = r.Validate[form]()
+	},
+	func(r *web.Request) {
+		type form struct {
+			shared.Policy // want `embedded interface shared\.Policy on authorize\.form defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto(?<hint> \(the call makes a form whose Policy is nil: fill one yourself, and give it to QueryInto\))$`
+		}
+		_, _ = r.Query[form]()
 	},
 
 	// The framework needs a pointer for a method of a value receiver too.
@@ -46,7 +59,7 @@ var Nil = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		type form struct {
-			shared.Policy // want `embedded interface shared\.Policy on authorize\.form defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto`
+			shared.Policy // want `embedded interface shared\.Policy on authorize\.form defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto$`
 		}
 		_ = (*web.Request).QueryInto(r, (&form{}))
 	},
@@ -117,7 +130,7 @@ var Nil = []func(r *web.Request){
 	func(r *web.Request) {
 		type form struct {
 			*shared.Desk
-			Guard shared.Guard // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize`
+			Guard shared.Guard // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
@@ -172,6 +185,13 @@ var Nil = []func(r *web.Request){
 			shared.Policy
 		}
 		_ = r.ValidateInto(&form{&shared.Desk{}, shared.Guard{}})
+	},
+	func(r *web.Request) {
+		type form struct {
+			shared.Policy
+		}
+		filled := form{shared.Guard{}}
+		_ = r.ValidateInto(&filled)
 	},
 	func(r *web.Request) {
 		type form struct {

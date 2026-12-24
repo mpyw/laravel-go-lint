@@ -50,6 +50,11 @@ type Problem struct {
 	Web   string
 	args  []any
 	embed *types.Var
+	// nested is whether the struct that embeds it is inside the form, where a method of
+	// its own is a problem too.
+	nested bool
+	// unbound is the field that input can't bind to, as it is declared, or nil.
+	unbound *types.Var
 	// Places are what the source declares the mistake with, the closest first,
 	// or none when only the call has it. The framework doesn't name them. They
 	// are the method, or the field that has the name, the last of two, then the

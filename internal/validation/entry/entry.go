@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
 
@@ -129,7 +130,7 @@ func Run(pass *analysis.Pass, reports func(*form.Problem) bool) {
 		if found == nil || !reports(found) {
 			return
 		}
-		words := found.Words()
+		words := hint.Add(found.Words(), found.Hint(pass), g.fill(found))
 		if words == "" {
 			return
 		}
@@ -147,6 +148,24 @@ func Run(pass *analysis.Pass, reports func(*form.Problem) bool) {
 		reported[mistake] = mistake != nil
 		pass.ReportRangef(at, "%s", words)
 	})
+}
+
+// filling are the methods of web.Request that take a form, for each that makes one.
+var filling = map[string]string{
+	request + "Validate":   "ValidateInto",
+	request + "ValidateIn": "ValidateIntoBag",
+	request + "Query":      "QueryInto",
+}
+
+// fill is the hint for an interface that is nil in a form that the function makes itself,
+// so that nothing in the call can set it. It is "" for any other problem or call.
+func (g Given) fill(p *form.Problem) string {
+	name := p.NilInterface()
+	if name == "" || g.Pointer {
+		return ""
+	}
+
+	return "the call makes a form whose " + name + " is nil: fill one yourself, and give it to " + filling[g.Function]
 }
 
 // problem returns the problem that the call panics on in the form t, or nil.

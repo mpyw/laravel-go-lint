@@ -4,6 +4,7 @@ package shared
 
 import (
 	"context"
+	"errors"
 
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
@@ -256,6 +257,41 @@ func (*tokens) Authorize(*web.Request) error { return nil }
 // Listing embeds a type that isn't exported, and isn't a struct.
 type Listing struct {
 	tokens
+	Title string
+}
+
+// Asked has a field for a struct and one for a type that isn't one, each with an
+// Authorize method, and calls both.
+type Asked struct {
+	guard  guard
+	tokens tokens
+	Tokens Tokens
+}
+
+// Authorize lets everyone in.
+func (f *Asked) Authorize(r *web.Request) error {
+	return errors.Join(f.guard.Authorize(r), f.tokens.Authorize(r), f.Tokens.Authorize(r))
+}
+
+// Vetted holds a struct whose method has another name, and calls it.
+type Vetted struct {
+	Desk Vetting
+}
+
+// Authorize lets everyone in.
+func (f *Vetted) Authorize(r *web.Request) error { return f.Desk.Vet(r) }
+
+// Vetting has a method that isn't called Authorize.
+type Vetting struct {
+	Clerk string
+}
+
+// Vet lets everyone in.
+func (Vetting) Vet(*web.Request) error { return nil }
+
+// Leaning embeds a pointer to a type that isn't exported, and isn't a struct.
+type Leaning struct {
+	*tokens
 	Title string
 }
 

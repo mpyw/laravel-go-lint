@@ -57,7 +57,7 @@ const name = "users.show"
 var Names = []Case{
 	func(route *routing.Router) {
 		route.Get("/users/{user}", home).Name(name)
-		route.Get("/account", home).Name("users.show") // want `the name "users\.show" already belongs to GET /users/{user}`
+		route.Get("/account", home).Name("users.show") // want `the name "users\.show" already belongs to GET /users/{user}$`
 	},
 	func(route *routing.Router) {
 		route.Get("/users", home).Name("users.index")
@@ -100,8 +100,8 @@ var Names = []Case{
 		route.Get("/users", home).Name("users")
 		route.Name("admin.").Name("users.").Get("/admin/users/{user}", home).Name("show")
 		route.Get("/a", home).Name("admin.users")                   // want `the name "admin\.users" already belongs to GET /admin/users`
-		route.Name("admin.users.").Get("/b", home).Name("show")     // want `the name "admin\.users\.show" already belongs to GET /admin/users/{user}`
-		route.Name("admin.").Name("users").Get("/c", home).Name("") // want `the name "admin\.users" already belongs to GET /admin/users`
+		route.Name("admin.users.").Get("/b", home).Name("show")     // want `the name "admin\.users\.show" already belongs to GET /admin/users/{user}(?<hint> \(the router starts each name with "admin\.users\."\))$`
+		route.Name("admin.").Name("users").Get("/c", home).Name("") // want `the name "admin\.users" already belongs to GET /admin/users(?<hint> \(the router starts each name with "admin\.users"\))$`
 	},
 	// The routes of every domain share the names.
 	func(route *routing.Router) {
@@ -162,7 +162,7 @@ var Routers = []Case{
 		admin := route.Prefix("/admin").Name("admin.").Middleware().JSON()
 		users := (admin).Prefix("/users")
 		users.Get("/", home).Name("users")
-		admin.Get("/people", home).Name("users") // want `the name "admin\.users" already belongs to GET /admin/users`
+		admin.Get("/people", home).Name("users") // want `the name "admin\.users" already belongs to GET /admin/users(?<hint> \(the router starts each name with "admin\."\))$`
 		route.Get("/users", home).Name("users")
 	},
 	func(route *routing.Router) {
@@ -171,7 +171,7 @@ var Routers = []Case{
 		route.Get("/b", home).Name("a")
 		{
 			route = route.Prefix("/admin")
-			route.Get("/c", home).Name("a") // want `the name "admin\.a" already belongs to GET /b`
+			route.Get("/c", home).Name("a") // want `the name "admin\.a" already belongs to GET /b(?<hint> \(the router starts each name with "admin\."\))$`
 		}
 	},
 	func(route *routing.Router) {
@@ -180,7 +180,7 @@ var Routers = []Case{
 		api.Get("/b", home).Name("a")
 		admin, api = api, admin
 		admin.Get("/c", home).Name("b")
-		api.Get("/d", home).Name("a")       // want `the name "admin\.a" already belongs to GET /a`
+		api.Get("/d", home).Name("a")       // want `the name "admin\.a" already belongs to GET /a(?<hint> \(the router starts each name with "admin\."\))$`
 		route.Get("/e", home).Name("api.b") // want `the name "api\.b" already belongs to GET /c`
 	},
 	func(route *routing.Router) {
@@ -202,7 +202,7 @@ var Routers = []Case{
 	func(route *routing.Router) {
 		route.Get("/users", home).Name("admin.users")
 		route.Prefix("/admin").Name("admin.").Group(func(admin *routing.Router) {
-			admin.Get("/users", home).Name("users") // want `the name "admin\.users" already belongs to GET /users`
+			admin.Get("/users", home).Name("users") // want `the name "admin\.users" already belongs to GET /users(?<hint> \(the router starts each name with "admin\."\))$`
 			admin.Get("/posts", home).Name("posts")
 			admin.Name("posts.").Group((func(route *routing.Router) {
 				route.Get("/posts/{post}", home).Name("show")

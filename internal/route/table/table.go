@@ -36,6 +36,9 @@ type Route struct {
 	Methods []string
 	Domain  string
 	URI     string
+	// Redirect is whether the route is a redirect, which answers every method though its
+	// call doesn't say so.
+	Redirect bool
 	// Name is the full name, "" when the route has none or it isn't a
 	// constant.
 	Name string
@@ -363,6 +366,7 @@ func (w *walk) route(call *ast.CallExpr) {
 	}
 	on := w.router(r.Router)
 	added := &Route{Methods: methods, Domain: on.domain, URI: uri.Joined(on.prefix, r.Path), Path: r.At, Router: on.from}
+	added.Redirect = r.Method == "Redirect" || r.Method == "PermanentRedirect"
 	paths, params, ok := uri.Paths(added.Domain, added.URI)
 	if !ok {
 		return
@@ -375,7 +379,7 @@ func (w *walk) route(call *ast.CallExpr) {
 
 		return strings.Contains(paths[0]+"/", segment) && !strings.Contains(paths[len(paths)-1]+"/", segment)
 	})
-	if r.Method == "Redirect" || r.Method == "PermanentRedirect" {
+	if added.Redirect {
 		if to, ok := registration.Text(w.info, call.Args[1]); !ok || !uri.Fills(to, params) {
 			return
 		}

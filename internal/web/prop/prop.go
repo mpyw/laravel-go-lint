@@ -18,6 +18,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
@@ -30,10 +31,13 @@ const headFormat = `the %s prop %q would replace the page's head, which Laravel 
 
 // The words for a function that the framework doesn't call. They are ours: the
 // framework only says that the page's props can't encode, in words of
-// encoding/json/v2, one of which it picks at random as the program starts.
+// encoding/json/v2, one of which it picks at random as the program starts. The fix, when
+// one is certain, comes after a colon.
 const (
-	functionFormat = "Laravel calls a prop only when it is a func(context.Context) (T, error), so a page with this %s fails to render"
-	fieldFormat    = "Laravel calls a prop only when it is a func(context.Context) (T, error), so a page with the field %s of %s, which is a %s, fails to render"
+	functionFormat = "a page with this prop fails to render, since Laravel calls only a func(context.Context) (T, error), and this is a %s"
+	functionFix    = ": use a func(context.Context) (%s, error) instead"
+	fieldFormat    = "a page with this %s fails to render, since Laravel calls only a func(context.Context) (T, error), and its field %s is a %s"
+	fieldFix       = ": declare %s of %s as func(context.Context) (%s, error)"
 )
 
 // Run reports the props of a package that fail each page that has them. It
@@ -84,8 +88,10 @@ func (c checker) call(call *ast.CallExpr) {
 			}
 			c.value(call.Args[2])
 		}
-	case "Always", "Merge", "DeepMerge", "Once", "Scroll", "Live":
+	case "Always", "Merge", "DeepMerge", "Once", "Live":
 		c.value(call.Args[0])
+	case "Scroll":
+		c.scroll(call.Args[0])
 	}
 }
 
@@ -192,8 +198,31 @@ func isHead(name string) bool {
 func (c checker) value(e ast.Expr) {
 	c.props(e, "", map[string]bool{})
 	if t := c.TypesInfo.TypeOf(e); neverCalled(t) {
-		c.words(e, functionFormat, t)
+		c.function(e, t, loaded(t))
 	}
+}
+
+// scroll is value for a scroll prop. The page fails for a function that Laravel calls too
+// when what it gives isn't a page of items (inertia/resolve.go:210), so that has no fix.
+func (c checker) scroll(e ast.Expr) {
+	c.props(e, "", map[string]bool{})
+	if t := c.TypesInfo.TypeOf(e); neverCalled(t) {
+		value := loaded(t)
+		if value != nil && types.NewMethodSet(value).Lookup(nil, "ScrollMetadata") == nil {
+			value = nil
+		}
+		c.function(e, t, value)
+	}
+}
+
+// function reports the function e of type t. value is what one that Laravel calls has to
+// give in its place, or nil when that isn't known.
+func (c checker) function(e ast.Expr, t, value types.Type) {
+	fix := ""
+	if value != nil {
+		fix = schema.TypeWords(functionFix, value)
+	}
+	c.words(e, fix, functionFormat, t)
 }
 
 // page reports the fields of the page e that fail its render.
@@ -212,7 +241,7 @@ func (c checker) page(e ast.Expr) {
 			c.ReportRangef(e, headFormat, "page", name)
 		}
 		if neverCalled(f.of.Type()) {
-			c.words(e, fieldFormat, f.of.Name(), t, f.of.Type())
+			c.words(e, c.redeclared(f), fieldFormat, t, f.of.Name(), f.of.Type())
 		}
 	}
 }
@@ -220,6 +249,8 @@ func (c checker) page(e ast.Expr) {
 // A field is one of a page's struct that gives a prop.
 type field struct {
 	of *types.Var
+	// in is the struct type that declares it: the page's, or one that it embeds.
+	in types.Type
 	// omitted is whether the page may lack the prop, since the field's zero
 	// value gives none.
 	omitted bool
@@ -232,26 +263,28 @@ type field struct {
 // struct, or embeds a pointer, which gives no props when it is nil.
 func fieldsOf(t types.Type) map[string]field {
 	fields := map[string]field{}
-	if s, ok := t.Underlying().(*types.Struct); !ok || !collect(fields, s) {
+	if _, ok := t.Underlying().(*types.Struct); !ok || !collect(fields, t) {
 		return nil
 	}
 
 	return fields
 }
 
-// collect adds the fields of s, and reports false for an embedded pointer.
-func collect(fields map[string]field, s *types.Struct) bool {
+// collect adds the fields of the struct type t, and reports false for an embedded
+// pointer.
+func collect(fields map[string]field, t types.Type) bool {
+	s := t.Underlying().(*types.Struct)
 	for i := range s.NumFields() {
 		f := s.Field(i)
 		tag := reflect.StructTag(s.Tag(i)).Get("json")
 		name, options, _ := strings.Cut(tag, ",")
 		inlined := f.Embedded() && name == ""
-		inner, isStruct := f.Type().Underlying().(*types.Struct)
+		_, isStruct := f.Type().Underlying().(*types.Struct)
 		if tag == "-" {
 			continue
 		}
 		if inlined && isStruct {
-			if !collect(fields, inner) {
+			if !collect(fields, f.Type()) {
 				return false
 			}
 			continue
@@ -262,18 +295,57 @@ func collect(fields map[string]field, s *types.Struct) bool {
 		if _, ok := f.Type().Underlying().(*types.Pointer); ok && inlined {
 			return false
 		}
-		fields[cmp.Or(name, f.Name())] = field{f, strings.Contains(options, "omitzero") || strings.Contains(options, "omitempty")}
+		fields[cmp.Or(name, f.Name())] = field{f, t, strings.Contains(options, "omitzero") || strings.Contains(options, "omitempty")}
 	}
 
 	return true
 }
 
-// words reports a message that names types, unless the text of one isn't known.
-func (c checker) words(at ast.Expr, format string, args ...any) {
+// words reports a message that names types, with fix at its end, unless the text of one
+// of the types isn't known.
+func (c checker) words(at ast.Expr, fix, format string, args ...any) {
 	if words := schema.TypeWords(format, args...); words != "" {
-		c.ReportRangef(at, "%s", words)
+		c.ReportRangef(at, "%s", words+fix)
 	}
 }
+
+// redeclared is the fix for the field f, or "" when there is none: the field is of another
+// module, of a generic type, whose other instances need its type, or embedded, or loaded
+// can't tell what the function gives.
+func (c checker) redeclared(f field) string {
+	value := loaded(f.of.Type())
+	if value == nil || f.of.Embedded() || f.of.Origin() != f.of || !hint.Ours(c.Pass, f.of.Pkg()) {
+		return ""
+	}
+
+	return schema.TypeWords(fieldFix, f.of.Name(), f.in, value)
+}
+
+// loaded returns the type of the value that a function of type t gives for its prop: that
+// of its one result that isn't an error. It returns nil when it has none or several. It
+// does also for a function that returns a function, which the call that gives it as a prop
+// may have to call first.
+func loaded(t types.Type) types.Type {
+	var value types.Type
+	for result := range t.Underlying().(*types.Signature).Results().Variables() {
+		if types.Implements(result.Type(), errorType) {
+			continue
+		}
+		if value != nil {
+			return nil
+		}
+		value = result.Type()
+	}
+	if value != nil {
+		if _, ok := value.Underlying().(*types.Signature); ok {
+			return nil
+		}
+	}
+
+	return value
+}
+
+var errorType = types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
 
 // neverCalled reports whether the values of t are functions that the framework
 // doesn't call (asFunc, inertia/resolve.go:240), and that JSON can't hold. A type

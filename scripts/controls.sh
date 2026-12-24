@@ -5441,7 +5441,7 @@ control "a function whose pointer encodes itself is reported" internal/web/prop/
     's/types\.NewMethodSet\(types\.NewPointer\(t\)\)/types.NewMethodSet(t)/' \
     go test -count=1 ./inertiapage
 control --in-place "a prop function's want names another type than the framework" testdata/web/propfunc/propfunc.go \
-    's/this func\\\(\\\*web\\\.Request\\\)/this func\\(\\*web\\.Response\\)/' \
+    's/this is a func\\\(\\\*web\\\.Request\\\)/this is a func\\(\\*web\\.Response\\)/' \
     sh -c 'cd testdata && go test -count=1 -run TestAPropFunctionThatIsntCalledFailsThePage ./oracle'
 control --in-place "a prop function that isn't called has no want" testdata/web/propfunc/propfunc.go \
     's/"total": count\(\)\}/"total": count}/' \
@@ -5614,8 +5614,156 @@ control "a call of a function in a variable gives no other head" internal/web/ti
 control "a call of a literal gives no other head" internal/web/title/title.go \
     's/found \|\| variable \|\| literal/found || variable || literal \&\& false/' \
     go test -count=1 ./inertiapage
+# The hints and the fixes of the route area's and the web area's reports.
+control "a name that the call shows whole starts elsewhere" internal/route/clash/clash.go \
+    's/if start == "" \{/if false {/' \
+    go test -count=1 ./routetable
+control "a path with all its parameters lacks one" internal/route/clash/clash.go \
+    's/if i > 0 \{/if i >= 0 {/' \
+    go test -count=1 ./routetable
+control "the root has a mux's end in a hint" internal/route/clash/clash.go \
+    's/strings\.TrimSuffix\(path, "\{\$\}"\)/path/' \
+    go test -count=1 ./routetable
+control "any earlier route is the one in conflict" internal/route/clash/clash.go \
+    's/if !strings\.Contains\(refused, " conflicts[^\n]*\{/if false {/' \
+    go test -count=1 ./routetable
+control "two routes that share some requests are the same without a ?" internal/route/clash/clash.go \
+    's/case same && /case /' \
+    go test -count=1 ./routetable
+control "a route answers for one of other methods" internal/route/clash/clash.go \
+    's/ && slices\.Equal\(added\.of\.Methods, earlier\.of\.Methods\)//' \
+    go test -count=1 ./routetable
+control "the methods of a redirect are in every conflict of it" internal/route/clash/clash.go \
+    's/case methods && /case /' \
+    go test -count=1 ./routetable
+control "every route of all methods is a redirect" internal/route/clash/clash.go \
+    's/methods && p\.of\.Redirect/methods/' \
+    go test -count=1 ./routetable
+control "only the later route of a conflict has a hint" internal/route/clash/clash.go \
+    's/\{added, earlier\} \{/{added} {/' \
+    go test -count=1 ./routetable
+control "only the earlier route of a conflict has a hint" internal/route/clash/clash.go \
+    's/\{added, earlier\} \{/{earlier} {/' \
+    go test -count=1 ./routetable
+control "a permanent redirect answers only GET" internal/route/table/table.go \
+    's/ \|\| r\.Method == "PermanentRedirect"/ || r.Method == "-"/' \
+    go test -count=1 ./routetable
+control "a parameter of a path that can't be read has a name" internal/route/constraint/constraint.go \
+    's/if uri\.Problem\(r\.Path\) != "" \|\| /if /' \
+    go test -count=1 ./routetable
+control "a constraint's name is in a path that lacks it" internal/route/constraint/constraint.go \
+    's/ \|\| !slices\.Contains\(strings\.Split[^\n]*\{/ {/' \
+    go test -count=1 ./routetable
+control "a prop function of several values gives the last" internal/web/prop/prop.go \
+    's/if value != nil \{\n\t\t\treturn nil/if false {\n\t\t\treturn nil/' \
+    go test -count=1 ./inertiapage
+control "the error of a prop function is its value" internal/web/prop/prop.go \
+    's/if types\.Implements\(result\.Type\(\), errorType\) \{/if false {/' \
+    go test -count=1 ./inertiapage
+control "a prop function gives a function" internal/web/prop/prop.go \
+    's/value\.Underlying\(\)\.\(\*types\.Signature\); ok \{/value.Underlying().(*types.Signature); ok \&\& false {/' \
+    go test -count=1 ./inertiapage
+control "a scroll prop takes any value" internal/web/prop/prop.go \
+    's/Lookup\(nil, "ScrollMetadata"\) == nil/Lookup(nil, "ScrollMetadata") == nil \&\& false/' \
+    go test -count=1 ./inertiapage
+control "a scroll prop's function always gives a value" internal/web/prop/prop.go \
+    's/if value != nil && types\.NewMethodSet/if types.NewMethodSet/' \
+    go test -count=1 ./inertiapage
+control "a field of a function without a value can be declared" internal/web/prop/prop.go \
+    's/if value == nil \|\| f\.of\.Embedded/if f.of.Embedded/' \
+    go test -count=1 ./inertiapage
+control "an embedded function can be declared as a field" internal/web/prop/prop.go \
+    's/ \|\| f\.of\.Embedded\(\)//' \
+    go test -count=1 ./inertiapage
+control "a field of a type argument can be declared" internal/web/prop/prop.go \
+    's/ \|\| f\.of\.Origin\(\) != f\.of//' \
+    go test -count=1 ./inertiapage
+control "a field of another module can be declared" internal/web/prop/prop.go \
+    's/ \|\| !hint\.Ours\(c\.Pass, f\.of\.Pkg\(\)\)//' \
+    go test -count=1 ./inertiapage
+control "the field to declare is of another type" internal/web/prop/prop.go \
+    's/(\t+)value := loaded\(f\.of/$1f.in = types.Typ[types.Int]\n$1value := loaded(f.of/' \
+    go test -count=1 ./inertiapage
+control "a pointer to a pointer to a pointer is one to a form" internal/web/destination/destination.go \
+    's/(u\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\)); !ok \{/$1; !ok \&\& false {/' \
+    go test -count=1 ./webform
+control "the call makes the pointer that it is given" internal/web/destination/destination.go \
+    's/if given \{/if false {/' \
+    go test -count=1 ./webform
+control "the call is given the pointer that it makes" internal/web/destination/destination.go \
+    's/if given \{/if true {/' \
+    go test -count=1 ./webform
+control "a form without a pointer has another struct to declare" internal/web/destination/destination.go \
+    's/\tcase \*types\.Struct:\n\t\treturn ""\n//' \
+    go test -count=1 ./webform
+control "a nil is a query's destination of another type" internal/web/destination/destination.go \
+    's/if null \|\| !strings/if !strings/' \
+    go test -count=1 ./webform
+control "a body needs a struct as a query does" internal/web/destination/destination.go \
+    's/if null \|\| !strings\.HasPrefix\(name, "Query"\) \{/if null {/' \
+    go test -count=1 ./webform
+control "a form that the call is given has a nil to fill" internal/validation/entry/entry.go \
+    's/if name == "" \|\| g\.Pointer \{/if name == "" {/' \
+    go test -count=1 ./webform
+control "any problem of a form is an interface that is nil" internal/validation/entry/entry.go \
+    's/if name == "" \|\| g\.Pointer \{/if g.Pointer {/' \
+    go test -count=1 ./webform
+control "ValidateIn takes a form without its bag" internal/validation/entry/entry.go \
+    's/"ValidateIntoBag",/"ValidateInto",/' \
+    go test -count=1 ./webform
+control "Query makes a form for ValidateInto" internal/validation/entry/entry.go \
+    's/"QueryInto",\n\}/"ValidateInto",\n}/' \
+    go test -count=1 ./webform
+control "a call of a nested struct's method is enough" internal/validation/form/hint.go \
+    's/\tcase nestedMethod:\n[^\n]*\n//' \
+    go test -count=1 ./webform
+control "a call of an interface inside a form is enough" internal/validation/form/hint.go \
+    's/\tcase nestedInterface:\n[^\n]*\n//' \
+    go test -count=1 ./webform
+control "a struct that isn't exported has no field to name" internal/validation/form/hint.go \
+    's/case hiddenStruct, hiddenType/case hiddenType/' \
+    go test -count=1 ./webform
+control "a type that isn't exported has no field to name" internal/validation/form/hint.go \
+    's/case hiddenStruct, hiddenType, /case hiddenStruct, /' \
+    go test -count=1 ./webform
+control "an embedded list has no field to name" internal/validation/form/hint.go \
+    's/, embeddedNonStruct:/:/' \
+    go test -count=1 ./webform
+control "a field for an upload has no other type" internal/validation/form/hint.go \
+    's/case isUploadHint\(t\):/case false:/' \
+    go test -count=1 ./webform
+control "a list of any interface holds uploads" internal/validation/form/hint.go \
+    's/case isList && isUploadHint\(list\.Elem\(\)\):/case isList:/' \
+    go test -count=1 ./webform
+control "a map holds uploads in a list" internal/validation/form/hint.go \
+    's/case isList && isUploadHint\(list\.Elem\(\)\):/case !isList || isUploadHint(list.Elem()):/' \
+    go test -count=1 ./webform
+control "the file of a multipart form is no upload" internal/validation/form/hint.go \
+    's/ \|\| isDeclared\(t, "mime\/multipart", "File"\)//' \
+    go test -count=1 ./webform
+control "an embedded pointer isn't nil when the form calls it" internal/validation/form/hint.go \
+    's/if isPointer \|\| /if isPointer \&\& false || /' \
+    go test -count=1 ./webform
+control "a struct that embeds two Authorize methods has one" internal/validation/form/hint.go \
+    's/ \|\| method == nil//' \
+    go test -count=1 ./webform
+control "a struct inside the form calls an Authorize method" internal/validation/form/hint.go \
+    's/ \|\| p\.nested//' \
+    go test -count=1 ./webform
+control "a type of another package has no package in a hint" internal/validation/form/hint.go \
+    's/return pkg\.Name\(\)/return ""/' \
+    go test -count=1 ./webform
+control "a type has its own package in a hint" internal/validation/form/hint.go \
+    's/if pkg == declared\.Pkg\(\) \{/if false {/' \
+    go test -count=1 ./webform
+control "an upload's field of another module can be edited" internal/validation/form/hint.go \
+    's/case !hint\.Ours\(pass, p\.unbound\.Pkg\(\)\):/case false:/' \
+    go test -count=1 -run TestNoHintAsksToEditAnotherModule ./internal/validation/form
+control "an embedded field of another module can be edited" internal/validation/form/hint.go \
+    's/ \|\| !hint\.Ours\(pass, declared\.Pkg\(\)\)//' \
+    go test -count=1 -run TestNoHintAsksToEditAnotherModule ./internal/validation/form
 control "the web page shows a prop function in words the analyzer doesn't give" docs/web.md \
-    's/so a page with this func\(\) int fails/so a page with a func() int fails/' \
+    's/and this is a func\(\) int: use/and this is func() int: use/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of inertiapage on functions need a row in SITES.md" internal/sites/sites_test.go \
     's/"builder", "propfunc", /"builder", /' \
