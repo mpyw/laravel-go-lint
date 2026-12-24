@@ -811,7 +811,7 @@ var fixtures = map[string]string{
 	"channel":     "notification",
 	"ondemand":    "notification",
 	"ownchannel":  "notification",
-	"encode":      "jsonvalue",
+	"encode":      "jsontype",
 }
 
 // silent are the fixture packages whose wants are in our words, since the

@@ -32,8 +32,9 @@ type Failure struct {
 	path string
 	// typ is the type there.
 	typ types.Type
-	// reason is what json/v2 says of a struct that it refuses for its fields, or ""
-	// for a type that has no form in JSON.
+	// reason is what json/v2 says of a struct that it refuses for its fields, or of a
+	// field that it refuses for its string option, or "" for a type that has no form
+	// in JSON.
 	reason string
 }
 
@@ -88,6 +89,9 @@ func find(t types.Type, path string) *Failure {
 		for _, f := range fields {
 			if f.optional {
 				continue
+			}
+			if f.misquoted {
+				return &Failure{f.path, f.typ, "invalid use of `string` tag option"}
 			}
 			if failure := find(f.typ, f.path); failure != nil {
 				return failure
@@ -146,9 +150,10 @@ type field struct {
 	name  string
 	// named is whether the tag gives the name.
 	named bool
-	// optional is whether a value may leave the member out, or may fail for another
-	// reason before what is in the field.
+	// optional is whether a value may leave the member out.
 	optional bool
+	// misquoted is whether the field fails for its string option.
+	misquoted bool
 }
 
 // hides reports whether f keeps g, which has its name, out of the object: f is less
@@ -209,12 +214,7 @@ func fieldsOf(t types.Type, path string) (fields []field, refused *Failure) {
 			if !ok {
 				return nil, nil
 			}
-			f := field{v.Type(), strings.TrimPrefix(e.path+"."+v.Name(), "."), append(slices.Clone(e.index), i), o.name, o.name != "", e.optional || o.omitzero}
-			// The option fails a field that isn't a number, before what is in it. A type
-			// without a form fails first.
-			if o.quoted && !isDuration(f.typ) && !hasNoForm(f.typ) {
-				f.optional = true
-			}
+			f := field{v.Type(), strings.TrimPrefix(e.path+"."+v.Name(), "."), append(slices.Clone(e.index), i), o.name, o.name != "", e.optional || o.omitzero, o.quoted && !quotes(v.Type(), o.omitempty)}
 			if v.Embedded() && !f.named {
 				inner := indirect(f.typ)
 				if _, ok := inner.Underlying().(*types.Struct); !ok {
@@ -268,6 +268,36 @@ func fieldsOf(t types.Type, path string) (fields []field, refused *Failure) {
 	return ordered(fields), nil
 }
 
+// quotes reports whether a field of type t may have a string option, which json/v2
+// takes on numbers only (errInvalidStringTag, arshal_default.go:1106). It looks at the
+// option before what is in the field, and before whether that is nil. The option does
+// nothing to a type that encodes itself, or to a nil pointer. A time.Time has methods
+// for it, but json/v2 encodes one without them (arshal_time.go:144). A type without a form
+// has a reason of its own. With omitempty, a value that is empty is left out first.
+func quotes(t types.Type, omitempty bool) bool {
+	if types.TypeString(types.Unalias(t), nil) == "time.Time" {
+		return false
+	}
+	if has(t, marshalMethods) {
+		return true
+	}
+	if _, ok := types.Unalias(t).(*types.TypeParam); ok {
+		return true
+	}
+	switch u := t.Underlying().(type) {
+	case *types.Basic:
+		return u.Info()&types.IsBoolean == 0 && (u.Info()&types.IsString == 0 || omitempty)
+	case *types.Struct:
+		return false
+	case *types.Array:
+		return omitempty && u.Len() == 0
+	case *types.Slice, *types.Map, *types.Interface:
+		return omitempty
+	}
+
+	return true
+}
+
 // indirect returns the type that t points to, or t when it isn't a pointer.
 func indirect(t types.Type) types.Type {
 	if p, ok := types.Unalias(t).(*types.Pointer); ok {
@@ -301,6 +331,9 @@ type options struct {
 	embed    bool
 	format   bool
 	omitzero bool
+	// omitempty leaves out an empty string, list, or map, a nil pointer, and a nil
+	// interface.
+	omitempty bool
 	// quoted is whether there is a string option, which writes a number in quotes.
 	quoted bool
 }
@@ -338,9 +371,9 @@ func readTag(tag string) (options, bool) {
 			o.omitzero = true
 		case "string":
 			o.quoted = true
-		case "omitempty", "case:ignore", "case:strict":
-			// An empty value of a type that always fails isn't left out: no such type
-			// is one of a string, a list, a pointer, or an interface.
+		case "omitempty":
+			o.omitempty = true
+		case "case:ignore", "case:strict":
 		default:
 			if formatRE.MatchString(option) {
 				o.format = true

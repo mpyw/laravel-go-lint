@@ -69,7 +69,14 @@ func (w *encodeWorld) node(i int, t types.Type) map[string]any {
 		fields := [][2]any{}
 		for _, f := range read {
 			w.paths[i] = append(w.paths[i], f.path)
-			fields = append(fields, [2]any{w.number(f.typ), f.optional})
+			of := w.number(f.typ)
+			if f.misquoted {
+				// The model has a refused type in its place.
+				of = len(w.types)
+				w.types, w.nodes, w.paths = append(w.types, types.Typ[types.Invalid]), append(w.nodes, kind("refused")), append(w.paths, nil)
+				w.refused = append(w.refused, &Failure{"", f.typ, "invalid use of `string` tag option"})
+			}
+			fields = append(fields, [2]any{of, f.optional})
 		}
 		return map[string]any{"kind": "struct", "fields": fields}
 	}
