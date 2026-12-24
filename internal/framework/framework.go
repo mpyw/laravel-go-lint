@@ -45,9 +45,7 @@ var (
 	loadConsole      = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/console") })
 	loadSearch       = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/search") })
 	loadAll          = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/...") })
-	loadRoot         = sync.OnceValues(func() ([]*packages.Package, error) {
-		return packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedImports | packages.NeedDeps, Dir: testdata()}, "go.laravel.com")
-	})
+	loadRoot         = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com") })
 )
 
 func testdata() string {
@@ -168,8 +166,7 @@ func Search(t testing.TB) *packages.Package {
 	return model(t, loadSearch)
 }
 
-// Root returns the root package, go.laravel.com, parsed but not
-// type-checked, since only its source is read.
+// Root returns the root package, go.laravel.com, parsed and type-checked.
 func Root(t testing.TB) *packages.Package {
 	t.Helper()
 

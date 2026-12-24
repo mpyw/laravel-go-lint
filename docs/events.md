@@ -641,7 +641,7 @@ func (e OrderShipped) Send(ctx context.Context) error {
 ```
 
 </td>
-<td>The package calls the method itself. A call in a test doesn't count. One in another package, or through an interface, isn't seen, and the report stays</td>
+<td>The package calls the method itself. A call in a test doesn't count. One in another package isn't seen, and the report stays</td>
 </tr>
 <tr>
 <td>

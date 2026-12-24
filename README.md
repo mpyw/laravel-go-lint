@@ -91,6 +91,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses the request after the response |
 | | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
 | | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
+| | [`consolecommand`](docs/app.md#consolecommand) | Command methods, such as `Flags`, that are ignored, and options that are lost |
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channel patterns that stop the boot |
@@ -114,6 +115,7 @@ Some analyzers use other words:
 | `builderresult` | The framework ignores the call, without a message |
 | `queuejob` on dispatches, methods, and releases, and `workflow` on starts and methods | The framework ignores the method or the release without a message there, or its message depends on what the application lists |
 | `event` | The framework ignores the method or the listener, without a message |
+| `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
 | `broadcastchannel`, on parameters and encrypted channels | The log doesn't say what is wrong with the pattern or the callback |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
