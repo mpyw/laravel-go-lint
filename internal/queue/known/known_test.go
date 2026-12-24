@@ -34,8 +34,8 @@ func TestFactHasTheDispatchesOfIndirectImports(t *testing.T) {
 	}
 	fact := factOf(t, pkgs[0])
 	fact.AFact()
-	if !slices.ContainsFunc(fact.Packages, func(p known.Package) bool { return p.Path == sender && len(p.Jobs.Given) == 7 }) {
-		t.Errorf("the fact of package site is %+v, without the 7 dispatches of %s", fact, sender)
+	if !slices.ContainsFunc(fact.Packages, func(p known.Package) bool { return p.Path == sender && len(p.Jobs.Given) == 12 }) {
+		t.Errorf("the fact of package site is %+v, without the 12 dispatches of %s", fact, sender)
 	}
 }
 
