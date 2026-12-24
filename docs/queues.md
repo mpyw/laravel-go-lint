@@ -1,10 +1,11 @@
 # Queues and workflows
 
-The jobs that `go.laravel.com/queue` is given are checked today, by one analyzer. The queue looks up a job's methods by name while the program runs, so a job with a method that it can't find compiles.
+The types of the jobs that `go.laravel.com/queue` is given, and of the workflows that `go.laravel.com/workflow` is given, are checked today, by one analyzer each. The framework looks up the methods of both by name while the program runs, so a type with a method that it can't find compiles.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls |
+| [`queueworkflow`](#queueworkflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, and an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls |
 
 ## What it reports
 
@@ -297,7 +298,221 @@ A pointer has all the methods, so it is the other fix. The queue tells a pointer
 
 A `UniqueID` or a `DebounceID` counts only when `JobOptions` sets `Unique` or `UniqueFor`, or `DebounceFor`. The analyzer reads the options when the same package declares `JobOptions` and it returns a literal. When it can't read them, the method is reported all the same.
 
+### queueworkflow
+
+The framework finds a workflow's methods as the queue finds a job's: `workflows.Checkout{}` lacks each method of `func (w *Checkout)`.
+
+#### A workflow that the framework can't run
+
+`laravel.New` refuses to boot with such a type in its list, and the report on the list is the framework's error. A `Handle` with a pointer receiver on a value has the words of a missing one, since the framework doesn't find it.
+
+A start of such a type fails whether or not the application lists it. When it doesn't, the error says only to list the type. So the report on a start says why in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type OnboardUser struct{ UserID int64 }
+
+func (w *OnboardUser) Handle(run *workflow.Run) error { return nil }
+
+func options() laravel.Options {
+	return laravel.Options{Workflows: []any{OnboardUser{}}}
+}
+```
+
+</td>
+<td><code>requests.OnboardUser isn't a workflow: give it a method Handle(run *workflow.Run) error</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type OnboardUser struct{ UserID int64 }
+
+func (w *OnboardUser) Handle(run *workflow.Run) error { return nil }
+
+workflow.Start(r, OnboardUser{UserID: 1})
+```
+
+</td>
+<td><code>every start of requests.OnboardUser fails, since its Handle method has a pointer receiver and the workflow is a value: give the method a value receiver, or list and start a pointer</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{ OrderID int64 }
+
+func (Checkout) Handle(ctx context.Context) error { return nil }
+
+func options() laravel.Options {
+	return laravel.Options{Workflows: []any{Checkout{}}}
+}
+```
+
+</td>
+<td><code>the method requests.Checkout.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{ OrderID int64 }
+
+func (Checkout) Handle(ctx context.Context) error { return nil }
+
+workflow.StartOnce(r, "orders.1", Checkout{OrderID: 1})
+```
+
+</td>
+<td><code>every start of requests.Checkout fails, since its Handle method has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Order struct{ ID int64 }
+
+workflow.OnQueue("orders").Start(r, Order{ID: 1})
+```
+
+</td>
+<td><code>every start of requests.Order fails, since it isn't a workflow: give it a method Handle(run *workflow.Run) error</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{}
+
+func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+func (Checkout) Failed(err error) error { return nil }
+
+func options() laravel.Options {
+	return laravel.Options{Workflows: []any{Checkout{}}}
+}
+```
+
+</td>
+<td><code>the method requests.Checkout.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{}
+
+func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+func (Checkout) Failed(err error) error { return nil }
+
+workflow.Start(r, Checkout{})
+```
+
+</td>
+<td><code>every start of requests.Checkout fails, since its Failed method has the wrong signature: it takes (ctx context.Context, err error) and returns an error</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func options() laravel.Options {
+	return laravel.Options{Workflows: []any{nil}}
+}
+```
+
+</td>
+<td><code>a workflow is nil: list a value of each workflow type, such as workflows.OnboardUser{}</code></td>
+</tr>
+</tbody>
+</table>
+
+The analyzer reads the workflows given to these:
+
+| Package | Functions and fields |
+| --- | --- |
+| `workflow` | `Start` and `StartOnce`, and the same methods of what `workflow.OnQueue` and the like return |
+| `laravel` | A list written in `laravel.Options{Workflows: []any{...}}`, and `(*laravel.Registrar).Workflows` |
+
+#### A method that the framework never calls
+
+The framework says nothing when a value lacks one of these. The workflow runs as if the method weren't there.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Checkout struct{ OrderID int64 }
+
+func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+func (*Checkout) WorkflowOptions() workflow.Options {
+	return workflow.Options{Queue: "workflows"}
+}
+
+workflow.Start(r, Checkout{OrderID: 1})
+```
+
+</td>
+<td><code>the framework never calls the WorkflowOptions method of requests.Checkout, since it has a pointer receiver and the workflow is a value, so the workflow gets the default options, without a queue of its own: give the method a value receiver, or list and start a pointer</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{}
+
+func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+func (*Checkout) WorkflowName() string { return "orders.checkout" }
+
+func options() laravel.Options {
+	return laravel.Options{Workflows: []any{Checkout{}}}
+}
+```
+
+</td>
+<td><code>the framework never calls the WorkflowName method of requests.Checkout, since it has a pointer receiver and the workflow is a value, so its runs are stored under the name of its type: give the method a value receiver, or list and start a pointer</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{ OrderID int64 }
+
+func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+func (w *Checkout) Failed(ctx context.Context, err error) error { return nil }
+
+workflow.StartOnce(r, "orders.1", Checkout{OrderID: 1})
+```
+
+</td>
+<td><code>the framework never calls the Failed method of requests.Checkout, since it has a pointer receiver and the workflow is a value, so nothing of its own runs when a run fails for good: give the method a value receiver, or list and start a pointer</code></td>
+</tr>
+</tbody>
+</table>
+
+Each method has one report in a package, at the first value of its type. A pointer is the other fix, as for a job: list `&workflows.Checkout{}`, and start a pointer everywhere.
+
+> [!NOTE]
+> A type has one `Handle` method, so it is a job or a workflow, and never both. A workflow given to `queue.Dispatch` is `queuejob`'s to report, and a job given to `workflow.Start` is `queueworkflow`'s. Both read `Failed`, which has one signature for jobs and workflows, and each only on its own.
+
 ## When it stays silent
+
+### Silent cases of `queuejob`
 
 <table>
 <thead>
@@ -458,13 +673,126 @@ func (*SendMail) JobOptions() queue.Options { return queue.Options{Tries: 5} }
 
 The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods.
 
+### Silent cases of `queueworkflow`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Checkout struct{ OrderID int64 }
+
+func (w *Checkout) Handle(run *workflow.Run) error { return nil }
+
+func (w *Checkout) WorkflowName() string { return "orders.checkout" }
+
+workflow.Start(r, &Checkout{OrderID: 1})
+```
+
+</td>
+<td>A pointer has the methods of both receivers.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{}
+
+func (*Checkout) Handle(run *workflow.Run) error { return nil }
+
+func start(ctx context.Context, w any) error {
+	_, err := workflow.Start(ctx, w)
+	return err
+}
+
+start(r, Checkout{})
+```
+
+</td>
+<td>The workflow is in an interface, or of a type parameter, so its type isn't known where it is started.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{}
+
+func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+workflow.Start(r, Checkout{})
+```
+
+</td>
+<td>The analyzer doesn't know whether <code>laravel.Options.Workflows</code> has the workflow, or has it as a pointer. A start of one that isn't there fails.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{}
+
+func (*Checkout) Handle(run *workflow.Run) error { return nil }
+
+var All = []any{Checkout{}}
+
+func options() laravel.Options {
+	return laravel.Options{Workflows: All}
+}
+```
+
+</td>
+<td>A list in a variable isn't followed. A start of the workflow is reported.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{}
+
+func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+func (*Checkout) Failed(err error) error { return nil }
+
+workflow.Start(r, Checkout{})
+```
+
+</td>
+<td>The framework doesn't find the method, so the workflow runs. With the framework's signature it would be reported, and with a value receiver it would stop the boot.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{}
+
+func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+func (Checkout) WorkflowName() string { return "" }
+
+workflow.Start(r, Checkout{})
+```
+
+</td>
+<td>An empty name stops the boot too. It isn't checked yet.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`.
+
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
 | [Jobs that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/handle) | The oracle dispatches each on an application that doesn't list it, and on one that does. Both must fail with an error of its type. Each case without a report must be dispatched and run. |
-| [Optional methods](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/optional) | The oracle runs each job. The framework must call every optional method that the job or its pointer has, but for those with a report. |
-| [The functions that take jobs](https://github.com/mpyw/laravel-go-lint/blob/main/internal/queue/dispatch/dispatch_test.go) | The analyzer reads every exported function of the framework with a parameter for jobs, but for the one that a test runs a job with. |
+| [Listed workflows that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) | The oracle boots an application with each. It must fail with the words of the report, whole, and boot in each case without one. |
+| [Starts of workflows that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) | The oracle starts each on an application that doesn't list it, and boots one that does. Both must fail with an error of its type. Each case without a report must start. |
+| Optional methods, of [jobs](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/optional) and [workflows](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) | The oracle runs each job and each workflow. The framework must call every optional method that the type or its pointer has, but for those with a report. |
+| [The functions that take jobs and workflows](https://github.com/mpyw/laravel-go-lint/blob/main/internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of the framework with a parameter for jobs or workflows, but for the one that a test runs a job with, and the one that a test saves a run with. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family J.
@@ -473,7 +801,7 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 - A listed job type that stops the boot, such as one whose `Failed` or `Middleware` has the wrong signature, and two listed types with one name
 - A job that is listed as a value and dispatched as a pointer, or the reverse, in one package
-- A workflow type with no valid `Handle`, or with an optional method that the framework never calls
+- A workflow whose `WorkflowName` returns an empty string, and two listed workflows with one name
 - A workflow that reaches one step, sleep, wait, or inbox name twice
 - Chains and batches nested in a way that the queue refuses, and callbacks without the method that their place calls
 - `queue:"model"` tags that the queue refuses, and a dispatched model without an ID

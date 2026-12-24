@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, and J of the jobs of `go.laravel.com/queue`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, and J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 38 |
-| Oracle | 188 |
-| Test | 72 |
+| Oracle | 192 |
+| Test | 73 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 324 |
+| Total | 329 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -483,9 +483,9 @@ The web area, `go.laravel.com/web`. The `webform` analyzer checks the forms that
 | W12 | There is no report when the pointer or the interface may be set. It may be when the call is given a form that it doesn't show to be a new one: `Validate`, `ValidateIn`, and `Query` make the form, and `&T{}` without values and `new(T)` are new ones. It may be also when an `Authorize` method that the struct around it declares, or one around that, has a pointer receiver, since the method runs first and can set it. A method of a value receiver has a copy, and one of a struct beside the pointer can't reach it. There is then no report of what the call comes to later either (K19). | Lean + diff | `Validation.Nil.agree`, whose hypothesis `Methods.Local` says what a method can't reach. `Validation.Nil.filled_needed` shows what each guard is for. `TestAuthorizeOnNilAgreesWithLean`, on a new form and on any other. `authorize/nil.go`, which the oracle runs, `authorize/unsure.go` (analysistest only). Controls "every form that a call is given is a new one", "a form that the function makes is no new one", "a literal without values is no new form", "a literal with values is a new form", "a variable is a new form", "new gives no new form", "new of a value gives a new form", "any function gives a new form", "a form's Authorize method never sets a pointer", "an Authorize method of a value receiver sets a pointer", "an embedded type's Authorize method runs before it as the form's", "an Authorize method sets no pointer of an embedded struct", "a pointer that may be nil is nil", "a form is read on past a pointer that may be nil", "the Lean model agrees with a method of a value receiver setting a pointer". |
 | W13 | Such a mistake gets one report for each of its places in a package, as W7 says: at the embedded pointer or interface, and when another package declares that, at the field of this one that embeds the struct around it, at any depth, or else at the first call. | Test | `authorize/own.go`, `authorize/nil.go`. Controls "a nil pointer of an embedded struct is at the call", "a nil pointer is at the closest embedded struct alone", "a generic form's nil pointer is reported for each instance". |
 
-## J. Jobs
+## J. Jobs and workflows
 
-The queue area, `go.laravel.com/queue`. The `queuejob` analyzer reports a job that is dispatched and that the queue can't run (J1 to J3), and an optional method of a job that the queue never calls (J4 to J6). `define` (`queue/job.go:264`) finds the methods with reflect, in the method set of the exact type that it is given, so a value lacks those with a pointer receiver. `internal/queue/jobtype` reads them from that set too, for this analyzer and for one of workflows, `internal/queue/dispatch` finds the values, and `internal/queue/handle` and `internal/queue/optional` hold the two checks. The reports are in our words. Fixture paths are under `testdata/queue/`. There is no Lean model: each check is a lookup in the method set of one type, and no report depends on another call.
+The queue area, `go.laravel.com/queue`. The `queuejob` analyzer reports a job that is dispatched and that the queue can't run (J1 to J3), and an optional method of a job that the queue never calls (J4 to J6). `define` (`queue/job.go:264`) finds the methods with reflect, in the method set of the exact type that it is given, so a value lacks those with a pointer receiver. `internal/queue/jobtype` reads them from that set too, `internal/queue/dispatch` finds the values, and `internal/queue/handle` and `internal/queue/optional` hold the two checks. The reports are in our words. The `queueworkflow` analyzer does the same for the workflows of `go.laravel.com/workflow`, whose `define` (`workflow/workflow.go:219`) reads a type in the same way: `internal/queue/workflow` holds the check of what can't run (J7 to J10), and `internal/queue/optional` that of the optional methods (J11). Its reports on a list are in the framework's words. Fixture paths are under `testdata/queue/`. There is no Lean model: each check is a lookup in the method set of one type, and no report depends on another call.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -495,6 +495,11 @@ The queue area, `go.laravel.com/queue`. The `queuejob` analyzer reports a job th
 | J4 | A report on an optional method means that the framework never calls it on a value of that type: `JobOptions`, `Middleware`, `Failed`, `JobName`, `UniqueID`, or `DebounceID`, which only the type's pointer has. `define` and `encode` look each up in the value or in its type, and the framework says nothing when it isn't there. The words are ours: what the framework does without the method, and the fix. A method that the type's pointer gets from a value that the type embeds counts too, and a method of the type itself hides an embedded one. | Oracle | `TestAMethodWithAPointerReceiverIsNeverCalled` runs each case of `optional/optional.go`, whose methods note their calls. The framework must call each optional method that the type or its pointer has, but for those that a want names. Controls "a method that the framework calls has a want", "a method that is never called has no want", "a method that a value has is only its pointer's", "a list of middleware is one middleware", "a job method that gives a string gives anything", "the Failed method isn't an optional one". |
 | J5 | There is no report on an optional method when the fix wouldn't make the framework call it: on one with another signature than the framework's, which would stop the boot with a value receiver, or change nothing, and on a `UniqueID` or a `DebounceID` that the job's options are known not to ask for (`queue/queue.go:617-629`): its value has no `JobOptions`, or one that returns a literal without `Unique` and `UniqueFor`, or without `DebounceFor`. Only a method of the same package whose first statement returns a literal, or nothing, is read. With any other, the report still holds that the queue never calls the ID method, but the options may not ask for it. Nor is there on a job that can't run (J1), or on words that aren't known (G4). | Test | `optional/unsure.go`. Controls "an optional method may have any signature", "a job without options has an ID", "options without a field for an ID ask for it", "options with a field for an ID ask for none", "options that aren't a literal ask for no ID", "the options of a generic job aren't found", "a return without a value gives unknown options", "a job that can't run has a method that is never called", "a method whose job's words aren't known is reported". |
 | J6 | An optional method has one report in a package for each type, at the first value of it. The value may be dispatched, or only listed, in a literal of `laravel.Options.Jobs` or by `(*laravel.Registrar).Jobs`. A listed value that can't run has no report, since the boot fails on it, with words of the framework's that no analyzer gives yet. | Oracle | `optional/optional.go` (`Lists`), `optional/unsure.go` (analysistest only). Controls "a method that is never called is reported at each job", "any struct with Jobs lists jobs", "any list of laravel.Options lists jobs", "a job of laravel.Options is dispatched", "a package's listed job is dispatched", "a listed job that can't run is reported as a dispatch". |
+| J7 | A report on a listed workflow is the error that stops the boot, without its `workflow: ` prefix (`workflow/workflow.go:153`): the first that `define` returns for it. The workflow is nil (`:221`), its type has no method `Handle` (`:237`), or one that doesn't take a `*workflow.Run` alone and return an error, or a value and an error (`:246`), or a method `Failed` with another signature than a job's (`:253`). The methods are those of the exact type, as for a job, so a `Handle` with a pointer receiver isn't there on a value. An empty `WorkflowName` comes before all but the first (`:232`), and no analyzer reports it. The report then isn't the first error, but holds once the name is there, as each does of several mistakes in one call. | Oracle | `queue/listed.Lists` boots an application with each case of `listed/listed.go`. Controls "a listed workflow that stops the boot has no want", "a listed workflow that boots has a want", "a nil in a list of workflows has no report", "a nil workflow has a type", "a listed workflow has the words of a start", "a Handle method that isn't a workflow's is none", "a workflow may take anything", "a workflow has no output", "a workflow may have several outputs", "a workflow's last result may be anything", "a workflow's Failed method may have any signature", "a workflow without a Failed method has a wrong one". |
+| J8 | A report on a started workflow means that every start of its type fails, for a reason of J7. A type that isn't in `laravel.Options.Workflows` is unknown to each start (`workflow/workflow.go:277`), before the run is saved, faked, or left to a transaction, and one that is there stops the boot. The words are ours, since neither error is true of both. They name a `Handle` with a pointer receiver, whose fix is a value receiver, or a pointer in the list and in each start. | Oracle | `TestAStartOfATypeThatIsNoWorkflowFails` runs each case of `started/started.go` that has a want on an application without the type, and boots one with it. Both must fail with an error of that type. A case without a want must start. Controls "a start that fails has no want", "a start that runs has a want", "a workflow's Handle method of the pointer is none". |
+| J9 | The analyzer reads each exported function and method of `workflow` and `laravel` that takes a workflow, but for `(*workflow.Workflows).Save`, which saves a run that a test advances itself, and the list of a `laravel.Options` literal. | Oracle | `TestStartersAreTheFrameworks` finds the functions in the framework's source. `listed/listed.go` and `started/started.go` have a case of each. Controls "a function that starts workflows isn't read", "the key of a start is its workflow", "a package's listed workflow is started", "the jobs of laravel.Options are its workflows". |
+| J10 | There is no report on a workflow whose type isn't known where it is given, as J3 says of a job, or on a list that is given with `...` or in a variable. Nor is there one on a job given to the queue, which is `queuejob`'s to report. A type has one `Handle`, so it is a job or a workflow and never both, and each analyzer reads the optional methods of its own only. | Test | `listed/unsure.go`, `started/unsure.go`, `uncalled/unsure.go`. In `handle/handle.go`, `queuejob` reports a workflow that is dispatched. Controls "a list given with ... is a workflow", "a workflow whose words aren't known is reported". |
+| J11 | A report on an optional method of a workflow means what J4 says of a job's: the framework never calls `WorkflowName`, `WorkflowOptions`, or `Failed` on a value of the type, which only its pointer has with the signature that the framework takes. `define` asserts the first two on the value that is listed (`workflow/workflow.go:225`, `:228`), and looks `Failed` up in its type (`:250`). Each has one report in a package, at the first value of the type, listed or started. There is none on a type that can't run for its `Handle` (J7). | Oracle | `TestAMethodWithAPointerReceiverIsNeverCalled` runs each case of `uncalled/uncalled.go`, whose methods note their calls, with a `Handle` that fails so that `Failed` runs. `uncalled/unsure.go` (analysistest only). Controls "a workflow's method that the framework calls has a want", "a workflow's method that is never called has no want", "a workflow that can't run has a method that is never called", "a workflow's Failed method isn't an optional one", "a workflow's options are those of a job". |
 
 ## Violations found
 
@@ -786,6 +791,33 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a method that is never called has no want |
 | the queues page shows a report the analyzer doesn't give |
 | the words of queuejob need a row in SITES.md |
+| a function that starts workflows isn't read |
+| the key of a start is its workflow |
+| a package's listed workflow is started |
+| the jobs of laravel.Options are its workflows |
+| a list given with ... is a workflow |
+| a nil in a list of workflows has no report |
+| a workflow may take anything |
+| a workflow has no output |
+| a workflow may have several outputs |
+| a workflow's last result may be anything |
+| a nil workflow has a type |
+| a listed workflow has the words of a start |
+| a Handle method that isn't a workflow's is none |
+| a workflow's Failed method may have any signature |
+| a workflow without a Failed method has a wrong one |
+| a workflow's Handle method of the pointer is none |
+| a workflow whose words aren't known is reported |
+| a workflow that can't run has a method that is never called |
+| a workflow's Failed method isn't an optional one |
+| a workflow's options are those of a job |
+| a listed workflow that stops the boot has no want |
+| a listed workflow that boots has a want |
+| a start that fails has no want |
+| a start that runs has a want |
+| a workflow's method that the framework calls has a want |
+| a workflow's method that is never called has no want |
+| the words of queueworkflow's starts need a row in SITES.md |
 | a site has no row in SITES.md |
 | SITES.md has a row for a site that isn't there |
 | a want is the words of no row of SITES.md |
@@ -1969,3 +2001,8 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR242 | Neither is a foreign key without a table whose value is kept, such as in a variable, also when nothing completes it, nor one in a `defer`, as in `defer table.Foreign("user_id")`, which drops the key, nor one whose `References` gives an empty table (Q35). |
 | MR244 | A form that embeds a pointer or an interface with an `Authorize` method, and has a method of its own with a pointer receiver, isn't reported (W12). The method may set the pointer, and the analyzer doesn't read what it does. When it doesn't set it, the framework panics on each request that it lets through. |
 | MR245 | Such a form in a variable, or in a literal with any value, isn't reported in `ValidateInto`, `ValidateIntoBag`, and `QueryInto`, also when nothing sets the pointer, as in `var form StorePost`, `r.ValidateInto(&form)` (W12). |
+| MR266 | A start of a type that the application doesn't know (`workflow/workflow.go:277`), when the type can run (J8): one that isn't in `laravel.Options.Workflows`, which #12 lists as not planned, or that is there as a pointer and started as a value, or the reverse, which #12 plans for one package (QUEUE-20). |
+| MR267 | A workflow that `queueworkflow` doesn't read (J9, J10): one in a variable of an interface type, in a list in a variable, such as `workflows.All`, or given with `...`, in `workflow.Config.Workflows`, among the results of a call, of a type with a type parameter, a nil given to a start, and one that a test runs with `workflowtest.Start` or saves with `(*workflow.Workflows).Save`. |
+| MR268 | A `WorkflowName` or a `WorkflowOptions` with another signature than the framework's, with either receiver. The framework never calls it, and says nothing. |
+| MR269 | Constants decide two errors of workflows that #12 lists as not planned: a queue connection that isn't configured, in `workflow.OnConnection` (`workflow/start.go:281`), and a name that is no status, in `workflow.ParseStatus` (`workflow/workflow.go:79`). |
+| MR270 | A run that reads one inbox more than 1,000 times fails (`workflow/run.go:824`). A loop with a constant count may do it, and #12 doesn't list it. |

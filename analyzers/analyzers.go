@@ -13,6 +13,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
 	"github.com/mpyw/laravel-go-lint/queuejob"
+	"github.com/mpyw/laravel-go-lint/queueworkflow"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
@@ -38,4 +39,5 @@ var All = []*analysis.Analyzer{
 	routeurl.Analyzer,
 	webform.Analyzer,
 	queuejob.Analyzer,
+	queueworkflow.Analyzer,
 }
