@@ -295,6 +295,24 @@ control "the scheduling page shows two spaces as one" docs/scheduling.md \
 control "a page writes two spaces that HTML shows as one" docs/scheduling.md \
     's/"0 0 &nbsp;\* \*" needs five fields/"0 0  * *" needs five fields/' \
     go test -count=1 ./internal/readme
+control "the fix that a diff shows still has the report" docs/app.md \
+    's/(\+\t_, err := httpclient\.Post\()ctx,/$1r.Context(),/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the fix that a diff shows doesn't build" docs/app.md \
+    's/\+\treturn Services\{\}/+\treturn \&Services{}/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the new side of a diff isn't an example" internal/readme/readme_test.go \
+    's/, example\{page, newSide, after, ""\}\)/)\n\t\t\t\t_ = after/' \
+    go test -count=1 -run TestExamplesOfAPage ./internal/readme
+control "a line of a diff without a mark is of both sides" internal/readme/readme_test.go \
+    's/\t\tcase \x27 \x27:/\t\tcase \x27 \x27, \x27\\t\x27:/' \
+    go test -count=1 -run TestExamplesOfAPage ./internal/readme
+control "a diff may change nothing" internal/readme/readme_test.go \
+    's/if before == after \{/if false {/' \
+    go test -count=1 -run TestExamplesOfAPage ./internal/readme
+control "a silent example may be a diff" internal/readme/readme_test.go \
+    's/if language != "go" \{/if false {/' \
+    go test -count=1 -run TestExamplesOfAPage ./internal/readme
 control "the README names another framework version" README.md \
     's/mirror `go\.laravel\.com` `v0\.5\.0`/mirror `go.laravel.com` `v0.3.0`/' \
     go test -count=1 -run Version ./internal/readme
@@ -5000,19 +5018,28 @@ control "the instances of a generic type are one" internal/app/services/services
     's/name \+= "\[" \+ text \+ "\]"/name += text[:0]/' \
     go test -count=1 ./servicetype
 control --in-place "services that are found have a want" testdata/app/registered/registered.go \
-    's/(return laravel\.BuildServices\(newShelf\))/$1 \/\/ want `the application holds its services as \\*registered\\.Shelf, so laravel\\.ServicesOf\\[\\*registered\\.Shelf\\] panics: x`/' \
+    's/(return laravel\.BuildServices\(newShelf\))/$1 \/\/ want `laravel\\.ServicesOf\\[\\*registered\\.Shelf\\] panics, since newShelf returns a pointer and laravel\\.BuildServices adds another, which makes a \\*registered\\.Shelf: declare newShelf to return registered\\.Shelf, not \\*registered\\.Shelf\$`/' \
     sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
 control --in-place "services that aren't found have no want" testdata/app/registered/registered.go \
     's/(return laravel\.BuildServices\(newBooks\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
 control --in-place "a want names another type than the application holds" testdata/app/registered/registered.go \
-    's/holds its services as \\\*\\\*registered\\\.Books/holds its services as \\*registered\\.Books/' \
+    's/makes a \\\*\\\*registered\\\.Books/makes a \\*registered\\.Books/' \
     sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
 control --in-place "a want names another type than the one asked for" testdata/app/registered/registered.go \
     's/(ServicesOf\\\[)\\\*registered\\\.Books/$1registered\\.Books/' \
     sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control --in-place "a want has a fix that doesn't give the type asked for" testdata/app/registered/registered.go \
+    's/to return registered\\\.Books/to return \\*registered\\.Books/' \
+    sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control "a function that has no name is given one" internal/app/services/services.go \
+    's/return "the function"/return "New"/' \
+    go test -count=1 ./servicetype
+control "the name of the function isn't given" internal/app/services/services.go \
+    's/given\[id\] = n\.Args\[0\]/given[id] = nil/' \
+    go test -count=1 ./servicetype
 control "the app page shows services in words the analyzer doesn't give" docs/app.md \
-    's/so return requests\.Services/so return *requests.Services/' \
+    's/declare New to return requests\.Services/declare New to return *requests.Services/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of servicetype need a row in SITES.md" internal/sites/sites_test.go \
     's/"background", "registered", /"background", /' \

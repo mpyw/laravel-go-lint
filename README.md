@@ -134,7 +134,7 @@ These checks keep the reports correct:
 | Lean proofs, [`proof`](proof) | <ul><li>A report is a check that fails. It stays one when the call's other mistakes are fixed.</li><li>With every model readable, every panic of the modeled checks is reported.</li><li>[`INVARIANTS.md`](proof/INVARIANTS.md) lists what each invariant is checked by.</li></ul> |
 | The site list, [`SITES.md`](proof/SITES.md) | <ul><li>Every panic and fixed error of the checked packages has a row. It says whether an analyzer reports it, and if not, why not.</li><li>[`internal/sites`](internal/sites) finds them in the source, and fails on one without a row.</li><li>It also fails on a report in the framework's words that no row has, but for those that `SITES.md` names.</li></ul> |
 | Differential tests, `-tags leanmodel` | Lean's copy of a Go algorithm and the Go code give the same answer on generated inputs |
-| [`internal/readme`](internal/readme) | Each example in this README and in the area pages reports what it shows |
+| [`internal/readme`](internal/readme) | Each example in this README and in the area pages reports what it shows, and the fix that a diff shows has no report |
 
 > [!NOTE]
 > The Lean proofs are about a model of the checks. The differential tests tie Lean's copies of the analyzers' algorithms to the Go code, and the oracle ties the Go code to the framework, case by case. Lean's model of the framework is tied to it only by reading its code.
