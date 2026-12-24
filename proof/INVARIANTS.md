@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 38 |
-| Oracle | 190 |
+| Oracle | 194 |
 | Test | 74 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 328 |
+| Total | 332 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -469,7 +469,7 @@ The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with
 
 ## W. Web requests
 
-The web area, `go.laravel.com/web`. The `webform` analyzer checks the forms that a call of `web.Request` binds and validates: W1 and W2 are of the value that the call binds input to, W3 to W7 of the `Authorize` methods of a form that it validates, W8 to W10 of the fields of any form that it is given, and W11 to W13 of the `Authorize` methods that it runs on nil. The calls are those of K8 but for `validation.Validate`. The walk over a form's type is in `internal/validation/form`, since a call of `web.Request` makes the walks of both areas in one order, and its first panic is the report of one of the two analyzers. Fixture paths in this family are under `testdata/web/`.
+The web area, `go.laravel.com/web`. The `webform` analyzer checks the forms that a call of `web.Request` binds and validates: W1 and W2 are of the value that the call binds input to, W3 to W7 of the `Authorize` methods of a form that it validates, W8 to W10 of the fields of any form that it is given, and W11 to W13 of the `Authorize` methods that it runs on nil. The `inertiapage` analyzer checks the Inertia pages that a handler answers with: W14 to W17 are of their props and their titles. The calls are those of K8 but for `validation.Validate`. The walk over a form's type is in `internal/validation/form`, since a call of `web.Request` makes the walks of both areas in one order, and its first panic is the report of one of the two analyzers. Fixture paths in this family are under `testdata/web/`.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -486,6 +486,10 @@ The web area, `go.laravel.com/web`. The `webform` analyzer checks the forms that
 | W11 | A report on an embedded pointer or interface is the panic of `authorizeStruct` (`web/validate.go:181`) in the call, without its `web: ` prefix, on the same field of the same struct: the first of them that is nil and has an `Authorize` method. A pointer has one when its struct does, with either receiver, or a type that the struct embeds at any depth. The framework goes to the form, and in the order of the fields to each exported struct that it embeds by value, whatever the tag `json:"-"` says. It authorizes the request before it binds any input (`web/validate.go:133`, `:467`), so the panic doesn't depend on what a request sends. It does on what the form's methods answer: one that runs before, and refuses the request, ends the call. As I2 says, a report assumes that the run gets past the request's own checks. The walk comes after W3's, on a form that it accepts, so a report needs none of the form's other mistakes fixed. | Lean + diff | `Validation.Nil.sound`, with `sound_witness`, and `Validation.Nil.complete`. `Validation.Nil.refusal_needed` shows what the exception is for. `TestAuthorizeOnNilAgreesWithLean`, and `TestWalkAgreesWithTheFramework` for what the model takes as given, which types have such a method. Lean's port of the framework is tied to it by reading. `authorize/nil.go`, which the oracle runs. Controls "a call runs no Authorize method on nil", "an embedded interface is never nil", "an embedded pointer is never nil", "every embedded pointer has an Authorize method", "a pointer in an embedded struct is never nil", "an embedded struct ends the walk for what is nil", "generated forms pass with every embedded pointer having an Authorize method", "the Lean model gives every Authorize method a value receiver", "the want of a nil pointer isn't what the framework says", "the web page shows a nil pointer in words the analyzer doesn't give". |
 | W12 | There is no report when the pointer or the interface may be set. It may be when the call is given a form that it doesn't show to be a new one: `Validate`, `ValidateIn`, and `Query` make the form, and `&T{}` without values and `new(T)` are new ones. It may be also when an `Authorize` method that the struct around it declares, or one around that, has a pointer receiver, since the method runs first and can set it. A method of a value receiver has a copy, and one of a struct beside the pointer can't reach it. There is then no report of what the call comes to later either (K19). | Lean + diff | `Validation.Nil.agree`, whose hypothesis `Methods.Local` says what a method can't reach. `Validation.Nil.filled_needed` shows what each guard is for. `TestAuthorizeOnNilAgreesWithLean`, on a new form and on any other. `authorize/nil.go`, which the oracle runs, `authorize/unsure.go` (analysistest only). Controls "every form that a call is given is a new one", "a form that the function makes is no new one", "a literal without values is no new form", "a literal with values is a new form", "a variable is a new form", "new gives no new form", "new of a value gives a new form", "any function gives a new form", "a form's Authorize method never sets a pointer", "an Authorize method of a value receiver sets a pointer", "an embedded type's Authorize method runs before it as the form's", "an Authorize method sets no pointer of an embedded struct", "a pointer that may be nil is nil", "a form is read on past a pointer that may be nil", "the Lean model agrees with a method of a value receiver setting a pointer". |
 | W13 | Such a mistake gets one report for each of its places in a package, as W7 says: at the embedded pointer or interface, and when another package declares that, at the field of this one that embeds the struct around it, at any depth, or else at the first call. | Test | `authorize/own.go`, `authorize/nil.go`. Controls "a nil pointer of an embedded struct is at the call", "a nil pointer is at the closest embedded struct alone", "a generic form's nil pointer is reported for each instance". |
+| W14 | A report on a function means that a page with it fails to render. `asFunc` calls a function only when it has one parameter, of type `context.Context`, and two results, the second of type `error` (`inertia/resolve.go:240`). Any other stays a value, also when it is nil, and `encoding/json/v2` encodes no function (`inertia/page.go:156`, `:168`). A `Scroll` prop fails before that, since a function isn't a page of items (`inertia/resolve.go:215`). The words are ours: json/v2 picks one of its words at random as the program starts, and none says what a prop function takes. A type with methods may encode itself, so it has no report. A later argument of `inertia.Render` with a prop of the same name replaces the function, so then it has no report. A page's own prop in place of a shared one, a dotted key under the function's name, or a later argument over a function in an `Always` and the like may take its place too, and then nothing calls it either. | Oracle | `TestAPropFunctionThatIsntCalledFailsThePage` renders each case of `propfunc/propfunc.go`. One with a report must fail on a value of the type that the report names, and one without must render. Controls "a prop function may have more parameters", "a prop function may take anything", "a prop function may have more results", "a prop function's second result may be anything", "an alias of context.Context is another type to a prop", "a function that encodes itself is reported", "a function whose pointer encodes itself is reported", "a prop function's want names another type than the framework", "a prop function that isn't called has no want", "the web page shows a prop function in words the analyzer doesn't give", "the words of inertiapage on functions need a row in SITES.md", "a later argument of inertia.Render replaces no prop", "an earlier argument of inertia.Render replaces a later one". |
+| W15 | The analyzer reads only props that the framework gets as they are written: literals of `inertia.Props` and `map[string]any` given to `inertia.Render`, or returned with a nil error by the `Share` of an `inertia.Middleware` in the same package, the value given to `inertia.Share` or to a function that makes a `*inertia.Prop`, the literals inside any of these, and the fields of the struct given to `inertia.RenderPage`. It reads those fields as `collectStructProps` does (`inertia/page.go:113`), where a later field takes an earlier one's name. It skips a field that `omitzero` or `omitempty` may leave out, and the whole page when it embeds a pointer, which may be nil. A pointer to a page is taken as set, since a nil one has no props. A `Share` function that two middleware have is read once. There is no report on a function whose type's text isn't known (G4). | Oracle | `propfunc/propfunc.go`, `headprop/headprop.go`, which the oracle runs, `propfunc/unsure.go` (analysistest only). Controls "a later argument of inertia.Render isn't read", "the value given to inertia.Share isn't read", "one call that gives the arguments of inertia.Share has three", "the value given to inertia.Scroll isn't read", "any literal with a function shares props", "props returned with an error are shared", "a shared call that gives both results has two", "a function inside Share returns the shared props", "a Share literal isn't read", "a Share function by name isn't read", "a Share method isn't read", "a map[string]any isn't props", "a map of functions is props", "props inside others aren't read", "a pointer to a page isn't read", "a function in a page's field isn't reported", "an omitzero field always gives a prop", "an omitempty field always gives a prop", "a page's earlier field keeps its name", "a page's field that json skips gives a prop", "a page's embedded struct is one prop", "any struct in a page gives its fields", "a page's embedded struct with a name gives its fields", "a page's field that isn't exported gives a prop", "a page's embedded pointer is never nil", "an embedded pointer inside an embedded struct is never nil", "a prop function whose type isn't known is reported", "a Share function of two middleware is read twice". |
+| W16 | A report on a prop called `head`, or whose name starts with `head.`, is the framework's error or panic, without its `inertia: ` prefix: that of `guardHead` (`inertia/inertia.go:268`) with `page` for the props of `inertia.Render` and `inertia.RenderPage`, and with `shared` for those that `Share` returns, or the panic of `inertia.Share` (`inertia/page.go:370`). Nothing takes a key out of the props before the check. Only names at the top level count, and only constants are read. With two such names, the framework reports either. | Oracle | `headprop/headprop.go`. Controls "a prop called head is taken", "a prop whose name only starts like head is refused", "head is refused inside another prop", "a computed name of a prop is known", "a page's field called head is taken", "a page's field with omitzero always takes the name head", "the want of a prop called head isn't what the framework says". |
+| W17 | A report on a title template is the framework's error, without its `head: ` prefix (`head/render.go:109`), in each full visit of the page. The framework reads the template of the highest layer that has one, so there is a report only where nothing comes over it: in the literal of a `head.Merge` after which the same block returns `inertia.Render` or `inertia.RenderPage`, with no call between that is given the request or a context, or that is of a function in a variable or a literal. An outer middleware can't come over it, since `web.Next` returns a response that has rendered. The assumptions are that nothing merges a head in a way that this doesn't show: a prop function, which runs before the head is read when its name sorts before `head`, a helper that gets the request inside another value, such as a struct that embeds it, a deferred call from before the merge, or a caller of the function, into the response that it returns. A template in `head.Config`, in `WithHead`, or in a middleware may be covered on every page, and a view may never call `head`, so none of these has a report. | Oracle | `title/title.go`, whose `Pages` the oracle renders. Controls "an empty title template is read", "a title template may have two places for the title", "a title template in a case isn't read", "a title template in a select isn't read", "a title template is read whatever comes next", "no call after a merge gives another head", "a call in a prop function may give another head", "a call given the request gives no other head", "a call given a context gives no other head", "a page returned with an error is a handler's", "inertia.RenderPage renders no head", "a view always renders the head", "any function given a head merges it", "one call that gives the arguments of head.Merge has two", "any field of a head is its title template", "a computed title template is known", "the want of a title template isn't what the framework says", "a call of a function in a variable gives no other head", "a call of a literal gives no other head". |
 
 ## J. Jobs
 
@@ -790,6 +794,73 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a method that is never called has no want |
 | the queues page shows a report the analyzer doesn't give |
 | the words of queuejob need a row in SITES.md |
+| a prop function may have more parameters |
+| a prop function may take anything |
+| a prop function may have more results |
+| a prop function's second result may be anything |
+| an alias of context.Context is another type to a prop |
+| a function that encodes itself is reported |
+| a function whose pointer encodes itself is reported |
+| a prop function's want names another type than the framework |
+| a prop function that isn't called has no want |
+| a later argument of inertia.Render isn't read |
+| the value given to inertia.Share isn't read |
+| one call that gives the arguments of inertia.Share has three |
+| the value given to inertia.Scroll isn't read |
+| any literal with a function shares props |
+| props returned with an error are shared |
+| a shared call that gives both results has two |
+| a function inside Share returns the shared props |
+| a Share literal isn't read |
+| a Share function by name isn't read |
+| a Share method isn't read |
+| a map[string]any isn't props |
+| a map of functions is props |
+| props inside others aren't read |
+| a pointer to a page isn't read |
+| a function in a page's field isn't reported |
+| an omitzero field always gives a prop |
+| an omitempty field always gives a prop |
+| a page's earlier field keeps its name |
+| a page's field that json skips gives a prop |
+| a page's embedded struct is one prop |
+| any struct in a page gives its fields |
+| a page's embedded struct with a name gives its fields |
+| a page's field that isn't exported gives a prop |
+| a page's embedded pointer is never nil |
+| an embedded pointer inside an embedded struct is never nil |
+| a prop function whose type isn't known is reported |
+| a prop called head is taken |
+| a prop whose name only starts like head is refused |
+| head is refused inside another prop |
+| a computed name of a prop is known |
+| a page's field called head is taken |
+| a page's field with omitzero always takes the name head |
+| the want of a prop called head isn't what the framework says |
+| an empty title template is read |
+| a title template may have two places for the title |
+| a title template in a case isn't read |
+| a title template in a select isn't read |
+| a title template is read whatever comes next |
+| no call after a merge gives another head |
+| a call in a prop function may give another head |
+| a call given the request gives no other head |
+| a call given a context gives no other head |
+| a page returned with an error is a handler's |
+| inertia.RenderPage renders no head |
+| a view always renders the head |
+| any function given a head merges it |
+| one call that gives the arguments of head.Merge has two |
+| any field of a head is its title template |
+| a computed title template is known |
+| the want of a title template isn't what the framework says |
+| a later argument of inertia.Render replaces no prop |
+| an earlier argument of inertia.Render replaces a later one |
+| a Share function of two middleware is read twice |
+| a call of a function in a variable gives no other head |
+| a call of a literal gives no other head |
+| the web page shows a prop function in words the analyzer doesn't give |
+| the words of inertiapage on functions need a row in SITES.md |
 | a function that reads the user isn't read |
 | a user type needs no remember token |
 | the User of any package is auth's |
@@ -1931,7 +2002,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR90 | A route's path that the analyzer reads as fine, or doesn't read, stops the boot and isn't reported when: `http.ServeMux` refuses it in its own words (`routing/table.go:234`), such as one with a dot segment, `/a/../b`, or a `Handle` pattern whose text before the space isn't a method, such as `/a /b`, or a method given to `Match` that isn't one; the mistake is in a prefix in a variable or around a `Group`, or needs that prefix, as a parameter in both does (R3, R6); or the method is called through a variable, an interface, or a method expression (R9). #7 plans the paths of `Resource` and `Singleton`. |
 | MR91 | Constants given to `broadcast` decide errors that #4 and #15 don't plan: a connection's name that the application doesn't have, given to `broadcast.Via` (`broadcast/broadcast.go:508`), and a payload with an `__inertia` field beside Inertia props (`:555`), both of which #4 lists as not planned; Inertia props that aren't a JSON object (`:545`); a `broadcast.Reverb` literal without its ID, key, secret, or a URL that is an origin (`broadcast/connection.go:53`, `:56`, `:60`), as REVERB_ variables in an Env literal are too (MR29); and `Broadcaster.Authorize` on a connection that isn't Reverb's (`:614`), for a presence channel without a member (`:620`), with a member whose `Info` can't encode (`:627`), or with a socket ID of the wrong form (`broadcast/socket.go:63`). So does a name given to `Channel.UnmarshalText` (`:145`). |
 | MR92 | A `feature.Definition`, which `feature.Find` or a list of flags gives, has no scope or value type that the compiler checks. A scope of another type than the flag's, given to `Features.ValueOf`, `Scoped.ValueOf`, or `Scoped.Set` (`feature/features.go:98`, `:114`, `:476`), and a constant value that doesn't fit the flag's, given to `Scoped.Set` (`feature/check.go:206`), return an error. No analyzer reads them, and #11 doesn't list them. |
-| MR93 | A route without `inertia.Middleware` fails `inertia.Render` and panics in `inertia.Share` and the other functions that change the page (`inertia/inertia.go:104`, `:115`). The routes and their middleware are in the source, across packages, and #7 lists the check as not planned. A prop of a type that can't encode as JSON and isn't a function, such as a channel, fails the render (`inertia/page.go:156`, `:168`), and #8 plans only the functions. A live prop whose event's `BroadcastOn` returns no channels fails it too (`inertia/props.go:184`), and #8 leaves it out. |
+| MR93 | A route without `inertia.Middleware` fails `inertia.Render` and panics in `inertia.Share` and the other functions that change the page (`inertia/inertia.go:104`, `:115`). The routes and their middleware are in the source, across packages, and #7 lists the check as not planned. A prop of a type that can't encode as JSON and isn't a function, such as a channel, fails the render (`inertia/page.go:156`, `:168`), and `inertiapage` reports only the functions. A live prop whose event's `BroadcastOn` returns no channels fails it too (`inertia/props.go:184`), and #8 leaves it out. |
 | MR94 | The functions of a view, such as `date`, `round`, and `groupBy`, fail the render when they are given the wrong number or type of arguments, or a field or a feature that isn't there, and those that need the request panic without one (`view/auth.go`, `feature.go`, `format.go`, `lists.go`, `markup.go`, `view.go:232`, and, for `__` and `transChoice`, `internal/translations/replace.go:16`, `:20`, `:119`). A template gives the arguments, from its own text and from the data that Go gives the view. A Go program can also call the functions that `view.Funcs` returns. #7 and #8 leave templates to a linter of their own. |
 | MR95 | A `middleware.StartSession` that can't keep a session fails every request through it: one without a `Store` when the session driver isn't `cookie` (`middleware/session.go:109`), one that runs outside `EncryptCookies` when it is (`:111`), and one whose cookie `EncryptCookies.Except` lists (`:113`). The middleware are in the source, in the closure that `laravel.Options.Middleware` holds, and the driver and the cookie's name may be constants of the configuration. #7 plans only the order of `ValidateCSRFToken` and `StartSession` (ROUTES-19), and #8 lists the errors of the session's driver and cookie as not planned. |
 | MR96 | A changed copy that nothing uses isn't reported when a variable holds it, as in `admin := route.Prefix("/admin")` followed by `_ = admin`, or in a declaration `var _ = route.Prefix("/admin")`; when the call is through a variable or an interface (R12); or when it is of `(*web.Request).WithContext`, which panics for a nil context (R11). The functions of other packages that return a changed copy aren't read either, such as `auth`'s `RequestGuard.Optional` and `OrSession` (`auth/middleware.go:133`, `:148`), `urls`'s `Generator.WithRoot`, `config`'s `Env.With`, and a paginator's `Appends`. |
@@ -1996,3 +2067,8 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR260 | A read of the logged-in user as a type that a guard can log in, on a route whose guard logs in another type (`auth/auth.go:76`, `web/request.go:606`), or that has no guard (`auth/auth.go:164`, `web/request.go:601`), such as `r.User[models.Admin]()` or `r.User[*models.User]()` beside `auth.Session[models.User]`. #6 plans both, since they need the guards of the whole program. `authuser` reports only the types that no guard can log in, in words of its own (U8). |
 | MR261 | A read as a type that no guard can log in, and that `authuser` can't see (U11): one in a generic function, by its type parameter, one of a type whose text isn't known, and an ability in an interface, such as one that a view gives to `can`. Nor does it read `middleware.RequireFeature`, which without `For` takes the logged-in user as the scope of its flag, and panics when that is another type (`middleware/feature.go:96`, `:103`). #7 plans the check of a scope that is no pointer. |
 | MR262 | A listener for an event of a type that no guard can log in, such as `auth.LoggedIn[models.Team]`. The guards never dispatch it, so the listener runs only when the application dispatches the event itself. |
+| MR272 | A prop function that Laravel doesn't call fails the render (`inertia/page.go:156`, `:168`), and `inertiapage` reports it in words of its own (W14), but only where W15 reads it. It misses one in a map in a variable, in `props["total"] = count`, in a literal given to another function, such as a helper of the application, in a value of an interface type, in a `Share` of another package or one kept in a variable, and in a page that embeds a pointer. |
+| MR273 | A field of a page with `omitzero` or `omitempty` isn't read, also when the literal given to `inertia.RenderPage` sets it to such a function, or to any value under the name `head` (W15). |
+| MR274 | A prop called `head` in any of the places of MR272 isn't reported (`inertia/inertia.go:268`), nor one whose name isn't a constant (W16). |
+| MR275 | A title template without one `%s` isn't reported in `head.Config`, in a route's `WithHead`, in a middleware, or in `head.Render` (W17). Each page that has no template of its own fails there, but the source of one package doesn't show whether any page is such. |
+| MR276 | Nor is one merged before `web.View`, whose template may not call `head`, or in a head that is kept in a variable, or before a call that is given the request (W17). |

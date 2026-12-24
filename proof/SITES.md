@@ -21,6 +21,7 @@ Together they hold all the framework code that a call into a checked package can
 
 `dbquery` and `dbmigrate` check calls of `db`, `builderresult` calls of `web` and `view`, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
 `validationform`, `validationrule`, and `webform` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
+`inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
 
@@ -86,7 +87,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `user`, whose words are `authuser`'s own (U8), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and `queuejob`'s, for which it checks that the dispatch fails or that the method isn't called, and `authuser`'s, for which it checks that the read panics with and without a guard.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and `queuejob`'s, for which it checks that the dispatch fails or that the method isn't called, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -114,9 +115,9 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
-| `head` | 0 | 6 | 0 | 0 | 6 |
+| `head` | 1 | 5 | 0 | 0 | 6 |
 | `httpclient` | 0 | 16 | 5 | 1 | 22 |
-| `inertia` | 0 | 15 | 3 | 0 | 18 |
+| `inertia` | 2 | 13 | 3 | 0 | 18 |
 | `internal/authguard` | 0 | 1 | 0 | 0 | 1 |
 | `internal/aws` | 0 | 0 | 45 | 0 | 45 |
 | `internal/dot` | 1 | 0 | 0 | 0 | 1 |
@@ -138,7 +139,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 176 | 568 | 225 | 57 | 1026 |
+| total | 179 | 565 | 225 | 57 | 1026 |
 
 ## Sites
 
@@ -823,7 +824,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `hash/hash.go:149` | error | `"hash: %w"` | Missed | MR23 |
 | `hash/hash.go:153` | error | `"hash: %w"` | Missed | MR23 |
 | `head/head.go:337` | panic | `"head.%v needs the context of a request that Laravel handles: pass r, or the ctx that a handler or middleware passes on"` | Missed | MR44 |
-| `head/render.go:109` | error | `"head: the title template %q must hold %%s once"` | Missed | #8 |
+| `head/render.go:109` | error | `"head: the title template %q must hold %%s once"` | Reported | inertiapage: W17 |
 | `head/render.go:414` | error | `"head: a %T schema has an empty @type"` | Missed | #8 |
 | `head/render.go:419` | error | `"head: the %s schema can't encode as JSON: %w"` | Missed | #15 |
 | `head/render.go:423` | error | `"head: the %s schema doesn't encode as a JSON object"` | Missed | MR44 |
@@ -852,13 +853,13 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `httpclient/url.go:80` | error | `"httpclient: the URL parameter %s can't be %q"` | Missed | MR45 |
 | `inertia/inertia.go:104` | error | `"inertia.%s: %s %s has no Inertia: add inertia.Middleware to its route's middleware"` | Missed | MR93 |
 | `inertia/inertia.go:115` | panic | `"%v"` | Missed | MR93 |
-| `inertia/inertia.go:268` | error | `"inertia: the %s prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Missed | #8 |
+| `inertia/inertia.go:268` | error | `"inertia: the %s prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Reported | inertiapage: W16 |
 | `inertia/page.go:102` | panic | `"inertia: RenderPage needs a struct Page, not %T"` | Missed | #8 |
-| `inertia/page.go:156` | error | `"inertia: encoding the props of %s: %w"` | Missed | #8, MR93 |
+| `inertia/page.go:156` | error | `"inertia: encoding the props of %s: %w"` | Missed | MR93, MR272 |
 | `inertia/page.go:160` | error | `"inertia: encoding the flash data of %s: %w"` | Out of scope | It encodes the flash data that the session kept, which `inertia.Flash` encoded before (`page.go:343`), so it fails only for data that the session's store changed. |
-| `inertia/page.go:168` | error | `"inertia: encoding the props of %s: %w"` | Missed | #8, MR93 |
+| `inertia/page.go:168` | error | `"inertia: encoding the props of %s: %w"` | Missed | MR93, MR272 |
 | `inertia/page.go:345` | panic | `"inertia.Flash: the %T flashed as %q can't encode as JSON: %v"` | Missed | #15 |
-| `inertia/page.go:370` | panic | `"inertia.Share: the shared prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Missed | #8 |
+| `inertia/page.go:370` | panic | `"inertia.Share: the shared prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Reported | inertiapage: W16 |
 | `inertia/page.go:446` | error | `"inertia: server-side rendering at %s failed, so the page renders in the browser: %w"` | Out of scope | It reports a request to the server-side rendering server that failed, which depends on that server. |
 | `inertia/page.go:482` | error | `"the server answered %s"` | Out of scope | It reports the status that the server-side rendering server answered with. |
 | `inertia/props.go:179` | error | `"Live needs at least one event"` | Missed | #8 |
