@@ -6,14 +6,14 @@ package boot
 import (
 	"go/ast"
 	"go/constant"
-	"go/token"
 	"go/types"
-	"slices"
 	"unicode/utf8"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+
+	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
 // Calls visits each call that is a statement, or is deferred, of each
@@ -41,7 +41,7 @@ func Calls(pass *analysis.Pass, param func(*types.Signature) *types.Var, visit f
 			typ, body = pass.TypesInfo.TypeOf(f), f.Body
 		}
 		v := param(typ.(*types.Signature))
-		if v == nil || body == nil || changes(pass.TypesInfo, body, v) {
+		if v == nil || body == nil || variable.Changed(pass.TypesInfo, body, v) {
 			return
 		}
 		ast.Inspect(body, func(n ast.Node) bool {
@@ -112,36 +112,4 @@ func Spread(info *types.Info, call *ast.CallExpr) bool {
 	_, ok := info.TypeOf(call.Args[0]).(*types.Tuple)
 
 	return ok
-}
-
-// changes reports whether body assigns v, assigns the value it points to
-// (*v = ...), which drops what was added before, or takes v's address,
-// which lets other code assign it.
-func changes(info *types.Info, body *ast.BlockStmt, v *types.Var) bool {
-	is := func(e ast.Expr) bool {
-		id, ok := ast.Unparen(e).(*ast.Ident)
-
-		return ok && info.Uses[id] == v
-	}
-	found := false
-	ast.Inspect(body, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.AssignStmt:
-			found = found || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool {
-				if star, ok := ast.Unparen(e).(*ast.StarExpr); ok {
-					e = star.X
-				}
-
-				return is(e)
-			})
-		case *ast.RangeStmt:
-			found = found || n.Tok == token.ASSIGN && (n.Key != nil && is(n.Key) || n.Value != nil && is(n.Value))
-		case *ast.UnaryExpr:
-			found = found || n.Op == token.AND && is(n.X)
-		}
-
-		return !found
-	})
-
-	return found
 }
