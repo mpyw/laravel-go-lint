@@ -19,7 +19,7 @@ import (
 // (definitionOf, queue/queue.go:649). When it is there, laravel.New fails (define,
 // queue/job.go:334), or each dispatch does when the type is a callback
 // (encode, queue/queue.go:606). A report says what is true of all three.
-func Run(pass *analysis.Pass, jobs []dispatch.Job) {
+func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 	for _, job := range jobs {
 		if job.How == dispatch.Listed || jobtype.IsJob(job.Type) {
 			continue
@@ -39,14 +39,14 @@ var callbacks = map[string][]string{
 }
 
 // reason says why the framework can't run job, and the fix.
-func reason(job dispatch.Job) string {
+func reason(job dispatch.Value) string {
 	t := job.Type
 	_, unnamed := types.Unalias(t).(*types.Slice)
 	switch {
 	case jobtype.Signature(t, jobtype.Handle) != "":
 		return "its Handle method has the wrong signature: it takes (ctx context.Context) and returns an error"
 	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
-		return "its Handle method has a pointer receiver and the job is a value: " + job.Fix()
+		return "its Handle method has a pointer receiver and the job is a value: " + job.Fix("dispatch")
 	case isCallback(t):
 		return "it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"
 	case !unnamed && !holdsJobs(t):

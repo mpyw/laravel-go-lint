@@ -36,6 +36,8 @@ func TestTakersAreTheFrameworks(t *testing.T) {
 		}
 	}
 	want := maps.Clone(takers)
+	// Its parameter is the function that makes the job.
+	delete(want, listener)
 	want[client+"Attempt"] = taker{1, One}
 	// Its name doesn't say that it only lists the jobs.
 	want["(*go.laravel.com.Registrar).Jobs"] = taker{0, Several}

@@ -3940,7 +3940,7 @@ control "a function that takes jobs isn't read" internal/queue/dispatch/dispatch
     's/\tclient \+ "Bulk": [^\n]*\n//' \
     go test -count=1 ./internal/queue/dispatch
 control "a slice given to Dispatch is the jobs in it" internal/queue/dispatch/dispatch.go \
-    's/taker\.how == Several/taker.how != Listed/' \
+    's/case Several:/case Several, One:/' \
     go test -count=1 ./queuejob
 control "a slice given to Bulk is a job" internal/queue/dispatch/dispatch.go \
     's/if !ok \{\n\t\t\tbreak/if true || !ok {\n\t\t\tbreak/' \
@@ -3967,7 +3967,7 @@ control "a schedule that a call returns is a parameter" internal/queue/dispatch/
     's/if !ok \{\n\t\treturn false\n\t\}\n\tv, ok/if !ok {\n\t\treturn true\n\t}\n\tv, ok/' \
     go test -count=1 ./queuejob
 control "a queued listener's job isn't read" internal/queue/dispatch/dispatch.go \
-    's/name == listener \{/name == listener+"s" {/' \
+    's/\tlistener: [^\n]*\n//' \
     go test -count=1 ./queuejob
 control "a queued listener's event is its job" internal/queue/dispatch/dispatch.go \
     's/TypeArgs\(\)\.At\(1\)/TypeArgs().At(0)/' \
@@ -3994,7 +3994,7 @@ control "any struct with Jobs lists jobs" internal/queue/dispatch/dispatch.go \
     's/if jobtype\.Spell\(f\.info\.TypeOf\(lit\)\) != "go\.laravel\.com\.Options" \{/if _, ok := f.info.TypeOf(lit).Underlying().(*types.Struct); !ok {/' \
     go test -count=1 ./queuejob
 control "any list of laravel.Options lists jobs" internal/queue/dispatch/dispatch.go \
-    's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != "Jobs"//' \
+    's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != f\.list//' \
     go test -count=1 ./queuejob
 control "a job of laravel.Options is dispatched" internal/queue/dispatch/dispatch.go \
     's/f\.add\(f\.info\.TypeOf\(element\), Listed, element\)/f.add(f.info.TypeOf(element), One, element)/' \

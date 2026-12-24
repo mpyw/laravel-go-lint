@@ -47,7 +47,7 @@ var methods = []method{
 // Run reports each method that the queue never calls on one of jobs, once: at the
 // first of the values of that type. A value that isn't a job itself fails, and
 // package handle reports it when it is dispatched.
-func Run(pass *analysis.Pass, jobs []dispatch.Job) {
+func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 	var seen typeutil.Map
 	for _, job := range jobs {
 		if !jobtype.IsJob(job.Type) || seen.Set(job.Type, true) != nil {
@@ -57,7 +57,7 @@ func Run(pass *analysis.Pass, jobs []dispatch.Job) {
 			if jobtype.PointerSignature(job.Type, m.name) != m.signature || m.fields != nil && lacks(pass, job.Type, m.fields) {
 				continue
 			}
-			words := schema.TypeWords("the queue never calls the %s method of %s, since it has a pointer receiver and the job is a value, so %s: %s", m.name, job.Type, m.without, job.Fix())
+			words := schema.TypeWords("the queue never calls the %s method of %s, since it has a pointer receiver and the job is a value, so %s: %s", m.name, job.Type, m.without, job.Fix("dispatch"))
 			if words != "" {
 				pass.ReportRangef(job.At, "%s", words)
 			}
