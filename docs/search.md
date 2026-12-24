@@ -550,7 +550,7 @@ laravel.New(laravel.Options{
 </tbody>
 </table>
 
-A model that `go.laravel.com/model` can't read, such as one without an `ID`, has no report here. [`modeltag`](models.md#modeltag) and [`modelcolumn`](models.md#modelcolumn) report those.
+A model that `go.laravel.com/model` can't read, such as one without an `ID`, has no report here. [`modelcolumn`](models.md#modelcolumn) reports one without an `ID` only where a call of `go.laravel.com/model` uses it, and [`modeltag`](models.md#modeltag) reports wrong `model` and `db` tags.
 
 ### Silent cases of `searchquery`
 
