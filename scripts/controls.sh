@@ -5936,10 +5936,10 @@ control "a call of a variable takes a pattern" internal/event/pattern/pattern.go
     's/if fn == nil \|\| !registrations/if !registrations/' \
     go test -count=1 ./broadcastchannel
 control "the receiver of a method expression is the pattern" internal/event/pattern/pattern.go \
-    's/entry\.Args\(pass\.TypesInfo, call\)\[0\]/append(entry.Args(pass.TypesInfo, call)[:0:0], call.Args...)[0]/' \
+    's/args := entry\.Args\(info, call\)/_ = entry.Args\n\targs := call.Args/' \
     go test -count=1 ./broadcastchannel
 control "a pattern that isn't constant is read" internal/event/pattern/pattern.go \
-    's/if value == nil \{/if value == nil \&\& false {/' \
+    's/value != nil \{/value != nil || value == nil {/' \
     go test -count=1 ./broadcastchannel
 control "a channel name has any character" internal/event/pattern/pattern.go \
     's/if !isChannelName\(part\) \{/if !isChannelName(part) \&\& part == "" {/' \
@@ -6016,6 +6016,156 @@ control --in-place "a listener that runs has a want" testdata/event/listener/lis
 control --in-place "a pattern that stops the boot has no want" testdata/event/pattern/pattern.go \
     's/(channel\.PrivateRequest\("", allow\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "a private pattern may start with encrypted-" internal/event/pattern/pattern.go \
+    's/if r\.private && strings/if r.private \&\& false \&\& strings/' \
+    go test -count=1 ./broadcastchannel
+control "a presence pattern can't start with encrypted-" internal/event/pattern/pattern.go \
+    's/if r\.private && /if /' \
+    go test -count=1 ./broadcastchannel
+control --in-place "a pattern that no one can subscribe to has no want" testdata/event/subscribed/subscribed.go \
+    's/(channel\.PrivateRequest\("encrypted-orders[^\n]*\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
+control --in-place "a pattern that repeats the prefix has a want" testdata/event/subscribed/subscribed.go \
+    's/(channel\.PrivateRequest\("private-orders[^\n]*\}\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
+control "a function that reads a parameter isn't listed" internal/event/parameter/parameter.go \
+    's/\t"\(\*go\.laravel\.com\/web\.Request\)\.PathInt": [^\n]*\n//' \
+    go test -count=1 -run TestReadersAreTheFrameworks ./internal/event/parameter
+control "the channels of a package aren't read" internal/event/parameter/parameter.go \
+    's/\.Registrar\)\.Channels"/.Registrar).Channel"/' \
+    go test -count=1 ./broadcastchannel
+control "the channels of laravel.Routes aren't read" internal/event/parameter/parameter.go \
+    's/== "Channels" \{/== "Channel" {/' \
+    go test -count=1 ./broadcastchannel
+control "the parameter that FromRoute infers isn't known" internal/event/parameter/parameter.go \
+    's/return str\.Snake\(m\.Name\)/return str.Snake("")/' \
+    go test -count=1 ./broadcastchannel
+control "a model's route key hides its parameter" internal/event/parameter/parameter.go \
+    's/return "id", true/return "", false/' \
+    go test -count=1 ./broadcastchannel
+control "a report on a function's channels stays in its package" internal/event/parameter/parameter.go \
+    's/pass\.ExportObjectFact\(fn, fact\)/_ = fn/' \
+    go test -count=1 ./broadcastchannel
+control "a channel is named encrypted- twice" internal/event/pattern/pattern.go \
+    's/for strings\.HasPrefix\(name, encrypted\) \{/if strings.HasPrefix(name, encrypted) {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel is given a name that stops the boot" internal/event/pattern/pattern.go \
+    's/if problem\(name\) != "" \{/if problem(name) != "" \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a pattern's one parameter isn't named" internal/event/parameter/parameter.go \
+    's/braced, quoted = append\(braced, "\{"\+name\+"\}"\), /braced, quoted = append(braced, name), /' \
+    go test -count=1 ./broadcastchannel
+control "a name that FromRoute infers is read" internal/event/parameter/parameter.go \
+    's/if l\.inferred \{/if l.inferred \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a pattern without parameters has one" internal/event/parameter/parameter.go \
+    's/has = "no parameters"/_ = has/' \
+    go test -count=1 ./broadcastchannel
+control "a pattern can have a parameter of any name" internal/event/parameter/parameter.go \
+    's/case !uri\.Nameable\(l\.name\):/case !uri.Nameable(l.name) \&\& false:/' \
+    go test -count=1 ./broadcastchannel
+control "a callback that reads the pattern's parameter means that one" internal/event/parameter/parameter.go \
+    's/\t\t\treads = true\n/\t\t\t_ = reads\n/' \
+    go test -count=1 ./broadcastchannel
+control "a package imports what its tests do" internal/event/parameter/parameter.go \
+    's/if inTest\(pass, file\) \{/if inTest(pass, file) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "one of several parameters is renamed" internal/event/parameter/parameter.go \
+    's/case len\(quoted\) == 1 && /case len(quoted) > 0 \&\& /' \
+    go test -count=1 ./broadcastchannel
+control "a report in another package doesn't say where the read is" internal/event/parameter/parameter.go \
+    's/l\.words\(fmt\.Sprintf\("([^"]*)", ([^\n]*)\)\)\)\n/l.words(fmt.Sprintf("$1", $2)[:0]))\n/' \
+    go test -count=1 ./broadcastchannel
+control --in-place "a parameter that no pattern has has no want" testdata/event/subscribed/subscribed.go \
+    's/(channel\.Private\("orders[^\n]*\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
+control --in-place "a parameter that the pattern has has a want" testdata/event/subscribed/subscribed.go \
+    's/(channel\.PrivateRequest\("orders\.\{slug\}"[^\n]*\}\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
+control --in-place "a function's channels in another package have no want" testdata/event/authorized/authorized.go \
+    's/(Channels: subscribed\.Orders\}\} \}\},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
+control "a field of any type registers channels" internal/event/parameter/parameter.go \
+    's/if types\.TypeString\((types\.Unalias\([^\n]*), nil\) != laravel\+"\.Routes" \{/if types.TypeString($1, nil) == "" {/' \
+    go test -count=1 ./broadcastchannel
+control "any field of laravel.Routes registers channels" internal/event/parameter/parameter.go \
+    's/; ok && pair\.Key\.\(\*ast\.Ident\)\.Name == "Channels" \{/; ok {/' \
+    go test -count=1 ./broadcastchannel
+control "a function of another package registers the channels of an application only" internal/event/parameter/parameter.go \
+    's/ \|\| len\(places\) != c\.uses\[fn\] \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a function of the package registers the channels of an application only" internal/event/parameter/parameter.go \
+    's/decl\.Body == nil \|\| len\(served\[fn\]\) != c\.uses\[fn\]/decl.Body == nil/' \
+    go test -count=1 ./broadcastchannel
+control "a package that sets a parameter doesn't" internal/event/parameter/parameter.go \
+    's/Request\)\.SetPathValue"/Request).SetPathValues"/' \
+    go test -count=1 ./broadcastchannel
+control "a package without channels has some" internal/event/parameter/parameter.go \
+    's/if !imports\(imported\(pass\), laravel, /if imports(imported(pass), laravel, /' \
+    go test -count=1 ./broadcastchannel
+control "a package that imports one that sets a parameter doesn't" internal/event/parameter/parameter.go \
+    's/if slices\.ContainsFunc\(packages, (func\(p \*types\.Package\) bool \{ return pass[^\n]*)\) \{/if slices.ContainsFunc(packages, $1) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a middleware's package isn't read" internal/event/parameter/parameter.go \
+    's/laravel\+"\/web"\) \{/laravel+"\/webs") {/' \
+    go test -count=1 ./broadcastchannel
+control "a test that sets a parameter hides a report" internal/event/parameter/parameter.go \
+    's/SetPathValue" && !inTest\(pass, id\)/SetPathValue" \&\& id != nil/' \
+    go test -count=1 ./broadcastchannel
+control "a test that calls a callback hides its report" internal/event/parameter/parameter.go \
+    's/ok && !inTest\(pass, id\) \{\n\t\t\tc\.uses/ok \&\& id != nil {\n\t\t\tc.uses/' \
+    go test -count=1 ./broadcastchannel
+control "a test serves the channels of the program" internal/event/parameter/parameter.go \
+    's/if inTest\(pass, n\) \{/if inTest(pass, n) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a parameter that is read twice has two reports in another package" internal/event/parameter/parameter.go \
+    's/if said\[\[2\]string\{l\.pattern, l\.name\}\] \{/if said[[2]string{l.pattern, l.name}] \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a call gives a package's channels as its first argument" internal/event/parameter/parameter.go \
+    's/; len\(args\) > 0 \{/; len(args) >= 0 {/' \
+    go test -count=1 ./broadcastchannel
+control "a call gives a FromRoute its request as its first argument" internal/event/parameter/parameter.go \
+    's/if !ok \|\| at > len\(args\) \{/if !ok {/' \
+    go test -count=1 ./broadcastchannel
+control "a function that no application is seen to get is given to one" internal/event/parameter/parameter.go \
+    's/\} else if len\(own\) > 0 \{/} else if reports = append(reports, here(own)...); len(own) > 0 {/' \
+    go test -count=1 ./broadcastchannel
+control "an exported callback has no other caller" internal/event/parameter/parameter.go \
+    's/ && !fn\.Exported\(\)//' \
+    go test -count=1 ./broadcastchannel
+control "a callback that the package calls has no other caller" internal/event/parameter/parameter.go \
+    's/ && len\(shared\[fn\]\) == c\.uses\[fn\] \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a callback of two patterns has only the first" internal/event/parameter/parameter.go \
+    's/slices\.ContainsFunc\(patterns, func/slices.ContainsFunc(patterns[:1], func/' \
+    go test -count=1 ./broadcastchannel
+control "a method is a callback of its registrations only" internal/event/parameter/parameter.go \
+    's/ \|\| fn\.Signature\(\)\.Recv\(\) != nil \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "any channels are the application's" internal/event/parameter/parameter.go \
+    's/ \|\| !c\.is\(receiver\(call\), channel\) \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a callback of a pattern that isn't constant is read" internal/event/parameter/parameter.go \
+    's/!r\.Constant \|\| //' \
+    go test -count=1 ./broadcastchannel
+control "a callback that never runs reads a parameter" internal/event/parameter/parameter.go \
+    's/r\.Problem\(\) != "" \|\| //' \
+    go test -count=1 ./broadcastchannel
+control "a changed request or channels is the one given" internal/event/parameter/parameter.go \
+    's/if variable\.Changed\(c\.info, body, v\) \{/if variable.Changed(c.info, body, v) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "another request is the callback's" internal/event/parameter/parameter.go \
+    's/case !c\.is\(from, request\):/case !c.is(from, request) \&\& false:/' \
+    go test -count=1 ./broadcastchannel
+control "a FromRoute with two names reads the first" internal/event/parameter/parameter.go \
+    's/case fn\.Name\(\) == "FromRoute" && /case fn.Name() == "" \&\& /' \
+    go test -count=1 ./broadcastchannel
+control "a FromRoute of no model reads a parameter" internal/event/parameter/parameter.go \
+    's/if !m\.Usable\(\) \{/if !m.Usable() \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a type parameter is a model" internal/event/parameter/parameter.go \
+    's/if schema\.HasTypeParam\(t\) \{/if schema.HasTypeParam(t) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
 control "the events page shows a report that event doesn't give" docs/events.md \
     's/<code>the listener for model\.Deleted\[any\]/<code>the listener for model.Deleted[User]/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme

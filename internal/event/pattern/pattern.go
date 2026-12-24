@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/constant"
+	"go/types"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -26,25 +27,87 @@ var registrations = map[string]bool{
 	"(*go.laravel.com/routing.Channels).PresenceRequest": true,
 }
 
+// A Registration is a call that authorizes a channel by a pattern.
+type Registration struct {
+	pattern  ast.Expr
+	Callback ast.Expr
+	// Text is the pattern, when it is Constant.
+	Text     string
+	Constant bool
+	private  bool
+}
+
+// Of reads call as a registration of a channel. It returns false for any other call,
+// and for one that is given the results of another function.
+func Of(info *types.Info, call *ast.CallExpr) (r Registration, ok bool) {
+	fn := typeutil.StaticCallee(info, call)
+	if fn == nil || !registrations[fn.FullName()] {
+		return r, false
+	}
+	args := entry.Args(info, call)
+	if len(args) < 2 {
+		return r, false
+	}
+	r = Registration{pattern: args[0], Callback: args[1], private: strings.HasPrefix(fn.Name(), "Private")}
+	if value := info.Types[r.pattern].Value; value != nil {
+		r.Text, r.Constant = constant.StringVal(value), true
+	}
+
+	return r, true
+}
+
+// Problem returns why the callback of a constant pattern never runs, or "": the
+// framework's words for a pattern that it can't read, which stops the boot, or ours for
+// one that no subscription reaches.
+func (r Registration) Problem() string {
+	if !r.Constant {
+		return ""
+	}
+	if words := problem(r.Text); words != "" {
+		return words
+	}
+	// (*routing.Channels).authorize refuses the name before it looks for a pattern
+	// (routing/channels.go:206).
+	if r.private && strings.HasPrefix(r.Text, encrypted) {
+		name := r.Text
+		for strings.HasPrefix(name, encrypted) {
+			name = strings.TrimPrefix(name, encrypted)
+		}
+		if problem(name) != "" {
+			name = "otherwise"
+		}
+
+		return fmt.Sprintf("no one can subscribe to the private channel %s, since the framework refuses each name that starts with private-%s: name it %s here, in the event, and in the browser", r.Text, encrypted, name)
+	}
+
+	return ""
+}
+
+// encrypted starts the name of an encrypted channel, after private-.
+const encrypted = "encrypted-"
+
 // Run reports each constant pattern that the framework panics on, in its words, when
-// it registers the application's channels.
+// it registers the application's channels, and each that no subscription reaches.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
-		call := n.(*ast.CallExpr)
-		fn := typeutil.StaticCallee(pass.TypesInfo, call)
-		if fn == nil || !registrations[fn.FullName()] {
-			return
-		}
-		pattern := entry.Args(pass.TypesInfo, call)[0]
-		value := pass.TypesInfo.Types[pattern].Value
-		if value == nil {
-			return
-		}
-		if words := problem(constant.StringVal(value)); words != "" {
-			pass.ReportRangef(pattern, "%s", words)
+		if r, ok := Of(pass.TypesInfo, n.(*ast.CallExpr)); ok {
+			if words := r.Problem(); words != "" {
+				pass.ReportRangef(r.pattern, "%s", words)
+			}
 		}
 	})
+}
+
+// Parameters are the names of the parameters of a pattern that has no Problem.
+func Parameters(pattern string) (names []string) {
+	for _, part := range strings.Split(pattern, ".") {
+		if name, ok := strings.CutPrefix(part, "{"); ok {
+			names = append(names, strings.TrimSuffix(name, "}"))
+		}
+	}
+
+	return names
 }
 
 // problem returns the framework's words for a pattern that it can't read, or "". It
