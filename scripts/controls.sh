@@ -5663,13 +5663,13 @@ control "a report names only the last field" internal/json/encode/encode.go \
     's/strings\.TrimPrefix\(e\.path\+"\."\+v\.Name\(\), "\."\)/v.Name()/' \
     go test -count=1 ./jsontype
 control "a report on a job tells to take out a field" internal/json/encode/encode.go \
-    's/case f\.path == "" \|\| element:/case element:/' \
+    's/case f\.path == "" \|\| isElement\(f\.path\):/case isElement(f.path):/' \
     go test -count=1 ./jsontype
 control "an element of a job is a field" internal/json/encode/encode.go \
-    's/\t\tif element \{/\t\tif false {/' \
+    's/if isElement\(path\) \{/if false {/' \
     go test -count=1 ./jsontype
 control "a report on an element tells to take out a field" internal/json/encode/encode.go \
-    's/case f\.path == "" \|\| element:/case f.path == "":/' \
+    's/case f\.path == "" \|\| isElement\(f\.path\):/case f.path == "":/' \
     go test -count=1 ./jsontype
 control "a listed job is encoded" internal/json/job/job.go \
     's/job\.How != dispatch\.Listed && //' \
@@ -5683,17 +5683,17 @@ control "callbacks aren't encoded" internal/json/job/job.go \
 control "a callback that can't be called is encoded" internal/json/job/job.go \
     's/if handle\.IsCallback\(callback\.Type\) \{/if true || handle.IsCallback(callback.Type) {/' \
     go test -count=1 ./jsontype
-control "a job that can't be encoded and whose words aren't known is reported" internal/json/job/job.go \
+control "a job that can't be encoded and whose words aren't known is reported" internal/json/stored/stored.go \
     's/words != ""/words != "" || true/' \
     go test -count=1 ./jsontype
-control "a pointer to a job is never nil" internal/json/job/job.go \
-    's/if !ok \|\| address\.Op/if false \&\& !ok || false \&\& address.Op/' \
+control "a pointer to a job is never nil" internal/json/stored/stored.go \
+    's/!ok \|\| address\.Op/false \&\& !ok || false \&\& address.Op/' \
     go test -count=1 ./jsontype
-control "a pointer that a chan gives is never nil" internal/json/job/job.go \
+control "a pointer that a chan gives is never nil" internal/json/stored/stored.go \
     's/address\.Op != token\.AND/address.Op != token.AND \&\& false/' \
     go test -count=1 ./jsontype
-control "a pointer to a job isn't read" internal/json/job/job.go \
-    's/t = pointer\.Elem\(\)/_ = pointer/' \
+control "a pointer to a job isn't read" internal/json/stored/stored.go \
+    's/return pointer\.Elem\(\)/_ = pointer\n\n\treturn t/' \
     go test -count=1 ./jsontype
 control "a job with a model is encoded as it is" internal/json/job/job.go \
     's/case !models:/case true || !models:/' \
@@ -5702,7 +5702,7 @@ control "a job's model is encoded" internal/json/job/job.go \
     's/f\.Name\(\), unknown, false/f.Name(), f.Type(), false/' \
     go test -count=1 ./jsontype
 control "the key of a job's model is an interface" internal/json/job/job.go \
-    's/unknown := types\.NewTypeParam\([^\n]*/unknown := types.NewInterfaceType(nil, nil)/' \
+    's/unknown := types\.NewTypeParam\([^\n]*/_ = token.NoPos\n\tunknown := types.NewInterfaceType(nil, nil)/' \
     go test -count=1 ./jsontype
 control "a queue tag may have any words" internal/json/job/job.go \
     's/what != "model" \|\|/what == "" ||/' \
@@ -5749,6 +5749,253 @@ control "generated types pass with each field always there" internal/json/encode
 control --lean "the Lean model encodes every type" proof/Main.lean \
     's/\| "refused" => return \.refused\n  \| "wraps"/| "refused" => return .leaf\n  | "wraps"/' \
     go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
+# What a job is read back from, and what a workflow stores.
+control "a type that writes text for itself decodes" internal/json/decode/decode.go \
+    's/if encode\.Itself\(t\) \{/if false {/' \
+    go test -count=1 ./internal/json/decode
+control "a type with MarshalJSONTo writes text" internal/json/decode/decode.go \
+    's/methods\.Lookup\(nil, "MarshalJSONTo"\) != nil \|\| //' \
+    go test -count=1 ./internal/json/decode
+control "a type with MarshalJSON writes text" internal/json/decode/decode.go \
+    's/ \|\| methods\.Lookup\(nil, "MarshalJSON"\) != nil//' \
+    go test -count=1 ./internal/json/decode
+control "a method that writes text has any signature" internal/json/decode/decode.go \
+    's/types\.Identical\(method\.Type\(\), signature\)/signature != nil/' \
+    go test -count=1 ./internal/json/decode
+control "AppendText writes no text" internal/json/decode/decode.go \
+    's/\t\t"AppendText":[^\n]*\n//' \
+    go test -count=1 ./internal/json/decode
+control "UnmarshalJSONFrom reads no text" internal/json/decode/decode.go \
+    's/"UnmarshalJSONFrom", //' \
+    go test -count=1 ./internal/json/decode
+control "UnmarshalJSON reads no text" internal/json/decode/decode.go \
+    's/"UnmarshalJSON", //' \
+    go test -count=1 ./internal/json/decode
+control "UnmarshalText reads no text" internal/json/decode/decode.go \
+    's/, "UnmarshalText"\}/}/' \
+    go test -count=1 ./internal/json/decode
+control "a string takes no text" internal/json/decode/decode.go \
+    's/u\.Info\(\)&types\.IsString != 0/false/' \
+    go test -count=1 ./internal/json/decode
+control "a slice of bytes takes no text" internal/json/decode/decode.go \
+    's/case \*types\.Slice:\n\t\telem = u\.Elem\(\)/case *types.Slice:\n\t\treturn false/' \
+    go test -count=1 ./internal/json/decode
+control "an array of bytes takes no text" internal/json/decode/decode.go \
+    's/case \*types\.Array:\n\t\telem = u\.Elem\(\)/case *types.Array:\n\t\treturn false/' \
+    go test -count=1 ./internal/json/decode
+control "any list takes text" internal/json/decode/decode.go \
+    's/basic\.Kind\(\) == types\.Uint8/basic != nil/' \
+    go test -count=1 ./internal/json/decode
+control "an array without elements has one to decode" internal/json/decode/decode.go \
+    's/if u\.Len\(\) > 0 \{/if u.Len() >= 0 {/' \
+    go test -count=1 ./internal/json/decode
+control "a field that a value may leave out is decoded" internal/json/decode/decode.go \
+    's/f\.Optional \|\| //' \
+    go test -count=1 ./internal/json/decode
+control "a field with a string option takes no text" internal/json/decode/decode.go \
+    's/ \|\| f\.Quoted//' \
+    go test -count=1 ./internal/json/decode
+control "omitempty leaves nothing out of what is decoded" internal/json/encode/encode.go \
+    's/f\.optional \|\| f\.omitempty/f.optional/' \
+    go test -count=1 ./internal/json/decode
+control "a report on what can't be decoded names only the last field" internal/json/decode/decode.go \
+    's/encode\.Join\(path, f\.Path\)/f.Path/' \
+    go test -count=1 ./jsontype
+control "an element is a field of what holds it" internal/json/encode/encode.go \
+    's/ \|\| strings\.HasPrefix\(inner, "\["\)//' \
+    go test -count=1 ./jsontype
+control "a value in an interface has a field without a name" internal/json/encode/encode.go \
+    's/path == "" \|\| inner == "" \|\|/path == "" ||/' \
+    go test -count=1 ./jsontype
+control "a value has a name before its fields" internal/json/encode/encode.go \
+    's/if path == "" \|\| inner/if inner/' \
+    go test -count=1 ./jsontype
+control "the key of a job's model holds the model" internal/json/given/given.go \
+    's/\(\*types\.TypeParam\); !ok \{/(*types.TypeParam); ok || !ok {/' \
+    go test -count=1 ./jsontype
+control "a value from a chan is a pointer to a literal" internal/json/given/given.go \
+    's/ok && address\.Op == token\.AND/ok \&\& address.Op != token.NOT/' \
+    go test -count=1 ./jsontype
+control "a pointer in a job isn't read" internal/json/given/given.go \
+    's/t = pointer\.Elem\(\)\n\t\}\n\tliteral/_ = pointer\n\t}\n\tliteral/' \
+    go test -count=1 ./jsontype
+control "a literal of a type that encodes itself is read" internal/json/given/given.go \
+    's/ \|\| encode\.Itself\(t\) \|\| decode/ || decode/' \
+    go test -count=1 ./jsontype
+control "a literal of a type that decodes itself is read" internal/json/given/given.go \
+    's/ \|\| decode\.Itself\(t\)//' \
+    go test -count=1 ./jsontype
+control "a slice in a job isn't read" internal/json/given/given.go \
+    's/case \*types\.Slice:\n[^\n]*/case *types.Slice:/' \
+    go test -count=1 ./jsontype
+control "an array in a job isn't read" internal/json/given/given.go \
+    's/case \*types\.Array:\n[^\n]*/case *types.Array:/' \
+    go test -count=1 ./jsontype
+control "a list with indexes is read" internal/json/given/given.go \
+    's/\(\*ast\.KeyValueExpr\); ok \{\n\t\t\treturn/(*ast.KeyValueExpr); false \&\& ok {\n\t\t\treturn/' \
+    go test -count=1 ./jsontype
+control "a job with a tag that isn't read loses a field" internal/json/given/given.go \
+    's/if len\(stored\) == 0 \{/if false {/' \
+    go test -count=1 ./jsontype
+control "an embedded struct is a field that is lost" internal/json/given/given.go \
+    's/case field\.Embedded\(\):/case false:/' \
+    go test -count=1 ./jsontype
+control "a field tagged - is lost" internal/json/given/given.go \
+    's/!= "-" && r\.found/!= "x" \&\& r.found/' \
+    go test -count=1 ./jsontype
+control "a report names the last field that is lost" internal/json/given/given.go \
+    's/r\.found\.Lost == nil && //' \
+    go test -count=1 ./jsontype
+control "a zero is lost" internal/json/given/given.go \
+    's/ && !r\.zero\(value\)//' \
+    go test -count=1 ./jsontype
+control "a field that isn't stored is read" internal/json/given/given.go \
+    's/case k >= 0 && /case /' \
+    go test -count=1 ./jsontype
+control "a field that may be left out is read" internal/json/given/given.go \
+    's/ && !stored\[k\]\.Optional//' \
+    go test -count=1 ./jsontype
+control "an interface in an interface is a value" internal/json/given/given.go \
+    's/types\.IsInterface\(concrete\) \|\| //' \
+    go test -count=1 ./jsontype
+control "a nil in an interface is a value" internal/json/given/given.go \
+    's/ \|\| r\.info\.Types\[e\]\.IsNil\(\)//' \
+    go test -count=1 ./jsontype
+control "a pointer in an interface is never nil" internal/json/given/given.go \
+    's/:= pointed\(e\); !ok \{/:= pointed(e); false \&\& !ok {/' \
+    go test -count=1 ./jsontype
+control "a pointer in an interface can't be encoded for what it points to" internal/json/given/given.go \
+    's/concrete = pointer\.Elem\(\)/_ = pointer/' \
+    go test -count=1 ./jsontype
+control "a report names the last value that can't be encoded" internal/json/given/given.go \
+    's/if r\.found\.Encode == nil \{/if true {/' \
+    go test -count=1 ./jsontype
+control "a report names the last value that can't be decoded" internal/json/given/given.go \
+    's/r\.found\.Decode != nil \|\| //' \
+    go test -count=1 ./jsontype
+control "an interface without methods can't be decoded" internal/json/given/given.go \
+    's/t\.Underlying\(\)\.\(\*types\.Interface\)\.Empty\(\) \|\| //' \
+    go test -count=1 ./jsontype
+control "a value that may write null can't be decoded" internal/json/given/given.go \
+    's/ \|\| encode\.Itself\(concrete\) && !decode\.WritesText\(concrete\)//' \
+    go test -count=1 ./jsontype
+control "a value that writes text may write null" internal/json/given/given.go \
+    's/ && !decode\.WritesText\(concrete\)//' \
+    go test -count=1 ./jsontype
+control "an empty lock is lost" internal/json/given/given.go \
+    's/return len\(literal\.Elts\) == 0/return len(literal.Elts) < 0/' \
+    go test -count=1 ./jsontype
+control "a list is a zero" internal/json/given/given.go \
+    's/return len\(literal\.Elts\) == 0/return len(literal.Elts) >= 0/' \
+    go test -count=1 ./jsontype
+control "a nil is lost" internal/json/given/given.go \
+    's/return tv\.IsNil\(\)/return false/' \
+    go test -count=1 ./jsontype
+control "a variable is a zero" internal/json/given/given.go \
+    's/return tv\.IsNil\(\)/return true/' \
+    go test -count=1 ./jsontype
+control "an empty string is lost" internal/json/given/given.go \
+    's/constant\.StringVal\(tv\.Value\) == ""/false/' \
+    go test -count=1 ./jsontype
+control "a false is lost" internal/json/given/given.go \
+    's/return !constant\.BoolVal\(tv\.Value\)/return false/' \
+    go test -count=1 ./jsontype
+control "the number zero is lost" internal/json/given/given.go \
+    's/constant\.Sign\(tv\.Value\) == 0/false/' \
+    go test -count=1 ./jsontype
+control "an element that can't be decoded is a field" internal/json/given/given.go \
+    's/if strings\.HasSuffix\(path, "\]"\) \{/if strings.HasSuffix(path, "}") {/' \
+    go test -count=1 ./jsontype
+control "a report tells to declare a type that can't be decoded" internal/json/given/given.go \
+    's/if decode\.Find\(concrete\) == nil \{/if true {/' \
+    go test -count=1 ./jsontype
+control "a slice of jobs is a job" internal/json/stored/stored.go \
+    's/types\.Identical\(pass\.TypesInfo\.TypeOf\(v\.Expr\), v\.Type\)/true/' \
+    go test -count=1 ./jsontype
+control "a value that can't be encoded has the report of one that can't be decoded" internal/json/stored/stored.go \
+    's/if found\.Encode != nil \{/if false {/' \
+    go test -count=1 ./jsontype
+control "what is never read must decode" internal/json/stored/stored.go \
+    's/if v\.Back == "" \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a type that can't be decoded has no report" internal/json/stored/stored.go \
+    's/if failure == nil \{/if true {/' \
+    go test -count=1 ./jsontype
+control "a field that the dispatch reads is lost" internal/json/stored/stored.go \
+    's/ && !v\.Kept//' \
+    go test -count=1 ./jsontype
+control "a method without a name for its receiver reads the job" internal/json/job/job.go \
+    's/\[\]string\{"", "_"\}/[]string{"_"}/' \
+    go test -count=1 ./jsontype
+control "a method with a blank receiver reads the job" internal/json/job/job.go \
+    's/\[\]string\{"", "_"\}/[]string{""}/' \
+    go test -count=1 ./jsontype
+control "the dispatch doesn't call JobOptions" internal/json/job/job.go \
+    's/"JobOptions", //' \
+    go test -count=1 ./jsontype
+control "the dispatch doesn't call UniqueID" internal/json/job/job.go \
+    's/"UniqueID", //' \
+    go test -count=1 ./jsontype
+control "the dispatch doesn't call DebounceID" internal/json/job/job.go \
+    's/, "DebounceID"\}/}/' \
+    go test -count=1 ./jsontype
+control "no package has workflows" internal/json/run/run.go \
+    's/pkg\.Path\(\) == path/pkg.Path() == ""/' \
+    go test -count=1 ./jsontype
+control "a listed workflow is encoded" internal/json/run/run.go \
+    's/flow\.How == dispatch\.Listed \|\| //' \
+    go test -count=1 ./jsontype
+control "a workflow that can't run is encoded" internal/json/run/run.go \
+    's/ \|\| workflow\.Refusals\(flow\.Type\) != nil//' \
+    go test -count=1 ./jsontype
+control "a start through a variable is read" internal/json/run/run.go \
+    's/if fn == nil \{/if false {/' \
+    go test -count=1 ./jsontype
+control "the step of a task isn't encoded" internal/json/run/run.go \
+    's/, "\(\*" \+ path \+ "\.Run\)\.Go"//' \
+    go test -count=1 ./jsontype
+control "the value of a resume URL isn't encoded" internal/json/run/run.go \
+    's/, path \+ "\.ResumeURL"//' \
+    go test -count=1 ./jsontype
+control "each resume has three arguments" internal/json/run/run.go \
+    's/if len\(args\) < 3 \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a step's work is its second parameter" internal/json/run/run.go \
+    's/params\.Len\(\) - 2/1/' \
+    go test -count=1 ./jsontype
+control "a function called Handle is a workflow's" internal/json/run/run.go \
+    's/decl\.Recv == nil \|\| //' \
+    go test -count=1 ./jsontype
+control "each method of a workflow gives its output" internal/json/run/run.go \
+    's/decl\.Name\.Name != jobtype\.Handle/decl.Name.Name == "" \&\& jobtype.Handle == ""/' \
+    go test -count=1 ./jsontype
+control "a workflow that can't run has an output" internal/json/run/run.go \
+    's/workflow\.Refusals\(sig\.Recv\(\)\.Type\(\)\) != nil/false/' \
+    go test -count=1 ./jsontype
+control --in-place "a job that can't be read back has no want" testdata/json/restored/restored.go \
+    's/(DispatchSync\(ctx, Notify\{Sender: port\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle'
+control --in-place "a job that is read back has a want" testdata/json/restored/restored.go \
+    's/(Dispatch\(ctx, Notify\{ID: 1, Sender: nil\}\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle'
+control --in-place "a job that runs with its field loses it" testdata/json/restored/restored.go \
+    's/(Dispatch\(ctx, Sealed\{OrderID: 1, key: "a"\}\))/$1 \/\/ want `loses a value`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle'
+control --in-place "a report names another type than the worker fails on" testdata/json/restored/restored.go \
+    's/(field Stop\\\.At of type restored\\\.)Place/$1Level/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle'
+control --in-place "a job that can't be read back has the words of one that can't be encoded" testdata/json/restored/restored.go \
+    's/(Urgent back, since encoding\/json\/v2 can).t decode/$1.t encode/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle'
+control --in-place "a run whose output fails has no want" testdata/json/stepped/stepped.go \
+    's/(func \(Timed\) Handle[^\n]*?) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAWorkflowThatCantBeStoredFails ./oracle'
+control --in-place "a run whose output is stored has a want" testdata/json/stepped/stepped.go \
+    's/(func \(Leveled\) Handle[^\n]*)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAWorkflowThatCantBeStoredFails ./oracle'
+control --in-place "a step that can't be read back has no want" testdata/json/stepped/stepped.go \
+    's/(run\.Step\("rank", rank\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAWorkflowThatCantBeStoredFails ./oracle'
 control "an event that goes to a broadcaster only has listeners" internal/event/given/given.go \
     's/fn\.FullName\(\) != broadcaster,/true,/' \
     go test -count=1 ./event

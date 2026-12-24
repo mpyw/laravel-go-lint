@@ -1,10 +1,10 @@
 # JSON values
 
-Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That package refuses some types whatever their value, such as a `time.Duration`, which `encoding/json` took. The code compiles, and then every dispatch of the job fails, on the `sync` connection too. The jobs and callbacks of `go.laravel.com/queue` are checked today.
+Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That package refuses some types whatever their value, such as a `time.Duration`, which `encoding/json` took. The code compiles, and then every dispatch of the job fails, on the `sync` connection too. Other values are stored, and fail later, when a worker reads them back. The jobs and callbacks of `go.laravel.com/queue`, and what `go.laravel.com/workflow` stores of a run, are checked today.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type |
+| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type, one that [the worker can't read back](#a-job-that-the-worker-cant-read-back), one that [loses a value](#a-value-that-a-job-loses), and the same mistakes in [what a workflow stores](#what-a-workflow-stores) |
 
 ## What it reports
 
@@ -215,6 +215,240 @@ The analyzer reads the jobs given to the functions that [`queuejob`](queues.md#a
 > [!NOTE]
 > A job with a field tagged `queue:"model"` is stored as a struct of its exported fields, with the model's ID. So its own `MarshalJSON` isn't called, and its unexported fields don't matter.
 
+#### A job that the worker can't read back
+
+The queue stores these jobs without an error, and the request goes on. Then the worker can't decode the job, and fails it for good, without a retry. The `sync` connection and the fakes of a test decode the job too, so a test that dispatches it fails.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Sender interface{ Send(text string) error }
+
+type SMTP struct{ Host string }
+
+func (SMTP) Send(text string) error { return nil }
+
+type Notify struct {
+	UserID int64
+	Sender Sender
+}
+
+func (Notify) Handle(ctx context.Context) error { return nil }
+
+queue.Dispatch(r, Notify{UserID: 1, Sender: SMTP{Host: "localhost"}})
+```
+
+</td>
+<td><code>the queue can't read requests.Notify back, since encoding/json/v2 can't decode its field Sender of type requests.Sender, an interface with methods: declare the field as requests.SMTP, or make the value in the worker</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Level int
+
+func (l Level) MarshalText() ([]byte, error) { return []byte("high"), nil }
+
+type Alert struct {
+	UserID int64
+	Level  Level
+}
+
+func (Alert) Handle(ctx context.Context) error { return nil }
+
+queue.Dispatch(r, Alert{UserID: 1})
+```
+
+</td>
+<td><code>the queue can't read requests.Alert back, since encoding/json/v2 can't decode its field Level of type requests.Level from the text that its own method writes: give requests.Level an UnmarshalText method</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Sender interface{ Send(text string) error }
+
+type SMTP struct{ host string }
+
+func (SMTP) Send(text string) error { return nil }
+
+type Notify struct{ Sender Sender }
+
+func (Notify) Handle(ctx context.Context) error { return nil }
+
+queue.Dispatch(r, Notify{Sender: SMTP{host: "localhost"}})
+```
+
+</td>
+<td><code>this dispatch of requests.Notify fails, since encoding/json/v2 can't encode its field Sender of type requests.SMTP: Go struct has no exported fields</code></td>
+</tr>
+</tbody>
+</table>
+
+| In the job | Why |
+| --- | --- |
+| A value in a field of an interface type with methods | The JSON doesn't say which type the value had. A nil one is read back, so only a call that sets the field is reported |
+| A type with `MarshalText` or `AppendText`, and no method to decode itself | It is stored as a string, which `encoding/json/v2` decodes only into a string, or into a list of bytes |
+
+The last example fails in the call, since what the interface holds can't be encoded.
+
+A service, such as a sender, isn't data. Make it in the worker instead: read it from the application in `Handle`, and store what tells which one to take, such as a name.
+
+#### A value that a job loses
+
+`encoding/json/v2` stores no unexported field, and says nothing. So the job runs without what the call gave it.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Charge struct {
+	OrderID int64
+	key     string
+}
+
+func (c Charge) Handle(ctx context.Context) error { return nil }
+
+queue.Dispatch(r, Charge{OrderID: 1, key: "a1b2"})
+```
+
+</td>
+<td><code>this dispatch of requests.Charge loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in the worker</code></td>
+</tr>
+</tbody>
+</table>
+
+Export the field, or give the job a `MarshalJSON` and an `UnmarshalJSON` method that keep it.
+
+#### What a workflow stores
+
+A workflow is stored as a job is, and so are the results of its steps, its output, and the values that it is resumed with.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Trial struct {
+	UserID int64
+	Grace  time.Duration
+}
+
+func (Trial) Handle(run *workflow.Run) error { return nil }
+
+workflow.Start(r, Trial{UserID: 1, Grace: 7 * 24 * time.Hour})
+```
+
+</td>
+<td><code>every start of requests.Trial fails, since encoding/json/v2 can't encode its field Grace of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Load struct{ Path string }
+
+func (w Load) Handle(run *workflow.Run) error {
+	_, err := run.Step("import rows", w.rows)
+	return err
+}
+
+func (w Load) rows(ctx context.Context) (time.Duration, error) { return time.Minute, nil }
+```
+
+</td>
+<td><code>every step that returns time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Result struct{ Took time.Duration }
+
+type Export struct{ Path string }
+
+func (Export) Handle(run *workflow.Run) (Result, error) { return Result{}, nil }
+```
+
+</td>
+<td><code>every run that returns requests.Result fails, since encoding/json/v2 can't encode its field Took of type time.Duration: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Level int
+
+func (l Level) MarshalText() ([]byte, error) { return []byte("high"), nil }
+
+type Review struct{ PostID int64 }
+
+func (w Review) Handle(run *workflow.Run) error {
+	_, err := run.Step("rate", w.rate)
+	return err
+}
+
+func (w Review) rate(ctx context.Context) (Level, error) { return 1, nil }
+```
+
+</td>
+<td><code>a run can't read the requests.Level of a step back, since encoding/json/v2 can't decode it from the text that its own method writes: give requests.Level an UnmarshalText method</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+workflow.Resume(r, workflow.Token[time.Duration]("orders.1.delay"), time.Hour)
+```
+
+</td>
+<td><code>every resume with time.Duration fails, since encoding/json/v2 can't encode it: use an int64 instead, such as a number of seconds</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Decision struct {
+	Approved bool
+	by       string
+}
+
+workflow.Resume(r, workflow.Token[Decision]("expenses.1"), Decision{Approved: true, by: "Ann"})
+```
+
+</td>
+<td><code>this resume with requests.Decision loses a value, since encoding/json/v2 leaves out its field by of type string, which isn't exported: export the field, or set it in the worker</code></td>
+</tr>
+</tbody>
+</table>
+
+| What | When it fails |
+| --- | --- |
+| The workflow, given to `Start` or `StartOnce` | In the call when it can't be encoded. When it can't be decoded, the run fails as it begins, and its `Failed` method isn't called |
+| The result of a step, of `run.Step` or `run.Go` | After the step's work is done, such as a payment. A step whose result can't be encoded isn't tried again |
+| What `Handle` returns beside its error | When the last step is done. The framework never decodes it, so it needs only to be encoded |
+| The value given to `workflow.Resume` or `workflow.ResumeURL` | In the call when it can't be encoded, and in the run when it can't be decoded |
+
+A step gives what was stored the first time too, and not what its work returned. So a run isn't replayed with another value than it first had, and a field that is lost is lost at once.
+
+> [!WARNING]
+> A workflow with a field tagged `queue:"model"` is stored with the whole model, and not with its ID as a job is.
+
 ## When it stays silent
 
 <table>
@@ -277,7 +511,7 @@ queue.Dispatch(r, Remind{})
 ```
 
 </td>
-<td>A nil pointer, slice, map, or interface encodes. The analyzer doesn't look at what the job is given, so a job that sets one of these fields fails without a report.</td>
+<td>A nil pointer, slice, map, or interface encodes. A job that sets the first two fails without a report. What an interface is given in the call <a href="#a-job-that-the-worker-cant-read-back">is read</a>.</td>
 </tr>
 <tr>
 <td>
@@ -377,12 +611,133 @@ queue.Dispatch(r, Remind{UserID: 1})
 </td>
 <td>The space makes each dispatch fail, but a tag that <code>encoding/json/v2</code> can't read isn't checked yet. <code>go vet</code> reports this one.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Sender interface{ Send(text string) error }
+
+type SMTP struct{ Host string }
+
+func (SMTP) Send(text string) error { return nil }
+
+type Notify struct {
+	UserID int64
+	Sender Sender
+}
+
+func (Notify) Handle(ctx context.Context) error { return nil }
+
+func notify(r *web.Request, sender Sender) {
+	queue.Dispatch(r, Notify{UserID: 1, Sender: sender})
+}
+```
+
+</td>
+<td>The sender may be nil, and then the job is read back. So may a pointer be, unless it is written as <code>&amp;SMTP{}</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Sender interface{ Send(text string) error }
+
+type SMTP struct{ Host string }
+
+func (SMTP) Send(text string) error { return nil }
+
+type Notify struct {
+	UserID int64
+	Sender Sender
+}
+
+func (Notify) Handle(ctx context.Context) error { return nil }
+
+job := Notify{UserID: 1, Sender: SMTP{}}
+queue.Dispatch(r, job)
+```
+
+</td>
+<td>Only what is written in the call is read, and not what a variable holds.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Address struct{ City string }
+
+type Audit struct{ Data any }
+
+func (Audit) Handle(ctx context.Context) error { return nil }
+
+queue.Dispatch(r, Audit{Data: Address{City: "Oslo"}})
+```
+
+</td>
+<td>The worker gets a <code>map[string]any</code> in the field, without an error. It may be what the job reads.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Level int
+
+func (Level) MarshalJSON() ([]byte, error) { return []byte("3"), nil }
+
+type Alert struct{ Level Level }
+
+func (Alert) Handle(ctx context.Context) error { return nil }
+
+queue.Dispatch(r, Alert{})
+```
+
+</td>
+<td>What <code>MarshalJSON</code> writes isn't known, and the type may decode it without a method.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Sync struct {
+	ID    int64
+	queue string
+}
+
+func (Sync) Handle(ctx context.Context) error { return nil }
+
+func (j Sync) JobOptions() queue.Options { return queue.Options{Queue: j.queue} }
+
+queue.Dispatch(r, Sync{ID: 1, queue: "slow"})
+```
+
+</td>
+<td>The dispatch calls <code>JobOptions</code>, <code>UniqueID</code>, and <code>DebounceID</code> before it stores the job, so they can read the field.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Sender interface{ Send(text string) error }
+
+type Pick struct{}
+
+func (w Pick) Handle(run *workflow.Run) error {
+	_, err := run.Step("pick", w.sender)
+	return err
+}
+
+func (w Pick) sender(ctx context.Context) (Sender, error) { return nil, nil }
+```
+
+</td>
+<td>Only the type of a step's result is read. The run fails once the step returns a value that isn't nil.</td>
+</tr>
 </tbody>
 </table>
 
-A job without a `Handle` method that the queue can call has no report here. The queue fails before it encodes one, and [`queuejob`](queues.md#queuejob) reports it.
+A job without a `Handle` method that the queue can call has no report here. The queue fails before it encodes one, and [`queuejob`](queues.md#queuejob) reports it. [`workflow`](queues.md#workflow) reports a workflow without one.
 
-The cases are in [`encode.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/json/encode/encode.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/json/encode/unsure.go).
+The cases are in the packages of [`testdata/json`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/json).
 
 ## How it is checked
 
@@ -390,6 +745,8 @@ The cases are in [`encode.go`](https://github.com/mpyw/laravel-go-lint/blob/main
 | --- | --- |
 | [Dispatches](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/json_test.go) | The oracle dispatches each case on an application that lists the job. One with a report must fail as the queue encodes it, at the type and for the reason that the report names. Each other must be dispatched and run. |
 | [Random types](https://github.com/mpyw/laravel-go-lint/blob/main/internal/json/encode/encode_test.go) | Types made at random, and one for each rule, are given to `encoding/json/v2` with many values. When the analyzer finds a field, each value must fail, at that type and for that reason. When it finds none, the zero value must encode. So a Go version that changes a rule fails this check. |
+| [Reading back](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/json_back_test.go) | The oracle runs each job and each workflow on an application that stores it and reads it back. One with a report must fail where the report says, or run without the field that it names. Each other must run whole. |
+| [Random types, decoded](https://github.com/mpyw/laravel-go-lint/blob/main/internal/json/decode/decode_test.go) | The same as above for the types that can't be decoded: each value must encode, and then fail to decode at that type. |
 | [Lean proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Json/Encode.lean) | No value of a type that the analyzer reports can be encoded, and some value of each other type can. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
@@ -397,8 +754,6 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 ## What is still planned
 
-- A workflow, step, output, or resume value that can't encode
-- A non-empty interface field set to a value the decode can't restore
 - A queued message value that can't encode
 - A cache, HTTP, response, session, crypt, db, or feature value that can't encode
 

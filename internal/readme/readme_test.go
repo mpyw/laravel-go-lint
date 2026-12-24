@@ -442,6 +442,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
+	"go.laravel.com/workflow"
 )
 
 type Import struct{}
@@ -455,6 +456,7 @@ var (
 	_    laravel.Options
 	_    queue.Options
 	_    *web.Request
+	_    workflow.Options
 )
 `
 

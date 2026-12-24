@@ -97,7 +97,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the application from booting |
 | | [`searchquery`](docs/search.md#searchquery) | Searches by a column that the model's `search` tags don't allow |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
-| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs that can't be stored as JSON, such as one with a `time.Duration` |
+| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that can't be stored as JSON, or that can't be read back |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number |
 
@@ -152,7 +152,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
 | A listener that `event` reports | Never run it |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
-| A job or a callback that `jsontype` reports | Fail to encode it, at the type that the report names |
+| A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | Work that `backgroundctx` reports | Fail when it runs after the response, or after the commit |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |

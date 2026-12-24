@@ -149,7 +149,9 @@ func queueApp(options laravel.Options) (*laravel.App, error) {
 	options.Config = appConfig()
 	options.Config.Queue.Default = "sync"
 	options.Drivers = []db.Driver{sqlite.Driver}
-	options.Logger = slog.New(slog.DiscardHandler)
+	if options.Logger == nil {
+		options.Logger = slog.New(slog.DiscardHandler)
+	}
 	app, err := laravel.New(options)
 	if err == nil {
 		queue.From(app.Context(context.Background())).Fake(batchesOnly{})

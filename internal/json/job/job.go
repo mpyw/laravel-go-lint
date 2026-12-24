@@ -1,6 +1,8 @@
 // Package job reports the jobs and the callbacks that go.laravel.com/queue stores
 // as JSON, and that encoding/json/v2 can't encode, such as one with a
-// time.Duration field. Each dispatch of one fails, on the sync connection too.
+// time.Duration field, or can't decode, such as one with a value in an interface with
+// methods. A dispatch of the first fails, and one of the second fails later, in the
+// worker.
 package job
 
 import (
@@ -8,61 +10,54 @@ import (
 	"go/token"
 	"go/types"
 	"reflect"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/mpyw/laravel-go-lint/internal/json/encode"
-	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/json/stored"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/handle"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
 // Run reports each dispatch of a job, and each callback of a batch or a chain, that
-// can't be encoded. The queue looks for the job's Handle method first (encode,
-// queue/queue.go:601), so package handle reports one without it. A job that is only
-// listed isn't encoded.
+// can't be encoded, or that the worker can't decode. The queue looks for the job's
+// Handle method first (encode, queue/queue.go:601), so package handle reports one
+// without it. A job that is only listed isn't encoded. The sync connection decodes the
+// job too, and so do the fakes of a test (readBack, queue/models.go:381).
 func Run(pass *analysis.Pass) {
 	for _, job := range dispatch.Jobs(pass) {
 		if job.How != dispatch.Listed && jobtype.IsJob(job.Type) {
-			report(pass, job, "every dispatch of %s fails, since ")
+			report(pass, job, "dispatch of %s", "the queue can't read %s back")
 		}
 	}
 	for _, callback := range dispatch.Callbacks(pass) {
 		if handle.IsCallback(callback.Type) {
-			report(pass, callback, "every dispatch with the callback %s fails, since ")
+			report(pass, callback, "dispatch with the callback %s", "the queue can't read the callback %s back")
 		}
 	}
 }
 
-func report(pass *analysis.Pass, value dispatch.Value, format string) {
-	failure := encode.Find(stored(value))
-	if failure == nil {
-		return
+func report(pass *analysis.Pass, value dispatch.Value, act, back string) {
+	e := value.At.(ast.Expr)
+	as := stored.Pointed(value.Type, e)
+	// The queue stores the struct that a pointer points to (marshal, queue/job.go:407).
+	if s, ok := as.Underlying().(*types.Struct); ok {
+		as = keyed(as, s)
 	}
-	if words := schema.TypeWords(format, value.Type); words != "" {
-		pass.ReportRangef(value.At, "%s", words+failure.Words())
-	}
+	stored.Report(pass, stored.Value{At: value.At, Type: value.Type, As: as, Expr: e, Act: act, Back: back, Kept: asked(value.Type)})
 }
 
-// stored returns the type that the queue encodes value as (marshal,
-// queue/job.go:407), which is a pointer when it may be nil: json/v2 encodes a nil
-// job as null.
-func stored(value dispatch.Value) types.Type {
-	t := value.Type
-	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
-		address, ok := ast.Unparen(value.At.(ast.Expr)).(*ast.UnaryExpr)
-		if !ok || address.Op != token.AND {
-			return t
-		}
-		t = pointer.Elem()
-	}
-	if s, ok := t.Underlying().(*types.Struct); ok {
-		return keyed(t, s)
-	}
+// asked reports whether the dispatch may read a field of the job before it is stored:
+// it calls these methods on the value that it is given (encode, queue/queue.go:613,
+// :620, :627). One whose receiver has no name reads none.
+func asked(t types.Type) bool {
+	return slices.ContainsFunc([]string{"JobOptions", "UniqueID", "DebounceID"}, func(name string) bool {
+		method := jobtype.Method(t, name)
 
-	return t
+		return method != nil && !slices.Contains([]string{"", "_"}, method.Signature().Recv().Name())
+	})
 }
 
 // keyed returns the type that the queue encodes a job of the struct type t as. One
