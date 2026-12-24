@@ -24,6 +24,7 @@ Together they hold all the framework code that a call into a checked package can
 `inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
 `backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports are no words of a site, since the error is `context canceled`, of the standard library.
 `notification` checks the messages of `sms`, `slack`, and `mail`. The last is listed since `notification` imports it.
+`event` checks the methods and the listeners of `event`, `broadcast`, and `laravel`, which are listed, and has words of its own. `broadcastchannel` checks calls of `routing`.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
@@ -91,7 +92,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `started` and `uncalled`, whose words are `workflow`'s own (J8 and J11), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob` and `workflow`, for which it checks that the dispatch or the start fails, or that the method isn't called, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `method` and `listener`, whose words are `event`'s own (Z7 to Z11), or of `started` and `uncalled`, whose words are `workflow`'s own (J8 and J11), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob`, `workflow`, and `event`, for which it checks that the dispatch or the start fails, or that the method isn't called or the listener doesn't run, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -106,7 +107,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `auth` | 0 | 12 | 6 | 0 | 18 |
 | `validation/rule` | 5 | 3 | 0 | 0 | 8 |
-| `routing` | 8 | 8 | 2 | 4 | 22 |
+| `routing` | 10 | 6 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
 | `queue` | 0 | 46 | 18 | 5 | 69 |
 | `workflow` | 5 | 26 | 29 | 1 | 61 |
@@ -147,7 +148,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 188 | 630 | 267 | 60 | 1145 |
+| total | 190 | 628 | 267 | 60 | 1145 |
 
 ## Sites
 
@@ -333,8 +334,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/rule/rule.go:238` | panic | `"validation: rule.When must be used directly inside validation.For"` | Missed | MR71 |
 | `routing/channels.go:129` | error | `"unauthenticated"` | Internal | `errUnauthenticated`, which `Channels.authorize` answers with a 403 and logs in other words (`channels.go:228`), so no user sees it. |
 | `routing/channels.go:140` | panic | `"routing: the broadcast channel %s is registered twice"` | Missed | #4, #7 |
-| `routing/channels.go:150` | panic | `"routing: the broadcast channel %s isn't a channel name with {parameters}"` | Missed | #4, #7 |
-| `routing/channels.go:156` | panic | `"routing: the broadcast channel %s has an invalid or repeated parameter %s"` | Missed | #4, #7 |
+| `routing/channels.go:150` | panic | `"routing: the broadcast channel %s isn't a channel name with {parameters}"` | Reported | broadcastchannel: Z12 |
+| `routing/channels.go:156` | panic | `"routing: the broadcast channel %s has an invalid or repeated parameter %s"` | Reported | broadcastchannel: Z12 |
 | `routing/channels.go:231` | error | `"the channel's callback refused it: %w"` | Out of scope | It wraps the error that the application's own channel callback returns for a request. |
 | `routing/constraint.go:92` | panic | `"routing.Matches: %v"` | Reported | routetable: R24 |
 | `routing/constraint.go:146` | error | `"it restricts the parameter %q, but the route has no such parameter"` | Reported | routetable: R21, R22 |

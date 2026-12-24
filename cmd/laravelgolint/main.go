@@ -40,6 +40,9 @@
 // given a context without one, such as context.Background().
 // It checks that a notification builds no message that its notifiable can't receive
 // or that no channel sends, and no route of the wrong type.
+// It checks that an event has no optional method, such as BroadcastWith, that
+// go.laravel.com never calls, that a listener for a model's event can run, and that
+// go.laravel.com/routing can read the pattern of a broadcast channel.
 // And it reports the calls that do nothing, with no message, because the
 // changed copy they return is dropped, such as a router's Middleware.
 package main

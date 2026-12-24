@@ -1,12 +1,14 @@
 # Events, broadcasting and notifications
 
-A notification can compile and still have no way to reach its recipient. One analyzer finds such notifications of `go.laravel.com/notification` today. The checks of events, broadcasting, mail, SMS, and Slack messages are planned.
+A notification can compile and still have no way to reach its recipient. An event can compile and still broadcast what you meant to keep private. Three analyzers find such mistakes today. The checks of mail, SMS, and Slack messages are planned.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type |
+| [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for a model's event that never runs |
+| [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot |
 
-In the examples, `User` is a model without an address on any channel.
+In the examples, `User` is a model without an address on any channel, `r` is a request, and `authorize` is the callback of a channel.
 
 ## What it reports
 
@@ -175,7 +177,218 @@ _ = ops
 </tbody>
 </table>
 
+### event
+
+Laravel looks for an optional method of an event by its exact signature. When yours has another one, or a pointer receiver while the event is a value, Laravel doesn't call it, and says nothing. A listener of the wrong type is as quiet: it never runs. These reports are in our words.
+
+#### A method that Laravel never calls
+
+| Method | Without it |
+| --- | --- |
+| `BroadcastOn() []broadcast.Channel` | The event isn't broadcast |
+| `BroadcastWith() any` | **Every subscriber receives the whole event as JSON** |
+| `BroadcastWhen() bool` | The event is broadcast each time |
+| `BroadcastAs() string` | The event has the name of its type |
+| `BroadcastVia() string` | The event goes through the connection of the broadcaster |
+| `BroadcastNow() bool` | The broadcast goes through the queue |
+| `BroadcastQueue() (string, string)` | The broadcast goes to the queue of the broadcaster |
+| `BroadcastProps() any` | Inertia's live props get no values |
+| `AtDispatch() bool` | Inside a transaction, the listeners wait for the commit |
+| `ShouldQueue() bool`, of a queued listener's job | The listener queues a job for every event |
+
+> [!WARNING]
+> A `BroadcastWith` that Laravel never calls leaks data. Subscribers get the fields that the method was meant to leave out.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type OrderShipped struct {
+	OrderID int64
+	Margin  int64 // for the staff only
+}
+
+func (e OrderShipped) BroadcastOn() []broadcast.Channel {
+	return []broadcast.Channel{broadcast.Public("orders")}
+}
+
+func (e OrderShipped) BroadcastWith() map[string]any {
+	return map[string]any{"order_id": e.OrderID}
+}
+```
+
+</td>
+<td><code>the framework never calls the BroadcastWith method of requests.OrderShipped, since its signature isn't BroadcastWith() any, so every subscriber receives the whole event as JSON, not what the method returns</code>. Return <code>any</code>. Until then, each subscriber gets the <code>Margin</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type OrderShipped struct{ OrderID int64 }
+
+func (e *OrderShipped) BroadcastOn() []broadcast.Channel {
+	return []broadcast.Channel{broadcast.Public("orders")}
+}
+
+err := event.Dispatch(r, OrderShipped{OrderID: 42})
+_ = err
+```
+
+</td>
+<td><code>the framework never calls the BroadcastOn method of requests.OrderShipped, since it has a pointer receiver and the event is a value, so a dispatch doesn't broadcast the event: give the method a value receiver</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type OrderPlaced struct{ OrderID int64 }
+
+func (OrderPlaced) AtDispatch() {}
+
+err := event.Dispatch(r, OrderPlaced{OrderID: 42})
+_ = err
+```
+
+</td>
+<td><code>the framework never calls the AtDispatch method of requests.OrderPlaced, since its signature isn't AtDispatch() bool, so inside a transaction, its listeners wait for the commit</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type OrderPlaced struct{ Total int64 }
+
+type SendReceipt struct{ Total int64 }
+
+func (j SendReceipt) Handle(ctx context.Context) error {
+	return nil
+}
+
+func (j SendReceipt) ShouldQueue(e OrderPlaced) bool {
+	return e.Total > 0
+}
+
+func QueueReceipt(e OrderPlaced) SendReceipt {
+	return SendReceipt{Total: e.Total}
+}
+
+var All = []laravel.Listener{
+	laravel.ListenQueued(QueueReceipt),
+}
+```
+
+</td>
+<td><code>the framework never calls the ShouldQueue method of requests.SendReceipt, since its signature isn't ShouldQueue() bool, so the listener queues a job for every event</code></td>
+</tr>
+</tbody>
+</table>
+
+A method of a broadcast event with the wrong signature is reported where it is declared. The other reports are at the first dispatch of the type in the package, or at the first queued listener of the job.
+
+#### A listener that never runs
+
+After a write, the `model` package dispatches `model.Created[User]`, `model.Updated[User]`, or `model.Deleted[User]`. The type argument is the model itself, also when you give `model.Create` a pointer. A listener runs only for events of exactly its type.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func Greet(ctx context.Context, e model.Created[*User]) error {
+	return nil
+}
+
+var All = []laravel.Listener{
+	laravel.Listen(Greet),
+}
+```
+
+</td>
+<td><code>the listener for model.Created[*requests.User] never runs: the model package dispatches model.Created[requests.User]</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func Audit(ctx context.Context, e model.Deleted[any]) error {
+	return nil
+}
+
+var All = []laravel.Listener{
+	laravel.Listen(Audit),
+}
+```
+
+</td>
+<td><code>the listener for model.Deleted[any] never runs: a model is a struct, so the model package dispatches no such event</code>. Listen for the event of each model</td>
+</tr>
+</tbody>
+</table>
+
+### broadcastchannel
+
+#### A channel pattern that Laravel can't read
+
+Your application registers its channels when it boots, and `routing.Channels` panics on a pattern that it can't read. So one of these stops the boot. Each report is the panic, in the framework's words.
+
+A pattern isn't a route's path. Dots separate its parts. Each part is text of ASCII letters, digits, and `_ - = @ , ;`, or one whole `{parameter}`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("orders/{order}", authorize)
+}
+```
+
+</td>
+<td><code>the broadcast channel orders/{order} isn't a channel name with {parameters}</code>. Write <code>orders.{order}</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("orders.{order:slug}", authorize)
+}
+```
+
+</td>
+<td><code>the broadcast channel orders.{order:slug} has an invalid or repeated parameter {order:slug}</code>. Only a route's path can name a field</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("teams.{id}.rooms.{id}", authorize)
+}
+```
+
+</td>
+<td><code>the broadcast channel teams.{id}.rooms.{id} has an invalid or repeated parameter {id}</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
+
+### Silent cases of `notification`
 
 <table>
 <thead>
@@ -302,17 +515,161 @@ A channel of your own that sends a `*sms.Text` or a `*slack.Message` is seen onl
 
 The cases are in [`channel.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/channel.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/unsure.go), [`ownchannel.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ownchannel/ownchannel.go), and [`ondemand.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ondemand/ondemand.go).
 
+### Silent cases of `event`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Report struct{ ID int64 }
+
+func (r Report) BroadcastWith() map[string]any {
+	return map[string]any{"id": r.ID}
+}
+```
+
+</td>
+<td>The type has no <code>BroadcastOn() []broadcast.Channel</code>, so it is no broadcast event, and the method is its own</td>
+</tr>
+<tr>
+<td>
+
+```go
+type OrderShipped struct{ OrderID int64 }
+
+func (e OrderShipped) BroadcastOn() []broadcast.Channel {
+	return []broadcast.Channel{broadcast.Public("orders")}
+}
+
+func (e OrderShipped) BroadcastWith() map[string]any {
+	return map[string]any{"order_id": e.OrderID}
+}
+
+func (e OrderShipped) Send(ctx context.Context) error {
+	return broadcast.Send(ctx,
+		broadcast.Public("orders"), "shipped", e.BroadcastWith())
+}
+```
+
+</td>
+<td>The package calls the method itself. A call in a test doesn't count. One in another package, or through an interface, isn't seen, and the report stays</td>
+</tr>
+<tr>
+<td>
+
+```go
+type OrderPlaced struct{ At time.Time }
+
+func (e OrderPlaced) AtDispatch() time.Time { return e.At }
+
+err := event.Dispatch(r, OrderPlaced{At: time.Now()})
+_ = err
+```
+
+</td>
+<td><code>AtDispatch</code> may be a time of your own. It is reported when it returns a <code>bool</code>, or when it takes and returns nothing</td>
+</tr>
+<tr>
+<td>
+
+```go
+type OrderPlaced struct{ OrderID int64 }
+
+func (e *OrderPlaced) AtDispatch() bool { return true }
+
+func emit(ctx context.Context, e any) error {
+	return event.Dispatch(ctx, e)
+}
+
+err := emit(r, OrderPlaced{OrderID: 42})
+_ = err
+```
+
+</td>
+<td>A pointer receiver is wrong only for a value, and the type of the event isn't known where it is dispatched</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Watch[T any]() laravel.Listener {
+	return laravel.Listen(
+		func(ctx context.Context, e model.Created[T]) error {
+			return nil
+		})
+}
+```
+
+</td>
+<td><code>T</code> may be a model</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Import(ctx context.Context, user *User) error {
+	return event.Dispatch(ctx, model.Created[*User]{Model: user})
+}
+
+func Greet(ctx context.Context, e model.Created[*User]) error {
+	return nil
+}
+
+var All = []laravel.Listener{
+	laravel.Listen(Greet),
+}
+```
+
+</td>
+<td>The package dispatches the event itself. A dispatch in another package isn't seen, and there the report is wrong</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`method.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/method/method.go), [`method/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/method/unsure.go), [`listener.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/listener/listener.go), and [`listener/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/listener/unsure.go).
+
+### Silent cases of `broadcastchannel`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func ChannelsOf(channel *routing.Channels, tenant string) {
+	channel.PrivateRequest(tenant+"/{order}", authorize)
+}
+```
+
+</td>
+<td>Only a constant pattern is read</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go) and [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go).
+
 ## How it is checked
 
-[The oracle](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/event/channel/channel_test.go) holds the list of channels to the framework's source. The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family Z.
+[The oracle](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/event/channel/channel_test.go) holds the list of channels to the framework's source.
+
+[Another](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. Tests hold the lists of methods, of listeners, and of a model's events to the framework's source.
+
+The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family Z.
 
 The checks every area has are in [How it is checked](../README.md#how-it-is-checked).
 
 ## What is still planned
 
-- An optional method with the wrong signature or receiver, which the framework never calls
-- Listeners that never run, and events that are never broadcast
-- Broadcast channel names and patterns that Laravel refuses
+- Broadcast channel names that Laravel refuses, patterns that are registered twice or start with `private-`, and what a channel's callback returns
 - Mail addresses, phone numbers, and Slack messages that fail each time they are sent
 
 The plan is in [mpyw/laravel-go-lint#4](https://github.com/mpyw/laravel-go-lint/issues/4), which lists every planned check, in order of value.

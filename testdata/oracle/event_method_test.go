@@ -1,0 +1,202 @@
+package oracle_test
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"reflect"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"go.laravel.com"
+	"go.laravel.com/broadcasttest"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/event"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
+	"go.laravel.com/routing"
+
+	"example.com/app/event/listener"
+	"example.com/app/event/method"
+	"example.com/app/event/pattern"
+)
+
+// broadcastArea is the cases of the patterns of broadcast channels, each of which an
+// application registers as it boots.
+var broadcastArea = func() area {
+	const group = "event/pattern.Patterns"
+	a := area{
+		groups:  map[string][]func(){},
+		origins: map[string][]any{},
+		use:     func(context.Context) {},
+		outcome: func(run func()) (string, bool) { return strings.CutPrefix(panicOf(run), "routing: ") },
+	}
+	for _, register := range pattern.Patterns {
+		a.groups[group] = append(a.groups[group], func() { register(&routing.Channels{}) })
+		a.origins[group] = append(a.origins[group], register)
+	}
+
+	return a
+}()
+
+// eventMethods are the optional methods of an event and of a queued listener's job.
+var eventMethods = []string{
+	"BroadcastOn", "BroadcastWith", "BroadcastWhen", "BroadcastAs", "BroadcastVia", "BroadcastNow", "BroadcastQueue", "BroadcastProps",
+	"AtDispatch", "ShouldQueue",
+}
+
+var neverCalledOf = regexp.MustCompile(`the (\w+) method of ([\w.]+)`)
+
+// neverCalledMethods returns the methods that the wants of a file say the framework
+// never calls, each as its type and its name, and whether that is since the method has
+// a pointer receiver.
+func neverCalledMethods(t *testing.T, place any) map[string]bool {
+	file, line := placeOf(place)
+	// This reads the file. The wants are at the methods and the cases.
+	wantsAt(t, file, line)
+	never := map[string]bool{}
+	for line := range fileWants[file] {
+		for _, want := range wantsAt(t, file, line) {
+			text := strings.ReplaceAll(want.String(), `\`, "")
+			m := neverCalledOf.FindStringSubmatch(text)
+			never[m[2]+"."+m[1]] = strings.Contains(text, "pointer receiver")
+		}
+	}
+
+	return never
+}
+
+// TestAnOptionalMethodOfAnEventIsNeverCalled dispatches each event of package method in
+// a transaction, and an event for each of its queued listeners. The framework must
+// call each optional method that the type, or its pointer, has, but for those that a
+// want names.
+func TestAnOptionalMethodOfAnEventIsNeverCalled(t *testing.T) {
+	never := neverCalledMethods(t, method.Dispatches[0].Run)
+	check := func(value any, options laravel.Options, run func(ctx context.Context) error) {
+		t.Run(fmt.Sprintf("%T", value), func(t *testing.T) {
+			app, err := queueApp(options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = app.Close() }()
+			method.Called = nil
+			if err := db.Transaction(app.Context(t.Context()), run); err != nil {
+				t.Fatal(err)
+			}
+			typ := reflect.TypeOf(value)
+			isPointer := typ.Kind() == reflect.Pointer
+			if !isPointer {
+				typ = reflect.PointerTo(typ)
+			}
+			for _, name := range eventMethods {
+				if _, ok := typ.MethodByName(name); !ok {
+					continue
+				}
+				called := slices.Contains(method.Called, name)
+				receiver, reported := never[typ.Elem().String()+"."+name]
+				// A pointer has the methods that a value lacks.
+				reported = reported && !(receiver && isPointer)
+				if called == reported {
+					t.Errorf("the framework calls %s: %t, and an analyzer says that it never does: %t", name, called, reported)
+				}
+			}
+		})
+	}
+	for _, c := range method.Dispatches {
+		check(c.Event, laravel.Options{}, c.Run)
+	}
+	jobs := []any{method.Receipt{}, method.Invoice{}, method.Parcel{}, method.Label{}}
+	for i, l := range method.Queued {
+		check(jobs[i], laravel.Options{Listeners: []laravel.Listener{l()}}, func(ctx context.Context) error {
+			return event.Dispatch(ctx, method.Placed{ID: 1})
+		})
+	}
+}
+
+// TestAnIgnoredBroadcastWithSendsTheWholeEvent shows what subscribers get when the
+// framework never calls BroadcastWith: the fields that the method leaves out.
+func TestAnIgnoredBroadcastWithSendsTheWholeEvent(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)})
+	broadcasts := broadcasttest.New(client)
+	e := method.Shipped{ID: 42, Note: "fragile"}
+	if err := event.Dispatch(client.Context(), e); err != nil {
+		t.Fatal(err)
+	}
+	all := broadcasts.Broadcasts()
+	if len(all) != 1 {
+		t.Fatalf("the event is broadcast %d times", len(all))
+	}
+	if got := fmt.Sprint(e.BroadcastWith()); strings.Contains(got, e.Note) {
+		t.Fatalf("BroadcastWith gives the note in %s", got)
+	}
+	if got := all[0].Payload()["Note"]; got != e.Note {
+		t.Errorf("subscribers get the note %v in %s", got, all[0].Data)
+	}
+}
+
+// TestAListenerForAPointersEventNeverRuns creates, updates, and deletes a model on an
+// application with each listener of package listener. One with a want must never run,
+// and one without must.
+func TestAListenerForAPointersEventNeverRuns(t *testing.T) {
+	check := func(place any, run func() error) {
+		file, line := placeOf(place)
+		t.Run(fmt.Sprintf("%s:%d", file, line), func(t *testing.T) {
+			listener.Runs = 0
+			if err := run(); err != nil {
+				t.Fatal(err)
+			}
+			if ran, reported := listener.Runs > 0, len(wantsAt(t, file, line)) > 0; ran == reported {
+				t.Errorf("the listener runs: %t, and an analyzer says that it never does: %t", ran, reported)
+			}
+		})
+	}
+	for _, l := range listener.Listeners {
+		check(l, func() error {
+			app, err := queueApp(laravel.Options{Listeners: []laravel.Listener{l()}})
+			if err != nil {
+				return err
+			}
+			defer func() { _ = app.Close() }()
+			ctx := app.Context(context.Background())
+			if _, err := db.Exec(ctx, "create table users (id integer primary key, name text not null)"); err != nil {
+				return err
+			}
+			user := listener.User{Name: "Taylor"}
+			if err := model.Create(ctx, &user); err != nil {
+				return err
+			}
+			if err := model.Update(ctx, &user, db.Values{"name": "Abigail"}); err != nil {
+				return err
+			}
+
+			return model.Delete(ctx, &user)
+		})
+	}
+	for _, l := range listener.Bound {
+		check(l, func() error {
+			events, ctx := event.New([]event.Listener{l()}), context.Background()
+			if err := events.Dispatch(ctx, model.Created[listener.User]{}); err != nil {
+				return err
+			}
+
+			return events.Dispatch(ctx, model.Deleted[listener.User]{})
+		})
+	}
+}
+
+// TestNoWriteOfAPointerDispatchesAnEvent shows why no application needs a listener for
+// a pointer's event: a model that isn't a struct panics before it is written.
+func TestNoWriteOfAPointerDispatchesAnEvent(t *testing.T) {
+	app, err := queueApp(laravel.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = app.Close() }()
+	user := &listener.User{Name: "Taylor"}
+	if got := panicOf(func() { _ = model.Create(app.Context(t.Context()), &user) }); !strings.HasPrefix(got, "model: a model is a struct with an ID field, but ") {
+		t.Errorf("model.Create of a pointer to a pointer panics with %q", got)
+	}
+}
