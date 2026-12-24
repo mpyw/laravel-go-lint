@@ -472,10 +472,11 @@ The report is at the method that writes. It is the framework's error without its
 <tr>
 <td>
 
-```go
-db.Exec(ctx,
-	"insert into users (name, email) values ?",
-	db.Rows(users, "name", "emial"))
+```diff
+ db.Exec(ctx,
+ 	"insert into users (name, email) values ?",
+-	db.Rows(users, "name", "emial"))
++	db.Rows(users, "name", "email"))
 ```
 
 </td>
@@ -484,18 +485,25 @@ db.Exec(ctx,
 <tr>
 <td>
 
-```go
-db.Rows(ids, "id")
+```diff
+-tags := []string{"go", "sql"}
++tags := []db.Values{{"name": "go"}, {"name": "sql"}}
+ db.Exec(ctx,
+ 	"insert into tags (name) values ?",
+ 	db.Rows(tags, "name"))
 ```
 
 </td>
-<td><code>Rows needs rows that are structs or db.Values, but it was given int64</code></td>
+<td><code>Rows needs rows that are structs or db.Values, but it was given string</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Rows(user, "name")
+```diff
+ db.Exec(ctx,
+ 	"insert into users (name, email) values ?",
+-	db.Rows(user, "name", "email"))
++	db.Rows([]User{user}, "name", "email"))
 ```
 
 </td>
@@ -504,8 +512,11 @@ db.Rows(user, "name")
 <tr>
 <td>
 
-```go
-db.Rows(users)
+```diff
+ db.Exec(ctx,
+ 	"insert into users (name, email) values ?",
+-	db.Rows(users))
++	db.Rows(users, "name", "email"))
 ```
 
 </td>
@@ -521,7 +532,7 @@ The report is the framework's error, without its `db: ` prefix, and with the nea
 
 #### A slice bound to `in (?)`
 
-In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, with one `?` for each item. Without it, the query gets the whole slice as one value.
+In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, with one `?` for each item. Without it, the query gets the whole slice as one value. `db.In` refuses an empty slice, so check for one first when the slice can be empty.
 
 <table>
 <thead>
@@ -531,10 +542,11 @@ In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, 
 <tr>
 <td>
 
-```go
-db.Select[User](ctx,
-	"select * from users where id in (?)",
-	ids)
+```diff
+ db.Select[User](ctx,
+ 	"select * from users where id in (?)",
+-	ids)
++	db.In(ids))
 ```
 
 </td>
@@ -543,9 +555,10 @@ db.Select[User](ctx,
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereRaw("id in (?)", ids)
+```diff
+ db.Table("users").
+-	WhereRaw("id in (?)", ids)
++	WhereRaw("id in (?)", db.In(ids))
 ```
 
 </td>
@@ -579,18 +592,26 @@ A transaction has one connection, and a cursor holds it until its loop ends. Ano
 <tr>
 <td>
 
-```go
-db.Transaction(ctx, func(ctx context.Context) error {
-	for user, err := range db.Cursor[User](ctx, "select * from users") {
-		if err != nil {
-			return err
-		}
-		if err := model.Save(ctx, &user); err != nil {
-			return err
-		}
-	}
-	return nil
-})
+```diff
+ db.Transaction(ctx, func(ctx context.Context) error {
+-	for user, err := range db.Cursor[User](ctx,
+-		"select * from users") {
+-		if err != nil {
+-			return err
+-		}
++	users, err := db.Select[User](ctx,
++		"select * from users")
++	if err != nil {
++		return err
++	}
++	for _, user := range users {
+ 		user.Name = "none"
+ 		if err := model.Save(ctx, &user); err != nil {
+ 			return err
+ 		}
+ 	}
+ 	return nil
+ })
 ```
 
 </td>
@@ -599,22 +620,27 @@ db.Transaction(ctx, func(ctx context.Context) error {
 <tr>
 <td>
 
-```go
-func fillTitles(ctx context.Context) error {
-	for post, err := range model.Query[Post]().Cursor(ctx) {
-		if err != nil {
-			return err
-		}
-		if err := retitle(ctx, post); err != nil {
-			return err
-		}
-	}
-	return nil
-}
+```diff
+ func fillTitles(ctx context.Context) error {
+-	for post, err := range model.Query[Post]().Cursor(ctx) {
++	for post, err := range model.Query[Post]().
++		LazyByID(ctx, 100) {
+ 		if err != nil {
+ 			return err
+ 		}
+ 		if err := retitle(ctx, post); err != nil {
+ 			return err
+ 		}
+ 	}
+ 	return nil
+ }
 
-var All = []db.Migration{
-	{Name: "2026_11_11_080000_fill_titles", Run: fillTitles},
-}
+ var All = []db.Migration{
+ 	{
+ 		Name: "2026_11_11_080000_fill_titles",
+ 		Run:  fillTitles,
+ 	},
+ }
 ```
 
 </td>

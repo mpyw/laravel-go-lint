@@ -3,6 +3,7 @@ package handle
 import (
 	"context"
 
+	"go.laravel.com"
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
 )
@@ -57,6 +58,9 @@ func Unsure(ctx context.Context, job any, runner Runner, jobs []any) {
 	s.Job(Pointed{})
 	schedule.New(schedule.Config{}).Job(Pointed{})
 	(*schedule.Schedule).Job(s, Pointed{})
+
+	// A dispatch of the value has one report, though this has the pointer.
+	_ = laravel.Options{Jobs: []any{&Pointed{}, &ThenBatch{}}}
 
 	dispatch := queue.Dispatch
 	_, _ = dispatch(ctx, Pointed{})

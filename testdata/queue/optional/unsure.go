@@ -96,6 +96,18 @@ func (Zero) JobOptions() (options queue.Options) { return }
 // UniqueID tells the jobs apart.
 func (*Zero) UniqueID() string { return "a" }
 
+// A Voided has a JobOptions that the framework doesn't call.
+type Voided struct{}
+
+// Handle runs the job.
+func (Voided) Handle(context.Context) error { return nil }
+
+// JobOptions gives nothing.
+func (Voided) JobOptions() {}
+
+// UniqueID tells the jobs apart.
+func (*Voided) UniqueID() string { return "a" }
+
 // An Unused is dispatched nowhere.
 type Unused struct{}
 
@@ -125,6 +137,7 @@ func Unsure(ctx context.Context) {
 	_, _ = queue.Dispatch(ctx, Waiting{})
 	_, _ = queue.Dispatch(ctx, Shelf[int]{})
 	_, _ = queue.Dispatch(ctx, Zero{})
+	_, _ = queue.Dispatch(ctx, Voided{})
 
 	// Dispatches has the report of this type.
 	_, _ = queue.Dispatch(ctx, Retried{ID: 2})

@@ -779,6 +779,8 @@ var fixtures = map[string]string{
 	"background":  "backgroundctx",
 	"registered":  "servicetype",
 	"prompted":    "consoleprompt",
+	"ignored":     "consolecommand",
+	"copied":      "consolecommand",
 	"outlived":    "backgroundctx",
 	"path":        "routetable",
 	"table":       "routetable",
@@ -811,10 +813,15 @@ var fixtures = map[string]string{
 	"handle":      "queuejob",
 	"optional":    "queuejob",
 	"boot":        "queuejob",
+	"released":    "queuejob",
+	"unknown":     "queuejob",
+	"listing":     "queuejob",
 	"listed":      "workflow",
 	"started":     "workflow",
 	"uncalled":    "workflow",
 	"repeated":    "workflow",
+	"unstarted":   "workflow",
+	"roster":      "workflow",
 	"user":        "authuser",
 	"bare":        "appcontext",
 	"disk":        "storagepath",
@@ -825,9 +832,13 @@ var fixtures = map[string]string{
 	"ondemand":    "notification",
 	"ownchannel":  "notification",
 	"encode":      "jsontype",
+	"restored":    "jsontype",
+	"stepped":     "jsontype",
 	"method":      "event",
 	"listener":    "event",
 	"pattern":     "broadcastchannel",
+	"subscribed":  "broadcastchannel",
+	"authorized":  "broadcastchannel",
 	"tags":        "searchmodel",
 	"searchable":  "searchmodel",
 	"hooks":       "searchmodel",
@@ -844,7 +855,7 @@ var fixtures = map[string]string{
 // oracle compares both. Those of transaction are in the words of txbypass. Those
 // of routes have a call's place after the framework's words, whose rows the wants
 // of named account for.
-var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "method", "listener", "reindex", "bound", "conflict", "migrations", "transaction"}
+var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "conflict", "migrations", "transaction"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
@@ -852,8 +863,8 @@ var (
 	patternRE = regexp.MustCompile("`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"")
 	wantRE    = regexp.MustCompile(`// want ((?:(?:` + patternRE.String() + `)[ \t]*)+)`)
 	// nearRE matches the end of a pattern that isn't the framework's words: the
-	// near name that an analyzer adds, or the mark of the message's end.
-	nearRE = regexp.MustCompile(`(?: \\\(did you mean "[^"]*"\\\?\\\)|\$)$`)
+	// near name or the hint that an analyzer adds, or the mark of the message's end.
+	nearRE = regexp.MustCompile(`(?: \\\(did you mean "[^"]*"\\\?\\\)| \\\(the list has .*\\\)|\$)$`)
 )
 
 // readWants gives each pattern of each analyzer's wants in testdata, but for
