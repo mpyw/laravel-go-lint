@@ -1,12 +1,16 @@
 // Package jobtype reads the methods of a job's type as go.laravel.com/queue
 // does, and those of a workflow's as go.laravel.com/workflow does: with reflect,
 // from the method set of the exact type that it is given. A value has no method
-// with a pointer receiver there.
+// with a pointer receiver there. The assertion of an event or a command to an
+// interface with one method reads the same method set, so their checks use this
+// package too.
 package jobtype
 
 import (
 	"go/types"
 	"strings"
+
+	"golang.org/x/tools/go/analysis"
 )
 
 // Handle and HandleSignature are the name and the Signature of the method that
@@ -39,15 +43,21 @@ func Method(t types.Type, name string) *types.Func {
 // Signature returns the signature of the Method called name, or "" when t has
 // none. It writes only the types, each with its package's
 // path, as in (context.Context) error, so that two signatures are the same text
-// when the framework takes them as the same.
+// when the framework takes them as the same. A last parameter ...string isn't
+// []string there.
 func Signature(t types.Type, name string) string {
 	method := Method(t, name)
 	if method == nil {
 		return ""
 	}
 	sig := method.Signature()
+	params := list(sig.Params())
+	if sig.Variadic() {
+		last := Spell(sig.Params().At(sig.Params().Len() - 1).Type())
+		params = strings.TrimSuffix(params, last) + "..." + strings.TrimPrefix(last, "[]")
+	}
 
-	return "(" + list(sig.Params()) + ") " + list(sig.Results())
+	return "(" + params + ") " + list(sig.Results())
 }
 
 // PointerSignature returns the Signature of a method that a pointer to t has and
@@ -58,6 +68,38 @@ func PointerSignature(t types.Type, name string) string {
 	}
 
 	return Signature(types.NewPointer(t), name)
+}
+
+// Addressed returns a type with every method of t: t itself when it is a pointer, or
+// the pointer to it.
+func Addressed(t types.Type) types.Type {
+	if _, ok := types.Unalias(t).(*types.Pointer); ok {
+		return t
+	}
+
+	return types.NewPointer(t)
+}
+
+// Called reports whether the package uses method itself, or the same method of an
+// interface, through which it may call this one. A method that it calls has a purpose of
+// its own, whatever the framework does with it. A test that calls it says nothing of
+// what it is for.
+func Called(pass *analysis.Pass, method *types.Func) bool {
+	for id, obj := range pass.TypesInfo.Uses {
+		used, ok := obj.(*types.Func)
+		if ok && (used.Origin() == method || stands(used, method)) && !strings.HasSuffix(pass.Fset.Position(id.Pos()).Filename, "_test.go") {
+			return true
+		}
+	}
+
+	return false
+}
+
+// stands reports whether fn is a method of an interface that a type with method has.
+func stands(fn, method *types.Func) bool {
+	recv := fn.Signature().Recv()
+
+	return recv != nil && types.IsInterface(recv.Type()) && fn.Name() == method.Name() && types.Identical(fn.Signature(), method.Signature())
 }
 
 // IsJob reports whether the framework can run a value of t: whether t has the

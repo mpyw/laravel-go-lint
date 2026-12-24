@@ -466,6 +466,9 @@ const appPreamble = `package %s
 
 import (
 	"context"
+	"flag"
+	"os"
+	"strings"
 	"time"
 
 	"go.laravel.com"
@@ -483,6 +486,12 @@ type Order struct {
 	Path string
 }
 
+type Base struct{}
+
+func (Base) Name() string                                { return "drafts:prune" }
+func (Base) Description() string                         { return "Delete old drafts" }
+func (Base) Run(context.Context, *console.Console) error { return nil }
+
 var (
 	order Order
 	url   string
@@ -496,6 +505,9 @@ var (
 	_     *httpclient.Client
 	_     model.Model
 	_     *web.Request
+	_     *flag.FlagSet
+	_     os.Signal
+	_     = strings.Join
 )
 `
 

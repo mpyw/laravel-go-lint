@@ -10,6 +10,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
 	"github.com/mpyw/laravel-go-lint/broadcastchannel"
 	"github.com/mpyw/laravel-go-lint/builderresult"
+	"github.com/mpyw/laravel-go-lint/consolecommand"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
@@ -68,4 +69,5 @@ var All = []*analysis.Analyzer{
 	numeric.Analyzer,
 	searchmodel.Analyzer,
 	searchquery.Analyzer,
+	consolecommand.Analyzer,
 }

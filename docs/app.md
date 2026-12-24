@@ -1,16 +1,17 @@
 # Application, config and console
 
-Work that runs later, the types of services, and the prompts of a command are checked today. The other checks are [planned](#what-is-still-planned).
+Work that runs later, the types of services, and the prompts and the methods of a command are checked today. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
 | [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent, [work after a commit](#work-that-uses-a-transaction-that-has-ended) that uses the transaction, and [cleanup](#cleanup-that-uses-the-request) that uses the request |
 | [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as a pointer to the pointer that `laravel.ServicesOf` asks for |
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
+| [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, and [options](#an-option-that-is-lost) that `Run` never sees |
 
 ## What it reports
 
-In the examples, `r` is the `*web.Request` of a handler, `order` is a model, `url` is a string, and `c` is the `*console.Console` of a command.
+In the examples, `r` is the `*web.Request` of a handler, `order` is a model, `url` is a string, and `c` is the `*console.Console` of a command. `Base` is a struct with the `Name`, `Description`, and `Run` methods that make a type a command.
 
 ### backgroundctx
 
@@ -309,6 +310,115 @@ c.Search(ctx, "Which user?", find, console.Default(1))
 </tbody>
 </table>
 
+### consolecommand
+
+#### A method that is never called
+
+A command may have a `Flags`, `Arguments`, `Isolation`, `Signals`, `Aliases`, `LongRunning`, or `WithTicks` method. Laravel looks for each by its exact signature, in the value that is listed. It ignores a method with another signature, or one with a pointer receiver when the command is listed as a value. It runs the command as if the method weren't there.
+
+`WithTicks` counts only for a command whose `LongRunning` returns `true`.
+
+The framework says nothing about the mistake, so the report is in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Prune struct{ Base }
+
+func (p *Prune) Arguments() []string {
+	return []string{"team"}
+}
+```
+
+</td>
+<td><code>the framework never calls the Arguments method of requests.Prune, since it has another signature, so the command accepts no arguments: declare it as Arguments() []laravel.Argument</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Prune struct{ Base }
+
+func (p *Prune) Isolation() console.Isolation {
+	return console.Isolation{Always: true}
+}
+```
+
+</td>
+<td><code>the framework never calls the Isolation method of requests.Prune, since it has another signature, so the command has no --isolated option, and two runs of it may overlap: declare it as Isolation(args []string) console.Isolation</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Work struct{ Base }
+
+func (w *Work) WithTicks() bool { return true }
+```
+
+</td>
+<td><code>the framework never calls the WithTicks method of requests.Work, since the command has no LongRunning method, so no tick runs while the command does: declare LongRunning() bool on requests.Work, and return true</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Prune struct{ Base }
+
+func (p *Prune) Signals() []os.Signal {
+	return []os.Signal{os.Interrupt}
+}
+
+laravel.New(laravel.Options{
+	Commands: []laravel.Command{Prune{}},
+})
+```
+
+</td>
+<td><code>the framework never calls the Signals method of requests.Prune, since it has a pointer receiver and the command is a value, so the command traps no signal: list a *requests.Prune instead</code></td>
+</tr>
+</tbody>
+</table>
+
+A user who gives an ignored option or argument gets an error, such as ``unexpected argument `--days` ``, which doesn't name the cause. The other methods are ignored without a trace. In the second example, two runs overlap though the command asks to run alone.
+
+#### An option that is lost
+
+A `Flags` method with a value receiver gets a copy of the command. An option that it binds to a field of that copy is parsed, checked, and shown in the help. `Run` never sees it, nor its default. It finds the field as it was when the command was listed, which is most often the zero value. This holds for a command that is listed as a pointer too.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Prune struct {
+	Base
+	days int
+}
+
+func (p Prune) Flags(flags *flag.FlagSet) {
+	flags.IntVar(&p.days, "days", 30, "The age in `days`")
+}
+```
+
+</td>
+<td><code>Run never sees the option in p.days, since the Flags method of requests.Prune has a value receiver and fills a copy: change the receiver of Flags to *requests.Prune, and list a pointer to the command</code></td>
+</tr>
+</tbody>
+</table>
+
+A method that binds several options has one report, at the first.
+
 ## When it stays silent
 
 ### Silent cases of `backgroundctx`
@@ -573,6 +683,116 @@ c.Choice(ctx, "Where?", []string{"production", "staging"},
 
 The cases are in [`prompted.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/prompted/prompted.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/prompted/unsure.go).
 
+### Silent cases of `consolecommand`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Report struct{ ID int64 }
+
+func (r Report) Arguments() []string { return nil }
+```
+
+</td>
+<td>The type has no <code>Run</code> method of a command, so the method is its own.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Prune struct{ Base }
+
+func (p *Prune) Arguments() []string {
+	return []string{"team"}
+}
+
+func (p *Prune) Usage() string {
+	return strings.Join(p.Arguments(), " ")
+}
+```
+
+</td>
+<td>The package calls the method itself, or the same method of an interface. A call in a test doesn't count, and one in another package isn't seen.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Prune struct{ Base }
+
+func (p *Prune) LongRunning() time.Duration { return time.Hour }
+```
+
+</td>
+<td>The method has a purpose of its own. Each method is reported only when it gives or takes what the framework's does, such as a <code>bool</code> here, or when it takes and returns nothing.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Limits struct{ days int }
+
+type Prune struct {
+	Base
+	limits *Limits
+}
+
+func (p Prune) Flags(flags *flag.FlagSet) {
+	flags.IntVar(&p.limits.days, "days", 30, "")
+}
+```
+
+</td>
+<td>This is right. The copy has the same pointer, so <code>Run</code> sees the option. An option in a variable of the package works too.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Prune struct {
+	Base
+	days int
+}
+
+func bind(days *int, flags *flag.FlagSet) {
+	flags.IntVar(days, "days", 30, "")
+}
+
+func (p Prune) Flags(flags *flag.FlagSet) { bind(&p.days, flags) }
+```
+
+</td>
+<td>This option is lost too. But another function may keep the pointer, so the analyzer reports only a binding in the <code>Flags</code> method itself.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Prune struct{ Base }
+
+func (p *Prune) Aliases() []string { return []string{"prune"} }
+
+func add(list []laravel.Command) []laravel.Command {
+	return append(list, Prune{})
+}
+```
+
+</td>
+<td>This alias is ignored too. Only a command in a <code>[]laravel.Command{...}</code>, or given to a registrar's <code>Commands</code>, is read as a value.</td>
+</tr>
+</tbody>
+</table>
+
+It is silent too on an option bound with `flags.Var` or `flags.TextVar`, whose value may keep the pointer, and on a `Flags` method that keeps the copy, a field's address, or the flag set in any other way.
+
+The cases are in [`ignored`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored) and [`copied`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied).
+
 ## How it is checked
 
 | Check | What it shows |
@@ -581,6 +801,8 @@ The cases are in [`prompted.go`](https://github.com/mpyw/laravel-go-lint/blob/ma
 | [Work after a commit](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/outlived) | The oracle commits the transaction of each case. Each work with a report must then fail with the framework's words, and each without one must pass. |
 | [Services](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/registered) | The oracle builds an application with each case, and asks it for the services. Each with a report must panic, and hold services of the type that the report names. Each without one must not panic. |
 | [Prompts](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/prompted) | The oracle runs each prompt. One with a report must return the error in the report's words, and one without must not return such an error. |
+| [Methods of a command](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored) | The oracle runs each command, and notes the methods that Laravel calls. It must call each method without a report, and none with one. |
+| [Options](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied) | The oracle runs each command with an option. `Run` must see its value, unless the option has a report. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), families O and M.
@@ -590,6 +812,6 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 - `ServicesOf[T]` for a type that nothing in the program registers, such as that of a package that isn't installed
 - A checked feature flag that is not registered
 - A menu whose default isn't one of its choices
-- An optional command method with the wrong signature, which Laravel ignores
+- A command's name, alias, or option that stops the boot, such as one that Laravel has
 
 The plan is in [mpyw/laravel-go-lint#11](https://github.com/mpyw/laravel-go-lint/issues/11), which lists every planned check, in order of value.

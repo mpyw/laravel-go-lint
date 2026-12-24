@@ -5096,6 +5096,179 @@ control --in-place "a prompt that asks has a want" testdata/app/prompted/prompte
 control "the app page shows a prompt in words the analyzer doesn't give" docs/app.md \
     's/is a int, but its answers are string/is an int, but its answers are string/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+# The optional methods of a command and the options that its Flags method binds, the
+# consolecommand analyzer.
+control "a command's method gives another type than the framework asks for" internal/app/command/command.go \
+    's/"\(\) \[\]os\.Signal"/"() os.Signal"/' \
+    go test -count=1 -run TestMethodsAreTheFrameworks ./internal/app/command
+control "a report shows another signature than the framework asks for" internal/app/command/command.go \
+    's/"Isolation\(args \[\]string\) console/"Isolation() console/' \
+    go test -count=1 -run TestMethodsAreTheFrameworks ./internal/app/command
+control "a command needs no description" internal/app/command/command.go \
+    's/\t"Description": [^\n]*\n//' \
+    go test -count=1 -run TestMethodsAreTheFrameworks ./internal/app/command
+control "a type without a Run method is a command" internal/app/command/command.go \
+    's/(!= signature \{\n\t\t\t)return false/$1continue/' \
+    go test -count=1 ./consolecommand
+control "a Flags that takes and gives nothing has a purpose of its own" internal/app/command/command.go \
+    's/isEmpty\(sig\) \|\| names\(sig\.Params/names(sig.Params/' \
+    go test -count=1 ./consolecommand
+control "a Flags that takes a flag set has a purpose of its own" internal/app/command/command.go \
+    's/names\(sig\.Params\(\), "flag\.FlagSet"\) \|\| //' \
+    go test -count=1 ./consolecommand
+control "a Flags that gives a flag set has a purpose of its own" internal/app/command/command.go \
+    's/ \|\| names\(sig\.Results\(\), "flag\.FlagSet"\)//' \
+    go test -count=1 ./consolecommand
+control "an Arguments that gives one argument has a purpose of its own" internal/app/command/command.go \
+    's/names\(sig\.Results\(\), "go\.laravel\.com\.Argument"\) \|\| //' \
+    go test -count=1 ./consolecommand
+control "an Arguments that takes a query is meant for the framework" internal/app/command/command.go \
+    's/\|\| sig\.Params\(\)\.Len\(\) == 0 && names/|| names/' \
+    go test -count=1 ./consolecommand
+control "an Isolation of any type is meant for the framework" internal/app/command/command.go \
+    's/return names\(sig\.Results\(\), "go\.laravel\.com\/console\.Isolation"\)/return true/' \
+    go test -count=1 ./consolecommand
+control "a Signals of any type is meant for the framework" internal/app/command/command.go \
+    's/return names\(sig\.Results\(\), "os\.Signal", "syscall\.Signal"\)/return true/' \
+    go test -count=1 ./consolecommand
+control "a Signals that gives those of syscall has a purpose of its own" internal/app/command/command.go \
+    's/"os\.Signal", "syscall\.Signal"/"os.Signal"/' \
+    go test -count=1 ./consolecommand
+control "an Aliases that takes a language is meant for the framework" internal/app/command/command.go \
+    's/return sig\.Params\(\)\.Len\(\) == 0 && names/return names/' \
+    go test -count=1 ./consolecommand
+control "a LongRunning that takes and gives nothing has a purpose of its own" internal/app/command/command.go \
+    's/return isEmpty\(sig\) \|\| names\(sig\.Results/return names(sig.Results/' \
+    go test -count=1 ./consolecommand
+control "a LongRunning that gives a duration is meant for the framework" internal/app/command/command.go \
+    's/return isEmpty\(sig\) \|\| names\(sig\.Results\(\), "bool"\)/return true/' \
+    go test -count=1 ./consolecommand
+control "a pointer to a flag set is another type" internal/app/command/command.go \
+    's/"\*\[\]"\)/"[]")/' \
+    go test -count=1 ./consolecommand
+control "a list of arguments is another type" internal/app/command/command.go \
+    's/"\*\[\]"\)/"*")/' \
+    go test -count=1 ./consolecommand
+control "a command's method of another purpose is meant for the framework" internal/app/command/command.go \
+    's/if m\.mistaken\(fn\.Signature\(\)\) && /if /' \
+    go test -count=1 ./consolecommand
+control "a command's method that the package calls itself is reported" internal/app/command/command.go \
+    's/ && !jobtype\.Called\(c\.Pass, fn\.Origin\(\)\)//' \
+    go test -count=1 ./consolecommand
+control "a method that the package calls through an interface is reported" internal/queue/jobtype/jobtype.go \
+    's/ \|\| stands\(used, method\)//' \
+    go test -count=1 ./consolecommand
+control "an interface's method of another signature stands for a method" internal/queue/jobtype/jobtype.go \
+    's/ && types\.Identical\(fn\.Signature\(\), method\.Signature\(\)\)//' \
+    go test -count=1 ./consolecommand
+control "a method of another type stands for a method" internal/queue/jobtype/jobtype.go \
+    's/types\.IsInterface\(recv\.Type\(\)\) && fn/fn/' \
+    go test -count=1 ./consolecommand
+control "a method takes any number of values as it takes a slice" internal/queue/jobtype/jobtype.go \
+    's/if sig\.Variadic\(\) \{/if false {/' \
+    go test -count=1 ./consolecommand
+control "another name of a command is another command" internal/app/command/command.go \
+    's/!declared\.IsAlias\(\) && //' \
+    go test -count=1 ./consolecommand
+control "a method of another package is reported there" internal/app/command/command.go \
+    's/if fn\.Pkg\(\) != c\.Pkg \{/if false {/' \
+    go test -count=1 ./consolecommand
+control "the receiver to change is the command that embeds it" internal/app/command/command.go \
+    's/nameOf\(fn\.Origin\(\)\.Signature\(\)\.Recv\(\)\.Type\(\)\)/name/' \
+    go test -count=1 ./consolecommand
+control "a method that two commands embed is reported twice" internal/app/command/command.go \
+    's/if !c\.reported\[at\.Pos\(\)\] \{/if true {/' \
+    go test -count=1 ./consolecommand
+control "a command that isn't long-running may ask for ticks" internal/app/command/command.go \
+    's/if jobtype\.Method\(t, longRunning\) == nil && asks/if false \&\& asks/' \
+    go test -count=1 ./consolecommand
+control "a long-running command can't ask for ticks" internal/app/command/command.go \
+    's/if jobtype\.Method\(t, longRunning\) == nil && asks/if asks/' \
+    go test -count=1 ./consolecommand
+control "a command that asks for no ticks is reported" internal/app/command/command.go \
+    's/ && asks\(c\.TypesInfo, decl\)//' \
+    go test -count=1 ./consolecommand
+control "a command that computes whether it asks for ticks asks for none" internal/app/command/command.go \
+    's/value == nil \|\| value\.ExactString/value != nil \&\& value.ExactString/' \
+    go test -count=1 ./consolecommand
+control "a method of another package has a declaration" internal/app/command/command.go \
+    's/case !own:/case !own \&\& false:/' \
+    go test -count=1 ./consolecommand
+control "a method of an interface has a declaration" internal/app/command/command.go \
+    's/_, ok = decl\.Node\(\)\.\(\*ast\.FuncDecl\)/_, ok = decl.Node().(ast.Node)/' \
+    go test -count=1 ./consolecommand
+control "a command's method with a pointer receiver has any signature" internal/app/command/command.go \
+    's/(jobtype\.PointerSignature\(t, m\.name\)) == m\.signature/$1 != ""/' \
+    go test -count=1 ./consolecommand
+control "an ignored method is reported at each list of its command" internal/app/command/command.go \
+    's/if read\.Set\(t, true\) != nil \{/if read.Set(t, true) != nil \&\& false {/' \
+    go test -count=1 ./consolecommand
+control "a list of anything lists commands" internal/app/command/command.go \
+    's/ != "\[\]go\.laravel\.com\.Command" \{/ == "" {/' \
+    go test -count=1 ./consolecommand
+control "the Commands of any type registers commands" internal/app/command/command.go \
+    's/fn == nil \|\| fn\.FullName\(\) != "\(\*go\.laravel\.com\.Registrar\)\.Commands"/fn == nil/' \
+    go test -count=1 ./consolecommand
+control "a call of a variable registers commands" internal/app/command/command.go \
+    's/if (fn := typeutil[^\n]*; )fn == nil \|\| fn/if $1fn/' \
+    go test -count=1 ./consolecommand
+control "a function literal that reads the copy isn't seen" internal/app/binding/binding.go \
+    's/if m\.usedIn\(cur\) \{/if m.usedIn(cur) \&\& false {/' \
+    go test -count=1 ./consolecommand
+control "a flag set that is kept isn't seen" internal/app/binding/binding.go \
+    's/return !ok \|\| slices/return ok \&\& slices/' \
+    go test -count=1 ./consolecommand
+control "a flag that is looked up isn't seen" internal/app/binding/binding.go \
+    's/"Lookup", "Visit"/"Visit"/' \
+    go test -count=1 ./consolecommand
+control "a report on a lost option is at the last" internal/app/binding/binding.go \
+    's/if lost == nil \{/if true {/' \
+    go test -count=1 ./consolecommand
+control "a copy whose address is kept is lost" internal/app/binding/binding.go \
+    's/case !m\.isRead\(field\):/case !m.isRead(field) \&\& false:/' \
+    go test -count=1 ./consolecommand
+control "an option behind a pointer is lost" internal/app/binding/binding.go \
+    's/(if m\.info\.Selections\[sel\]\.Indirect\(\)) \{/$1 \&\& false {/' \
+    go test -count=1 ./consolecommand
+control "a default is bound to its option" internal/app/binding/binding.go \
+    's/return ok && unary\.Op == token\.AND/return ok \&\& unary.Op != token.ARROW/' \
+    go test -count=1 ./consolecommand
+control "an option of another flag set is the command's" internal/app/binding/binding.go \
+    's/ && m\.info\.Uses\[set\] == m\.flags/ \&\& m.info.Uses[set] != nil/' \
+    go test -count=1 ./consolecommand
+control "a value of the application's own keeps no address" internal/app/binding/binding.go \
+    's/ && !types\.IsInterface\([^\n]*//' \
+    go test -count=1 ./consolecommand
+control "a field whose address is kept is lost" internal/app/binding/binding.go \
+    's/if isAddress\(cur\.Parent\(\)\) \{/if false {/' \
+    go test -count=1 ./consolecommand
+control "a default keeps the copy" internal/app/binding/binding.go \
+    's/case \*types\.Basic, \*types\.Pointer:/case *types.Pointer:/' \
+    go test -count=1 ./consolecommand
+control "a field that is a pointer keeps the copy" internal/app/binding/binding.go \
+    's/case \*types\.Basic, \*types\.Pointer:/case *types.Basic:/' \
+    go test -count=1 ./consolecommand
+control "a copy whose method is called is lost" internal/app/binding/binding.go \
+    's/(return true\n\t\}\n\n\treturn) false\n\}\n$/$1 true\n}\n/' \
+    go test -count=1 ./consolecommand
+control --in-place "a command's method that is never called has no want" testdata/app/ignored/ignored.go \
+    's/(func \(\*Wrong\) Arguments\(\) \[\]string \{) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnOptionalMethodOfACommandIsNeverCalled ./oracle'
+control --in-place "a command's method that is called has a want" testdata/app/ignored/ignored.go \
+    's/(func \(\*Pointed\) Aliases\(\) \[\]string \{)/$1 \/\/ want `the Aliases method of ignored\\.Kept, x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnOptionalMethodOfACommandIsNeverCalled ./oracle'
+control --in-place "an option that is lost has no want" testdata/app/copied/copied.go \
+    's/(flags\.IntVar\(&d\.opts\.days, "days", 30, ""\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnOptionOfACopyIsLost ./oracle'
+control --in-place "an option that Run sees has a want" testdata/app/copied/copied.go \
+    's/(func \(r \*Right\) Flags[^\n]*)/$1 \/\/ want `the Flags method of copied\\.Right x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnOptionOfACopyIsLost ./oracle'
+control "the app page shows a command's method in words the analyzer doesn't give" docs/app.md \
+    's/so the command accepts no arguments/so the command takes no arguments/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of consolecommand need a row in SITES.md" internal/sites/sites_test.go \
+    's/"ignored", "copied", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the site list leaves out the console package" internal/sites/sites_test.go \
     's/, framework\.Console\(t\)//' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
@@ -5810,36 +5983,36 @@ control "a function called BroadcastWith is a method" internal/event/optional/op
     's/if decl\.Recv == nil \{/if decl.Recv == nil \&\& false {/' \
     go test -count=1 ./event
 control "a method of a type that isn't broadcast is an event's" internal/event/optional/optional.go \
-    's/if isBroadcast\(addressed\(t\)\) \{/if addressed(t) != nil {/' \
+    's/if isBroadcast\(jobtype\.Addressed\(t\)\) \{/if jobtype.Addressed(t) != nil {/' \
     go test -count=1 ./event
 control "an event that only a pointer broadcasts is none" internal/event/optional/optional.go \
-    's/if isBroadcast\(addressed\(t\)\) \{/if isBroadcast(t) {/' \
+    's/if isBroadcast\(jobtype\.Addressed\(t\)\) \{/if isBroadcast(t) {/' \
     go test -count=1 ./event
-control "a pointer has the methods of its value only" internal/event/optional/optional.go \
-    's/(func addressed[^\n]*\n[^\n]*; ok) \{/$1 \&\& false {/' \
+control "a pointer has the methods of its value only" internal/queue/jobtype/jobtype.go \
+    's/(func Addressed[^\n]*\n[^\n]*; ok) \{/$1 \&\& false {/' \
     go test -count=1 ./event
 control "a method has a pointer receiver with any signature" internal/event/optional/optional.go \
     's/jobtype\.PointerSignature\(t, m\.name\) == m\.signature\(\)/jobtype.PointerSignature(t, m.name) != ""/' \
     go test -count=1 ./event
 control "the signature of a method with a pointer receiver isn't checked" internal/event/optional/optional.go \
-    's/fn := jobtype\.Method\(addressed\(t\), m\.name\)/fn := jobtype.Method(t, m.name)/' \
+    's/fn := jobtype\.Method\(jobtype\.Addressed\(t\), m\.name\)/fn := jobtype.Method(t, m.name)/' \
     go test -count=1 ./event
 control "a method of the framework's signature is reported" internal/event/optional/optional.go \
-    's/ \|\| jobtype\.Signature\(addressed\(t\), m\.name\) == m\.signature\(\)//' \
+    's/ \|\| jobtype\.Signature\(jobtype\.Addressed\(t\), m\.name\) == m\.signature\(\)//' \
     go test -count=1 ./event
 control "a method of another purpose is meant for the framework" internal/event/optional/optional.go \
     's/ \|\| !m\.mistaken\(fn\.Signature\(\)\)//' \
     go test -count=1 ./event
 control "a method that the package calls itself is reported" internal/event/optional/optional.go \
-    's/ \|\| calls\(pass, fn\.Origin\(\)\)//' \
+    's/ \|\| jobtype\.Called\(pass, fn\.Origin\(\)\)//' \
     go test -count=1 ./event
-control "a call of a generic event's method isn't seen" internal/event/optional/optional.go \
-    's/used\.Origin\(\) == fn/used == fn/' \
+control "a call of a generic event's method isn't seen" internal/queue/jobtype/jobtype.go \
+    's/used\.Origin\(\) == method/used == method/' \
     go test -count=1 ./event
 control "a method of a generic event is another than its declaration's" internal/event/optional/optional.go \
-    's/calls\(pass, fn\.Origin\(\)\)/calls(pass, fn)/' \
+    's/jobtype\.Called\(pass, fn\.Origin\(\)\)/jobtype.Called(pass, fn)/' \
     go test -count=1 ./event
-control "a test that calls BroadcastWith hides its report" internal/event/optional/optional.go \
+control "a test that calls BroadcastWith hides its report" internal/queue/jobtype/jobtype.go \
     's/"_test\.go"/"_none.go"/' \
     go test -count=1 ./event
 control "a report names the pointer to an event" internal/event/optional/optional.go \
