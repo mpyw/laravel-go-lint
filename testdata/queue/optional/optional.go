@@ -107,7 +107,15 @@ func (Locked[T]) Handle(context.Context) error { return nil }
 
 // JobOptions makes the job unique.
 func (Locked[T]) JobOptions() queue.Options {
-	return (queue.Options{Tries: 5, UniqueFor: time.Minute})
+	return (queue.Options{Tries: 5, UniqueFor: noted(time.Minute)})
+}
+
+// noted notes the call of the JobOptions method that it gives d to, which does
+// nothing but return a literal, so that the analyzer reads it.
+func noted(d time.Duration) time.Duration {
+	shared.Call("JobOptions")
+
+	return d
 }
 
 // UniqueID tells the jobs apart.
@@ -125,7 +133,8 @@ func (Named) Handle(context.Context) error { return nil }
 
 // JobOptions makes the job unique.
 func (Named) JobOptions() (options queue.Options) {
-	defer func() { options.Unique = true }()
+	shared.Call("JobOptions")
+	options.Unique = true
 
 	return
 }
@@ -405,6 +414,14 @@ var Dispatches = []Case{
 	}},
 	{&Unique{}, func(ctx context.Context) error {
 		_, err := queue.Dispatch(ctx, &Unique{ID: "a"})
+		return err
+	}},
+	{&Named{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, &Named{})
+		return err
+	}},
+	{&Locked[int]{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, &Locked[int]{})
 		return err
 	}},
 	{&Debounced{}, func(ctx context.Context) error {
