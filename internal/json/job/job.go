@@ -29,24 +29,26 @@ import (
 func Run(pass *analysis.Pass) {
 	for _, job := range dispatch.Jobs(pass) {
 		if job.How != dispatch.Listed && jobtype.IsJob(job.Type) {
-			report(pass, job, "dispatch of %s", "the queue can't read %s back")
+			report(pass, job, stored.Value{Act: "dispatch of %s", Back: "the queue can't read %s back", In: "Handle"})
 		}
 	}
 	for _, callback := range dispatch.Callbacks(pass) {
 		if handle.IsCallback(callback.Type) {
-			report(pass, callback, "dispatch with the callback %s", "the queue can't read the callback %s back")
+			report(pass, callback, stored.Value{Act: "dispatch with the callback %s", Back: "the queue can't read the callback %s back", In: "the callback's method"})
 		}
 	}
 }
 
-func report(pass *analysis.Pass, value dispatch.Value, act, back string) {
+// report reports value, which v has the words for.
+func report(pass *analysis.Pass, value dispatch.Value, v stored.Value) {
 	e := value.At.(ast.Expr)
 	as := stored.Pointed(value.Type, e)
 	// The queue stores the struct that a pointer points to (marshal, queue/job.go:407).
 	if s, ok := as.Underlying().(*types.Struct); ok {
 		as = keyed(as, s)
 	}
-	stored.Report(pass, stored.Value{At: value.At, Type: value.Type, As: as, Expr: e, Act: act, Back: back, Kept: asked(value.Type)})
+	v.At, v.Type, v.As, v.Expr, v.Kept = value.At, value.Type, as, e, asked(value.Type)
+	stored.Report(pass, v)
 }
 
 // asked reports whether the dispatch may read a field of the job before it is stored:

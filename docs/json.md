@@ -245,7 +245,7 @@ queue.Dispatch(r, Notify{UserID: 1, Sender: SMTP{Host: "localhost"}})
 ```
 
 </td>
-<td><code>the queue can't read requests.Notify back, since encoding/json/v2 can't decode its field Sender of type requests.Sender, an interface with methods: declare the field as requests.SMTP, or make the value in the worker</code></td>
+<td><code>the queue can't read requests.Notify back, since encoding/json/v2 can't decode its field Sender of type requests.Sender, an interface with methods: declare the field as requests.SMTP, or make the value in Handle</code></td>
 </tr>
 <tr>
 <td>
@@ -324,12 +324,12 @@ queue.Dispatch(r, Charge{OrderID: 1, key: "a1b2"})
 ```
 
 </td>
-<td><code>this dispatch of requests.Charge loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in the worker</code></td>
+<td><code>this dispatch of requests.Charge loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in Handle</code></td>
 </tr>
 </tbody>
 </table>
 
-Export the field, or give the job a `MarshalJSON` and an `UnmarshalJSON` method that keep it.
+Export the field, or give the job a `MarshalJSON` and an `UnmarshalJSON` method that keep it. A field that JSON can't hold, such as a client or a `time.Duration`, would fail when it is exported. The report says only to set such a field in `Handle`.
 
 #### What a workflow stores
 
@@ -432,7 +432,7 @@ workflow.Resume(r, workflow.Token[Decision]("expenses.1"), Decision{Approved: tr
 ```
 
 </td>
-<td><code>this resume with requests.Decision loses a value, since encoding/json/v2 leaves out its field by of type string, which isn't exported: export the field, or set it in the worker</code></td>
+<td><code>this resume with requests.Decision loses a value, since encoding/json/v2 leaves out its field by of type string, which isn't exported: export the field, or set it in the workflow</code></td>
 </tr>
 </tbody>
 </table>

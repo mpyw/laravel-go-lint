@@ -41,8 +41,12 @@ func (f *Failure) Words() string {
 func Find(t types.Type) *Failure { return find(t, "") }
 
 func find(t types.Type, path string) *Failure {
+	// The method gets what the fields would.
+	if Itself(t) {
+		return nil
+	}
 	if encode.Itself(t) {
-		if WritesText(t) && !Itself(t) && !takesText(t) {
+		if WritesText(t) && !takesText(t) {
 			return &Failure{path, t, " from the text that its own method writes", "give " + schema.TypeString(t) + " an UnmarshalText method"}
 		}
 

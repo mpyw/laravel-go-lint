@@ -131,7 +131,7 @@ func decodeTypes(r *rand.Rand, n int) string {
 			case k < 9:
 				typ, tag = "Level", ",string"
 			default:
-				typ = pick("string", "int", "any", "time.Time", "Word", "Blob", "ReadsText", "WritesJSON", "Sender", "OtherText")
+				typ = pick("string", "int", "any", "time.Time", "Word", "Blob", "ReadsText", "OnlyReadsJSON", "OnlyReadsFrom", "WritesJSON", "Sender", "OtherText")
 			}
 			if used[name] {
 				continue
@@ -202,7 +202,8 @@ func decodeModule(t *testing.T, dir string, seed uint64) (names []string, found 
 
 // TestFindAgreesWithJSON holds Find to encoding/json/v2, on the types of testdata and on
 // generated ones. When Find gives a Failure, no value that the package encodes decodes,
-// and the first that fails is that type. When it gives none, the zero value decodes.
+// and the first that fails is that type. When it gives none, the zero value decodes, but
+// for the types called Missed.
 func TestFindAgreesWithJSON(t *testing.T) {
 	counts := map[string]int{}
 	for seed := range uint64(3) {
@@ -228,7 +229,7 @@ func TestFindAgreesWithJSON(t *testing.T) {
 			got, failure := outcomes[i], Find(found[i])
 			if failure == nil {
 				counts["silent"]++
-				if got.Failed {
+				if missed := strings.HasPrefix(name, "Missed"); got.Failed != missed {
 					t.Errorf("seed %d: Find gives nothing for %s, and json/v2 fails at %s", seed, name, got.Type)
 				}
 				continue

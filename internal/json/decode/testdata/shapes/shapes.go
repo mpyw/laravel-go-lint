@@ -1,5 +1,5 @@
 // Package shapes holds the types that TestFindAgreesWithJSON gives to both sides. Each
-// one encodes.
+// one encodes. A type called Missed never decodes, for a method that Find doesn't read.
 package shapes
 
 import (
@@ -56,6 +56,19 @@ func (ReadsFrom) MarshalText() ([]byte, error) { return []byte("x"), nil }
 func (*ReadsFrom) UnmarshalJSONFrom(d *jsontext.Decoder) error {
 	return d.SkipValue()
 }
+
+// These have a method to read themselves only, which gets what their fields would.
+type (
+	OnlyReadsJSON struct{ Level Level }
+	OnlyReadsFrom struct{ Level Level }
+	MissedText    struct{ Level Level }
+)
+
+func (*OnlyReadsJSON) UnmarshalJSON([]byte) error { return nil }
+func (*OnlyReadsFrom) UnmarshalJSONFrom(d *jsontext.Decoder) error {
+	return d.SkipValue()
+}
+func (*MissedText) UnmarshalText([]byte) error { return nil }
 
 // These write JSON, although they have a method for text.
 type (

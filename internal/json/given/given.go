@@ -37,18 +37,20 @@ type Found struct {
 type Lost struct {
 	path string
 	typ  types.Type
+	fix  string
 }
 
 // Words says why the field is lost, to go after a "since".
 func (l *Lost) Words() string {
-	return "encoding/json/v2 leaves out " + encode.Place(l.path, l.typ) + ", which isn't exported: export the field, or set it in the worker"
+	return "encoding/json/v2 leaves out " + encode.Place(l.path, l.typ) + ", which isn't exported: " + l.fix
 }
 
 // Find reads the literal e of a value that is stored as a t. The two have the same
 // fields, but for those that the framework stores as something else, which have the
-// type of a type parameter in t.
-func Find(info *types.Info, t types.Type, e ast.Expr) Found {
-	r := reader{info: info}
+// type of a type parameter in t. The place is where the program has the value again, and
+// can make what isn't stored, such as Handle.
+func Find(info *types.Info, t types.Type, e ast.Expr, place string) Found {
+	r := reader{info: info, place: place}
 	r.value(t, e, "")
 
 	return r.found
@@ -56,6 +58,9 @@ func Find(info *types.Info, t types.Type, e ast.Expr) Found {
 
 type reader struct {
 	info  *types.Info
+	place string
+	// alike is whether the elements of the list that is read have one type.
+	alike bool
 	found Found
 }
 
@@ -102,6 +107,9 @@ func (r *reader) elements(t types.Type, literal *ast.CompositeLit, path string) 
 		if _, ok := element.(*ast.KeyValueExpr); ok {
 			return
 		}
+		r.alike = !slices.ContainsFunc(literal.Elts, func(other ast.Expr) bool {
+			return !types.Identical(r.info.TypeOf(other), r.info.TypeOf(element))
+		})
 		r.value(t, element, fmt.Sprintf("%s[%d]", path, i))
 	}
 }
@@ -124,8 +132,12 @@ func (r *reader) fields(t types.Type, literal *ast.CompositeLit, path string) {
 		switch {
 		case field.Embedded():
 		case !field.Exported():
-			if reflect.StructTag(tag).Get("json") != "-" && r.found.Lost == nil && !r.zero(value) {
-				r.found.Lost = &Lost{at, field.Type()}
+			if reflect.StructTag(tag).Get("json") != "-" && r.found.Lost == nil && !r.zero(field.Type(), value) {
+				fix := "set it in " + r.place
+				if keeps(field.Type()) {
+					fix = "export the field, or " + fix
+				}
+				r.found.Lost = &Lost{at, field.Type(), fix}
 			}
 		case k >= 0 && !stored[k].Optional:
 			r.value(stored[k].Type, value, at)
@@ -171,22 +183,81 @@ func (r *reader) held(t types.Type, e ast.Expr, path string) {
 	if r.found.Decode != nil || t.Underlying().(*types.Interface).Empty() || encode.Itself(concrete) && !decode.WritesText(concrete) {
 		return
 	}
-	what, fix := "field", "make the value in the worker"
+	what, fix, alike := "field", "make the value in "+r.place, true
 	if strings.HasSuffix(path, "]") {
-		what = "elements"
+		what, alike = "elements", r.alike
 	}
-	// The type of the value is no fix when it can't be decoded either.
-	if decode.Find(concrete) == nil {
+	if alike && returns(concrete) {
 		fix = "declare the " + what + " as " + schema.TypeString(r.info.TypeOf(e)) + ", or " + fix
 	}
 	r.found.Decode = &decode.Failure{Path: path, Type: t, Why: ", an interface with methods", Fix: fix}
 }
 
-// zero reports whether e is certain to be a zero value, or an empty list, of which
-// nothing is lost.
-func (r *reader) zero(e ast.Expr) bool {
+// returns reports whether a value of t may be decoded from what it is encoded as. A type
+// with a method for one of the two only may write what it can't read.
+func returns(t types.Type) bool {
+	return encode.Find(t) == nil && decode.Find(t) == nil && encode.Itself(t) == decode.Itself(t)
+}
+
+// keeps reports whether an exported field of type t could be stored and read back with
+// something in it, whatever holds that: a pointer, a list, or a map.
+func keeps(t types.Type) bool {
+	// A type may hold itself.
+	for range 9 {
+		if i, ok := t.Underlying().(*types.Interface); ok {
+			return i.Empty()
+		}
+		if !returns(t) {
+			return false
+		}
+		holder, ok := t.Underlying().(interface{ Elem() types.Type })
+		if !ok {
+			break
+		}
+		t = holder.Elem()
+	}
+
+	return true
+}
+
+// zero reports whether e, which a t holds, is certain to be a zero value, or an empty
+// list, of which nothing is lost.
+func (r *reader) zero(t types.Type, e ast.Expr) bool {
+	// An interface that holds a zero isn't nil.
+	if types.IsInterface(t) {
+		return r.info.Types[e].IsNil()
+	}
 	if literal, ok := ast.Unparen(e).(*ast.CompositeLit); ok {
-		return len(literal.Elts) == 0
+		switch u := r.info.TypeOf(literal).Underlying().(type) {
+		case *types.Struct:
+			for i, element := range literal.Elts {
+				field, _ := r.field(literal, i)
+				if set, ok := element.(*ast.KeyValueExpr); ok {
+					element = set.Value
+				}
+				if !r.zero(field.Type(), element) {
+					return false
+				}
+			}
+
+			return true
+		case *types.Array:
+			for _, element := range literal.Elts {
+				if set, ok := element.(*ast.KeyValueExpr); ok {
+					element = set.Value
+				}
+				if !r.zero(u.Elem(), element) {
+					return false
+				}
+			}
+
+			return true
+		case *types.Slice, *types.Map:
+			return len(literal.Elts) == 0
+		}
+
+		// It is a pointer, in a list whose literal leaves out the &.
+		return false
 	}
 	tv := r.info.Types[e]
 	if tv.Value == nil {

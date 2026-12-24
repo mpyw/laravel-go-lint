@@ -31,6 +31,8 @@ type Value struct {
 	// Back says that the value can't be read back, with %s for the type, or is "" when
 	// the framework never reads it.
 	Back string
+	// In is where the program has the value again, such as Handle.
+	In string
 	// Kept is whether an unexported field may count, though it isn't stored.
 	Kept bool
 }
@@ -41,7 +43,7 @@ func Report(pass *analysis.Pass, v Value) {
 	var found given.Found
 	// A slice of jobs is no job.
 	if v.Expr != nil && types.Identical(pass.TypesInfo.TypeOf(v.Expr), v.Type) {
-		found = given.Find(pass.TypesInfo, v.As, v.Expr)
+		found = given.Find(pass.TypesInfo, v.As, v.Expr, v.In)
 	}
 	say := func(format, why string) {
 		if words := schema.TypeWords(format+", since ", v.Type); words != "" {

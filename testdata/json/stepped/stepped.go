@@ -131,7 +131,7 @@ var Starts = []Case{
 		return err
 	}},
 	{Approve{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Approve{Sender: Mail{}}) // want `a run can't read stepped\.Approve back, since encoding/json/v2 can't decode its field Sender of type stepped\.Sender, an interface with methods: declare the field as stepped\.Mail, or make the value in the worker$`
+		_, err := workflow.Start(ctx, Approve{Sender: Mail{}}) // want `a run can't read stepped\.Approve back, since encoding/json/v2 can't decode its field Sender of type stepped\.Sender, an interface with methods: declare the field as stepped\.Mail, or make the value in Handle$`
 		return err
 	}},
 	{Rank{}, func(ctx context.Context) error {
@@ -139,7 +139,7 @@ var Starts = []Case{
 		return err
 	}},
 	{Renew{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Renew{ID: 1, key: "a"}) // want `this start of stepped\.Renew loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in the worker$`
+		_, err := workflow.Start(ctx, Renew{ID: 1, key: "a"}) // want `this start of stepped\.Renew loses a value, since encoding/json/v2 leaves out its field key of type string, which isn't exported: export the field, or set it in Handle$`
 		return err
 	}},
 
@@ -297,7 +297,7 @@ var Resumes = []Case{
 		return err
 	}},
 	{Ask[*Approve]{}, func(ctx context.Context) error {
-		_, err := workflow.Resume(ctx, "answer", &Approve{Sender: Mail{}}) // want `a run can't read the \*stepped\.Approve of a resume back, since encoding/json/v2 can't decode its field Sender of type stepped\.Sender, an interface with methods: declare the field as stepped\.Mail, or make the value in the worker$`
+		_, err := workflow.Resume(ctx, "answer", &Approve{Sender: Mail{}}) // want `a run can't read the \*stepped\.Approve of a resume back, since encoding/json/v2 can't decode its field Sender of type stepped\.Sender, an interface with methods: declare the field as stepped\.Mail, or make the value in the workflow$`
 		return err
 	}},
 	{Ask[Level]{}, func(ctx context.Context) error {
@@ -305,7 +305,7 @@ var Resumes = []Case{
 		return err
 	}},
 	{Vote{}, func(ctx context.Context) error {
-		_, err := workflow.Resume(ctx, "answer", Answer{Yes: true, by: "a"}) // want `this resume with stepped\.Answer loses a value, since encoding/json/v2 leaves out its field by of type string, which isn't exported: export the field, or set it in the worker$`
+		_, err := workflow.Resume(ctx, "answer", Answer{Yes: true, by: "a"}) // want `this resume with stepped\.Answer loses a value, since encoding/json/v2 leaves out its field by of type string, which isn't exported: export the field, or set it in the workflow$`
 		return err
 	}},
 

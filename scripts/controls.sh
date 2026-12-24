@@ -5847,7 +5847,7 @@ control "a report names the last field that is lost" internal/json/given/given.g
     's/r\.found\.Lost == nil && //' \
     go test -count=1 ./jsontype
 control "a zero is lost" internal/json/given/given.go \
-    's/ && !r\.zero\(value\)//' \
+    's/ && !r\.zero\(field\.Type\(\), value\)//' \
     go test -count=1 ./jsontype
 control "a field that isn't stored is read" internal/json/given/given.go \
     's/case k >= 0 && /case /' \
@@ -5882,7 +5882,7 @@ control "a value that may write null can't be decoded" internal/json/given/given
 control "a value that writes text may write null" internal/json/given/given.go \
     's/ && !decode\.WritesText\(concrete\)//' \
     go test -count=1 ./jsontype
-control "an empty lock is lost" internal/json/given/given.go \
+control "an empty list is lost" internal/json/given/given.go \
     's/return len\(literal\.Elts\) == 0/return len(literal.Elts) < 0/' \
     go test -count=1 ./jsontype
 control "a list is a zero" internal/json/given/given.go \
@@ -5907,7 +5907,49 @@ control "an element that can't be decoded is a field" internal/json/given/given.
     's/if strings\.HasSuffix\(path, "\]"\) \{/if strings.HasSuffix(path, "}") {/' \
     go test -count=1 ./jsontype
 control "a report tells to declare a type that can't be decoded" internal/json/given/given.go \
-    's/if decode\.Find\(concrete\) == nil \{/if true {/' \
+    's/if alike && returns\(concrete\) \{/if alike {/' \
+    go test -count=1 ./jsontype
+control "a type that decodes itself is read for its fields" internal/json/decode/decode.go \
+    's/if Itself\(t\) \{/if false {/' \
+    go test -count=1 ./internal/json/decode
+control "a field that can't be stored should be exported" internal/json/given/given.go \
+    's/if keeps\(field\.Type\(\)\) \{/if true {/' \
+    go test -count=1 ./jsontype
+control "a field that holds an interface with methods should be exported" internal/json/given/given.go \
+    's/return i\.Empty\(\)/return i != nil/' \
+    go test -count=1 ./jsontype
+control "a type that can't be encoded is read back" internal/json/given/given.go \
+    's/return encode\.Find\(t\) == nil && /return /' \
+    go test -count=1 ./jsontype
+control "a type that can't be decoded is read back" internal/json/given/given.go \
+    's/ && decode\.Find\(t\) == nil//' \
+    go test -count=1 ./jsontype
+control "a type that only decodes itself is read back" internal/json/given/given.go \
+    's/ && encode\.Itself\(t\) == decode\.Itself\(t\)//' \
+    go test -count=1 ./jsontype
+control "what a pointer or a list holds is always stored" internal/json/given/given.go \
+    's/\t\tt = holder\.Elem\(\)/\t\t_ = holder\n\n\t\treturn true/' \
+    go test -count=1 ./jsontype
+control "a struct of zeros is lost" internal/json/given/given.go \
+    's/if !r\.zero\(field\.Type\(\), element\) \{/if !r.zero(field.Type(), element) || true {/' \
+    go test -count=1 ./jsontype
+control "a struct is a zero" internal/json/given/given.go \
+    's/if !r\.zero\(field\.Type\(\), element\) \{/if !r.zero(field.Type(), element) \&\& false {/' \
+    go test -count=1 ./jsontype
+control "an array of zeros is lost" internal/json/given/given.go \
+    's/if !r\.zero\(u\.Elem\(\), element\) \{/if !r.zero(u.Elem(), element) || true {/' \
+    go test -count=1 ./jsontype
+control "an array is a zero" internal/json/given/given.go \
+    's/if !r\.zero\(u\.Elem\(\), element\) \{/if !r.zero(u.Elem(), element) \&\& false {/' \
+    go test -count=1 ./jsontype
+control "an interface that holds a zero is nil" internal/json/given/given.go \
+    's/if types\.IsInterface\(t\) \{\n\t\treturn r/if false {\n\t\treturn r/' \
+    go test -count=1 ./jsontype
+control "a pointer in a list is a zero" internal/json/given/given.go \
+    's/leaves out the &\.\n\t\treturn false/leaves out the \&.\n\t\treturn true/' \
+    go test -count=1 ./jsontype
+control "the elements of a list have one type" internal/json/given/given.go \
+    's/what, alike = "elements", r\.alike/what = "elements"/' \
     go test -count=1 ./jsontype
 control "a slice of jobs is a job" internal/json/stored/stored.go \
     's/types\.Identical\(pass\.TypesInfo\.TypeOf\(v\.Expr\), v\.Type\)/true/' \
