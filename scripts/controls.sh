@@ -1212,7 +1212,7 @@ control "a call of web.Request goes to no embedded struct tagged -" internal/val
     's/\(name == "" \|\| name == "-"\)/name == ""/' \
     go test -count=1 ./validationform
 control "a call of web.Request goes on past two fields of one name" internal/validation/form/request.go \
-    's/if a\.visit\(t, nil, authorizeAt\{\}\) \|\| /if a.visit(t, nil, authorizeAt{}) \&\& false || /' \
+    's/if a\.visit\(t, nil, authorizeAt\{\}\) \{/if a.visit(t, nil, authorizeAt{}) \&\& false {/' \
     go test -count=1 ./validationform
 control "a name that two fields have has path syntax" internal/validation/form/form.go \
     's/case p\.twice:/case false:/' \
@@ -3685,21 +3685,6 @@ control "the Authorize method of an interface's field is embedded" internal/vali
 control "the structs that an embedded struct embeds run no Authorize method" internal/validation/form/authorize.go \
     's/ && runsAuthorize\(deref/ \&\& false \&\& runsAuthorize(deref/' \
     go test -count=1 ./webform
-control "a call runs no Authorize method on nil" internal/validation/form/request.go \
-    's/ \|\| mayRunOnNil\(t\)//' \
-    go test -count=1 ./validationform
-control "an embedded interface is never nil" internal/validation/form/authorize.go \
-    's/\t\tif runsInterface\(f\) \{/\t\tif false {/' \
-    go test -count=1 ./validationform
-control "an embedded pointer is never nil" internal/validation/form/authorize.go \
-    's/inner != f\.Type\(\) && holdsAuthorize\(inner, nil\)/false/' \
-    go test -count=1 ./validationform
-control "every embedded pointer has an Authorize method" internal/validation/form/authorize.go \
-    's/inner != f\.Type\(\) && holdsAuthorize\(inner, nil\)/inner != f.Type()/' \
-    go test -count=1 ./validationform
-control "a pointer in an embedded struct is never nil" internal/validation/form/authorize.go \
-    's/inner == f\.Type\(\) && mayRunOnNil\(inner\) \|\| //' \
-    go test -count=1 ./validationform
 control "a call of web.Request gets out of a pointer to itself" internal/validation/form/bind.go \
     's/if contains\(pointers, t\) \{\n\t\t\treturn true/if contains(pointers, t) {\n\t\t\treturn false/' \
     go test -count=1 ./webform
@@ -3759,6 +3744,91 @@ control --in-place "the want of a destination isn't what the framework says" tes
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "the web page shows a report the analyzer doesn't give" docs/web.md \
     's/so Laravel would ignore it/so Laravel may ignore it/' \
+    go test -count=1 ./internal/readme
+# The Authorize methods that web.Request runs on nil.
+control "a call runs no Authorize method on nil" internal/validation/form/request.go \
+    's/(authorizeOnNil\(t, !fresh\)); ended \{/$1; false {/' \
+    go test -count=1 ./webform
+control "every form that a call is given is a new one" internal/validation/form/request.go \
+    's/authorizeOnNil\(t, !fresh\)/authorizeOnNil(t, false)/' \
+    go test -count=1 ./webform
+control "a form that the function makes is no new one" internal/validation/entry/entry.go \
+    's/\treturn !g\.Pointer\n/\treturn false\n/' \
+    go test -count=1 ./webform
+control "a literal without values is no new form" internal/validation/entry/entry.go \
+    's/len\(form\.Elts\) == 0/len(form.Elts) < 0/' \
+    go test -count=1 ./webform
+control "a literal with values is a new form" internal/validation/entry/entry.go \
+    's/len\(form\.Elts\) == 0/len(form.Elts) >= 0/' \
+    go test -count=1 ./webform
+control "a variable is a new form" internal/validation/entry/entry.go \
+    's/return ok && len/return !ok || len/' \
+    go test -count=1 ./webform
+control "new gives no new form" internal/validation/entry/entry.go \
+    's/\.IsBuiltin\(\) &&/.IsBuiltin() \&\& false \&\&/' \
+    go test -count=1 ./webform
+control "new of a value gives a new form" internal/validation/entry/entry.go \
+    's/ && info\.Types\[arg\.Args\[0\]\]\.IsType\(\)//' \
+    go test -count=1 ./webform
+control "any function gives a new form" internal/validation/entry/entry.go \
+    's/return info\.Types\[arg\.Fun\].*/return true/' \
+    go test -count=1 ./webform
+control "an embedded interface is never nil" internal/validation/form/authorize.go \
+    's/case runsInterface\(f\):/case false:/' \
+    go test -count=1 ./webform
+control "an embedded pointer is never nil" internal/validation/form/authorize.go \
+    's/case !holdsAuthorize\(inner, nil\):/case true:/' \
+    go test -count=1 ./webform
+control "every embedded pointer has an Authorize method" internal/validation/form/authorize.go \
+    's/case !holdsAuthorize\(inner, nil\):/case false:/' \
+    go test -count=1 ./webform
+control "a pointer in an embedded struct is never nil" internal/validation/form/authorize.go \
+    's/(authorizeOnNil\(inner, filled, way\.\.\.\)); ended \{/$1; false {/' \
+    go test -count=1 ./webform
+control "an embedded struct ends the walk for what is nil" internal/validation/form/authorize.go \
+    's/(authorizeOnNil\(inner, filled, way\.\.\.\)); ended \{/$1; true {/' \
+    go test -count=1 ./webform
+control "a form's Authorize method never sets a pointer" internal/validation/form/authorize.go \
+    's/filled = filled \|\| deref\(receiver\) != receiver/_ = receiver/' \
+    go test -count=1 ./webform
+control "an Authorize method of a value receiver sets a pointer" internal/validation/form/authorize.go \
+    's/deref\(receiver\) != receiver/receiver != nil/' \
+    go test -count=1 ./webform
+control "an embedded type's Authorize method runs before it as the form's" internal/validation/form/authorize.go \
+    's/(method, own := methodNamed\(t, "Authorize"\)); own \{/$1; own || method != nil {/' \
+    go test -count=1 ./webform
+control "an Authorize method sets no pointer of an embedded struct" internal/validation/form/authorize.go \
+    's/authorizeOnNil\(inner, filled, /authorizeOnNil(inner, false, /' \
+    go test -count=1 ./webform
+control "a pointer that may be nil is nil" internal/validation/form/authorize.go \
+    's/if filled \{\n\t\t\treturn nil, true/if filled \&\& false {\n\t\t\treturn nil, true/' \
+    go test -count=1 ./webform
+control "a form is read on past a pointer that may be nil" internal/validation/form/authorize.go \
+    's/if filled \{\n\t\t\treturn nil, true/if filled {\n\t\t\treturn nil, false/' \
+    go test -count=1 ./validationform
+control "a nil pointer of an embedded struct is at the call" internal/validation/form/authorize.go \
+    's/, around\.\.\.\)/, around[:0]...)/' \
+    go test -count=1 ./webform
+control "a nil pointer is at the closest embedded struct alone" internal/validation/form/authorize.go \
+    's/authorizeOnNil\(inner, filled, way\.\.\.\)/authorizeOnNil(inner, filled, f.Origin())/' \
+    go test -count=1 ./webform
+control "a generic form's nil pointer is reported for each instance" internal/validation/form/authorize.go \
+    's/way := append\(\[\]types\.Object\{f\.Origin\(\)\}/way := append([]types.Object{f}/' \
+    go test -count=1 ./webform
+control "the Lean model agrees with a method of a value receiver setting a pointer" internal/validation/form/authorize.go \
+    's/deref\(receiver\) != receiver/receiver != nil/' \
+    go test -tags leanmodel -count=1 -run TestAuthorizeOnNilAgreesWithLean ./internal/validation/form
+control "generated forms pass with every embedded pointer having an Authorize method" internal/validation/form/authorize.go \
+    's/case !holdsAuthorize\(inner, nil\):/case false:/' \
+    go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
+control --lean "the Lean model gives every Authorize method a value receiver" proof/Main.lean \
+    's/if pointer then \.pointer else \.value/if pointer then .value else .value/' \
+    go test -tags leanmodel -count=1 -run TestAuthorizeOnNilAgreesWithLean ./internal/validation/form
+control --in-place "the want of a nil pointer isn't what the framework says" testdata/web/authorize/nil.go \
+    's/which cannot run on a nil pointer/which may not run on a nil pointer/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the web page shows a nil pointer in words the analyzer doesn't give" docs/web.md \
+    's/which cannot run on a nil pointer/which may not run on a nil pointer/' \
     go test -count=1 ./internal/readme
 # The fields that input can't bind to, and their transform tags. Last, the place of
 # a Rules method that an embedded type gives.
@@ -3840,6 +3910,194 @@ control "another mistake of a generic type is the one of its type argument" inte
 control "a Rules method that an embedded type of another package gives is at the call" internal/validation/form/form.go \
     's/along\(t, index\[:len\(index\)-1\]\)/along(t, index[:0])/' \
     go test -count=1 ./validationform
+# The jobs that the queue is given: their Handle and optional methods, the queuejob
+# analyzer.
+control "a job has the methods of its pointer" internal/queue/jobtype/jobtype.go \
+    's/types\.NewMethodSet\(t\)/types.NewMethodSet(types.NewPointer(t))/' \
+    go test -count=1 ./queuejob
+control "a Handle method with a type parameter makes a job" internal/queue/jobtype/jobtype.go \
+    's/if method\.Signature\(\)\.TypeParams\(\)\.Len\(\) > 0/if false/' \
+    go test -count=1 ./queuejob
+control "a method that a value has is only its pointer's" internal/queue/jobtype/jobtype.go \
+    's/if Signature\(t, name\) != "" \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a Handle method of any signature makes a job" internal/queue/jobtype/jobtype.go \
+    's/return Signature\(t, Handle\) == HandleSignature/return Signature(t, Handle) != ""/' \
+    go test -count=1 ./queuejob
+control "an alias of context.Context is another type to a job" internal/queue/jobtype/jobtype.go \
+    's/types\.Unalias\(t\)\.\(type\)/t.(type)/' \
+    go test -count=1 ./queuejob
+control "a callback may take a batch without its pointer" internal/queue/jobtype/jobtype.go \
+    's/return "\*" \+ Spell/return Spell/' \
+    go test -count=1 ./queuejob
+control "a list of middleware is one middleware" internal/queue/jobtype/jobtype.go \
+    's/return "\[\]" \+ Spell/return Spell/' \
+    go test -count=1 ./queuejob
+control "a job method that gives a string gives anything" internal/queue/jobtype/jobtype.go \
+    's/return t\.Name\(\)/return "?"/' \
+    go test -count=1 ./queuejob
+control "a function that takes jobs isn't read" internal/queue/dispatch/dispatch.go \
+    's/\tclient \+ "Bulk": [^\n]*\n//' \
+    go test -count=1 ./internal/queue/dispatch
+control "a slice given to Dispatch is the jobs in it" internal/queue/dispatch/dispatch.go \
+    's/taker\.how == Several/taker.how != Listed/' \
+    go test -count=1 ./queuejob
+control "a slice given to Bulk is a job" internal/queue/dispatch/dispatch.go \
+    's/if !ok \{\n\t\t\tbreak/if true || !ok {\n\t\t\tbreak/' \
+    go test -count=1 ./queuejob
+control "a slice in a slice given to Bulk is a job" internal/queue/dispatch/dispatch.go \
+    's/\tfor \{\n/\tfor range 1 {\n/' \
+    go test -count=1 ./queuejob
+control "the jobs of a list of any aren't read" internal/queue/dispatch/dispatch.go \
+    's/elements != nil \{/elements != nil \&\& false {/' \
+    go test -count=1 ./queuejob
+control "a job of a list with an index is none" internal/queue/dispatch/dispatch.go \
+    's/element = indexed\.Value/_ = indexed/' \
+    go test -count=1 ./queuejob
+control "each job of a slice of one type is reported" internal/queue/dispatch/dispatch.go \
+    's/!types\.IsInterface\(slice\.Elem\(\)\)/slice == nil/' \
+    go test -count=1 ./queuejob
+control "a test's own schedule dispatches to the queue" internal/queue/dispatch/dispatch.go \
+    's/ \|\| name == schedule\+"Job" && !onParameter\(f\.info, call\)//' \
+    go test -count=1 ./queuejob
+control "a schedule in a variable is a parameter" internal/queue/dispatch/dispatch.go \
+    's/ok && v\.Kind\(\) == types\.ParamVar/ok \&\& v != nil/' \
+    go test -count=1 ./queuejob
+control "a schedule that a call returns is a parameter" internal/queue/dispatch/dispatch.go \
+    's/if !ok \{\n\t\treturn false\n\t\}\n\tv, ok/if !ok {\n\t\treturn true\n\t}\n\tv, ok/' \
+    go test -count=1 ./queuejob
+control "a queued listener's job isn't read" internal/queue/dispatch/dispatch.go \
+    's/name == listener \{/name == listener+"s" {/' \
+    go test -count=1 ./queuejob
+control "a queued listener's event is its job" internal/queue/dispatch/dispatch.go \
+    's/TypeArgs\(\)\.At\(1\)/TypeArgs().At(0)/' \
+    go test -count=1 ./queuejob
+control "a method expression's receiver is a job" internal/queue/dispatch/dispatch.go \
+    's/(args := entry\.Args\(f\.info, call\))/$1\n\targs = call.Args/' \
+    go test -count=1 ./queuejob
+control "one call that gives the arguments of a dispatch has several" internal/queue/dispatch/dispatch.go \
+    's/ \|\| taker\.first >= len\(args\)//' \
+    go test -count=1 ./queuejob
+control "a job in an interface is known" internal/queue/dispatch/dispatch.go \
+    's/types\.IsInterface\(t\) \|\| //' \
+    go test -count=1 ./queuejob
+control "nil is a job that is known" internal/queue/dispatch/dispatch.go \
+    's/t == types\.Typ\[types\.UntypedNil\] \|\| //' \
+    go test -count=1 ./queuejob
+control "a chain in a batch is a job" internal/queue/dispatch/dispatch.go \
+    's/name == "\*"\+queue\+"Chain" \|\| //' \
+    go test -count=1 ./queuejob
+control "a batch in a chain is a job" internal/queue/dispatch/dispatch.go \
+    's/ \|\| name == "\*"\+queue\+"PendingBatch"//' \
+    go test -count=1 ./queuejob
+control "any struct with Jobs lists jobs" internal/queue/dispatch/dispatch.go \
+    's/if jobtype\.Spell\(f\.info\.TypeOf\(lit\)\) != "go\.laravel\.com\.Options" \{/if _, ok := f.info.TypeOf(lit).Underlying().(*types.Struct); !ok {/' \
+    go test -count=1 ./queuejob
+control "any list of laravel.Options lists jobs" internal/queue/dispatch/dispatch.go \
+    's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != "Jobs"//' \
+    go test -count=1 ./queuejob
+control "a job of laravel.Options is dispatched" internal/queue/dispatch/dispatch.go \
+    's/f\.add\(f\.info\.TypeOf\(element\), Listed, element\)/f.add(f.info.TypeOf(element), One, element)/' \
+    go test -count=1 ./queuejob
+control "a package's listed job is dispatched" internal/queue/dispatch/dispatch.go \
+    's/taker\.how, arg/One, arg/' \
+    go test -count=1 ./queuejob
+control "a listed job that can't run is reported as a dispatch" internal/queue/handle/handle.go \
+    's/job\.How == dispatch\.Listed \|\| //' \
+    go test -count=1 ./queuejob
+control "a Handle method with the wrong signature is none" internal/queue/handle/handle.go \
+    's/case jobtype\.Signature\(t, jobtype\.Handle\) != "":/case false:/' \
+    go test -count=1 ./queuejob
+control "a Handle method of the pointer is none" internal/queue/handle/handle.go \
+    's/case jobtype\.PointerSignature\(t, jobtype\.Handle\) == jobtype\.HandleSignature:/case false:/' \
+    go test -count=1 ./queuejob
+control "a pointer's Handle method may have any signature" internal/queue/handle/handle.go \
+    's/(PointerSignature\(t, jobtype\.Handle\)) == jobtype\.HandleSignature/$1 != ""/' \
+    go test -count=1 ./queuejob
+control "a dispatched callback is no callback" internal/queue/handle/handle.go \
+    's/case isCallback\(t\):/case false:/' \
+    go test -count=1 ./queuejob
+control "a callback has a Then, Catch, or Finally of any signature" internal/queue/handle/handle.go \
+    's/(jobtype\.Signature\(t, name\)) == signature/$1 != "" \&\& signature != ""/' \
+    go test -count=1 ./queuejob
+control "a callback can't take the batch" internal/queue/handle/handle.go \
+    's/, "\(context\.Context, \*go\.laravel\.com\/queue\.Batch\) error"\}/}/' \
+    go test -count=1 ./queuejob
+control "a dispatched slice has no words of its own" internal/queue/handle/handle.go \
+    's/case !unnamed && /case true || !unnamed \&\& /' \
+    go test -count=1 ./queuejob
+control "a dispatch whose words aren't known is reported" internal/queue/handle/handle.go \
+    's/; words != "" \{/; words != "" || true {/' \
+    go test -count=1 ./queuejob
+control "a job that can't run has a method that is never called" internal/queue/optional/optional.go \
+    's/!jobtype\.IsJob\(job\.Type\) \|\| //' \
+    go test -count=1 ./queuejob
+control "a method that is never called is reported at each job" internal/queue/optional/optional.go \
+    's/seen\.Set\(job\.Type, true\) != nil/seen.Set(job.Type, true) == 1/' \
+    go test -count=1 ./queuejob
+control "an optional method may have any signature" internal/queue/optional/optional.go \
+    's/ != m\.signature \|\|/ == "" ||/' \
+    go test -count=1 ./queuejob
+control "a job without options has an ID" internal/queue/optional/optional.go \
+    's/if method == nil \{\n\t\treturn true/if method == nil {\n\t\treturn false/' \
+    go test -count=1 ./queuejob
+control "the Failed method isn't an optional one" internal/queue/optional/optional.go \
+    's/\t\{"Failed", [^\n]*\n//' \
+    go test -count=1 ./queuejob
+control "a method whose job's words aren't known is reported" internal/queue/optional/optional.go \
+    's/if words != "" \{/if words != "" || true {/' \
+    go test -count=1 ./queuejob
+control "a queued listener's job may be a pointer" internal/queue/dispatch/dispatch.go \
+    's/if j\.How == Heard \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a slice of a named type is a job without a Handle method" internal/queue/handle/handle.go \
+    's/!unnamed && !holdsJobs\(t\)/!unnamed/' \
+    go test -count=1 ./queuejob
+control "a slice of anything holds jobs" internal/queue/handle/handle.go \
+    's/return ok && \(types\.IsInterface\(slice\.Elem\(\)\) \|\| jobtype\.IsJob\(slice\.Elem\(\)\)\)/return ok \&\& slice != nil/' \
+    go test -count=1 ./queuejob
+control "a list of any holds no jobs" internal/queue/handle/handle.go \
+    's/types\.IsInterface\(slice\.Elem\(\)\) \|\| //' \
+    go test -count=1 ./queuejob
+control "Dispatch takes a slice as the jobs in it" internal/queue/handle/handle.go \
+    's/case job\.How == dispatch\.Several:/case true:/' \
+    go test -count=1 ./queuejob
+control "options without a field for an ID ask for it" internal/queue/optional/optional.go \
+    's/!ok \|\| slices/!ok || true || slices/' \
+    go test -count=1 ./queuejob
+control "options with a field for an ID ask for none" internal/queue/optional/optional.go \
+    's/!ok \|\| slices/!ok || false \&\& slices/' \
+    go test -count=1 ./queuejob
+control "options that aren't a literal ask for no ID" internal/queue/optional/optional.go \
+    's/if literal == nil \{\n\t\treturn false/if literal == nil {\n\t\treturn true/' \
+    go test -count=1 ./queuejob
+control "the options of a generic job aren't found" internal/queue/optional/optional.go \
+    's/, method\.Origin\(\)\)/, method)/' \
+    go test -count=1 ./queuejob
+control "a return without a value gives unknown options" internal/queue/optional/optional.go \
+    's/return &ast\.CompositeLit\{\}/return nil/' \
+    go test -count=1 ./queuejob
+control --in-place "a dispatch that fails has no want" testdata/queue/handle/handle.go \
+    's/(Dispatch\(ctx, Bare\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADispatchWithoutAHandleMethodFails ./oracle'
+control --in-place "a job that runs has a want" testdata/queue/handle/handle.go \
+    's/\{\[\]any\{Linked\{\}\}, nil, (func[^\n]*\n[^\n]*Linked\{\}\))/{nil, Linked{}, $1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADispatchWithoutAHandleMethodFails ./oracle'
+control --in-place "a listener that boots has a want" testdata/queue/handle/handle.go \
+    's/(laravel\.ListenQueued\(toSend\))/$1 \/* the job *\/ }, \/\/ want `x`\n\tfunc() laravel.Listener { return $1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADispatchWithoutAHandleMethodFails ./oracle'
+control --in-place "a method that the framework calls has a want" testdata/queue/optional/optional.go \
+    's/(queue\.Dispatch\(ctx, Kept\{ID: "a"\}\))/$1 \/\/ want `never calls the Failed method`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle'
+control --in-place "a method that is never called has no want" testdata/queue/optional/optional.go \
+    's/(queue\.Dispatch\(ctx, Retried\{ID: 1\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle'
+control "the queues page shows a report the analyzer doesn't give" docs/queues.md \
+    's/a slice isn\x27t a job/a list isn\x27t a job/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of queuejob need a row in SITES.md" internal/sites/sites_test.go \
+    's/"handle", "optional", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \

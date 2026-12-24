@@ -7,10 +7,11 @@
 // and with checkBindSchema, which refuses a type that input can't bind to and a
 // wrong transform tag. One that validates walks with checkAuthorizeSchema next,
 // which refuses two fields of one name and an Authorize method that it can't
-// call, and last with checkSchema, as validation.Validate does. That one refuses a misplaced
-// Sometimes and two fields of one name, and also a Rules method that it can't
-// call and a name with path syntax. Line numbers are those of go.laravel.com
-// v0.5.0.
+// call. It then runs the form's Authorize methods, and refuses one of a pointer or
+// an interface that is nil. Last it walks with checkSchema, as validation.Validate
+// does. That one refuses a misplaced Sometimes and two fields of one name, and also
+// a Rules method that it can't call and a name with path syntax. Line numbers are
+// those of go.laravel.com v0.5.0.
 package form
 
 import (

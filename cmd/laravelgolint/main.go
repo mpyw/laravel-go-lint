@@ -12,8 +12,8 @@
 // a Rules method that they can't call, and a JSON name that two fields have or
 // that has a dot. It checks the fields and the Authorize methods of the forms that
 // web is given, which panics on a field that input can't bind to, on a wrong
-// transform tag, and on a method that it would ignore or can't call, and that what
-// it binds input to is a pointer.
+// transform tag, and on a method that it would ignore, can't call, or runs on nil,
+// and that what it binds input to is a pointer.
 // It checks the field pointers that a form's rules are given, which panic when
 // they aren't of a field that input can name, and the fields that rule.Each is
 // given to, which panics on one that isn't a slice, an array, or a map with
@@ -27,6 +27,8 @@
 // transaction around them, as github.com/mpyw/txbypass does.
 // It checks the paths of go.laravel.com/routing routes, one of which stops the
 // boot when the router can't read it.
+// It checks that the jobs that go.laravel.com/queue is given have a Handle method
+// that it can call, and optional methods that it doesn't skip.
 // And it reports the calls that do nothing, with no message, because the
 // changed copy they return is dropped, such as a router's Middleware.
 package main

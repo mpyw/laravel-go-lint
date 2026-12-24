@@ -20,9 +20,10 @@ import (
 )
 
 // The generator of forms that TestWalkAgreesWithLean,
-// TestAuthorizeWalkAgreesWithLean, TestBindWalkAgreesWithLean, and
-// TestWalkAgreesWithTheFramework share. It writes a package of struct types that
-// hold one another, with a Sometimes in the wrong place now and then.
+// TestAuthorizeWalkAgreesWithLean, TestAuthorizeOnNilAgreesWithLean,
+// TestBindWalkAgreesWithLean, and TestWalkAgreesWithTheFramework share. It writes
+// a package of struct types that hold one another, with a Sometimes in the wrong
+// place now and then.
 
 const (
 	genForms    = 60
@@ -31,6 +32,7 @@ const (
 	genDotted   = 6
 	genGuarded  = 16
 	genBounds   = 24
+	genNils     = 16
 )
 
 // genDecls declares what the generated types use, besides one another.
@@ -55,6 +57,11 @@ type (
 	guard   struct{}
 	Wrapped struct{ Guard }
 	wrapped struct{ *Desk }
+	Plain   struct{}
+
+	Filled struct{ *Desk }
+	Copied struct{ *Desk }
+	Bossed struct{ Ruled }
 
 	Policy    interface{ Authorize(*web.Request) error }
 	BadPolicy interface{ Authorize() error }
@@ -78,6 +85,9 @@ func (Ignored) Authorize() error            { return nil }
 func (guard) Authorize(*web.Request) error  { return nil }
 func (Tokens) Authorize(*web.Request) error { return nil }
 func (tokens) Authorize(*web.Request) error { return nil }
+
+func (*Filled) Authorize(*web.Request) error { return nil }
+func (Copied) Authorize(*web.Request) error  { return nil }
 
 func (*Parser) UnmarshalText([]byte) error { return nil }
 func (*Code) UnmarshalText([]byte) error   { return nil }
@@ -328,6 +338,30 @@ func (g *gen) genBinds(name string, i int, earlier []string) {
 	g.src.WriteString("}\n\n")
 }
 
+// genNil writes the form name, which may have an Authorize method of either
+// receiver, and embeds types that the framework runs one of, by value and by
+// pointers, which are nil. One of these may be one of the earlier forms.
+func (g *gen) genNil(name string, earlier []string) {
+	fmt.Fprintf(&g.src, "type %s struct {\n", name)
+	types := append([]string{"Policy", "Guard", "Desk", "Wrapped", "Plain", "Filled", "Copied"}, earlier...)
+	for _, at := range g.r.Perm(len(types))[:1+g.r.IntN(3)] {
+		typ := types[at]
+		if typ != "Policy" && g.oneIn(4) {
+			typ = "*" + typ
+		}
+		tag := ""
+		if g.oneIn(5) {
+			tag = " `json:\"-\"`"
+		}
+		fmt.Fprintf(&g.src, "\t%s%s\n", typ, tag)
+	}
+	g.src.WriteString("}\n\n")
+	if g.oneIn(3) {
+		receiver := []string{"", "*"}[g.r.IntN(2)] + name
+		fmt.Fprintf(&g.src, "func (%s) Authorize(*web.Request) error { return nil }\n\n", receiver)
+	}
+}
+
 // A genForm is a form's type, and the type that gives it to the framework,
 // which for a generic one is an instance.
 type genForm struct {
@@ -399,6 +433,19 @@ func (g *gen) write() []genForm {
 		name := fmt.Sprintf("B%d", i)
 		g.genBinds(name, i, bound)
 		bound = append(bound, name)
+		forms = append(forms, genForm{name, name, false})
+	}
+	// And each way to an Authorize method that runs on nil. Filled and Copied each
+	// have a method that runs before it. Bossed embeds a type whose Rules method the
+	// framework can't call.
+	for _, name := range []string{"Filled", "Copied", "Bossed"} {
+		forms = append(forms, genForm{name, name, false})
+	}
+	var nils []string
+	for i := range genNils {
+		name := fmt.Sprintf("N%d", i)
+		g.genNil(name, nils)
+		nils = append(nils, name)
 		forms = append(forms, genForm{name, name, false})
 	}
 

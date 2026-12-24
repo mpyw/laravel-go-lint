@@ -12,6 +12,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
+	"github.com/mpyw/laravel-go-lint/queuejob"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
@@ -36,4 +37,5 @@ var All = []*analysis.Analyzer{
 	builderresult.Analyzer,
 	routeurl.Analyzer,
 	webform.Analyzer,
+	queuejob.Analyzer,
 }

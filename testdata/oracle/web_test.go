@@ -13,9 +13,8 @@ import (
 	"example.com/app/web/target"
 )
 
-// webWords matches the panics that webform reports. It leaves out those of an
-// Authorize method that the framework runs on nil.
-var webWords = regexp.MustCompile(`^the Authorize method of |^nested struct .* Authorize|^unexported embedded |^embedded non-struct type | needs? a non-nil pointer|^field .* has (unbindable|unknown transform|transform) |^cannot bind request input into `)
+// webWords matches the panics that webform reports.
+var webWords = regexp.MustCompile(`^the Authorize method of |^nested struct .* Authorize|^unexported embedded |^embedded (non-struct type|pointer struct|interface) | needs? a non-nil pointer|^field .* has (unbindable|unknown transform|transform) |^cannot bind request input into `)
 
 // webArea is the cases of the forms that web.Request is given: those with a field
 // that input can't bind to, those with an Authorize method, and those that aren't
@@ -40,6 +39,7 @@ var webArea = func() area {
 		"web/authorize.Signatures": authorize.Signatures,
 		"web/authorize.Nested":     authorize.Nested,
 		"web/authorize.Embedded":   authorize.Embedded,
+		"web/authorize.Nil":        authorize.Nil,
 		"web/target.Destinations":  target.Destinations,
 	} {
 		for _, c := range cases {
