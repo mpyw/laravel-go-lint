@@ -187,6 +187,12 @@ func (w *walk) variable(e ast.Expr) types.Object {
 	}
 }
 
+// forget drops what is known of every struct made on the way, once code may have
+// changed one of them. Two variables may point to the same.
+func (w *walk) forget() {
+	maps.DeleteFunc(w.vars, func(_ types.Object, v value) bool { return v.kind == built })
+}
+
 // know notes what v is.
 func (w *walk) know(v types.Object, is value) {
 	if w.loose[v] {
@@ -433,6 +439,7 @@ func (w *walk) set(e ast.Expr, is value) {
 		return
 	}
 	if _, whole := ast.Unparen(e).(*ast.Ident); !whole {
+		w.forget()
 		is = value{}
 	}
 	w.know(v, is)
@@ -453,7 +460,11 @@ func (w *walk) exprs(exprs []ast.Expr) ([]value, result) {
 			v, r := w.expr(e.X)
 			switch v.kind {
 			case null:
-				return []value{{kind: null}, {kind: no}}, r
+				// One that fails gives the zero value. A type switch has no type.
+				if e.Type == nil {
+					return []value{{}}, r
+				}
+				return []value{zero(w.info.TypeOf(e.Type)), {kind: no}}, r
 			case bare, derived:
 				return []value{v}, r
 			}
@@ -554,6 +565,9 @@ func (w *walk) field(e *ast.SelectorExpr) (value, result) {
 }
 
 func zero(t types.Type) value {
+	if _, ok := t.(*types.TypeParam); ok {
+		return value{}
+	}
 	switch t := t.Underlying().(type) {
 	case *types.Pointer, *types.Interface, *types.Signature, *types.Map, *types.Slice, *types.Chan:
 		return value{kind: null}
@@ -656,6 +670,10 @@ func (w *walk) callExpr(e *ast.CallExpr) ([]value, result) {
 	if r.ended {
 		return nil, r
 	}
+	// The call may change what it is given, whether its source is known or not.
+	if recv.kind == built || slices.ContainsFunc(args, func(v value) bool { return v.kind == built }) {
+		defer w.forget()
+	}
 	if tv := w.info.Types[e.Fun]; tv.IsType() {
 		return args, result{}
 	} else if tv.IsBuiltin() {
@@ -682,12 +700,6 @@ func (w *walk) callExpr(e *ast.CallExpr) ([]value, result) {
 	got := w.s.call(fn, recv, args, w.maybe)
 	if got.panics != "" {
 		return nil, got
-	}
-	// The call may have changed what a pointer points to.
-	for _, arg := range e.Args {
-		if id, ok := ast.Unparen(arg).(*ast.Ident); ok && w.vars[w.info.ObjectOf(id)].kind == built {
-			delete(w.vars, w.info.ObjectOf(id))
-		}
 	}
 
 	return got.returns, result{}

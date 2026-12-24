@@ -61,7 +61,7 @@ func TestAContextWithoutTheApplicationPanics(t *testing.T) {
 	for _, run := range []func(*testing.T){bare.Test, bare.Attempt, bare.Works} {
 		check("Test", run, func() { run(t) })
 	}
-	check("Helper", bare.Helper, func() { bare.Helper(t) })
+	check("Helper", bare.Helper, func() { bare.Helper(bare.Served{TB: t}) })
 	check("Embedded", bare.Embedded, func() { bare.Embedded(bare.Suite{T: t}) })
 	check("Benchmark", bare.Benchmark, func() {
 		// The benchmark runs in a goroutine of its own.

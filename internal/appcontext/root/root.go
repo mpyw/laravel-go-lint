@@ -13,13 +13,13 @@ import (
 )
 
 // starts are the functions that give a context without any value. T, B, and F
-// of testing get their method from common. The context that laraveltest gives is
+// of testing get their method from common. TB isn't here: it may hold a test of
+// the application's own, whose Context gives that of a client. The context that laraveltest gives is
 // that of its Client, and it leaves the test's as it is.
 var starts = map[string]bool{
 	"context.Background":        true,
 	"context.TODO":              true,
 	"(*testing.common).Context": true,
-	"(testing.TB).Context":      true,
 }
 
 // wrappers are the functions of the standard library that give the context of
@@ -57,10 +57,9 @@ func (r *Roots) Bare(e ast.Expr) bool {
 
 		return ok && r.variable(v)
 	case *ast.CallExpr:
-		// TB is an interface, so its method has no static callee.
-		fn, ok := typeutil.Callee(r.pass.TypesInfo, e).(*types.Func)
+		fn := typeutil.StaticCallee(r.pass.TypesInfo, e)
 
-		return ok && (starts[fn.FullName()] || wrappers[fn.FullName()] && r.Bare(e.Args[0]))
+		return fn != nil && (starts[fn.FullName()] || wrappers[fn.FullName()] && r.Bare(e.Args[0]))
 	}
 
 	return false

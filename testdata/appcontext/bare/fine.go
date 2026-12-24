@@ -49,6 +49,16 @@ var Fine = []func(){
 	func() { _ = rate.PerMinute(1) },
 }
 
+// Served is a test whose context is that of the client.
+type Served struct{ testing.TB }
+
+func (Served) Context() context.Context { return Client.Context() }
+
+// Helper is given a test that may be Served.
+func Helper(t testing.TB) {
+	_ = config.From(t.Context())
+}
+
 // Works gives the context of a test to a function that doesn't need an
 // application.
 func Works(t *testing.T) {

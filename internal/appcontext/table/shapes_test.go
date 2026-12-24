@@ -219,6 +219,43 @@ func RecoversByName(ctx context.Context) *App {
 	return get(ctx, "shape.RecoversByName")
 }
 
+func Options(ctx context.Context, options ...func(*Handle)) *App {
+	h := &Handle{}
+	for _, option := range options {
+		option(h)
+	}
+	return h.in(ctx, "shape.Options")
+}
+
+func Option(ctx context.Context, option func(*Handle)) *App {
+	h := &Handle{}
+	option(h)
+	return h.in(ctx, "shape.Option")
+}
+
+func (h *Handle) use(app *App) { h.app = app }
+
+func ChangedByMethod(ctx context.Context, app *App) *App {
+	h := &Handle{}
+	h.use(app)
+	return h.in(ctx, "shape.ChangedByMethod")
+}
+
+func ChangedByAlias(ctx context.Context, app *App) *App {
+	h := &Handle{}
+	other := h
+	other.app = app
+	return h.in(ctx, "shape.ChangedByAlias")
+}
+
+func WithoutName(ctx context.Context) *App {
+	name, _ := ctx.Value("name").(string)
+	if name == "" {
+		return nil
+	}
+	return get(ctx, "shape.WithoutName")
+}
+
 func Replaced(ctx context.Context, other context.Context) *App {
 	ctx = replace(ctx)
 	return get(ctx, "shape.Replaced")

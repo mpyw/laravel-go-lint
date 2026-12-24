@@ -4105,11 +4105,8 @@ control "context.TODO isn't a start of a context" internal/appcontext/root/root.
 control "a test's context isn't a start" internal/appcontext/root/root.go \
     's/\t\"\(\*testing\.common\)\.Context\": true,\n//' \
     go test -count=1 ./appcontext
-control "the context of a testing.TB isn't a start" internal/appcontext/root/root.go \
-    's/\t\"\(testing\.TB\)\.Context\": +true,\n//' \
-    go test -count=1 ./appcontext
-control "a method of an interface has no callee" internal/appcontext/root/root.go \
-    's/typeutil\.Callee\(r\.pass\.TypesInfo, e\)\.\(\*types\.Func\)/typeutil.StaticCallee(r.pass.TypesInfo, e), true/; s/return ok && \(starts/return ok \&\& fn != nil \&\& (starts/' \
+control "the context of a testing.TB has no application" internal/appcontext/root/root.go \
+    's/(\t"context\.TODO": +true,\n)/$1\t"(testing.TB).Context": true,\n/; s/fn := typeutil\.StaticCallee\(r\.pass\.TypesInfo, e\)/fn, _ := typeutil.Callee(r.pass.TypesInfo, e).(*types.Func)/' \
     go test -count=1 ./appcontext
 control "context.WithValue isn't followed" internal/appcontext/root/root.go \
     's/\t\"context\.WithValue\": +true,\n//' \
@@ -4179,6 +4176,18 @@ control "a variable that another function may assign by its address keeps its va
     go test -count=1 ./internal/appcontext/table
 control "a variable that a loop assigns keeps its value" internal/appcontext/table/source_test.go \
     's/for _, v := range w\.assigned\(stmt\) \{\n\t\tdelete\(w\.vars, v\)/for range w.assigned(stmt) {/' \
+    go test -count=1 ./internal/appcontext/table
+control "an unknown function leaves its arguments as they were" internal/appcontext/table/source_test.go \
+    's/if recv\.kind == built \|\| slices\.ContainsFunc\(args, [^\n]*\{\n/if recv.kind == built {\n/' \
+    go test -count=1 ./internal/appcontext/table
+control "a method leaves its receiver as it was" internal/appcontext/table/source_test.go \
+    's/if recv\.kind == built \|\| slices/if slices/' \
+    go test -count=1 ./internal/appcontext/table
+control "a struct has one variable" internal/appcontext/table/source_test.go \
+    's/\t\tw\.forget\(\)\n\t\tis = value\{\}/\t\tis = value{}/' \
+    go test -count=1 ./internal/appcontext/table
+control "a type assertion that fails gives nil" internal/appcontext/table/source_test.go \
+    's/\{zero\(w\.info\.TypeOf\(e\.Type\)\), \{kind: no\}\}/{{kind: null}, {kind: no}}/' \
     go test -count=1 ./internal/appcontext/table
 control "a deferred function that recovers leaves the panic" internal/appcontext/table/source_test.go \
     's/ && recovers\(w\.s\.decls\[fn\.Origin\(\)\]\.Body\) \{\n\t\t\tw\.left = true/ \&\& w.left {\n\t\t\tw.left = true/' \

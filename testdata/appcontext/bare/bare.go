@@ -130,12 +130,6 @@ func Attempt(t *testing.T) {
 	queuetest.Attempt(t, t.Context(), SendMail{}) // want `queue\.From needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
 }
 
-// Helper is given the test as a testing.TB.
-func Helper(t testing.TB) {
-	ctx := t.Context()
-	_ = config.From(ctx) // want `config\.From needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
-}
-
 // Embedded calls the method of the test that a suite embeds.
 func Embedded(s Suite) {
 	_ = config.From(s.Context()) // want `config\.From needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`

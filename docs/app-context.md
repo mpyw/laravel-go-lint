@@ -59,7 +59,7 @@ _ = db.Transaction(ctx, transfer)
 
 The analyzer follows a variable that is given one value and never assigned again, and the functions of the standard library that add to a context: `WithValue`, `WithCancel`, `WithTimeout`, and the others of `context`, and `signal.NotifyContext`. None of them can add an application.
 
-The call can have another report too, such as [`queuejob`](queues.md#queuejob)'s on a job that can't run, or [`routeurl`](routes.md#routeurl)'s on the parameters of a URL. Each is a mistake of its own. The framework finds the context first.
+The call can have another report too, such as [`queuejob`](queues.md#queuejob)'s on a job that can't run, or [`routeurl`](routes.md#routeurl)'s on the parameters of a URL. Each is a mistake of its own. Most often the framework finds the context first. A few functions panic for another mistake before that, such as `model.FirstOrCreate` for a wrong column, and `laravel.OnFinish` for a nil callback. The report is what they say once that is fixed.
 
 #### A name that isn't in the code
 
@@ -97,6 +97,8 @@ _, _ = schema.HasTable(context.TODO(), "users")
 > [!NOTE]
 > `model.Save`, `model.FirstOrCreate`, `workflow.StartOnce`, and `workflow.Resume` find another mistake first, and return an error for it: a model without an ID, no attributes, an empty key, and a value that JSON can't encode. The report is what they say once that is fixed.
 
+A test that expects this panic on purpose is reported too. To silence it, give the context through a parameter, as `theme` below does. With golangci-lint, a `//nolint:laravelgolint` on the line works too.
+
 ## When it stays silent
 
 <table>
@@ -118,6 +120,18 @@ theme(context.Background())
 
 </td>
 <td>A parameter may be any context. The analyzer doesn't look at what the callers give.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func setUp(t testing.TB) {
+	_ = config.From(t.Context())
+}
+```
+
+</td>
+<td>A <code>testing.TB</code> may be a test type of your own, whose <code>Context</code> gives that of a client. The context of a <code>*testing.T</code>, <code>*testing.B</code>, or <code>*testing.F</code> is checked.</td>
 </tr>
 <tr>
 <td>
