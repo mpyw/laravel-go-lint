@@ -12,7 +12,7 @@
   <!-- /site:skip -->
 </div>
 
-Go analyzers for [Laravel Go](https://go.laravel.com) that find, before the program runs, the mistakes the framework would panic on at run time, return an error for, or silently ignore. They check the framework area by area: models, factories, scheduling, database queries, and part of routing, web requests, queues, authentication and validation today, with the other areas planned. [What it checks](#what-it-checks) lists every area, with a page for each.
+Go analyzers for [Laravel Go](https://go.laravel.com) that find, before the program runs, the mistakes the framework would panic on at run time, return an error for, or silently ignore. They check the framework area by area: models, factories, scheduling, database queries, and part of routing, web requests, queues, authentication, validation and the application context today, with the other areas planned. [What it checks](#what-it-checks) lists every area, with a page for each.
 
 ## Overview
 
@@ -77,6 +77,7 @@ Each area of Laravel Go has a page. The page of a checked area gives every repor
 | [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | The jobs that `go.laravel.com/queue` is given and can't run, such as `queue.Dispatch(r, jobs.SendMail{})` when `Handle` has a pointer receiver, which fail each time they are dispatched, and [optional methods](docs/queues.md#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls on a value for the same reason. The page lists the checks still planned |
 | [Authentication and authorization](docs/auth.md) | [`modelcolumn`](docs/auth.md#modelcolumn) | The `Username` of a `go.laravel.com/auth` `ModelUsers`, when it names a column that the user model lacks. The page lists the checks still planned |
 | [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery), [`dbmigrate`](docs/database.md#dbmigrate), [`dbtransaction`](docs/database.md#dbtransaction) | From `dbquery`, what the query builder of `go.laravel.com/db` refuses, also in a `go.laravel.com/model` query: operators such as `in` and `==`, values that can't be a list, such as an `int64` given to `WhereIn` or `db.In`, and values that can't be an embedding, such as a `[]float64` given to `OrderByVectorDistance`. Also destinations that rows can't be scanned into, such as a slice given to `GetInto` without its `&`, and updates and deletes of a `db.Table` query that can't take them, such as one with an order or a limit. From `dbmigrate`, the column defaults that a migration's `Default` refuses, such as a `time.Duration`, the [calls of a blueprint](docs/database.md#calls-that-a-blueprint-refuses) that fail on every database, such as an `Enum` without values, a file of `database/migrations` that isn't in `All`, which [`migrate` skips](docs/database.md#migration-files-that-arent-in-all), and an entry of `All` without a name or a function, or with another's name. From `dbtransaction`, which is [txbypass](https://github.com/mpyw/txbypass), the queries that run outside the transaction around them, such as one given the request inside the callback of `db.Transaction` |
+| [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | A context without the application, `context.Background()`, `context.TODO()`, or a test's `t.Context()`, given to a function of any package of Laravel Go that panics on one, such as `cache.Get[string](context.Background(), "k")`. The page lists the checks still planned |
 
 These areas are planned. Each page lists what it will check:
 
@@ -84,7 +85,7 @@ These areas are planned. Each page lists what it will check:
 - [Search](docs/search.md)
 - [Storage, cache and HTTP client](docs/infra.md)
 - [Application, config and console](docs/app.md)
-- [Application context](docs/app-context.md) and [JSON values](docs/json.md), which cross every area
+- [JSON values](docs/json.md), which cross every area
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
 

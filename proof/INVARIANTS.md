@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, and J of the jobs of `go.laravel.com/queue`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue`, and X of the context that every package of the framework takes. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -17,7 +17,7 @@ The families A to N are of the model area, `go.laravel.com/model`, P of the fact
 | Open | Nothing checks it. The row says what would. |
 
 A row's evidence column names every check that applies. The status is the strongest one.
-Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, and in family J under `testdata/queue/`.
+Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, and in family X under `testdata/appcontext/`.
 
 > [!NOTE]
 > `relation.go:226-241` is `OrderUnsure`.
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 38 |
-| Oracle | 188 |
-| Test | 72 |
+| Oracle | 192 |
+| Test | 73 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 324 |
+| Total | 329 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -496,6 +496,18 @@ The queue area, `go.laravel.com/queue`. The `queuejob` analyzer reports a job th
 | J5 | There is no report on an optional method when the fix wouldn't make the framework call it: on one with another signature than the framework's, which would stop the boot with a value receiver, or change nothing, and on a `UniqueID` or a `DebounceID` that the job's options are known not to ask for (`queue/queue.go:617-629`): its value has no `JobOptions`, or one that returns a literal without `Unique` and `UniqueFor`, or without `DebounceFor`. Only a method of the same package whose first statement returns a literal, or nothing, is read. With any other, the report still holds that the queue never calls the ID method, but the options may not ask for it. Nor is there on a job that can't run (J1), or on words that aren't known (G4). | Test | `optional/unsure.go`. Controls "an optional method may have any signature", "a job without options has an ID", "options without a field for an ID ask for it", "options with a field for an ID ask for none", "options that aren't a literal ask for no ID", "the options of a generic job aren't found", "a return without a value gives unknown options", "a job that can't run has a method that is never called", "a method whose job's words aren't known is reported". |
 | J6 | An optional method has one report in a package for each type, at the first value of it. The value may be dispatched, or only listed, in a literal of `laravel.Options.Jobs` or by `(*laravel.Registrar).Jobs`. A listed value that can't run has no report, since the boot fails on it, with words of the framework's that no analyzer gives yet. | Oracle | `optional/optional.go` (`Lists`), `optional/unsure.go` (analysistest only). Controls "a method that is never called is reported at each job", "any struct with Jobs lists jobs", "any list of laravel.Options lists jobs", "a job of laravel.Options is dispatched", "a package's listed job is dispatched", "a listed job that can't run is reported as a dispatch". |
 
+## X. Application context
+
+The context that a function of any package of the framework is given. The `appcontext` analyzer reports one that is certain to have no application, where the function panics without one. `scope.Get` and `scope.Once` raise the panic (`internal/scope/scope.go:54`), with the name that their caller gives. `internal/appcontext/table` holds the functions, `internal/appcontext/root` tells where a context starts, and `internal/appcontext/entry` holds the check. Fixture paths are under `testdata/appcontext/`. There is no Lean model: the check is a lookup of the function and a walk back from the argument, and no report depends on another call.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| X1 | A report means that the call panics each time it runs, in the report's words. Each function in the table looks for the application in the context before it may return, whatever else it is given. The name in the panic is that of the function that looked, which isn't always the one called: `date.Today` panics as `date.Now`, and `view.VendorAsset` as `urls.To`. Five functions may return an error first, for another mistake: `model.Save` for a model without an ID, `model.FirstOrCreate` for no attributes, `workflow.Resume` for a value that JSON can't encode, and the two `StartOnce` for an empty key. | Oracle | `TestEachFunctionOfTheTablePanics` calls each function of the table. Controls "the report says less than the framework", "the table has another name than the framework", "a function of the table isn't called". |
+| X2 | The table is every exported function and method of the framework that X1 is true of, and that panics in one way. `TestTableIsTheFrameworks` makes it from the source: it walks each function that takes a context, with one that has no value of the framework's, and follows its calls. A function that may return first, or with two names in its panic, isn't in it. So a method isn't when its receiver may have an application of its own, such as those of `cache.Use`. | Test | `TestTableIsTheFrameworks`. `TestSourceReadsEachShape` runs the walk on a small framework. Controls "the table lacks a function", "a function that may return first always panics", "a panic of another mistake is a way out", "a function with two names in its panic has the last", "a value that the framework adds to a context is none", "a variable that a function literal assigns keeps its value", "a variable that another function may assign by its address keeps its value", "a variable that a loop assigns keeps its value", "a deferred function that recovers leaves the panic", "a receiver that a function makes has unknown fields". |
+| X3 | A context has no application when it starts with `context.Background`, `context.TODO`, or the `Context` method of a `testing.T`, `B`, `F`, or `TB`, and passes only through the functions of `context`, `signal.NotifyContext`, and variables that nothing assigns again. The key of the application is a type of `internal/scope`, so no other code can add it. A client of `laraveltest` doesn't change the context of its test. | Oracle | `TestAContextWithoutTheApplicationPanics` runs each case of `bare/bare.go`, with a client. Only `analysistest` checks the case of a fuzz test. Controls "context.TODO isn't a start of a context", "a test's context isn't a start", "the context of a testing.TB isn't a start", "a method of an interface has no callee", "context.WithValue isn't followed", "signal.NotifyContext isn't followed", "a context in a var declaration isn't read", "a context in a short declaration isn't read", "a context without the application has no want". |
+| X4 | There is no report on a context that may have the application: a parameter, a field, the result of any other call, such as `(*laravel.App).Context`, `(*laraveltest.Client).Context`, or `(*db.DB).Context`, and a variable that is assigned again, whose address is taken, or that is exported by a package. Nor is there on a function that works without one, such as `validation.Validate`. | Oracle | The oracle runs `bare/fine.go`, and `bare/unsure.go` is for `analysistest` only. Controls "a wrapper of any context has no application", "a context that is assigned again keeps its first value", "a context in a variable that another package may assign is read", "the package's variable of a context is read in its declaration only", "any argument is the call's context", "a context with the application has a want". |
+| X5 | The context is the argument for the parameter of type `context.Context`, also in a method expression, in a method of a generic type, and when it isn't the first. | Oracle | `bare/bare.go` (`Names`, `Attempt`), `bare/unsure.go`. Controls "a call of a variable function names one", "the receiver of a method expression isn't an argument", "each argument has a parameter of its own". |
+
 ## Violations found
 
 The independent enumeration found V1 to V25. The proofs found two more.
@@ -786,6 +798,38 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a method that is never called has no want |
 | the queues page shows a report the analyzer doesn't give |
 | the words of queuejob need a row in SITES.md |
+| context.TODO isn't a start of a context |
+| a test's context isn't a start |
+| the context of a testing.TB isn't a start |
+| a method of an interface has no callee |
+| context.WithValue isn't followed |
+| signal.NotifyContext isn't followed |
+| a wrapper of any context has no application |
+| a context that is assigned again keeps its first value |
+| a context in a variable that another package may assign is read |
+| the package's variable of a context is read in its declaration only |
+| a context in a var declaration isn't read |
+| a context in a short declaration isn't read |
+| a call of a variable function names one |
+| the receiver of a method expression isn't an argument |
+| each argument has a parameter of its own |
+| any argument is the call's context |
+| the report says less than the framework |
+| the table lacks a function |
+| the table has another name than the framework |
+| a function of the table isn't called |
+| a function that may return first always panics |
+| a panic of another mistake is a way out |
+| a function with two names in its panic has the last |
+| a value that the framework adds to a context is none |
+| a variable that a function literal assigns keeps its value |
+| a variable that another function may assign by its address keeps its value |
+| a variable that a loop assigns keeps its value |
+| a deferred function that recovers leaves the panic |
+| a receiver that a function makes has unknown fields |
+| a context without the application has no want |
+| a context with the application has a want |
+| the application context page shows a report the analyzer doesn't give |
 | a site has no row in SITES.md |
 | SITES.md has a row for a site that isn't there |
 | a want is the words of no row of SITES.md |
@@ -1877,7 +1921,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR36 | `FirstOrCreate` and `UpdateOrCreate` with empty attributes (`model/write.go:628`), and `db`'s `UpdateOrInsert` with empty attributes and no condition (`db/write.go:538`), return an error. An empty `db.Values{}` or a nil in the call decides it. No analyzer counts the attributes, and #10 doesn't list `UpdateOrInsert`. |
 | MR37 | A command with an `Isolation` method fails when the method returns a negative `ExpiresAfter` (`laravel/command.go:243`), and stops the application from booting when its `Flags` method declares `isolated`, which Laravel adds (`laravel/command.go:559`). Both are most often constants in the command's methods. No analyzer reads them. #11's APP-7 plans the reserved option names of `laravel/command.go:556`, which don't include `isolated`. |
 | MR38 | `Env.String`, `Env.Bool`, and `Env.Int` panic when given more than one fallback (`config/env.go:175`), which follows from the number of arguments. No analyzer checks them, and #11 doesn't list them. |
-| MR39 | `laravel.OnFinish` and `laravel.OnFinishFor` panic when given a nil callback (`internal/scope/finish.go:80`), which a constant nil decides. No analyzer checks them, and #14 plans only their ctx without the application. |
+| MR39 | `laravel.OnFinish` and `laravel.OnFinishFor` panic when given a nil callback (`internal/scope/finish.go:80`), which a constant nil decides. No analyzer checks that. `appcontext` reports only their ctx without the application. |
 | MR40 | The faker's `DateBetween` panics when start is after end (`factory/faker.go:402`). `date.Date` is a struct with exported fields, so two literals such as `date.Date{Year: 2026, Month: 2, Day: 1}` decide it. No analyzer reads it, and #9 leaves it out, as if its arguments were `time.Time` values. |
 | MR41 | A fake given a context that belongs to no test client panics (`internal/fake/fake.go:110`): the client of `broadcasttest.New`, `eventtest.New`, `httpclienttest.New`, `mailtest.New`, `notificationtest.New`, `processtest.New`, `queuetest.New`, `slacktest.New`, `smstest.New`, `workflowtest.New`, and `workflowtest.Start` is any value with a `Context` method, so `mailtest.New(t)` with a `*testing.T` compiles and always panics. The argument's type decides it. No analyzer reads it, and #14 leaves the fakes out. |
 | MR42 | A tick that `laravel.New` rejects in a list, or with options, that aren't literals where it gets them isn't reported: ticks in a variable or from `append`, options in a variable or given to another function, such as `laraveltest.New`, and `o.Ticks = []laravel.Tick{...}` (T30). Neither is a name that two lists share (T27), the ticks that an index leaves out, nor a `Run` that is a nil variable or conversion (T25). |
@@ -1969,3 +2013,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR242 | Neither is a foreign key without a table whose value is kept, such as in a variable, also when nothing completes it, nor one in a `defer`, as in `defer table.Foreign("user_id")`, which drops the key, nor one whose `References` gives an empty table (Q35). |
 | MR244 | A form that embeds a pointer or an interface with an `Authorize` method, and has a method of its own with a pointer receiver, isn't reported (W12). The method may set the pointer, and the analyzer doesn't read what it does. When it doesn't set it, the framework panics on each request that it lets through. |
 | MR245 | Such a form in a variable, or in a literal with any value, isn't reported in `ValidateInto`, `ValidateIntoBag`, and `QueryInto`, also when nothing sets the pointer, as in `var form StorePost`, `r.ValidateInto(&form)` (W12). |
+| MR248 | A method that needs the application only when its receiver has none isn't reported (X2), such as `queue.NewChain(a, b).Dispatch(context.Background())`, `mail.To(u).Send(context.Background(), m)`, and `cache.Use("redis").Get[string](context.Background(), "k")`. Nor is a query of `db.Table` or `model.Query` that runs with such a context, which panics as `a db.Table query`. #14 plans it (APPCONTEXT-2), but doesn't name the queries of `model`. |
+| MR249 | A call of the function that `laravel.Once` or `laravel.OnceFor` returns isn't reported with such a context. #14 plans it (APPCONTEXT-3). |
+| MR250 | Nor is one of a function whose panic has one name or another, by its other arguments or its type: `workflow.ResumeURL`, `workflow.WebhookURL`, and most functions of `model`, such as `model.Create`, which panics as `db.Transaction` when the model has a `Creating` method. Nor is one that may do nothing instead, such as `model.InsertMany`, which returns first for an empty slice (X2). |
+| MR251 | A context without the application isn't seen in a variable that is assigned again, though each value has none, as in `ctx, cancel := context.WithTimeout(ctx, d)` after `ctx := context.Background()`, in one that is declared without a value, in a parameter, or in the result of a function, such as `auth.WithUser(context.Background(), u)` (X4). |

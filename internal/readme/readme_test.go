@@ -417,6 +417,54 @@ var (
 )
 `
 
+// The application context preamble declares what that page's examples use. The
+// test is given to the function around an example.
+const appContextPreamble = `package %s
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/cache"
+	"go.laravel.com/config"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/queue"
+	"go.laravel.com/schema"
+	"go.laravel.com/validation"
+)
+
+type SendMail struct{}
+
+func (SendMail) Handle(context.Context) error { return nil }
+
+type User struct{ ID int64 }
+
+func (User) AuthIdentifier() string    { return "1" }
+func (User) AuthPassword() string      { return "" }
+func (User) AuthRememberToken() string { return "" }
+
+var (
+	app      *laravel.App
+	conn     *db.DB
+	form     struct{ Name string }
+	transfer func(context.Context) error
+	_        time.Duration
+	_        cache.Cache
+	_        config.Config
+	_        date.Date
+	_        = auth.WithUser[User]
+	_        = model.Query[User]
+	_        = queue.From
+	_        = schema.HasTable
+	_        = validation.Validate[struct{ Name string }]
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
@@ -485,13 +533,14 @@ var (
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
-	"auth.md":       {authPreamble, nil, ""},
-	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
-	"routes.md":     {routesPreamble, nil, "func _(route *routing.Router) {\n"},
-	"validation.md": {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"database.md":   {databasePreamble, nil, ""},
-	"web.md":        {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"queues.md":     {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
+	"auth.md":        {authPreamble, nil, ""},
+	"scheduling.md":  {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
+	"routes.md":      {routesPreamble, nil, "func _(route *routing.Router) {\n"},
+	"validation.md":  {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
+	"database.md":    {databasePreamble, nil, ""},
+	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
+	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
+	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
 }
 
 // split cuts an example into the declarations it opens with and the

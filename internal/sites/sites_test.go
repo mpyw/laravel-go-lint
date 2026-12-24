@@ -795,6 +795,7 @@ var fixtures = map[string]string{
 	"target":      "webform",
 	"handle":      "queuejob",
 	"optional":    "queuejob",
+	"bare":        "appcontext",
 }
 
 // silent are the fixture packages whose wants are in our words, since the

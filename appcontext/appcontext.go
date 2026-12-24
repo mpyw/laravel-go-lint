@@ -1,0 +1,23 @@
+// Package appcontext defines an analyzer that reports the calls of
+// go.laravel.com's functions whose context has no application, such as
+// config.From(context.Background()). Such a call panics each time it runs.
+package appcontext
+
+import (
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/inspect"
+
+	"github.com/mpyw/laravel-go-lint/internal/appcontext/entry"
+)
+
+// Analyzer reports contexts without the application that a function needs.
+var Analyzer = &analysis.Analyzer{
+	Name:     "appcontext",
+	Doc:      "report context.Background(), context.TODO(), and a test's t.Context() where a function needs the context of an application, as in queue.Dispatch(context.Background(), job), which panics on every call",
+	URL:      "https://mpyw.github.io/laravel-go-lint/app-context/#appcontext",
+	Requires: []*analysis.Analyzer{inspect.Analyzer},
+	Run: func(pass *analysis.Pass) (any, error) {
+		entry.Run(pass)
+		return nil, nil
+	},
+}
