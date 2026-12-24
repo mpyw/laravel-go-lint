@@ -108,6 +108,13 @@ var Reads = []func(r *web.Request){
 	func(r *web.Request) {
 		auth.User[*Team](r) // want `auth\.User\[\*user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\)$`
 	},
+	// A pointer has the methods with either receiver.
+	func(r *web.Request) {
+		auth.User[*Partial](r) // want `auth\.User\[\*user\.Partial\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthRememberToken\)$`
+	},
+	func(r *web.Request) {
+		auth.User[*Numbered](r) // want `auth\.User\[\*user\.Numbered\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(wrong type for method AuthIdentifier\)$`
+	},
 	func(r *web.Request) {
 		auth.User[Box[int]](r) // want `auth\.User\[user\.Box\[int\]\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\)$`
 	},

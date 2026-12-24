@@ -4124,10 +4124,13 @@ control "the last type argument is the user" internal/auth/usertype/usertype.go 
     's/inst\.TypeArgs\.At\(0\)/inst.TypeArgs.At(inst.TypeArgs.Len() - 1)/' \
     go test -count=1 ./authuser
 control "an interface that is no user type has no methods" internal/auth/usertype/usertype.go \
-    's/if !types\.IsInterface\(user\) \{/if true {/' \
+    's/case \*types\.Interface, \*types\.Pointer:/case *types.Pointer:/' \
+    go test -count=1 ./authuser
+control "a pointer that is no user type has no methods" internal/auth/usertype/usertype.go \
+    's/case \*types\.Interface, \*types\.Pointer:/case *types.Interface:/' \
     go test -count=1 ./authuser
 control "a user type lacks the methods of its pointer" internal/auth/usertype/usertype.go \
-    's/if !types\.IsInterface\(user\) \{/if false {/' \
+    's/default:\n\t\tholder = types\.NewPointer\(user\)/default:/' \
     go test -count=1 ./authuser
 control "an auth method of another type only needs a value receiver" internal/auth/usertype/usertype.go \
     's/if method == nil \{/if method == nil || wrong {/' \

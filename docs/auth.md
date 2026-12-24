@@ -355,7 +355,7 @@ _ = err
 </tbody>
 </table>
 
-An ability that a template checks with `can`, or that is in another interface, isn't read either. The cases are in [`user.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/user/user.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/user/unsure.go).
+An ability that a template checks with `can`, or that is in another interface, isn't read either. Nor is a type whose text in the framework's messages isn't known, such as `Box[struct{ ID int64 }]`, or one declared in a generic function. `middleware.RequireFeature` reads the logged-in user as the scope of its flag, unless `For` gives another, and isn't checked yet. The cases are in [`user.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/user/user.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/user/unsure.go).
 
 ## How it is checked
 
@@ -370,7 +370,7 @@ The checks every area has are in [How it is checked](../README.md#how-it-is-chec
 - `auth.Session[U]` where there is no session
 - `Authenticate`, `RedirectIfAuthenticated`, or `RequireVerifiedEmail` before any guard
 - `RequireVerifiedEmail` when no guarded user type implements `auth.MustVerifyEmail`
-- Auth read with a user type that no guard logs in
+- Auth read with a user type that no guard of the program logs in
 - The `Username` of `auth.Session`, when `Options.Users` is visible
 
 The plan is in [mpyw/laravel-go-lint#6](https://github.com/mpyw/laravel-go-lint/issues/6), which lists every planned check, in order of value.

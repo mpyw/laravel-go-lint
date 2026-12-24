@@ -92,10 +92,12 @@ func userOf(info *types.Info, id *ast.Ident, fn *types.Func) types.Type {
 
 // words says why a use of r with user panics, and the fix where one is certain.
 func (r reader) words(user types.Type) string {
-	// A pointer has the methods with either receiver, but one to an interface has
-	// none.
+	// A pointer has the methods with either receiver, but one to an interface or to
+	// another pointer has none.
 	holder := user
-	if !types.IsInterface(user) {
+	switch user.Underlying().(type) {
+	case *types.Interface, *types.Pointer:
+	default:
 		holder = types.NewPointer(user)
 	}
 	format := r.panics + ", since no guard can log in a user of that type: "
