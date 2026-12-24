@@ -5,7 +5,7 @@ The code that uses `go.laravel.com/db` is checked today, by three analyzers. A m
 | Analyzer | Reports |
 | --- | --- |
 | [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, and [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take |
-| [`dbmigrate`](#dbmigrate) | [Defaults of columns](#column-defaults) that a migration can't take, wrong [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all) |
+| [`dbmigrate`](#dbmigrate) | [Defaults of columns](#column-defaults) that a migration can't take, [calls of a blueprint](#calls-that-a-blueprint-refuses) that make it fail, such as an `Enum` without values, wrong [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all) |
 | [`dbtransaction`](#dbtransaction) | Queries that run outside the transaction around them, such as one given the request inside the callback of `db.Transaction` |
 
 ## What it reports
@@ -460,6 +460,7 @@ The report is at the method that writes. It is the framework's error without its
 | What it checks | Where | What a mistake does |
 | --- | --- | --- |
 | The default of a column, as in `table.Integer("seats").Default(180)` | The blueprint of `schema.Create` and `schema.Alter`, and of `db`'s `SchemaBuilder` | `Create` or `Alter` returns an error, and runs no SQL, so the migration fails |
+| A call that the blueprint refuses on every database, such as `table.Enum("status")` | The same | The same |
 | An entry of a migration list, as in `var All = []db.Migration{{Name: "…"}}` | A package's variable `All` | `migrate` and `migrate:status` return an error, and no migration runs |
 | A migration file that isn't in `All` | `database/migrations` | `migrate` skips it, with no message. Only `migrate:status` warns of it |
 
@@ -528,6 +529,88 @@ The report is at the value. It is the framework's error without its `db: ` prefi
 
 > [!NOTE]
 > Each default is checked on its own, and `Create` or `Alter` returns only its blueprint's first error. So a mistake in an earlier call, such as an `Enum` without values, comes first, and this one once you fix it.
+
+#### Calls that a blueprint refuses
+
+Some calls of a blueprint can't work on any database. The blueprint keeps the error, and `Create` or `Alter` returns it.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+table.Enum("status")
+```
+
+</td>
+<td><code>the enum column `status` needs at least one value</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+table.String("token").Fixed()
+```
+
+</td>
+<td><code>Fixed is for Binary columns, but `token` isn't one</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+schema.Create(ctx, "posts",
+	func(table *schema.Blueprint) {
+		table.String("title").Change()
+	})
+```
+
+</td>
+<td><code>the column `title` can't change in Create, which makes a new table: use Alter</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+schema.Create(ctx, "posts",
+	func(table *schema.Blueprint) {
+		table.Index()
+	})
+```
+
+</td>
+<td><code>an index on `posts` needs at least one column</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+schema.Alter(ctx, "posts",
+	func(table *schema.Blueprint) {
+		table.Foreign("user_id").
+			CascadeOnDelete()
+	})
+```
+
+</td>
+<td><code>the foreign key `posts_user_id_foreign` references no table: call References or Constrained</code></td>
+</tr>
+</tbody>
+</table>
+
+`Unique` and `Primary` need a column too. The report is at the method. It is the framework's error without its `db: ` prefix, and it is the same on every database.
+
+An `Enum` and a `Fixed` are checked wherever the blueprint comes from. The other three need to know the table, or whether it is new. So they are checked only in a function written in the call of `Create` or `Alter`, and in one that `After` is given there.
+
+> [!TIP]
+> Point a foreign key at its table with `References`, as in `table.Foreign("user_id").References("users")`, or add it with its column, as in `table.ForeignID("user_id").Constrained()`.
+
+> [!NOTE]
+> Each call is checked on its own, and `Create` or `Alter` returns only its blueprint's first error. A foreign key without a table is found last.
 
 #### The list of migrations
 
@@ -969,6 +1052,53 @@ table.Integer("seats").
 <td>
 
 ```go
+table.Enum("status", statuses...)
+```
+
+</td>
+<td>The slice may hold values. The same goes for the columns of an index.</td>
+</tr>
+<tr>
+<td>
+
+```go
+table.Set("flags")
+```
+
+</td>
+<td>PostgreSQL and SQLite have no such column, and there the framework refuses it in other words. A <code>Vector</code> without dimensions, and a <code>FullText</code> or a <code>SpatialIndex</code> without columns, are left alone for the same reason.</td>
+</tr>
+<tr>
+<td>
+
+```go
+define := func(table *schema.Blueprint) {
+	table.String("title").Change()
+}
+schema.Create(ctx, "posts", define)
+```
+
+</td>
+<td>The function isn't written in the call, so it may be given to <code>Alter</code> too.</td>
+</tr>
+<tr>
+<td>
+
+```go
+schema.Create(ctx, "posts",
+	func(table *schema.Blueprint) {
+		key := table.Foreign("user_id")
+		key.References("users")
+	})
+```
+
+</td>
+<td>The foreign key is in a variable, and a later statement may point it at a table, as here. Only one whose statement drops it is checked.</td>
+</tr>
+<tr>
+<td>
+
+```go
 var All = append(shared, []db.Migration{
 	{Run: createPostsTable},
 }...)
@@ -1013,9 +1143,11 @@ A default given to `table.ID()` isn't reported. Neither is a `db.Expr` that isn'
 
 A default whose type is declared in a generic function isn't reported either, nor is one with a struct type written out in a type argument, such as `Box[struct{ X int }]`. A column whose arguments are one call of several results, as in `table.Decimal(price())`, isn't read.
 
+A call that a blueprint refuses isn't reported when the name in its words isn't a constant: the column's, or for an index and a foreign key, the table's. A foreign key needs constant columns too. Like a default, a `Fixed` or a `Change` is checked only in the same expression as its column. In the function of a `Create` or an `Alter`, a closure other than `After`'s is left alone, except for an `Enum` and a `Fixed` in it. So is the blueprint under another name, and every index, foreign key, and `Change` of a function that assigns its blueprint.
+
 `migrate:status` also warns of files that the analyzer leaves alone. A file may hold only helpers, or its migration may run under another name than the file's. The analyzer can't tell whether another package uses an exported name or method, or whether another build uses the function when a build constraint leaves a file out of the package. In a list, it leaves alone an entry in a variable, a `Run` in a variable that may be nil, and every entry when one has an index. It assumes that no other package changes the list, as `migrations.All[0].Run = f` would. It doesn't compare the names of an application's list with those of a Laravel package's.
 
-The cases are in [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults) and [`migration`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration).
+The cases are in [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults), [`blueprint`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/blueprint), and [`migration`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration).
 
 ### Silent cases of `dbtransaction`
 
@@ -1118,12 +1250,12 @@ The cases are in [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/ma
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). It gives a migrator the entries of [`refused.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
 | [Transactions](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose. |
-| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, what a migration list needs, which migration files the framework warns of, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
+| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
 
 ## What is still planned
 
-- Calls of a blueprint that make a migration fail, such as an `Enum` without values
+- JSON paths in the names of columns that the query builder can't read
 
 The plan is in [mpyw/laravel-go-lint#10](https://github.com/mpyw/laravel-go-lint/issues/10), which lists every planned check, in order of value.

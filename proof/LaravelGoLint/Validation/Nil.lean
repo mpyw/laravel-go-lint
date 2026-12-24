@@ -3,7 +3,7 @@
 
 Once `checkAuthorizeSchema` accepts a form (`Authorize.lean`), a validating call
 of `web.Request` runs the `Authorize` methods of the form and of what it embeds,
-with `authorizeStruct` (`web/validate.go:181-231`). It does so before it binds any
+with `authorizeStruct` (`web/validate.go:181-233`). It does so before it binds any
 input. It panics on an embedded pointer or interface that is nil and has such a
 method. Each is nil in a form that the call makes, unless a method that ran before
 set it.
