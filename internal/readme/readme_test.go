@@ -17,6 +17,7 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	"github.com/mpyw/laravel-go-lint/analyzers"
+	"github.com/mpyw/laravel-go-lint/internal/oddcode"
 )
 
 // An example is a table row of a page: its code, and the report the page
@@ -885,6 +886,9 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 			t.Errorf("the %s example\n%s\nreports %q, but the page says %q", e.page, e.code, got[i], want)
 		}
 	}
+	// The examples are many and small, and share their preambles, so each has
+	// one or two of the changes.
+	t.Run("OddCode", func(t *testing.T) { oddcode.Check(t, analyzers.All, pkgs, 40) })
 }
 
 var (

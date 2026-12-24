@@ -30,14 +30,17 @@ type method struct {
 	fields []string
 }
 
-const options = "JobOptions"
+const (
+	options          = "JobOptions"
+	optionsSignature = "() go.laravel.com/queue.Options"
+)
 
 // methods are the optional methods of a job, which define looks up in the job's
 // type, or in its value (queue/job.go:264), and encode in its value
 // (queue/queue.go:601). The ID methods matter only to a job whose options make it
 // unique or debounced.
 var methods = []method{
-	{options, "() go.laravel.com/queue.Options", "the job gets the default options, such as a single try", nil},
+	{options, optionsSignature, "the job gets the default options, such as a single try", nil},
 	{"Middleware", "() []go.laravel.com/queue.Middleware", "the job runs without its middleware", nil},
 	{jobtype.Failed, jobtype.FailedSignature, "nothing runs when the job fails for good", nil},
 	{"JobName", "() string", "the job is stored under the name of its type", nil},
@@ -88,14 +91,13 @@ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) 
 }
 
 // lacks reports whether the options of a job of type t are known to set none of
-// fields: it has no JobOptions method, or one of this package that does nothing
-// but return a literal without them.
+// fields: it has no JobOptions method that the queue calls, or one of this package
+// that does nothing but return a literal without them.
 func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
-	method := jobtype.Method(t, options)
-	if method == nil {
+	if jobtype.Signature(t, options) != optionsSignature {
 		return true
 	}
-	literal := Returned(pass, method.Origin())
+	literal := Returned(pass, jobtype.Method(t, options).Origin())
 	if literal == nil {
 		return false
 	}

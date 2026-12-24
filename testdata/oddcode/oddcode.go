@@ -1,0 +1,63 @@
+// Package oddcode holds the smallest code that each of these panics, or loops, of an
+// analyzer was found with. Nobody runs it.
+package oddcode
+
+import (
+	"context"
+
+	"go.laravel.com"
+	"go.laravel.com/model"
+	"go.laravel.com/queue"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+
+	. "example.com/app/model/models"
+)
+
+func authored() (*Post, any, string) { return &Post{}, &User{}, "user" }
+
+func queried() (*model.Builder[Post], any, string) { return model.Query[Post](), &User{}, "user" }
+
+func ignoring() (model.UniqueRule[User], any) { return model.Unique[User]("email"), 1 }
+
+// One call gives all the arguments, and the receiver of a method expression.
+func several() {
+	model.Associate(authored())
+	_ = (*model.Builder[Post]).WhereBelongsTo(queried())
+	_ = model.UniqueRule[User].Ignore(ignoring())
+}
+
+// Import has a JobOptions that the queue never calls, whose literal has no fields.
+type Import struct{}
+
+// Handle does nothing.
+func (Import) Handle(context.Context) error { return nil }
+
+// JobOptions returns a map.
+func (Import) JobOptions() map[string]int { return map[string]int{"tries": 1} }
+
+// UniqueID is one that a job without options doesn't need.
+func (*Import) UniqueID() string { return "" }
+
+func dispatched(ctx context.Context) {
+	_, _ = queue.Dispatch(ctx, Import{})
+}
+
+// A function named _ is in no scope, and its form has no size.
+func _[T any](ctx context.Context) {
+	type form struct{ Name T }
+	var f form
+	_, _ = validation.Validate(ctx, &f, rule.Field(&f.Name, rule.Required))
+}
+
+// Endless is a pointer to itself.
+type Endless *Endless
+
+// Listed has a field that is one.
+type Listed struct {
+	ID    int64
+	Title string  `search:"text"`
+	Next  Endless `search:"filterable"`
+}
+
+var _ = laravel.Options{Searchable: []any{Listed{}}}

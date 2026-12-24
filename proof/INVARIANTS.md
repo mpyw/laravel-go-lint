@@ -31,10 +31,10 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | Lean | 24 |
 | Lean + diff | 39 |
 | Oracle | 245 |
-| Test | 95 |
+| Test | 96 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 405 |
+| Total | 406 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -224,6 +224,7 @@ Each link checks one step from the framework to a report.
 | I1 | A call reads schemas in the framework's order: T, the hop models along the path, then R. | Oracle | `relation.go:207`, `column.go:125-139`. `relation.go:235-239` are analysistest only. |
 | I2 | A report assumes the run reaches the check. | Out of scope | It depends on values at run time: `model.Update` returns early on a zero ID. The analyzer reads no value, only the static type of an embed's value (E14, E15). |
 | I3 | Analyzers in one pass don't share Readers. | Test | `TestReadersShareNothing` (unit test): two Readers keep their own caches and constants. Each analyzer makes its own in its run (`check.go:40`, `modeltag.go:34`), tied by reading. |
+| I4 | No analyzer panics, or loops, on code that compiles. An index into the arguments, the results, or the first statement of a function is within them: one call may give all the arguments, that of a method expression gives the receiver too, and a method that the framework never calls may return anything. Code that doesn't compile reaches none of the analyzers, since none sets `RunDespiteErrors`. A panic ends `laravelgolint`, and in golangci-lint it takes the reports of every linter that runs beside it. | Test | `TestNoAnalyzerPanicsOnTheFixtures` changes every fixture package in some 70 ways, such as calls of a call with several results, method expressions, and empty bodies, and `TestDocsExamplesReportWhatTheDocsSay` each example of the docs in one or two. `TestNoAnalyzerPanicsAgain` runs `oddcode/oddcode.go`, which has the smallest code of each panic that was found. Controls "the parent of a relationship is one of the arguments", "the target of Ignore is one of the arguments", "a JobOptions of any signature returns the options", "a form with a type parameter has a size". The endless pointer there has none, since its bug never returns. |
 
 ## N. Rows from the fixes and proofs
 
@@ -2716,6 +2717,10 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a request with the outer context has no want |
 | a missed query runs inside its transaction |
 | the words of txbypass need a row in SITES.md |
+| the parent of a relationship is one of the arguments |
+| the target of Ignore is one of the arguments |
+| a JobOptions of any signature returns the options |
+| a form with a type parameter has a size |
 
 ## Missed reports still open
 
