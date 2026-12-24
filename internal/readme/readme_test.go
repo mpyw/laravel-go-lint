@@ -513,6 +513,29 @@ var (
 )
 `
 
+// The events preamble declares what the events page's examples use.
+const eventsPreamble = `package %s
+
+import (
+	"context"
+
+	"go.laravel.com/mail"
+	"go.laravel.com/notification"
+	"go.laravel.com/slack"
+	"go.laravel.com/sms"
+)
+
+type User struct{ ID int64 }
+
+var (
+	_ context.Context
+	_ mail.Message
+	_ notification.Messages
+	_ slack.Message
+	_ sms.Text
+)
+`
+
 // The search preamble declares what the search page's examples use. The request is
 // given to the function around an example.
 const searchPreamble = `package %s
@@ -619,6 +642,7 @@ var (
 	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
 	"search.md":      {searchPreamble, nil, "func _(r *web.Request) {\n"},
+	"events.md":      {eventsPreamble, nil, ""},
 }
 
 // split cuts an example into the declarations it opens with and the
@@ -635,6 +659,7 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "type "),
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
+			strings.HasPrefix(line, ") ("), // the results of a function whose parameters have lines of their own
 			strings.HasPrefix(line, "}"):
 			continue
 		}

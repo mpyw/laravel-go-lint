@@ -89,13 +89,13 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, and workflow options that are ignored |
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses the request after the response |
+| [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the application from booting |
 | | [`searchquery`](docs/search.md#searchquery) | Searches by a column that the model's `search` tags don't allow |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
 
 These areas are planned. Each page lists what it will check:
 
-- [Events, broadcasting and notifications](docs/events.md)
 - [Storage, cache and HTTP client](docs/infra.md)
 - [JSON values](docs/json.md), which cross every area
 
@@ -114,7 +114,7 @@ Some analyzers use other words:
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions | The message varies |
-| `backgroundctx` | The work fails only once the response is sent |
+| `backgroundctx`, on a request | The error, `context canceled`, doesn't tell what is wrong |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
@@ -148,7 +148,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A method that `queuejob` or `workflow` reports | Never call it |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
-| Work that `backgroundctx` reports | Fail when it runs after the response |
+| Work that `backgroundctx` reports | Fail when it runs after the response, or after the commit |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 | A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |

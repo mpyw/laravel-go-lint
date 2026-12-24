@@ -769,6 +769,7 @@ var fixtures = map[string]string{
 	"migrations":  "dbmigrate",
 	"transaction": "dbtransaction",
 	"background":  "backgroundctx",
+	"outlived":    "backgroundctx",
 	"path":        "routetable",
 	"table":       "routetable",
 	"conflict":    "routetable",
@@ -804,6 +805,9 @@ var fixtures = map[string]string{
 	"uncalled":    "workflow",
 	"user":        "authuser",
 	"bare":        "appcontext",
+	"channel":     "notification",
+	"ondemand":    "notification",
+	"ownchannel":  "notification",
 	"tags":        "searchmodel",
 	"searchable":  "searchmodel",
 	"hooks":       "searchmodel",
@@ -1111,15 +1115,15 @@ func read(t *testing.T, path string) string {
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
 // each site of model, factory, schedule, task, auth, validation/rule, routing,
-// middleware, queue, workflow, search, the root package, and the go.laravel.com packages the
-// others import, and no row for a site that isn't there. Each want of the fixtures is the
+// middleware, queue, workflow, search, notification, sms, slack, the root package, and the
+// go.laravel.com packages the others import, and no row for a site that isn't there. Each want of the fixtures is the
 // words of a Reported row, but for those of the silent packages.
 func TestEverySiteHasARow(t *testing.T) {
 	var sites []site
 	var errs []string
 	wraps := map[site]bool{}
 	root := framework.Root(t)
-	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t), framework.Middleware(t), framework.Queue(t), framework.Workflow(t), framework.Search(t)}, root)
+	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t), framework.Middleware(t), framework.Queue(t), framework.Workflow(t), framework.Notification(t), framework.SMS(t), framework.Slack(t), framework.Search(t)}, root)
 	seen := map[string]bool{}
 	for _, pkg := range pkgs {
 		seen[pkg.PkgPath] = true
