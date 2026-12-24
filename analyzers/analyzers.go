@@ -12,6 +12,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
+	"github.com/mpyw/laravel-go-lint/decimaltext"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
@@ -20,6 +21,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
+	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
@@ -48,4 +50,6 @@ var All = []*analysis.Analyzer{
 	authuser.Analyzer,
 	backgroundctx.Analyzer,
 	appcontext.Analyzer,
+	storagepath.Analyzer,
+	decimaltext.Analyzer,
 }

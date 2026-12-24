@@ -90,12 +90,13 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses the request after the response |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
+| [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
+| | [`decimaltext`](docs/infra.md#decimaltext) | Constant texts that aren't a decimal number |
 
 These areas are planned. Each page lists what it will check:
 
 - [Events, broadcasting and notifications](docs/events.md)
 - [Search](docs/search.md)
-- [Storage, cache and HTTP client](docs/infra.md)
 - [JSON values](docs/json.md), which cross every area
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).

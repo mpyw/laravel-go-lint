@@ -24,6 +24,7 @@ Together they hold all the framework code that a call into a checked package can
 `inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
 `backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports are no words of a site, since the error is `context canceled`, of the standard library.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
+`storagepath` checks calls of `storage` and `web`, and `decimaltext` calls of `numeric`. They are listed since the checked packages import them.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
 
@@ -89,7 +90,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `started` and `uncalled`, whose words are `workflow`'s own (J8 and J11), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob` and `workflow`, for which it checks that the dispatch or the start fails, or that the method isn't called, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count, but for the `%w: %s` of `storage/storage.go:753`: a function inside `clean` gives it the reason that a disk refuses a path, which the test doesn't see, so no row has it. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `started` and `uncalled`, whose words are `workflow`'s own (J8 and J11), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob` and `workflow`, for which it checks that the dispatch or the start fails, or that the method isn't called, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -132,17 +133,17 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `internal/values` | 0 | 1 | 1 | 0 | 2 |
 | `lang` | 0 | 2 | 0 | 0 | 2 |
 | `mail` | 0 | 25 | 1 | 0 | 26 |
-| `numeric` | 0 | 3 | 2 | 0 | 5 |
+| `numeric` | 2 | 1 | 2 | 0 | 5 |
 | `pagination` | 0 | 2 | 0 | 0 | 2 |
 | `rate` | 0 | 2 | 2 | 0 | 4 |
 | `session` | 0 | 2 | 0 | 0 | 2 |
-| `storage` | 0 | 31 | 10 | 2 | 43 |
+| `storage` | 1 | 30 | 10 | 2 | 43 |
 | `urls` | 6 | 15 | 1 | 0 | 22 |
 | `validation` | 11 | 19 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 185 | 590 | 254 | 58 | 1087 |
+| total | 188 | 587 | 254 | 58 | 1087 |
 
 ## Sites
 
@@ -1033,8 +1034,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `mail/queue.go:107` | error | `"mail: the email can't be queued: %w"` | Missed | #15 |
 | `mail/queue.go:121` | error | `"mail: Queue needs Options.Queue, which laravel.New sets"` | Missed | MR54 |
 | `mail/transport.go:69` | error | `"the %s mailer: %w"` | Missed | MR29 |
-| `numeric/numeric.go:113` | error | `"numeric: %q isn't a decimal number, such as 19.99"` | Missed | #3 |
-| `numeric/numeric.go:121` | panic | `"%v"` | Missed | #3 |
+| `numeric/numeric.go:113` | error | `"numeric: %q isn't a decimal number, such as 19.99"` | Reported | decimaltext: M5 |
+| `numeric/numeric.go:121` | panic | `"%v"` | Reported | decimaltext: M5 |
 | `numeric/numeric.go:193` | panic | `"numeric: division by zero"` | Missed | #3 |
 | `numeric/numeric.go:363` | error | `"numeric: the column is NULL, which a Decimal can't hold: scan it into a *numeric.Decimal"` | Out of scope | Whether the column is NULL is the value of a row. |
 | `numeric/numeric.go:366` | error | `"numeric: a Decimal can't hold the column's %T"` | Out of scope | The Go type the driver gives for the column is a value at run time. |
@@ -1087,7 +1088,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `storage/storage.go:622` | error | `"storage: the %s disk isn't a local disk, so it has no filesystem path: %w"` | Missed | MR48 |
 | `storage/storage.go:641` | error | `"storage: the %s disk has no mount, so it can't have temporary URLs: %w"` | Missed | MR48 |
 | `storage/storage.go:660` | error | `"storage: the %s disk can't have temporary URLs: %w"` | Internal | Unreachable: `storeOf` and `writeStore` give a `*local`, an `*s3`, or an `unavailable`, and `sign`'s switch returns for each, so no user sees it. |
-| `storage/storage.go:753` | error | `"%w: %s"` | Missed | #3 |
+| `storage/storage.go:753` | error | `"%w: %s"` | Reported | storagepath: M1 |
 | `storage/transfer.go:74` | error | `"%w: a file can't be copied or moved onto itself"` | Missed | MR48 |
 | `urls/signed.go:22` | error | `"urls: invalid signature"` | Missed | MR49 |
 | `urls/signed.go:25` | error | `"urls: signed URL has expired"` | Out of scope | `ErrExpired` reports a link whose signature is right, so a call made it, and whose time has passed, which the clock decides. |

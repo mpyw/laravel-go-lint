@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, and X of the context that every package of the framework takes. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, X of the context that every package of the framework takes, and M of the infrastructure area: the paths of `go.laravel.com/storage` and the decimals of `go.laravel.com/numeric`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -17,7 +17,7 @@ The families A to N are of the model area, `go.laravel.com/model`, P of the fact
 | Open | Nothing checks it. The row says what would. |
 
 A row's evidence column names every check that applies. The status is the strongest one.
-Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in family O under `testdata/app/`, and in family X under `testdata/appcontext/`.
+Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in family O under `testdata/app/`, in family X under `testdata/appcontext/`, and in family M under `testdata/infra/`.
 
 > [!NOTE]
 > `relation.go:226-241` is `OrderUnsure`.
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 38 |
-| Oracle | 206 |
-| Test | 78 |
+| Oracle | 210 |
+| Test | 80 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 348 |
+| Total | 354 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -534,6 +534,19 @@ The context that a function of any package of the framework is given. The `appco
 | X4 | There is no report on a context that may have the application: that of a `testing.TB`, which may be a test of the application's own whose `Context` gives a client's, a parameter, a field, the result of any other call, such as `(*laravel.App).Context`, `(*laraveltest.Client).Context`, or `(*db.DB).Context`, and a variable that is assigned again, whose address is taken, or that is exported by a package. Nor is there on a function that works without one, such as `validation.Validate`. | Oracle | The oracle runs `bare/fine.go`, and `bare/unsure.go` is for `analysistest` only. Controls "the context of a testing.TB has no application", "a wrapper of any context has no application", "a context that is assigned again keeps its first value", "a context in a variable that another package may assign is read", "the package's variable of a context is read in its declaration only", "any argument is the call's context", "a context with the application has a want". |
 | X5 | The context is the argument for the parameter of type `context.Context`, also in a method expression, in a method of a generic type, and when it isn't the first. | Oracle | `bare/bare.go` (`Names`, `Attempt`), `bare/unsure.go`. Controls "a call of a variable function names one", "the receiver of a method expression isn't an argument", "each argument has a parameter of its own". |
 
+## M. Storage and decimals
+
+The infrastructure area. The `storagepath` analyzer reports a path that every disk of `go.laravel.com/storage` refuses (M1 to M4), and `decimaltext` a text that `go.laravel.com/numeric` can't read (M5, M6). `internal/infra/path` and `internal/infra/decimal` hold the two checks. Fixture paths are under `testdata/infra/`. There is no Lean model. The first check is the framework's own function, whose source a test compares, and the second calls the framework's function. What is the analyzer's own, the unknown part of a path, is a claim about each text that may stand there, and a test puts many there.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| M1 | A report on a path is the error that the call returns, or that its list gives, or, for `web.DiskFile` and `web.DiskDownload`, the cause of a 404. It leaves out the start, such as `write /avatars/1.png: `, which has the whole path. `clean` (`storage/storage.go:751`) checks a path before the disk is asked, so no disk takes it, and the call fails each time. What comes first is only the application's own: a context without the application, a disk that isn't configured, an upload that is gone, or a content type that isn't one (`storage/storage.go:581`). The report then holds once that is fixed (S0). | Oracle | `TestADiskRefusesThePath` runs each case of `disk/disk.go` on an application with two local disks. `TestCleanIsTheFrameworks` holds `clean` to the framework's source. Controls "a path may climb", "a refused path's want isn't what the framework says", "a path that a disk refuses has no want", "a path that a disk takes has a want", "the reasons of a refused path need a row in SITES.md". |
+| M2 | The paths are those of each function of package `storage`, and of each method of `*storage.Disk`, but for `Open` (M4), the directory and the name of `web.Upload`'s `Store` and `StoreAs`, and the path of `web.DiskFile` and `web.DiskDownload`. The directory of a list, the path of `Path`, and the last argument of `CopyToDisk` and `MoveToDisk` may name no file. A call has one report, on the first path that is refused, as it returns one error. | Oracle | `TestArgumentsAreTheFrameworks` reads the functions, the methods, and the places from the framework's source. `disk/disk.go` has a case of each function. Controls "a method of a disk takes no path", "web.DiskFile takes no path", "an upload is stored under no directory", "the name of an upload isn't read", "the destination of a copy isn't a path", "a list of the root of a disk names no file". |
+| M3 | A path that is partly constant, by `+` or by the format of `fmt.Sprintf`, is reported only when it is refused whatever the rest is: it starts with a constant slash, or a constant part has a backslash, a control character, a whole `..` segment, or the start of a segment with the kept prefix. The analyzer puts `x` for each unknown part. The directory of an upload is one more case: `StoreAs` drops a slash at its end (`web/upload.go:95`), so `"/" + team` is right when `team` is empty. The reason is the first that the known parts give. When the rest has a mistake of its own, such as a backslash after `../`, the framework may give that one's reason. | Oracle | `disk/disk.go`. `TestAPathWithAnUnknownPartIsRefusedForAnyText` puts each of 64 texts in the place of the rest, between each two of them. Controls "the unknown part of a path is empty", "the slash of a directory that may be empty is certain", "a path is reported that some text makes right", "a sum of paths isn't read", "the verbs of a format are text of the path", "nothing follows the format of a path". |
+| M4 | There is no report on a path in a variable, in a value of another function, such as `path.Join`, or in the arguments of `fmt.Sprintf`, on a call through a variable, or on arguments that are one call of several results. Nor is there on what `fs.ValidPath` refuses, in words that don't say why (`storage/file.go:72`), or on the paths of `mail` and `ai`. | Test | `disk/unsure.go`. In `disk/disk.go`, a call of several results. Controls "any function formats a path", "a function in a variable that makes a path names one", "a function in a variable that takes a path names one", "one call that gives the arguments of a disk has several", "one call that gives the arguments of an upload has several". |
+| M5 | A report on a text is the panic of `numeric.MustParse`, and the error of `numeric.Parse`, without the prefix `numeric: ` (`numeric/numeric.go:113`). The analyzer asks `numeric.Parse` of the version in `go.mod`, which reads nothing but the text, so both say the same. The panic of a package-level variable ends the program as it starts. | Oracle | `decimal/decimal.go`, which the oracle runs. `rate/rate.go` (analysistest only), since a program that imports it ends. Controls "numeric.Parse isn't read", "a report of a decimal keeps its prefix", "a decimal's want isn't what the framework says", "a text that is no decimal has no want". |
+| M6 | There is no report on a text that isn't a constant where it is read, or on another function or method called `MustParse`. | Test | `decimal/decimal.go`, with `unsure` (analysistest only). Controls "any function reads a decimal", "a text that isn't constant is a decimal", "a function in a variable that reads a decimal names one". |
+
 ## Violations found
 
 The independent enumeration found V1 to V25. The proofs found two more.
@@ -1023,6 +1036,36 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a context without the application has no want |
 | a context with the application has a want |
 | the application context page shows a report the analyzer doesn't give |
+| a method of a disk takes no path |
+| web.DiskFile takes no path |
+| an upload is stored under no directory |
+| the destination of a copy isn't a path |
+| a list of the root of a disk names no file |
+| one call that gives the arguments of a disk has several |
+| one call that gives the arguments of an upload has several |
+| the name of an upload isn't read |
+| the slash of a directory that may be empty is certain |
+| a path is reported that some text makes right |
+| the unknown part of a path is empty |
+| a sum of paths isn't read |
+| any function formats a path |
+| a function in a variable that makes a path names one |
+| a function in a variable that takes a path names one |
+| the verbs of a format are text of the path |
+| nothing follows the format of a path |
+| a path may climb |
+| a refused path's want isn't what the framework says |
+| a path that a disk refuses has no want |
+| a path that a disk takes has a want |
+| numeric.Parse isn't read |
+| any function reads a decimal |
+| a text that isn't constant is a decimal |
+| a function in a variable that reads a decimal names one |
+| a report of a decimal keeps its prefix |
+| a decimal's want isn't what the framework says |
+| a text that is no decimal has no want |
+| the storage page shows a report the analyzer doesn't give |
+| the reasons of a refused path need a row in SITES.md |
 | a site has no row in SITES.md |
 | SITES.md has a row for a site that isn't there |
 | a want is the words of no row of SITES.md |
@@ -2232,3 +2275,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR250 | Nor is one of a function whose panic has one name or another, by its other arguments or its type: `workflow.ResumeURL`, `workflow.WebhookURL`, and most functions of `model`, such as `model.Create`, which panics as `db.Transaction` when the model has a `Creating` method. Nor is one that may do nothing instead, such as `model.InsertMany`, which returns first for an empty slice (X2). |
 | MR251 | A context without the application isn't seen in a variable that is assigned again, though each value has none, as in `ctx, cancel := context.WithTimeout(ctx, d)` after `ctx := context.Background()`, in one that is declared without a value, in a parameter, or in the result of a function, such as `auth.WithUser(context.Background(), u)` (X4). |
 | MR252 | The context of a `testing.TB` isn't reported, though it has no application when the test is a plain `*testing.T`, as in a helper `func setUp(t testing.TB)` that calls `config.From(t.Context())` (X4). |
+| MR317 | A path that every disk refuses isn't reported in a variable, such as `path := "/avatars/" + name`, in a value of another function, such as `path.Join("/avatars", name)`, or as an argument of `fmt.Sprintf`, whose verb may change it (`storage/storage.go:753`, M4). |
+| MR318 | Nor is a name that `fs.ValidPath` refuses, such as `/logo.png`, given to a disk's `Open`, to a function of `io/fs` with a disk, or to `mail.AttachDisk` (`storage/file.go:72`). The framework says only `invalid argument`. |
+| MR319 | Nor is a path with `..` or a backslash that the images and the audio of `ai` are stored under, whose slashes at the start the framework drops (`ai/media.go:58`), or one given to `ai.FromStorage`, which fails once the prompt is sent (`ai/message.go:312`). |
+| MR320 | A text that is no decimal isn't reported in a variable, or given to `Decimal`'s `UnmarshalText`, `UnmarshalJSON`, or `Scan` (M6). |
