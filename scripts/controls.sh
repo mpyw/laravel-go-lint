@@ -7287,7 +7287,7 @@ control "a FromRoute with two names reads the first" internal/event/parameter/pa
     's/case fn\.Name\(\) == "FromRoute" && /case fn.Name() == "" \&\& /' \
     go test -count=1 ./broadcastchannel
 control "a FromRoute of no model reads a parameter" internal/event/parameter/parameter.go \
-    's/if !m\.Usable\(\) \{/if !m.Usable() \&\& false {/' \
+    's/!m\.Usable\(\) \{/!m.Usable() \&\& false {/' \
     go test -count=1 ./broadcastchannel
 control "a type parameter is a model" internal/event/parameter/parameter.go \
     's/if schema\.HasTypeParam\(t\) \{/if schema.HasTypeParam(t) \&\& false {/' \
