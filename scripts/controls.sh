@@ -4021,7 +4021,7 @@ control "a pointer's Handle method may have any signature" internal/queue/handle
     's/(PointerSignature\(t, jobtype\.Handle\)) == jobtype\.HandleSignature/$1 != ""/' \
     go test -count=1 ./queuejob
 control "a dispatched callback is no callback" internal/queue/handle/handle.go \
-    's/case isCallback\(t\):/case false:/' \
+    's/case IsCallback\(t\):/case false:/' \
     go test -count=1 ./queuejob
 control "a callback has a Then, Catch, or Finally of any signature" internal/queue/handle/handle.go \
     's/(jobtype\.Signature\(t, name\)) == signature/$1 != "" \&\& signature != ""/' \
@@ -4466,7 +4466,7 @@ control "a function literal of a function that is followed is read" internal/app
     's/return !literal\n/return !literal || n != nil\n/' \
     go test -count=1 ./backgroundctx
 control "a function's context is its first parameter" internal/app/ended/ended.go \
-    's/Need\{i, call\}/Need{i - i, call}/' \
+    's/Need\{i, call, /Need{i - i, call, /' \
     go test -count=1 ./backgroundctx
 control "one call that gives the arguments of a query has several" internal/app/ended/ended.go \
     's/if need\.Param < len\(args\) \{/if true {/' \
@@ -4511,40 +4511,37 @@ control "a cache's Flexible runs no work" internal/app/work/work.go \
     's/\t"\(\*go\.laravel\.com\/cache\.Cache\)\.Flexible": [^\n]*\n//' \
     go test -count=1 ./backgroundctx
 control "db.AfterCommit runs work after the response" internal/app/work/work.go \
-    's/(\t)("go\.laravel\.com\.Background": +\{1, false\},\n)/$1$2$1"go.laravel.com\/db.AfterCommit": {1, false},\n/' \
+    's/(db\.AfterCommit": +\{place: 1), /$1, runs: later, /' \
     go test -count=1 ./backgroundctx
 control "laravel.OnFinish runs work after the response" internal/app/work/work.go \
-    's/(\t)("go\.laravel\.com\.Background": +\{1, false\},\n)/$1$2$1"go.laravel.com.OnFinish": {1, false},\n/' \
+    's/(\t"go\.laravel\.com\.Background": [^\n]*\n)/$1\t"go.laravel.com.OnFinish": {place: 1, runs: later},\n/' \
     go test -count=1 ./backgroundctx
 control "one call that gives the arguments of background work has several" internal/app/work/work.go \
-    's/!ok \|\| taker\.place >= len\(args\)/!ok/' \
+    's/!ok \|\| to\.place >= len\(args\)/!ok/' \
     go test -count=1 ./backgroundctx
 control "work outside any function is read" internal/app/work/work.go \
-    's/if body == nil \{\n(\t+return)/if false \&\& body == nil {\n$1/' \
+    's/if c\.body != nil \{/if c.body != nil || true {/' \
     go test -count=1 ./backgroundctx
 control "a request in the cache's work is reported in a transaction" internal/app/work/work.go \
-    's/if cached \{/if false \&\& cached {/' \
-    go test -count=1 ./backgroundctx
-control "a transaction's function around the cache's work isn't seen" internal/app/work/work.go \
-    's/transaction = n\.Pos\(\)/_ = n/' \
+    's/case !takesRequest\(given\) && slices/case false \&\& slices/' \
     go test -count=1 ./backgroundctx
 control "a transaction that a context opens is a request's" internal/app/work/work.go \
-    's/return r != nil && ended\.Is\(r\.Type\(\), ended\.Request\)/return r != nil/' \
+    's/return o\.bypasses\(from\)/return true/' \
     go test -count=1 ./backgroundctx
 control "work that starts in a transaction is inside it" internal/app/work/work.go \
-    's/work == n && !cached \{/false \&\& work == n \&\& !cached {/' \
+    's/if !to\.inside \{/if false \&\& !to.inside {/' \
     go test -count=1 ./backgroundctx
 control "the cache's work in a transaction is outside it" internal/app/work/work.go \
-    's/work == n && !cached \{/work == n || cached {/' \
+    's/if !to\.inside \{/if !to.inside || true {/' \
     go test -count=1 ./backgroundctx
 control "any function with a context is a transaction's" internal/app/work/work.go \
-    's/fn == nil \|\| !strings\.HasPrefix\(fn\.FullName\(\), "[^"]*"\)/fn == nil || strings.HasPrefix(fn.FullName(), "-") || len(call.Args) == 0/' \
+    's/return fn != nil && strings\.HasPrefix\(fn\.FullName\(\), "[^"]*"\)/return fn != nil \&\& !strings.HasPrefix(fn.FullName(), "-") \&\& len(call.Args) > 1/' \
     go test -count=1 ./backgroundctx
 control "a variable of a var declaration isn't followed" internal/app/ended/ended.go \
     's/start = n\.Values\[i\]/_ = i/' \
     go test -count=1 ./backgroundctx
 control "a function's need names its last call" internal/app/ended/ended.go \
-    's/ && calls\[i\] == ""//' \
+    's/cmp\.Or\(calls\[i\], given\.Call\)/cmp.Or(given.Call, calls[i])/' \
     go test -count=1 ./internal/app/ended
 control "one call that starts several variables has a value for each" internal/app/ended/ended.go \
     's/ && len\(n\.Lhs\) == len\(n\.Rhs\)//' \
@@ -4553,7 +4550,7 @@ control "one call that starts several variables of a var has a value for each" i
     's/ && len\(n\.Names\) == len\(n\.Values\)//' \
     go test -count=1 ./backgroundctx
 control "a function has a need for each call" internal/app/ended/ended.go \
-    's/i >= 0 && calls\[i\] == "" \{/i >= 0 {\n\t\t\t\tf.needs[fn] = append(f.needs[fn], Need{i, given.Call})/' \
+    's/(\t+calls\[i\] = cmp\.Or[^\n]*\n)/$1\t\t\tf.needs[fn] = append(f.needs[fn], Need{i, given.Call, true})\n/' \
     go test -count=1 ./internal/app/ended
 control "a function with a context of its own isn't read" internal/app/work/work.go \
     's/c\.run\(n, inner\)\n/_ = inner\n/' \
@@ -4565,10 +4562,10 @@ control "work that work starts is reported twice" internal/app/work/work.go \
     's/if work, _ := given\(info, n\); work != nil \{/if work, _ := given(info, n); false \&\& work != nil {/' \
     go test -count=1 ./backgroundctx
 control "a request that the work declares is the handler's" internal/app/work/work.go \
-    's/ \|\| r\.Pos\(\) > c\.to / /' \
+    's/ \|\| v\.Pos\(\) > c\.start//' \
     go test -count=1 ./backgroundctx
 control "a context around the work is the request's" internal/app/work/work.go \
-    's/ \|\| !ended\.Is\(r\.Type\(\), ended\.Request\)//' \
+    's/case !ended\.Is\(v\.Type\(\), ended\.Request\) \|\| /case /' \
     go test -count=1 ./backgroundctx
 control "a request is reported again in the transaction that it opens" internal/app/work/work.go \
     's/(opened with it\.\n\t+)return false/$1continue/' \
@@ -4583,7 +4580,7 @@ control "a context without a name has one" internal/app/work/work.go \
     's/len\(own\.Names\) == 0 \|\| //' \
     go test -count=1 ./backgroundctx
 control "a function that takes a request can be given a context" internal/app/work/work.go \
-    's/case ended\.Is\(given\.To[^\n]*:\n/case false:\n/' \
+    's/if takesRequest\(given\) \{/if false {/' \
     go test -count=1 ./backgroundctx
 control --in-place "work that fails after the response has no want" testdata/app/background/background.go \
     's/(return model\.Create\(r, &Order\{\}\)) \/\/ want[^\n]*/$1/' \
@@ -4593,6 +4590,102 @@ control --in-place "work that passes after the response has a want" testdata/app
     sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
 control --in-place "a refresh that fails after the response has no want" testdata/app/background/background.go \
     's/(\n\t\t\treturn model\.Query\[Order\]\(\)\.Count\(r\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
+control "db.AfterCommit waits for no commit" internal/app/work/work.go \
+    's/\t"go\.laravel\.com\/db\.AfterCommit": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "laravel.Background waits for no commit" internal/app/work/work.go \
+    's/runs: later, waits: true/runs: later/' \
+    go test -count=1 ./backgroundctx
+control "a refresh of the cache waits for the commit" internal/app/work/work.go \
+    's/("go\.laravel\.com\/cache\.Flexible": +\{place: 4, runs: later)/$1, waits: true/' \
+    go test -count=1 ./backgroundctx
+control "a commit in the work comes before the response" internal/app/work/work.go \
+    's/if to\.runs != "" \{/if true {/' \
+    go test -count=1 ./backgroundctx
+control "the work's start is that of an inner function" internal/app/work/work.go \
+    's/(\t+)if to\.runs != "" \{/$1c.start = work.Pos()\n$1if to.runs != "" {/' \
+    go test -count=1 ./backgroundctx
+control "a savepoint's work waits for its own commit" internal/app/work/work.go \
+    's/\t\ttx = opener\n/\t\ttx, _ = nil, opener\n/' \
+    go test -count=1 ./backgroundctx
+control "any context is that of an ended transaction" internal/app/work/work.go \
+    's/given\.Joins && slices\.Contains\(c\.over, v\)/given.Joins \&\& len(c.over) > 0/' \
+    go test -count=1 ./backgroundctx
+control "a call that joins no transaction fails with it" internal/app/work/work.go \
+    's/case given\.Joins && /case /' \
+    go test -count=1 ./backgroundctx
+control "a function that is no argument is a call's" internal/app/work/work.go \
+    's/!ok \|\| !opensTransaction/!opensTransaction/; s/call, ok := stack\[i-1\]/call, _ := stack[i-1]/' \
+    go test -count=1 ./backgroundctx
+control "any call starts work" internal/app/work/work.go \
+    's/if work == nil \{\n(\t+continue)/if false {\n$1/' \
+    go test -count=1 ./backgroundctx
+control "AfterResponse runs no work" internal/app/work/work.go \
+    's/\t"\(\*go\.laravel\.com\/web\.Request\)\.AfterResponse": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "AfterResponse may run before the response" internal/app/work/work.go \
+    's/runs: cleanup, /runs: later, /' \
+    go test -count=1 ./backgroundctx
+control "a function of AfterResponse in a transaction is outside it" internal/app/work/work.go \
+    's/runs: cleanup, inside: true/runs: cleanup/' \
+    go test -count=1 ./backgroundctx
+control "a function of AfterResponse is given a context" internal/app/work/work.go \
+    's/if own != nil \{/if true {/' \
+    go test -count=1 ./backgroundctx
+control "dbtransaction reports a request that a function takes" internal/app/work/work.go \
+    's/case !takesRequest\(given\) && /case /' \
+    go test -count=1 ./backgroundctx
+control "dbtransaction takes each context of a request for it" internal/app/work/work.go \
+    's/return use == o\.Origin \|\| [^\n]*/return use.Param == o.Param/' \
+    go test -count=1 ./backgroundctx
+control "a context made in the transaction is reported twice" internal/app/work/work.go \
+    's/(return use == o\.Origin) \|\| [^\n]*/$1/' \
+    go test -count=1 ./backgroundctx
+control "a context made before the transaction is the request" internal/app/work/work.go \
+    's/ && use\.Call\.Pos\(\) > o\.callback//' \
+    go test -count=1 ./backgroundctx
+control "dbtransaction misses what is left to it" dbtransaction/dbtransaction.go \
+    's/txbypass\.Config\{\}/txbypass.Config{Rules: map[string]bool{"outer-context": false}}/' \
+    go test -count=1 ./backgroundctx
+control "a query with a connection of its own joins the transaction" internal/app/ended/ended.go \
+    's/ \|\| fn\.Name\(\) == "On"//' \
+    go test -count=1 ./backgroundctx
+control "a query in a variable joins the transaction" internal/app/ended/ended.go \
+    's/(call, ok := ast\.Unparen\(e\)\.\(\*ast\.CallExpr\)\n\tif !ok \{\n\t\treturn )false/$1true/' \
+    go test -count=1 ./backgroundctx
+control "any function that gives a query starts it" internal/app/ended/ended.go \
+    's/return slices\.Contains\(starts, fn\.FullName\(\)\)/return true/' \
+    go test -count=1 ./backgroundctx
+control "a function in no variable has a name" internal/app/ended/ended.go \
+    's/case fn == nil \|\| fn\.Name\(\) == "On":/case fn.Name() == "On":/' \
+    go test -count=1 ./backgroundctx
+control "an HTTP request joins a transaction" internal/app/ended/ended.go \
+    's/case fn\.Pkg\(\)\.Path\(\) == "go\.laravel\.com\/httpclient" \|\| /case /' \
+    go test -count=1 ./backgroundctx
+control "db.CreateDatabase joins a transaction" internal/app/ended/ended.go \
+    's/ \|\| fn\.Name\(\) == "CreateDatabase"//' \
+    go test -count=1 ./backgroundctx
+control "a function of model joins no transaction" internal/app/ended/ended.go \
+    's/(case fn\.Signature\(\)\.Recv\(\) == nil:\n\t\treturn )true/$1false/' \
+    go test -count=1 ./backgroundctx
+control "a type argument is what a query is called on" internal/app/ended/ended.go \
+    's/; ok && on == nil \{/; ok {/' \
+    go test -count=1 ./backgroundctx
+control "a function of the application joins no transaction" internal/app/ended/ended.go \
+    's/joins\[i\] = joins\[i\] \|\| given\.Joins/_ = joins/' \
+    go test -count=1 ./backgroundctx
+control "a function of the application joins one by itself" internal/app/ended/ended.go \
+    's/ \|\| runs\(fn\) && / || /' \
+    go test -count=1 ./backgroundctx
+control --in-place "a query on an ended transaction has no want" testdata/app/outlived/outlived.go \
+    's/(return model\.Create\(tx, &Order\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle'
+control --in-place "work after a commit that passes has a want" testdata/app/outlived/outlived.go \
+    's/(return model\.Create\(ctx, &Order\{\}\))\n/$1 \/\/ want `x`\n/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle'
+control --in-place "a cleanup that fails has no want" testdata/app/background/background.go \
+    's/(Cleaned\(model\.Create\(r, &Order\{\}\)\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
 control "the app page shows a report the analyzer doesn't give" docs/app.md \
     's/model\.Create fails: use tx instead/model.Create fails: use ctx instead/' \
@@ -4829,6 +4922,265 @@ control --in-place "a notification that is sent has a want" testdata/event/chann
 control "the events page shows a report the analyzer doesn't give" docs/events.md \
     's/<code>no channel sends \*sms\.Text/<code>no channel sends sms.Text/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+# The jobs and callbacks that the queue stores as JSON.
+control "a type that encodes itself never does" internal/json/encode/encode.go \
+    's/if has\(t, marshalMethods\) \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a type has no marshal method of its pointer" internal/json/encode/encode.go \
+    's/types\.NewMethodSet\(types\.NewPointer\(t\)\)/types.NewMethodSet(t)/' \
+    go test -count=1 ./internal/json/encode
+control "an array without elements has one" internal/json/encode/encode.go \
+    's/if u\.Len\(\) > 0 \{/if u.Len() >= 0 {/' \
+    go test -count=1 ./internal/json/encode
+control "a field that a value may leave out is always there" internal/json/encode/encode.go \
+    's/if f\.optional \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a time.Duration is a number" internal/json/encode/encode.go \
+    's/if isDuration\(t\) \|\| hasNoForm\(t\) \{/if hasNoForm(t) {/' \
+    go test -count=1 ./internal/json/encode
+control "any int64 is a time.Duration" internal/json/encode/encode.go \
+    's/return types\.TypeString\(types\.Unalias\(t\), nil\) == "time\.Duration"/return types.Identical(t.Underlying(), types.Typ[types.Int64])/' \
+    go test -count=1 ./internal/json/encode
+control "a func has a form in JSON" internal/json/encode/encode.go \
+    's/case \*types\.Chan, \*types\.Signature:/case *types.Chan:/' \
+    go test -count=1 ./internal/json/encode
+control "a chan has a form in JSON" internal/json/encode/encode.go \
+    's/case \*types\.Chan, \*types\.Signature:/case *types.Signature:/' \
+    go test -count=1 ./internal/json/encode
+control "a complex number has a form in JSON" internal/json/encode/encode.go \
+    's/u\.Info\(\)&types\.IsComplex != 0 \|\| //' \
+    go test -count=1 ./internal/json/encode
+control "an unsafe.Pointer has a form in JSON" internal/json/encode/encode.go \
+    's/ \|\| u\.Kind\(\) == types\.UnsafePointer//' \
+    go test -count=1 ./internal/json/encode
+control "a field tagged - is encoded" internal/json/encode/encode.go \
+    's/if tag == "-" \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported field may have a json tag" internal/json/encode/encode.go \
+    's/\t\t\t\tif hasTag \{/\t\t\t\tif false \&\& hasTag {/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported field isn't left out" internal/json/encode/encode.go \
+    's/if !v\.Exported\(\) && !v\.Embedded\(\) \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a tag that isn't read is taken as it is" internal/json/encode/encode.go \
+    's/if !ok \{\n(\t+)return nil, nil/if false \&\& !ok {\n$1return nil, nil/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded field may have any type" internal/json/encode/encode.go \
+    's/return nil, refuse\("embedded Go struct field[^\n]*/return nil, nil/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded field may have options" internal/json/encode/encode.go \
+    's/if o\.set \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded type may encode itself" internal/json/encode/encode.go \
+    's/if has\(inner, marshalMethods\) \|\| /if /' \
+    go test -count=1 ./internal/json/encode
+control "an embedded type may decode itself" internal/json/encode/encode.go \
+    's/ \|\| has\(inner, unmarshalMethods\) \{/ {/' \
+    go test -count=1 ./internal/json/encode
+control "a struct in an embedded one isn't read" internal/json/encode/encode.go \
+    's/again := seen\.Set\(inner, true\) != nil/_, again := seen.Set(inner, true), true/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded pointer to a stored struct is never nil" internal/json/encode/encode.go \
+    's/e\.optional \|\| inner != f\.typ/e.optional/' \
+    go test -count=1 ./internal/json/encode
+control "a struct in an embedded pointer is always there" internal/json/encode/encode.go \
+    's/e\.optional \|\| inner != f\.typ/inner != f.typ/' \
+    go test -count=1 ./internal/json/encode
+control "a field of an embedded pointer is always there" internal/json/encode/encode.go \
+    's/e\.optional \|\| o\.omitzero/o.omitzero/' \
+    go test -count=1 ./internal/json/encode
+control "omitzero leaves no field out" internal/json/encode/encode.go \
+    's/e\.optional \|\| o\.omitzero/e.optional/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on any field" internal/json/encode/encode.go \
+    's/if o\.quoted && /if false \&\& /' \
+    go test -count=1 ./internal/json/encode
+control "a string option comes before a time.Duration" internal/json/encode/encode.go \
+    's/if o\.quoted && !isDuration\(f\.typ\) && /if o.quoted \&\& /' \
+    go test -count=1 ./internal/json/encode
+control "a string option comes before a func" internal/json/encode/encode.go \
+    's/(!isDuration\(f\.typ\)) && !hasNoForm\(f\.typ\) \{/$1 {/' \
+    go test -count=1 ./internal/json/encode
+control "omitempty leaves a field out" internal/json/encode/encode.go \
+    's/case "omitzero":/case "omitzero", "omitempty":/; s/case "omitempty", "case:ignore"/case "case:ignore"/' \
+    go test -count=1 ./internal/json/encode
+control "two fields of a struct may have one JSON name" internal/json/encode/encode.go \
+    's/if other, ok := names\[f\.name\]; ok \{/if other, ok := names[f.name]; ok \&\& false {/' \
+    go test -count=1 ./internal/json/encode
+control "a field without a name in its tag has none" internal/json/encode/encode.go \
+    's/\t\t\t\tf\.name = v\.Name\(\)/\t\t\t\t_ = f.name/' \
+    go test -count=1 ./internal/json/encode
+control "a deeper field of one JSON name stays" internal/json/encode/encode.go \
+    's/return len\(f\.index\) < len\(g\.index\)/return false/' \
+    go test -count=1 ./internal/json/encode
+control "two embedded fields of one JSON name stay" internal/json/encode/encode.go \
+    's/return f\.named \|\| !g\.named/return f.named/' \
+    go test -count=1 ./internal/json/encode
+control "two embedded fields of one JSON name in their tags stay" internal/json/encode/encode.go \
+    's/return f\.named \|\| !g\.named/return !g.named/' \
+    go test -count=1 ./internal/json/encode
+control "a JSON name of a tag gives way to a field's own" internal/json/encode/encode.go \
+    's/return f\.named \|\| !g\.named/return true/' \
+    go test -count=1 ./internal/json/encode
+control "a field hides itself" internal/json/encode/encode.go \
+    's/ && !slices\.Equal\(g\.index, f\.index\)//' \
+    go test -count=1 ./internal/json/encode
+control "an embedded struct's fields come last" internal/json/encode/encode.go \
+    's/return slices\.Compare\(f\.index, g\.index\)/return len(f.index) - len(g.index)/' \
+    go test -count=1 ./internal/json/encode
+control "a struct with only unexported fields encodes" internal/json/encode/encode.go \
+    's/if s\.NumFields\(\) > 0 && !tagged/if false \&\& !tagged/' \
+    go test -count=1 ./internal/json/encode
+control "a struct without fields doesn't encode" internal/json/encode/encode.go \
+    's/if s\.NumFields\(\) > 0 && !tagged/if !tagged/' \
+    go test -count=1 ./internal/json/encode
+control "a struct whose fields are all tagged - doesn't encode" internal/json/encode/encode.go \
+    's/ && !tagged && !encodes/ \&\& !encodes/' \
+    go test -count=1 ./internal/json/encode
+control "a format option passes" internal/json/encode/encode.go \
+    's/if unsupported != nil \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a format option comes before another mistake in the struct" internal/json/encode/encode.go \
+    's/unsupported = refuse\(/return nil, refuse(/' \
+    go test -count=1 ./internal/json/encode
+control "the last format option is the one that fails" internal/json/encode/encode.go \
+    's/if o\.format && unsupported == nil \{/if o.format {/' \
+    go test -count=1 ./internal/json/encode
+control "a format in quotes isn't read" internal/json/encode/encode.go \
+    's/\|\x27\[\^\x27\\\\\\n\]\+\x27\)/)/' \
+    go test -count=1 ./internal/json/encode
+control "an option that json/v2 doesn't know isn't read" internal/json/encode/encode.go \
+    's/if !identifierRE\.MatchString\(option\) \|\| /if true || /' \
+    go test -count=1 ./internal/json/encode
+control "an option that looks like one of json/v2's is unknown to it" internal/json/encode/encode.go \
+    's/known := \[\]string\{[^\n]*\}/known := []string{}/' \
+    go test -count=1 ./internal/json/encode
+control "an option with a space is unknown to json/v2" internal/json/encode/encode.go \
+    's/if !identifierRE\.MatchString\(option\) \|\| /if /' \
+    go test -count=1 ./internal/json/encode
+control "an option may be given twice" internal/json/encode/encode.go \
+    's/if given\[key\] \|\| o\.format \{/if o.format {/' \
+    go test -count=1 ./internal/json/encode
+control "an option may come after a format" internal/json/encode/encode.go \
+    's/if given\[key\] \|\| o\.format \{/if given[key] {/' \
+    go test -count=1 ./internal/json/encode
+control "a name in a tag may have quotes" internal/json/encode/encode.go \
+    's/strings\.ContainsAny\(name, [^\n]*?\) \|\| !utf8/!utf8/' \
+    go test -count=1 ./internal/json/encode
+control "a tag may have invalid UTF-8" internal/json/encode/encode.go \
+    's/!utf8\.ValidString\(tag\)/!utf8.ValidString("")/' \
+    go test -count=1 ./internal/json/encode
+control "an embed option passes on any field" internal/json/encode/encode.go \
+    's/if o\.embed \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field with a JSON name may have any type" internal/json/encode/encode.go \
+    's/return nil, refuse\("Go struct field %s is not exported", v\.Name\(\)\)/return nil, nil/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field with a JSON name isn't read" internal/json/encode/encode.go \
+    's/if has\(inner, marshalMethods\) (\|\| has\(inner, unmarshalMethods\) \|\| o)/if true || has(inner, marshalMethods) $1/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field may encode itself" internal/json/encode/encode.go \
+    's/if has\(inner, marshalMethods\) (\|\| has\(inner, unmarshalMethods\) \|\| o)/if false $1/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field may decode itself" internal/json/encode/encode.go \
+    's/ \|\| has\(inner, unmarshalMethods\) \|\| o/ || o/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field may tell that it is zero" internal/json/encode/encode.go \
+    's/ \|\| o\.omitzero && has\(inner, \[\]string\{"IsZero"\}\)//' \
+    go test -count=1 ./internal/json/encode
+control "an IsZero method counts without omitzero" internal/json/encode/encode.go \
+    's/o\.omitzero && has\(inner, \[\]string/has(inner, []string/' \
+    go test -count=1 ./internal/json/encode
+control "a refused struct is the one around it" internal/json/encode/encode.go \
+    's/return &Failure\{e\.path, e\.typ, /return \&Failure{e.path, t, /' \
+    go test -count=1 ./internal/json/encode
+control "a report names only the last field" internal/json/encode/encode.go \
+    's/strings\.TrimPrefix\(e\.path\+"\."\+v\.Name\(\), "\."\)/v.Name()/' \
+    go test -count=1 ./jsonvalue
+control "a report on a job tells to take out a field" internal/json/encode/encode.go \
+    's/case f\.path == "" \|\| element:/case element:/' \
+    go test -count=1 ./jsonvalue
+control "an element of a job is a field" internal/json/encode/encode.go \
+    's/\t\tif element \{/\t\tif false {/' \
+    go test -count=1 ./jsonvalue
+control "a report on an element tells to take out a field" internal/json/encode/encode.go \
+    's/case f\.path == "" \|\| element:/case f.path == "":/' \
+    go test -count=1 ./jsonvalue
+control "a listed job is encoded" internal/json/job/job.go \
+    's/job\.How != dispatch\.Listed && //' \
+    go test -count=1 ./jsonvalue
+control "a job that can't run is encoded" internal/json/job/job.go \
+    's/jobtype\.IsJob\(job\.Type\)/(true || jobtype.IsJob(job.Type))/' \
+    go test -count=1 ./jsonvalue
+control "callbacks aren't encoded" internal/json/job/job.go \
+    's/range dispatch\.Callbacks\(pass\)/range dispatch.Callbacks(pass)[:0]/' \
+    go test -count=1 ./jsonvalue
+control "a callback that can't be called is encoded" internal/json/job/job.go \
+    's/if handle\.IsCallback\(callback\.Type\) \{/if true || handle.IsCallback(callback.Type) {/' \
+    go test -count=1 ./jsonvalue
+control "a job that can't be encoded and whose words aren't known is reported" internal/json/job/job.go \
+    's/words != ""/words != "" || true/' \
+    go test -count=1 ./jsonvalue
+control "a pointer to a job is never nil" internal/json/job/job.go \
+    's/if !ok \|\| address\.Op/if false \&\& !ok || false \&\& address.Op/' \
+    go test -count=1 ./jsonvalue
+control "a pointer that a chan gives is never nil" internal/json/job/job.go \
+    's/address\.Op != token\.AND/address.Op != token.AND \&\& false/' \
+    go test -count=1 ./jsonvalue
+control "a pointer to a job isn't read" internal/json/job/job.go \
+    's/t = pointer\.Elem\(\)/_ = pointer/' \
+    go test -count=1 ./jsonvalue
+control "a job with a model is encoded as it is" internal/json/job/job.go \
+    's/case !models:/case true || !models:/' \
+    go test -count=1 ./jsonvalue
+control "a job's model is encoded" internal/json/job/job.go \
+    's/f\.Name\(\), unknown, false/f.Name(), f.Type(), false/' \
+    go test -count=1 ./jsonvalue
+control "a queue tag may have any words" internal/json/job/job.go \
+    's/what != "model" \|\|/what == "" ||/' \
+    go test -count=1 ./jsonvalue
+control "a model field may be unexported" internal/json/job/job.go \
+    's/ \|\| !f\.Exported\(\) \|\| f\.Embedded\(\)/ || f.Embedded()/' \
+    go test -count=1 ./jsonvalue
+control "a model field may be embedded" internal/json/job/job.go \
+    's/ \|\| !f\.Exported\(\) \|\| f\.Embedded\(\)/ || !f.Exported()/' \
+    go test -count=1 ./jsonvalue
+control "a job may embed a struct beside a model" internal/json/job/job.go \
+    's/case embeds:/case false \&\& embeds:/' \
+    go test -count=1 ./jsonvalue
+control "a job with a model keeps its unexported fields" internal/json/job/job.go \
+    's/case !f\.Exported\(\):/case false \&\& !f.Exported():/' \
+    go test -count=1 ./jsonvalue
+control "a function that takes callbacks isn't read" internal/queue/dispatch/dispatch.go \
+    's/\tbatch \+ "Catch": [^\n]*\n//' \
+    go test -count=1 ./internal/queue/dispatch
+control "a slice of callbacks is the callbacks in it" internal/queue/dispatch/dispatch.go \
+    's/(batch \+ "Then": +)\{0, Called\}/$1\{0, Several}/' \
+    go test -count=1 ./jsonvalue
+control --in-place "a dispatch that can't be encoded has no want" testdata/json/encode/encode.go \
+    's/(Dispatch\(ctx, Retry\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control --in-place "a dispatch that is encoded has a want" testdata/json/encode/encode.go \
+    's/(Dispatch\(ctx, Empty\{\}\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control --in-place "a report names another type than the framework fails on" testdata/json/encode/encode.go \
+    's/field Lock of type sync\\\.Mutex/field Lock of type sync\\.RWMutex/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control --in-place "a callback has the words of a job" testdata/json/encode/encode.go \
+    's/with the callback (encode\\\.Report)/of $1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control "the JSON page shows a report the analyzer doesn't give" docs/json.md \
+    's/use an int64 instead/use an int instead/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "generated types pass with an array without elements" internal/json/encode/encode.go \
+    's/if u\.Len\(\) > 0 \{/if u.Len() >= 0 {/' \
+    go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
+control "generated types pass with each field always there" internal/json/encode/encode.go \
+    's/if f\.optional \{/if false {/' \
+    go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
+control --lean "the Lean model encodes every type" proof/Main.lean \
+    's/\| "refused" => return \.refused\n  \| "wraps"/| "refused" => return .leaf\n  | "wraps"/' \
+    go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
 control "an event that goes to a broadcaster only has listeners" internal/event/given/given.go \
     's/fn\.FullName\(\) != broadcaster,/true,/' \
     go test -count=1 ./event

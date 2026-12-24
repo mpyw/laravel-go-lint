@@ -35,11 +35,14 @@
 // It checks that the logged-in user is read as a type that a guard of
 // go.laravel.com/auth can log in.
 // It checks that background work runs no query or HTTP request with the request
-// that started it, whose context is canceled once the response is sent.
+// that started it, whose context is canceled once the response is sent, and that
+// work that waits for a commit runs no query with the transaction that has ended.
 // It checks that a function that needs the application, in any package, isn't
 // given a context without one, such as context.Background().
 // It checks that a notification builds no message that its notifiable can't receive
 // or that no channel sends, and no route of the wrong type.
+// It checks that a job, and a callback of a batch or a chain, is of a type that
+// encoding/json/v2 can encode, since the queue stores it as JSON.
 // It checks that an event has no optional method, such as BroadcastWith, that
 // go.laravel.com never calls, that a listener for a model's event can run, and that
 // go.laravel.com/routing can read the pattern of a broadcast channel.

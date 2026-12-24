@@ -25,8 +25,7 @@ type job struct{}
 
 func (job) Handle(context.Context) error { return nil }
 
-// Unsure are the uses of a request that may work after the response, or that
-// another analyzer reports.
+// Unsure are the uses of a request that may work after the response.
 func Unsure(r *web.Request, n notifier, mailable mail.Mailable, order *Order) {
 	// The store, the connection, and the mailer may be ones that work with a
 	// context that has ended.
@@ -73,30 +72,13 @@ func Unsure(r *web.Request, n notifier, mailable mail.Mailable, order *Order) {
 	})
 	// The function that calls model.Create in store may run later, or never.
 	r.Background(func(ctx context.Context) error { return store(r) })
-	// dbtransaction reports r here, since it doesn't know that the cache may run the
-	// function after the commit.
-	_ = db.Transaction(r, func(ctx context.Context) error {
-		_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
-			return model.Query[Order]().Count(r)
-		})
-
-		return err
-	})
-	_ = db.Transaction(r, func(ctx context.Context) error {
-		_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
-			return cache.Flexible(ctx, "count", 0, time.Hour, func(ctx context.Context) (int, error) {
-				return model.Query[Order]().Count(r)
-			})
-		})
-
-		return err
-	})
 	// The request is live when these run.
 	_ = db.AfterCommit(r, func(ctx context.Context) error { return model.Create(r, order) })
 	laravel.OnFinish(r, func(ctx context.Context) error { return model.Create(r, order) })
 	// The work isn't a function literal.
 	work := func(ctx context.Context) error { return model.Create(r, order) }
 	r.Background(work)
+	r.AfterResponse(func() { _ = work(r) })
 	r.Background(prune)
 	laravel.Background(both(r))
 }
