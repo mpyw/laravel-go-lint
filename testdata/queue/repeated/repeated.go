@@ -71,6 +71,17 @@ var Cases = []func(run *workflow.Run) error{
 		return errors.Join(run.Do("send", work), run.Do("send", work)) // want "^the step `send` runs twice: give each step its own name$"
 	},
 
+	func(run *workflow.Run) error {
+		if run.Do("send", work) != nil {
+			return errClosed
+		}
+		if run.Do("send", work) != nil { // want "^the step `send` runs twice: give each step its own name$"
+			return errClosed
+		}
+
+		return nil
+	},
+
 	// What is between them doesn't leave.
 	func(run *workflow.Run) error {
 		_ = run.Do("send", work)
@@ -283,6 +294,13 @@ var Cases = []func(run *workflow.Run) error{
 	},
 
 	// The second try runs only when the first fails.
+	func(run *workflow.Run) error {
+		if run.Do("charge", work) == nil {
+			return nil
+		}
+
+		return run.Do("charge", work)
+	},
 	func(run *workflow.Run) error {
 		err := run.Do("charge", work)
 		if err == nil {

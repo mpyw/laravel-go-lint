@@ -4206,7 +4206,13 @@ control "a list of another package isn't read" internal/queue/boot/boot.go \
     's/lists\[fact\.Object[^\n]*/_ = fact/' \
     go test -count=1 ./queuejob
 control "a list that its package changes is the one that it starts as" internal/queue/boot/boot.go \
-    's/ \|\| slices\.ContainsFunc\(pass\.Files, changed\)/ || changed == nil/' \
+    's/return variable\.Changed\(pass\.TypesInfo, file, v\) \|\| /_ = variable.Changed\n\t\t\treturn /' \
+    go test -count=1 ./queuejob
+control "an element that is assigned changes no list" internal/queue/boot/boot.go \
+    's/found = found \|\| slices\.ContainsFunc\(n\.Lhs, element\)/_ = n/' \
+    go test -count=1 ./queuejob
+control "an element whose address is taken changes no list" internal/queue/boot/boot.go \
+    's/n\.Op == token\.AND && element\(n\.X\)/n.Op == token.AND \&\& false/' \
     go test -count=1 ./queuejob
 control "a value in an interface in a list has a known type" internal/queue/boot/boot.go \
     's/if types\.IsInterface\(t\) \{/if false {/' \
@@ -4318,7 +4324,10 @@ control "a loop over a map is certain to run twice" internal/queue/repeat/repeat
     's/return !keyed/return !keyed || keyed/' \
     go test -count=1 ./workflow
 control "what an if does first isn't read" internal/queue/repeat/repeat.go \
-    's/statement = check\.Init/_ = check/' \
+    's/ast\.Inspect\(statement\.Init, collect\)/_ = collect/' \
+    go test -count=1 ./workflow
+control "the condition of an if isn't read" internal/queue/repeat/repeat.go \
+    's/ast\.Inspect\(statement\.Cond, collect\)/_ = collect/' \
     go test -count=1 ./workflow
 control "a function literal runs where it is written" internal/queue/repeat/repeat.go \
     's/(case \*ast\.FuncLit:\n\t\t\treturn) false(\n\t\tcase \*ast\.BinaryExpr)/$1 true$2/' \

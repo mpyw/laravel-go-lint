@@ -136,18 +136,10 @@ func (r reader) twice(e ast.Expr) bool {
 }
 
 // operations gives the operations that a statement always runs, in the order of the
-// source: those of a statement without a block, or of what an if does first. One in a
+// source: those of a statement without a block, or of an if before its block. One in a
 // function literal, or beside && or ||, may not run.
 func (r reader) operations(statement ast.Stmt) (all []operation) {
-	if check, ok := statement.(*ast.IfStmt); ok {
-		statement = check.Init
-	}
-	switch statement.(type) {
-	case *ast.ExprStmt, *ast.AssignStmt, *ast.DeclStmt, *ast.ReturnStmt:
-	default:
-		return nil
-	}
-	ast.Inspect(statement, func(n ast.Node) bool {
+	collect := func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncLit:
 			return false
@@ -160,7 +152,16 @@ func (r reader) operations(statement ast.Stmt) (all []operation) {
 		}
 
 		return true
-	})
+	}
+	switch statement := statement.(type) {
+	case *ast.ExprStmt, *ast.AssignStmt, *ast.DeclStmt, *ast.ReturnStmt:
+		ast.Inspect(statement, collect)
+	case *ast.IfStmt:
+		if statement.Init != nil {
+			ast.Inspect(statement.Init, collect)
+		}
+		ast.Inspect(statement.Cond, collect)
+	}
 
 	return all
 }

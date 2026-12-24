@@ -19,6 +19,8 @@ type Runner interface {
 var (
 	Later   = []any{Pointed{}}
 	Lent    = []any{Pointed{}}
+	Mended  = []any{Pointed{}}
+	Pierced = []any{Pointed{}}
 	Added   = append([]any{}, Pointed{})
 	Awaited []any
 	Mixed   = []any{Runner(Ping{}), any(User{})}
@@ -27,6 +29,9 @@ var (
 func init() {
 	Later = []any{Ping{}}
 	fill(&Lent)
+	Mended[0] = &Pointed{}
+	first := &Pierced[0]
+	*first = &Pointed{}
 	Awaited = []any{User{}}
 }
 
@@ -73,6 +78,8 @@ func Unsure(app *laravel.Registrar, value any, runner Runner, jobs []any) {
 
 	_ = laravel.Options{Jobs: Later}
 	_ = laravel.Options{Jobs: Lent}
+	_ = laravel.Options{Jobs: Mended}
+	_ = laravel.Options{Jobs: Pierced}
 	_ = laravel.Options{Jobs: Added}
 	_ = laravel.Options{Jobs: Awaited}
 	_ = laravel.Options{Jobs: Mixed}

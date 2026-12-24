@@ -169,7 +169,7 @@ The analyzer reads the jobs given to these:
 
 #### A listed job that stops the boot
 
-`laravel.New` refuses to boot with such a type in its list, and the report is the framework's error. The framework gives every error of a type, and so do the reports.
+`laravel.New` refuses to boot with such a type in its list, and the report is the framework's error. A type with several of the mistakes below has a report for each, as the framework gives an error for each. Some other mistakes stop the boot and aren't checked yet: an empty `JobName`, a `queue` tag that the queue refuses, a negative `UniqueFor`, and a `MaxWait` shorter than `DebounceFor`.
 
 <table>
 <thead>
@@ -323,7 +323,7 @@ The analyzer reads these lists:
 | --- | --- |
 | A literal in `laravel.Options{Jobs: []any{...}}` | The value |
 | The arguments of `(*laravel.Registrar).Jobs` | The value |
-| A variable in `laravel.Options{Jobs: jobs.All}`, of any package, that starts as a literal and that its package doesn't assign again | The variable, since the list may be in another package |
+| A variable in `laravel.Options{Jobs: jobs.All}`, of any package, that starts as a literal and that its package doesn't change. A change in another package isn't seen | The variable, since the list may be in another package |
 | The job of `laravel.ListenQueued`, which the listener lists itself | The function that makes it |
 
 A job may be both listed and dispatched. When its `Handle` can't be called, the list has the framework's error, and [each dispatch](#a-job-that-the-queue-cant-run) says why in the analyzer's own words: a pointer has to go in both places. A mistake in another method has a report only where the job is listed. A job of `laravel.ListenQueued` has one report.
