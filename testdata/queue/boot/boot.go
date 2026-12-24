@@ -93,6 +93,7 @@ type (
 	Terse   struct{}
 	Wrapped struct{}
 	Single  struct{}
+	Voided  struct{}
 	Counted struct{}
 	Then    struct{}
 	Catch   struct{}
@@ -120,6 +121,12 @@ func (Single) Handle(context.Context) error { return nil }
 
 // Middleware returns one middleware.
 func (Single) Middleware() queue.Middleware { return nil }
+
+// Handle runs the job.
+func (Voided) Handle(context.Context) error { return nil }
+
+// Middleware returns nothing.
+func (Voided) Middleware() {}
 
 // Handle runs the job.
 func (Counted) Handle(context.Context) error { return nil }
@@ -274,6 +281,9 @@ var Lists = []func() laravel.Options{
 	},
 	func() laravel.Options {
 		return laravel.Options{Jobs: []any{Single{}}} // want `the method boot\.Single\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Voided{}}} // want `the method boot\.Voided\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware`
 	},
 	func() laravel.Options {
 		return laravel.Options{Jobs: []any{Counted{}}} // want `the method boot\.Counted\.UniqueID has the wrong signature: it takes no arguments and returns a string`

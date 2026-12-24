@@ -12,11 +12,13 @@ package framework
 
 import (
 	"go/ast"
+	"go/format"
 	"go/token"
 	"go/types"
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -45,9 +47,7 @@ var (
 	loadConsole      = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/console") })
 	loadSearch       = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/search") })
 	loadAll          = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/...") })
-	loadRoot         = sync.OnceValues(func() ([]*packages.Package, error) {
-		return packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedImports | packages.NeedDeps, Dir: testdata()}, "go.laravel.com")
-	})
+	loadRoot         = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com") })
 )
 
 func testdata() string {
@@ -168,8 +168,7 @@ func Search(t testing.TB) *packages.Package {
 	return model(t, loadSearch)
 }
 
-// Root returns the root package, go.laravel.com, parsed but not
-// type-checked, since only its source is read.
+// Root returns the root package, go.laravel.com, parsed and type-checked.
 func Root(t testing.TB) *packages.Package {
 	t.Helper()
 
@@ -229,6 +228,31 @@ func Declared(pkgs []*packages.Package) map[*types.Func]*ast.FuncDecl {
 	return out
 }
 
+// Sources returns the source of each function that pkg declares, without its
+// comments, by its name, with the receiver's type as it is written, such as
+// *DB.Exec.
+func Sources(pkg *packages.Package) map[string]string {
+	out := map[string]string{}
+	for _, f := range pkg.Syntax {
+		for _, decl := range f.Decls {
+			fd, ok := decl.(*ast.FuncDecl)
+			if !ok {
+				continue
+			}
+			name := fd.Name.Name
+			if fd.Recv != nil {
+				name = types.ExprString(fd.Recv.List[0].Type) + "." + name
+			}
+			var b strings.Builder
+			// A strings.Builder takes every write, and the parser made the node.
+			_ = format.Node(&b, pkg.Fset, &ast.FuncDecl{Recv: fd.Recv, Name: fd.Name, Type: fd.Type, Body: fd.Body})
+			out[name] = b.String()
+		}
+	}
+
+	return out
+}
+
 // Handed follows an argument of the function called name, by its place, back
 // through the calls of pkgs. It returns the place of each parameter that a
 // function hands on, as it is, to that function or to one that does.
@@ -258,6 +282,10 @@ func Handed(pkgs []*packages.Package, name string, place int) map[*types.Func]ma
 						return true
 					}
 					for place := range places[callee.Origin()] {
+						// A call may leave out variadic arguments.
+						if place >= len(call.Args) {
+							continue
+						}
 						id, ok := ast.Unparen(call.Args[place]).(*ast.Ident)
 						if !ok {
 							continue

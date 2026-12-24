@@ -30,7 +30,9 @@
 // It checks that the jobs that go.laravel.com/queue is given have a Handle method
 // that it can call, and optional methods that it doesn't skip, and the same of the
 // workflows that go.laravel.com/workflow is given, that a list of either has none that
-// stops the boot, and that a run of a workflow reaches no step, sleep, or wait twice.
+// stops the boot, or that is listed in another form than it is given in, that a job that
+// releases itself may run again, and that a run of a workflow reaches no step, sleep, or
+// wait twice.
 // It checks that an Inertia page has no function among its props that Laravel
 // doesn't call, no prop called head, and a title template with one %s.
 // It checks that the logged-in user is read as a type that a guard of
@@ -41,6 +43,9 @@
 // It checks that an application's services are built as the type that
 // laravel.ServicesOf asks for, and that the defaults and the checks of a
 // go.laravel.com/console prompt are of the type of its answers.
+// It checks that a console command has no optional method, such as Flags, that
+// go.laravel.com never calls, and that its Flags method binds no option to a copy of
+// the command.
 // It checks that a function that needs the application, in any package, isn't
 // given a context without one, such as context.Background().
 // It checks that a notification builds no message that its notifiable can't receive
@@ -49,7 +54,9 @@
 // encoding/json/v2 can encode, since the queue stores it as JSON.
 // It checks that an event has no optional method, such as BroadcastWith, that
 // go.laravel.com never calls, that a listener for a model's event can run, and that
-// go.laravel.com/routing can read the pattern of a broadcast channel.
+// go.laravel.com/routing can read the pattern of a broadcast channel, and doesn't refuse
+// each subscription to it. It checks that a channel's callback reads only parameters
+// that its pattern has.
 // It checks that the models listed for go.laravel.com/search have search tags and
 // methods that it takes, which otherwise stop the boot, and that a search filters
 // and sorts only by the columns tagged for it.

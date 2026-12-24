@@ -153,6 +153,10 @@ var wantComment = regexp.MustCompile("// want (.*)$")
 // otherWant is a want that analysistest reads and wantComment doesn't.
 var otherWant = regexp.MustCompile(`(//|/\*)\s*want\b`)
 
+// hintOf has the group that readWants took off each want, or "", for a test that also
+// checks what a hint says.
+var hintOf = map[*regexp.Regexp]string{}
+
 // readWants reads the want comments of file by the line that the case
 // holding each, the innermost function around it, starts on. The analyzer's
 // hint after the framework's words is its own, so the patterns drop it.
@@ -193,7 +197,7 @@ func readWants(file string) (map[int][]*regexp.Regexp, error) {
 				return nil, fmt.Errorf("%s:%d: %w", file, i+1, err)
 			}
 			pattern, _ := strconv.Unquote(quoted)
-			pattern, err = Hintless(pattern)
+			words, err := Hintless(pattern)
 			if err != nil {
 				return nil, fmt.Errorf("%s:%d: %w", file, i+1, err)
 			}
@@ -201,7 +205,9 @@ func readWants(file string) (map[int][]*regexp.Regexp, error) {
 			if !inCase {
 				start = i + 1
 			}
-			wants[start] = append(wants[start], regexp.MustCompile(pattern))
+			want := regexp.MustCompile(words)
+			hintOf[want] = strings.TrimPrefix(pattern, words)
+			wants[start] = append(wants[start], want)
 			rest = strings.TrimSpace(rest[len(quoted):])
 		}
 	}

@@ -42,26 +42,51 @@ type Failure struct {
 // with one of two phrases, which it picks at random as the program starts
 // (errorModalVerb, errors.go:328), and names the place as a JSON pointer.
 func (f *Failure) Words() string {
-	at, element := "it", strings.HasPrefix(f.path, "[") && !strings.Contains(f.path, ".")
-	if f.path != "" {
-		kind := "field "
-		if element {
-			kind = "element "
-		}
-		at = "its " + kind + f.path + schema.TypeWords(" of type %s", f.typ)
-	}
 	why := f.reason
 	switch {
 	case why != "":
 	case isDuration(f.typ):
 		why = "use an int64 instead, such as a number of seconds"
-	case f.path == "" || element:
+	case f.path == "" || isElement(f.path):
 		why = "JSON has no form for its type"
 	default:
 		why = `take the field out, or tag it json:"-" to keep it out of the JSON`
 	}
 
-	return "encoding/json/v2 can't encode " + at + ": " + why
+	return "encoding/json/v2 can't encode " + Place(f.path, f.typ) + ": " + why
+}
+
+// Under returns the Failure of a value that holds f's at path.
+func (f *Failure) Under(path string) *Failure {
+	return &Failure{Join(path, f.path), f.typ, f.reason}
+}
+
+// Place names the place at path in a value, which has the type t there: a field, an
+// element of a list, or the value itself.
+func Place(path string, t types.Type) string {
+	if path == "" {
+		return "it"
+	}
+	kind := "field "
+	if isElement(path) {
+		kind = "element "
+	}
+
+	return "its " + kind + path + schema.TypeWords(" of type %s", t)
+}
+
+// isElement reports whether the place at path is an element of a value that is a list.
+func isElement(path string) bool {
+	return strings.HasPrefix(path, "[") && !strings.Contains(path, ".")
+}
+
+// Join returns the path of what is at inner in the value at path.
+func Join(path, inner string) string {
+	if path == "" || inner == "" || strings.HasPrefix(inner, "[") {
+		return path + inner
+	}
+
+	return path + "." + inner
 }
 
 // Find returns the first Failure that json.Marshal meets in each value of t, or
@@ -79,6 +104,33 @@ func Shows(t types.Type) bool {
 	fields, _ := fieldsOf(t, "")
 
 	return len(fields) > 0
+}
+
+// Itself reports whether json.Marshal calls a method of t to encode it.
+func Itself(t types.Type) bool { return has(t, marshalMethods) }
+
+// A Field is a field that json.Marshal encodes.
+type Field struct {
+	Type types.Type
+	// Path is where the field is in the struct, such as Base.Wait.
+	Path string
+	// Optional is whether a value may leave the field out: one with omitzero or
+	// omitempty, or in a struct that a pointer embeds.
+	Optional bool
+	// Quoted is whether the field has a string option.
+	Quoted bool
+}
+
+// Fields returns the fields of the struct type t that json.Marshal encodes, or none
+// when it refuses the type, or when they aren't known.
+func Fields(t types.Type) []Field {
+	fields, _ := fieldsOf(t, "")
+	out := make([]Field, len(fields))
+	for i, f := range fields {
+		out[i] = Field{f.typ, f.path, f.optional || f.omitempty, f.quoted}
+	}
+
+	return out
 }
 
 func find(t types.Type, path string) *Failure {
@@ -166,6 +218,8 @@ type field struct {
 	optional bool
 	// misquoted is whether the field fails for its string option.
 	misquoted bool
+	// omitempty and quoted are whether the field has that option, and string.
+	omitempty, quoted bool
 }
 
 // hides reports whether f keeps g, which has its name, out of the object: f is less
@@ -226,7 +280,7 @@ func fieldsOf(t types.Type, path string) (fields []field, refused *Failure) {
 			if !ok {
 				return nil, nil
 			}
-			f := field{v.Type(), strings.TrimPrefix(e.path+"."+v.Name(), "."), append(slices.Clone(e.index), i), o.name, o.name != "", e.optional || o.omitzero, o.quoted && !quotes(v.Type(), o.omitempty)}
+			f := field{v.Type(), strings.TrimPrefix(e.path+"."+v.Name(), "."), append(slices.Clone(e.index), i), o.name, o.name != "", e.optional || o.omitzero, o.quoted && !quotes(v.Type(), o.omitempty), o.omitempty, o.quoted}
 			if v.Embedded() && !f.named {
 				inner := indirect(f.typ)
 				if _, ok := inner.Underlying().(*types.Struct); !ok {

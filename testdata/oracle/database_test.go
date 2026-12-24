@@ -10,6 +10,7 @@ import (
 	"example.com/app/database/embedding"
 	"example.com/app/database/list"
 	"example.com/app/database/operator"
+	"example.com/app/database/rows"
 	"example.com/app/database/write"
 )
 
@@ -22,6 +23,7 @@ import (
 // it on a table of its own too, since only a write checks its query's clauses.
 // A case of a default creates a table with its column, and one of a blueprint
 // creates or alters a table.
+// The cases of packages bound and cursor aren't here: cursor_test.go runs them.
 // The Unsure of each package, its later, embedding's generic, list's generic
 // and unbound, destination's generic and failing, and defaults's Later and
 // generic, aren't here (see their comments).
@@ -55,6 +57,7 @@ var databaseArea = func() area {
 				strings.Contains(got, " needs a pointer") || strings.HasPrefix(got, "reflect: call of ") ||
 				strings.HasPrefix(got, "an update or delete can't have ") || strings.HasPrefix(got, "the query reads the subquery ") ||
 				strings.HasPrefix(got, "the default of `") ||
+				strings.HasPrefix(got, "Rows needs ") || strings.Contains(got, ", which has no field for the column ") ||
 				strings.HasPrefix(got, "the enum column `") || strings.HasPrefix(got, "Fixed is for Binary columns, ") ||
 				strings.Contains(got, "` can't change in Create, ") || strings.HasPrefix(got, "an index on `") ||
 				strings.HasSuffix(got, "` references no table: call References or Constrained")
@@ -79,6 +82,7 @@ var databaseArea = func() area {
 		"database/write.Values":        write.Values,
 		"database/write.Subqueries":    write.Subqueries,
 		"database/write.Calls":         write.Calls,
+		"database/rows.Inserts":        rows.Inserts,
 	} {
 		for _, c := range cases {
 			a.groups[name] = append(a.groups[name], func() { built = c() })
