@@ -13,9 +13,11 @@ import (
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
+	"github.com/mpyw/laravel-go-lint/jsonvalue"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
+	"github.com/mpyw/laravel-go-lint/notification"
 	"github.com/mpyw/laravel-go-lint/queuejob"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
@@ -48,4 +50,6 @@ var All = []*analysis.Analyzer{
 	authuser.Analyzer,
 	backgroundctx.Analyzer,
 	appcontext.Analyzer,
+	notification.Analyzer,
+	jsonvalue.Analyzer,
 }

@@ -430,6 +430,34 @@ var (
 )
 `
 
+// The JSON preamble declares what the JSON page's examples use. The request is given
+// to the function around an example.
+const jsonPreamble = `package %s
+
+import (
+	"context"
+	"sync"
+	"time"
+
+	"go.laravel.com"
+	"go.laravel.com/queue"
+	"go.laravel.com/web"
+)
+
+type Import struct{}
+
+func (Import) Handle(ctx context.Context) error { return nil }
+
+var (
+	_    context.Context
+	_    sync.Mutex
+	_    time.Duration
+	_    laravel.Options
+	_    queue.Options
+	_    *web.Request
+)
+`
+
 // The app preamble declares what the app page's examples use. The request is
 // given to the function around an example.
 const appPreamble = `package %s
@@ -534,6 +562,29 @@ var (
 )
 `
 
+// The events preamble declares what the events page's examples use.
+const eventsPreamble = `package %s
+
+import (
+	"context"
+
+	"go.laravel.com/mail"
+	"go.laravel.com/notification"
+	"go.laravel.com/slack"
+	"go.laravel.com/sms"
+)
+
+type User struct{ ID int64 }
+
+var (
+	_ context.Context
+	_ mail.Message
+	_ notification.Messages
+	_ slack.Message
+	_ sms.Text
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
@@ -610,7 +661,9 @@ var (
 	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"app.md":         {appPreamble, nil, "func _(r *web.Request) {\n"},
 	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
+	"json.md":        {jsonPreamble, nil, "func _(r *web.Request) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
+	"events.md":      {eventsPreamble, nil, ""},
 }
 
 // split cuts an example into the declarations it opens with and the
@@ -627,6 +680,7 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "type "),
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
+			strings.HasPrefix(line, ") ("), // the results of a function whose parameters have lines of their own
 			strings.HasPrefix(line, "}"):
 			continue
 		}

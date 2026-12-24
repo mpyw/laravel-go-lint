@@ -67,7 +67,7 @@ func d(ctx, other context.Context) { c(ctx, other); c(other, ctx) }
 	if _, err := ended.Analyzer.Run(pass); err != nil {
 		t.Fatal(err)
 	}
-	want := []ended.Need{{Param: 0, Call: "db.Exec"}, {Param: 1, Call: "db.Exec"}}
+	want := []ended.Need{{Param: 0, Call: "db.Exec", Joins: true}, {Param: 1, Call: "db.Exec", Joins: true}}
 	for _, name := range []string{"a", "b", "c", "d"} {
 		if !reflect.DeepEqual(got[name], want) {
 			t.Errorf("%s has the needs %v, not %v", name, got[name], want)
