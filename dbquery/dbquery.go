@@ -13,34 +13,48 @@
 // model.Builder, which pass their arguments to one, and the functions of db and
 // the methods of db.DB that scan rows. It checks the updates and deletes of
 // db.Query only.
+//
+// It also reports a db.Rows whose rows lack a column that it is given, or can't
+// be rows, a slice that raw SQL binds to in (?), which db.In is for, and a query
+// in a loop over a cursor of the same transaction. The framework returns the
+// first and the last as an error. The second is a mistake that each driver, or
+// the database, answers in its own way.
 package dbquery
 
 import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
+	"github.com/mpyw/laravel-go-lint/internal/app/ended"
+	"github.com/mpyw/laravel-go-lint/internal/database/bound"
+	"github.com/mpyw/laravel-go-lint/internal/database/cursor"
 	"github.com/mpyw/laravel-go-lint/internal/database/destination"
 	"github.com/mpyw/laravel-go-lint/internal/database/embedding"
 	"github.com/mpyw/laravel-go-lint/internal/database/list"
 	"github.com/mpyw/laravel-go-lint/internal/database/operator"
+	"github.com/mpyw/laravel-go-lint/internal/database/rows"
 	"github.com/mpyw/laravel-go-lint/internal/database/write"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 )
 
 // Analyzer reports operators, lists, and embeddings that the query builder
 // refuses, destinations that it can't scan rows into, and updates and deletes
-// on a query that can't take them.
+// on a query that can't take them, rows that db.Rows can't write, slices bound to
+// in (?) without db.In, and queries that a cursor's transaction can't run.
 var Analyzer = &analysis.Analyzer{
 	Name:     "dbquery",
-	Doc:      "report operators, such as in or ==, values that can't be a list, such as an int64 in WhereIn, and values that can't be an embedding, such as a []float64 in OrderByVectorDistance, that the query builders of go.laravel.com/db and go.laravel.com/model refuse, destinations that aren't the pointer that a scan needs, such as a slice in GetInto, and updates and deletes on a query with joins, groups, an order, or a limit, or on one that reads a subquery",
+	Doc:      "report operators, such as in or ==, values that can't be a list, such as an int64 in WhereIn, and values that can't be an embedding, such as a []float64 in OrderByVectorDistance, that the query builders of go.laravel.com/db and go.laravel.com/model refuse, destinations that aren't the pointer that a scan needs, such as a slice in GetInto, and updates and deletes on a query with joins, groups, an order, or a limit, or on one that reads a subquery, a db.Rows with a column that its structs have no field for, a slice bound to in (?) without db.In, and a query in a loop over a cursor of the same transaction",
 	URL:      "https://mpyw.github.io/laravel-go-lint/database/#dbquery",
-	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer},
+	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer, ended.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		operator.Run(pass)
 		list.Run(pass)
 		embedding.Run(pass)
 		destination.Run(pass)
 		write.Run(pass)
+		rows.Run(pass)
+		bound.Run(pass)
+		cursor.Run(pass)
 		return nil, nil
 	},
 }

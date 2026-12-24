@@ -121,6 +121,7 @@ Some analyzers use other words:
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request | The error, `context canceled`, doesn't tell what is wrong |
+| `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
 | `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
@@ -162,6 +163,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | Work that `backgroundctx` reports | Fail when it runs after the response, or after the commit |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | Services that `servicetype` reports | Panic when they are asked for as the type in the report |
+| A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 | A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |
 | A migration file that `dbmigrate` reports | Warn of it in `migrate:status`, in the same words |
