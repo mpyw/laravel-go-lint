@@ -159,6 +159,13 @@ var Cases = []Case{
 			channel.PrivateRequest("orders", func(r *web.Request) (bool, error) { return r.PathValue("order-id") == "1", nil }) // want `the callback of the channel orders always gets an empty "order-id", since the pattern has no parameters$`
 		}})
 	}},
+	{Subscribe: "private-orders.1", Options: func() laravel.Options {
+		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
+			channel.PrivateRequest("orders.{order}", func(r *web.Request) (bool, error) {
+				return r.PathValue("order") == "1" && r.PathValue("team") == "7", nil // want `the callback of the channel orders\.\{order\} always gets an empty "team", since the pattern has only \{order\}: add \{team\} to the pattern$`
+			})
+		}})
+	}},
 	{Subscribe: "private-encrypted-encrypted-orders", Options: func() laravel.Options {
 		return serve(laravel.Routes{Channels: func(channel *routing.Channels) {
 			channel.PrivateRequest("encrypted-encrypted-orders", func(r *web.Request) (bool, error) { return true, nil }) // want `no one can subscribe to the private channel encrypted-encrypted-orders, since the framework refuses each name that starts with private-encrypted-: name it orders here, in the event, and in the browser$`

@@ -11,7 +11,7 @@ import (
 
 // Cases each authorize a channel.
 var Cases = []subscribed.Case{
-	{Subscribe: "private-orders.1", Options: func() laravel.Options { return laravel.Options{Routes: laravel.Routes{Channels: subscribed.Orders}} }}, // want `the callback of the channel orders\.\{id\} always gets an empty "order" at example\.com/app/event/subscribed/subscribed\.go:256, since the pattern has only \{id\}: read "id", or name the parameter \{order\} in the pattern$`
+	{Subscribe: "private-orders.1", Options: func() laravel.Options { return laravel.Options{Routes: laravel.Routes{Channels: subscribed.Orders}} }}, // want `the callback of the channel orders\.\{id\} always gets an empty "order" at example\.com/app/event/subscribed/subscribed\.go:263, since the pattern has only \{id\}: read "id", or name the parameter \{order\} in the pattern$`
 	{Subscribe: "private-invoices.1", Options: func() laravel.Options {
 		return laravel.Options{Routes: laravel.Routes{Channels: subscribed.Invoices}}
 	}},

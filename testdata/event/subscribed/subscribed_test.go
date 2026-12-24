@@ -7,9 +7,11 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
+
+	"example.com/app/event/tenancy"
 )
 
-// A test may set a parameter, call a callback, and register channels itself. None of
+// A test may set a parameter, import a package that does, call a callback, and register channels itself. None of
 // this hides a report, or gives one.
 func TestBilled(t *testing.T) {
 	r := &web.Request{Request: httptest.NewRequest("POST", "/", nil)}
@@ -17,6 +19,7 @@ func TestBilled(t *testing.T) {
 	if ok, err := billed(r); !ok || err != nil {
 		t.Errorf("the callback gives %t, %v", ok, err)
 	}
+	_ = tenancy.Tenant
 	Orders(&routing.Channels{})
 	_ = laravel.Routes{Channels: Orders}
 	_ = laravel.Routes{Channels: func(channel *routing.Channels) {

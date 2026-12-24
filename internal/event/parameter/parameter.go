@@ -80,7 +80,7 @@ func check(pass *analysis.Pass) (reports Reports) {
 
 		return nil
 	}
-	if !imports(pass.Pkg, laravel, laravel+"/routing") {
+	if !imports(imported(pass), laravel, laravel+"/routing") {
 		return nil
 	}
 	c := &checker{info: pass.TypesInfo, uses: map[*types.Func]int{}, declared: map[*types.Func]*ast.FuncDecl{}}
@@ -162,11 +162,12 @@ func sets(pass *analysis.Pass) bool {
 	if pass.Pkg.Path() == laravel || strings.HasPrefix(pass.Pkg.Path(), laravel+"/") {
 		return false
 	}
-	if slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool { return pass.ImportPackageFact(p, new(Sets)) }) {
+	packages := imported(pass)
+	if slices.ContainsFunc(packages, func(p *types.Package) bool { return pass.ImportPackageFact(p, new(Sets)) }) {
 		return true
 	}
 	// Reading each package that a program is built from would take long.
-	if !imports(pass.Pkg, "net/http", laravel+"/web") {
+	if !imports(packages, "net/http", laravel+"/web") {
 		return false
 	}
 	for id, obj := range pass.TypesInfo.Uses {
@@ -178,9 +179,23 @@ func sets(pass *analysis.Pass) bool {
 	return false
 }
 
-// imports reports whether pkg imports one of paths itself.
-func imports(pkg *types.Package, paths ...string) bool {
-	return slices.ContainsFunc(pkg.Imports(), func(p *types.Package) bool { return slices.Contains(paths, p.Path()) })
+// imported returns the packages that a package imports outside its tests.
+func imported(pass *analysis.Pass) (packages []*types.Package) {
+	for _, file := range pass.Files {
+		if inTest(pass, file) {
+			continue
+		}
+		for _, spec := range file.Imports {
+			packages = append(packages, pass.TypesInfo.PkgNameOf(spec).Imported())
+		}
+	}
+
+	return packages
+}
+
+// imports reports whether packages has one of paths.
+func imports(packages []*types.Package, paths ...string) bool {
+	return slices.ContainsFunc(packages, func(p *types.Package) bool { return slices.Contains(paths, p.Path()) })
 }
 
 func inTest(pass *analysis.Pass, n ast.Node) bool {
@@ -318,19 +333,25 @@ func (c *checker) callback(fn *ast.FuncType, body *ast.BlockStmt, patterns ...st
 	if request == nil {
 		return nil
 	}
+	reads := false
 	ast.Inspect(body, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
 			return true
 		}
-		name, inferred := c.read(call, request)
-		if name == "" || slices.ContainsFunc(patterns, func(p string) bool { return slices.Contains(pattern.Parameters(p), name) }) {
-			return true
+		switch name, inferred := c.read(call, request); {
+		case name == "":
+		case slices.ContainsFunc(patterns, func(p string) bool { return slices.Contains(pattern.Parameters(p), name) }):
+			reads = true
+		default:
+			lacks = append(lacks, lack{call: call, pattern: patterns[0], name: name, inferred: inferred})
 		}
-		lacks = append(lacks, lack{call, patterns[0], name, inferred})
 
 		return true
 	})
+	for i := range lacks {
+		lacks[i].reads = reads
+	}
 
 	return lacks
 }
@@ -341,6 +362,9 @@ type lack struct {
 	call          *ast.CallExpr
 	pattern, name string
 	inferred      bool
+	// reads is whether the callback also reads a parameter that the pattern has. That one
+	// has its use, so it isn't the one that was meant.
+	reads bool
 }
 
 // here gives the reports on reads of the package itself.
@@ -366,13 +390,13 @@ func (l lack) words(place string) string {
 	var fixes []string
 	if len(quoted) == 0 {
 		has = "no parameters"
-	} else {
+	} else if !l.reads {
 		fixes = append(fixes, read)
 	}
 	switch {
 	case !uri.Nameable(l.name):
 		// A pattern can't have it.
-	case len(quoted) == 1:
+	case len(quoted) == 1 && !l.reads:
 		fixes = append(fixes, fmt.Sprintf("name the parameter {%s} in the pattern", l.name))
 	default:
 		fixes = append(fixes, fmt.Sprintf("add {%s} to the pattern", l.name))

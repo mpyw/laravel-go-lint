@@ -766,7 +766,7 @@ func Routes(route *routing.Router) {
 ```
 
 </td>
-<td>The route has the parameter. So a callback is checked only when its channels are seen to be given to <code>laravel.Routes</code>, or to a package's <code>app.Channels</code>, and to nothing else. The same goes for a parameter that a middleware sets with <code>r.SetPathValue</code>: nothing is reported where the application's package imports it. When only another package does, a report on that parameter is wrong</td>
+<td>The route has the parameter. So a callback is checked only when its channels are seen to be given to <code>laravel.Routes</code>, or to a package's <code>app.Channels</code>, and to nothing else. A middleware can set a parameter too, with <code>r.SetPathValue</code>. So the parameters aren't checked at all in a package that imports any package that calls it, at any depth, such as the router <code>chi</code>. When only another package imports the middleware, a report on its parameter is wrong</td>
 </tr>
 <tr>
 <td>

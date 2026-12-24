@@ -6016,8 +6016,14 @@ control "a pattern without parameters has one" internal/event/parameter/paramete
 control "a pattern can have a parameter of any name" internal/event/parameter/parameter.go \
     's/case !uri\.Nameable\(l\.name\):/case !uri.Nameable(l.name) \&\& false:/' \
     go test -count=1 ./broadcastchannel
+control "a callback that reads the pattern's parameter means that one" internal/event/parameter/parameter.go \
+    's/\t\t\treads = true\n/\t\t\t_ = reads\n/' \
+    go test -count=1 ./broadcastchannel
+control "a package imports what its tests do" internal/event/parameter/parameter.go \
+    's/if inTest\(pass, file\) \{/if inTest(pass, file) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
 control "one of several parameters is renamed" internal/event/parameter/parameter.go \
-    's/case len\(quoted\) == 1:/case len(quoted) > 0:/' \
+    's/case len\(quoted\) == 1 && /case len(quoted) > 0 \&\& /' \
     go test -count=1 ./broadcastchannel
 control "a report in another package doesn't say where the read is" internal/event/parameter/parameter.go \
     's/l\.words\(fmt\.Sprintf\("([^"]*)", ([^\n]*)\)\)\)\n/l.words(fmt.Sprintf("$1", $2)[:0]))\n/' \
@@ -6047,10 +6053,10 @@ control "a package that sets a parameter doesn't" internal/event/parameter/param
     's/Request\)\.SetPathValue"/Request).SetPathValues"/' \
     go test -count=1 ./broadcastchannel
 control "a package without channels has some" internal/event/parameter/parameter.go \
-    's/if !imports\(pass\.Pkg, laravel, /if imports(pass.Pkg, laravel, /' \
+    's/if !imports\(imported\(pass\), laravel, /if imports(imported(pass), laravel, /' \
     go test -count=1 ./broadcastchannel
 control "a package that imports one that sets a parameter doesn't" internal/event/parameter/parameter.go \
-    's/if slices\.ContainsFunc\(pass\.Pkg\.Imports\(\), (func[^\n]*)\) \{/if slices.ContainsFunc(pass.Pkg.Imports(), $1) \&\& false {/' \
+    's/if slices\.ContainsFunc\(packages, (func\(p \*types\.Package\) bool \{ return pass[^\n]*)\) \{/if slices.ContainsFunc(packages, $1) \&\& false {/' \
     go test -count=1 ./broadcastchannel
 control "a middleware's package isn't read" internal/event/parameter/parameter.go \
     's/laravel\+"\/web"\) \{/laravel+"\/webs") {/' \
