@@ -1009,6 +1009,20 @@ This analyzer is [txbypass](https://github.com/mpyw/txbypass), which laravel-go-
 <td>
 
 ```diff
+-db.Transaction(r, func(context.Context) error {
+-	return model.Create(r, &user)
++db.Transaction(r, func(ctx context.Context) error {
++	return model.Create(ctx, &user)
+ })
+```
+
+</td>
+<td><code>r bypasses the transaction opened with db.Transaction; name the callback's context parameter and use it instead [outer-context]</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
  db.Transaction(r, func(outer context.Context) error {
  	return db.Transaction(outer,
  		func(ctx context.Context) error {
@@ -1580,7 +1594,22 @@ db.Transaction(r, func(ctx context.Context) error {
 ```
 
 </td>
-<td>The function runs after the commit, when the transaction has ended. The same goes for <code>laravel.Background</code>.</td>
+<td>The function runs after the commit, when the transaction has ended. The same goes for <code>laravel.Background</code>, <code>laravel.OnFinish</code>, <code>web.Stream</code>, and the others of <a href="https://github.com/mpyw/txbypass/blob/main/design/rules.md#laravel-gos-functions-that-run-outside-the-transaction">txbypass's list</a>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(r, func(ctx context.Context) error {
+	r.AfterResponse(func() {
+		_ = model.Create(r, &user)
+	})
+	return nil
+})
+```
+
+</td>
+<td>The transaction has ended here too, so <code>ctx</code> isn't the fix. <code>backgroundctx</code> reports <code>r</code>, which is canceled by then.</td>
 </tr>
 <tr>
 <td>
@@ -1668,6 +1697,8 @@ tx.Commit(ctx)
 </table>
 
 A callback that isn't a function literal isn't read, and neither is a function that the callback calls. A helper of your own that gives its callback to `db.Transaction` needs a `//txbypass:invokes` comment. [txbypass's README](https://github.com/mpyw/txbypass#limits) lists the other limits.
+
+[`backgroundctx`](app.md#cleanup-that-uses-the-request) reports a query with `r` in the function of `r.AfterResponse`, in a transaction or not.
 
 One report can be wrong: `conn.Within(ctx)` after `conn.Begin`, with the context of the transaction, gives the transaction. Use `tx` there.
 
