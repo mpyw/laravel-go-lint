@@ -19,9 +19,11 @@ import (
 	"go.laravel.com/schedule"
 	"go.laravel.com/workflow"
 
+	"example.com/app/queue/boot"
 	"example.com/app/queue/handle"
 	"example.com/app/queue/listed"
 	"example.com/app/queue/optional"
+	"example.com/app/queue/repeated"
 	"example.com/app/queue/shared"
 	"example.com/app/queue/started"
 	"example.com/app/queue/uncalled"
@@ -56,8 +58,86 @@ var workflowArea = func() area {
 	return a
 }()
 
-// The other cases of the queue area aren't an area of the oracle: queuejob and
-// workflow report them in words of ours. A dispatch that fails has one message
+// repeatedArea is the cases of the operations that a workflow reaches. A run of one
+// that reaches a name twice fails. repeated.Unsure isn't here: the analyzer is silent
+// on it.
+var repeatedArea = func() area {
+	var flow repeated.Flow
+	a := area{
+		groups:  map[string][]func(){},
+		origins: map[string][]any{},
+		use:     func(context.Context) {},
+		outcome: func(run func()) (string, bool) {
+			run()
+			failure, err := failureOf(flow)
+			if err != nil {
+				return err.Error(), false
+			}
+
+			return strings.CutPrefix(failure, fmt.Sprintf("the workflow %s.Flow ", reflect.TypeOf(flow).PkgPath()))
+		},
+	}
+	for i, steps := range repeated.Cases {
+		a.groups["queue/repeated.Cases"] = append(a.groups["queue/repeated.Cases"], func() { flow = repeated.Flow{Case: i} })
+		a.origins["queue/repeated.Cases"] = append(a.origins["queue/repeated.Cases"], steps)
+	}
+
+	return a
+}()
+
+// failureOf runs a workflow until it ends, and gives the error that the run fails
+// with, or "".
+func failureOf(flow any) (string, error) {
+	app, err := queueApp(laravel.Options{Workflows: []any{flow}})
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = app.Close() }()
+	ctx := app.Context(context.Background())
+	id, err := workflow.Start(ctx, flow)
+	if err != nil {
+		return "", err
+	}
+	run, _, err := workflow.Find(ctx, id)
+	if err == nil && run.Status != workflow.Completed && run.Status != workflow.Failed {
+		err = fmt.Errorf("the run is %s, and hasn't ended", run.Status)
+	}
+
+	return run.Error, err
+}
+
+// The other cases of the queue area aren't an area of the oracle. A list of jobs may
+// stop the boot with several errors at once, and each must have a report.
+
+// TestAListedJobStopsTheBoot boots an application with each case of package boot. It
+// must fail with exactly the errors that the case has wants for, whole, or boot when
+// it has none.
+func TestAListedJobStopsTheBoot(t *testing.T) {
+	for _, list := range boot.Lists {
+		file, line := placeOf(list)
+		t.Run(fmt.Sprintf("Lists:%d", line), func(t *testing.T) {
+			var got []string
+			app, err := queueApp(list())
+			if err == nil {
+				_ = app.Close()
+			} else {
+				got = strings.Split(err.Error(), "\n")
+			}
+			wants := wantsAt(t, file, line)
+			for _, words := range got {
+				words = strings.TrimPrefix(words, "queue: ")
+				if matching(wants, words) == nil {
+					t.Errorf("the boot fails with %q, which no report says", words)
+				}
+			}
+			if len(got) != len(wants) {
+				t.Errorf("the boot fails with %d errors, and the case has %d reports: %q", len(got), len(wants), got)
+			}
+		})
+	}
+}
+
+// queuejob and workflow report the cases below in words of ours. A dispatch that fails has one message
 // or another, by what laravel.Options.Jobs has, and so has a start, by what
 // laravel.Options.Workflows has. A method that is never called has none.
 //

@@ -219,6 +219,11 @@ const mustCompile = "regexp: Compile(%v): %v"
 // has them.
 const matches = "routing.Matches: %v"
 
+// refusedPath is the format of a disk's error for a path that it refuses. clean
+// gives it the reason through a function of its own, which enumerate doesn't
+// follow, so no row has the reasons.
+const refusedPath = "%w: %s"
+
 // bareElem is the format of the panic of reflect.Value.Elem on a value that
 // isn't a pointer or an interface, which reflect writes.
 const bareElem = "reflect: call of reflect.Value.Elem on %v Value"
@@ -769,6 +774,8 @@ var fixtures = map[string]string{
 	"migrations":  "dbmigrate",
 	"transaction": "dbtransaction",
 	"background":  "backgroundctx",
+	"registered":  "servicetype",
+	"prompted":    "consoleprompt",
 	"outlived":    "backgroundctx",
 	"path":        "routetable",
 	"table":       "routetable",
@@ -800,15 +807,24 @@ var fixtures = map[string]string{
 	"title":       "inertiapage",
 	"handle":      "queuejob",
 	"optional":    "queuejob",
+	"boot":        "queuejob",
 	"listed":      "workflow",
 	"started":     "workflow",
 	"uncalled":    "workflow",
+	"repeated":    "workflow",
 	"user":        "authuser",
 	"bare":        "appcontext",
+	"disk":        "storagepath",
+	"decimal":     "numeric",
+	"rate":        "numeric",
+	"unbound":     "appcontext",
 	"channel":     "notification",
 	"ondemand":    "notification",
 	"ownchannel":  "notification",
-	"encode":      "jsonvalue",
+	"encode":      "jsontype",
+	"method":      "event",
+	"listener":    "event",
+	"pattern":     "broadcastchannel",
 	"tags":        "searchmodel",
 	"searchable":  "searchmodel",
 	"hooks":       "searchmodel",
@@ -825,7 +841,7 @@ var fixtures = map[string]string{
 // oracle compares both. Those of transaction are in the words of txbypass. Those
 // of routes have a call's place after the framework's words, whose rows the wants
 // of named account for.
-var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "encode", "reindex", "conflict", "migrations", "transaction"}
+var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "method", "listener", "reindex", "conflict", "migrations", "transaction"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
@@ -994,7 +1010,7 @@ func unreported(rows []row, wraps map[site]bool, wants map[string][]string) []st
 	for _, analyzer := range slices.Sorted(maps.Keys(wants)) {
 		var whole, heads []*regexp.Regexp
 		for _, r := range rows {
-			if !reportedBy(r, analyzer) || !letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
+			if !reportedBy(r, analyzer) || r.site.format != refusedPath && !letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
 				continue
 			}
 			if wraps[r.site] && r.site.format != matches {
@@ -1116,7 +1132,7 @@ func read(t *testing.T, path string) string {
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
 // each site of model, factory, schedule, task, auth, validation/rule, routing,
-// middleware, queue, workflow, search, notification, sms, slack, the root package, and the
+// middleware, queue, workflow, search, notification, sms, slack, console, the root package, and the
 // go.laravel.com packages the others import, and no row for a site that isn't there. Each want of the fixtures is the
 // words of a Reported row, but for those of the silent packages.
 func TestEverySiteHasARow(t *testing.T) {
@@ -1124,7 +1140,7 @@ func TestEverySiteHasARow(t *testing.T) {
 	var errs []string
 	wraps := map[site]bool{}
 	root := framework.Root(t)
-	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t), framework.Middleware(t), framework.Queue(t), framework.Workflow(t), framework.Notification(t), framework.SMS(t), framework.Slack(t), framework.Search(t)}, root)
+	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t), framework.Middleware(t), framework.Queue(t), framework.Workflow(t), framework.Notification(t), framework.SMS(t), framework.Slack(t), framework.Console(t), framework.Search(t)}, root)
 	seen := map[string]bool{}
 	for _, pkg := range pkgs {
 		seen[pkg.PkgPath] = true

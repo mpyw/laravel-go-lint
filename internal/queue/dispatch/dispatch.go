@@ -214,7 +214,7 @@ func onParameter(info *types.Info, call *ast.CallExpr) bool {
 // flatten adds the jobs of e, which are those in it when it is a slice whose
 // type has no name.
 func (f *finder) flatten(e ast.Expr) {
-	if elements := anyElements(f.info, e); elements != nil {
+	if elements := Elements(f.info, e); elements != nil {
 		for _, element := range elements {
 			f.flatten(element)
 		}
@@ -233,23 +233,54 @@ func (f *finder) flatten(e ast.Expr) {
 
 // options adds the values that lit lists, when it is a laravel.Options.
 func (f *finder) options(lit *ast.CompositeLit) {
-	if jobtype.Spell(f.info.TypeOf(lit)) != "go.laravel.com.Options" {
-		return
-	}
-	for _, field := range lit.Elts {
-		field, ok := field.(*ast.KeyValueExpr)
-		if !ok || field.Key.(*ast.Ident).Name != f.list {
-			continue
-		}
-		for _, element := range anyElements(f.info, field.Value) {
-			f.add(f.info.TypeOf(element), Listed, element)
-		}
+	for _, element := range Elements(f.info, listed(f.info, lit, f.list)) {
+		f.add(f.info.TypeOf(element), Listed, element)
 	}
 }
 
-// anyElements returns the elements of e when it is a literal such as
+// listed returns the value that lit gives the field called list, when it is a
+// laravel.Options, or nil.
+func listed(info *types.Info, lit *ast.CompositeLit, list string) ast.Expr {
+	if jobtype.Spell(info.TypeOf(lit)) != "go.laravel.com.Options" {
+		return nil
+	}
+	for _, field := range lit.Elts {
+		if field, ok := field.(*ast.KeyValueExpr); ok && field.Key.(*ast.Ident).Name == list {
+			return field.Value
+		}
+	}
+
+	return nil
+}
+
+// A List is a variable that an application gets its jobs or workflows from, as in
+// laravel.Options{Jobs: jobs.All}.
+type List struct {
+	Var *types.Var
+	At  analysis.Range
+}
+
+// Lists returns the variables that the package gives as the field of laravel.Options
+// called list.
+func Lists(pass *analysis.Pass, list string) (lists []List) {
+	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	in.Preorder([]ast.Node{(*ast.CompositeLit)(nil)}, func(n ast.Node) {
+		value := listed(pass.TypesInfo, n.(*ast.CompositeLit), list)
+		id, _ := ast.Unparen(value).(*ast.Ident)
+		if selector, ok := ast.Unparen(value).(*ast.SelectorExpr); ok {
+			id = selector.Sel
+		}
+		if v, ok := pass.TypesInfo.Uses[id].(*types.Var); ok {
+			lists = append(lists, List{v, value})
+		}
+	})
+
+	return lists
+}
+
+// Elements returns the elements of e when it is a literal such as
 // []any{jobs.ProcessPodcast{}}, whose own type doesn't tell theirs.
-func anyElements(info *types.Info, e ast.Expr) []ast.Expr {
+func Elements(info *types.Info, e ast.Expr) []ast.Expr {
 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
 	if !ok {
 		return nil

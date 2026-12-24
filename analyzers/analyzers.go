@@ -8,22 +8,28 @@ import (
 	"github.com/mpyw/laravel-go-lint/appcontext"
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
+	"github.com/mpyw/laravel-go-lint/broadcastchannel"
 	"github.com/mpyw/laravel-go-lint/builderresult"
+	"github.com/mpyw/laravel-go-lint/consoleprompt"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
+	"github.com/mpyw/laravel-go-lint/event"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
-	"github.com/mpyw/laravel-go-lint/jsonvalue"
+	"github.com/mpyw/laravel-go-lint/jsontype"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
 	"github.com/mpyw/laravel-go-lint/notification"
+	"github.com/mpyw/laravel-go-lint/numeric"
 	"github.com/mpyw/laravel-go-lint/queuejob"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
 	"github.com/mpyw/laravel-go-lint/searchmodel"
 	"github.com/mpyw/laravel-go-lint/searchquery"
+	"github.com/mpyw/laravel-go-lint/servicetype"
+	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
@@ -51,9 +57,15 @@ var All = []*analysis.Analyzer{
 	workflow.Analyzer,
 	authuser.Analyzer,
 	backgroundctx.Analyzer,
+	servicetype.Analyzer,
+	consoleprompt.Analyzer,
 	appcontext.Analyzer,
 	notification.Analyzer,
-	jsonvalue.Analyzer,
+	jsontype.Analyzer,
+	event.Analyzer,
+	broadcastchannel.Analyzer,
+	storagepath.Analyzer,
+	numeric.Analyzer,
 	searchmodel.Analyzer,
 	searchquery.Analyzer,
 }

@@ -133,6 +133,9 @@ func (Undone) Handle(*workflow.Run) error { return nil }
 // Failed takes no context. The framework doesn't find it on a value.
 func (*Undone) Failed(error) error { return nil }
 
+// All is a list as the framework's docs show it.
+var All = []any{Onboard{}, Pointed{}}
+
 // registrar is short, so that a case with a want is on one line.
 type registrar = laravel.Registrar
 
@@ -215,6 +218,14 @@ var Lists = []func() laravel.Options{
 	},
 	func() laravel.Options {
 		return laravel.Options{Workflows: []any{&Quiet{}}} // want `the method \*listed\.Quiet\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
+	},
+
+	// The list is in a variable, of this package and of another.
+	func() laravel.Options {
+		return laravel.Options{Workflows: All} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
+	},
+	func() laravel.Options {
+		return laravel.Options{Workflows: shared.Workflows} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
 	},
 
 	// An application boots with these.

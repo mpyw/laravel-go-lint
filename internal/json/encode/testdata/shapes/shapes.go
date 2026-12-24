@@ -53,6 +53,85 @@ type (
 	StringThen struct {
 		Then func() `json:",string"`
 	}
+	StringBool struct {
+		A    bool `json:"a,string"`
+		Then func()
+	}
+	StringTime struct {
+		A    time.Time `json:",omitempty,string"`
+		Then func()
+	}
+	StringBoolZero struct {
+		A    bool `json:",omitzero,string"`
+		Then func()
+	}
+	StringBoolEmpty struct {
+		A    bool `json:",omitempty,string"`
+		Then func()
+	}
+	StringText struct {
+		A    Text `json:",string"`
+		Then func()
+	}
+	StringTextEmpty struct {
+		A    string `json:",omitempty,string"`
+		Then func()
+	}
+	StringStruct struct {
+		A    Wait `json:",omitempty,string"`
+		Then func()
+	}
+	StringRow struct {
+		A    [1]func() `json:",omitempty,string"`
+		Then func()
+	}
+	StringNone struct {
+		A    [0]int `json:",string"`
+		Then func()
+	}
+	StringNoneEmpty struct {
+		A    [0]int `json:",omitempty,string"`
+		Then func()
+	}
+	StringList struct {
+		A    []int `json:",string"`
+		Then func()
+	}
+	StringListEmpty struct {
+		A    []int `json:",omitempty,string"`
+		Then func()
+	}
+	StringMap struct {
+		A    map[string]int `json:",string"`
+		Then func()
+	}
+	StringAny struct {
+		A    any `json:",string"`
+		Then func()
+	}
+	StringAnyEmpty struct {
+		A    any `json:",omitempty,string"`
+		Then func()
+	}
+	StringNumber struct {
+		A    float64 `json:",string"`
+		Then func()
+	}
+	StringPointer struct {
+		A    *bool `json:",string"`
+		Then func()
+	}
+	StringItself struct {
+		A    ByText `json:",string"`
+		Then func()
+	}
+	StringInside struct {
+		In  Quoted[bool]
+		For time.Duration
+	}
+	Quoted[T any] struct {
+		Value T `json:",string"`
+	}
 	StringZero struct {
 		Wait time.Duration `json:",omitzero,string"`
 	}
@@ -294,9 +373,6 @@ type (
 	Missed8 struct {
 		A int `json:",case"`
 	}
-	Missed9 struct {
-		A bool `json:",string"`
-	}
 	Missed10 struct {
 		A    int `json:"a\xff"`
 		Then func()
@@ -334,9 +410,6 @@ type (
 	Missed14 struct {
 		ByText
 		ByText2
-	}
-	Missed16 struct {
-		Then [1]func() `json:",string"`
 	}
 	ByText2  struct{ wait time.Duration }
 	Missed15 struct {

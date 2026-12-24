@@ -90,8 +90,8 @@ func list(vars *types.Tuple) string {
 }
 
 // Spell writes a type that the queue asks for, such as *go.laravel.com/queue.Batch.
-// An alias is the type that it stands for. A type of another shape, such as a
-// map, is "?".
+// An alias is the type that it stands for, and an interface without methods is any.
+// A type of another shape, such as a map, is "?".
 func Spell(t types.Type) string {
 	switch t := types.Unalias(t).(type) {
 	case *types.Named:
@@ -106,6 +106,10 @@ func Spell(t types.Type) string {
 		return "[]" + Spell(t.Elem())
 	case *types.Basic:
 		return t.Name()
+	case *types.Interface:
+		if t.Empty() {
+			return "any"
+		}
 	}
 
 	return "?"
