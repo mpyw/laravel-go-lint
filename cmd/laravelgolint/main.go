@@ -37,6 +37,9 @@
 // It checks that background work runs no query or HTTP request with the request
 // that started it, whose context is canceled once the response is sent, and that
 // work that waits for a commit runs no query with the transaction that has ended.
+// It checks that an application's services are built as the type that
+// laravel.ServicesOf asks for, and that the defaults and the checks of a
+// go.laravel.com/console prompt are of the type of its answers.
 // It checks that a function that needs the application, in any package, isn't
 // given a context without one, such as context.Background().
 // It checks that a notification builds no message that its notifiable can't receive

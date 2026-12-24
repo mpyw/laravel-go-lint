@@ -4,13 +4,13 @@ Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That packag
 
 | Analyzer | Reports |
 | --- | --- |
-| [`jsonvalue`](#jsonvalue) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type |
+| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type |
 
 ## What it reports
 
 In the examples, `r` is a `*web.Request`, and `Import` is a job.
 
-### jsonvalue
+### jsontype
 
 The reports are in the analyzer's own words. The framework's error goes on with the words of `encoding/json/v2`, which vary from run to run: it picks between "cannot" and "unable to" as the program starts. For a struct whose fields it refuses, the report ends with the reason that it gives, which doesn't vary.
 
@@ -143,6 +143,23 @@ queue.Dispatch(r, Move{From: 1, To: 2})
 <td>
 
 ```go
+type Invoice struct {
+	ID   int64 `json:"id,string"`
+	Paid bool  `json:"paid,string"`
+}
+
+func (Invoice) Handle(ctx context.Context) error { return nil }
+
+queue.Dispatch(r, Invoice{ID: 1})
+```
+
+</td>
+<td><code>every dispatch of requests.Invoice fails, since encoding/json/v2 can't encode its field Paid of type bool: invalid use of `string` tag option</code></td>
+</tr>
+<tr>
+<td>
+
+```go
 type Imported struct{ Took time.Duration }
 
 func (Imported) Then(ctx context.Context) error { return nil }
@@ -156,7 +173,7 @@ queue.NewBatch(Import{}).Then(Imported{}).Dispatch(r)
 </tbody>
 </table>
 
-Each dispatch has a report, as for a job that [can't run](queues.md#a-job-that-the-queue-cant-run). It names the first field that fails.
+Each dispatch has a report, as for a job that [can't run](queues.md#a-job-that-the-queue-cant-run). It names the first field that fails for one of the reasons below.
 
 For a `time.Duration`, store a number and convert it where you use it:
 
@@ -186,6 +203,7 @@ These fail whatever the job holds:
 | A `func`, a `chan`, a complex number, or an `unsafe.Pointer` | JSON has no form for it. A nil one fails too |
 | A struct with only unexported fields, such as a `sync.Mutex` | Nothing of it would be stored |
 | A field with a `format` option | Go 1.27 doesn't support it |
+| A `string` option on a field that isn't a number, such as a `bool` | It writes numbers in quotes, and `encoding/json/v2` takes it on nothing else |
 | Two fields of one struct with one JSON name | One would be lost |
 | An unexported field with a `json` tag other than `"-"` | The field is never stored |
 | An embedded type that isn't a struct, without a name in its tag, or an embedded struct with an option such as `omitempty` | The fields of an embedded struct join those around it, and nothing else can |
@@ -361,8 +379,6 @@ queue.Dispatch(r, Remind{UserID: 1})
 </tr>
 </tbody>
 </table>
-
-Nor does it report a `string` option on a field that isn't a number, such as `json:",string"` on a `bool`, though that fails each dispatch too.
 
 A job without a `Handle` method that the queue can call has no report here. The queue fails before it encodes one, and [`queuejob`](queues.md#queuejob) reports it.
 

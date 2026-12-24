@@ -4,7 +4,7 @@ Most functions of Laravel Go find the application in the `ctx` that they are giv
 
 | Analyzer | Reports |
 | --- | --- |
-| [`appcontext`](#appcontext) | A context that is certain to have no application, given to a function or a method that panics without one, such as `queue.Dispatch(context.Background(), job)` |
+| [`appcontext`](#appcontext) | A context that is certain to have no application, given to a function or a method that panics without one, such as `queue.Dispatch(context.Background(), job)` or `model.Query[User]().First(t.Context())` |
 
 ## What it reports
 
@@ -97,6 +97,108 @@ _, _ = schema.HasTable(context.TODO(), "users")
 > [!NOTE]
 > `model.Save`, `model.FirstOrCreate`, `workflow.StartOnce`, and `workflow.Resume` find another mistake first, and return an error for it: a model without an ID, no attributes, an empty key, and a value that JSON can't encode. The report is what they say once that is fixed.
 
+#### A query or a mail without an application
+
+A query, a mail, a chain of jobs, and the like take the application of the `ctx` that they are run with. The analyzer follows one back to the function that made it, through the methods between, and through a variable that is given one value and never assigned again.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+_, _ = model.Query[User]().OrderByDesc("id").First(context.Background())
+```
+
+</td>
+<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br>The query of a model runs one of <code>db.Table</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+users := db.Table("users")
+_, _ = users.Where("id", ">", 100).Get[User](t.Context())
+```
+
+</td>
+<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = mail.To(customer).Send(context.TODO(), shipped)
+```
+
+</td>
+<td><code>mail.Mailer.Send needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _, _ = cache.Use("redis").Get[string](context.Background(), "k")
+```
+
+</td>
+<td><code>cache.Use needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = db.Transaction(r, func(ctx context.Context) error {
+	_, err := db.Table("users").Count(context.Background())
+	return err
+})
+```
+
+</td>
+<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br>Pass the callback's <code>ctx</code>.</td>
+</tr>
+</tbody>
+</table>
+
+These start such a value. The methods that take a `ctx` are checked on it.
+
+| Package | Functions |
+| --- | --- |
+| `db` and `model` | `db.Table`, `db.TableSub`, `model.Query` |
+| `mail`, `notification`, `sms`, and `broadcast` | Those that take no `ctx`, such as `mail.To`, `notification.OnQueue`, `sms.To`, and `broadcast.Via` |
+| `queue` | `queue.NewChain`, `queue.NewBatch`, and `Chain` and `Batch` of `queue.OnQueue` and the like |
+| `process` and `httpclient` | Those that take no `ctx`, such as `process.Dir` and `httpclient.BaseURL` |
+| `cache` and `storage` | `cache.Use` with a constant, `cache.Memo`, `cache.Lock`, and `Lock` of the first two, `storage.Use` |
+
+> [!NOTE]
+> In a transaction, pass the callback's `ctx`, not the request. [`dbtransaction`](database.md#dbtransaction) reports the context that opened the transaction when a query inside is given it. When that one has no application, the query has both reports, and the callback's `ctx` settles both.
+
+#### A function that runs once
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+countUsers := laravel.Once(func(ctx context.Context) (int, error) {
+	return model.Query[User]().Count(ctx)
+})
+_, _ = countUsers(context.Background())
+```
+
+</td>
+<td><code>laravel.Once needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br>The function of <code>laravel.OnceFor</code> is checked too.</td>
+</tr>
+</tbody>
+</table>
+
 A test that expects this panic on purpose is reported too. To silence it, give the context through a parameter, as `theme` below does. With golangci-lint, a `//nolint:laravelgolint` on the line works too.
 
 ## When it stays silent
@@ -182,22 +284,68 @@ if !db.InTransaction(context.Background()) {
 <td>
 
 ```go
-_, _, _ = cache.Use("redis").Get[string](context.Background(), "k")
+_, _ = db.From(r).ExecContext(context.Background(), "select 1")
+_, _ = db.Table("users").On(conn).Count(context.Background())
 ```
 
 </td>
-<td>A method that needs the application only when its receiver has none, as this one and that of <code>mail.To</code> do, isn't checked yet. The call panics.</td>
+<td>Each has a connection of its own, and needs no application.</td>
 </tr>
 <tr>
 <td>
 
 ```go
-_, _ = model.Query[User]().First(context.Background())
-_ = model.Create(context.Background(), &User{})
+func total(users *db.Query) (int, error) {
+	return users.Count(context.Background())
+}
 ```
 
 </td>
-<td>Nor are the methods of a query, and the functions of <code>model</code> whose panic has one name or another, by the hooks and the fields of the model. Both calls panic.</td>
+<td>A parameter, a field, and the result of a function of yours may be a query on a connection. So may one that <code>When</code> or <code>Scope</code> gave, which run a function of yours.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = model.Query[User]().LockForUpdate().First(context.Background())
+_, _ = model.Query[User]().Has("posts").First(context.Background())
+_, _ = model.Related[User](post, "user").First(context.Background())
+```
+
+</td>
+<td>The analyzer doesn't follow a query through every method: these, <code>Union</code>, and <code>WithCount</code> are some that end it. All three calls panic.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = CountUsers(context.Background())
+```
+
+</td>
+<td><code>CountUsers</code> is a variable of the package, given <code>laravel.Once(count)</code>. Another package may assign it, since its name is exported. The call panics.</td>
+</tr>
+<tr>
+<td>
+
+```go
+for range db.Table("users").Chunk[User](context.Background(), 100) {
+}
+```
+
+</td>
+<td>The call of <code>Chunk</code> gives an iterator, and the panic comes when the loop starts.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = model.Create(context.Background(), &User{})
+_, _ = model.Query[User]().Update(context.Background(), values)
+```
+
+</td>
+<td>The panic has one name or another, by the hooks and the fields of the model. <code>Update</code> does nothing when there are no values. The first call panics.</td>
 </tr>
 </tbody>
 </table>
@@ -208,14 +356,14 @@ _ = model.Create(context.Background(), &User{})
 | --- | --- |
 | [The table of functions](https://github.com/mpyw/laravel-go-lint/blob/main/internal/appcontext/table/table.go) | A test makes the table from the framework's source. It follows each function that takes a context through the code, and keeps those that reach the panic in every case. A framework upgrade that changes one fails the test. |
 | [Each function of the table](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/appcontext_table_test.go) | The oracle calls all of them with `t.Context()`. Each must panic, with the name that the table has. |
-| [Where contexts come from](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/appcontext/bare) | The oracle runs each case, in a test that has a client of `laraveltest`. Each case with a report must panic with its words, and each case without one must run. |
+| [Each receiver](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/appcontext_unbound_test.go) | [Their table](https://github.com/mpyw/laravel-go-lint/blob/main/internal/appcontext/table/unbound.go) comes from the source too. The oracle calls each function that makes one, each method that gives another, and each method that needs the application, and each must panic with the table's name. |
+| [Where contexts come from](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/appcontext) | The oracle runs each case, in a test that has a client of `laraveltest`. Each case with a report must panic with its words, and each case without one must run. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family X.
 
 ## What is still planned
 
-- A method on a receiver without an application of its own, such as `queue.NewChain(a, b).Dispatch(context.Background())`, given such a context
-- The function from `laravel.Once` or `OnceFor` called with such a context
+- The contexts that Laravel gives while the application starts, such as that of `laravel.Options.ViewFuncs`, which have no application
 
 The plan is in [mpyw/laravel-go-lint#14](https://github.com/mpyw/laravel-go-lint/issues/14), which lists every planned check, in order of value.
