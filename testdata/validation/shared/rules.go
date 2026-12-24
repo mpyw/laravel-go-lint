@@ -431,7 +431,7 @@ func (*Skipping) Rules() []validation.Rule { return nil }
 // Covering hides both of them, but web.Request looks at the embedded struct too.
 type Covering struct {
 	Name string
-	Clashing
+	Crossing
 }
 
 // Rules gives another type than validation.Rules.
@@ -439,6 +439,12 @@ func (*Covering) Rules() []validation.Rule { return nil }
 
 // Clashing has two fields of one name.
 type Clashing struct {
+	Name  string
+	Title string `json:"Name"`
+}
+
+// Crossing has two fields of one name too.
+type Crossing struct {
 	Name  string
 	Title string `json:"Name"`
 }

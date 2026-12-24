@@ -348,6 +348,14 @@ var Places = []func(r *web.Request){
 		_, _ = r.Bind[form]()
 	},
 
+	func(r *web.Request) {
+		type form struct {
+			Numbers
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+		}
+		_, _ = r.Bind[form]()
+	},
+
 	// The framework panics at the first it meets: in the embedded structs,
 	// then in the fields by their order, those of the embedded structs last.
 	func(r *web.Request) {
@@ -518,37 +526,37 @@ var Validates = []func(r *web.Request){
 
 	// Another problem comes first.
 	func(*web.Request) {
-		var form struct {
+		type form struct {
 			Name  string
-			Title string `json:"Name"`
+			Title string `json:"Name"` // want `struct sometimes\.form has multiple fields with JSON name "Name"; rename one or tag it json:"-"`
 			Tags  []validation.Sometimes[string]
 		}
-		_, _ = validation.Validate(ctx, &form)
+		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
 		type Base struct{ Name string }
 		type Left struct{ Base }
 		type Right struct{ Base }
-		var form struct {
+		type form struct {
 			Left
-			Right
-			Tags []validation.Sometimes[string]
+			Right // want `struct sometimes\.form has multiple fields with JSON name "Name"; rename one or tag it json:"-"`
+			Tags  []validation.Sometimes[string]
 		}
-		_, _ = validation.Validate(ctx, &form)
+		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
-		var form struct {
-			City string `json:"address.city"`
+		type form struct {
+			City string `json:"address.city"` // want `JSON name "address\.city" in sometimes\.form\.address\.city contains validation path syntax; use a JSON name without dots or a literal \*`
 			Tags []validation.Sometimes[string]
 		}
-		_, _ = validation.Validate(ctx, &form)
+		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
-		var form struct {
-			All  string `json:"*"`
+		type form struct {
+			All  string `json:"*"` // want `JSON name "\*" in sometimes\.form\.\* contains validation path syntax; use a JSON name without dots or a literal \*`
 			Tags []validation.Sometimes[string]
 		}
-		_, _ = validation.Validate(ctx, &form)
+		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
 		var form struct {
@@ -607,6 +615,13 @@ var Validates = []func(r *web.Request){
 		_, _ = validation.Validate(ctx, &form)
 	},
 	// And here a Sometimes does.
+	func(*web.Request) {
+		type form struct {
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			City string                         `json:"address.city"`
+		}
+		_, _ = validation.Validate(ctx, &form{})
+	},
 	func(*web.Request) {
 		var form struct {
 			Tags   []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`

@@ -75,6 +75,10 @@ var Requests = []func(r *web.Request){
 	func(r *web.Request) { _, _ = r.Validate[shared.Moved]() },
 
 	// And for two fields of one name, also in an embedded struct.
-	func(r *web.Request) { _, _ = r.Validate[shared.Skipping]() },
-	func(r *web.Request) { _, _ = r.Validate[shared.Covering]() },
+	func(r *web.Request) {
+		_, _ = r.Validate[shared.Skipping]() // want `struct shared\.Clashing has multiple fields with JSON name "Name"; rename one or tag it json:"-"`
+	},
+	func(r *web.Request) {
+		_, _ = r.Validate[shared.Covering]() // want `struct shared\.Crossing has multiple fields with JSON name "Name"; rename one or tag it json:"-"`
+	},
 }

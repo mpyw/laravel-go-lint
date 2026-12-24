@@ -13,12 +13,17 @@ import (
 
 // Requested returns the problem that a validating call of web.Request, such as
 // Validate, panics on for the struct type t, or nil. The call walks t with
-// dot.CheckSometimes, and later with checkSchema. Between the two it looks for
-// problems that a Problem doesn't hold, and Requested returns nil when one of
-// them may be there. given is Validated's.
+// dot.CheckSometimes, then checkBindSchema, checkAuthorizeSchema, and last
+// checkSchema. The two in the middle look for problems that a Problem doesn't
+// hold, and Requested returns nil when one of them may be there. given is
+// Validated's.
 func Requested(t types.Type, given bool) *Problem {
 	var w walk
 	if w.visit(t, false, nil, nil) || (&requestDoubt{}).visit(t, true, nil) {
+		return w.found
+	}
+	w = walk{names: true}
+	if w.visit(t, false, nil, nil) {
 		return w.found
 	}
 	w = walk{schema: true, request: true, given: given}
@@ -29,9 +34,10 @@ func Requested(t types.Type, given bool) *Problem {
 
 // A requestDoubt is a walk over a form's type that asks whether
 // checkBindSchema (web/bind.go:157) or checkAuthorizeSchema
-// (web/validate.go:235) may panic on it, or a call of its Authorize methods on
-// an embedded pointer that is nil (:211). The answer is yes for some types that
-// they accept, such as a form that embeds a struct with an Authorize method.
+// (web/validate.go:235) may panic on it for another reason than two fields of
+// one name, or a call of its Authorize methods on an embedded pointer that is
+// nil (:211). The answer is yes for some types that they accept, such as a form
+// that embeds a struct with an Authorize method.
 type requestDoubt struct {
 	// seen holds the structs walked before.
 	seen []types.Type
@@ -57,10 +63,7 @@ func (d *requestDoubt) visit(t types.Type, root bool, wraps []types.Type) bool {
 		return false
 	}
 	d.seen = append(d.seen, t)
-	fields, duplicate := inputFields(t)
-	if duplicate {
-		return true
-	}
+	fields, _ := inputFields(t)
 	// checkAuthorizeSchema walks an embedded struct also when input can't name
 	// it, since it is tagged json:"-".
 	for f := range st.Fields() {

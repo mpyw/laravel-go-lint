@@ -9,6 +9,5 @@
 - A `Bind`, `Validate`, or `Query` destination that is not a non-nil pointer
 - A transform tag that is unknown or in the wrong place
 - A field type that a bound form can't hold
-- Two fields with one JSON name at the same depth in a form
 
 The issue lists every planned check, in order of value.

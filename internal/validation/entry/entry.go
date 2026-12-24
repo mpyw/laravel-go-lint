@@ -1,12 +1,13 @@
 // Package entry finds the calls that give go.laravel.com a form's type, and
-// reports the validation.Sometimes, or the Rules method, in it that such a
-// call panics on.
+// reports the validation.Sometimes, the Rules method, or the JSON name in it
+// that such a call panics on.
 package entry
 
 import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -25,7 +26,8 @@ const (
 	// binds is dot.CheckSometimes alone. The function takes a form of any type.
 	// The others first refuse one that isn't a struct, in other words.
 	binds walk = iota
-	// requests is dot.CheckSometimes, then checkSchema for web.Request.
+	// requests is dot.CheckSometimes, then checkAuthorizeSchema, then
+	// checkSchema for web.Request.
 	requests
 	// validates is checkSchema alone.
 	validates
@@ -62,17 +64,15 @@ var points = map[string]point{
 	"go.laravel.com/validation.Validate": {1, validates},
 }
 
-// Run reports each problem of a form that a call gives, once. A Rules method
-// is reported at its name, when this package declares it. Otherwise the report
-// is at the field declared with the Sometimes, or with the method's struct,
-// when this package declares the field, and else at the first call that meets
-// it. Without a field, as for []validation.Sometimes[string], the form's type
-// itself has the mistake. A Rules method that takes the request is right for
-// web.Request, so the first call that gives the form to validation.Validate is
-// reported.
+// Run reports each problem of a form that a call gives, once: at the closest of
+// its places that this package declares, and else at the first call that meets
+// it. Without a place, as for []validation.Sometimes[string], the form's type
+// itself has the mistake, or the call does, as one that gives validation.Validate
+// a form whose Rules method takes the request. Then the first such call for each
+// form is reported.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	// The methods and fields that are reported.
+	// The closest places of the problems that are reported.
 	reported := map[types.Object]bool{}
 	var forms typeutil.Map
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
@@ -98,24 +98,16 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		var mistake types.Object
-		switch {
-		case found.OfCall():
-		case found.Rules != nil:
-			mistake = found.Rules.Origin()
-		case found.Field != nil:
-			mistake = found.Field.Origin()
+		if len(found.Places) > 0 {
+			mistake = found.Places[0]
 		}
 		if mistake == nil && forms.Set(t, true) != nil || reported[mistake] {
 			return
 		}
 		reported[mistake] = mistake != nil
 		var at analysis.Range = call
-		switch {
-		case mistake == nil:
-		case found.Rules != nil && found.Rules.Pkg() == pass.Pkg:
-			at = name{found.Rules}
-		case found.Field != nil && found.Field.Pkg() == pass.Pkg:
-			at = name{found.Field}
+		if i := slices.IndexFunc(found.Places, func(o types.Object) bool { return o.Pkg() == pass.Pkg }); i >= 0 {
+			at = name{found.Places[i]}
 		}
 		pass.ReportRangef(at, "%s", words)
 	})

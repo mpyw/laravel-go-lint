@@ -30,12 +30,12 @@ var Order = []func(r *web.Request){
 		_, _ = validation.Validate(ctx, &shared.Noted{}) // want `the Rules method of shared\.Noted returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Noted\) Rules\(\) validation\.Rules`
 	},
 	func(*web.Request) {
-		var form struct {
+		type form struct {
 			Name  string
-			Title string `json:"Name"`
+			Title string `json:"Name"` // want `struct order\.form has multiple fields with JSON name "Name"; rename one or tag it json:"-"`
 			Row   shared.Listed
 		}
-		_, _ = validation.Validate(ctx, &form)
+		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
 		var form struct{ Note shared.Noted }
@@ -58,7 +58,9 @@ var Order = []func(r *web.Request){
 		}
 		_, _ = r.Validate[form]()
 	},
-	func(r *web.Request) { _, _ = r.Validate[shared.Redoubled]() },
+	func(r *web.Request) {
+		_, _ = r.Validate[shared.Redoubled]() // want `struct shared\.Redoubled has multiple fields with JSON name "Name"; rename one or tag it json:"-"`
+	},
 	func(r *web.Request) {
 		_, _ = r.Validate[shared.Starred]() // want `the Rules method of shared\.Starred returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Starred\) Rules\(\) validation\.Rules`
 	},

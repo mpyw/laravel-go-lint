@@ -837,7 +837,7 @@ control "a tag's words with a type that isn't known are reported" modeltag/model
     's/if !ok \|\| words == "" \{/if !ok {/' \
     go test -count=1 -run TestAnalyzer ./modeltag
 control "a Sometimes in a named field is misplaced" internal/validation/form/form.go \
-    's/if !direct \{/if true {/' \
+    's/if !direct && /if /' \
     go test -count=1 ./validationform
 control "a Sometimes may hold a Sometimes" internal/validation/form/form.go \
     's/w\.visit\(value, false, /w.visit(value, true, /' \
@@ -870,10 +870,10 @@ control "the Rules method of a type that reads text is no problem" internal/vali
     's/return mayHaveMethod\(t, "Rules"\)/return false/' \
     go test -count=1 ./validationform
 control "two fields of one name are no problem" internal/validation/form/form.go \
-    's/\(duplicate \|\| /(false \&\& duplicate || /' \
+    's/if twice != nil && \(w/if twice != nil \&\& false \&\& (w/' \
     go test -count=1 ./validationform
 control "path syntax in a name is no problem" internal/validation/form/form.go \
-    's/slices\.ContainsFunc\(fields, inputField\.hasPathSyntax\) \|\| //' \
+    's/if w\.schema && f\.hasPathSyntax\(\) \{/if false {/' \
     go test -count=1 ./validationform
 control "a name may hold a dot" internal/validation/form/form.go \
     's/strings\.Contains\(f\.name, "\."\) \|\| //' \
@@ -885,7 +885,7 @@ control "a Rules method that Validate can't call is no problem" internal/validat
     's/ rules != nil \{/ false \&\& rules != nil {/' \
     go test -count=1 ./validationform
 control "a binding call looks for other problems" internal/validation/form/form.go \
-    's/if w\.schema && \(duplicate/if (duplicate/' \
+    's/if twice != nil && \(w\.schema \|\| w\.names\) \{/if twice != nil {/' \
     go test -count=1 ./validationform
 control "embedded structs aren't walked" internal/validation/form/form.go \
     's/name == "" && w\.visit\(/name == "" \&\& false \&\& w.visit(/' \
@@ -930,13 +930,13 @@ control "a field that an outer one hides is the form's" internal/validation/form
     's/case !hidden\[name\]:/default:/' \
     go test -count=1 ./validationform
 control "a struct embedded twice claims its names once" internal/validation/form/form.go \
-    's/next\[j\]\.count = 2/next[j].count = 1/' \
+    's/next\[j\]\.again = index/next[j].again = nil/' \
     go test -count=1 ./validationform
 control "one of two fields of one name is the form's" internal/validation/form/form.go \
-    's/if named\[f\.name\] == 1 \{/if named[f.name] >= 1 {/' \
+    's/if again\[f\.name\] == nil \{/if true {/' \
     go test -count=1 ./validationform
 control "a struct that embeds itself has no fields" internal/validation/form/form.go \
-    's/(if contains\(visited, at\.t\) \{\n\t+)continue/$1return nil, false/' \
+    's/(if contains\(visited, at\.t\) \{\n\t+)continue/$1return nil, nil/' \
     go test -count=1 ./validationform
 control "an unexported field has a name" internal/validation/form/form.go \
     's/if !f\.Exported\(\) \|\| name == "-"/if name == "-"/' \
@@ -1013,20 +1013,20 @@ control "a mistake is reported at each call" internal/validation/entry/entry.go 
 control "a form that is a mistake itself is reported at each call" internal/validation/entry/entry.go \
     's/forms\.Set\(t, true\) != nil/forms.Set(t, true) == false/' \
     go test -count=1 ./validationform
-control "a generic type's mistake is reported for each instance" internal/validation/entry/entry.go \
-    's/found\.Field\.Origin\(\)/found.Field/' \
+control "a generic type's mistake is reported for each instance" internal/validation/form/form.go \
+    's/append\(inner, field\.Origin\(\)\)/append(inner, field)/' \
     go test -count=1 ./validationform
 control "a mistake is reported in another package" internal/validation/entry/entry.go \
-    's/found\.Field\.Pkg\(\) == pass\.Pkg/found.Field.Pkg() != nil/' \
+    's/o\.Pkg\(\) == pass\.Pkg/o.Pkg() != nil/' \
     go test -count=1 ./validationform
-control "a mistake in a field is reported at the call" internal/validation/entry/entry.go \
-    's/at = name\{found\.Field\}/at = call/' \
+control "a mistake in a field is reported at the call" internal/validation/form/form.go \
+    's/if field == nil \{/if true {/' \
     go test -count=1 ./validationform
 control --lean "the Lean model walks into a field that reads text" proof/Main.lean \
     's/text := ← j\.getObjValAs\? Bool "text", refuses/text := (← j.getObjValAs? Bool "text") \&\& false, refuses/' \
     go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
 control "generated forms pass with a struct embedded twice claiming its names once" internal/validation/form/form.go \
-    's/next\[j\]\.count = 2/next[j].count = 1/' \
+    's/next\[j\]\.again = index/next[j].again = nil/' \
     go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
 control --in-place "a misplaced Sometimes's want isn't what the framework says" testdata/validation/sometimes/sometimes.go \
     's/Sometimes\\\[bool\\\] can only be used/Sometimes\\[bool\\] may only be used/' \
@@ -1035,7 +1035,7 @@ control "the validation page shows a report the analyzer doesn't give" docs/vali
     's/validation\.Sometimes\[string\] can only be used/validation.Sometimes[int] can only be used/' \
     go test -count=1 ./internal/readme
 control "an embedded type's Rules method is no problem" internal/validation/form/form.go \
-    's/ \|\| mayRefuseEmbeds\(st\)\)/)/' \
+    's/if w\.schema && mayRefuseEmbeds\(st\) \{/if false {/' \
     go test -count=1 ./validationform
 control "a form's own Rules method is read when the call gives rules" internal/validation/form/form.go \
     's/\(len\(w\.seen\) > 0 \|\| !w\.given\)/true/' \
@@ -1136,8 +1136,8 @@ control "a field called Authorize is a method" internal/validation/form/request.
 control "a call of web.Request walks a tree to its end" internal/validation/form/request.go \
     's/return contains\(wraps, t\) \|\| d\.visit/return !contains(wraps, t) \&\& d.visit/' \
     go test -count=1 ./validationform
-control "a call of web.Request takes two fields of one name" internal/validation/form/request.go \
-    's/if duplicate \{\n\t\treturn true/if duplicate {\n\t\treturn false/' \
+control "a call of web.Request takes two fields of one name" internal/validation/form/form.go \
+    's/\(w\.schema \|\| w\.names\)/w.schema/' \
     go test -count=1 ./validationform
 control "a call of web.Request looks at no embedded struct" internal/validation/form/request.go \
     's/if f\.Embedded\(\) && d\.visit/if false \&\& d.visit/' \
@@ -1196,17 +1196,14 @@ control "a list of rules isn't empty" internal/validation/entry/entry.go \
 control "a list of rules is empty" internal/validation/entry/entry.go \
     's/if unsure && /if false \&\& unsure \&\& /' \
     go test -count=1 ./validationform
-control "a generic type's Rules method is reported for each instance" internal/validation/entry/entry.go \
-    's/found\.Rules\.Origin\(\)/found.Rules/' \
+control "a generic type's Rules method is reported for each instance" internal/validation/form/form.go \
+    's/places\(field, rules\.Origin\(\)\)/places(field, rules)/' \
     go test -count=1 ./validationform
-control "a Rules method is reported in another package" internal/validation/entry/entry.go \
-    's/found\.Rules\.Pkg\(\) == pass\.Pkg/found.Rules.Pkg() != nil/' \
+control "a Rules method is reported at the call" internal/validation/form/form.go \
+    's/places\(field, rules\.Origin\(\)\)/places(field)/' \
     go test -count=1 ./validationform
-control "a Rules method is reported at the call" internal/validation/entry/entry.go \
-    's/at = name\{found\.Rules\}/at = call/' \
-    go test -count=1 ./validationform
-control "a Rules method that takes the request is itself the mistake" internal/validation/entry/entry.go \
-    's/case found\.OfCall\(\):/case false:/' \
+control "a Rules method that takes the request is itself the mistake" internal/validation/form/form.go \
+    's/if !\(&walk\{request: true\}\)\.calls/if true || !(\&walk{request: true}).calls/' \
     go test -count=1 ./validationform
 control --lean "the Lean model calls every Rules method" proof/Main.lean \
     's/refuses := ← j\.getObjValAs\? Bool "refuses"/refuses := (← j.getObjValAs? Bool "refuses") \&\& false/' \
@@ -1222,6 +1219,72 @@ control "the validation page shows a Rules method in words the analyzer doesn't 
     go test -count=1 ./internal/readme
 control "the validation page lists a silent example that reports" docs/validation.md \
     's/Bio validation\.Sometimes\[\*string\]/Bio *validation.Sometimes[string]/' \
+    go test -count=1 ./internal/readme
+control "a binding call refuses a name with path syntax" internal/validation/form/form.go \
+    's/if w\.schema && f\.hasPathSyntax/if f.hasPathSyntax/' \
+    go test -count=1 ./validationform
+control "a binding call reads the Rules methods of embedded types" internal/validation/form/form.go \
+    's/if w\.schema && mayRefuseEmbeds/if mayRefuseEmbeds/' \
+    go test -count=1 ./validationform
+control "a call of web.Request goes to no embedded struct tagged -" internal/validation/form/form.go \
+    's/if w\.names && jsonName\(tag\) == "-" \{/if false {/' \
+    go test -count=1 ./validationform
+control "every walk goes to an embedded struct tagged -" internal/validation/form/form.go \
+    's/if w\.names && jsonName/if jsonName/' \
+    go test -count=1 ./validationform
+control "a Sometimes that input can't name is misplaced" internal/validation/form/form.go \
+    's/if !direct && !w\.names \{/if !direct {/' \
+    go test -count=1 ./validationform
+control "a call of web.Request goes on past two fields of one name" internal/validation/form/request.go \
+    's/if w\.visit\(t, false, nil, nil\) \{/if w.visit(t, false, nil, nil) \&\& false {/' \
+    go test -count=1 ./validationform
+control "a name that two fields have has path syntax" internal/validation/form/form.go \
+    's/case p\.Twice:/case false:/' \
+    go test -count=1 ./validationform
+control "a name with path syntax is a misplaced Sometimes" internal/validation/form/form.go \
+    's/case p\.Name != "":/case false:/' \
+    go test -count=1 ./validationform
+control "two fields of one struct never have one name" internal/validation/form/form.go \
+    's/if _, ok := again\[name\]; ok \{/if false {/' \
+    go test -count=1 ./validationform
+control "a struct that is embedded twice embeds its own once" internal/validation/form/form.go \
+    's/if at\.again != nil \{/if false {/' \
+    go test -count=1 ./validationform
+control "the last name that two fields have is reported" internal/validation/form/form.go \
+    's/\} else if twice == nil \{/} else {/' \
+    go test -count=1 ./validationform
+control "the first of two fields of one name has the mistake" internal/validation/form/form.go \
+    's/along\(t, n\.last\[:depth\+1\]\)/along(t, n.first[:depth+1])/' \
+    go test -count=1 ./validationform
+control "a field inside one of two embedded structs has the mistake" internal/validation/form/form.go \
+    's/along\(t, n\.last\[:depth\+1\]\)/along(t, n.last)/' \
+    go test -count=1 ./validationform
+control "an embedded struct has the mistake of its own fields" internal/validation/form/form.go \
+    's/\tslices\.Reverse\(way\)\n//' \
+    go test -count=1 ./validationform
+control "a generic type's name is reported for each instance" internal/validation/form/form.go \
+    's/append\(way, f\.Origin\(\)\)/append(way, f)/' \
+    go test -count=1 ./validationform
+control "a name with path syntax is reported at the field around its struct" internal/validation/form/form.go \
+    's/places\(field, along\(t, f\.index\)\.\.\.\)/places(field)/' \
+    go test -count=1 ./validationform
+control --lean "the Lean model gives each field a name of its own" proof/Main.lean \
+    's/twice := ← j\.getObjValAs\? Bool "twice"/twice := (← j.getObjValAs? Bool "twice") \&\& false/' \
+    go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
+control --lean "the Lean model reads no name with path syntax" proof/Main.lean \
+    's/fields := ← (j\.getObjValAs\? \(List \(Nat × Bool\)\) "fields")/fields := (← $1).map fun f => (f.1, false)/' \
+    go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
+control "generated forms pass with path syntax in a name" internal/validation/form/form.go \
+    's/if w\.schema && f\.hasPathSyntax\(\) \{/if false {/' \
+    go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
+control --in-place "the want of two fields of one name isn't what the framework says" testdata/validation/naming/naming.go \
+    's/rename one or tag it/rename one or drop it/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "the want of a name with path syntax isn't what the framework says" testdata/validation/naming/naming.go \
+    's/contains validation path syntax/contains path syntax/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the validation page shows a JSON name in words the analyzer doesn't give" docs/validation.md \
+    's/has multiple fields with JSON name/has two fields with JSON name/' \
     go test -count=1 ./internal/readme
 # The rules given with a form: rule.Each on a field without items, and the
 # field pointers that validation.For refuses.

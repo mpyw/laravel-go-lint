@@ -2,8 +2,9 @@
 // form's struct is built, which panics on every request. The form is one that
 // web.Request binds or validates, or that validation.Validate checks. The
 // mistake is a validation.Sometimes that isn't the type of a struct's named
-// field, such as []validation.Sometimes[string], or a Rules method that
-// validation can't call, such as Rules() []validation.Rule.
+// field, such as []validation.Sometimes[string], a Rules method that validation
+// can't call, such as Rules() []validation.Rule, a JSON name that two fields of
+// a struct have, or one with a dot, such as "address.city".
 package validationform
 
 import (
@@ -13,11 +14,11 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
-// Analyzer reports forms with a misplaced validation.Sometimes, or a Rules
-// method that can't be called.
+// Analyzer reports forms with a misplaced validation.Sometimes, a Rules method
+// that can't be called, or a JSON name that validation can't use.
 var Analyzer = &analysis.Analyzer{
 	Name:     "validationform",
-	Doc:      "report a form's validation.Sometimes that isn't a struct field's type, or its Rules method that can't be called, which binding and validation panic on",
+	Doc:      "report a form's validation.Sometimes that isn't a struct field's type, its Rules method that can't be called, or its JSON name that two fields have or that has a dot, which binding and validation panic on",
 	URL:      "https://mpyw.github.io/laravel-go-lint/validation/#validationform",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {

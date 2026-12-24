@@ -51,27 +51,50 @@ func (f *formTypes) node(t types.Type) map[string]any {
 		}
 		return map[string]any{"kind": "leaf"}
 	}
-	embeds, named := []int{}, []int{}
+	embeds, named := [][2]any{}, [][2]any{}
 	for i := range st.NumFields() {
-		if name, ok := fieldName(st.Field(i), st.Tag(i)); ok && name == "" {
-			embeds = append(embeds, f.number(st.Field(i).Type()))
+		tag, hidden := st.Tag(i), false
+		if jsonName(tag) == "-" {
+			tag, hidden = "", true
+		}
+		if name, ok := fieldName(st.Field(i), tag); ok && name == "" {
+			embeds = append(embeds, [2]any{f.number(st.Field(i).Type()), hidden})
 		}
 	}
-	fields, duplicate := inputFields(t)
-	doubt := duplicate || mayRefuseEmbeds(st)
+	fields, twice := inputFields(t)
 	for _, field := range fields {
-		named = append(named, f.number(field.v.Type()))
-		doubt = doubt || field.hasPathSyntax()
+		named = append(named, [2]any{f.number(field.v.Type()), field.hasPathSyntax()})
 	}
 
 	refuses := (&walk{request: f.request}).refusedRules(t) != nil
 
-	return map[string]any{"kind": "struct", "embeds": embeds, "fields": named, "text": readsText(t), "refuses": refuses, "scalarDoubt": mayHaveMethod(t, "Rules"), "doubt": doubt}
+	return map[string]any{
+		"kind": "struct", "embeds": embeds, "fields": named, "twice": twice != nil, "text": readsText(t),
+		"refuses": refuses, "scalarDoubt": mayHaveMethod(t, "Rules"), "doubt": mayRefuseEmbeds(st),
+	}
+}
+
+// end is what the Lean model says of a walk that ended with found: a number, or
+// a list. Numbers come back from JSON as float64.
+func (f *formTypes) end(found *Problem) (kind string, end any) {
+	n := float64(f.number(found.Type))
+	switch {
+	case found.Rules != nil:
+		return "refused", []any{n}
+	case found.Twice:
+		return "twice", []any{"twice", n}
+	case found.Name != "":
+		fields, _ := inputFields(found.Type)
+		at := slices.IndexFunc(fields, func(field inputField) bool { return field.name == found.Name })
+		return "syntax", []any{"syntax", n, float64(at)}
+	}
+
+	return "found", n
 }
 
 // TestWalkAgreesWithLean holds the walk to the Lean model's,
 // Validation.Walk.analyze, on generated forms: the same end, on the same
-// Sometimes or struct. What the walk reads of a struct, such as its fields, comes from
+// Sometimes, struct, or field. What the walk reads of a struct, such as its fields, comes from
 // form.go on both sides. TestWalkAgreesWithTheFramework holds that to the
 // framework. It type-checks the framework, and runs none of it.
 func TestWalkAgreesWithLean(t *testing.T) {
@@ -82,7 +105,7 @@ func TestWalkAgreesWithLean(t *testing.T) {
 		g := genSeed(seed, counts)
 		forms := g.write()
 		for _, root := range genModule(t, t.TempDir(), g, forms, "") {
-			for _, w := range []walk{{}, {schema: true}, {schema: true, given: true}, {schema: true, request: true}} {
+			for _, w := range []walk{{}, {names: true}, {schema: true}, {schema: true, given: true}, {schema: true, request: true}} {
 				f := formTypes{request: w.request}
 				f.number(root)
 				kind := "clean"
@@ -91,19 +114,17 @@ func TestWalkAgreesWithLean(t *testing.T) {
 				}
 				var end any = kind
 				if w.found != nil {
-					// Numbers come back from JSON as float64.
-					n := float64(f.number(w.found.Type))
-					kind, end = "found", n
-					if w.found.Rules != nil {
-						kind, end = "refused", []any{n}
-					}
+					kind, end = f.end(w.found)
 				}
-				if w.schema {
+				switch {
+				case w.schema:
 					kind = "schema " + kind
+				case w.names:
+					kind = "names " + kind
 				}
 				counts[kind]++
 				want = append(want, end)
-				requests = append(requests, map[string]any{"fn": "formWalk", "types": f.nodes, "schema": w.schema, "given": w.given, "steps": 1000000})
+				requests = append(requests, map[string]any{"fn": "formWalk", "types": f.nodes, "schema": w.schema, "names": w.names, "given": w.given, "steps": 1000000})
 			}
 		}
 	}
@@ -117,6 +138,7 @@ func TestWalkAgreesWithLean(t *testing.T) {
 		}
 	}
 	// A binding call is stopped only by a type parameter.
-	genFloor(t, 20, counts, "clean", "found", "other", "schema clean", "schema found", "schema refused", "schema other",
+	genFloor(t, 20, counts, "clean", "found", "other", "names clean", "names twice", "names other",
+		"schema clean", "schema found", "schema refused", "schema twice", "schema syntax", "schema other",
 		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
 }

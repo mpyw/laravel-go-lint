@@ -423,22 +423,28 @@ def formNode (j : Json) : Except String Validation.Walk.Node := do
   | "sometimes" => return .sometimes (← j.getObjValAs? Nat "of")
   | "wrap" => return .wrap (← j.getObjValAs? Nat "of")
   | "struct" =>
-    return .struct { embeds := ← j.getObjValAs? (List Nat) "embeds", fields := ← j.getObjValAs? (List Nat) "fields",
+    return .struct { embeds := ← j.getObjValAs? (List (Nat × Bool)) "embeds",
+                     fields := ← j.getObjValAs? (List (Nat × Bool)) "fields", twice := ← j.getObjValAs? Bool "twice",
                      text := ← j.getObjValAs? Bool "text", refuses := ← j.getObjValAs? Bool "refuses",
                      fails := false, doubt := ← j.getObjValAs? Bool "doubt",
                      scalarFails := false, scalarDoubt := ← j.getObjValAs? Bool "scalarDoubt" }
   | other => throw s!"unknown kind of type {other}"
 
 /-- `Validation.Walk.analyze` on a form of type 0: clean, other, or stuck, or
-the number of the misplaced Sometimes, or that of the struct whose `Rules` method
-is refused, in a list. -/
+the number of the misplaced Sometimes, or, in a list, that of the struct whose
+`Rules` method is refused, or of the one with two fields of one name, after
+"twice", or of the one with a name with path syntax and the field's place, after
+"syntax". -/
 def formWalk (j : Json) : Except String Json := do
   let types := (← (← j.getObjValAs? (List Json) "types").mapM formNode).toArray
   let w : Validation.Walk.World := fun t => types.getD t .leaf
-  return match Validation.Walk.analyze (← j.getObjValAs? Bool "schema") (← j.getObjValAs? Bool "given") w 0 (← j.getObjValAs? Nat "steps") with
+  return match Validation.Walk.analyze (← j.getObjValAs? Bool "schema") (← j.getObjValAs? Bool "names")
+      (← j.getObjValAs? Bool "given") w 0 (← j.getObjValAs? Nat "steps") with
     | .clean => "clean"
     | .found t => toJson t
     | .refused t => toJson [t]
+    | .twice t => toJson [toJson "twice", toJson t]
+    | .badName t k => toJson [toJson "syntax", toJson t, toJson k]
     | .other => "other"
     | .stuck => "stuck"
 
