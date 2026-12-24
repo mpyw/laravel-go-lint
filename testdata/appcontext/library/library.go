@@ -1,5 +1,5 @@
-// Package started has a function called main, which isn't a program's.
-package started
+// Package library has a function called main, which isn't a program's.
+package library
 
 import (
 	"context"

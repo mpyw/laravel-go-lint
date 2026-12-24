@@ -34,7 +34,7 @@ var unrun = map[string][]string{
 	"its event has a type without a name":         {"event/method.Unnamed"},
 	"its want is in a function inside the case":   {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started"},
 	"it ends the process":                         {"schedule/tick.Main", "infra/rate.VAT"},
-	"no package can import a command":             {"appcontext/command.early", "appcontext/command.main", "appcontext/command.setUp", "validation/command.form"},
+	"no package can import a command":             {"appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "validation/command.form"},
 	"no package can import a test":                {"app/ignored.Aliases", "route/named.Stubs"},
 	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
 	"it is a handler's, not a case's":             {"route/named/routes.Redirect"},

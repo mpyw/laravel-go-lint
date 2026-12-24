@@ -1,4 +1,4 @@
-// Command command holds the calls of a main function, which has no context from Laravel.
+// Command program holds the calls of a main function, which has no context from Laravel.
 // The oracle can't import it. Package bare has a case of the fix.
 package main
 
