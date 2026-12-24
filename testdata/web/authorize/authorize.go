@@ -312,11 +312,9 @@ var Embedded = []func(r *web.Request){
 	// The method of a struct inside the form can't call it either. This one has none, since it
 	// embeds two types that do.
 	func(r *web.Request) {
-		type inner struct {
-			shared.Guard
-		}
+		type keys = shared.Tokens
 		type row struct {
-			inner // want `unexported embedded struct authorize\.inner on authorize\.row defines Authorize, which Laravel cannot invoke; export authorize\.inner or call it from authorize\.row's own Authorize method$`
+			keys // want `unexported embedded type shared\.Tokens on authorize\.row defines Authorize, which Laravel cannot invoke; call it from authorize\.row's own Authorize method$`
 			shared.Guard
 		}
 		type form struct {

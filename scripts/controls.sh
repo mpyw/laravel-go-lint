@@ -5628,13 +5628,13 @@ control "any earlier route is the one in conflict" internal/route/clash/clash.go
     's/if !strings\.Contains\(refused, " conflicts[^\n]*\{/if false {/' \
     go test -count=1 ./routetable
 control "two routes that share some requests are the same without a ?" internal/route/clash/clash.go \
-    's/case same && /case /' \
+    's/case same && /case (same || true) \&\& /' \
     go test -count=1 ./routetable
 control "a route answers for one of other methods" internal/route/clash/clash.go \
     's/ && slices\.Equal\(added\.of\.Methods, earlier\.of\.Methods\)//' \
     go test -count=1 ./routetable
 control "the methods of a redirect are in every conflict of it" internal/route/clash/clash.go \
-    's/case methods && /case /' \
+    's/case methods && /case (methods || true) \&\& /' \
     go test -count=1 ./routetable
 control "every route of all methods is a redirect" internal/route/clash/clash.go \
     's/methods && p\.of\.Redirect/methods/' \
@@ -5679,7 +5679,7 @@ control "a field of a type argument can be declared" internal/web/prop/prop.go \
     's/ \|\| f\.of\.Origin\(\) != f\.of//' \
     go test -count=1 ./inertiapage
 control "a field of another module can be declared" internal/web/prop/prop.go \
-    's/ \|\| !hint\.Ours\(c\.Pass, f\.of\.Pkg\(\)\)//' \
+    's/ \|\| !hint\.Ours\(c\.Pass, f\.of\.Pkg\(\)\)/ || !hint.Ours(c.Pass, f.of.Pkg()) \&\& false/' \
     go test -count=1 ./inertiapage
 control "the field to declare is of another type" internal/web/prop/prop.go \
     's/(\t+)value := loaded\(f\.of/$1f.in = types.Typ[types.Int]\n$1value := loaded(f.of/' \
@@ -5733,7 +5733,7 @@ control "a field for an upload has no other type" internal/validation/form/hint.
     's/case isUploadHint\(t\):/case false:/' \
     go test -count=1 ./webform
 control "a list of any interface holds uploads" internal/validation/form/hint.go \
-    's/case isList && isUploadHint\(list\.Elem\(\)\):/case isList:/' \
+    's/case isList && isUploadHint\(list\.Elem\(\)\):/case isList \&\& list != nil:/' \
     go test -count=1 ./webform
 control "a map holds uploads in a list" internal/validation/form/hint.go \
     's/case isList && isUploadHint\(list\.Elem\(\)\):/case !isList || isUploadHint(list.Elem()):/' \
@@ -5745,7 +5745,7 @@ control "an embedded pointer isn't nil when the form calls it" internal/validati
     's/if isPointer \|\| /if isPointer \&\& false || /' \
     go test -count=1 ./webform
 control "a struct that embeds an Authorize method can be called" internal/validation/form/hint.go \
-    's/ \|\| !own//' \
+    's/ \|\| !own/ || !own \&\& false/' \
     go test -count=1 ./webform
 control "a struct inside the form calls an Authorize method" internal/validation/form/hint.go \
     's/ \|\| p\.nested//' \
