@@ -458,6 +458,105 @@ control "a pass without a module has one" internal/hint/hint.go \
 control "a duration is a number to parse" internal/app/prompt/prompt.go \
     's/types\.Unalias\(checked\)\.\(\*types\.Basic\)/checked.Underlying().(*types.Basic)/' \
     go test -count=1 ./consoleprompt
+control "WhereIn takes any value in place of an operator" internal/database/operator/operator.go \
+    's/if list\.Holds\(value\) \{/if list.Holds(value) || true {/' \
+    go test -count=1 ./dbquery
+control "a pattern of any type can go to WhereLike" internal/database/operator/operator.go \
+    's/case types\.Identical\(value, types\.Typ\[types\.String\]\):/case value != nil:/' \
+    go test -count=1 ./dbquery
+control "each method with an operator has the methods of Where" internal/database/operator/operator.go \
+    's/methods\[method\]\[operator\]/methods["Where"][operator]/' \
+    go test -count=1 ./dbquery
+control "only an operator in lower case has a method of its own" internal/database/operator/operator.go \
+    's/\toperator = normal\(operator\)\n//' \
+    go test -count=1 ./dbquery
+control "bytes are a list for WhereIn" internal/database/list/list.go \
+    's/return ok && b\.Kind\(\) == types\.Uint8/return false \&\& ok \&\& b.Kind() == types.Uint8/' \
+    go test -count=1 ./dbquery
+control "a subquery in place of a value is no list" internal/database/list/list.go \
+    's/return isQuery\(t\)\n\}\n\nfunc isByte/return false\n}\n\nfunc isByte/' \
+    go test -count=1 ./dbquery
+control "an array in place of a value is no list" internal/database/list/list.go \
+    's/(case \*types\.Array:\n\t\treturn )!isByte/$1false \&\& !isByte/' \
+    go test -count=1 ./dbquery
+control "a db.In of one value can lose its db.In" internal/database/list/list.go \
+    's/; !wrong \{/; !wrong || wrong {/' \
+    go test -count=1 ./dbquery
+control "any function of db with a list is db.In" internal/database/list/list.go \
+    's/in\.Owner == call\.DB && in\.Name == "In"/in.Owner == call.DB/' \
+    go test -count=1 ./dbquery
+control "any method named In is db.In" internal/database/list/list.go \
+    's/in\.Owner == call\.DB && in\.Name == "In"/in.Name == "In"/' \
+    go test -count=1 ./dbquery
+control "a db.In in a db.In is a list for WhereIn" internal/database/list/list.go \
+    's/if c\.Owner == call\.DB \{\n\t\treturn ""/if c.Owner == "" {\n\t\treturn ""/' \
+    go test -count=1 ./dbquery
+control "a model's query has no column to choose" internal/database/list/list.go \
+    's/case isPointerTo\(info\.TypeOf\(value\), call\.Model, "Builder"\):/case value == nil:/' \
+    go test -count=1 ./dbquery
+control "FindMany is WhereIn to its user" internal/database/list/list.go \
+    's/case c\.Name == "FindMany":/case c.Name == "":/' \
+    go test -count=1 ./dbquery
+control "WhereNotIn is WhereIn to its user" internal/database/list/list.go \
+    's/case c\.Name == "WhereNotIn":/case c.Name == "":/' \
+    go test -count=1 ./dbquery
+control "a pointer to numbers has none to convert" internal/database/embedding/embedding.go \
+    's/\t\tt = p\.Elem\(\)\n\t\}\n\ts, ok/\t\t_ = p\n\t}\n\ts, ok/' \
+    go test -count=1 ./dbquery
+control "a slice of anything has numbers to convert" internal/database/embedding/embedding.go \
+    's/!types\.Identical\(s\.Elem\(\)\.Underlying\(\), types\.Typ\[types\.Float64\]\)/s == nil/' \
+    go test -count=1 ./dbquery
+control "the words of reflect show their cause" internal/database/destination/destination.go \
+    's/if formats\[needed\] == elemFormat \{\n\t\treturn name/if needed == sets {\n\t\treturn name/' \
+    go test -count=1 ./dbquery
+control "a pointer to anything is one row's" internal/database/destination/destination.go \
+    's/if _, ok := p\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\); !ok \{/if p == nil {/' \
+    go test -count=1 ./dbquery
+control "SelectSets has a method for one row" internal/database/destination/destination.go \
+    's/ \|\| single\[name\] == "" \{/ {/' \
+    go test -count=1 ./dbquery
+control "a write to a subquery has no hint" internal/database/write/write.go \
+    's/, tableHint\)\)/, \"\"))/' \
+    go test -count=1 ./dbquery
+control "a column of any type has a String's hint" internal/database/blueprint/blueprint.go \
+    's/fixedHints\[add\.Name\]/fixedHints["String"]/' \
+    go test -count=1 ./dbmigrate
+control "a file of two functions has one to list" internal/database/migrations/migrations.go \
+    's/if len\(functions\) != 1 \{/if len(functions) == 0 {/' \
+    go test -count=1 ./dbmigrate
+control "a panic names the call that is made" internal/appcontext/entry/entry.go \
+    's/; ok && name\[strings\.LastIndex\(name, "\."\)\+1:\] != fn\.Name\(\) \{/; ok \&\& strings.LastIndex(name, "\\n") < 0 {/' \
+    go test -count=1 ./appcontext
+control "a context in a transaction has a start to change too" internal/appcontext/entry/entry.go \
+    's/\} else if inMain\(pass, cur\) \{/}\n\t\t\tif inMain(pass, cur) {/' \
+    go test -count=1 ./appcontext
+control "a method named main is a program's" internal/appcontext/entry/entry.go \
+    's/ok && decl\.Recv == nil && /ok \&\& /' \
+    go test -count=1 ./appcontext
+control "each function of a command is main" internal/appcontext/entry/entry.go \
+    's/ && decl\.Name\.Name == "main"//' \
+    go test -count=1 ./appcontext
+control "a function named main is a program's in any package" internal/appcontext/entry/entry.go \
+    's/ && pass\.Pkg\.Name\(\) == "main"//' \
+    go test -count=1 ./appcontext
+control "a handler in main has no request to pass" internal/appcontext/entry/entry.go \
+    's/\(\*ast\.FuncDecl\)\(nil\), \(\*ast\.FuncLit\)\(nil\)\)/(*ast.FuncDecl)(nil))/' \
+    go test -count=1 ./appcontext
+control "a context without a variable starts from one" internal/appcontext/entry/entry.go \
+    's/if holder != "" \{/if start != nil {/' \
+    go test -count=1 ./appcontext
+control "any context is a test's" internal/appcontext/entry/entry.go \
+    's/if roots\.OfTest\(start\) \{/if start != nil {/' \
+    go test -count=1 ./appcontext
+control "a variable in a context isn't named" internal/appcontext/root/root.go \
+    's/\t\t\treturn r\.Bare\(e\.Args\[0\]\)/\t\t\tstart, _ = r.Bare(e.Args[0])\n\n\t\t\treturn start, ""/' \
+    go test -count=1 ./appcontext
+control "a context that can't be named is used" internal/app/work/work.go \
+    's/(case own == nil:\n\tcase )unnamed\(own\):/$1own == nil:/' \
+    go test -count=1 ./backgroundctx
+control "a request takes a context without a name" internal/app/work/work.go \
+    's/if name != "" \{/if name == "none" {/' \
+    go test -count=1 ./backgroundctx
 control "a document that is no struct has another signature" internal/search/declared/method.go \
     's/fix = schema\.TypeWords\("make %s a struct", doc\)/_ = doc/' \
     go test -count=1 ./searchmodel
@@ -2408,10 +2507,10 @@ control "a type defined as a *db.Query is a subquery" internal/database/list/lis
     's/types\.Unalias\(t\)\.\(\*types\.Pointer\)/t.Underlying().(*types.Pointer)/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a pointer to any type named Query is a subquery" internal/database/list/list.go \
-    's/ && n\.Obj\(\)\.Pkg\(\)\.Path\(\) == call\.DB//' \
+    's/ && n\.Obj\(\)\.Pkg\(\)\.Path\(\) == pkg/ \&\& pkg != ""/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a pointer to any type of db is a subquery" internal/database/list/list.go \
-    's/n\.Obj\(\)\.Name\(\) == "Query" && //' \
+    's/n\.Obj\(\)\.Name\(\) == name && /name != "" \&\& /' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a type that %T prints in a way of its own is named" internal/database/list/list.go \
     's/, schema\.TypeSpellable\(value\.Type\)/, true/' \
@@ -2560,7 +2659,7 @@ control "the analyzer's words of SoleInto differ from the framework's" internal/
     's/"Sole needs a pointer,/"Sole takes a pointer,/' \
     go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/destination
 control --in-place "a destination's want isn't what the framework says" testdata/database/destination/destination.go \
-    's/on uint8 Value`/on byte Value`/' \
+    's/on uint8 Value\(/on byte Value(/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The updates and deletes of queries, dbquery's fifth check.
 control "a clause stays when a later call clears it" internal/database/write/write.go \
@@ -3073,7 +3172,7 @@ control "any function of a file is a migration" internal/database/migrations/mig
     's/types\.Identical\(fn\.Type\(\), run\)/fn != nil \&\& run != nil/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a file of helpers holds a migration" internal/database/migrations/migrations.go \
-    's/!holds\[at\] \|\| //' \
+    's/len\(holds\[at\]\) == 0 \|\| //' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "no other package uses an exported migration" internal/database/migrations/migrations.go \
     's/if obj\.Exported\(\) \{/if false {/' \
@@ -3082,7 +3181,7 @@ control "no other package calls an exported method" internal/database/migrations
     's/fn\.Name\.IsExported\(\)/false/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a file whose name is in the list is left out of it" internal/database/migrations/migrations.go \
-    's/listed \|\| !holds/listed \&\& false || !holds/' \
+    's/listed \|\| len\(holds/listed \&\& false || len(holds/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a migration that runs under another name is left out" internal/database/migrations/migrations.go \
     's/used\[at\] \|\| test/test/' \
@@ -3170,7 +3269,7 @@ control "any method of a column is Fixed" internal/database/blueprint/blueprint.
     's/case c\.Name == "Fixed":/case c.Owner == call.Column:/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a Fixed is reported at its column" internal/database/blueprint/blueprint.go \
-    's/ReportRangef\(c\.Selector, fixedFormat/ReportRangef(n, fixedFormat/' \
+    's/ReportRangef\(c\.Selector, ("%s", hint)/ReportRangef(n, $1/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "any function named Create defines a table" internal/database/blueprint/blueprint.go \
     's/\(c\.Owner == call\.Schema \|\| c\.Owner == call\.SchemaBuilder\) && //' \
@@ -5503,7 +5602,7 @@ control "a function of AfterResponse in a transaction is outside it" internal/ap
     's/runs: cleanup, inside: true/runs: cleanup/' \
     go test -count=1 ./backgroundctx
 control "a function of AfterResponse is given a context" internal/app/work/work.go \
-    's/if own != nil \{/if true {/' \
+    's/case own == nil:\n/case false:\n/' \
     go test -count=1 ./backgroundctx
 control "dbtransaction reports a request that a function takes" internal/app/work/work.go \
     's/case !takesRequest\(given\) && /case /' \
@@ -5973,7 +6072,7 @@ control "context.TODO isn't a start of a context" internal/appcontext/root/root.
     's/\t\"context\.TODO\": +true,\n//' \
     go test -count=1 ./appcontext
 control "a test's context isn't a start" internal/appcontext/root/root.go \
-    's/\t\"\(\*testing\.common\)\.Context\": true,\n//' \
+    's/\ttestContext: +true,\n//' \
     go test -count=1 ./appcontext
 control "the context of a testing.TB has no application" internal/appcontext/root/root.go \
     's/(\t"context\.TODO": +true,\n)/$1\t"(testing.TB).Context": true,\n/; s/fn := typeutil\.StaticCallee\(r\.pass\.TypesInfo, e\)/fn, _ := typeutil.Callee(r.pass.TypesInfo, e).(*types.Func)/' \
@@ -5985,7 +6084,7 @@ control "signal.NotifyContext isn't followed" internal/appcontext/root/root.go \
     's/\t\"os\/signal\.NotifyContext\": +true,\n//' \
     go test -count=1 ./appcontext
 control "a wrapper of any context has no application" internal/appcontext/root/root.go \
-    's/ && r\.Bare\(e\.Args\[0\]\)//' \
+    's/return r\.Bare\(e\.Args\[0\]\)/return e, ""/' \
     go test -count=1 ./appcontext
 control "a context that is assigned again keeps its first value" internal/appcontext/root/root.go \
     's/ && !changed\(r\.pass\.TypesInfo, where, v\)//' \
@@ -6003,16 +6102,16 @@ control "a context in a short declaration isn't read" internal/appcontext/root/r
     's/declare\(id, i, n\.Rhs\)/declare(id, i, nil)/' \
     go test -count=1 ./appcontext
 control "a call of a variable function names one" internal/appcontext/entry/entry.go \
-    's/call\); fn != nil \{\n\t\t\tname/call); true {\n\t\t\tname/' \
+    's/call\); fn != nil \{\n\t\t\tif name/call); true {\n\t\t\tif name/' \
     go test -count=1 ./appcontext
 control "the receiver of a method expression isn't an argument" internal/appcontext/entry/entry.go \
     's/params := pass\.TypesInfo\.TypeOf[^\n]*\n/$&\t\tif fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {\n\t\t\tparams = fn.Signature().Params()\n\t\t}\n/' \
     go test -count=1 ./appcontext
 control "each argument has a parameter of its own" internal/appcontext/entry/entry.go \
-    's/i < params\.Len\(\) && types/types/' \
+    's/i >= params\.Len\(\) \|\| types/types/' \
     go test -count=1 ./appcontext
 control "any argument is the call's context" internal/appcontext/entry/entry.go \
-    's/ && types\.TypeString\(params\.At\(i\)\.Type\(\), nil\) == "context\.Context"//' \
+    's/ \|\| types\.TypeString\(params\.At\(i\)\.Type\(\), nil\) != "context\.Context"//' \
     go test -count=1 ./appcontext
 control "the report says less than the framework" internal/appcontext/table/words.go \
     's/, not context\.Background\(\) or t\.Context\(\)\"/\"/' \

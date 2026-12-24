@@ -98,9 +98,18 @@ var Handlers = []web.Handler{
 			Sent()
 
 			return db.Transaction(
-				ctx, // want `^ctx is canceled once the response is sent, and this work may still run then, so db\.Transaction fails: use the context that the function is given instead$`
+				ctx, // want `^ctx is canceled once the response is sent, and this work may still run then, so db\.Transaction fails: name the context of this function literal, such as ctx, and use it instead$`
 				func(ctx context.Context) error { return model.Create(ctx, &Order{}) },
 			)
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		r.Background(func(context.Context) error {
+			Sent()
+
+			return save(1, r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create in background\.save fails: name the context of this function literal, such as ctx, and use r\.WithContext\(ctx\) instead$`
 		})
 
 		return web.NoContent()
@@ -109,7 +118,7 @@ var Handlers = []web.Handler{
 		(*web.Request).Background(r, func(_ context.Context) error {
 			Sent()
 
-			return webhooks.Send(r, URL) // want `^r is canceled once the response is sent, and this work may still run then, so httpclient\.Post in webhooks\.Send fails: use the context that the function is given instead$`
+			return webhooks.Send(r, URL) // want `^r is canceled once the response is sent, and this work may still run then, so httpclient\.Post in webhooks\.Send fails: name the context of this function literal, such as ctx, and use it instead$`
 		})
 
 		return web.NoContent()
@@ -208,7 +217,7 @@ var Handlers = []web.Handler{
 		r.Background(func(context.Context) error {
 			Sent()
 
-			return model.Create(ctx, &Order{ID: int64(first)}) // want `^ctx is canceled once the response is sent, and this work may still run then, so model\.Create fails: use the context that the function is given instead$`
+			return model.Create(ctx, &Order{ID: int64(first)}) // want `^ctx is canceled once the response is sent, and this work may still run then, so model\.Create fails: name the context of this function literal, such as ctx, and use it instead$`
 		})
 
 		return web.NoContent()

@@ -66,7 +66,7 @@ func generic[T any, L []T, P *[]T | *[]string](one T, list L, into P) []Built {
 		ran{members().GetInto(ctx, into)},
 		ran{members().SoleInto(ctx, one)},
 		ran{members().FirstInto(ctx, one)},
-		ran{members().FirstInto(ctx, []T{one})}, // want `reflect: call of reflect\.Value\.Elem on slice Value`
+		ran{members().FirstInto(ctx, []T{one})}, // want `reflect: call of reflect\.Value\.Elem on slice Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
 	}
 }
 
@@ -74,6 +74,6 @@ func generic[T any, L []T, P *[]T | *[]string](one T, list L, into P) []Built {
 // framework returns the query's error, and panics once the query succeeds.
 var failing = []func() Built{
 	func() Built { return ran{missing().GetInto(ctx, people)} },                  // want `scanning rows needs a pointer to a slice, but it was given \[\]destination\.member`
-	func() Built { return ran{members().InsertReturningInto(ctx, one)} },         // want `reflect: call of reflect\.Value\.Elem on struct Value`
+	func() Built { return ran{members().InsertReturningInto(ctx, one)} },         // want `reflect: call of reflect\.Value\.Elem on struct Value(?<hint> \(InsertReturningInto needs a pointer as its destination\))$`
 	func() Built { return ran{db.SelectSets(ctx, []any{&people, people}, all)} }, // want `scanning rows needs a pointer to a slice, but it was given \[\]destination\.member`
 }

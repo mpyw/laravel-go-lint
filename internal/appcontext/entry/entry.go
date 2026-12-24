@@ -12,6 +12,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/app/ended"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/receiver"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/root"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/table"
@@ -30,7 +31,9 @@ func Run(pass *analysis.Pass) {
 		var name, why string
 		ok := false
 		if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {
-			name, ok = table.Needs[fn.FullName()]
+			if name, ok = table.Needs[fn.FullName()]; ok && name[strings.LastIndex(name, ".")+1:] != fn.Name() {
+				why = "the call here is " + ended.Name(fn)
+			}
 		}
 		if !ok {
 			if name, why, ok = receivers.Needs(call); !ok {
@@ -41,11 +44,41 @@ func Run(pass *analysis.Pass) {
 		// the call has it as an argument. One call may give all the arguments.
 		params := pass.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Signature).Params()
 		for i, arg := range call.Args {
-			if i < params.Len() && types.TypeString(params.At(i).Type(), nil) == "context.Context" && roots.Bare(arg) {
-				pass.ReportRangef(arg, "%s", hint.Add(name+table.Words, why, joined(pass, cur, name, arg)))
+			if i >= params.Len() || types.TypeString(params.At(i).Type(), nil) != "context.Context" {
+				continue
 			}
+			start, holder := roots.Bare(arg)
+			if start == nil {
+				continue
+			}
+			hints := []string{why}
+			if own := joined(pass, cur, name, arg); own != "" {
+				hints = append(hints, own)
+			} else if inMain(pass, cur) {
+				hints = append(hints, "in main, pass app.Context(ctx), with the app of laravel.New")
+			} else {
+				if holder != "" {
+					hints = append(hints, holder+" starts from "+types.ExprString(start))
+				}
+				if roots.OfTest(start) {
+					hints = append(hints, "client is what laraveltest.New returns")
+				}
+			}
+			pass.ReportRangef(arg, "%s", hint.Add(name+table.Words, hints...))
 		}
 	}
+}
+
+// inMain reports whether call is right in the main function of a command, which gets no
+// context from Laravel. A function literal there may be a handler, which gets one.
+func inMain(pass *analysis.Pass, call inspector.Cursor) bool {
+	for at := range call.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
+		decl, ok := at.Node().(*ast.FuncDecl)
+
+		return ok && decl.Recv == nil && decl.Name.Name == "main" && pass.Pkg.Name() == "main"
+	}
+
+	return false
 }
 
 // joined is the hint for arg, a context given to the function or the query of the db

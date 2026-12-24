@@ -6,8 +6,10 @@
 package operator
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
+	"go/types"
 	"slices"
 	"strings"
 
@@ -16,6 +18,8 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/database/list"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 )
@@ -48,7 +52,35 @@ const refusedFormat = "%q isn't an operator: use one of %s"
 // refused mirrors checkOperator (db/query.go:427), which ignores case and
 // the spaces around an operator.
 func refused(operator string) bool {
-	return !slices.Contains(operators, strings.ToLower(strings.TrimSpace(operator)))
+	return !slices.Contains(operators, normal(operator))
+}
+
+func normal(operator string) string { return strings.ToLower(strings.TrimSpace(operator)) }
+
+// methods are those that do what a refused operator means, by the method that is given
+// it. No method ORs a list.
+var methods = map[string]map[string]string{
+	"Where":   {"in": "WhereIn", "not in": "WhereNotIn", "ilike": "WhereLike", "not ilike": "WhereNotLike"},
+	"OrWhere": {"ilike": "OrWhereLike", "not ilike": "OrWhereNotLike"},
+}
+
+// instead is the hint that names the method to call with value, or "" when that method
+// doesn't take it: WhereIn takes a list, and WhereLike a string.
+func instead(method, operator string, value types.Type) string {
+	operator = normal(operator)
+	to, ok := methods[method][operator]
+	switch {
+	case !ok:
+		return ""
+	case !strings.HasSuffix(operator, "like"):
+		if list.Holds(value) {
+			return "use " + to + ", which takes no operator"
+		}
+	case types.Identical(value, types.Typ[types.String]):
+		return "use " + to + ", with false to ignore case"
+	}
+
+	return ""
 }
 
 // Run reports each call that gives a constant operator the builder refuses.
@@ -71,6 +103,8 @@ func Run(pass *analysis.Pass) {
 		if value == nil || !refused(constant.StringVal(value)) || !c.ReachesQuery(pass, reader) {
 			return
 		}
-		pass.ReportRangef(c.Args[place], refusedFormat, constant.StringVal(value), strings.Join(operators, ", "))
+		operator := constant.StringVal(value)
+		words := fmt.Sprintf(refusedFormat, operator, strings.Join(operators, ", "))
+		pass.ReportRangef(c.Args[place], "%s", hint.Add(words, instead(c.Name, operator, pass.TypesInfo.TypeOf(c.Args[len(c.Args)-1]))))
 	})
 }

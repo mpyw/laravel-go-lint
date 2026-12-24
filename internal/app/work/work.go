@@ -301,7 +301,7 @@ func (c *check) message(own *ast.Field, given ended.Given) string {
 		return ""
 	}
 
-	return types.ExprString(given.Arg) + " is " + string(c.runs) + ", so " + called(given) + " fails: use " + live(own, given) + " instead"
+	return types.ExprString(given.Arg) + " is " + string(c.runs) + ", so " + called(given) + " fails: " + live(own, given)
 }
 
 // outlives is the hint for arg, the context of a transaction that has ended, in work
@@ -343,19 +343,24 @@ func takesRequest(given ended.Given) bool {
 	return ended.Is(given.To.Signature().Params().At(given.Param).Type(), ended.Request)
 }
 
-// live writes what a call can be given in place of the request.
+// live says what to give a call in place of the request. The context of a function
+// needs a name first.
 func live(own *ast.Field, given ended.Given) string {
 	arg := types.ExprString(given.Arg)
-	ctx := "context.WithoutCancel(" + arg + ")"
-	if own != nil {
-		if unnamed(own) {
-			return "the context that the function is given"
-		}
+	name, ctx := "", "context.WithoutCancel("+arg+")"
+	switch {
+	case own == nil:
+	case unnamed(own):
+		name, ctx = "name the context of this function literal, such as ctx, and ", "it"
+	default:
 		ctx = own.Names[0].Name
 	}
 	if takesRequest(given) {
-		return arg + ".WithContext(" + ctx + ")"
+		if name != "" {
+			ctx = "ctx"
+		}
+		ctx = arg + ".WithContext(" + ctx + ")"
 	}
 
-	return ctx
+	return name + "use " + ctx + " instead"
 }

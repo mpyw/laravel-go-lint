@@ -64,7 +64,7 @@ func fail[T any](_ T, err error) error { return err }
 func Shadowed() {
 	_ = db.Transaction(Request, func(ctx context.Context) error {
 		if ctx := bare; ctx != nil {
-			_, _ = active.Count(ctx) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
+			_, _ = active.Count(ctx) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(ctx starts from context\.Background\(\)\))$`
 		}
 
 		return ctx.Err()
@@ -75,7 +75,7 @@ func Shadowed() {
 // Changed has another context in the variable of a transaction's.
 func Started() {
 	_ = db.Transaction(Request, func(ctx context.Context) error {
-		go active.Count(bare) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
+		go active.Count(bare) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(bare starts from context\.Background\(\)\))$`
 
 		return ctx.Err()
 	})
@@ -84,14 +84,14 @@ func Started() {
 func Changed() {
 	_ = db.Transaction(Request, func(ctx context.Context) error {
 		ctx = context.WithoutCancel(bare)
-		_, _ = active.Count(bare) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
+		_, _ = active.Count(bare) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(bare starts from context\.Background\(\)\))$`
 
 		return ctx.Err()
 	})
 }
 
 // Counted counts in a function of the package.
-func Counted() { _, _ = active.Count(bare) } // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
+func Counted() { _, _ = active.Count(bare) } // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(bare starts from context\.Background\(\)\))$`
 
 // Queries are the calls of a query that takes the connection of its context.
 var Queries = []func(){
@@ -104,7 +104,7 @@ var Queries = []func(){
 	func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
-		_, _ = model.Query[User]().Where("votes", ">", 100).With("posts").OrderByDesc("id").Limit(3).Get(ctx) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(model\.Query makes a db\.Table query\))$`
+		_, _ = model.Query[User]().Where("votes", ">", 100).With("posts").OrderByDesc("id").Limit(3).Get(ctx) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(model\.Query makes a db\.Table query\) \(ctx starts from context\.Background\(\)\))$`
 	},
 	func() {
 		users := db.Table("users")
@@ -131,17 +131,17 @@ var Queries = []func(){
 		_, _ = model.Query[User]().WhereGroup(grouped).Count(context.Background()) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(model\.Query makes a db\.Table query\))$`
 	},
 	// The transaction has the application, but the query isn't given its context.
-	func() { inside(func() { _, _ = active.Count(bare) }) }, // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
+	func() { inside(func() { _, _ = active.Count(bare) }) }, // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(bare starts from context\.Background\(\)\))$`
 	Counted,
 	// Right in the function of a transaction, its context is the one to pass.
 	func() { db.Transaction(Request, func(ctx C) error { return fail(active.Count(bare)) }) },               // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(pass ctx, the context of the transaction\))$`
 	func() { db.Transaction(Request, func(tx C) error { return fail(model.Query[User]().Count(bare)) }) },   // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(model\.Query makes a db\.Table query\) \(pass tx, the context of the transaction\))$`
 	func() { db.Transaction(Request, func(ctx C) error { return fail(db.Exec(bare, "")) }) },                // want `db\.Exec needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(pass ctx, the context of the transaction\))$`
-	func() { db.Transaction(Request, func(ctx C) error { return cache.Put(bare, "k", 1, 0) }) },             // want `cache\.Put needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
-	func() { db.Transaction(Request, func(C) error { return fail(active.Count(bare)) }) },                   // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
-	func() { db.Transaction(Request, func(_ C) error { return fail(active.Count(bare)) }) },                 // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
-	func() { db.Transaction(Request, func(ctx C) error { func() { active.Count(bare) }(); return nil }) },   // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
-	func() { work := func(ctx C) error { return fail(active.Count(bare)) }; db.Transaction(Request, work) }, // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
+	func() { db.Transaction(Request, func(ctx C) error { return cache.Put(bare, "k", 1, 0) }) },             // want `cache\.Put needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(bare starts from context\.Background\(\)\))$`
+	func() { db.Transaction(Request, func(C) error { return fail(active.Count(bare)) }) },                   // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(bare starts from context\.Background\(\)\))$`
+	func() { db.Transaction(Request, func(_ C) error { return fail(active.Count(bare)) }) },                 // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(bare starts from context\.Background\(\)\))$`
+	func() { db.Transaction(Request, func(ctx C) error { func() { active.Count(bare) }(); return nil }) },   // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(bare starts from context\.Background\(\)\))$`
+	func() { work := func(ctx C) error { return fail(active.Count(bare)) }; db.Transaction(Request, work) }, // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)(?<hint> \(bare starts from context\.Background\(\)\))$`
 }
 
 // Receivers are the calls of the other values that take the application of

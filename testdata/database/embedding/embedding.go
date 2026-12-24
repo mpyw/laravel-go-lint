@@ -54,39 +54,40 @@ func ordering() (string, any) { return column, known }
 
 // Queries are the cases of db.Query.
 var Queries = []func() Built{
-	func() Built { return docs().WhereVectorSimilarTo("embedding", wide, 0.4) }, // want `WhereVectorSimilarTo expects a string, db\.Vector, or \[\]float32, got \[\]float64`
-	func() Built { return docs().OrderByVectorDistance("embedding", wide) },     // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64`
+	func() Built { return docs().WhereVectorSimilarTo("embedding", wide, 0.4) }, // want `WhereVectorSimilarTo expects a string, db\.Vector, or \[\]float32, got \[\]float64(?<hint> \(make a new \[\]float32, and convert each number to float32\))$`
+	func() Built { return docs().OrderByVectorDistance("embedding", wide) },     // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64(?<hint> \(make a new \[\]float32, and convert each number to float32\))$`
 
 	// The types of values, as %T prints them.
 	func() Built { return docs().OrderByVectorDistance("embedding", 1) },                     // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got int`
+	func() Built { return docs().OrderByVectorDistance("embedding", &wide) },                 // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \*\[\]float64(?<hint> \(make a new \[\]float32, and convert each number to float32\))$`
 	func() Built { return docs().OrderByVectorDistance("embedding", nil) },                   // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got <nil>`
 	func() Built { return docs().OrderByVectorDistance("embedding", []byte("a")) },           // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]uint8`
 	func() Built { return docs().OrderByVectorDistance("embedding", [1]float32{1}) },         // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[1\]float32`
-	func() Built { return docs().OrderByVectorDistance("embedding", &[]float32{1}) },         // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \*\[\]float32`
+	func() Built { return docs().OrderByVectorDistance("embedding", &[]float32{1}) },         // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \*\[\]float32$`
 	func() Built { return docs().OrderByVectorDistance("embedding", new("a")) },              // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \*string`
 	func() Built { return docs().OrderByVectorDistance("embedding", text("a")) },             // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.text`
-	func() Built { return docs().OrderByVectorDistance("embedding", list{1}) },               // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.list`
+	func() Built { return docs().OrderByVectorDistance("embedding", list{1}) },               // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.list$`
 	func() Built { return docs().OrderByVectorDistance("embedding", vector{1}) },             // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.vector`
 	func() Built { return docs().OrderByVectorDistance("embedding", Vector{1}) },             // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.Vector`
 	func() Built { return docs().OrderByVectorDistance("embedding", stored(&known)) },        // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.stored`
 	func() Built { return docs().OrderByVectorDistance("embedding", new(&known)) },           // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \*\*db\.Vector`
-	func() Built { return docs().OrderByVectorDistance("embedding", []db.Vector{known}) },    // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]db\.Vector`
+	func() Built { return docs().OrderByVectorDistance("embedding", []db.Vector{known}) },    // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]db\.Vector$`
 	func() Built { return docs().OrderByVectorDistance("embedding", db.Raw("embedding")) },   // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got db\.Expr`
 	func() Built { return docs().OrderByVectorDistance("embedding", docs()) },                // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \*db\.Query`
 	func() Built { return docs().OrderByVectorDistance("embedding", box[db.Vector]{known}) }, // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got embedding\.box\[go\.laravel\.com/db\.Vector\]`
 
 	// A column that isn't a constant, since the builder checks it later.
-	func() Built { return docs().OrderByVectorDistance(column, wide) }, // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64`
+	func() Built { return docs().OrderByVectorDistance(column, wide) }, // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64(?<hint> \(make a new \[\]float32, and convert each number to float32\))$`
 
 	// Calls written in other ways.
-	func() Built { return (*db.Query).OrderByVectorDistance(docs(), "embedding", wide) }, // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64`
-	func() Built { return near{docs()}.OrderByVectorDistance("embedding", wide) },        // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64`
+	func() Built { return (*db.Query).OrderByVectorDistance(docs(), "embedding", wide) }, // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64(?<hint> \(make a new \[\]float32, and convert each number to float32\))$`
+	func() Built { return near{docs()}.OrderByVectorDistance("embedding", wide) },        // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64(?<hint> \(make a new \[\]float32, and convert each number to float32\))$`
 
 	// A report is at its value.
 	func() Built {
 		return docs().
 			WhereEq("id", 1).
-			OrderByVectorDistance("embedding", wide) // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64`
+			OrderByVectorDistance("embedding", wide) // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64(?<hint> \(make a new \[\]float32, and convert each number to float32\))$`
 	},
 
 	// SQLite has no vectors, so each query fails for that reason alone.
@@ -108,8 +109,8 @@ var Queries = []func() Built{
 
 // Builders are the cases of model.Builder.
 var Builders = []func() Built{
-	func() Built { return posts().WhereVectorSimilarTo("title", wide, 0.4) }, // want `WhereVectorSimilarTo expects a string, db\.Vector, or \[\]float32, got \[\]float64`
-	func() Built { return posts().OrderByVectorDistance("title", wide) },     // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64`
+	func() Built { return posts().WhereVectorSimilarTo("title", wide, 0.4) }, // want `WhereVectorSimilarTo expects a string, db\.Vector, or \[\]float32, got \[\]float64(?<hint> \(make a new \[\]float32, and convert each number to float32\))$`
+	func() Built { return posts().OrderByVectorDistance("title", wide) },     // want `OrderByVectorDistance expects a string, db\.Vector, or \[\]float32, got \[\]float64(?<hint> \(make a new \[\]float32, and convert each number to float32\))$`
 
 	func() Built { return posts().WhereVectorSimilarTo("title", known, 0.4) },
 	func() Built { return posts().OrderByVectorDistance("title", "wineries") },

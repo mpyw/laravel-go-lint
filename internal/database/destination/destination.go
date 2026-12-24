@@ -15,6 +15,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
@@ -77,10 +78,32 @@ func Run(pass *analysis.Pass) {
 		}
 		for _, value := range values {
 			if words := refused(needed, pass.TypesInfo.Types[value]); words != "" {
-				pass.ReportRangef(value, "%s", words)
+				pass.ReportRangef(value, "%s", hint.Add(words, fix(c.Name, needed, pass.TypesInfo.TypeOf(value))))
 			}
 		}
 	})
+}
+
+// single holds the function or method that reads one row, for each that reads every row
+// into its one destination.
+var single = map[string]string{"GetInto": "FirstInto", "SelectInto": "SelectOneInto"}
+
+// fix is the hint for a destination of type t, which the function or method name refuses.
+// The words of reflect say nothing of the call. The other words don't say how to read one
+// row into a pointer to a struct. It is "" when the words show what to change.
+func fix(name string, needed need, t types.Type) string {
+	if formats[needed] == elemFormat {
+		return name + " needs a pointer as its destination"
+	}
+	p, ok := t.Underlying().(*types.Pointer)
+	if !ok || single[name] == "" {
+		return ""
+	}
+	if _, ok := p.Elem().Underlying().(*types.Struct); !ok {
+		return ""
+	}
+
+	return "for one row, use " + single[name]
 }
 
 // elements gives the elements of a composite literal of a slice, and none of

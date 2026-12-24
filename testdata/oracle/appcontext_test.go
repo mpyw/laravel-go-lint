@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"example.com/app/appcontext/bare"
+	"example.com/app/appcontext/started"
 	"example.com/app/appcontext/unbound"
 )
 
@@ -64,9 +65,10 @@ func TestAContextWithoutTheApplicationPanics(t *testing.T) {
 			check(name, run, run)
 		}
 	}
-	for _, run := range []func(*testing.T){bare.Test, bare.Attempt, bare.Works} {
+	for _, run := range []func(*testing.T){bare.Test, bare.Attempt, bare.Kept, bare.Works} {
 		check("Test", run, func() { run(t) })
 	}
+	check("Main", started.Main, started.Main)
 	check("Helper", bare.Helper, func() { bare.Helper(bare.Served{TB: t}) })
 	check("Embedded", bare.Embedded, func() { bare.Embedded(bare.Suite{T: t}) })
 	check("Benchmark", bare.Benchmark, func() {

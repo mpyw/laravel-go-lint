@@ -656,6 +656,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
@@ -687,6 +688,8 @@ func (User) AuthRememberToken() string { return "" }
 
 var (
 	app      *laravel.App
+	client   *laraveltest.Client
+	options  laravel.Options
 	conn     *db.DB
 	form     struct{ Name string }
 	transfer func(context.Context) error
@@ -913,7 +916,7 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
 			strings.HasPrefix(line, "var vat = "),
-			strings.HasPrefix(line, ") ("), // the results of a function whose parameters have lines of their own
+			strings.HasPrefix(line, ") "), // the results of a function whose parameters have lines of their own
 			strings.HasPrefix(line, "}"):
 			continue
 		}

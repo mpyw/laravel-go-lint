@@ -310,16 +310,19 @@ var Values = []func() Built{
 
 // Subqueries are the cases of a query that reads a subquery.
 var Subqueries = []func() Built{
-	func() Built { return ran(db.TableSub(posts, "j").Delete(ctx)) },                        // want `the query reads the subquery j, so it can't insert, update, or delete rows`
-	func() Built { return ran(db.TableSub(posts, "j").WhereEq("id", 1).Delete(ctx)) },       // want `the query reads the subquery j, so it can't insert, update, or delete rows`
-	func() Built { return ran(db.TableSub(posts, "j").Update(ctx, db.Values{"tries": 1})) }, // want `the query reads the subquery j, so it can't insert, update, or delete rows`
-	func() Built { return ran(db.TableSub(posts, "j").Increment(ctx, "tries", 1)) },         // want `the query reads the subquery j, so it can't insert, update, or delete rows`
-	func() Built { return ran(db.TableSub(posts, "j").DeleteReturning[job](ctx)) },          // want `the query reads the subquery j, so it can't insert, update, or delete rows`
-	func() Built { return ran(db.TableSub(posts, name+"s").Delete(ctx)) },                   // want `the query reads the subquery js, so it can't insert, update, or delete rows`
-	func() Built { return ran(db.TableSub(posts, "").Delete(ctx)) },                         // want `the query reads the subquery , so it can't insert, update, or delete rows`
+	func() Built { return ran(db.TableSub(posts, "j").Delete(ctx)) },                        // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	func() Built { return ran(db.TableSub(posts, "j").WhereEq("id", 1).Delete(ctx)) },       // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	func() Built { return ran(db.TableSub(posts, "j").Update(ctx, db.Values{"tries": 1})) }, // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	func() Built { return ran(db.TableSub(posts, "j").Increment(ctx, "tries", 1)) },         // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	func() Built { return ran(db.TableSub(posts, "j").DeleteReturning[job](ctx)) },          // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	func() Built { return ran(db.TableSub(posts, name+"s").Delete(ctx)) },                   // want `the query reads the subquery js, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
+	func() Built { return ran(db.TableSub(posts, "").Delete(ctx)) },                         // want `the query reads the subquery , so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
 	// The framework looks for a subquery first.
-	func() Built { return ran(db.TableSub(posts, "j").OrderBy("id").Delete(ctx)) }, // want `the query reads the subquery j, so it can't insert, update, or delete rows`
+	func() Built { return ran(db.TableSub(posts, "j").OrderBy("id").Delete(ctx)) }, // want `the query reads the subquery j, so it can't insert, update, or delete rows(?<hint> \(write to a table with db\.Table, and filter it by a subquery\))$`
 
+	func() Built {
+		return ran(db.Table("write_jobs").WhereIn("id", db.TableSub(posts, "j").Select("j.id")).Delete(ctx))
+	},
 	func() Built { return ran(db.TableSub(posts, "j").Update(ctx, db.Values{})) },
 	func() Built { return ran(db.TableSub(posts, "j").Count(ctx)) },
 }

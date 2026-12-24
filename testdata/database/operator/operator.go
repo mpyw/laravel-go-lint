@@ -89,8 +89,8 @@ type Bill struct {
 
 // Queries are the cases of db.Query.
 var Queries = []func() Built{
-	func() Built { return users().Where("id", "in", ids) },                                   // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return users().OrWhere("id", "in", ids) },                                 // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return users().Where("id", "in", ids) },                                   // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return users().OrWhere("id", "in", ids) },                                 // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
 	func() Built { return users().WhereColumn("name", "in", "email") },                       // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return users().WhereSub(posts(), "in", 1) },                               // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return users().WhereDate("created_at", "in", "2026-10-31") },              // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
@@ -99,7 +99,7 @@ var Queries = []func() Built{
 	func() Built { return users().WhereMonth("created_at", "in", 10) },                       // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return users().WhereDay("created_at", "in", 31) },                         // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return users().WhereJSONLength("options->tags", "in", 1) },                // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return users().Having("count(*)", "in", 1) },                              // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return users().Having("count(*)", "in", 1) },                              // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
 	func() Built { return users().OrHaving("count(*)", "in", 1) },                            // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return users().Join("posts", "posts.user_id", "in", "users.id") },         // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return users().LeftJoin("posts", "posts.user_id", "in", "users.id") },     // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
@@ -110,37 +110,58 @@ var Queries = []func() Built{
 	// The builder ignores case and the spaces around an operator, and nothing else.
 	func() Built { return users().Where("id", "==", 1) },        // want `"==" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return users().Where("id", "", 1) },          // want `"" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return users().Where("id", "ILIKE", 1) },     // want `"ILIKE" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return users().Where("id", "ILIKE", 1) },     // want `"ILIKE" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
 	func() Built { return users().Where("id", "not  like", 1) }, // want `"not  like" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return users().Where("id", "is", 1) },        // want `"is" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return users().Where("id", "is", 1) },        // want `"is" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
 	func() Built { return users().Where("id", "is not", 1) },    // want `"is not" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return users().Where("id", "not in", 1) },    // want `"not in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return users().Where("id", "<=>", 1) },       // want `"<=>" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return users().Where("id", "!", 1) },         // want `"!" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 
+	// A method of the builder does what these mean. It takes a list or a subquery that
+	// isn't bytes, or a string.
+	func() Built { return users().Where("id", " IN ", posts()) },             // want `" IN " isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return users().Where("id", "in", [2]int{1, 2}) },          // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return users().Where("id", "in", authors()) },             // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
+	func() Built { return users().Where("id", "in", "1,2") },                 // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
+	func() Built { return users().Where("id", "in", []byte("ab")) },          // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
+	func() Built { return users().Where("id", "in", [2]byte{1, 2}) },         // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
+	func() Built { return users().Where("name", "ilike", "a%") },             // want `"ilike" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereLike, with false to ignore case\))$`
+	func() Built { return users().Where("name", "Not ILike", "a%") },         // want `"Not ILike" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereNotLike, with false to ignore case\))$`
+	func() Built { return users().OrWhere("name", "ILIKE", "a%") },           // want `"ILIKE" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use OrWhereLike, with false to ignore case\))$`
+	func() Built { return users().OrWhere("name", "NOT ILIKE", "a%") },       // want `"NOT ILIKE" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use OrWhereNotLike, with false to ignore case\))$`
+	func() Built { return users().Where("name", "ilike", comparison("a%")) }, // want `"ilike" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
+	func() Built { return users().WhereColumn("name", "ilike", "email") },    // want `"ilike" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like$`
+	func() Built { return users().WhereIn("id", posts()) },
+	func() Built { return users().WhereNotIn("id", ids) },
+	func() Built { return users().WhereLike("name", "a%", false) },
+	func() Built { return users().WhereNotLike("name", "a%", false) },
+	func() Built { return users().OrWhereLike("name", "a%", false) },
+	func() Built { return users().OrWhereNotLike("name", "a%", false) },
+
 	// Constants written in other ways.
-	func() Built { return users().Where("id", in, ids) },          // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return users().Where("id", (in), ids) },        // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return users().Where("id", in, ids) },          // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return users().Where("id", (in), ids) },        // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
 	func() Built { return users().Where("id", string(typed), 1) }, // want `"==" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return users().Where("id", negated+in, ids) },  // want `"not in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return users().Where("id", negated+in, ids) },  // want `"not in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereNotIn, which takes no operator\))$`
 
 	// A column that isn't a constant, since the operator comes first.
-	func() Built { return users().Where(column, "in", ids) }, // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return users().Where(column, "in", ids) }, // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
 
 	// Calls written in other ways.
-	func() Built { return (users().Where)("id", "in", ids) },                                              // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return (*db.Query).Where(users(), "id", "in", ids) },                                   // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return recent{users()}.Where("id", "in", ids) },                                        // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return db.TableSub(posts(), "p").Where("user_id", "in", ids) },                         // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return users().WhereGroup(func(q Q) Q { return q.Where("id", "in", ids) }) },           // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return (users().Where)("id", "in", ids) },                                              // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return (*db.Query).Where(users(), "id", "in", ids) },                                   // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return recent{users()}.Where("id", "in", ids) },                                        // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return db.TableSub(posts(), "p").Where("user_id", "in", ids) },                         // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return users().WhereGroup(func(q Q) Q { return q.Where("id", "in", ids) }) },           // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
 	func() Built { return users().JoinOn("p", func(q Q) Q { return q.WhereColumn("p.id", "in", "id") }) }, // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return users().WhereExists(posts().Where("id", "in", ids)) },                           // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return model.Query[User]().Select("id").Where("nme", "in", ids) },                      // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return users().WhereExists(posts().Where("id", "in", ids)) },                           // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return model.Query[User]().Select("id").Where("nme", "in", ids) },                      // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
 
 	// Each call of a chain is reported, and the query returns the first error.
 	func() Built {
 		return users().
-			Where("id", "in", ids). // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+			Where("id", "in", ids). // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
 			OrderBy("id").
 			OrWhere("id", "==", 1) // want `"==" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	},
@@ -183,7 +204,7 @@ var Queries = []func() Built{
 
 // Builders are the cases of model.Builder.
 var Builders = []func() Built{
-	func() Built { return model.Query[Post]().Where("votes", "in", ids) },                                // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return model.Query[Post]().Where("votes", "in", ids) },                                // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
 	func() Built { return model.Query[Post]().OrWhere("votes", "in", ids) },                              // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return model.Query[Post]().WhereColumn("votes", "in", "user_id") },                    // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 	func() Built { return model.Query[Post]().WhereSub(posts(), "in", 1) },                               // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
@@ -211,9 +232,9 @@ var Builders = []func() Built{
 	func() Built { return model.Query[Tenant]().Where("name", "==", "x") },                         // want `"==" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
 
 	// Calls written in other ways.
-	func() Built { return (*model.Builder[Post]).Where(model.Query[Post](), "votes", "in", ids) },        // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return drafts{model.Query[Post]()}.Where("votes", "in", ids) },                        // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
-	func() Built { return authors().HasWhere("posts", func(q B) B { return q.Where("id", "in", ids) }) }, // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+	func() Built { return (*model.Builder[Post]).Where(model.Query[Post](), "votes", "in", ids) },        // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return drafts{model.Query[Post]()}.Where("votes", "in", ids) },                        // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
+	func() Built { return authors().HasWhere("posts", func(q B) B { return q.Where("id", "in", ids) }) }, // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
 
 	func() Built { return model.Query[Post]().Where("votes", "=", ids) },
 	func() Built { return model.Query[Post]().OrWhere("votes", "=", ids) },
@@ -236,6 +257,9 @@ var Builders = []func() Built{
 	func() Built { return model.Query[Post]().OrWhereDoesntHaveRelation("comments", "body", "=", "x") },
 	func() Built { return model.Query[Post]().Where(condition()) },
 	func() Built { return model.Query[Post]().WhereIn("id", ids) },
+
+	func() Built { return model.Query[Post]().Where("title", "ILIKE", "a%") }, // want `"ILIKE" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereLike, with false to ignore case\))$`
+	func() Built { return model.Query[Post]().WhereLike("title", "a%", false) },
 }
 
 // Panics are calls of model.Builder with a wrong operator whose names the
