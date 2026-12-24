@@ -174,7 +174,7 @@ The report is the framework's panic message, without its `validation: ` prefix.
 | What comes first in a form with several mistakes | In `validation.Validate`, a struct's method comes before the names of its fields and what is in them. A call of `web.Request` first looks for a misplaced `Sometimes` in the whole form |
 
 > [!NOTE]
-> A call of `web.Request` looks at the methods once the request is authorized and its input can be read. Before that, it panics on [two fields of one name](#two-fields-of-one-json-name), which are reported, on a field that input can't bind to, such as a `func()`, or an `Authorize` method that it can't call, which [`webform`](web.md#webform) reports, and on an `Authorize` method that it runs on nil. This analyzer is silent on a form that has one of the last three, or may run a method on nil.
+> A call of `web.Request` looks at the methods once the request is authorized and its input can be read. Before that, it panics on [two fields of one name](#two-fields-of-one-json-name), which are reported, on a field that input can't bind to, such as a `func()`, an `Authorize` method that it can't call, or an `Authorize` method that it runs on nil. [`webform`](web.md#webform) reports the last three, and this analyzer is silent on a form that has one of them, or that may run a method on nil.
 
 #### Two fields of one JSON name
 
@@ -1172,11 +1172,12 @@ type StoreOrder struct {
 	Email string `json:"billing.email"`
 }
 
-r.Validate[StoreOrder]()
+var form StoreOrder
+r.ValidateInto(&form)
 ```
 
 </td>
-<td>The framework first runs the <code>Authorize</code> method of the embedded pointer, which is nil, and panics in other words.</td>
+<td>The framework first runs the <code>Authorize</code> method of the embedded pointer, and panics in other words when that is nil. The call doesn't show whether it is. <code>webform</code> reports one that does.</td>
 </tr>
 <tr>
 <td>

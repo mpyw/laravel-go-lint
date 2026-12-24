@@ -484,6 +484,32 @@ def authorizeWalk (j : Json) : Except String Json := do
     | .other => "other"
     | .stuck => "stuck"
 
+/-- A field that a struct embeds, `formTypes.nilStruct` in `lean_test.go`: null for an
+interface, and otherwise the type, in a list when the field is a pointer. -/
+def nilEmbed : Json → Except String Validation.Nil.Embed
+  | .null => return .interface
+  | .arr #[j] => return .pointer (← j.getNat?)
+  | j => return .value (← j.getNat?)
+
+/-- A struct of a form, `formTypes.nilStruct` in `lean_test.go`. `own` is whether the
+receiver of its `Authorize` method is a pointer, or null when it has none. -/
+def nilStruct (j : Json) : Except String Validation.Nil.Struct := do
+  return { own := (← j.getObjValAs? (Option Bool) "own").map fun pointer => if pointer then .pointer else .value,
+           embeds := ← (← j.getObjValAs? (List Json) "embeds").mapM nilEmbed }
+
+/-- `Validation.Nil.analyze` on a form of type 0: clean, other, or stuck, or the
+number of the struct whose embedded field is nil, and the field's place among the
+struct's `embeds`. -/
+def nilWalk (j : Json) : Except String Json := do
+  let types := (← (← j.getObjValAs? (List Json) "types").mapM nilStruct).toArray
+  let root := .struct [] 0 !(← j.getObjValAs? Bool "fresh")
+  return match Validation.Nil.analyze (types.getD · ⟨none, []⟩) (← j.getObjValAs? Nat "steps") [root] with
+    | .clean => "clean"
+    | .refused => "refused"
+    | .nil t k => toJson [t, k]
+    | .other => "other"
+    | .stuck => "stuck"
+
 /-- A field's transform tag, in `formTypes.bindNode` in `lean_test.go`. -/
 def bindTag : String → Except String Validation.Bind.Tag
   | "absent" => return .absent
@@ -566,6 +592,7 @@ def call (j : Json) : Except String Json := do
     return routeProblem (Route.Path.analyze ((← j.getObjValAs? (List String) "parts").map String.toList))
   | "formWalk" => formWalk j
   | "authorizeWalk" => authorizeWalk j
+  | "nilWalk" => nilWalk j
   | "bindWalk" => bindWalk j
   | other => throw s!"unknown fn {other}"
 

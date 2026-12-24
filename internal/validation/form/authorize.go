@@ -23,6 +23,13 @@ const (
 	embeddedNonStruct = "embedded non-struct type %s on %s defines Authorize, which Laravel cannot invoke; embed a struct or call it from %s's own Authorize method"
 )
 
+// The panics of authorizeStruct (web/validate.go:181) on an Authorize method that
+// it would run on nil, without their prefix.
+const (
+	nilInterface = "embedded interface %s on %s defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto"
+	nilPointer   = "embedded pointer struct *%s on %s defines Authorize, which cannot run on a nil pointer; embed %s by value or initialize it before ValidateInto"
+)
+
 // An authorizeWalk is one run of checkAuthorizeSchema (web/validate.go:235), on
 // a type that dot.CheckSometimes and checkBindSchema accept. Two fields of one
 // name and an Authorize method that the framework can't call are what it
@@ -243,25 +250,49 @@ func holdsAuthorize(t types.Type, seen []types.Type) bool {
 	return false
 }
 
-// mayRunOnNil reports whether the framework, once it accepts the form t, may
-// panic when it runs the Authorize methods of what t embeds (authorizeStruct,
-// web/validate.go:177), since a pointer or an interface there is nil. It always
-// is in a form that the framework makes, as Validate does.
-func mayRunOnNil(t types.Type) bool {
+// authorizeOnNil mirrors authorizeStruct (web/validate.go:181), which runs the
+// Authorize methods of the form t and of what it embeds, on a form that
+// checkAuthorizeSchema accepts. It returns the first pointer or interface that has
+// such a method and is nil, on which the framework panics. filled is whether the
+// pointers and the interfaces of t may hold something: they do when the call is
+// given a form that has them, or once an Authorize method of a pointer receiver
+// sets them. Then the walk ends at the first of them without a problem. around are
+// the embedded fields that lead to t, the closest first.
+//
+// The framework authorizes the request before it binds input, so no input fills
+// one. A method of a value receiver has a copy of its struct, and fills none
+// either.
+func authorizeOnNil(t types.Type, filled bool, around ...types.Object) (found *Problem, ended bool) {
+	if method, own := methodNamed(t, "Authorize"); own {
+		receiver := method.Signature().Recv().Type()
+		filled = filled || deref(receiver) != receiver
+	}
 	st := t.Underlying().(*types.Struct)
 	for i := range st.NumFields() {
 		f := st.Field(i)
-		if runsInterface(f) {
-			return true
-		}
-		if !walksEmbed(f, st.Tag(i)) {
-			continue
-		}
+		way := append([]types.Object{f.Origin()}, around...)
 		inner := deref(f.Type())
-		if inner == f.Type() && mayRunOnNil(inner) || inner != f.Type() && holdsAuthorize(inner, nil) {
-			return true
+		switch {
+		case runsInterface(f):
+			found = &Problem{Type: t, Web: nilInterface, args: []any{inner, t}, embed: f, Places: way}
+		case !walksEmbed(f, st.Tag(i)):
+			continue
+		case inner == f.Type():
+			if found, ended = authorizeOnNil(inner, filled, way...); ended {
+				return found, true
+			}
+			continue
+		case !holdsAuthorize(inner, nil):
+			continue
+		default:
+			found = &Problem{Type: t, Web: nilPointer, args: []any{inner, t, inner}, embed: f, Places: way}
 		}
+		if filled {
+			return nil, true
+		}
+
+		return found, true
 	}
 
-	return false
+	return nil, false
 }
