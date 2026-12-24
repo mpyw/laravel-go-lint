@@ -15,9 +15,10 @@ profile=$work/profile
 # -count=1: analysistest reads the fixtures through go list, which the test
 # cache does not see, so a cached result can miss a fixture change.
 # internal/leanmodel only runs the Lean model for the leanmodel tests,
-# which need Lean, so it ships nothing and isn't measured.
+# which need Lean, and internal/oddcode only writes code for the tests, so
+# they ship nothing and aren't measured.
 module=$(go list -m)
-packages=$(go list ./... | grep -v -x "$module/internal/leanmodel" | paste -sd, -)
+packages=$(go list ./... | grep -v -x -e "$module/internal/leanmodel" -e "$module/internal/oddcode.*" | paste -sd, -)
 go test -count=1 -coverpkg="$packages" -coverprofile="$profile" ./... > /dev/null || exit 1
 
 # The command exits 3 when it reports, as it must on the model column fixtures.

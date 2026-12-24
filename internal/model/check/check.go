@@ -811,8 +811,12 @@ func (ch *checker) refused() {
 func (ch *checker) parentArg(m *schema.Model) bool {
 	c := ch.call
 	// The parent comes before the name, which may be variadic, so it is
-	// there.
-	arg := c.Expr.Args[c.Spec.ParentIndex()]
+	// there, unless the results of one call are all the arguments.
+	at := c.Spec.ParentIndex()
+	if at >= len(c.Expr.Args) {
+		return false
+	}
+	arg := c.Expr.Args[at]
 	t := ch.pass.TypesInfo.TypeOf(arg)
 	null := isNil(ch.pass.TypesInfo, arg)
 	if t == nil || !null && (types.IsInterface(t) || schema.HasTypeParam(t)) {
@@ -887,10 +891,11 @@ func (ch *checker) parent(m *schema.Model, r *schema.Relation, name string) bool
 
 // ignore reports a target of UniqueRule's Ignore that is a struct, or a
 // pointer to one, other than T or T's key, as the framework checks it.
-// Unique has already read T's schema, and panics on a join row.
+// Unique has already read T's schema, and panics on a join row. A method
+// expression given the results of one call has no target to read.
 func (ch *checker) ignore(m *schema.Model) {
 	c := ch.call
-	if ch.cat&Columns == 0 || m.JoinRow {
+	if ch.cat&Columns == 0 || m.JoinRow || len(c.Expr.Args) == 0 {
 		return
 	}
 	arg := c.Expr.Args[0]

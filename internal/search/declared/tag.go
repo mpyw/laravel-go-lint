@@ -70,15 +70,19 @@ func (m *Model) readTag(f *types.Var, tag string, key bool) (tagField, bool) {
 	return read, true
 }
 
-// tagValue returns t without its pointers.
+// tagValue returns t without its pointers, or a pointer type that leads back to
+// itself.
 func tagValue(t types.Type) types.Type {
-	for {
+	for seen := map[types.Type]bool{}; !seen[t]; {
 		p, ok := t.Underlying().(*types.Pointer)
 		if !ok {
-			return t
+			break
 		}
+		seen[t] = true
 		t = p.Elem()
 	}
+
+	return t
 }
 
 // tagMarshaler is encoding.TextMarshaler, which time.Time implements too.

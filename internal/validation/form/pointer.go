@@ -41,9 +41,10 @@ type Field struct {
 // most addresses apart. A pointer made with package unsafe is left out.
 func (t Target) Lookup(sizes types.Sizes, v *types.Var, index []int) (field *Field, refusal string) {
 	at := t.follow(v, index)
-	// A type parameter may stand for the form. Two fields without a size may
-	// have one address, which For refuses in other words.
-	if !schema.TypeSpellable(at.around[0]) || sizes.Sizeof(at.last()) == 0 {
+	// A type parameter may stand for the form, or be in one that a function
+	// named _ declares, and has no size. Two fields without a size may have one
+	// address, which For refuses in other words.
+	if !schema.TypeSpellable(at.around[0]) || schema.HasTypeParam(at.around[0]) || sizes.Sizeof(at.last()) == 0 {
 		return nil, ""
 	}
 	fields := indexFields(t.Type, indexed{})

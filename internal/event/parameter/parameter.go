@@ -465,7 +465,7 @@ func parameterOf(t types.Type) string {
 		return ""
 	}
 	m := schema.NewReader(func(*types.Func) (string, bool) { return "id", true }).Read(t)
-	if !m.Usable() {
+	if m == nil || !m.Usable() {
 		return ""
 	}
 
