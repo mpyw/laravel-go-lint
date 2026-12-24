@@ -460,7 +460,13 @@ The analyzer has to know the route's whole name, and a router may have a prefix 
 - one declared with the shape that those take, `func(*routing.Router, *config.Config)`. The analyzer can't always see whether the function is registered, so it takes the shape as the sign. A function that any package it sees calls, or uses as a value, doesn't count.
 
 > [!WARNING]
-> Two applications in one module may share a handler, and have a route of the same name with other parameters. When each has its routes in a package of its own, the analyzer can't tell which of them the call is for, and may report one that is right.
+> A report on such a function can be wrong in three programs, which the packages that the analyzer sees don't tell apart from others:
+>
+> - Another package gives the function a router with a prefix of names, as in `admin.Routes(route.Name("admin."), cfg)`, and no call that the analyzer sees uses a name with the prefix. The likeliest case is an admin area whose handlers link to a page of the site, when the area has a route of the same name without the prefix.
+> - Two applications in one module share a handler, each has its routes in a package of its own, and both have a route of one name with different parameters.
+> - No application is given the function.
+
+To silence a wrong report on a function that another one calls, give the function another shape, such as `func(*routing.Router)`. The analyzer then leaves its routes alone. With golangci-lint, a `//nolint:routeurl` at the route hides the report of every call of it, also of calls that are wrong. `go vet` has only `-routeurl=false`, which turns the analyzer off.
 
 ## When it stays silent
 

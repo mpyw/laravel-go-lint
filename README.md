@@ -90,7 +90,7 @@ The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/l
 
 ## How it is checked
 
-A report has to be a panic the framework would raise, or a fixed error it would return. The exceptions are a call that the framework ignores without a message, which `builderresult` reports in words of its own, and a query outside its transaction, which `dbtransaction` reports in txbypass's. Where the analyzers can't be sure of that, they say nothing. Each area's page lists the code it leaves alone. These checks keep the reports correct:
+A report has to be a panic the framework would raise, or a fixed error it would return. The exceptions are a call that the framework ignores without a message, which `builderresult` reports in words of its own, and a query outside its transaction, which `dbtransaction` reports in txbypass's. Where the analyzers can't be sure of that, they say nothing. There is one exception: `routeurl` and `schedule` can't always see that a function is given to Laravel, so they take its shape as the sign. Each area's page lists the code it leaves alone. These checks keep the reports correct:
 
 | Check | What it shows |
 | --- | --- |

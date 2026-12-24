@@ -119,6 +119,8 @@ func printed(info *types.Info, e ast.Expr) (string, bool) {
 // gives, each with whether the framework takes its value as one. It takes nil
 // and an empty text as none (urls/urls.go:491-500).
 //
+// Of a call of urls.Has, which builds none, it gives only the name.
+//
 // The name is "" when it isn't a constant. It returns false for parameters
 // that aren't all known, such as params..., and for a value alone and for
 // models, whose names the framework reads from the route. It also does for the
@@ -127,6 +129,11 @@ func printed(info *types.Info, e ast.Expr) (string, bool) {
 // its own.
 func Given(info *types.Info, call *ast.CallExpr) (route string, given map[string]bool, ok bool) {
 	fn := typeutil.StaticCallee(info, call)
+	if fn != nil && fn.FullName() == "go.laravel.com/urls.Has" && len(call.Args) == 2 {
+		route, _ = registration.Text(info, call.Args[1])
+
+		return route, nil, false
+	}
 	if fn == nil || !functions[fn.FullName()] || fn.Signature().Recv() != nil {
 		return "", nil, false
 	}

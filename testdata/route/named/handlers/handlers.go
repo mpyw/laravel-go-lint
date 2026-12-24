@@ -24,4 +24,6 @@ var Cases = append([]func(ctx context.Context) (string, error){
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "api.items.show") },
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "refunds.show") },
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "orders.index") },
+	func(ctx context.Context) (string, error) { return urls.Route(ctx, "staff.all.teams.index") },
+	func(ctx context.Context) (string, error) { return urls.Route(ctx, "staff.show") },
 }, mail.Cases...)

@@ -33,8 +33,8 @@ func TestFactHasTheRoutesOfIndirectImports(t *testing.T) {
 	}
 	const routes = "example.com/app/route/named/routes"
 	fact := factOf(t, pkgs[0])
-	if !slices.ContainsFunc(fact.Packages, func(p named.Package) bool { return p.Path == routes && len(p.Routes) == 5 }) {
-		t.Errorf("the fact of package feature is %+v, without the 5 routes of %s", fact, routes)
+	if !slices.ContainsFunc(fact.Packages, func(p named.Package) bool { return p.Path == routes && len(p.Routes) == 13 }) {
+		t.Errorf("the fact of package feature is %+v, without the 13 routes of %s", fact, routes)
 	}
 }
 

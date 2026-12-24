@@ -18,6 +18,14 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Get("/refunds/{refund}", handlers.Show).Name("refunds.show") // want `route "refunds\.show": missing the "refund" parameter, in the call at example\.com/app/route/named/handlers/handlers\.go:25`
 }
 
+// Staff registers a Resource under a prefix that is known here, so a call to
+// staff.teams.index doesn't tell of another.
+func Staff(route *routing.Router, _ *config.Config) {
+	staff := route.Prefix("/staff").Name("staff.")
+	staff.Name("all.").Resource("teams", routing.Resource{Index: handlers.Show})
+	staff.Get("/{member}", handlers.Show).Name("show") // want `route "staff\.show": missing the "member" parameter, in the call at example\.com/app/route/named/handlers/handlers\.go:28`
+}
+
 // API registers the routes of the API.
 func API(route *routing.Router, _ *config.Config) {
 	route.Get("/orders/{order}/items/{item}", handlers.Show).Name("api.items.show") // want `route "api\.items\.show": missing the "order" parameter, in the calls at example\.com/app/route/named/handlers/handlers\.go:24, example\.com/app/route/named/mail/mail\.go:14; missing the "item" parameter, in the call at example\.com/app/route/named/handlers/handlers\.go:23`

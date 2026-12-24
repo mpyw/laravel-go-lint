@@ -23,12 +23,16 @@ import (
 
 	"example.com/app/route/named"
 	"example.com/app/route/named/admin"
+	"example.com/app/route/named/admin/condition"
+	"example.com/app/route/named/admin/has"
+	"example.com/app/route/named/admin/resource"
 	"example.com/app/route/named/bootstrap"
 	"example.com/app/route/named/dynamic"
 	"example.com/app/route/named/feature"
 	"example.com/app/route/named/handlers"
 	"example.com/app/route/named/mall"
 	"example.com/app/route/named/mounted"
+	"example.com/app/route/named/open"
 	"example.com/app/route/named/routes"
 	"example.com/app/route/named/shop"
 	"example.com/app/route/named/twice"
@@ -57,6 +61,7 @@ var routeNamedArea = func() area {
 			contexts["feature"] = serveNamed(feature.Options())
 			contexts["shop"] = serveNamed(laravel.Options{Routes: laravel.Routes{Web: shop.Routes}})
 			contexts["mounted"] = serveNamed(laravel.Options{Routes: laravel.Routes{Web: mounted.Web}})
+			contexts["open"] = serveNamed(laravel.Options{Routes: laravel.Routes{Web: open.Routes, Bare: open.Kinds}})
 			contexts["twice"] = serveNamed(laravel.Options{Routes: twice.Site})
 			contexts["dynamic"] = serveNamed(laravel.Options{Routes: dynamic.Site})
 		},
@@ -79,6 +84,10 @@ var routeNamedArea = func() area {
 		{"route/named/feature.Cases", "feature", feature.Cases},
 		{"route/named/shop.Cases", "shop", shop.Cases},
 		{"route/named/admin.Cases", "mounted", admin.Cases},
+		{"route/named/admin/resource.Cases", "mounted", resource.Cases},
+		{"route/named/admin/condition.Cases", "mounted", condition.Cases},
+		{"route/named/admin/has.Cases", "mounted", has.Cases},
+		{"route/named/open.Cases", "open", open.Cases},
 		{"route/named/twice.Cases", "twice", twice.Cases},
 		{"route/named/dynamic.Cases", "dynamic", dynamic.Cases},
 	} {
@@ -134,7 +143,7 @@ var (
 // words and the place of the case.
 func TestTheCallsBelowARouteFail(t *testing.T) {
 	var want []string
-	for _, register := range []any{routes.Web, routes.API} {
+	for _, register := range []any{routes.Web, routes.Staff, routes.API} {
 		file, line := runtime.FuncForPC(reflect.ValueOf(register).Pointer()).FileLine(reflect.ValueOf(register).Pointer())
 		for _, w := range wantsAt(t, file, line) {
 			message := strings.ReplaceAll(w.String(), `\`, "")

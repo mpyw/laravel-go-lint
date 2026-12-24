@@ -3324,7 +3324,7 @@ control "a call in a test is one of the program" internal/route/named/named.go \
     's/certain\[c\.test\], c\.test/certain[false], false/' \
     go test -count=1 ./routeurl
 control "a route that may have the name is passed over" internal/route/named/named.go \
-    's/(if !certain\[r\.Function\] \{\n\t+)return ""/$1continue/' \
+    's/(if r\.Unread \|\| !certain\[r\.Function\] \{\n\t+)return ""/$1continue/' \
     go test -count=1 ./routeurl
 control "a router that a function is given has no prefix of names" internal/route/named/named.go \
     's/!certain\[r\.Function\]/r.Function == ""/' \
@@ -3481,6 +3481,33 @@ control "a call to a route that may have the name tells of a prefix" internal/ro
     go test -count=1 ./routeurl
 control "a test's routes hide a prefix of names" internal/route/named/named.go \
     's/case r\.Test \|\| !strings/case !strings/' \
+    go test -count=1 ./routeurl
+control "a route that isn't read whole is in no function" internal/route/named/named.go \
+    's/Function: n\.function, //' \
+    go test -count=1 ./routeurl
+control "a prefix in the function tells of one before its router" internal/route/named/named.go \
+    's/case r\.Unread && joins/case false \&\& joins/' \
+    go test -count=1 ./routeurl
+control "only one prefix may be before a name" internal/route/named/named.go \
+    's/joins\(rest, parts\)$/rest == \"\"/m' \
+    go test -count=1 ./routeurl
+control "a prefix that isn't a constant is none" internal/route/named/named.go \
+    's/slices\.Contains\(prefixes\[n\.function\], ""\)/false/' \
+    go test -count=1 ./routeurl
+control "a name that isn't a constant tells of a prefix" internal/route/named/named.go \
+    's/, at\); !ok \{/, at); false \&\& !ok {/' \
+    go test -count=1 ./routeurl
+control "a route outside a declared function is in the last one" internal/route/named/named.go \
+    's/n\.Pos\(\) < end/end > 0/' \
+    go test -count=1 ./routeurl
+control "a route that isn't read whole counts" internal/route/named/named.go \
+    's/r\.Unread \|\| !certain/!certain/' \
+    go test -count=1 ./routeurl
+control "urls.Has doesn't tell of a prefix" internal/route/params/params.go \
+    's/== "go\.laravel\.com\/urls\.Has"/== "?"/' \
+    go test -count=1 ./routeurl
+control "one call that gives all the arguments of urls.Has has a name's" internal/route/params/params.go \
+    's/ && len\(call\.Args\) == 2//' \
     go test -count=1 ./routeurl
 control "a call below a route isn't reported" internal/route/named/named.go \
     's/if len\(below\) > 0 \{/if false {/' \

@@ -788,6 +788,7 @@ var fixtures = map[string]string{
 	"twice":       "routeurl",
 	"routes":      "routeurl",
 	"shop":        "routeurl",
+	"open":        "routeurl",
 	"authorize":   "webform",
 	"binding":     "webform",
 	"target":      "webform",

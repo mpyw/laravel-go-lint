@@ -23,6 +23,7 @@ var Tenants = laravel.Routes{Web: func(route *routing.Router, _ *config.Config) 
 	route.Get("/{tenant}/docs/{page}", show).Name("docs.page")
 	route.Get("/{tenant}/photos/{photo}", show).Name("photos.show")
 	route.Get("/{tenant}/profile/edit", show).Name("profile.edit")
+	route.Get("/{tenant}/old", show).Name("old.list")
 }}
 
 // Site are the routes of the other.
@@ -33,6 +34,7 @@ func site(route *routing.Router, cfg *config.Config) {
 	route.Get("/users/{user}", show).Name("users.show")
 	if cfg.App.Name != "" {
 		route.Get("/stats", show).Name("stats")
+		route.Name("old.").Get("/old", show).Name("list")
 	}
 	pages(route.Name("docs."))
 	route.Resource("photos", routing.Resource{Show: show})
@@ -53,4 +55,5 @@ var Cases = []func(ctx context.Context) (string, error){
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "docs.page") },
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "photos.show", "photo", 1) },
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "profile.edit") },
+	func(ctx context.Context) (string, error) { return urls.Route(ctx, "old.list") },
 }

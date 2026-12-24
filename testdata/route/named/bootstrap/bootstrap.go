@@ -14,7 +14,7 @@ import (
 // Options are those of the application.
 func Options() laravel.Options {
 	return laravel.Options{
-		Routes: laravel.Routes{Web: routes.Web, API: routes.API, Health: "/up"},
+		Routes: laravel.Routes{Web: routes.Web, API: routes.API, Bare: routes.Staff, Health: "/up"},
 	}
 }
 

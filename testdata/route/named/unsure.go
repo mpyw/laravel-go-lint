@@ -2,6 +2,7 @@ package named
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"go.laravel.com"
@@ -104,6 +105,7 @@ var Unsure = []Case{
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "comments.show", params) },
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "comments.show", given...) },
 	func(context.Context) (string, error) { return urls.Route(link()) },
+	func(context.Context) (string, error) { return "", fmt.Errorf("%t", urls.Has(link())) },
 	func(context.Context) (string, error) { return Send(web.RedirectRoute(target())) },
 	func(ctx context.Context) (string, error) { return route(ctx, "comments.show", "post", 1) },
 
