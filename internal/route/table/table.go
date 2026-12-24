@@ -43,6 +43,14 @@ type Route struct {
 	// one that holds its own name, nil for none and for one that isn't a
 	// constant.
 	Path, Named ast.Expr
+	// Needs are the parameters that a URL of the route can't leave out, those
+	// of the path first. A prefix or a domain that the router adds may have
+	// more.
+	Needs []string
+	// Router is the variable whose first value, such as the argument of the
+	// function, gives the router all that the fields don't have. It is nil for
+	// a router that the function gets in another way.
+	Router *types.Var
 }
 
 // String formats the route as the framework's Route.String does
@@ -109,6 +117,9 @@ type router struct {
 	table                 *Table
 	prefix, names, domain string
 	whole                 bool
+	// from is the variable whose first value the router is, or is derived
+	// from.
+	from *types.Var
 }
 
 // A walk follows the statements of one function after the other. It enters a
@@ -225,6 +236,9 @@ func (w *walk) variable(e ast.Expr) *types.Var {
 func (w *walk) assign(stmt *ast.AssignStmt) {
 	// One call may give several values. The walk can't read any of them.
 	values := make([]*router, len(stmt.Lhs))
+	for i := range values {
+		values[i] = &router{table: &Table{}}
+	}
 	for i, e := range stmt.Rhs {
 		w.skip(e)
 		values[i] = w.router(e)
@@ -250,6 +264,7 @@ func (w *walk) router(e ast.Expr) *router {
 			return unknown
 		}
 		if w.routers[v] == nil {
+			unknown.from = v
 			w.routers[v] = unknown
 		}
 
@@ -347,11 +362,12 @@ func (w *walk) route(call *ast.CallExpr) {
 		return
 	}
 	on := w.router(r.Router)
-	added := &Route{Methods: methods, Domain: on.domain, URI: uri.Joined(on.prefix, r.Path), Path: r.At}
+	added := &Route{Methods: methods, Domain: on.domain, URI: uri.Joined(on.prefix, r.Path), Path: r.At, Router: on.from}
 	_, params, ok := uri.Paths(added.Domain, added.URI)
 	if !ok {
 		return
 	}
+	added.Needs = uri.Needed(added.URI, params)
 	if r.Method == "Redirect" || r.Method == "PermanentRedirect" {
 		if to, ok := registration.Text(w.info, call.Args[1]); !ok || !uri.Fills(to, params) {
 			return

@@ -3180,6 +3180,163 @@ control "the routes page shows a report on parameters the analyzer doesn't give"
 control "the routes page lists parameters as silent that report" docs/routes.md \
     's/urls\.Route\(r, "posts\.show", params\.\.\.\)/urls.Route(r, "posts.show", "post", 1, "tab")/' \
     go test -count=1 ./internal/readme
+# A named route's URL without a parameter that the route needs, routeurl too.
+control "a package's named routes aren't a fact" internal/route/named/named.go \
+    's/\tpass\.ExportPackageFact\(fact\)\n//' \
+    go test -count=1 ./routeurl
+control "a package has only its own named routes and those of its imports" internal/route/named/named.go \
+    's/packages\[p\.Path\] = p\n/if p.Path == f.Package.Path() {\n\t\t\t\tpackages[p.Path] = p\n\t\t\t}\n/' \
+    go test -count=1 -run TestFactHasTheRoutesOfIndirectImports ./internal/route/named
+control "a test's application is the program's" internal/route/named/named.go \
+    's/ \|\| test \|\| !g\.Test/ || true/' \
+    go test -count=1 ./routeurl
+control "a test's named routes count for every call" internal/route/named/named.go \
+    's/r\.Test && !test \|\| //' \
+    go test -count=1 ./routeurl
+control "a call in a test is one of the program" internal/route/named/named.go \
+    's/inTest\(pass, call\.Pos\(\)\)/false/' \
+    go test -count=1 ./routeurl
+control "a route that may have the name is passed over" internal/route/named/named.go \
+    's/(if !certain\[r\.Function\] \{\n\t+)return ""/$1continue/' \
+    go test -count=1 ./routeurl
+control "a router that a function is given has no prefix of names" internal/route/named/named.go \
+    's/!certain\[r\.Function\]/r.Function == ""/' \
+    go test -count=1 ./routeurl
+control "a route whose name ends another's has that name" internal/route/named/named.go \
+    's/r\.Name != name/false/' \
+    go test -count=1 ./routeurl
+control "a route's name is whole when its function isn't known" internal/route/named/named.go \
+    's/!strings\.HasSuffix\(name, r\.Name\)/name != r.Name/' \
+    go test -count=1 ./routeurl
+control "a parameter that one of two routes needs is missing" internal/route/named/named.go \
+    's/ \|\| !slices\.Contains\(r\.Needs, param\)//' \
+    go test -count=1 ./routeurl
+control "a parameter that is given is missing" internal/route/named/named.go \
+    's/given\[param\] \|\| //' \
+    go test -count=1 ./routeurl
+control "the names that the framework gives its own routes are read" internal/route/named/named.go \
+    's/\tif p\.Path == laravel \|\|[^{]*\{\n\t\treturn p\n\t\}\n//' \
+    go test -count=1 ./routeurl
+control "a literal given to an application has no router" internal/route/named/named.go \
+    's/\t\t\town\(e\.Type, name\)\n//' \
+    go test -count=1 ./routeurl
+control "a function in parentheses isn't given to an application" internal/route/named/named.go \
+    's/ast\.Unparen\(e\)\.\(type\)/e.(type)/' \
+    go test -count=1 ./routeurl
+control "a function given to an application by its name isn't read" internal/route/named/named.go \
+    's/\t\t\tid = e\n/\t\t\t_ = e\n/' \
+    go test -count=1 ./routeurl
+control "a method or another package's function given to an application isn't read" internal/route/named/named.go \
+    's/\t\t\tid = e\.Sel\n/\t\t\t_ = e\n/' \
+    go test -count=1 ./routeurl
+control "the functions of laravel.Routes aren't given a router" internal/route/named/named.go \
+    's/laravel\+"\.Routes"/laravel+".Router"/' \
+    go test -count=1 ./routeurl
+control "a laravel.Routes without keys isn't read" internal/route/named/named.go \
+    's/(\t+)e = pair\.Value\n\t+\}\n\t+hand\(e\)\n/$1hand(pair.Value)\n\t\t\t\t}\n/' \
+    go test -count=1 ./routeurl
+control "the functions of a Registrar aren't given a router" internal/route/named/named.go \
+    's/, registrar\)/, "?")/' \
+    go test -count=1 ./routeurl
+control "a call through a variable has a callee that may be a Registrar's" internal/route/named/named.go \
+    's/fn != nil && strings/strings/' \
+    go test -count=1 ./routeurl
+control "a route without a name is read as one with a name" internal/route/named/named.go \
+    's/r\.Name != ""/true/' \
+    go test -count=1 ./routeurl
+control "a route that the table has may have any parameters" internal/route/named/named.go \
+    's/if known\[n\.at\]/if false/' \
+    go test -count=1 ./routeurl
+control "the routes of a Resource have no names" internal/route/named/named.go \
+    's/method != "Resource" && //' \
+    go test -count=1 ./routeurl
+control "the routes of a Singleton have no names" internal/route/named/named.go \
+    's/ && method != "Singleton"//' \
+    go test -count=1 ./routeurl
+control "a resource's name keeps its slashes" internal/route/named/named.go \
+    's/strings\.Trim\(resource, "\/"\)/resource/' \
+    go test -count=1 ./routeurl
+control "a generator has the application's routes" internal/route/params/params.go \
+    's/ \|\| fn\.Signature\(\)\.Recv\(\) != nil//' \
+    go test -count=1 ./routeurl
+control "one call that gives all the arguments has a name's" internal/route/params/params.go \
+    's/len\(call\.Args\) < first \{/false {/' \
+    go test -count=1 ./routeurl
+control "a URL's name is before its context" internal/route/params/params.go \
+    's/min\(1, first-1\)/0/' \
+    go test -count=1 ./routeurl
+control "every URL reserves the parameters of a signed one" internal/route/params/params.go \
+    's/ \|\| !strings\.Contains\(fn\.Name\(\), "Signed"\)//' \
+    go test -count=1 ./routeurl
+control "a signed URL may be given its signature" internal/route/params/params.go \
+    's/\{"signature", "expires"\}/{"expires"}/' \
+    go test -count=1 ./routeurl
+control "a signed URL may be given its time" internal/route/params/params.go \
+    's/\{"signature", "expires"\}/{"signature"}/' \
+    go test -count=1 ./routeurl
+control "a URL that expires has no parameter for it" internal/route/params/params.go \
+    's/strings\.HasPrefix\(fn\.Name\(\), "Temporary"\)/false/' \
+    go test -count=1 ./routeurl
+control "every signed URL has a parameter for its time" internal/route/params/params.go \
+    's/strings\.HasPrefix\(fn\.Name\(\), "Temporary"\)/true/' \
+    go test -count=1 ./routeurl
+control "a urls.Params in parentheses isn't one" internal/route/params/params.go \
+    's/ast\.Unparen\(params\[0\]\)/params[0]/' \
+    go test -count=1 ./routeurl
+control "any map is a urls.Params" internal/route/params/params.go \
+    's/!ok \|\| types\.TypeString[^{]*\{/!ok {/' \
+    go test -count=1 ./routeurl
+control "a name in a urls.Params that it can't read is none" internal/route/params/params.go \
+    's/(pair\.Key\)\n\t+if )!ok/$1false \&\& !ok/' \
+    go test -count=1 ./routeurl
+control "a name without a value is in a pair" internal/route/params/params.go \
+    's/\tif len\(params\)%2 != 0 \{\n\t\treturn nil, false\n\t\}\n//' \
+    go test -count=1 ./routeurl
+control "a model of a type defined as a string is a name" internal/route/params/params.go \
+    's/\t\tif !isString\(info, params\[i\]\) \{\n\t\t\treturn nil, false\n\t\t\}\n//' \
+    go test -count=1 ./routeurl
+control "a name in a variable is none" internal/route/params/params.go \
+    's/(Text\(info, params\[i\]\)\n\t+if )!ok/$1false \&\& !ok/' \
+    go test -count=1 ./routeurl
+control "nil is a parameter's value" internal/route/params/params.go \
+    's/return tv\.IsNil\(\)/return false/' \
+    go test -count=1 ./routeurl
+control "an empty text is a parameter's value" internal/route/params/params.go \
+    's/constant\.StringVal\(tv\.Value\) == ""/false/' \
+    go test -count=1 ./routeurl
+control "a number is an empty text" internal/route/params/params.go \
+    's/tv\.Value\.Kind\(\) == constant\.String && //' \
+    go test -count=1 ./routeurl
+control "an empty text with a String method prints nothing" internal/route/params/params.go \
+    's/ && types\.NewMethodSet\(tv\.Type\)\.Len\(\) == 0//' \
+    go test -count=1 ./routeurl
+control "a URL needs a route's optional parameter" internal/route/uri/uri.go \
+    's/(name == param && kind == optional)/false \&\& $1/' \
+    go test -count=1 ./routeurl
+control "a URL needs none of a route's parameters" internal/route/uri/uri.go \
+    's/(name == param) && kind == optional/$1 \&\& kind != literal/' \
+    go test -count=1 ./routeurl
+control "a URL needs none of the parameters beside an optional one" internal/route/uri/uri.go \
+    's/name == param && (kind == optional)/name != "" \&\& $1/' \
+    go test -count=1 ./routeurl
+control "a router that a call of two results gives is the function's own" internal/route/table/table.go \
+    's/\tfor i := range values \{\n[^\n]*\n\t\}\n//' \
+    go test -count=1 ./routeurl
+control "the router that a function is given isn't its parameter" internal/route/table/table.go \
+    's/\t\t\tunknown\.from = v\n//' \
+    go test -count=1 ./routeurl
+control --in-place "the want of a missing parameter isn't what the framework says" testdata/route/named/named.go \
+    's/missing the "year" parameter/missing the "month" parameter/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a URL without a parameter has no want" testdata/route/named/named.go \
+    's/urls\.Route\(ctx, "archive", "year", 2026\)/urls.Route(ctx, "archive")/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the routes page shows a missing parameter that the analyzer doesn't give" docs/routes.md \
+    's/missing the "comment" parameter/missing the "post" parameter/' \
+    go test -count=1 ./internal/readme
+control "the routes page lists a URL as silent that lacks a parameter" docs/routes.md \
+    's/(\.Name\("home"\)\n\}\n)/$1\n_ = laravel.Routes{Web: Web}/' \
+    go test -count=1 ./internal/readme
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \
     go test -count=1 ./modeltag

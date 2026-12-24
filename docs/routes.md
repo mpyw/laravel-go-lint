@@ -6,7 +6,7 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 | --- | --- |
 | [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), and [constraints that stop the boot](#constraints-that-stop-the-boot) |
 | [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as `route.Middleware(auth.Authenticate{})` as a statement of its own |
-| [`routeurl`](#routeurl) | Parameters that the URL of a named route can't take, given to `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
+| [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
 
 ## What it reports
 
@@ -341,7 +341,11 @@ A result is dropped when the call is a statement of its own, is assigned to `_`,
 
 ### routeurl
 
-`urls.Route` takes a route's parameters as names and values in pairs, or as one `urls.Params`. A route with one parameter also takes its value alone, and a route with several takes models without names. Go can't check that, since each parameter is an `any`. Parameters that the framework can't read fail when the call runs: `urls.Route` returns an error, and `web.RedirectRoute` answers with a 500. `routeurl` reports them before that.
+The URL of a named route fails when the call that builds it runs: `urls.Route` returns an error, and `web.RedirectRoute` answers with a 500. `routeurl` reports two mistakes in the parameters before that.
+
+#### Names and values
+
+`urls.Route` takes a route's parameters as names and values in pairs, or as one `urls.Params`. A route with one parameter also takes its value alone, and a route with several takes models without names. Go can't check that, since each parameter is an `any`.
 
 In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `comment` are models.
 
@@ -401,6 +405,39 @@ A report leaves out the start of the framework's message, which names the route:
 
 > [!NOTE]
 > A report is true for every route, so the analyzer doesn't need to know the route. The framework finds three mistakes first: a context that doesn't carry the application, such as `context.Background()`, which panics, a name that no route has, and a signed URL without an application key. The report is what it says once those are fixed.
+
+#### Parameters that a route needs
+
+A call that leaves out a parameter of the route's path or domain fails, unless the parameter is optional. `nil` and `""` count as left out. A parameter that the route doesn't have is no mistake: it goes to the query string.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	comments := route.Prefix("/posts/{post}/comments")
+	comments.Get("/{comment}", show).Name("comments.show")
+}
+
+_ = laravel.Routes{Web: Web}
+urls.Route(r, "comments.show", "post", 1)
+```
+
+</td>
+<td><code>route "comments.show": missing the "comment" parameter</code></td>
+</tr>
+</tbody>
+</table>
+
+The analyzer has to know the route's whole name. A function that registers routes doesn't show it, since its router may have a prefix of names. So a route counts when its function is given to Laravel by name, or as a literal: in a `laravel.Routes`, or by a method of `*laravel.Registrar`, such as `app.Web(Web)`. The route, the place that gives the function to Laravel, and the call may each be in a package of its own, as long as the call's package imports the others, directly or not.
+
+> [!IMPORTANT]
+> In a new application, `bootstrap/app.go` gives `routes.Web` to Laravel, and the handlers don't import `bootstrap`. So a call in a handler isn't compared with the routes yet. One in `bootstrap`, in a test that imports it, or in a package that registers its own routes is.
 
 ## When it stays silent
 
@@ -798,10 +835,59 @@ urls.Route(r, "posts.show", params...)
 </td>
 <td>The parameters are in a slice.</td>
 </tr>
+<tr>
+<td>
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	route.Get("/{team}/home", show).Name("home")
+}
+
+urls.Route(r, "home")
+```
+
+</td>
+<td>Nothing here gives <code>Web</code> to Laravel. Another package may call it with a router that has a prefix of names, and the name <code>home</code> may be another route's.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	if debug {
+		route.Get("/reports/{report}", show).Name("reports")
+	} else {
+		route.Get("/reports", show).Name("reports")
+	}
+}
+
+_ = laravel.Routes{Web: Web}
+urls.Route(r, "reports")
+```
+
+</td>
+<td>Either route may have the name. The analyzer reads only routes that are sure to be registered.</td>
+</tr>
+<tr>
+<td>
+
+```go
+urls.Route(r, "post.show", "post", 1)
+```
+
+</td>
+<td>No route here has the name, but another package may register one.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/unsure.go).
+A call isn't compared with the routes either when:
+
+- a route that may have the same name isn't known whole, such as one of a `Resource`, one whose name is in a variable, or one of a second application in the module,
+- the only application with the route is built in a test, and the call isn't in one,
+- the call is a method of a `*urls.Generator`, which has routes of its own.
+
+The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/unsure.go), and those of the parameters that a route needs in [`named`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/named).
 
 ## How it is checked
 
@@ -815,6 +901,7 @@ The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main
 | [Dropped results](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. |
 | [The list of functions](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/builder/builder_test.go) | A test compares the functions that `builderresult` reads, and their source, with the framework's. |
 | [URLs of named routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
+| [Parameters that a route needs](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_named_test.go) | The framework boots an application with the routes of each package of [`named`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/named), and builds the URL of each case. Each report must be its error, word for word, and a case without a report must have a URL. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family R.
@@ -823,6 +910,7 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 - The paths of `Resource` and `Singleton`
 - Two routes that can't stand together when `Resource` or `Singleton` registers one
-- A route name or parameter that the route table lacks
+- The name of a route that isn't there
+- A parameter that a route needs, in a call that the routes' package can't be compared with, as in most handlers
 
 The plan is in [mpyw/laravel-go-lint#7](https://github.com/mpyw/laravel-go-lint/issues/7), which lists every planned check, in order of value.

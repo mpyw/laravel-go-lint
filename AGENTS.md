@@ -15,7 +15,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `webform` | The web area's analyzer of the forms that a request binds and validates |
 | `routetable` | The route area's analyzer of the route table |
 | `builderresult` | The route area's analyzer of dropped results, which reports silent no-ops in our words. It is an analyzer of its own since it reads no route table, and checks `middleware`, `web`, and `view` too |
-| `routeurl` | The route area's analyzer of the URLs of named routes. It is an analyzer of its own since a mistake there fails one call, not the boot, and it reads no route table |
+| `routeurl` | The route area's analyzer of the URLs of named routes. It is an analyzer of its own since a mistake there fails one call, not the boot |
 | `analyzers` | `All`, the list of every analyzer, which `cmd/laravelgolint` and `plugin` use |
 | `internal/model/schema` | A model's schema read from its Go type, mirroring the framework's reflection |
 | `internal/model/calls` | Which argument of each `model` function and `Builder` method is a name, and what it names. Finds the calls of `factory` and `auth` that reach those functions |
@@ -43,7 +43,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/route/constraint` | The check of a route's `Where` on a parameter that it is certain to lack, and of the patterns of `routing.Matches` |
 | `internal/route/uri` | The framework's parser of a route's path and domain, and its registration in a mux, copied. A test compares it with the framework's source |
 | `internal/route/builder` | The functions that return a changed copy and do nothing else, and the statements that drop one. Its `source.go.golden` is their source in the framework, which a test compares with it |
-| `internal/route/params` | The check of the parameters that `urls.Route` and the functions like it are given |
+| `internal/route/params` | The check of the parameters that `urls.Route` and the functions like it are given, and the names of those that a call gives |
+| `internal/route/named` | An analyzer that finds, across packages, the named routes that an application registers, and the check of a call that leaves out a parameter that its route needs |
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/defaults`, and `internal/database/migrations` with the framework |
 | `internal/leanmodel` | Runs the Lean model for the differential tests |

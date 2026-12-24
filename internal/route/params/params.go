@@ -1,17 +1,20 @@
 // Package params reports the parameters of a named route's URL that
 // go.laravel.com/urls can't read as names and values in pairs, whatever route
-// the URL is of.
+// the URL is of. It also reads those that it can, for package named.
 package params
 
 import (
 	"go/ast"
 	"go/constant"
 	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 )
 
 // The framework's words (urls/urls.go:270, :277), which
@@ -109,4 +112,92 @@ func printed(info *types.Info, e ast.Expr) (string, bool) {
 	}
 
 	return "", false
+}
+
+// Given reads a call that builds the URL of a named route of the
+// application: the route's name, and the names of the parameters that it
+// gives, each with whether the framework takes its value as one. It takes nil
+// and an empty text as none (urls/urls.go:491-500).
+//
+// The name is "" when it isn't a constant. It returns false for parameters
+// that aren't all known, such as params..., and for a value alone and for
+// models, whose names the framework reads from the route. It also does for the
+// methods of *urls.Generator. An application
+// doesn't give its generator away, so the one of such a call has routes of
+// its own.
+func Given(info *types.Info, call *ast.CallExpr) (route string, given map[string]bool, ok bool) {
+	fn := typeutil.StaticCallee(info, call)
+	if fn == nil || !functions[fn.FullName()] || fn.Signature().Recv() != nil {
+		return "", nil, false
+	}
+	// The name is after the context, which only web.RedirectRoute lacks. One
+	// call may give all the arguments, as in Route(link()).
+	first := fn.Signature().Params().Len() - 1
+	if len(call.Args) < first {
+		return "", nil, false
+	}
+	route, _ = registration.Text(info, call.Args[min(1, first-1)])
+	given, ok = namesOf(info, call.Args[first:])
+	if !ok || !strings.Contains(fn.Name(), "Signed") {
+		return route, given, ok
+	}
+	// A signed URL adds parameters of its own. The framework refuses a call
+	// that gives one of them, before it looks for a missing one
+	// (urls/urls.go:320-326).
+	for _, own := range []string{"signature", "expires"} {
+		if _, taken := given[own]; taken {
+			return "", nil, false
+		}
+	}
+	given["expires"] = strings.HasPrefix(fn.Name(), "Temporary")
+
+	return route, given, true
+}
+
+// namesOf reads names and values in pairs, or one urls.Params literal. Of
+// two values of one name, the last counts.
+func namesOf(info *types.Info, params []ast.Expr) (map[string]bool, bool) {
+	given := map[string]bool{}
+	if len(params) == 1 {
+		lit, ok := ast.Unparen(params[0]).(*ast.CompositeLit)
+		if !ok || types.TypeString(types.Unalias(info.TypeOf(lit)), nil) != "go.laravel.com/urls.Params" {
+			return nil, false
+		}
+		for _, e := range lit.Elts {
+			pair := e.(*ast.KeyValueExpr)
+			name, ok := registration.Text(info, pair.Key)
+			if !ok {
+				return nil, false
+			}
+			given[name] = !isBlank(info, pair.Value)
+		}
+
+		return given, true
+	}
+	if len(params)%2 != 0 {
+		return nil, false
+	}
+	for i := 0; i < len(params); i += 2 {
+		if !isString(info, params[i]) {
+			return nil, false
+		}
+		name, ok := registration.Text(info, params[i])
+		if !ok {
+			return nil, false
+		}
+		given[name] = !isBlank(info, params[i+1])
+	}
+
+	return given, true
+}
+
+// isBlank reports whether e is nil, or a constant that fmt prints as an
+// empty text.
+func isBlank(info *types.Info, e ast.Expr) bool {
+	tv := info.Types[e]
+	if tv.Value == nil {
+		return tv.IsNil()
+	}
+
+	return tv.Value.Kind() == constant.String && constant.StringVal(tv.Value) == "" && types.NewMethodSet(tv.Type).Len() == 0
 }

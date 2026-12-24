@@ -69,6 +69,18 @@ func Paths(domain, path string) (paths, params []string, ok bool) {
 	return paths, append(params, host.params...), true
 }
 
+// Needed returns those of a route's parameters that its URL can't leave out:
+// all but the optional ones of its path (urls/urls.go:444-455).
+func Needed(path string, params []string) []string {
+	return slices.DeleteFunc(slices.Clone(params), func(param string) bool {
+		return slices.ContainsFunc(strings.Split(path, "/"), func(segment string) bool {
+			name, _, kind, _ := parse(segment)
+
+			return name == param && kind == optional
+		})
+	})
+}
+
 // Fills reports whether the framework can fill a redirect's destination from
 // the parameters of its route.
 func Fills(to string, params []string) bool {

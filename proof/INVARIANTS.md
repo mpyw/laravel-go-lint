@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 36 |
-| Oracle | 175 |
-| Test | 67 |
+| Oracle | 178 |
+| Test | 68 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 304 |
+| Total | 308 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -423,7 +423,7 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 
 ## R. Routes
 
-The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with `(*routing.Router).Handler`, which returns an error for each route it rejects, and the application doesn't boot. R1 to R9 are of a route's path, which the `routetable` analyzer checks. R16 to R20 are of two routes that can't stand together, and R21 to R24 of the constraints of a route, both also `routetable`'s. R10 to R12 are of a dropped result, which the `builderresult` analyzer reports, also of functions of `go.laravel.com/middleware`, `web`, and `view`. R13 to R15 are of the parameters of a named route's URL, which the `routeurl` analyzer checks in calls of `go.laravel.com/urls` and `web`. Fixture paths in this family are under `testdata/route/`. `internal/route/uri` is the framework's own parser, copied, and `Route/Path.lean` is a port of it. The analyzer runs the parser on less than the framework does, the constant prefixes and the path of one expression, and the theorems say what a report on them means for the whole path. The oracle compiles each case twice, on a new router and on one with the prefix `/area/{zone}`.
+The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with `(*routing.Router).Handler`, which returns an error for each route it rejects, and the application doesn't boot. R1 to R9 are of a route's path, which the `routetable` analyzer checks. R16 to R20 are of two routes that can't stand together, and R21 to R24 of the constraints of a route, both also `routetable`'s. R10 to R12 are of a dropped result, which the `builderresult` analyzer reports, also of functions of `go.laravel.com/middleware`, `web`, and `view`. R13 to R15 are of the parameters of a named route's URL, which the `routeurl` analyzer checks in calls of `go.laravel.com/urls` and `web`, and R25 to R28 of those that such a call leaves out. Fixture paths in this family are under `testdata/route/`. `internal/route/uri` is the framework's own parser, copied, and `Route/Path.lean` is a port of it. The analyzer runs the parser on less than the framework does, the constant prefixes and the path of one expression, and the theorems say what a report on them means for the whole path. The oracle compiles each case twice, on a new router and on one with the prefix `/area/{zone}`.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -451,6 +451,10 @@ The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with
 | R22 | A name that a parameter can have is reported when the walk of R16 follows the router from a `routing.New()` in the same function, with only constant prefixes and domains, and neither the path nor the domain has the parameter. An optional parameter, a `{name...}`, and a `{name:field}` count by their name. The framework reads the path, the domain, and the redirect's destination before the constraints (`routing/table.go:121-131`), so the analyzer is silent until they are right. | Oracle | `constraint/constraint.go` (`Whole`), whose routers `TestHandlerRejectsExactlyTheConstraintsReported` compiles. `constraint/unsure.go` (analysistest only). Controls "a parameter that the route has is missing", "a router of routing.New may have a prefix", "a router of any function has no prefix", "a router made through a variable has a callee", "the router that a function is given has no prefix", "a constraint is checked before the route's redirect". |
 | R23 | The words of both are the framework's, `it restricts the parameter %q, but the route has no such parameter` (`routing/constraint.go:146`), at the name. As R9 says, they leave out the start of the line. The framework gives one error for a route, the first: of the handler, the path, the domain, the redirect, and then each `Where` in the order of the calls. R21 holds whatever the others are, so each `Where` with such a name is reported, and a later one is what is left once the first is fixed. A route that a constraint stops is never in a mux and holds no name, so R18 and R19 leave it out (R17). | Oracle | `constraint/constraint.go` (`Names`, and `Whole`, where a route takes the name of one that is rejected). `Later` is analysistest only. Controls "a constraint is reported at its call", "a constraint's want isn't what the framework says". |
 | R24 | A report on a call of `routing.Matches` is the panic that the call makes each time it runs, whole, for a constant pattern that doesn't compile as Matches compiles it, in a group between `^` and `$` (`routing/constraint.go:89-96`). So `\Q[`, which compiles alone, is reported, and `a)(?:b`, which compiles only there, isn't. The panic comes when the routes are registered, before the framework compiles any. The call is read as K2 says, wherever it is, also in a router's `Where`. The `regexp` that the linter was built with decides which patterns compile, and the words after `routing.Matches: `. The application's may differ when it is built with another version of Go. K3 is the same of `rule.Regex`. | Oracle | `constraint/pattern.go` (`Patterns`), whose cases `TestMatchesPanicsExactlyOnThePatternsReported` runs. `constraint/unsure.go` (analysistest only). Controls "the patterns of Matches aren't read", "any function named Matches compiles a pattern", "a constraint made through a variable has a callee", "a constraint's pattern that it can't read doesn't compile", "a constraint's pattern compiles alone", "a constraint's pattern has a want that isn't what the framework says". |
+| R25 | A report of `routeurl` that a route is missing a parameter is the error that the framework returns for the call, without `urls: `, when the application is one that registers a route of the name that the package knows (R26). `fill` and `fillDomain` stop at the first parameter without a value, those of the path first, and take only one that is optional in the path as left out (`urls/urls.go:436-487`). Nothing else fills one: an application has no default for a parameter, and the request's own aren't read. A parameter that the route lacks goes to the query string (`:333-337`). Two routes may have the name in two applications of a module, so a report is of the first parameter of one that all of them need and the call doesn't give. A prefix of the API's routes may have a parameter too, which the framework then gives first. As R13 says, a report assumes that the run reaches the call, and other mistakes may come before: a context without the application, a signed URL without a key, and a model without the column that a parameter names (`:375`). | Oracle | `named/named.go` (`Missing`, `Fine`), `named/bootstrap`, `named/feature`, `named/twice`, and `named/dynamic`, whose applications the oracle boots. Every case without a want must have a URL. Controls "a parameter that one of two routes needs is missing", "a parameter that is given is missing", "a URL needs a route's optional parameter", "a URL needs none of a route's parameters", "a URL needs none of the parameters beside an optional one", "the want of a missing parameter isn't what the framework says", "a URL without a parameter has no want", "the routes page shows a missing parameter that the analyzer doesn't give", "the routes page lists a URL as silent that lacks a parameter". |
+| R26 | The routes of R25 are those that a function is certain to register (R16, R17) on the router that an application gives it: a function or a literal in a `laravel.Routes`, or given to a method of `*laravel.Registrar`. The application adds no prefix of names to that router (`laravel/router.go:21-55`), so the name is whole. On any other router a prefix may add to the name. The call then names no route, which fails in other words, or another route, which may need nothing: the routes of an admin area may be `admin.` and `home`, and its handlers may link to the site's own `home`. So a known route isn't enough: the analyzer is silent when any other route that a package shows may have the name, which is one whose own name, with the prefixes that are known, is the end of it. Such routes are those of a function that no application is known to be given, those registered under a condition or in a loop, those of a `Resource` or a `Singleton`, and those whose name isn't a constant, which may have any. A test may build an application of its own, so its routes, and the functions that it gives to one, count only for a call in a test. The framework's own packages aren't read. | Oracle | `named/twice` and `named/dynamic`, each of which has two applications. `named/named_test.go`, `named/routes`, and `named/unsure.go` (analysistest only). Controls "a test's application is the program's", "a test's named routes count for every call", "a call in a test is one of the program", "a route that may have the name is passed over", "a router that a function is given has no prefix of names", "a route whose name ends another's has that name", "a route's name is whole when its function isn't known", "the names that the framework gives its own routes are read", "a literal given to an application has no router", "a function in parentheses isn't given to an application", "a function given to an application by its name isn't read", "a method or another package's function given to an application isn't read", "the functions of laravel.Routes aren't given a router", "a laravel.Routes without keys isn't read", "the functions of a Registrar aren't given a router", "a call through a variable has a callee that may be a Registrar's", "a route without a name is read as one with a name", "a route that the table has may have any parameters", "the routes of a Resource have no names", "the routes of a Singleton have no names", "a resource's name keeps its slashes", "a router that a call of two results gives is the function's own", "the router that a function is given isn't its parameter". |
+| R27 | The analyzer reads the name and the parameters of a call of the functions of R14, not of the methods of `*urls.Generator`: an application doesn't give its generator away, so that of such a call has routes of its own. It reads names and values in pairs whose names are all constants of the type `string`, one `urls.Params` literal whose keys are all constants, and a call that gives none. The last of two values of one name counts. `nil`, and a constant that `fmt.Sprint` prints as `""`, are no value (`urls/urls.go:491-500`). A signed URL that expires has the parameter `expires` by itself, and one that is given `expires` or `signature` fails in other words first (`urls/signed.go:131-140`). | Oracle | `named/named.go`. `named/unsure.go` (analysistest only). Controls "a generator has the application's routes", "one call that gives all the arguments has a name's", "a URL's name is before its context", "every URL reserves the parameters of a signed one", "a signed URL may be given its signature", "a signed URL may be given its time", "a URL that expires has no parameter for it", "every signed URL has a parameter for its time", "a urls.Params in parentheses isn't one", "any map is a urls.Params", "a name in a urls.Params that it can't read is none", "a name without a value is in a pair", "a model of a type defined as a string is a name", "a name in a variable is none", "nil is a parameter's value", "an empty text is a parameter's value", "a number is an empty text", "an empty text with a String method prints nothing". |
+| R28 | The routes of a package are a fact of it, which also has those of every package that it imports, directly or not. A driver gives a package only the facts about the packages that it imports itself, as `go vet` does (`internal/facts/facts.go` of `golang.org/x/tools`). The fact is sorted, so it is the same in every run. | Test | `TestFactHasTheRoutesOfIndirectImports`. `named/bootstrap` and `named/feature`, whose routes are in other packages. Controls "a package's named routes aren't a fact", "a package has only its own named routes and those of its imports". |
 
 ## W. Web requests
 
@@ -961,6 +965,58 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | parameters that no route takes are fine |
 | the routes page shows a report on parameters the analyzer doesn't give |
 | the routes page lists parameters as silent that report |
+| a package's named routes aren't a fact |
+| a package has only its own named routes and those of its imports |
+| a test's application is the program's |
+| a test's named routes count for every call |
+| a call in a test is one of the program |
+| a route that may have the name is passed over |
+| a router that a function is given has no prefix of names |
+| a route whose name ends another's has that name |
+| a route's name is whole when its function isn't known |
+| a parameter that one of two routes needs is missing |
+| a parameter that is given is missing |
+| the names that the framework gives its own routes are read |
+| a literal given to an application has no router |
+| a function in parentheses isn't given to an application |
+| a function given to an application by its name isn't read |
+| a method or another package's function given to an application isn't read |
+| the functions of laravel.Routes aren't given a router |
+| a laravel.Routes without keys isn't read |
+| the functions of a Registrar aren't given a router |
+| a call through a variable has a callee that may be a Registrar's |
+| a route without a name is read as one with a name |
+| a route that the table has may have any parameters |
+| the routes of a Resource have no names |
+| the routes of a Singleton have no names |
+| a resource's name keeps its slashes |
+| a generator has the application's routes |
+| one call that gives all the arguments has a name's |
+| a URL's name is before its context |
+| every URL reserves the parameters of a signed one |
+| a signed URL may be given its signature |
+| a signed URL may be given its time |
+| a URL that expires has no parameter for it |
+| every signed URL has a parameter for its time |
+| a urls.Params in parentheses isn't one |
+| any map is a urls.Params |
+| a name in a urls.Params that it can't read is none |
+| a name without a value is in a pair |
+| a model of a type defined as a string is a name |
+| a name in a variable is none |
+| nil is a parameter's value |
+| an empty text is a parameter's value |
+| a number is an empty text |
+| an empty text with a String method prints nothing |
+| a URL needs a route's optional parameter |
+| a URL needs none of a route's parameters |
+| a URL needs none of the parameters beside an optional one |
+| a router that a call of two results gives is the function's own |
+| the router that a function is given isn't its parameter |
+| the want of a missing parameter isn't what the framework says |
+| a URL without a parameter has no want |
+| the routes page shows a missing parameter that the analyzer doesn't give |
+| the routes page lists a URL as silent that lacks a parameter |
 | the patterns of Regex aren't read |
 | the patterns of NotRegex aren't read |
 | the functions of any package named rule are read |
@@ -1717,3 +1773,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR214 | A form that embeds a `validation.Sometimes` of a struct with an `Authorize` method, tagged `json:"-"`, is accepted, and the method never runs: `checkAuthorizeSchema` looks into the `Sometimes` (`web/validate.go:242`), and `authorizeStruct` doesn't (`web/validate.go:177`). No analyzer reports it. |
 | MR220 | A field that input can't bind to, or its `transform` tag, that the framework panics on, and `webform` leaves alone (W8): one of a form that K8 leaves out, such as one in an interface; one of a form that holds a type parameter, at which the walk for a misplaced Sometimes stops, or a map whose keys are of one, also when each type that can take its place is a string; and one whose words name a type whose text isn't known (G4), such as a form declared in a generic function. |
 | MR221 | Two fields of one JSON name hide each other, so `Bind` takes a form in which input can't bind to them, and leaves both without a value (MR207). |
+| MR222 | A call that leaves out a parameter that its route needs isn't reported when its package doesn't import the one that gives the routes to the application (R26, R28). In a new application, `routes` imports the handlers, and `bootstrap` gives `routes.Web` to Laravel, so no call in a handler is. The routes' package could report it from a fact about the call, but it doesn't show that the name is whole. Where it is shown, in `bootstrap`, every such report would be on the one line that names `routes.Web`. #7 has the question. |
+| MR223 | Nor is it when the route is one that R26 doesn't count: one of a function that another function calls with the application's router, one that an option sets by an assignment, as in `options.Routes.Web = routes.Web`, one of a `Resource` or a `Singleton`, and one whose name or path isn't a constant, or that isn't certain to be registered. |
+| MR224 | Nor is it when the parameters are ones that R27 doesn't read: one value alone, models without names, a slice, and a `urls.Params` in a variable. |
+| MR225 | An optional parameter that is given when one before it isn't, as in `urls.Route(r, "archive", "month", 5)` for `/archive/{year?}/{month?}`, fails with `"month" is given, but "year" before it isn't` (`urls/urls.go:452`), and isn't reported. #7 plans it. |

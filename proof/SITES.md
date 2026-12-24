@@ -133,12 +133,12 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `rate` | 0 | 2 | 2 | 0 | 4 |
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 0 | 31 | 10 | 2 | 43 |
-| `urls` | 2 | 19 | 1 | 0 | 22 |
+| `urls` | 6 | 15 | 1 | 0 | 22 |
 | `validation` | 11 | 19 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 17 | 18 | 20 | 5 | 60 |
-| total | 165 | 533 | 207 | 52 | 957 |
+| total | 169 | 529 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -970,12 +970,12 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `urls/urls.go:318` | error | `"urls: route %q: %w"` | Missed | #7, MR49, MR103 |
 | `urls/urls.go:322` | error | `"urls: route %q: %w"` | Missed | #7 |
 | `urls/urls.go:329` | error | `"urls: route %q: %w"` | Missed | MR16 |
-| `urls/urls.go:341` | error | `"urls: route %q: %w"` | Missed | #7 |
-| `urls/urls.go:348` | error | `"urls: route %q: %w"` | Missed | #7, MR49 |
+| `urls/urls.go:341` | error | `"urls: route %q: %w"` | Reported | routeurl: R25 |
+| `urls/urls.go:348` | error | `"urls: route %q: %w"` | Reported | routeurl: R25 |
 | `urls/urls.go:375` | error | `"the %q parameter: %w"` | Missed | MR16 |
-| `urls/urls.go:450` | error | `"missing the %q parameter"` | Missed | #7 |
+| `urls/urls.go:450` | error | `"missing the %q parameter"` | Reported | routeurl: R25 |
 | `urls/urls.go:452` | error | `"%q is given, but %q before it isn't"` | Missed | #7 |
-| `urls/urls.go:479` | error | `"missing the %q parameter"` | Missed | #7 |
+| `urls/urls.go:479` | error | `"missing the %q parameter"` | Reported | routeurl: R25 |
 | `urls/urls.go:482` | error | `"the domain parameter %q must be one host label, such as acme, not %q"` | Missed | MR49 |
 | `validation/for.go:55` | panic | `"validation: For requires a non-nil pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:59` | panic | `"validation: For requires a pointer to a struct, not %T"` | Missed | #5 |
