@@ -1,0 +1,181 @@
+// Package user holds the cases of reads of the logged-in user, whose type the
+// authuser analyzer checks. The oracle runs each on a request without a guard, on
+// one of a guest, and on one of a logged-in Member.
+package user
+
+import (
+	"context"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/broadcast"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+)
+
+// Member is the user type that the oracle's guards log in.
+type Member struct{ ID int64 }
+
+func (Member) AuthIdentifier() string    { return "1" }
+func (Member) AuthPassword() string      { return "" }
+func (Member) AuthRememberToken() string { return "" }
+
+// Team is no user type.
+type Team struct{ ID int64 }
+
+// Pointed implements auth.Authenticatable only by its pointer.
+type Pointed struct{ ID int64 }
+
+func (p *Pointed) AuthIdentifier() string    { return "1" }
+func (p *Pointed) AuthPassword() string      { return "" }
+func (p *Pointed) AuthRememberToken() string { return "" }
+
+// Mixed has one auth method with a pointer receiver.
+type Mixed struct{ Member }
+
+func (m *Mixed) AuthPassword() string { return "" }
+
+// Partial lacks a method of auth.Authenticatable, and has another with a pointer
+// receiver.
+type Partial struct{ ID int64 }
+
+func (p *Partial) AuthIdentifier() string { return "1" }
+func (p Partial) AuthPassword() string    { return "" }
+
+// Numbered has an auth method of another type.
+type Numbered struct{ Member }
+
+func (n Numbered) AuthIdentifier() int64 { return n.ID }
+
+// Named is an interface that lacks a method of auth.Authenticatable.
+type Named interface {
+	AuthIdentifier() string
+	AuthPassword() string
+}
+
+// Box is generic, and no user type.
+type Box[T any] struct{ Value T }
+
+// Guest is a request that a package wraps.
+type Guest struct{ *web.Request }
+
+func manages(team *Team) auth.Ability[Team] {
+	return func(_ context.Context, other *Team) error { return auth.Allow(team.ID == other.ID) }
+}
+
+func views(*Team) auth.GuestAbility[Team] {
+	return func(context.Context, *Team) error { return nil }
+}
+
+// The callbacks of these cases aren't written in them, so that a want is on the case.
+func pointed(context.Context, *Pointed) error { return nil }
+
+func joinTeam(_ *web.Request, team *Team) (bool, error) { return team.ID == 1, nil }
+
+func joinPointed(*web.Request, *Pointed) (*broadcast.Member, error) { return nil, nil }
+
+func edits(*Team) auth.Ability[Member] {
+	return func(context.Context, *Member) error { return nil }
+}
+
+// Reads are the cases that each read the user of a request.
+var Reads = []func(r *web.Request){
+	func(r *web.Request) {
+		auth.User[Team](r) // want `auth\.User\[user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\)$`
+	},
+	func(r *web.Request) {
+		r.User[Team]() // want `Request\.User\[user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\)$`
+	},
+	// The auth methods of a user model must have value receivers.
+	func(r *web.Request) {
+		auth.User[Pointed](r) // want `auth\.User\[user\.Pointed\] panics on every call, since no guard can log in a user of that type: only \*user\.Pointed implements auth\.Authenticatable, so give its auth methods value receivers$`
+	},
+	func(r *web.Request) {
+		r.User[Mixed]() // want `Request\.User\[user\.Mixed\] panics on every call, since no guard can log in a user of that type: only \*user\.Mixed implements auth\.Authenticatable, so give its auth methods value receivers$`
+	},
+	func(r *web.Request) {
+		r.User[Partial]() // want `Request\.User\[user\.Partial\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthRememberToken\)$`
+	},
+	func(r *web.Request) {
+		r.User[Numbered]() // want `Request\.User\[user\.Numbered\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(wrong type for method AuthIdentifier\)$`
+	},
+	// A guard logs in users of one type, so an interface isn't that of any user.
+	func(r *web.Request) {
+		auth.User[any](r) // want `auth\.User\[interface \{\}\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\)$`
+	},
+	func(r *web.Request) {
+		auth.User[Named](r) // want `auth\.User\[user\.Named\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthRememberToken\)$`
+	},
+	func(r *web.Request) {
+		auth.User[*Team](r) // want `auth\.User\[\*user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\)$`
+	},
+	func(r *web.Request) {
+		auth.User[Box[int]](r) // want `auth\.User\[user\.Box\[int\]\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\)$`
+	},
+	func(r *web.Request) {
+		(Guest{r}).User[Team]() // want `Request\.User\[user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\)$`
+	},
+	// A function that is called later is one that panics later.
+	func(r *web.Request) {
+		read := auth.User[Team] // want `auth\.User\[user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\)$`
+		read(r)
+	},
+	// An ability reads the user before it runs, also one for guests.
+	func(r *web.Request) {
+		auth.Authorize(r, manages(&Team{ID: 1})) // want `auth\.Authorize\[user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\); for a subject that isn't the logged-in user, call auth\.AuthorizeFor$`
+	},
+	func(r *web.Request) {
+		auth.Can(r, manages(&Team{ID: 1})) // want `auth\.Can\[user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\); for a subject that isn't the logged-in user, call auth\.Allows$`
+	},
+	func(r *web.Request) {
+		auth.Can(r, views(&Team{ID: 1})) // want `auth\.Can\[user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\); for a subject that isn't the logged-in user, call auth\.Allows$`
+	},
+	func(r *web.Request) {
+		auth.Authorize(r, pointed) // want `auth\.Authorize\[user\.Pointed\] panics on every call, since no guard can log in a user of that type: only \*user\.Pointed implements auth\.Authenticatable, so give its auth methods value receivers$`
+	},
+	func(r *web.Request) {
+		manages(&Team{ID: 1}).Allowed(r) // want `Allowed of an auth\.Ability\[user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\); for a subject that isn't the logged-in user, call auth\.Allows$`
+	},
+	func(r *web.Request) {
+		views(&Team{ID: 1}).Allowed(r) // want `Allowed of an auth\.GuestAbility\[user\.Team\] panics on every call, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\); for a subject that isn't the logged-in user, call auth\.Allows$`
+	},
+	func(r *web.Request) {
+		auth.User[Member](r)
+		r.User[Member]()
+		auth.Authorize(r, edits(&Team{ID: 1}))
+		auth.Can(r, edits(&Team{ID: 1}))
+		edits(&Team{ID: 1}).Allowed(r)
+	},
+	// These read no guard.
+	func(r *web.Request) {
+		auth.AuthorizeFor(r, &Team{ID: 1}, manages(&Team{ID: 1}))
+		auth.Allows(r, &Team{ID: 1}, manages(&Team{ID: 1}))
+		auth.Found(&Team{ID: 1}, nil)
+	},
+}
+
+// Joined tells whether the callback of a channel for a Member has run.
+var Joined bool
+
+// Channels are the cases that each register one channel, called here.
+var Channels = []func(channel *routing.Channels){
+	func(channel *routing.Channels) {
+		channel.Private("here", joinTeam) // want `Channels\.Private\[user\.Team\] panics on every subscription, since no guard can log in a user of that type: it doesn't implement auth\.Authenticatable \(missing method AuthIdentifier\)$`
+	},
+	func(channel *routing.Channels) {
+		channel.Presence("here", joinPointed) // want `Channels\.Presence\[user\.Pointed\] panics on every subscription, since no guard can log in a user of that type: only \*user\.Pointed implements auth\.Authenticatable, so give its auth methods value receivers$`
+	},
+	func(channel *routing.Channels) {
+		channel.Private("here", func(_ *web.Request, _ *Member) (bool, error) {
+			Joined = true
+
+			return false, nil
+		})
+	},
+	func(channel *routing.Channels) {
+		channel.Presence("here", func(*web.Request, *Member) (*broadcast.Member, error) {
+			Joined = true
+
+			return nil, nil
+		})
+	},
+}

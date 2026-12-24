@@ -5,6 +5,7 @@ package analyzers
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/builderresult"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
@@ -38,4 +39,5 @@ var All = []*analysis.Analyzer{
 	routeurl.Analyzer,
 	webform.Analyzer,
 	queuejob.Analyzer,
+	authuser.Analyzer,
 }
