@@ -71,9 +71,7 @@ var Searches = []func(ctx context.Context) error{
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := search.Query[models.Post]("go").When(true, func(q *search.Builder[models.Post]) *search.Builder[models.Post] {
-			return q.WhereEq("slgu", "a") // want "`models.Post` has no column `slgu` \\(did you mean \"slug\"\\?\\)"
-		}).Get(ctx)
+		_, err := search.Query[models.Post]("go").WhereEq("slgu", "a").Get(ctx) // want "`models.Post` has no column `slgu` \\(did you mean \"slug\"\\?\\)"
 		return err
 	},
 	// The builder compares the name as it is.
@@ -128,6 +126,7 @@ var Searches = []func(ctx context.Context) error{
 			Latest().
 			Oldest("slug").
 			With("user").
+			When(true, func(q *search.Builder[models.Post]) *search.Builder[models.Post] { return q.WhereEq("slug", "a") }).
 			Get(ctx)
 		return err
 	},

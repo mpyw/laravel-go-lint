@@ -560,23 +560,23 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `search/query.go:363` | error | ``"search: the `database` engine runs `search.Query[%s]` as a query of the model's table, so it has no request for Options; use the Where methods and Limit, or set SEARCH_ENGINE to an engine that keeps an index"`` | Missed | MR325 |
 | `search/query.go:373` | error | ``"search: the `database` engine searches `%s`'s table, which has none of the text fields of `%s`; tag a field that's also a column of `%[1]s`, or set SEARCH_ENGINE to an engine that keeps an index"`` | Missed | MR325 |
 | `search/query.go:393` | error | ``"search: the `database` engine searches `%s`'s table, which has no column `%s` for `%s`'s `%s` field; filter and sort by fields that are columns of `%[1]s`, or set SEARCH_ENGINE to an engine that keeps an index"`` | Missed | MR325 |
-| `search/query.go:408` | error | ``"search: a search of `%s` can't %s on `%s`, which isn't tagged `search:%q`; add `%[4]s` to the search tag of `%[6]s`'s `%[5]s` field"`` | Reported | searchquery: M9 |
-| `search/query.go:412` | error | ``"search: `%s` has no field for `%s`; `%s`'s SearchDocument returns a `%[1]s`, whose fields replace the model's in the index, so add the field to `%[1]s`, tagged `search:%[4]q`"`` | Reported | searchquery: M9 |
-| `search/query.go:415` | error | ``"search: `%s` has no column `%s`"`` | Reported | searchquery: M9 |
+| `search/query.go:408` | error | ``"search: a search of `%s` can't %s on `%s`, which isn't tagged `search:%q`; add `%[4]s` to the search tag of `%[6]s`'s `%[5]s` field"`` | Reported | searchquery: SE9 |
+| `search/query.go:412` | error | ``"search: `%s` has no field for `%s`; `%s`'s SearchDocument returns a `%[1]s`, whose fields replace the model's in the index, so add the field to `%[1]s`, tagged `search:%[4]q`"`` | Reported | searchquery: SE9 |
+| `search/query.go:415` | error | ``"search: `%s` has no column `%s`"`` | Reported | searchquery: SE9 |
 | `search/query.go:696` | error | `"it's a %s"` | Internal | `parseKeys` wraps it in its own error (`:700`). |
 | `search/query.go:700` | error | `"search: the engine found the key %q in index %s, which isn't a key of %s: %w"` | Out of scope | The key is what the search engine's index holds. |
 | `search/search.go:163` | error | `"search: SEARCH_ENGINE is set to %q, which isn't a search engine: use database, %s, or an engine in laravel.Options.SearchEngines"` | Missed | MR325 |
 | `search/search.go:174` | error | `"search: laravel.Options.Searchable lists %s twice: list it once"` | Missed | #2 |
 | `search/search.go:178` | error | `"search: %s and %s both use the index %s: give one a SearchIndex method that names another index"` | Missed | #2 |
-| `search/search.go:193` | error | `"search: laravel.Options.Searchable lists %v, which isn't a model: list a zero value of each model type, such as models.Post{}"` | Reported | searchmodel: M7 |
-| `search/search.go:203` | error | `"search: %s's SearchDocument has the wrong signature: it's func (%s) SearchDocument(ctx context.Context) (%[2]sDocument, error), returning a struct with search tags"` | Reported | searchmodel: M4 |
-| `search/search.go:217` | error | `"search: %s's SearchIndexed has the wrong signature: it's func (%s) SearchIndexed(q *model.Builder[%[2]s]) *model.Builder[%[2]s]"` | Reported | searchmodel: M5 |
-| `search/search.go:222` | error | `"search: %s's SearchEmbeddingDimensions has the wrong signature: it's func (%s) SearchEmbeddingDimensions() int"` | Reported | searchmodel: M5 |
+| `search/search.go:193` | error | `"search: laravel.Options.Searchable lists %v, which isn't a model: list a zero value of each model type, such as models.Post{}"` | Reported | searchmodel: SE7 |
+| `search/search.go:203` | error | `"search: %s's SearchDocument has the wrong signature: it's func (%s) SearchDocument(ctx context.Context) (%[2]sDocument, error), returning a struct with search tags"` | Reported | searchmodel: SE4 |
+| `search/search.go:217` | error | `"search: %s's SearchIndexed has the wrong signature: it's func (%s) SearchIndexed(q *model.Builder[%[2]s]) *model.Builder[%[2]s]"` | Reported | searchmodel: SE5 |
+| `search/search.go:222` | error | `"search: %s's SearchEmbeddingDimensions has the wrong signature: it's func (%s) SearchEmbeddingDimensions() int"` | Reported | searchmodel: SE5 |
 | `search/search.go:225` | error | `"search: %s's SearchEmbeddingDimensions returns %d, but an embedding has at least 1 dimension; return your embedding model's dimensions, such as 1536"` | Missed | #2 |
 | `search/search.go:228` | error | ``"search: %s embeds its rows into `%s`, so its tagged `%[2]s` field would be replaced; rename the field's column"`` | Missed | #2 |
-| `search/search.go:233` | error | `"search: %s's SearchEmbeddingInput has the wrong signature: it's func (%s) SearchEmbeddingInput() string"` | Reported | searchmodel: M5 |
+| `search/search.go:233` | error | `"search: %s's SearchEmbeddingInput has the wrong signature: it's func (%s) SearchEmbeddingInput() string"` | Reported | searchmodel: SE5 |
 | `search/search.go:236` | error | `"search: %s has a SearchEmbeddingInput method, but Laravel doesn't embed it; give it a SearchEmbeddingDimensions method that returns your embedding model's dimensions, such as func (%s) SearchEmbeddingDimensions() int { return 1536 }"` | Missed | #2 |
-| `search/search.go:242` | error | `"search: %s's SearchNeedsReindex has the wrong signature: it's func (%s) SearchNeedsReindex(e model.Updated[%[2]s]) bool"` | Reported | searchmodel: M5 |
+| `search/search.go:242` | error | `"search: %s's SearchNeedsReindex has the wrong signature: it's func (%s) SearchNeedsReindex(e model.Updated[%[2]s]) bool"` | Reported | searchmodel: SE5 |
 | `search/search.go:284` | panic | `"%v needs an application with search, but the application has none: build it with laravel.New"` | Out of scope | `laravel.New` gives each application its searcher, so only another implementation of an application has none. |
 | `search/search.go:306` | error | `"search: %s isn't searchable: list %[1]s{} in laravel.Options.Searchable"` | Missed | #2 |
 | `search/search.go:318` | error | ``"search: no searchable model is called `%s`, and no model is listed in `laravel.Options.Searchable`"`` | Missed | MR326 |
@@ -605,13 +605,13 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `search/tags.go:26` | error | `"search: %w"` | Missed | MR17 |
 | `search/tags.go:47` | error | `"search: %s.%s has a search tag, but it isn't a column: tag a column, such as a string field"` | Missed | #2 |
 | `search/tags.go:62` | error | `"search: %s has a SearchDocument method, so the index holds %s's tagged fields, and %[1]s.%[3]s's search tag does nothing: move it to %[2]s"` | Missed | #2 |
-| `search/tags.go:70` | error | `"search: %s has no field that a search matches: tag the fields to search with search:\"text\", search:\"prefix\", or search:\"fulltext\", such as a Title string field"` | Reported | searchmodel: M1 |
-| `search/tags.go:103` | error | `"search: %s has the search tag option %q, which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable"` | Reported | searchmodel: M1 |
-| `search/tags.go:109` | error | `"search: %s's search tag has more than one of text, prefix, and fulltext: keep the one that says how the field matches"` | Reported | searchmodel: M1 |
-| `search/tags.go:115` | error | `"search: %s is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID"` | Reported | searchmodel: M1 |
-| `search/tags.go:117` | error | `"search: %s's search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:\"text,weight=3\""` | Reported | searchmodel: M1 |
-| `search/tags.go:119` | error | `"search: %s is tagged to match text, but it's a %s: tag a string field"` | Reported | searchmodel: M1 |
-| `search/tags.go:121` | error | `"search: %s is a %s, which an index can't hold: tag a string, number, bool, or time.Time field"` | Reported | searchmodel: M1 |
+| `search/tags.go:70` | error | `"search: %s has no field that a search matches: tag the fields to search with search:\"text\", search:\"prefix\", or search:\"fulltext\", such as a Title string field"` | Reported | searchmodel: SE1 |
+| `search/tags.go:103` | error | `"search: %s has the search tag option %q, which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable"` | Reported | searchmodel: SE1 |
+| `search/tags.go:109` | error | `"search: %s's search tag has more than one of text, prefix, and fulltext: keep the one that says how the field matches"` | Reported | searchmodel: SE1 |
+| `search/tags.go:115` | error | `"search: %s is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID"` | Reported | searchmodel: SE1 |
+| `search/tags.go:117` | error | `"search: %s's search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:\"text,weight=3\""` | Reported | searchmodel: SE1 |
+| `search/tags.go:119` | error | `"search: %s is tagged to match text, but it's a %s: tag a string field"` | Reported | searchmodel: SE1 |
+| `search/tags.go:121` | error | `"search: %s is a %s, which an index can't hold: tag a string, number, bool, or time.Time field"` | Reported | searchmodel: SE1 |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
