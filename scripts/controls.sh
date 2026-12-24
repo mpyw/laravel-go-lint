@@ -1763,7 +1763,7 @@ control "the validation page shows a Rules method in words the analyzer doesn't 
     's/returns \[\]validation\.Rule, so/returns []validation.Rules, so/' \
     go test -count=1 ./internal/readme
 control "the validation page lists a silent example that reports" docs/validation.md \
-    's/Bio validation\.Sometimes\[\*string\]/Bio *validation.Sometimes[string]/' \
+    's/(\n\tBio )validation\.Sometimes\[\*string\]/$1*validation.Sometimes[string]/' \
     go test -count=1 ./internal/readme
 control "a binding call refuses a name with path syntax" internal/validation/form/form.go \
     's/if w\.schema && f\.hasPathSyntax/if f.hasPathSyntax/' \
@@ -1933,10 +1933,10 @@ control "only the last embedded pointer counts" internal/validation/form/form.go
     's/at\.pointer \|\| //' \
     go test -count=1 ./validationrule
 control "a pointer to a Sometimes's Value is taken" internal/validation/form/pointer.go \
-    's/ && sometimesValue\(at\.t\) == nil//' \
+    's/(return isStruct\(t\)) && sometimesValue\(t\) == nil/$1/' \
     go test -count=1 ./validationrule
 control "a pointer into a struct that reads text is taken" internal/validation/form/pointer.go \
-    's/ && !readsText\(at\.t\)//' \
+    's/(sometimesValue\(t\) == nil) && !readsText\(t\)/$1/' \
     go test -count=1 ./validationrule
 control "a struct behind a pointer is a part of the form" internal/validation/form/pointer.go \
     's/inForm: atForm\}/inForm: atForm || at.inForm}/' \
@@ -2020,16 +2020,16 @@ control "a pointer that leads out of the form is of a hidden field" internal/val
     's/(NewPointer\(at\.last\(\)\)\n\tif )!at\.inForm/$1false/' \
     go test -count=1 ./validationrule
 control "every struct around a field reads text" internal/validation/form/pointer.go \
-    's/isStruct\(f\.t\) && readsText\(f\.t\)/isStruct(f.t)/' \
+    's/isStruct\(ft\) && readsText\(ft\)/isStruct(ft)/' \
     go test -count=1 ./validationrule
 control "a value that reads text is always a struct" internal/validation/form/pointer.go \
-    's/isStruct\(f\.t\) && readsText/readsText/' \
+    's/isStruct\(ft\) && readsText/readsText/' \
     go test -count=1 ./validationrule
 control "a scalar field holds every place before it" internal/validation/form/pointer.go \
     's/start <= offset && //' \
     go test -count=1 ./validationrule
 control "a scalar field holds every place after it" internal/validation/form/pointer.go \
-    's/ && offset < start\+sizes\.Sizeof\(f\.t\)//' \
+    's/ && offset < start\+sizes\.Sizeof\(ft\)//' \
     go test -count=1 ./validationrule
 control "a place is found from the struct around it alone" internal/validation/form/pointer.go \
     's/offset \+= sizes/offset = sizes/' \
@@ -2183,10 +2183,10 @@ control "a rule.Distinct on a field that isn't known is read" internal/validatio
     's/if field == nil \|\| inEach/if inEach/' \
     go test -count=1 ./validationrule
 control "the fix of a rule.Distinct is always rule.Each" internal/validation/rules/rules.go \
-    's/(value to compare with"\n\tif )holdsValues\(field\.Type\)/$1true/' \
+    's/(here no rule\.Each does"\n\tif )holdsValues\(field\.Type\)/$1true/' \
     go test -count=1 ./validationrule
 control "the fix of a rule.Distinct is never given" internal/validation/rules/rules.go \
-    's/(value to compare with"\n\tif )holdsValues\(field\.Type\)/$1false/' \
+    's/(here no rule\.Each does"\n\tif )holdsValues\(field\.Type\)/$1false/' \
     go test -count=1 ./validationrule
 control "a rule that is a variable isn't known" internal/validation/rules/rules.go \
     's/return c\.ready\(ast\.Unparen\(e\)\), nil/return "", nil/' \
@@ -2267,7 +2267,7 @@ control "a pointer to any type is an upload" internal/validation/form/form.go \
     's/return ok && isDeclared\(p\.Elem\(\), webPath, "Upload"\)/_ = p\n\n\treturn ok/' \
     go test -count=1 ./validationrule
 control "another name of *web.Upload is no upload" internal/validation/form/form.go \
-    's/types\.Unalias\(element\(t\)\)/element(t)/' \
+    's/types\.Unalias\(t\)\.\(\*types\.Pointer\)/t.(*types.Pointer)/' \
     go test -count=1 ./validationrule
 control --in-place "a rule.Distinct that fails has a want" testdata/validation/distinct/distinct.go \
     's/(&f\.Meta, rule\.Each\([^\n]*)/$1 \/\/ want `passes`/' \
@@ -2376,7 +2376,7 @@ control "a size rule isn't read" internal/validation/rules/rules.go \
     's/c\.size\(name, e, field, other\)/_ = other/' \
     go test -count=1 ./validationrule
 control "the other field of a size rule isn't read" internal/validation/rules/rules.go \
-    's/other = c\.pointer\(call\.Args\[0\]\)/_ = other; c.pointer(call.Args[0])/' \
+    's/other = c\.pointer\(call\.Args\[0\], false\)/_ = other; c.pointer(call.Args[0], false)/' \
     go test -count=1 ./validationrule
 control "a size rule isn't known" internal/validation/rules/size.go \
     's/\t"Between": [^\n]*\n//' \
@@ -2397,7 +2397,7 @@ control "a size is compared with a field that has none" internal/validation/rule
     's/case against == form\.Sizeless:/case false:/' \
     go test -count=1 ./validationrule
 control "the other field without a size isn't named" internal/validation/rules/size.go \
-    's/ \+ ", which %s\.%s holds"(\n\t\targs = append\(args, other\.Type), c\.form\.Type, other\.Path/$1/' \
+    's/, the type of %s\.%s, has none"/, has none"/; s/(args = append\(args, other\.Type), c\.form\.Type, other\.Path\)/$1)/' \
     go test -count=1 ./validationrule
 control "the fix of a size rule without another field is a rule of dates" internal/validation/rules/size.go \
     's/other != nil && form\.AreDates/form.AreDates/' \
@@ -2495,6 +2495,158 @@ control --in-place "a size rule that always fails has no want" testdata/validati
 control "the validation page shows a size rule in words the analyzer doesn't give" docs/validation.md \
     's/it needs a size, and/it takes a size, and/' \
     go test -count=1 ./internal/readme
+
+# The fixes and the hints that the reports of the validation area end with.
+control "a database rule on any struct goes to one of its fields" internal/validation/rules/rules.go \
+    's/ && form\.HasComparedField\(field\.Type\)//' \
+    go test -count=1 ./validationrule
+control "a database rule on an element goes to one of its fields" internal/validation/rules/rules.go \
+    's/if !inEach\(field\) && form\.HasComparedField/if form.HasComparedField/' \
+    go test -count=1 ./validationrule
+control "a struct has a compared field whatever its fields are" internal/validation/form/pointer.go \
+    's/return ok\n\t\}\)\n\}\n\n\/\/ TakesRules/_ = ok\n\n\t\treturn true\n\t})\n}\n\n\/\/ TakesRules/' \
+    go test -count=1 ./validationrule
+control "a struct in a Sometimes has a field that For finds" internal/validation/form/pointer.go \
+    's/return isPlain\(t\) && slices\.ContainsFunc\(indexFields\(t,/return slices.ContainsFunc(indexFields(unwrap(t),/' \
+    go test -count=1 ./validationrule
+control "the user can change the type of any list of uploads" internal/validation/rules/rules.go \
+    's/form\.ListsUploads\(field\.Type\) && c\.declares\(field\)/form.ListsUploads(field.Type)/' \
+    go test -count=1 ./validationrule
+control "a list of uploads in a list is a field" internal/validation/rules/rules.go \
+    's/ && !inEach\(field\) && form\.ListsUploads/ \&\& form.ListsUploads/' \
+    go test -count=1 ./validationrule
+control "an array of uploads is to change where a rule reads no upload" internal/validation/rules/rules.go \
+    's/if c\.uploads && !inEach\(field\) && form\.ListsUploads/if !inEach(field) \&\& form.ListsUploads/' \
+    go test -count=1 ./validationrule
+control "an array of anything lists uploads" internal/validation/form/form.go \
+    's/return isUpload\(element\(t\)\) && !HoldsUploads\(t\)/return !HoldsUploads(t)/' \
+    go test -count=1 ./validationrule
+control "a list that a request binds uploads to is to change" internal/validation/form/form.go \
+    's/return isUpload\(element\(t\)\) && !HoldsUploads\(t\)/return isUpload(element(t))/' \
+    go test -count=1 ./validationrule
+control "the user can change a field of any module" internal/validation/rules/rules.go \
+    's/return hint\.Ours\(c\.pass, field\.Var\.Pkg\(\)\) && types/return types/' \
+    go test -count=1 ./validationrule
+control "a field of a type parameter's type is the user's to change" internal/validation/rules/rules.go \
+    's/ && types\.Identical\(field\.Var\.Type\(\), field\.Var\.Origin\(\)\.Type\(\)\)//' \
+    go test -count=1 ./validationrule
+control "rules that name a variable of the function can go to another" internal/validation/rules/rules.go \
+    's/\t\t\t\talone = false/\t\t\t\talone = true/' \
+    go test -count=1 ./validationrule
+control "no rules can go to another function" internal/validation/rules/rules.go \
+    's/\talone := true/\talone := false/' \
+    go test -count=1 ./validationrule
+control "the name of a package is a variable of the function" internal/validation/rules/rules.go \
+    's/obj != nil && !imported && obj/obj != nil \&\& (true || imported) \&\& obj/' \
+    go test -count=1 ./validationrule
+control "a method is a variable of the function" internal/validation/rules/rules.go \
+    's/ && obj\.Parent\(\) != nil && / \&\& /' \
+    go test -count=1 ./validationrule
+control "a variable of the package is one of the function" internal/validation/rules/rules.go \
+    's/ && obj\.Parent\(\) != obj\.Pkg\(\)\.Scope\(\)//' \
+    go test -count=1 ./validationrule
+control "a comparison with a field behind a pointer can go to its struct" internal/validation/rules/rules.go \
+    's/c\.pointer\(call\.Args\[0\], false\)/c.pointer(call.Args[0], true)/' \
+    go test -count=1 ./validationrule
+control "a generic struct takes a Rules method for one of its types" internal/validation/form/pointer.go \
+    's/named\.TypeArgs\(\) != nil \|\| //' \
+    go test -count=1 ./validationrule
+control "a type that a function declares takes a Rules method" internal/validation/form/pointer.go \
+    's/ \|\| named\.Obj\(\)\.Parent\(\) != named\.Obj\(\)\.Pkg\(\)\.Scope\(\)//' \
+    go test -count=1 ./validationrule
+control "a struct with a Rules method takes another" internal/validation/form/pointer.go \
+    's/return rules == nil && isPlain/_ = rules\n\n\treturn isPlain/' \
+    go test -count=1 ./validationrule
+control "a struct that reads text takes a Rules method" internal/validation/form/pointer.go \
+    's/return rules == nil && isPlain\(t\)/return rules == nil/' \
+    go test -count=1 ./validationrule
+control "a struct of another module takes a Rules method" internal/validation/rules/rules.go \
+    's/if hint\.Editable\(pass, t\) \{/if true {/' \
+    go test -count=1 ./validationrule
+control "a struct without a name is always the user's" internal/validation/rules/rules.go \
+    's/; ok && hint\.Ours\(pass, st\.Field\(0\)\.Pkg\(\)\) \{/; ok || st != nil {/' \
+    go test -count=1 ./internal/validation/rules
+control "the keys of any field are to change for rule.Each" internal/validation/rules/rules.go \
+    's/if keyed == nil \{/if false {/' \
+    go test -count=1 ./validationrule
+control "a map behind a pointer has no keys" internal/validation/form/form.go \
+    's/unwrap\(t\)\.Underlying\(\)\.\(\*types\.Map\)/t.Underlying().(*types.Map)/' \
+    go test -count=1 ./validationrule
+control "a comparison with a number is one of two dates" internal/validation/rules/date.go \
+    's/\(held == 0 \|\| /(/' \
+    go test -count=1 ./validationrule
+control "the user can change a field with a date of any module" internal/validation/rules/date.go \
+    's/ \|\| !c\.declares\(field\)//' \
+    go test -count=1 ./validationrule
+control "the user can change the other date of any module" internal/validation/rules/date.go \
+    's/ \|\| !c\.declares\(limit\)//' \
+    go test -count=1 ./validationrule
+control "a time to compare with is a date" internal/validation/rules/date.go \
+    's/case held == form\.Instant:/case false:/' \
+    go test -count=1 ./validationrule
+control "a date is written as a time is" internal/validation/rules/date.go \
+    's/"as 2006-01-02"/"in RFC 3339"/' \
+    go test -count=1 ./validationrule
+control "a rule.DateFormat on any field is one on a date" internal/validation/rules/date.go \
+    's/case name == "DateFormat" && read != 0:/case name == "DateFormat":/' \
+    go test -count=1 ./validationrule
+control "a comparison of a field without a size is to be removed" internal/validation/rules/size.go \
+    's/if dated == "" \{/if true {/' \
+    go test -count=1 ./validationrule
+control "a date without a size is a value of any kind" internal/validation/rules/size.go \
+    's/if dates != 0 \{/if dates > 99 {/' \
+    go test -count=1 ./validationrule
+control "every field without a size is a bool" internal/validation/rules/size.go \
+    's/; ok \{(\n\t\treturn "remove the rule, or use rule\.Accepted)/; ok || value != nil {$1/' \
+    go test -count=1 ./validationrule
+control "a number is compared with text" internal/validation/rules/size.go \
+    's/form\.Value: +"holds a number"/form.Value: "holds text"/' \
+    go test -count=1 ./validationrule
+control "the number of two fields is the text" internal/validation/rules/size.go \
+    's/if against == form\.Length \{/if false {/' \
+    go test -count=1 ./validationrule
+control "a list may hold one number" internal/validation/rules/size.go \
+    's/if measure != form\.ItemCount && against != form\.ItemCount && /if /' \
+    go test -count=1 ./validationrule
+control "the user can make a text of any module a number" internal/validation/rules/size.go \
+    's/ && c\.declares\(text\)//' \
+    go test -count=1 ./validationrule
+control "a Sometimes in a type of its own is taken out of it" internal/validation/form/form.go \
+    's/\(!found \|\| types\.Identical/(false || types.Identical/; s/inner, found := bare\(f\.Type\(\)\)/inner, _ := bare(f.Type())/' \
+    go test -count=1 ./validationform
+control "a field gets the type that it has" internal/validation/form/form.go \
+    's/ \|\| types\.Identical\(whole, f\.Type\(\)\)//' \
+    go test -count=1 ./validationform
+control "an embedded Sometimes gets the type that it has" internal/validation/form/form.go \
+    's/if !f\.Embedded\(\) && \(!found/if (!found/' \
+    go test -count=1 ./validationform
+control "a Sometimes stays inside a Sometimes" internal/validation/form/form.go \
+    's/inner, _ := bare\(value\)\n\t\treturn inner, true/return value, true/' \
+    go test -count=1 ./validationform
+control "a pointer to a Sometimes is lost" internal/validation/form/form.go \
+    's/return types\.NewPointer\(elem\), found/return elem, found/' \
+    go test -count=1 ./validationform
+control "a map of Sometimes loses its keys" internal/validation/form/form.go \
+    's/types\.NewMap\(u\.Key\(\), elem\)/types.NewMap(types.Typ[types.String], elem)/' \
+    go test -count=1 ./validationform
+control "an embedded Sometimes has a name" internal/validation/entry/entry.go \
+    's/if field\.Embedded\(\) \{/if false {/' \
+    go test -count=1 ./validationform
+control "a Sometimes of another module is the user's to move" internal/validation/entry/entry.go \
+    's/if field == nil \|\| !hint\.Ours\(pass, field\.Pkg\(\)\) \{/if field == nil {/' \
+    go test -count=1 ./internal/validation/entry
+control "a lookbehind isn't one that Go refuses" internal/validation/argument/pattern.go \
+    's/, "\(\?<=", "\(\?<!"\}/}/' \
+    go test -count=1 ./validationrule
+control "a lookahead for what isn't there is no lookaround" internal/validation/argument/pattern.go \
+    's/ "\(\?!",//' \
+    go test -count=1 ./validationrule
+control "every escape that Go refuses is a backreference" internal/validation/argument/pattern.go \
+    's/\^\\\\\[1-9\]\$/^\\\\.\$/' \
+    go test -count=1 ./validationrule
+control "a number in a class is a backreference" internal/validation/argument/pattern.go \
+    's/ && !strings\.Contains\(pattern, "\["\)//' \
+    go test -count=1 ./validationrule
 
 # The arguments that a rule is built with: the dates of rule.After and the like.
 control "a rule that compares dates isn't known" internal/validation/argument/moment.go \

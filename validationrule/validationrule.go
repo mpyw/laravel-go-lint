@@ -55,6 +55,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/validation/argument"
 	"github.com/mpyw/laravel-go-lint/internal/validation/rules"
 )
@@ -89,7 +90,7 @@ var Analyzer = &analysis.Analyzer{
 					return
 				}
 				text := constant.StringVal(pattern)
-				if message := cmp.Or(compilePanic(text), argument.Pattern(fn.Name(), text)); message != "" {
+				if message := cmp.Or(hint.Add(compilePanic(text), argument.PatternHint(text)), argument.Pattern(fn.Name(), text)); message != "" {
 					pass.ReportRangef(call.Args[0], "%s", message)
 				}
 			case rulePath + ".DateFormat":

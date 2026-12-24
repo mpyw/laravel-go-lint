@@ -49,6 +49,11 @@ type named struct {
 	Slots album `json:"slots"`
 }
 
+// shelf has as many of anything as it has slots.
+type shelf[T any] struct {
+	Slots [2]T `json:"slots"`
+}
+
 type loose struct {
 	Photos any `json:"photos"`
 	Avatar any `json:"avatar"`
@@ -60,6 +65,8 @@ type wrapped struct {
 	Raw     []byte
 	Numbers []*int
 	Files   []web.Upload
+	Pairs   [][2]*web.Upload
+	Names   [2]string
 }
 
 // sent returns the errors that a request's input has.
@@ -151,11 +158,15 @@ var Fields = []Case{
 	// uploads, and the elements of rooms are lists.
 	func(r *web.Request) (validation.Errors, error) {
 		var f post
-		return sent(r.ValidateInto(&f, rule.Field(&f.Slots, rule.Image))) // want `rule\.Image on upload\.post\.slots fails for every value: it checks one upload, not \[2\]\*web\.Upload$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Slots, rule.Image))) // want `rule\.Image on upload\.post\.slots fails for every value, since it checks one upload, not \[2\]\*web\.Upload: declare the field as \[\]\*web\.Upload, and put the rule in a rule\.Each$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f named
-		return sent(r.ValidateInto(&f, rule.Field(&f.Slots, rule.Image))) // want `rule\.Image on upload\.named\.slots fails for every value: it checks one upload, not upload\.album$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Slots, rule.Image))) // want `rule\.Image on upload\.named\.slots fails for every value, since it checks one upload, not upload\.album: declare the field as \[\]\*web\.Upload, and put the rule in a rule\.Each$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		var f shelf[*web.Upload]
+		return sent(r.ValidateInto(&f, rule.Field(&f.Slots, rule.Image))) // want `rule\.Image on upload\.shelf\[\*go\.laravel\.com/web\.Upload\]\.slots fails for every value: it checks one upload, not \[2\]\*web\.Upload$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f post
@@ -229,6 +240,10 @@ var Direct = []Case{
 		return validation.Validate(r.Context(), &f, rule.Field(&f.Photos, rule.Image)) // want `rule\.Image on upload\.post\.photos fails for every value: it checks one upload, not \[\]\*web\.Upload$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
+		var f post
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Slots, rule.Image)) // want `rule\.Image on upload\.post\.slots fails for every value: it checks one upload, not \[2\]\*web\.Upload$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
 		f := wrapped{List: &[]*web.Upload{{}}}
 		return validation.Validate(r.Context(), &f, rule.Field(&f.List, rule.Image)) // want `rule\.Image on upload\.wrapped\.List fails for every value: it checks one upload, not \*\[\]\*web\.Upload$`
 	},
@@ -247,10 +262,12 @@ var Direct = []Case{
 func forms() {
 	var f wrapped
 	_ = validation.For(&f,
-		rule.Field(&f.List, rule.Image),    // want `rule\.Image on upload\.wrapped\.List fails for every value: it checks one upload, not \*\[\]\*web\.Upload$`
-		rule.Field(&f.Scores, rule.Image),  // want `rule\.Image on upload\.wrapped\.Scores fails for every value: it checks one upload, not map\[int\]\*web\.Upload$`
-		rule.Field(&f.Numbers, rule.Image), // want `rule\.Image on upload\.wrapped\.Numbers fails for every value: it checks one upload, not \[\]\*int$`
-		rule.Field(&f.Files, rule.Image),   // want `rule\.Image on upload\.wrapped\.Files fails for every value: it checks one upload, not \[\]web\.Upload$`
+		rule.Field(&f.List, rule.Image),             // want `rule\.Image on upload\.wrapped\.List fails for every value: it checks one upload, not \*\[\]\*web\.Upload$`
+		rule.Field(&f.Scores, rule.Image),           // want `rule\.Image on upload\.wrapped\.Scores fails for every value: it checks one upload, not map\[int\]\*web\.Upload$`
+		rule.Field(&f.Numbers, rule.Image),          // want `rule\.Image on upload\.wrapped\.Numbers fails for every value: it checks one upload, not \[\]\*int$`
+		rule.Field(&f.Names, rule.Image),            // want `rule\.Image on upload\.wrapped\.Names fails for every value: it checks one upload, not \[2\]string$`
+		rule.Field(&f.Pairs, rule.Each(rule.Image)), // want `rule\.Image on upload\.wrapped\.Pairs\.\* fails for every value: it checks one upload, not \[2\]\*web\.Upload$`
+		rule.Field(&f.Files, rule.Image),            // want `rule\.Image on upload\.wrapped\.Files fails for every value: it checks one upload, not \[\]web\.Upload$`
 	)
 }
 

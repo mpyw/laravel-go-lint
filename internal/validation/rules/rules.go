@@ -24,6 +24,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
@@ -129,7 +130,7 @@ func Run(pass *analysis.Pass) {
 		}
 		for _, arg := range args[at+1:] {
 			if name, field := c.built(arg); name == "Field" {
-				c.rules(field.Args[1:], c.pointer(field.Args[0]))
+				c.rules(field.Args[1:], c.pointer(field.Args[0], c.standAlone(field.Args[1:])))
 			}
 		}
 	})
@@ -185,14 +186,18 @@ func (c *check) place(e ast.Expr) (*types.Var, []int) {
 }
 
 // pointer checks a field pointer, and returns the field when the framework is
-// known to take the pointer, and nil otherwise.
-func (c *check) pointer(e ast.Expr) *form.Field {
+// known to take the pointer, and nil otherwise. movable is whether the rules of the
+// field can go to a Rules method of another struct.
+func (c *check) pointer(e ast.Expr, movable bool) *form.Field {
 	root, index := c.place(addressed(e))
 	if root == nil {
 		return nil
 	}
-	field, refusal := c.form.Lookup(c.pass.TypesSizes, root, index)
+	field, refusal, pointed := c.form.Lookup(c.pass.TypesSizes, root, index)
 	if refusal != "" {
+		if pointed != nil && movable {
+			refusal = hint.Add(refusal, rulesHint(c.pass, pointed))
+		}
 		c.pass.ReportRangef(e, "%s", refusal)
 	}
 
@@ -221,11 +226,11 @@ func (c *check) rules(list []ast.Expr, field *form.Field) {
 			}
 			item, refused := form.Item(field.Type)
 			if !refused {
-				c.rules(call.Args, &form.Field{Path: field.Path + ".*", Type: item})
+				c.rules(call.Args, &form.Field{Path: field.Path + ".*", Type: item, Var: field.Var})
 				continue
 			}
 			if words := schema.TypeWords("rule.Each on %s.%s requires a slice, array, or map field, not %s", c.form.Type, field.Path, field.Type); words != "" {
-				c.pass.ReportRangef(call, "%s", words)
+				c.pass.ReportRangef(call, "%s", hint.Add(words, keysHint(field.Type)))
 			}
 		case "Exists", "Unique":
 			c.database("rule."+name, call, field)
@@ -236,7 +241,7 @@ func (c *check) rules(list []ast.Expr, field *form.Field) {
 		default:
 			var other, limit *form.Field
 			if comparisons[name] {
-				other = c.pointer(call.Args[0])
+				other = c.pointer(call.Args[0], false)
 				limit = c.dateLimit(call.Args[0], other)
 			}
 			c.date(name, e, field, limit)
@@ -268,6 +273,10 @@ func (c *check) database(name string, call *ast.CallExpr, field *form.Field) {
 			format += ", and name the column"
 		}
 	}
+	if !inEach(field) && form.HasComparedField(field.Type) {
+		format = "%s on %s.%s fails for every value, without a query, since it can't compare a struct with a column: " +
+			"give the rule to the field of %s whose value the column holds"
+	}
 	if words := schema.TypeWords(format, name, c.form.Type, field.Path, field.Type); words != "" {
 		c.pass.ReportRangef(call, "%s", words)
 	}
@@ -281,9 +290,9 @@ func (c *check) distinct(e ast.Expr, field *form.Field) {
 	if field == nil || inEach(field) {
 		return
 	}
-	format := "rule.Distinct on %s.%s never fails: outside rule.Each, it has no other value to compare with"
+	format := "rule.Distinct on %s.%s never fails, since it compares only the values that one rule.Each gives it, and here no rule.Each does"
 	if holdsValues(field.Type) {
-		format += eachFix
+		format = "rule.Distinct on %s.%s never fails: outside rule.Each, it has no other value to compare with" + eachFix
 	}
 	c.pass.ReportRangef(e, format, schema.TypeString(c.form.Type), field.Path)
 }
@@ -299,6 +308,10 @@ func (c *check) upload(name string, e ast.Expr, field *form.Field) {
 	if c.uploads && !inEach(field) && form.HoldsUploads(field.Type) {
 		format += eachFix
 	}
+	if c.uploads && !inEach(field) && form.ListsUploads(field.Type) && c.declares(field) {
+		format = "rule.%s on %s.%s fails for every value, since it checks one upload, not %s: " +
+			"declare the field as []*web.Upload, and put the rule in a rule.Each"
+	}
 	if words := schema.TypeWords(format, name, c.form.Type, field.Path, field.Type); words != "" {
 		c.pass.ReportRangef(e, "%s", words)
 	}
@@ -306,6 +319,68 @@ func (c *check) upload(name string, e ast.Expr, field *form.Field) {
 
 // eachFix ends a report whose fix is known to be the rule in a rule.Each.
 const eachFix = "; use rule.Each to check each element"
+
+// because ends a report with its reason, and with what to change when that is certain. A
+// reason without a fix keeps the words of earlier releases.
+func because(reason, fix string) string {
+	if fix == "" {
+		return ": " + reason
+	}
+
+	return ", since " + reason + ": " + fix
+}
+
+// declares reports whether the user can change the type that field, or the one that it is
+// an item of, is declared with. That of a generic form may be a type parameter.
+func (c *check) declares(field *form.Field) bool {
+	return hint.Ours(c.pass, field.Var.Pkg()) && types.Identical(field.Var.Type(), field.Var.Origin().Type())
+}
+
+// standAlone reports whether the rules mean the same in another function: none names what
+// a function declares, such as the form.
+func (c *check) standAlone(rules []ast.Expr) bool {
+	alone := true
+	for _, e := range rules {
+		ast.Inspect(e, func(n ast.Node) bool {
+			id, _ := n.(*ast.Ident)
+			obj := c.pass.TypesInfo.Uses[id]
+			// A field and a method have no scope, and a package's name has its file's.
+			if _, imported := obj.(*types.PkgName); obj != nil && !imported && obj.Pkg() != nil && obj.Parent() != nil && obj.Parent() != obj.Pkg().Scope() {
+				alone = false
+			}
+
+			return alone
+		})
+	}
+
+	return alone
+}
+
+// rulesHint says how to define rules on t, the struct that a field of the form points to,
+// or is empty when the user can't, or when t has rules already.
+func rulesHint(pass *analysis.Pass, t types.Type) string {
+	if !form.TakesRules(t) {
+		return ""
+	}
+	if st, ok := types.Unalias(t).(*types.Struct); ok && hint.Ours(pass, st.Field(0).Pkg()) {
+		return "declare that struct as a type, with a Rules method that gives these rules"
+	}
+	if hint.Editable(pass, t) {
+		return schema.TypeWords("give %s a Rules method with these rules", t)
+	}
+
+	return ""
+}
+
+// keysHint says which maps rule.Each takes, when t, which it refuses, is another map.
+func keysHint(t types.Type) string {
+	keyed := form.StringKeyed(t)
+	if keyed == nil {
+		return ""
+	}
+
+	return "rule.Each takes only a map with string keys, such as " + types.TypeString(keyed, (*types.Package).Name)
+}
 
 // inEach reports whether field is the items of another, which a rule.Each
 // gives its rules to. A part of the path that is a * is one that the rule.Each

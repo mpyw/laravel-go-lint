@@ -124,36 +124,36 @@ var Fields = []Case{
 	// Distinct compares these elements too, but the fix isn't named for them.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Lines: [][]string{{"a"}, {"a"}}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Lines, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Lines never fails: outside rule\.Each, it has no other value to compare with$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Lines, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Lines never fails, since it compares only the values that one rule\.Each gives it, and here no rule\.Each does$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Authors: []author{{}, {}}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Authors, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Authors never fails: outside rule\.Each, it has no other value to compare with$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Authors, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Authors never fails, since it compares only the values that one rule\.Each gives it, and here no rule\.Each does$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Any: []any{"a", "a"}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Any, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Any never fails: outside rule\.Each, it has no other value to compare with$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Any, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Any never fails, since it compares only the values that one rule\.Each gives it, and here no rule\.Each does$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Extra: []any{"a", "a"}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Extra, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Extra never fails: outside rule\.Each, it has no other value to compare with$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Extra, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Extra never fails, since it compares only the values that one rule\.Each gives it, and here no rule\.Each does$`
 	},
 	// There are no elements to give the rule, or they are the bytes of one value.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Scores: map[int]int{1: 1, 2: 1}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Scores, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Scores never fails: outside rule\.Each, it has no other value to compare with$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Scores, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Scores never fails, since it compares only the values that one rule\.Each gives it, and here no rule\.Each does$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Raw: []byte("aa")}
-		return validation.Validate(ctx, &f, rule.Field(&f.Raw, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Raw never fails: outside rule\.Each, it has no other value to compare with$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Raw, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Raw never fails, since it compares only the values that one rule\.Each gives it, and here no rule\.Each does$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Title: "aa"}
-		return validation.Validate(ctx, &f, rule.Field(&f.Title, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Title never fails: outside rule\.Each, it has no other value to compare with$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Title, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Title never fails, since it compares only the values that one rule\.Each gives it, and here no rule\.Each does$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Author: author{Name: "aa"}}
-		return validation.Validate(ctx, &f, rule.Field(&f.Author, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Author never fails: outside rule\.Each, it has no other value to compare with$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Author, rule.Distinct)) // want `rule\.Distinct on distinct\.post\.Author never fails, since it compares only the values that one rule\.Each gives it, and here no rule\.Each does$`
 	},
 }
 
@@ -223,7 +223,7 @@ type line struct {
 }
 
 func (l *line) Rules() validation.Rules {
-	return validation.For(l, rule.Field(&l.SKU, rule.Distinct)) // want `rule\.Distinct on distinct\.line\.SKU never fails: outside rule\.Each, it has no other value to compare with$`
+	return validation.For(l, rule.Field(&l.SKU, rule.Distinct)) // want `rule\.Distinct on distinct\.line\.SKU never fails, since it compares only the values that one rule\.Each gives it, and here no rule\.Each does$`
 }
 
 type order struct {

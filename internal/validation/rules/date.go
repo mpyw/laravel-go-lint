@@ -57,8 +57,8 @@ func (c *check) date(name string, e ast.Expr, field, limit *form.Field) {
 	value, read := form.DatesIn(field.Type)
 	want := rule.reads
 	var limited types.Type
+	var held form.Dates
 	if limit != nil {
-		var held form.Dates
 		if limited, held = form.DatesIn(limit.Type); limited != nil {
 			want &= held
 		}
@@ -66,16 +66,21 @@ func (c *check) date(name string, e ast.Expr, field, limit *form.Field) {
 	if value == nil || read&want != 0 {
 		return
 	}
-	format, args := "rule.%s on %s.%s fails for every value: ", []any{name, c.form.Type, field.Path}
-	if read&rule.reads != 0 {
-		format += "it can't compare %s with %s"
+	format, args := "rule.%s on %s.%s fails for every value", []any{name, c.form.Type, field.Path}
+	switch {
+	case read&rule.reads != 0:
+		reason := "it can't compare %s with %s"
 		args = append(args, value, limited)
 		if limit.Path != "" {
-			format += ", which %s.%s holds"
+			reason += ", which %s.%s holds"
 			args = append(args, c.form.Type, limit.Path)
 		}
-	} else {
-		format += "it checks " + rule.words + ", not %s"
+		format += because(reason, c.dateFix(held, field, limit))
+	case name == "DateFormat" && read != 0:
+		format += because("it checks text, and the field holds a %s, which input writes "+writtenDates[read], "remove the rule")
+		args = append(args, value)
+	default:
+		format += ": it checks " + rule.words + ", not %s"
 		args = append(args, value)
 		item, _ := form.Item(field.Type)
 		if _, held := form.DatesIn(item); held&want != 0 {
@@ -88,6 +93,28 @@ func (c *check) date(name string, e ast.Expr, field, limit *form.Field) {
 	if words := schema.TypeWords(format, args...); words != "" {
 		c.pass.ReportRangef(e, "%s", words)
 	}
+}
+
+// writtenDates say how input writes a date of each kind (web/bind.go:479, :486).
+var writtenDates = map[form.Dates]string{
+	form.Calendar: "as 2006-01-02",
+	form.Instant:  "in RFC 3339",
+}
+
+// dateFix says how to compare field with limit, which holds the other kind of date, a
+// date.Date or a time.Time. It returns "" when limit holds neither, as held says, and
+// when the user can't change both fields.
+func (c *check) dateFix(held form.Dates, field, limit *form.Field) string {
+	switch {
+	case limit.Path != "" && (held == 0 || !c.declares(field) || !c.declares(limit)):
+		return ""
+	case limit.Path != "":
+		return "make both a date.Date, or both a time.Time"
+	case held == form.Instant:
+		return "convert the time.Time with date.Of"
+	}
+
+	return "convert the date.Date with its In method, which gives midnight of that day"
 }
 
 // dateLimit returns what a rule such as rule.After, given e, compares the

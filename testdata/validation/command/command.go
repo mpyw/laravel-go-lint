@@ -15,7 +15,7 @@ type address struct {
 }
 
 type form struct {
-	Homes []validation.Sometimes[address] `json:"homes"` // want `validation\.Sometimes\[main\.address\] can only be used as a direct struct field`
+	Homes []validation.Sometimes[address] `json:"homes"` // want `validation\.Sometimes\[main\.address\] can only be used as a direct struct field(?<hint> \(declare Homes as validation\.Sometimes\[\[\]main\.address\]\))$`
 }
 
 func main() {
