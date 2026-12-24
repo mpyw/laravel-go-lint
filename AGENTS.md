@@ -37,6 +37,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/model/schema` | A model's schema read from its Go type, mirroring the framework's reflection |
 | `internal/model/calls` | Which argument of each `model` function and `Builder` method is a name, and what it names. Finds the calls of `factory` and `auth` that reach those functions |
 | `internal/model/check` | The checks of calls, shared by `modelrelation` and `modelcolumn` |
+| `internal/model/fix` | The hints of the model area's reports: what to change where the framework's words name another function than the call does, or don't show the cause |
 | `internal/model/tables` | An analyzer that finds, across packages, the tables that models' `TableName` methods return and the columns their `RouteKeyName` methods return |
 | `internal/schedule/chain`, `internal/schedule/cron` | The check of a task built in one statement, and of its cron fields and times of day |
 | `internal/schedule/tick`, `internal/schedule/task` | The checks of `laravel.Tick` literals, and of calls of `go.laravel.com/task` |
@@ -159,7 +160,7 @@ An example of a report on a docs page is a ` ```diff ` block, as in `docs/app.md
 - No report doesn't prove a fix. Read the framework's source, and check that the new side isn't one of the page's silent cases.
 - An import goes in the page's preamble in `settings`, not in the diff. One that only one side uses needs a use in the preamble, such as `_ = strconv.Itoa`.
 - A key of `standalone` in `settings` is looked for in each side alone, so the two sides may get different sources.
-- Older pages still have ` ```go ` blocks, which only show the mistake. Turn those of a page into diffs when you change it. A silent example has no fix, so it stays a ` ```go ` block.
+- A silent example has no fix, so it is a ` ```go ` block.
 
 A report in our own words has this shape: `<what fails or never happens>, since <the one cause>: <what to change>`, as in `internal/app/services`.
 

@@ -130,7 +130,7 @@ func Run(pass *analysis.Pass, reports func(*form.Problem) bool) {
 		if found == nil || !reports(found) {
 			return
 		}
-		words := hint.Add(found.Words(), found.Hint(pass), g.fill(found))
+		words := hint.Add(found.Words(), found.Hint(pass), g.fill(found), aroundHint(pass, found))
 		if words == "" {
 			return
 		}
@@ -166,6 +166,21 @@ func (g Given) fill(p *form.Problem) string {
 	}
 
 	return "the call makes a form whose " + name + " is nil: fill one yourself, and give it to " + filling[g.Function]
+}
+
+// aroundHint says how to declare a field with a misplaced Sometimes, or is empty when p
+// is another problem, or when the user can't change the field.
+func aroundHint(pass *analysis.Pass, p *form.Problem) string {
+	field, whole := p.Around()
+	if field == nil || !hint.Ours(pass, field.Pkg()) {
+		return ""
+	}
+	t := types.TypeString(whole, (*types.Package).Name)
+	if field.Embedded() {
+		return "give the field a name, as in Name " + t
+	}
+
+	return "declare " + field.Name() + " as " + t
 }
 
 // problem returns the problem that the call panics on in the form t, or nil.

@@ -8,7 +8,7 @@ import (
 
 type PromotedBase struct {
 	ID    int64
-	Owner *Owner `model:"belongs_to"` // want `the owner relationship reads PromotedBase's owner_id column, but PromotedBase has no field for it`
+	Owner *Owner `model:"belongs_to"` // want `the owner relationship reads PromotedBase's owner_id column, but PromotedBase has no field for it(?<hint> \(add the field OwnerID to PromotedBase, or name its column with foreign_key\))$`
 }
 
 // PromotedRow's relationships are PromotedBase's, which the framework

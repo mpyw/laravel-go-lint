@@ -5,6 +5,8 @@
 package pointer
 
 import (
+	"context"
+	"net/url"
 	"time"
 
 	"go.laravel.com/date"
@@ -126,6 +128,37 @@ type agent struct {
 	Level int
 }
 
+// lent has pointers to structs that take no Rules method, or whose source the user
+// can't change.
+type lent struct {
+	Note  string
+	Payer *payer
+	Boxed *crated[int]
+	Price *money
+	Site  *url.URL
+	Place *struct{ City string }
+}
+
+// payer has rules.
+type payer struct {
+	Name  string
+	Email string
+	Phone string
+}
+
+// Rules gives the rules of a payer.
+func (p *payer) Rules() validation.Rules {
+	return validation.For(p, rule.Field(&p.Name, rule.Required))
+}
+
+type crated[T any] struct {
+	Value T
+	Count int8
+}
+
+// limit is one that any function can use.
+var limit = 3
+
 // Refused are pointers to a part of the form, or of what it points to, that
 // isn't a field that input can name.
 var Refused = []func(r *web.Request){
@@ -245,11 +278,58 @@ var Refused = []func(r *web.Request){
 	// Go's words, before the framework gets the rules.
 	func(*web.Request) {
 		f := checkout{Billing: &person{}}
-		_ = validation.For(&f, rule.Field(&f.Billing.Name, rule.Required)) // want `cannot reference a field through pointer field pointer\.checkout\.billing; define rules on pointer\.person or guard with rule\.When`
+		_ = validation.For(&f, rule.Field(&f.Billing.Name, rule.Required)) // want `cannot reference a field through pointer field pointer\.checkout\.billing; define rules on pointer\.person or guard with rule\.When(?<hint> \(give pointer\.person a Rules method with these rules\))$`
 	},
 	func(*web.Request) {
 		f := &checkout{Place: spot{Map: &atlas{}}}
-		_ = validation.For(f, rule.Field(&f.Place.Map.Scale, rule.Required)) // want `cannot reference a field through pointer field pointer\.checkout\.place\.map; define rules on pointer\.atlas or guard with rule\.When`
+		_ = validation.For(f, rule.Field(&f.Place.Map.Scale, rule.Required)) // want `cannot reference a field through pointer field pointer\.checkout\.place\.map; define rules on pointer\.atlas or guard with rule\.When(?<hint> \(give pointer\.atlas a Rules method with these rules\))$`
+	},
+	// The rules can go to another function.
+	func(*web.Request) {
+		f := checkout{Billing: &person{}}
+		_ = validation.For(&f, rule.Field(&f.Billing.Name, rule.When(true, rule.Required.Message("Who?"), rule.Max(limit)))) // want `cannot reference a field through pointer field pointer\.checkout\.billing; define rules on pointer\.person or guard with rule\.When(?<hint> \(give pointer\.person a Rules method with these rules\))$`
+	},
+	// They can't, or say something else there.
+	func(*web.Request) {
+		f, most := checkout{Billing: &person{}}, 3
+		_ = validation.For(&f, rule.Field(&f.Billing.Name, rule.Required, rule.Max(most))) // want `cannot reference a field through pointer field pointer\.checkout\.billing; define rules on pointer\.person or guard with rule\.When$`
+	},
+	func(*web.Request) {
+		f := checkout{Billing: &person{}}
+		_ = validation.For(&f, rule.Field(&f.Billing.Name, rule.Same(&f.Note))) // want `cannot reference a field through pointer field pointer\.checkout\.billing; define rules on pointer\.person or guard with rule\.When$`
+	},
+	func(*web.Request) {
+		f := checkout{Billing: &person{}}
+		_ = validation.For(&f, rule.Field(&f.Note, rule.Same(&f.Billing.Name))) // want `cannot reference a field through pointer field pointer\.checkout\.billing; define rules on pointer\.person or guard with rule\.When$`
+	},
+	// The struct has rules, has type arguments, is one value to input, is another
+	// module's, or can have no method.
+	func(*web.Request) {
+		f := lent{Payer: &payer{}}
+		_ = validation.For(&f, rule.Field(&f.Payer.Name, rule.Required)) // want `cannot reference a field through pointer field pointer\.lent\.Payer; define rules on pointer\.payer or guard with rule\.When$`
+	},
+	func(*web.Request) {
+		f := lent{Boxed: &crated[int]{}}
+		_ = validation.For(&f, rule.Field(&f.Boxed.Count, rule.Required)) // want `cannot reference a field through pointer field pointer\.lent\.Boxed; define rules on pointer\.crated\[int\] or guard with rule\.When$`
+	},
+	func(*web.Request) {
+		f := lent{Price: &money{}}
+		_ = validation.For(&f, rule.Field(&f.Price.Cents, rule.Required)) // want `cannot reference a field through pointer field pointer\.lent\.Price; define rules on pointer\.money or guard with rule\.When$`
+	},
+	func(*web.Request) {
+		f := lent{Site: &url.URL{}}
+		_ = validation.For(&f, rule.Field(&f.Site.ForceQuery, rule.Required)) // want `cannot reference a field through pointer field pointer\.lent\.Site; define rules on url\.URL or guard with rule\.When$`
+	},
+	func(*web.Request) {
+		type gift struct{ Wrapped bool }
+		type form struct{ Gift *gift }
+		f := form{Gift: &gift{}}
+		_ = validation.For(&f, rule.Field(&f.Gift.Wrapped, rule.Required)) // want `cannot reference a field through pointer field pointer\.form\.Gift; define rules on pointer\.gift or guard with rule\.When$`
+	},
+	// A struct without a name has no methods.
+	func(*web.Request) {
+		f := lent{Place: &struct{ City string }{}}
+		_ = validation.For(&f, rule.Field(&f.Place.City, rule.Required)) // want `cannot reference a field through pointer field pointer\.lent\.Place; define rules on struct \{ City string \} or guard with rule\.When(?<hint> \(declare that struct as a type, with a Rules method that gives these rules\))$`
 	},
 	// The framework knows only the pointers of the fields it reads.
 	func(*web.Request) {
@@ -373,7 +453,7 @@ var Rules = []func(r *web.Request){
 	// The framework never gets to the rules in an Each that it refuses.
 	func(*web.Request) {
 		var f, other order
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Different(&other.Title)))) // want `rule\.Each on pointer\.order\.title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Different(&other.Title)))) // want `rule\.Each on pointer\.order\.title requires a slice, array, or map field, not string$`
 	},
 
 	// The framework looks up the field first. The rule's pointer is reported
@@ -513,6 +593,11 @@ var Taken = []func(r *web.Request){
 	func(*web.Request) {
 		var f ruled
 		_ = validation.For(&f, rule.Field(&f.Agreed, rule.Same(&f.Agreed)))
+	},
+	// The struct that a field points to has the rules.
+	func(*web.Request) {
+		f := lent{Payer: &payer{}}
+		_, _ = validation.Validate(context.Background(), &f, rule.Field(&f.Note, rule.Required))
 	},
 	// Rules that no form gets do nothing.
 	func(*web.Request) {

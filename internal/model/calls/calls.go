@@ -463,6 +463,9 @@ type Call struct {
 	// Key is the type of the related values that a call which infers a
 	// join-table relationship is given: its type argument K, or else R.
 	Key types.Type
+	// Factory is the name of the factory method that makes the call, or ""
+	// for a call that the code makes itself.
+	Factory string
 	// AtCreate reports that a factory method makes the call only when
 	// Create runs, after model.Create[T] has inserted the model.
 	AtCreate bool
@@ -513,7 +516,7 @@ func Of(info *types.Info, call *ast.CallExpr) []Call {
 			return nil
 		}
 		// Factory's type parameter is M, and Has's R is its children's.
-		c.Model = args["M"]
+		c.Model, c.Factory = args["M"], fn.Name()
 		if fn.Name() == "For" {
 			// For panics on a parent that is neither a factory nor a model
 			// that exists before it finds the relationship.

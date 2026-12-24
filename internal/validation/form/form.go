@@ -205,9 +205,81 @@ func HoldsUploads(t types.Type) bool {
 	if !isList && !isMap {
 		return false
 	}
-	p, ok := types.Unalias(element(t)).(*types.Pointer)
+
+	return isUpload(element(t))
+}
+
+// isUpload reports whether t is *web.Upload, or nil otherwise.
+func isUpload(t types.Type) bool {
+	p, ok := types.Unalias(t).(*types.Pointer)
 
 	return ok && isDeclared(p.Elem(), webPath, "Upload")
+}
+
+// ListsUploads reports whether a field of type t is a slice or an array of uploads to
+// which a request can't bind a list, as []*web.Upload itself is.
+func ListsUploads(t types.Type) bool {
+	switch t.Underlying().(type) {
+	case *types.Slice, *types.Array:
+		return isUpload(element(t)) && !HoldsUploads(t)
+	}
+
+	return false
+}
+
+// StringKeyed returns the map with string keys that is like t, a map with others past
+// pointers and Sometimes, and nil when t is no such map.
+func StringKeyed(t types.Type) types.Type {
+	m, ok := unwrap(t).Underlying().(*types.Map)
+	if !ok {
+		return nil
+	}
+
+	return types.NewMap(types.Typ[types.String], m.Elem())
+}
+
+// Around returns the type that the field with a misplaced Sometimes needs, with one
+// Sometimes around all of it, or nil when p isn't of such a field. A type of its own that
+// is around the Sometimes may have methods, so it isn't taken apart. The type is
+// the one that the source declares the field with.
+func (p *Problem) Around() (*types.Var, types.Type) {
+	if sometimesValue(p.Type) == nil || len(p.Places) == 0 {
+		return nil, nil
+	}
+	f := p.Places[0].(*types.Var)
+	inner, found := bare(f.Type())
+	whole, _ := types.Instantiate(nil, types.Unalias(p.Type).(*types.Named).Origin(), []types.Type{inner}, false)
+	// One in a type with another name stays where it is.
+	if !found || !f.Embedded() && types.Identical(whole, f.Type()) {
+		return nil, nil
+	}
+
+	return f, whole
+}
+
+// bare returns t without the Sometimes in it, and whether it had one that no type with
+// another name is around.
+func bare(t types.Type) (types.Type, bool) {
+	if value := sometimesValue(t); value != nil {
+		inner, _ := bare(value)
+		return inner, true
+	}
+	switch u := types.Unalias(t).(type) {
+	case *types.Pointer:
+		elem, found := bare(u.Elem())
+		return types.NewPointer(elem), found
+	case *types.Slice:
+		elem, found := bare(u.Elem())
+		return types.NewSlice(elem), found
+	case *types.Array:
+		elem, found := bare(u.Elem())
+		return types.NewArray(elem, u.Len()), found
+	case *types.Map:
+		elem, found := bare(u.Elem())
+		return types.NewMap(u.Key(), elem), found
+	}
+
+	return t, false
 }
 
 // unwrap mirrors unwrap (validation/paths.go:124): it returns the type that

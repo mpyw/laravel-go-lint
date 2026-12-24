@@ -25,7 +25,15 @@ Without a name, the framework picks the one relationship that fits the models, a
 
 ## What it reports
 
+Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. `users`, `posts`, `comments`, `authors`, and `books` are factories, and `u` is a `User` that exists.
+
+A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `AttachWith` in it are functions of `model` that the factory's method calls. A factory has no `Associate`: `For` gives a model its parent, and `Has` its children. Where the words don't show what to change, a hint follows them in parentheses.
+
 ### modelrelation
+
+`HasWith` fills the columns of a join table, which a `has_many` relationship doesn't have. When a book can be on many racks, the tag is what to change, and `belongs_to_many` gives it a join table.
+
+`AttachTo` links models that exist through a join table. To give an author new books, call `Has(1, books, "books")` instead of the update below.
 
 <table>
 <thead>
@@ -35,18 +43,20 @@ Without a name, the framework picks the one relationship that fits the models, a
 <tr>
 <td>
 
-```go
-posts.For(u, "comments")
+```diff
+-posts.For(u, "comments")
++posts.For(u, "user")
 ```
 
 </td>
-<td><code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to</code></td>
+<td><code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (name "user" instead, which refers to a models.User)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-posts.For(comments, "user")
+```diff
+-posts.For(comments, "user")
++posts.For(users, "user")
 ```
 
 </td>
@@ -55,45 +65,49 @@ posts.For(comments, "user")
 <tr>
 <td>
 
-```go
-users.Has(2, comments, "posts")
+```diff
+-users.Has(2, comments, "posts")
++users.Has(2, posts, "posts")
 ```
 
 </td>
-<td><code>User's posts are models.Post models, but Relate was given a models.Comment</code></td>
+<td><code>User's posts are models.Post models, but Relate was given a models.Comment (give Has a factory of models.Post, or name another relationship)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-posts.Has(1, users, "user")
+```diff
+-posts.Has(1, users, "user")
++posts.For(users, "user")
 ```
 
 </td>
-<td><code>Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate</code></td>
+<td><code>Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate (call For instead, with the parent)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-users.HasWith(1, posts, nil, "posts")
+```diff
+-users.HasWith(1, posts, nil, "posts")
++users.Has(1, posts, "posts")
 ```
 
 </td>
-<td><code>AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+<td><code>AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (call Has instead: posts has no join table for the values of HasWith)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Rack struct {
-	ID    int64
-	Code  *string
-	Books []Book `model:"has_many,local_key=code"`
-}
+```diff
+ type Rack struct {
+ 	ID    int64
+ 	Code  *string
+-	Books []Book `model:"has_many,local_key=code"`
++	Books []Book `model:"belongs_to_many"`
+ }
 
-// Book has no RackID field.
-racks.HasWith(1, books, nil, "books")
+ // Book has no RackID field.
+ racks.HasWith(1, books, nil, "books")
 ```
 
 </td>
@@ -102,29 +116,40 @@ racks.HasWith(1, books, nil, "books")
 <tr>
 <td>
 
-```go
-authors.AttachTo("books", 1).
-	Create(ctx)
+```diff
+-authors.AttachTo("books", 1).
+-	Create(ctx)
++authors.AfterCreating(func(
++	ctx context.Context, a *Author,
++) error {
++	_, err := model.Query[Book]().
++		WhereEq("id", 1).
++		Update(ctx, db.Values{"author_id": a.ID})
++
++	return err
++}).Create(ctx)
 ```
 
 </td>
-<td><code>AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+<td><code>AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (update Book's author_id in AfterCreating instead)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-authors.Attach(1)
+```diff
+-authors.Attach(1)
++authors.AttachTo("tags", 1)
 ```
 
 </td>
-<td><code>pass a relationship name to factory.AttachTo when using keys of type int</code></td>
+<td><code>pass a relationship name to factory.AttachTo when using keys of type int (call AttachTo: the relationship's name first, then the IDs)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-users.Has(2, posts, "posts", "posts")
+```diff
+-users.Has(2, posts, "posts", "posts")
++users.Has(2, posts, "posts")
 ```
 
 </td>
@@ -133,8 +158,9 @@ users.Has(2, posts, "posts", "posts")
 <tr>
 <td>
 
-```go
-posts.For(u.ID)
+```diff
+-posts.For(u.ID)
++posts.For(u)
 ```
 
 </td>
@@ -143,8 +169,13 @@ posts.For(u.ID)
 <tr>
 <td>
 
-```go
-posts.For(User{Name: "x"}, "user")
+```diff
+-posts.For(User{Name: "x"}, "user")
++posts.For(users.State(func(
++	_ *factory.Faker, u *User,
++) {
++	u.Name = "x"
++}), "user")
 ```
 
 </td>
@@ -153,8 +184,9 @@ posts.For(User{Name: "x"}, "user")
 <tr>
 <td>
 
-```go
-posts.Recycle(42)
+```diff
+-posts.Recycle(42)
++posts.Recycle(u)
 ```
 
 </td>

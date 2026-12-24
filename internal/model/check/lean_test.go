@@ -78,7 +78,7 @@ var factoryDiff = &analysis.Analyzer{
 
 // genModule writes worlds of models and factory calls on them to a module
 // in dir, each call with a want of the Lean model's report on it, and
-// returns the worlds' package paths. The "did you mean" hint isn't the
+// returns the worlds' package paths. A hint after a report isn't the
 // model's.
 func genModule(t *testing.T, dir string, ask func([]map[string]any) []json.RawMessage) []string {
 	t.Helper()
@@ -122,7 +122,7 @@ func genModule(t *testing.T, dir string, ask func([]map[string]any) []json.RawMe
 			}
 			src.WriteString("\t" + code)
 			if want != "" {
-				fmt.Fprintf(&src, " // want `^%s( \\(did you mean \"[^\"]*\"\\?\\))?$`", regexp.QuoteMeta(want))
+				fmt.Fprintf(&src, " // want `^%s( \\(.*\\))?$`", regexp.QuoteMeta(want))
 			}
 			src.WriteString("\n")
 		}

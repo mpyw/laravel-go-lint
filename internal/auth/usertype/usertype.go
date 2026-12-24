@@ -11,32 +11,43 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
 // A reader is a function that reads the logged-in user as its type argument U.
 type reader struct {
 	// panics says when a use of it with the type %s panics.
 	panics string
-	// other is the function that does the same for a subject that isn't the
-	// logged-in user, or "".
-	other string
+	// fix says how a use of it gets another U, before loggedIn, and then what the code
+	// has to check once it does. Whoever changes only the type may compare the ID of a
+	// user with that of a team, and let in the user 7 for the team 7.
+	fix, then string
 }
+
+// loggedIn is the type that a reader has to ask for. In a program that compiles, that is an
+// auth.Authenticatable, and so never the type of a report. In one that is still being
+// written, or that needs a change for a new version of the framework, it may be.
+const loggedIn = " the type that auth.Session or auth.Via logs in"
 
 // readers are the exported functions that read the logged-in user as a type that
 // may be any. The others, such as auth.Login, take only an auth.Authenticatable, so
 // the compiler refuses what this package reports. Each reads the user before it
 // does anything else with it. TestReadersAreTheFrameworks reads the framework's
 // source for them.
+//
+// No fix names auth.AuthorizeFor, which checks a subject that it is given, such as a team's
+// plan. It never shows who the visitor is.
 var readers = map[string]reader{
-	"go.laravel.com/auth.User":                      {"auth.User[%s] panics on every call", ""},
-	"(*go.laravel.com/web.Request).User":            {"Request.User[%s] panics on every call", ""},
-	"go.laravel.com/auth.Authorize":                 {"auth.Authorize[%s] panics on every call", "auth.AuthorizeFor"},
-	"go.laravel.com/auth.Can":                       {"auth.Can[%s] panics on every call", "auth.Allows"},
-	"(go.laravel.com/auth.Ability[U]).Allowed":      {"Allowed of an auth.Ability[%s] panics on every call", "auth.Allows"},
-	"(go.laravel.com/auth.GuestAbility[U]).Allowed": {"Allowed of an auth.GuestAbility[%s] panics on every call", "auth.Allows"},
-	"(*go.laravel.com/routing.Channels).Private":    {"Channels.Private[%s] panics on every subscription", ""},
-	"(*go.laravel.com/routing.Channels).Presence":   {"Channels.Presence[%s] panics on every subscription", ""},
+	"go.laravel.com/auth.User":                      {"auth.User[%s] panics on every call", "read the user as", ""},
+	"(*go.laravel.com/web.Request).User":            {"Request.User[%s] panics on every call", "read the user as", ""},
+	"go.laravel.com/auth.Authorize":                 {"auth.Authorize[%s] panics on every call", "pass an ability of", ", and check there what this user may do"},
+	"go.laravel.com/auth.Can":                       {"auth.Can[%s] panics on every call", "pass an ability of", ", and check there what this user may do"},
+	"(go.laravel.com/auth.Ability[U]).Allowed":      {"Allowed of an auth.Ability[%s] panics on every call", "use an ability of", ", and check there what this user may do"},
+	"(go.laravel.com/auth.GuestAbility[U]).Allowed": {"Allowed of an auth.GuestAbility[%s] panics on every call", "use an ability of", ", and check there what this user may do"},
+	"(*go.laravel.com/routing.Channels).Private":    {"Channels.Private[%s] panics on every subscription", "declare the callback's second parameter as a pointer to", ", and check there that this user may join"},
+	"(*go.laravel.com/routing.Channels).Presence":   {"Channels.Presence[%s] panics on every subscription", "declare the callback's second parameter as a pointer to", ", and check there that this user may join"},
 }
 
 // authenticatable is auth.Authenticatable (auth/users.go:146), which a package that
@@ -74,7 +85,7 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		// A type parameter has no words, so a generic function is silent.
-		if words := r.words(user); words != "" {
+		if words := r.words(pass, user); words != "" {
 			pass.ReportRangef(id, "%s", words)
 		}
 	})
@@ -90,8 +101,8 @@ func userOf(info *types.Info, id *ast.Ident, fn *types.Func) types.Type {
 	return fn.Signature().Recv().Type().(*types.Named).TypeArgs().At(0)
 }
 
-// words says why a use of r with user panics, and the fix where one is certain.
-func (r reader) words(user types.Type) string {
+// words says why a use of r with user panics, and the fix.
+func (r reader) words(pass *analysis.Pass, user types.Type) string {
 	// A pointer has the methods with either receiver, but one to an interface or to
 	// another pointer has none.
 	holder := user
@@ -105,14 +116,38 @@ func (r reader) words(user types.Type) string {
 	if method == nil {
 		return schema.TypeWords(format+"only *%s implements auth.Authenticatable, so give its auth methods value receivers", user, user)
 	}
-	problem := "missing method "
-	if wrong {
-		problem = "wrong type for method "
-	}
-	format += "it doesn't implement auth.Authenticatable (" + problem + method.Name() + ")"
-	if r.other != "" {
-		format += "; for a subject that isn't the logged-in user, call " + r.other
+	format += r.fix + loggedIn + r.then
+	// A pointer or an interface with the methods is still no user of a guard for a
+	// struct, and then there is no report.
+	if holder != user {
+		if change := implement(pass, user, holder, method.Name(), wrong); change != "" {
+			return schema.TypeWords(format+", or, if that is %s, "+change, user, user)
+		}
 	}
 
 	return schema.TypeWords(format, user)
+}
+
+// implement says how user, whose pointer is holder, becomes an auth.Authenticatable, or ""
+// when it isn't the user's to change. The method called name is the first that it lacks, or
+// that is wrong, since it has another signature.
+func implement(pass *analysis.Pass, user, holder types.Type, name string, wrong bool) string {
+	source := name + "() string"
+	lacks := 0
+	for method := range authenticatable.Methods() {
+		if jobtype.Method(holder, method.Name()) == nil {
+			lacks++
+		}
+	}
+	switch {
+	// Method finds none with type parameters of its own.
+	case wrong && jobtype.Method(holder, name) != nil:
+		return jobtype.Fix(pass, user, name, source, "its "+name+" method", "declare %s as "+source)
+	case !hint.Editable(pass, user):
+		return ""
+	case !wrong && lacks == 1:
+		return "give it the method " + source
+	}
+
+	return "give it the methods of auth.Authenticatable"
 }

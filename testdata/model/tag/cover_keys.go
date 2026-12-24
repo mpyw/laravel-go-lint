@@ -32,13 +32,13 @@ type CoverDefaultForeignKey struct {
 type CoverMorphNoType struct {
 	ID          int64
 	ImageableID int64
-	Imageable   Imageable `model:"morph_to"` // want `the imageable relationship reads CoverMorphNoType's imageable_type column, but CoverMorphNoType has no field for it`
+	Imageable   Imageable `model:"morph_to"` // want `the imageable relationship reads CoverMorphNoType's imageable_type column, but CoverMorphNoType has no field for it(?<hint> \(add the field ImageableType to CoverMorphNoType\))$`
 }
 
 type CoverMorphNoID struct {
 	ID            int64
 	ImageableType string
-	Imageable     Imageable `model:"morph_to"` // want `the imageable relationship reads CoverMorphNoID's imageable_id column, but CoverMorphNoID has no field for it`
+	Imageable     Imageable `model:"morph_to"` // want `the imageable relationship reads CoverMorphNoID's imageable_id column, but CoverMorphNoID has no field for it(?<hint> \(add the field ImageableID to CoverMorphNoID\))$`
 }
 
 type CoverMorphKeys struct {

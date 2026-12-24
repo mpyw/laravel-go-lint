@@ -78,32 +78,32 @@ func (CoverScoped) Generic[Q any](q *model.Builder[Q]) *model.Builder[Q] { retur
 
 type CoverGenericScope struct {
 	ID    int64
-	Items []CoverScoped `model:"has_many,scope=Generic"` // want `CoverGenericScope\.Items's tag has the option scope=Generic, so CoverScoped has the method func \(CoverScoped\) Generic\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\]`
+	Items []CoverScoped `model:"has_many,scope=Generic"` // want `CoverGenericScope\.Items's tag has the option scope=Generic, so CoverScoped has the method func \(CoverScoped\) Generic\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\](?<hint> \(CoverScoped has no method with this signature: declare it\))$`
 }
 
 type CoverHiddenScope struct {
 	ID    int64
-	Items []CoverScoped `model:"has_many,scope=hidden"` // want `CoverHiddenScope\.Items's tag has the option scope=hidden, so CoverScoped has the method func \(CoverScoped\) hidden\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\]`
+	Items []CoverScoped `model:"has_many,scope=hidden"` // want `CoverHiddenScope\.Items's tag has the option scope=hidden, so CoverScoped has the method func \(CoverScoped\) hidden\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\](?<hint> \(the framework finds only an exported method: start its name with a capital\))$`
 }
 
 type CoverTwoArgScope struct {
 	ID    int64
-	Items []CoverScoped `model:"has_many,scope=TwoArgs"` // want `CoverTwoArgScope\.Items's tag has the option scope=TwoArgs, so CoverScoped has the method func \(CoverScoped\) TwoArgs\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\]`
+	Items []CoverScoped `model:"has_many,scope=TwoArgs"` // want `CoverTwoArgScope\.Items's tag has the option scope=TwoArgs, so CoverScoped has the method func \(CoverScoped\) TwoArgs\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\](?<hint> \(CoverScoped has no method with this signature: declare it\))$`
 }
 
 type CoverMixedScope struct {
 	ID    int64
-	Items []CoverScoped `model:"has_many,scope=Mixed"` // want `CoverMixedScope\.Items's tag has the option scope=Mixed, so CoverScoped has the method func \(CoverScoped\) Mixed\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\]`
+	Items []CoverScoped `model:"has_many,scope=Mixed"` // want `CoverMixedScope\.Items's tag has the option scope=Mixed, so CoverScoped has the method func \(CoverScoped\) Mixed\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\](?<hint> \(CoverScoped has no method with this signature: declare it\))$`
 }
 
 type CoverValueScope struct {
 	ID    int64
-	Items []CoverScoped `model:"has_many,scope=ByValue"` // want `CoverValueScope\.Items's tag has the option scope=ByValue, so CoverScoped has the method func \(CoverScoped\) ByValue\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\]`
+	Items []CoverScoped `model:"has_many,scope=ByValue"` // want `CoverValueScope\.Items's tag has the option scope=ByValue, so CoverScoped has the method func \(CoverScoped\) ByValue\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\](?<hint> \(CoverScoped has no method with this signature: declare it\))$`
 }
 
 type CoverPlainScope struct {
 	ID    int64
-	Items []CoverScoped `model:"has_many,scope=Plain"` // want `CoverPlainScope\.Items's tag has the option scope=Plain, so CoverScoped has the method func \(CoverScoped\) Plain\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\]`
+	Items []CoverScoped `model:"has_many,scope=Plain"` // want `CoverPlainScope\.Items's tag has the option scope=Plain, so CoverScoped has the method func \(CoverScoped\) Plain\(q \*model\.Builder\[CoverScoped\]\) \*model\.Builder\[CoverScoped\](?<hint> \(CoverScoped has no method with this signature: declare it\))$`
 }
 
 type CoverWrappedScope struct {
