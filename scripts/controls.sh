@@ -5856,10 +5856,10 @@ control "AfterResponse runs no work" internal/app/work/work.go \
     's/\t"\(\*go\.laravel\.com\/web\.Request\)\.AfterResponse": [^\n]*\n//' \
     go test -count=1 ./backgroundctx
 control "AfterResponse may run before the response" internal/app/work/work.go \
-    's/runs: cleanup, /runs: later, /' \
+    's/runs: cleanup\}/runs: later}/' \
     go test -count=1 ./backgroundctx
-control "a function of AfterResponse in a transaction is outside it" internal/app/work/work.go \
-    's/runs: cleanup, inside: true/runs: cleanup/' \
+control "a function of AfterResponse in a transaction is inside it" internal/app/work/work.go \
+    's/runs: cleanup\}/runs: cleanup, inside: true}/' \
     go test -count=1 ./backgroundctx
 control "a function of AfterResponse is given a context" internal/app/work/work.go \
     's/case own == nil:\n/case false:\n/' \
