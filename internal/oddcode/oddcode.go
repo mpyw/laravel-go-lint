@@ -25,7 +25,7 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/change"
-	"github.com/mpyw/laravel-go-lint/internal/oddcode/race"
+	"github.com/mpyw/laravel-go-lint/internal/oddcode/once"
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/rewrite"
 )
 
@@ -36,14 +36,15 @@ const batch = 400
 // Check fails for each panic of an analyzer on the packages, which were loaded with
 // packages.LoadAllSyntax, as they are and with the changes, each at every place where
 // the package compiles with it. A package gets every share-th change, and the next
-// package the ones after those: 1 is for every change, and 0 for none.
+// package the ones after those: 1 is for every change, and 0 for none. They have to
+// make at least so many variants, so that none is lost unseen.
 //
 // Check says nothing of the reports. With -artifacts, go test keeps the source of the
 // variants that fail.
-func Check(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Package, share int) {
+func Check(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Package, share, least int) {
 	t.Helper()
-	if race.Enabled {
-		t.Skip("the race detector takes many times the memory, and the analyzers' own tests run with it")
+	if !once.Runs {
+		t.Skip("coverage.sh runs the tests of odd code, without -race and the tag leanmodel")
 	}
 	known := rewrite.Importer{}
 	packages.Visit(pkgs, func(p *packages.Package) bool {
@@ -87,6 +88,9 @@ func Check(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Packag
 		}
 	}
 	t.Logf("%d packages have %d variants", len(pkgs), count)
+	if count < least {
+		t.Errorf("%d packages have %d variants, fewer than %d: a change builds in fewer places than it did", len(pkgs), count, least)
+	}
 }
 
 // report fails for each panic of an analyzer on the packages and the variants.
@@ -127,7 +131,7 @@ type panicked struct {
 }
 
 // run runs the analyzers, and gives each panic of one of them, or of one that
-// they require. An analyzer that never returns, or that overflows the stack, ends
+// they require. It fails when one doesn't run. An analyzer that never returns, or that overflows the stack, ends
 // the test itself.
 func run(analyzers []*analysis.Analyzer, pkgs []*packages.Package) (all []panicked, err error) {
 	var mu sync.Mutex
@@ -164,9 +168,18 @@ func run(analyzers []*analysis.Analyzer, pkgs []*packages.Package) (all []panick
 	for _, a := range analyzers {
 		watch(a)
 	}
-	_, err = checker.Analyze(analyzers, pkgs, nil)
+	graph, err := checker.Analyze(analyzers, pkgs, nil)
+	if err != nil {
+		return nil, err
+	}
+	// A panic is an error too, and one of each analyzer that requires this one.
+	for act := range graph.All() {
+		if act.Err != nil && len(all) == 0 {
+			return nil, fmt.Errorf("%s: %w", act, act.Err)
+		}
+	}
 
-	return all, err
+	return all, nil
 }
 
 // raised gives the lines of a stack from where the panic was raised on, without

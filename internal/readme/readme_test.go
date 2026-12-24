@@ -1126,7 +1126,7 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 	}
 	// The examples are many and small, and share their preambles, so each has
 	// one or two of the changes.
-	t.Run("OddCode", func(t *testing.T) { oddcode.Check(t, analyzers.All, pkgs, 40) })
+	t.Run("OddCode", func(t *testing.T) { oddcode.Check(t, analyzers.All, pkgs, 40, 800) })
 }
 
 var (

@@ -26,7 +26,7 @@ func TestNoAnalyzerPanicsOnTheFixtures(t *testing.T) {
 	if packages.PrintErrors(pkgs) > 0 || len(pkgs) < 100 {
 		t.Fatalf("found %d packages of fixtures that build", len(pkgs))
 	}
-	oddcode.Check(t, analyzers.All, pkgs, 1)
+	oddcode.Check(t, analyzers.All, pkgs, 1, 7500)
 }
 
 // TestNoAnalyzerPanicsAgain gives the analyzers the code that they panicked on.
@@ -38,5 +38,5 @@ func TestNoAnalyzerPanicsAgain(t *testing.T) {
 	if packages.PrintErrors(pkgs) > 0 {
 		t.Fatal("the code doesn't build")
 	}
-	oddcode.Check(t, analyzers.All, pkgs, 0)
+	oddcode.Check(t, analyzers.All, pkgs, 0, 0)
 }
