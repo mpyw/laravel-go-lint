@@ -7038,6 +7038,9 @@ control "a value in an interface has a field without a name" internal/json/encod
 control "a value has a name before its fields" internal/json/encode/encode.go \
     's/if path == "" \|\| inner/if inner/' \
     go test -count=1 ./jsontype
+control "a pointer to a struct has no fields on the way" internal/json/encode/encode.go \
+    's/\t\tt = pointer\.Elem\(\)/\t\t_ = pointer/' \
+    go test -count=1 ./jsontype
 control "the key of a job's model holds the model" internal/json/given/given.go \
     's/\(\*types\.TypeParam\); !ok \{/(*types.TypeParam); ok || !ok {/' \
     go test -count=1 ./jsontype

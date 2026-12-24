@@ -499,6 +499,10 @@ var Dispatches = []Case{
 		_, err := queue.Dispatch(ctx, Fanout{Senders: []Sender{Mail{}}, Pair: [2]Sender{Client{}, Client{}}}) // want `this dispatch of restored\.Fanout fails, since encoding/json/v2 can't encode its field Pair\[0\] of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
 		return err
 	}},
+	{[]any{Fanout{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Fanout{Backup: &Route{Client{}}}) // want `this dispatch of restored\.Fanout fails, since encoding/json/v2 can't encode its field Backup\.Via of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
 
 	// The worker can't decode the value.
 	{[]any{Notify{}}, func(ctx context.Context) error {
