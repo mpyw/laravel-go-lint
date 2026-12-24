@@ -99,7 +99,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/variable` | Whether code may change a variable that a check takes for the value it started with, for any area |
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/call`, `internal/database/defaults`, `internal/database/blueprint`, `internal/database/migrations`, `internal/event/channel`, `internal/event/given`, `internal/event/optional`, `internal/event/listener`, `internal/event/pattern`, and `internal/appcontext/table` with the framework |
 | `internal/leanmodel` | Runs the Lean model for the differential tests |
-| `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output |
+| `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output, and that the fix of each diff leaves none |
 | `internal/sites` | Holds each panic and fixed error of the checked framework packages, the framework packages they import, and the root package `go.laravel.com` to a row of `proof/SITES.md` |
 | `testdata/model` | The model area's fixtures, in the `example.com/app` module |
 | `testdata/factory` | The fixtures of factory relationships |
@@ -130,6 +130,29 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 When the framework changes a rule, change the mirror in `internal/model/schema` or `internal/model/calls`, then add a case with a `// want` comment. The want holds the framework's whole message, quoted for regexp. The oracle fails when a want matches only a part of it.
 
 Keep the docs and the analyzers' behavior in sync: each report the README and the docs pages show is the output of `laravelgolint`. `internal/readme` runs every row of every `Code`/`Report` and `Code`/`Why it isn't checked` table, and each page with such tables needs its source in `settings` there. The README holds what is true of every area, and one example. Its tables stay short: one row for each analyzer in "What it checks", with one phrase of at most 90 characters, and no list of cases. A new check of an analyzer that has a row changes the area's page, and not the README, unless it reports in words of its own: then the tables in "How it is checked" change too. `check-docs-links.py` checks the length. Each area's reports and silent cases go on its docs page.
+
+## Writing a report and its example
+
+A reader must see at once what to change.
+
+An example of a report on a docs page is a ` ```diff ` block, as in `docs/app.md`, which shows the mistake and the fix that you would recommend:
+
+- It changes as little as it can, and keeps the unchanged lines that show where it is. Where two fixes are common, show the usual one, and name the other in a sentence above the table.
+- Each line starts with a space, `-`, or `+`. An empty line needs no mark.
+- `internal/readme` runs both sides. The old side, with the space and `-` lines, must give exactly the report shown. The new side, with the space and `+` lines, must build and give no report of any analyzer, in the preamble either. A line of a preamble that has a report on purpose ends in `// reported on purpose`.
+- No report doesn't prove a fix. Read the framework's source, and check that the new side isn't one of the page's silent cases.
+- An import goes in the page's preamble in `settings`, not in the diff. One that only one side uses needs a use in the preamble, such as `_ = strconv.Itoa`.
+- A key of `standalone` in `settings` is looked for in each side alone, so the two sides may get different sources.
+- Older pages still have ` ```go ` blocks, which only show the mistake. Turn those of a page into diffs when you change it. A silent example has no fix, so it stays a ` ```go ` block.
+
+A report in our own words has this shape: `<what fails or never happens>, since <the one cause>: <what to change>`, as in `internal/app/services`.
+
+- There is one colon, and the fix is all after it.
+- The fix is a command. It names the declaration to change, and gives the new code, such as "declare New to return requests.Services".
+- When no fix is certain, there is no colon. Don't write a guess.
+- The first words name what the reader sees at the report's position, or say where it is.
+
+A report in the framework's words stays word for word. The diff shows its fix.
 
 ## Running the checks
 
