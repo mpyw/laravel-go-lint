@@ -219,6 +219,11 @@ const mustCompile = "regexp: Compile(%v): %v"
 // has them.
 const matches = "routing.Matches: %v"
 
+// refusedPath is the format of a disk's error for a path that it refuses. clean
+// gives it the reason through a function of its own, which enumerate doesn't
+// follow, so no row has the reasons.
+const refusedPath = "%w: %s"
+
 // bareElem is the format of the panic of reflect.Value.Elem on a value that
 // isn't a pointer or an interface, which reflect writes.
 const bareElem = "reflect: call of reflect.Value.Elem on %v Value"
@@ -809,6 +814,9 @@ var fixtures = map[string]string{
 	"repeated":    "workflow",
 	"user":        "authuser",
 	"bare":        "appcontext",
+	"disk":        "storagepath",
+	"decimal":     "numeric",
+	"rate":        "numeric",
 	"unbound":     "appcontext",
 	"channel":     "notification",
 	"ondemand":    "notification",
@@ -994,7 +1002,7 @@ func unreported(rows []row, wraps map[site]bool, wants map[string][]string) []st
 	for _, analyzer := range slices.Sorted(maps.Keys(wants)) {
 		var whole, heads []*regexp.Regexp
 		for _, r := range rows {
-			if !reportedBy(r, analyzer) || !letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
+			if !reportedBy(r, analyzer) || r.site.format != refusedPath && !letterRE.MatchString(verbRE.ReplaceAllString(prefixRE.ReplaceAllString(r.site.format, ""), "")) {
 				continue
 			}
 			if wraps[r.site] && r.site.format != matches {

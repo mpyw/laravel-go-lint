@@ -21,11 +21,13 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
 	"github.com/mpyw/laravel-go-lint/notification"
+	"github.com/mpyw/laravel-go-lint/numeric"
 	"github.com/mpyw/laravel-go-lint/queuejob"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
 	"github.com/mpyw/laravel-go-lint/servicetype"
+	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
@@ -60,4 +62,6 @@ var All = []*analysis.Analyzer{
 	jsontype.Analyzer,
 	event.Analyzer,
 	broadcastchannel.Analyzer,
+	storagepath.Analyzer,
+	numeric.Analyzer,
 }

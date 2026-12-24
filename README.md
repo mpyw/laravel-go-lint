@@ -96,11 +96,12 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channel patterns that stop the boot |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
 | [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs that can't be stored as JSON, such as one with a `time.Duration` |
+| [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
+| | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number |
 
 These areas are planned. Each page lists what it will check:
 
 - [Search](docs/search.md)
-- [Storage, cache and HTTP client](docs/infra.md)
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
 

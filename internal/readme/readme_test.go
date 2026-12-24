@@ -607,6 +607,40 @@ var (
 )
 `
 
+// The storage preamble declares what the storage page's examples use. The request
+// is given to the function around an example.
+const infraPreamble = `package %s
+
+import (
+	"fmt"
+	"path"
+	"strings"
+
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/numeric"
+	"go.laravel.com/storage"
+	"go.laravel.com/web"
+)
+
+type Form struct{ Avatar *web.Upload }
+
+var (
+	form   Form
+	client *laraveltest.Client
+	image  []byte
+	team   string
+	name   string
+	id     int64
+	input  string
+	_      = fmt.Sprintf
+	_      = path.Join
+	_      = strings.TrimPrefix
+	_      numeric.Decimal
+	_      storage.File
+	_      *web.Request
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
@@ -686,6 +720,7 @@ var (
 	"json.md":        {jsonPreamble, nil, "func _(r *web.Request) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
 	"events.md":      {eventsPreamble, nil, "func _(r *web.Request) {\n"},
+	"infra.md":       {infraPreamble, nil, "func _(r *web.Request) {\n"},
 }
 
 // split cuts an example into the declarations it opens with and the
@@ -702,6 +737,7 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "type "),
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
+			strings.HasPrefix(line, "var vat = "),
 			strings.HasPrefix(line, ") ("), // the results of a function whose parameters have lines of their own
 			strings.HasPrefix(line, "}"):
 			continue

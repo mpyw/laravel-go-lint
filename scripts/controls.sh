@@ -5971,6 +5971,122 @@ control --in-place "a pattern that stops the boot has no want" testdata/event/pa
 control "the events page shows a report that event doesn't give" docs/events.md \
     's/<code>the listener for model\.Deleted\[any\]/<code>the listener for model.Deleted[User]/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+# The paths that a disk is given, and the texts that are read as a decimal: the
+# storagepath and numeric analyzers.
+control "a method of a disk takes no path" internal/infra/path/path.go \
+    's/name, _ = strings\.CutPrefix\(name, method\)/name = method/' \
+    go test -count=1 ./storagepath
+control "web.DiskFile takes no path" internal/infra/path/path.go \
+    's/case "go\.laravel\.com\/web\.DiskFile", /case /' \
+    go test -count=1 ./storagepath
+control "an upload is stored under no directory" internal/infra/path/path.go \
+    's/case "\(\*go\.laravel\.com\/web\.Upload\)\.Store", /case /' \
+    go test -count=1 ./storagepath
+control "the destination of a copy isn't a path" internal/infra/path/path.go \
+    's/("Copy": +\{\{1, file\}), \{2, file\}/$1/' \
+    go test -count=1 ./internal/infra/path
+control "a list of the root of a disk names no file" internal/infra/path/path.go \
+    's/("Files": +\{\{1, )orRoot/$1file/' \
+    go test -count=1 ./storagepath
+control "one call that gives the arguments of a disk has several" internal/infra/path/path.go \
+    's/if path\.at >= len\(args\) \{/if false {/' \
+    go test -count=1 ./storagepath
+control "one call that gives the arguments of an upload has several" internal/infra/path/path.go \
+    's/if len\(args\) < 3 \{/if false {/' \
+    go test -count=1 ./storagepath
+control "the name of an upload isn't read" internal/infra/path/path.go \
+    's/if len\(args\) > 3 \{/if false {/' \
+    go test -count=1 ./storagepath
+control "the slash of a directory that may be empty is certain" internal/infra/path/path.go \
+    's/ \|\| shortest == "\/" \{/ \&\& shortest == "" {/' \
+    go test -count=1 ./storagepath
+control "a path is reported that some text makes right" internal/infra/path/path.go \
+    's/ \|\| shortest == "\/" \{/ \&\& shortest == "" {/' \
+    go test -count=1 ./internal/infra/path
+control "the unknown part of a path is empty" internal/infra/path/path.go \
+    's/const unknown = "x"/const unknown = ""/' \
+    go test -count=1 ./storagepath
+control "a sum of paths isn't read" internal/infra/path/path.go \
+    's/\t\treturn text\(info, e\.X, rest\) \+ text\(info, e\.Y, rest\)\n//' \
+    go test -count=1 ./storagepath
+control "any function formats a path" internal/infra/path/path.go \
+    's/fn == nil \|\| fn\.FullName\(\) != "fmt\.Sprintf" \{/fn == nil {/' \
+    go test -count=1 ./storagepath
+control "a function in a variable that makes a path names one" internal/infra/path/path.go \
+    's/fn == nil \|\| fn\.FullName\(\) != /fn.FullName() != /' \
+    go test -count=1 ./storagepath
+control "a function in a variable that takes a path names one" internal/infra/path/path.go \
+    's/if fn == nil \{/if false {/' \
+    go test -count=1 ./storagepath
+control "the verbs of a format are text of the path" internal/infra/path/path.go \
+    's/verb\.ReplaceAllLiteralString\((text\(info, e\.Args\[0\], rest\)), rest\)/$1/' \
+    go test -count=1 ./storagepath
+control "nothing follows the format of a path" internal/infra/path/path.go \
+    's/(rest\), rest\)) \+ rest\n/$1\n/' \
+    go test -count=1 ./storagepath
+control --in-place "a path may climb" internal/infra/path/path.go \
+    's/case segment == "\.\.":/case false:/' \
+    go test -count=1 ./internal/infra/path
+control --in-place "a refused path's want isn't what the framework says" testdata/infra/disk/disk.go \
+    's/(\/\/ want `invalid argument: the path names no )file`/$1directory`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADiskRefusesThePath ./oracle'
+control --in-place "a path that a disk refuses has no want" testdata/infra/disk/disk.go \
+    's/(storage\.Put\(r, "\.\.\/secret\.txt", data\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADiskRefusesThePath ./oracle'
+control --in-place "a path that a disk takes has a want" testdata/infra/disk/disk.go \
+    's/(func\(r \*web\.Request\) error \{ return storage\.Put\(r, "avatars\/1\.png", data\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADiskRefusesThePath ./oracle'
+control "the root of a disk is a path to copy a file to" internal/infra/path/path.go \
+    's/path\.takes == orRoot\)/path.takes != file)/' \
+    go test -count=1 ./storagepath
+control "no path to copy a file to names no file" internal/infra/path/path.go \
+    's/if path\.takes == orSame && written == "" \{/if false {/' \
+    go test -count=1 ./storagepath
+control "a test's assertion takes no path" internal/infra/path/path.go \
+    's/case "\(\*go\.laravel\.com\/laraveltest\.Disk\)\.AssertExists", /case /' \
+    go test -count=1 ./storagepath
+control "the reason of an upload's name is its directory's" internal/infra/path/path.go \
+    's/return args\[3\], why/return args[3], own/' \
+    go test -count=1 ./storagepath
+control "a wrong name of an upload is reported at its directory" internal/infra/path/path.go \
+    's/return args\[3\], why/return args[2], why/' \
+    go test -count=1 ./storagepath
+control "an upload without a directory is under the root's slash" internal/infra/path/path.go \
+    's/if directory == "" \|\| /if /' \
+    go test -count=1 ./storagepath
+control --in-place "a test's assertion that fails has no want" testdata/infra/disk/assert.go \
+    's/(files\.AssertMissing\("\/avatars\/1\.png"\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnAssertionOnARefusedPathFails ./oracle'
+control --in-place "a test's assertion that passes has a want" testdata/infra/disk/assert.go \
+    's/(\{ files\.AssertExists\("avatars\/1\.png"\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnAssertionOnARefusedPathFails ./oracle'
+control "numeric.Parse isn't read" internal/infra/decimal/decimal.go \
+    's/ && name != "go\.laravel\.com\/numeric\.Parse"//' \
+    go test -count=1 ./numeric
+control "any function reads a decimal" internal/infra/decimal/decimal.go \
+    's/if name := fn\.FullName\(\); name != /if name := fn.FullName(); false \&\& name != /' \
+    go test -count=1 ./numeric
+control "a text that isn't constant is a decimal" internal/infra/decimal/decimal.go \
+    's/if value == nil \{/if false {/' \
+    go test -count=1 ./numeric
+control "a function in a variable that reads a decimal names one" internal/infra/decimal/decimal.go \
+    's/if fn == nil \{/if false {/' \
+    go test -count=1 ./numeric
+control "a report of a decimal keeps its prefix" internal/infra/decimal/decimal.go \
+    's/"numeric: "\)/"number: ")/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control --in-place "a decimal's want isn't what the framework says" testdata/infra/decimal/decimal.go \
+    's/such as 19\\\.99`/such as 20`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a text that is no decimal has no want" testdata/infra/decimal/decimal.go \
+    's/(numeric\.MustParse\("1_000"\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the storage page shows a report the analyzer doesn't give" docs/infra.md \
+    's/<code>invalid argument: storage paths can'\''t climb/<code>invalid argument: storage paths may not climb/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the reasons of a refused path need a row in SITES.md" internal/sites/sites_test.go \
+    's/r\.site\.format != refusedPath && //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \

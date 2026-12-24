@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, M of its services and prompts, X of the context that every package of the framework takes, Z of the events area: the notifications of `go.laravel.com/notification`, the events of `go.laravel.com/event`, and the broadcast channels of `go.laravel.com/routing`, and Y of the values that the framework stores as JSON. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, M of its services and prompts, X of the context that every package of the framework takes, Z of the events area: the notifications of `go.laravel.com/notification`, the events of `go.laravel.com/event`, and the broadcast channels of `go.laravel.com/routing`, Y of the values that the framework stores as JSON, and SD of the infrastructure area: the paths of `go.laravel.com/storage` and the decimals of `go.laravel.com/numeric`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -17,7 +17,7 @@ The families A to N are of the model area, `go.laravel.com/model`, P of the fact
 | Open | Nothing checks it. The row says what would. |
 
 A row's evidence column names every check that applies. The status is the strongest one.
-Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in families O and M under `testdata/app/`, in family X under `testdata/appcontext/`, in family Z under `testdata/event/`, and in family Y under `testdata/json/`.
+Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in families O and M under `testdata/app/`, in family X under `testdata/appcontext/`, in family Z under `testdata/event/`, in family Y under `testdata/json/`, and in family SD under `testdata/infra/`.
 
 > [!NOTE]
 > `relation.go:226-241` is `OrderUnsure`.
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 232 |
-| Test | 90 |
+| Oracle | 236 |
+| Test | 92 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 387 |
+| Total | 393 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -599,6 +599,19 @@ The values that the framework stores as JSON with `encoding/json/v2`, in every a
 | Y5 | A job with a field tagged `queue:"model"` is stored as a struct of its exported fields, with the key of each model (`modelsOf`, `queue/models.go:83`), so neither its `MarshalJSON` nor its unexported fields count. The type of the key isn't read, so nothing is said of the field: a `string` option on it is fine when the key is a number. A job with another `queue` tag, an unexported or embedded model, or an embedded field beside a model stops the boot, and has no report. | Oracle | `Welcome`, `Encoded`, `Keyed`, and `KeyedPointer` of `encode/encode.go`. `encode/unsure.go` for the rest (analysistest only). Controls "a job with a model is encoded as it is", "a job's model is encoded", "the key of a job's model is an interface", "a queue tag may have any words", "a model field may be unexported", "a model field may be embedded", "a job may embed a struct beside a model", "a job with a model keeps its unexported fields". |
 | Y6 | The analyzer reads the jobs of J2 that are dispatched, and the callbacks given to a batch's `Then`, `Catch`, and `Finally` and a chain's `Catch`, which don't take a slice as the callbacks in it. Each call has a report of its own, as for a job that can't run (J1), and it names the first field that fails for a reason of Y3. | Oracle | `TestCallersAreTheFrameworks` finds the methods in the framework's source. `encode/encode.go` has a case of each. Controls "a function that takes callbacks isn't read", "a slice of callbacks is the callbacks in it", "callbacks aren't encoded". |
 | Y7 | There is no report on a job that isn't encoded: one that is only listed, and one that can't run, or a callback that can't be called, which fail first (`queue/queue.go:602-608`). `queuejob` reports a job that can't run, so one mistake is reported at a time. Nor is there on a pointer that may be nil, which is stored as `null` (`arshal.go:229`): any but one written as `&T{}` in the call. Nor on one that J3 leaves out, or whose type's text isn't known (G4). | Test | `encode/unsure.go`. Controls "a listed job is encoded", "a job that can't run is encoded", "a callback that can't be called is encoded", "a job that can't be encoded and whose words aren't known is reported", "a pointer to a job is never nil", "a pointer that a chan gives is never nil", "a pointer to a job isn't read". |
+
+## SD. Storage and decimals
+
+The infrastructure area. The `storagepath` analyzer reports a path that every disk of `go.laravel.com/storage` refuses (SD1 to SD4), and `numeric` a text that `go.laravel.com/numeric` can't read (SD5, SD6). `internal/infra/path` and `internal/infra/decimal` hold the two checks. Fixture paths are under `testdata/infra/`. There is no Lean model. The first check is the framework's own function, whose source a test compares, and the second calls the framework's function. What is the analyzer's own, the unknown part of a path, is a claim about each text that may stand there, and a test puts many there.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| SD1 | A report on a path is the error that the call returns, or that its list gives, or, for `web.DiskFile` and `web.DiskDownload`, the cause of a 404, or, for an assertion of `laraveltest`, the end of the message that fails the test. It leaves out the start, such as `write /avatars/1.png: `, which has the whole path. `clean` (`storage/storage.go:751`) checks a path before the disk is asked, so no disk takes it, and the call fails each time. What comes first is only the application's own: a context without the application, a disk that isn't configured, an upload that is gone, or a content type that isn't one (`storage/storage.go:581`). The report then holds once that is fixed (S0). | Oracle | `TestADiskRefusesThePath` runs each case of `disk/disk.go` on an application with two local disks, and `TestAnAssertionOnARefusedPathFails` those of `disk/assert.go`. `TestCleanIsTheFrameworks` holds `clean` to the framework's source. Controls "a path may climb", "a refused path's want isn't what the framework says", "a path that a disk refuses has no want", "a path that a disk takes has a want", "a test's assertion that fails has no want", "a test's assertion that passes has a want", "the reasons of a refused path need a row in SITES.md". |
+| SD2 | The paths are those of each function of package `storage`, and of each method of `*storage.Disk`, but for `Open` (SD4), the directory and the name of `web.Upload`'s `Store` and `StoreAs`, the path of `web.DiskFile` and `web.DiskDownload`, and that of the three assertions of `laraveltest.Disk`. The directory of a list and the path of `Path` may name no file, which is the root. The last argument of `CopyToDisk` and `MoveToDisk` may be empty, which is the path of the file (`storage/transfer.go:36`, `:45`), but not `.`. A call has one report, on the first path that is refused, as it returns one error. The reason for an upload is that of the directory and the name joined, and is at the directory when it has that reason by itself. | Oracle | `TestArgumentsAreTheFrameworks` reads the functions, the methods, and the places from the framework's source. `disk/disk.go` has a case of each function. Controls "a method of a disk takes no path", "web.DiskFile takes no path", "an upload is stored under no directory", "the name of an upload isn't read", "the destination of a copy isn't a path", "a list of the root of a disk names no file", "the root of a disk is a path to copy a file to", "no path to copy a file to names no file", "a test's assertion takes no path", "the reason of an upload's name is its directory's", "a wrong name of an upload is reported at its directory", "an upload without a directory is under the root's slash". |
+| SD3 | A path that is partly constant, by `+` or by the format of `fmt.Sprintf`, is reported only when it is refused whatever the rest is: it starts with a constant slash, or a constant part has a backslash, a control character, a whole `..` segment, or the start of a segment with the kept prefix. The analyzer puts `x` for each unknown part. The directory of an upload is one more case: `StoreAs` drops a slash at its end (`web/upload.go:95`), so `"/" + team` is right when `team` is empty. The reason is the first that the known parts give. When the rest has a mistake of its own, such as a backslash after `../`, the framework may give that one's reason. | Oracle | `disk/disk.go`. `TestAPathWithAnUnknownPartIsRefusedForAnyText` puts each of 64 texts in the place of the rest, between each two of them. Controls "the unknown part of a path is empty", "the slash of a directory that may be empty is certain", "a path is reported that some text makes right", "a sum of paths isn't read", "the verbs of a format are text of the path", "nothing follows the format of a path". |
+| SD4 | There is no report on a path in a variable, in a value of another function, such as `path.Join`, or in the arguments of `fmt.Sprintf`, on a call through a variable or by a method expression, or on arguments that are one call of several results. Nor is there on what `fs.ValidPath` refuses, in words that don't say why (`storage/file.go:72`), or on the paths of `mail` and `ai`. | Test | `disk/unsure.go`. In `disk/disk.go`, a call of several results. Controls "any function formats a path", "a function in a variable that makes a path names one", "a function in a variable that takes a path names one", "one call that gives the arguments of a disk has several", "one call that gives the arguments of an upload has several". |
+| SD5 | A report on a text is the panic of `numeric.MustParse`, and the error of `numeric.Parse`, without the prefix `numeric: ` (`numeric/numeric.go:113`). The analyzer asks `numeric.Parse` of the version in `go.mod`, which reads nothing but the text, so both say the same. The panic of a package-level variable ends the program as it starts. | Oracle | `decimal/decimal.go`, which the oracle runs. `rate/rate.go` (analysistest only), since a program that imports it ends. Controls "numeric.Parse isn't read", "a report of a decimal keeps its prefix", "a decimal's want isn't what the framework says", "a text that is no decimal has no want". |
+| SD6 | There is no report on a text that isn't a constant where it is read, or on another function or method called `MustParse`. | Test | `decimal/decimal.go`, with `unsure` (analysistest only). Controls "any function reads a decimal", "a text that isn't constant is a decimal", "a function in a variable that reads a decimal names one". |
 
 ## Violations found
 
@@ -1295,6 +1308,44 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a query without an application has no want |
 | a query on a connection of its own has a want |
 | the application context page shows a report the analyzer doesn't give |
+| a method of a disk takes no path |
+| web.DiskFile takes no path |
+| an upload is stored under no directory |
+| the destination of a copy isn't a path |
+| a list of the root of a disk names no file |
+| one call that gives the arguments of a disk has several |
+| one call that gives the arguments of an upload has several |
+| the name of an upload isn't read |
+| the slash of a directory that may be empty is certain |
+| a path is reported that some text makes right |
+| the unknown part of a path is empty |
+| a sum of paths isn't read |
+| any function formats a path |
+| a function in a variable that makes a path names one |
+| a function in a variable that takes a path names one |
+| the verbs of a format are text of the path |
+| nothing follows the format of a path |
+| a path may climb |
+| a refused path's want isn't what the framework says |
+| a path that a disk refuses has no want |
+| a path that a disk takes has a want |
+| the root of a disk is a path to copy a file to |
+| no path to copy a file to names no file |
+| a test's assertion takes no path |
+| the reason of an upload's name is its directory's |
+| a wrong name of an upload is reported at its directory |
+| an upload without a directory is under the root's slash |
+| a test's assertion that fails has no want |
+| a test's assertion that passes has a want |
+| numeric.Parse isn't read |
+| any function reads a decimal |
+| a text that isn't constant is a decimal |
+| a function in a variable that reads a decimal names one |
+| a report of a decimal keeps its prefix |
+| a decimal's want isn't what the framework says |
+| a text that is no decimal has no want |
+| the storage page shows a report the analyzer doesn't give |
+| the reasons of a refused path need a row in SITES.md |
 | a notifiable in an interface can't receive a channel |
 | a notification.Routes can't receive a channel |
 | a method of a notifiable counts with any signature |
@@ -2756,3 +2807,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR345 | An `AtDispatch` isn't reported when it gives anything but a `bool`, such as an error, since its name could be that of another thing, nor is a `BroadcastOn` that gives no `broadcast.Channel`, such as one of `[]string` (Z10). |
 | MR346 | A listener isn't reported when its type is that of another event of the framework with a wrong type argument, such as `auth.LoggedIn[*models.User]`, or when it is for `*events.OrderPlaced` and every dispatch gives a value (Z11). #4 lists the second as not planned. |
 | MR347 | A pattern of a broadcast channel isn't reported when it isn't a constant, as in `prefix + ".{order}"`, or when a function of the application's own gives it to `routing.Channels` (Z12). A pattern that starts with `private-` or `presence-`, which no subscription matches, is planned by #4. |
+| MR317 | A path that every disk refuses isn't reported in a variable, such as `path := "/avatars/" + name`, in a value of another function, such as `path.Join("/avatars", name)`, or as an argument of `fmt.Sprintf`, whose verb may change it, nor in a call through a variable, or by a method expression, as in `(*storage.Disk).Put(disk, r, "/icon.png", data)` (`storage/storage.go:753`, SD4). |
+| MR318 | Nor is a name that `fs.ValidPath` refuses, such as `/logo.png`, given to a disk's `Open`, to a function of `io/fs` with a disk, or to `mail.AttachDisk` (`storage/file.go:72`). The framework says only `invalid argument`. |
+| MR319 | Nor is a path with `..` or a backslash that the images and the audio of `ai` are stored under, whose slashes at the start the framework drops (`ai/media.go:58`), or one given to `ai.FromStorage`, which fails once the prompt is sent (`ai/message.go:312`). |
+| MR320 | A text that is no decimal isn't reported in a variable, or given to `Decimal`'s `UnmarshalText`, `UnmarshalJSON`, or `Scan` (SD6). |

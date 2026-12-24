@@ -30,7 +30,7 @@ var unrun = map[string][]string{
 	"no case gives its rules a value":             {"validation/dated.queried", "validation/upload.forms", "validation/upload.queried"},
 	"its call panics only for some arguments":     {"validation/each.unmet"},
 	"two analyzers report its uses":               {"app/background.Forms", "app/background.Shared"},
-	"it ends the process":                         {"schedule/tick.Main"},
+	"it ends the process":                         {"schedule/tick.Main", "infra/rate.VAT"},
 	"no package can import a command":             {"validation/command.form"},
 	"no package can import a test":                {"route/named.Stubs"},
 	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
