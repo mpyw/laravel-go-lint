@@ -22,7 +22,7 @@ Together they hold all the framework code that a call into a checked package can
 `dbquery` and `dbmigrate` check calls of `db`, `builderresult` calls of `web` and `view`, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
 `validationform`, `validationrule`, and `webform` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 `inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
-`backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports are no words of a site, since the error is `context canceled`, of the standard library.
+`backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports on a request are no words of a site, since the error is `context canceled`, of the standard library. Those on a transaction are the words of `db/tx.go:270`.
 `notification` checks the messages of `sms`, `slack`, and `mail`. The last is listed since `notification` imports it.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
 
@@ -119,7 +119,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 20 | 66 | 50 | 9 | 145 |
+| `db` | 21 | 66 | 49 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -147,7 +147,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 188 | 630 | 267 | 60 | 1145 |
+| total | 189 | 630 | 266 | 60 | 1145 |
 
 ## Sites
 
@@ -897,7 +897,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/serial.go:79` | error | `"db: a nested transaction on this transaction is still open, and a query would run inside it: run queries inside db.Transaction with the ctx its function receives, and give goroutines of your own db.Concurrent(ctx)"` | Missed | MR193 |
 | `db/serial.go:84` | error | `"db: a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries"` | Missed | #10 |
 | `db/tx.go:81` | panic | `"%v"` | Internal | It re-raises whatever the callback of `complete` panicked with, after the rollback. The words are those of the panic it forwards: the user's own, or another site's, which has its own row. |
-| `db/tx.go:270` | error | `"db: the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"` | Out of scope | It depends on whether work outlives its transaction at run time. #10 lists goroutines and transactions as not planned (R-5, R-6). |
+| `db/tx.go:270` | error | `"db: the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"` | Reported | backgroundctx: O7 |
 | `db/tx.go:293` | error | `"db: Commit needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |
 | `db/tx.go:346` | error | `"db: Rollback needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |
 | `db/tx.go:507` | error | `"db: the transaction committed, but work that waited for the commit failed: %v"` | Out of scope | `AfterCommitError` wraps the error of work that waited for a commit, which that work returns when it runs. |

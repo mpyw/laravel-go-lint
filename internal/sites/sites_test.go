@@ -769,6 +769,7 @@ var fixtures = map[string]string{
 	"migrations":  "dbmigrate",
 	"transaction": "dbtransaction",
 	"background":  "backgroundctx",
+	"outlived":    "backgroundctx",
 	"path":        "routetable",
 	"table":       "routetable",
 	"conflict":    "routetable",

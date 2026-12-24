@@ -113,7 +113,7 @@ Some analyzers use other words:
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions | The message varies |
-| `backgroundctx` | The work fails only once the response is sent |
+| `backgroundctx`, on a request | The error, `context canceled`, doesn't tell what is wrong |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
 > [!NOTE]
@@ -146,7 +146,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A method that `queuejob` or `workflow` reports | Never call it |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
-| Work that `backgroundctx` reports | Fail when it runs after the response |
+| Work that `backgroundctx` reports | Fail when it runs after the response, or after the commit |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 | A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |
 | A migration file that `dbmigrate` reports | Warn of it in `migrate:status`, in the same words |

@@ -1,18 +1,25 @@
-// Package work reports background work that uses the request that started it, in
-// place of the context that the work is given. Line numbers are those of
+// Package work reports work that runs later, with a context that is over by then,
+// in place of the context that the work is given. Line numbers are those of
 // go.laravel.com v0.5.0.
 //
 // The kernel cancels a request's context as soon as its handler has answered
 // (web/kernel.go:173), and net/http does too. The work's own context keeps the
 // values of the request's, but not its end (web/background.go:77, background.go:140).
 // So a query of the work with the request runs when it wins the race with the
-// response, and fails when it doesn't. The visitor has the response by then.
+// response, and fails when it doesn't. The visitor has the response by then. The
+// functions of AfterResponse run after that cancel (web/kernel.go:174), so there
+// the query always fails.
+//
+// Work that a transaction's callback starts with its context waits for the commit
+// (db/tx.go:336), and the transaction has ended by then (:326). So a query of the
+// work with that context always fails.
 package work
 
 import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -24,24 +31,44 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
-// A taker is a function that runs work after the response: the place of the work
-// in its arguments, and whether it is a function of the cache. That one runs the
-// work at once when the cache has no value.
+// A moment is when work runs, as a report on a request says it. It is empty for
+// work that runs while the request is live.
+type moment string
+
+const (
+	later   moment = "canceled once the response is sent, and this work may still run then"
+	cleanup moment = "canceled before this function runs"
+)
+
+// A taker is a function that runs work later: the place of the work in its
+// arguments, and when it runs.
 type taker struct {
 	place int
-	cache bool
+	runs  moment
+	// Waits says that the work waits for the commit of the transaction that the
+	// first argument carries.
+	waits bool
+	// Inside says that dbtransaction reads the work as a part of the transaction
+	// around it. A function of the cache runs at once when the cache has no value.
+	inside bool
 }
 
-// takers are the functions that run work after the response. db.AfterCommit and
-// laravel.OnFinish run it before that, while the request is live.
+// takers are the functions that run work later. laravel.OnFinish runs it before
+// the response, while the request is live.
 var takers = map[string]taker{
-	"go.laravel.com.Background":                {1, false},
-	"(*go.laravel.com/web.Request).Background": {0, false},
-	"go.laravel.com/cache.Flexible":            {4, true},
-	"(*go.laravel.com/cache.Cache).Flexible":   {4, true},
+	"go.laravel.com/db.AfterCommit":               {place: 1, waits: true},
+	"go.laravel.com.Background":                   {place: 1, runs: later, waits: true},
+	"(*go.laravel.com/web.Request).Background":    {place: 0, runs: later},
+	"(*go.laravel.com/web.Request).AfterResponse": {place: 0, runs: cleanup, inside: true},
+	"go.laravel.com/cache.Flexible":               {place: 4, runs: later, inside: true},
+	"(*go.laravel.com/cache.Cache).Flexible":      {place: 4, runs: later, inside: true},
 }
 
-// Run reports each use of the request in background work that is a function
+// errTransactionEnded is the framework's error of a query on a transaction that has
+// ended (db/tx.go:270).
+const errTransactionEnded = "the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"
+
+// Run reports each use of a context that is over in work that is a function
 // literal.
 func Run(pass *analysis.Pass) {
 	functions := pass.ResultOf[ended.Analyzer].(*ended.Functions)
@@ -50,82 +77,37 @@ func Run(pass *analysis.Pass) {
 		if !push {
 			return true
 		}
-		work, cached := given(pass.TypesInfo, n.(*ast.CallExpr))
+		work, _ := given(pass.TypesInfo, n.(*ast.CallExpr))
 		if work == nil {
 			return true
 		}
+		c := check{pass: pass, functions: functions}
+		c.enter(stack)
 		// Work that starts a variable of the package is in no function.
-		body, transaction := around(functions, pass.TypesInfo, stack)
-		if body == nil {
-			return true
+		if c.body != nil {
+			c.run(work, contextOf(pass.TypesInfo, work.Type))
 		}
-		c := check{pass, functions, body, token.NoPos, work.Pos()}
-		if cached {
-			c.from = transaction
-		}
-		c.run(work, contextOf(pass.TypesInfo, work.Type))
 
 		return true
 	})
 }
 
-// given returns the function literal that call gives to run after the response,
-// or nil, and whether it gives it to the cache.
-func given(info *types.Info, call *ast.CallExpr) (work *ast.FuncLit, cached bool) {
+// given returns the function literal that call gives to run later, or nil, and
+// what the function called does with it.
+func given(info *types.Info, call *ast.CallExpr) (*ast.FuncLit, taker) {
 	fn := typeutil.StaticCallee(info, call)
 	if fn == nil {
-		return nil, false
+		return nil, taker{}
 	}
-	taker, ok := takers[fn.Origin().FullName()]
+	to, ok := takers[fn.Origin().FullName()]
 	args := entry.Args(info, call)
 	// One call may give all the arguments.
-	if !ok || taker.place >= len(args) {
-		return nil, false
+	if !ok || to.place >= len(args) {
+		return nil, taker{}
 	}
-	work, _ = ast.Unparen(args[taker.place]).(*ast.FuncLit)
+	work, _ := ast.Unparen(args[to.place]).(*ast.FuncLit)
 
-	return work, taker.cache
-}
-
-// around returns the body of the outermost function of stack, and the place of the
-// innermost function that runs in a transaction opened with a request. That place
-// is token.NoPos when there is none, or when the function starts background work,
-// which is outside the transaction.
-func around(functions *ended.Functions, info *types.Info, stack []ast.Node) (body *ast.BlockStmt, transaction token.Pos) {
-	for i, n := range stack {
-		switch n := n.(type) {
-		case *ast.FuncDecl:
-			body = n.Body
-		case *ast.FuncLit:
-			if body == nil {
-				body = n.Body
-			}
-			call, ok := stack[i-1].(*ast.CallExpr)
-			if !ok {
-				continue
-			}
-			if work, cached := given(info, call); work == n && !cached {
-				transaction = token.NoPos
-			}
-			if opensWithRequest(functions, info, body, call) {
-				transaction = n.Pos()
-			}
-		}
-	}
-
-	return body, transaction
-}
-
-// opensWithRequest reports whether call is one of db.Transaction, or a function
-// like it, whose context is a request.
-func opensWithRequest(functions *ended.Functions, info *types.Info, body *ast.BlockStmt, call *ast.CallExpr) bool {
-	fn := typeutil.StaticCallee(info, call)
-	if fn == nil || !strings.HasPrefix(fn.FullName(), "go.laravel.com/db.Transaction") {
-		return false
-	}
-	r := functions.Source(body, call.Args[0])
-
-	return r != nil && ended.Is(r.Type(), ended.Request)
+	return work, to
 }
 
 // contextOf returns the parameter of a function that is its context, or nil.
@@ -139,21 +121,107 @@ func contextOf(info *types.Info, typ *ast.FuncType) *ast.Field {
 	return nil
 }
 
-// A check reads one work. Body is that of the outermost function around it. Only
-// a request that is declared after from, and before the work, is reported. From is
-// token.NoPos, but for a function given to the cache in a transaction that a
-// request opens: dbtransaction reports the request there.
+// A check reads one work.
 type check struct {
 	pass      *analysis.Pass
 	functions *ended.Functions
-	body      *ast.BlockStmt
-	from, to  token.Pos
+	// Body is that of the outermost function around the work.
+	body *ast.BlockStmt
+	// Runs is when the work runs, by the innermost work, it or one around it, that
+	// may outlive the request. That one starts at start, and only a request that is
+	// declared before it is over. Without such work, start is token.NoPos, and none is.
+	runs  moment
+	start token.Pos
+	// Over are the contexts of the transactions that have ended when the work runs.
+	over []*types.Var
+	// Openers are the contexts that open the transactions around the work, as
+	// dbtransaction reads them. It reports most uses of one.
+	openers []opener
 }
 
-// run reports each call in fn that fails once the request has ended. Own is the
+// An opener is the context that opens a transaction, and where the function that
+// runs in the transaction starts.
+type opener struct {
+	ended.Origin
+	callback token.Pos
+}
+
+// bypasses reports whether dbtransaction reports a use of o in the transaction, or
+// the call in it that made o. It compares values: a ctx that r.Context() gave before
+// the transaction isn't r.
+func (o opener) bypasses(use ended.Origin) bool {
+	return use == o.Origin || use.Param == o.Param && o.Call == nil && use.Call.Pos() > o.callback
+}
+
+// enter reads the calls and the functions of stack, which ends with the call that
+// is given the work.
+func (c *check) enter(stack []ast.Node) {
+	info := c.pass.TypesInfo
+	// The context of each transaction's function, by the context that opens it.
+	opened := map[*types.Var]*types.Var{}
+	for i, n := range stack {
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			c.body = n.Body
+		case *ast.CallExpr:
+			work, to := given(info, n)
+			if work == nil {
+				continue
+			}
+			if to.runs != "" {
+				c.runs, c.start = to.runs, work.Pos()
+			}
+			if !to.inside {
+				c.openers = nil
+			}
+			if to.waits {
+				c.wait(opened, entry.Args(info, n)[0])
+			}
+		case *ast.FuncLit:
+			if c.body == nil {
+				c.body = n.Body
+			}
+			call, ok := stack[i-1].(*ast.CallExpr)
+			if !ok || !opensTransaction(info, call) {
+				continue
+			}
+			by := c.functions.Origin(c.body, call.Args[0])
+			c.openers = append(c.openers, opener{by, n.Pos()})
+			for _, name := range contextOf(info, n.Type).Names {
+				opened[info.Defs[name].(*types.Var)] = by.Param
+			}
+		}
+	}
+}
+
+// wait adds to c.over the transaction whose commit the work waits for, that of
+// ctx, and each one that it is a savepoint of: the work waits for the outermost
+// commit.
+func (c *check) wait(opened map[*types.Var]*types.Var, ctx ast.Expr) {
+	tx := c.functions.Source(c.body, ctx)
+	for {
+		opener, ok := opened[tx]
+		if !ok {
+			return
+		}
+		c.over = append(c.over, tx)
+		tx = opener
+	}
+}
+
+// opensTransaction reports whether call is one of db.Transaction, or a function
+// like it.
+func opensTransaction(info *types.Info, call *ast.CallExpr) bool {
+	fn := typeutil.StaticCallee(info, call)
+
+	return fn != nil && strings.HasPrefix(fn.FullName(), "go.laravel.com/db.Transaction")
+}
+
+// run reports each call in fn that fails with a context that is over. Own is the
 // context that the call can use: that of the innermost function that has one, such
-// as the function that db.Transaction runs.
-func (c check) run(fn *ast.FuncLit, own *ast.Field) {
+// as the function that db.Transaction runs. It is nil in a function of
+// AfterResponse, which is given none.
+func (c *check) run(fn *ast.FuncLit, own *ast.Field) {
 	info := c.pass.TypesInfo
 	ast.Inspect(fn.Body, func(n ast.Node) bool {
 		switch n := n.(type) {
@@ -168,20 +236,35 @@ func (c check) run(fn *ast.FuncLit, own *ast.Field) {
 				return false
 			}
 			for _, given := range c.functions.Given(n) {
-				r := c.functions.Source(c.body, given.Arg)
-				if r == nil || !ended.Is(r.Type(), ended.Request) || r.Pos() < c.from || r.Pos() > c.to {
-					continue
+				if message := c.message(own, given); message != "" {
+					c.pass.ReportRangef(given.Arg, "%s", message)
+					// dbtransaction reports the context again in a transaction that
+					// is opened with it.
+					return false
 				}
-				c.pass.ReportRangef(given.Arg, "%s is canceled once the response is sent, and this work may still run then, so %s fails: use %s instead",
-					types.ExprString(given.Arg), called(given), live(own, given))
-				// dbtransaction reports the request again in a transaction that is
-				// opened with it.
-				return false
 			}
 		}
 
 		return true
 	})
+}
+
+// message is the report on a call that is given a context that is over, or "".
+func (c *check) message(own *ast.Field, given ended.Given) string {
+	from := c.functions.Origin(c.body, given.Arg)
+	v := from.Param
+	switch {
+	case v == nil:
+		return ""
+	case !takesRequest(given) && slices.ContainsFunc(c.openers, func(o opener) bool { return o.bypasses(from) }):
+		return ""
+	case given.Joins && slices.Contains(c.over, v):
+		return errTransactionEnded
+	case !ended.Is(v.Type(), ended.Request) || v.Pos() > c.start:
+		return ""
+	}
+
+	return types.ExprString(given.Arg) + " is " + string(c.runs) + ", so " + called(given) + " fails: use " + live(own, given) + " instead"
 }
 
 // called names the call that fails, and the function of the application that
@@ -194,14 +277,25 @@ func called(given ended.Given) string {
 	return given.Call
 }
 
+// takesRequest reports whether the function called takes a request, not a context.
+// dbtransaction doesn't report what it is given.
+func takesRequest(given ended.Given) bool {
+	return ended.Is(given.To.Signature().Params().At(given.Param).Type(), ended.Request)
+}
+
 // live writes what a call can be given in place of the request.
 func live(own *ast.Field, given ended.Given) string {
-	switch {
-	case len(own.Names) == 0 || own.Names[0].Name == "_":
-		return "the context that the function is given"
-	case ended.Is(given.To.Signature().Params().At(given.Param).Type(), ended.Request):
-		return types.ExprString(given.Arg) + ".WithContext(" + own.Names[0].Name + ")"
+	arg := types.ExprString(given.Arg)
+	ctx := "context.WithoutCancel(" + arg + ")"
+	if own != nil {
+		if len(own.Names) == 0 || own.Names[0].Name == "_" {
+			return "the context that the function is given"
+		}
+		ctx = own.Names[0].Name
+	}
+	if takesRequest(given) {
+		return arg + ".WithContext(" + ctx + ")"
 	}
 
-	return own.Names[0].Name
+	return ctx
 }
