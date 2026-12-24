@@ -256,7 +256,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.count != '0'
     runs-on: ubuntu-latest
-    # A shard takes about 17 minutes when all controls run.
+    # When all controls run, a shard took 15 to 27 minutes. The plan makes them
+    # even, but some runners take 1.5 times as long as others.
     timeout-minutes: 45
     strategy:
       fail-fast: false

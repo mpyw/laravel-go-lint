@@ -24,7 +24,8 @@ def problem(sha: str, runs: list[dict]) -> str | None:
         return None
     refusal = f"CI has no green run with every control on {sha}, so this commit can't be released."
     if not full:
-        return f"{refusal} Start one: gh workflow run ci.yml --ref main"
+        start = "If it is the newest commit of main, start one: gh workflow run ci.yml --ref main"
+        return f"{refusal} {start}. If not, release the newest one."
     run = full[0]
     if run["status"] != "completed":
         return f"{refusal} One is still running: {run['html_url']}. Wait for it, then release again."

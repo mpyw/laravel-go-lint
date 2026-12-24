@@ -38,6 +38,10 @@ FILES = {
     "model/model_test.go": "package model\n\nvar bin = \"LGL_LEAN_MODEL\"\n",
     "tagged/tagged_test.go": "//go:build deep\n\npackage tagged\n\nimport _ \"example.org/lint/shared\"\n",
     "tagged/tagged.go": "package tagged\n",
+    "walks/up/up_test.go": "package up\n\nimport \"path/filepath\"\n\nvar _ = filepath.WalkDir(\"..\", nil)\n",
+    "walks/top/top_test.go": "package top\n\nimport \"path/filepath\"\n\nvar _ = filepath.WalkDir(\"../..\", nil)\n",
+    "walks/above/above_test.go": "package above\n\nimport \"path/filepath\"\n\nvar _ = filepath.WalkDir(\"../../../\", nil)\n",
+    "walks/named/named_test.go": "package named\n\nimport \"path/filepath\"\n\nvar _ = filepath.Clean(\"../..\")\n",
     "testdata/go.mod": "module example.com/app\n\ngo 1.27.0\n",
     "testdata/orders/orders.go": "package orders\n\nimport _ \"example.com/app/users\"\n",
     "testdata/orders/orders.go.golden": "",
@@ -77,6 +81,12 @@ class ReadsTests(unittest.TestCase):
         self.assertEqual(self.reads("./pages"), {"pages/pages_test.go", "docs/a.md"})
         self.assertIn("testdata/orders/orders.go.golden", self.reads("./lists"))
         self.assertNotIn("testdata/users/users.go", self.reads("./lists"))
+
+    def test_a_path_of_only_dots_is_the_folder_that_it_leads_to(self):
+        self.assertEqual(self.reads("./walks/up"), self.repo.under("walks"))
+        self.assertEqual(self.reads("./walks/top"), set(FILES))
+        self.assertEqual(self.reads("./walks/above"), set(FILES))
+        self.assertEqual(self.reads("./walks/named"), {"walks/named/named_test.go"})
 
     def test_the_parts_of_a_path_are_joined(self):
         self.assertEqual(self.reads("./joined"), {"joined/joined_test.go", "testdata/go.mod"})

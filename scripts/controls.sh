@@ -20,6 +20,10 @@ export LGL_ORACLE_SEEDS=3
 # LGL_CONTROLS_SHARD. Some controls edit a file in place, so shards run in
 # parallel only in checkouts of their own, as CI's jobs are. Unset, all run.
 places=${LGL_CONTROLS_PLACES:-}
+if ! [[ $places =~ ^([1-9][0-9]*( |$))*$ ]]; then
+    echo "LGL_CONTROLS_PLACES is $places, not a list of places, such as 12 7 40" >&2
+    exit 2
+fi
 shard=${LGL_CONTROLS_SHARD:-1/1}
 # LGL_CONTROLS_FILTER, a bash regex, runs only those of these controls whose
 # name, file, bug or command it matches, such as suggest\.go|Name\.lean.

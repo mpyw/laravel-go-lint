@@ -199,8 +199,11 @@ class Repo:
                     files |= self.lean()
                 elif f"{s}/".startswith(FIXTURES + "/"):
                     files |= self.fixtures(s.removeprefix(FIXTURES), "TempDir()" in sources[f])
-                elif s == ".." and dirname(f) == package and lists:
-                    files |= self.under(dirname(package))
+                elif re.fullmatch(r"[./]+", s):
+                    # A . or a .. alone is a path in the tests, and data in other code.
+                    if lists and not s.startswith("/") and ("../" in s or dirname(f) == package):
+                        folder = normpath(f"{package}/{s}")
+                        files |= self.files if folder.startswith("..") else self.under(folder)
                 elif "/" in s:
                     files |= self.at(package, s, lists)
         return files
@@ -228,7 +231,7 @@ class Repo:
         files = set()
         for base in [package] if path.startswith("../") else [package, ".", "testdata"]:
             full = normpath(f"{base}/{path}")
-            if path.startswith("/") or not path.strip("./") or full == ".":
+            if path.startswith("/") or not path or full == ".":
                 continue
             if full in self.files:
                 files.add(full)
