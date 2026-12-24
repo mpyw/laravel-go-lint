@@ -396,7 +396,7 @@ var Rules = []func(r *web.Request){
 		_ = validation.For(&f,
 			rule.Field(&f.Title, rule.Different(&f.Notes)),
 			rule.Field(&f.EndsAt, rule.After(&f.StartsAt), rule.After(time.Now())),
-			rule.Field(&f.Due, rule.When(yes, rule.AfterOrEqual(&f.StartsAt).Message("Too early."))),
+			rule.Field(&f.Due, rule.When(yes, rule.AfterOrEqual(&f.Notes).Message("Too early."))),
 			rule.Field(&f.Shipping.Weight, rule.LTE(&f.Copies)),
 		)
 	},

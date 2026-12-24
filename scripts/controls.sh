@@ -1674,6 +1674,89 @@ control "the validation page shows an upload rule in words the analyzer doesn't 
     's/it checks one upload, not/it takes one upload, not/' \
     go test -count=1 ./internal/readme
 
+# The rules that read a date, on a field without one that they can read.
+control "a date rule isn't read" internal/validation/rules/rules.go \
+    's/c\.date\(name, e, field, limit\)/_ = limit/' \
+    go test -count=1 ./validationrule
+control "a date rule isn't known" internal/validation/rules/date.go \
+    's/\n\t\t"BeforeToday": [^\n]*//' \
+    go test -count=1 -run TestDateRulesAreTheFrameworks ./internal/validation/rules
+control "rule.Date reads a date with a time" internal/validation/rules/date.go \
+    's/\{reads: form\.Calendar,/{reads: form.Calendar | form.Instant,/' \
+    go test -count=1 -run TestDateRulesAreTheFrameworks ./internal/validation/rules
+control "a date rule on a field that isn't known is read" internal/validation/rules/date.go \
+    's/if !ok \|\| field == nil \{/if !ok {/' \
+    go test -count=1 ./validationrule
+control "a date rule that reads its field is reported" internal/validation/rules/date.go \
+    's/ \|\| read&want != 0 \{/ {/' \
+    go test -count=1 ./validationrule
+control "a date rule on a field of an unknown type is read" internal/validation/rules/date.go \
+    's/if value == nil \|\| read/if read/' \
+    go test -count=1 ./validationrule
+control "what a date rule compares its field with isn't read" internal/validation/rules/rules.go \
+    's/limit = c\.dateLimit/_ = c.dateLimit/' \
+    go test -count=1 ./validationrule
+control "a date rule compares its field with no date when it isn't known" internal/validation/rules/date.go \
+    's/; limited != nil \{/; true {/' \
+    go test -count=1 ./validationrule
+control "a value that a date rule is given is a field's" internal/validation/rules/date.go \
+    's/if limit\.Path != "" \{/if true {/' \
+    go test -count=1 ./validationrule
+control "a pointer to a date is a date to compare with" internal/validation/rules/date.go \
+    's/types\.Identical\(value, t\)/value != nil/' \
+    go test -count=1 ./validationrule
+control "a value that rule.After refuses is one to compare with" internal/validation/rules/date.go \
+    's/held != 0 && types/held >= 0 \&\& types/' \
+    go test -count=1 ./validationrule
+control "the fix of a date rule is always rule.Each" internal/validation/rules/date.go \
+    's/held&want != 0/held|want != 0/' \
+    go test -count=1 ./validationrule
+control "the fix of a date rule is never rule.Each" internal/validation/rules/date.go \
+    's/held&want != 0/held\&want\&0 != 0/' \
+    go test -count=1 ./validationrule
+control "the fix of a date rule is rule.Each whatever it compares with" internal/validation/rules/date.go \
+    's/held&want != 0/held\&rule.reads != 0/' \
+    go test -count=1 ./validationrule
+control "the fix of a date rule on any field is the other rule" internal/validation/rules/date.go \
+    's/if read != 0 \{/if true {/' \
+    go test -count=1 ./validationrule
+control "the fix of a date rule is never the other rule" internal/validation/rules/date.go \
+    's/if read != 0 \{/if false {/' \
+    go test -count=1 ./validationrule
+control "a date rule's field whose text isn't known is given" internal/validation/rules/date.go \
+    's/; words != "" \{/; true {/' \
+    go test -count=1 ./validationrule
+control "a time.Time holds no date" internal/validation/form/date.go \
+    's/case isDeclared\(value, "time", "Time"\):/case false:/' \
+    go test -count=1 ./validationrule
+control "any struct is a time.Time" internal/validation/form/date.go \
+    's/case isDeclared\(value, "time", "Time"\):/case isStruct(value):/' \
+    go test -count=1 ./validationrule
+control "a date.Date holds no date" internal/validation/form/date.go \
+    's/case isDeclared\(value, "go\.laravel\.com\/date", "Date"\):/case false:/' \
+    go test -count=1 ./validationrule
+control "text holds no date" internal/validation/form/date.go \
+    's/return value, Calendar \| Instant \| Text/return value, 0/' \
+    go test -count=1 ./validationrule
+control "a number holds the dates that text does" internal/validation/form/date.go \
+    's/b\.Info\(\)&types\.IsString != 0/b != nil/' \
+    go test -count=1 ./validationrule
+control "an interface holds no date for a date rule" internal/validation/form/date.go \
+    's/ \|\| types\.IsInterface\(value\)//' \
+    go test -count=1 ./validationrule
+control "a date rule is given the pointer in its field" internal/validation/form/date.go \
+    's/value = unwrap\(t\)/value = t/' \
+    go test -count=1 ./validationrule
+control --in-place "a date rule that passes has a want" testdata/validation/dated/dated.go \
+    's/(&f\.Rooms, rule\.Required[^\n]*)/$1 \/\/ want `fails`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADateRuleFailsOnAnotherKindOfDate ./oracle'
+control --in-place "a date rule that always fails has no want" testdata/validation/dated/dated.go \
+    's/(&f\.Rooms, rule\.Date[^\n]*?) \/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADateRuleFailsOnAnotherKindOfDate ./oracle'
+control "the validation page shows a date rule in words the analyzer doesn't give" docs/validation.md \
+    's/it checks a date\.Date or text, not/it takes a date.Date or text, not/' \
+    go test -count=1 ./internal/readme
+
 # The arguments that a rule is built with: the dates of rule.After and the like.
 control "a rule that compares dates isn't known" internal/validation/argument/moment.go \
     's/\tmomentRules \+ "DateEquals":[^\n]*\n//' \
