@@ -160,7 +160,7 @@ type EmbedOfString struct {
 
 type MissingForeignKey struct {
 	ID    int64
-	Owner *Owner `model:"belongs_to"` // want `the owner relationship reads MissingForeignKey's owner_id column, but MissingForeignKey has no field for it`
+	Owner *Owner `model:"belongs_to"` // want `the owner relationship reads MissingForeignKey's owner_id column, but MissingForeignKey has no field for it(?<hint> \(add the field OwnerID to MissingForeignKey, or name its column with foreign_key\))$`
 }
 
 type MissingOwnerKey struct {
@@ -215,12 +215,12 @@ type MissingAggregateColumn struct {
 
 type MissingScope struct {
 	ID    int64
-	Posts []Post `model:"has_many,scope=Featured"` // want `MissingScope.Posts's tag has the option scope=Featured, so Post has the method func \(Post\) Featured\(q \*model.Builder\[Post\]\) \*model.Builder\[Post\]`
+	Posts []Post `model:"has_many,scope=Featured"` // want `MissingScope.Posts's tag has the option scope=Featured, so Post has the method func \(Post\) Featured\(q \*model.Builder\[Post\]\) \*model.Builder\[Post\](?<hint> \(Post has no method with this signature: declare it\))$`
 }
 
 type WrongScope struct {
 	ID    int64
-	Posts []Post `model:"has_many,scope=Titled"` // want `WrongScope\.Posts's tag has the option scope=Titled, so Post has the method func \(Post\) Titled\(q \*model\.Builder\[Post\]\) \*model\.Builder\[Post\]`
+	Posts []Post `model:"has_many,scope=Titled"` // want `WrongScope\.Posts's tag has the option scope=Titled, so Post has the method func \(Post\) Titled\(q \*model\.Builder\[Post\]\) \*model\.Builder\[Post\](?<hint> \(Post has no method with this signature: declare it\))$`
 }
 
 type GoodScope struct {

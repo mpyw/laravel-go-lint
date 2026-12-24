@@ -35,6 +35,9 @@ type Model struct {
 	// Problem says why the framework panics reading Type as a model, or is
 	// empty. It is set only when that panic comes before any of Issues.
 	Problem string
+	// WrongHook is the method that the Problem is about, when that is one
+	// named as a hook of the framework's, such as Creating, or "".
+	WrongHook string
 	// opaque reports that the framework panics, or overflows its stack,
 	// reading Type, in words this package can't tell: with two wrong
 	// hooks, on a RouteKeyName whose result isn't known, on embedded

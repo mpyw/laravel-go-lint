@@ -57,7 +57,7 @@ func Feed() *model.Builder[Post] {
 $ laravelgolint ./...
 app/app.go:27:8: Post has no relationship "coments": its relationships are user, comments (did you mean "comments"?)
 app/app.go:28:9: Post has no column "titel": its columns are id, user_id, title (did you mean "title"?)
-app/app.go:17:15: the user relationship reads Comment's user_id column, but Comment has no field for it
+app/app.go:17:15: the user relationship reads Comment's user_id column, but Comment has no field for it (add the field UserID to Comment, or name its column with foreign_key)
 ```
 
 Each message is the framework's own panic message, without its `model: ` prefix, so it reads the same as the panic would. A close name is suggested, and `-fix` puts it in.

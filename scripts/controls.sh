@@ -470,6 +470,154 @@ control "a type that Go declares has a package" internal/hint/hint.go \
 control "a pass without a module has one" internal/hint/hint.go \
     's/if pass\.Module != nil && /if /' \
     go test -count=1 ./internal/hint
+control "a hook may have type parameters" internal/model/schema/hook.go \
+    's/sig\.TypeParams\(\)\.Len\(\) > 0 \|\| //' \
+    go test -count=1 ./modelcolumn
+control "a method that names a table may have type parameters" internal/model/schema/read.go \
+    's/sig\.TypeParams\(\)\.Len\(\) > 0 \|\| //' \
+    go test -count=1 ./modelcolumn
+# What the reports on models and factories say to change.
+control "a WithRequired is a With" internal/model/fix/fix.go \
+    's/s\.Call\.Name == "With"/strings.HasPrefix(s.Call.Name, "With")/' \
+    go test -count=1 ./modelrelation
+control "a path past a morph_to relationship filters by another method" internal/model/fix/fix.go \
+    's/"OrDoesntHave": "OrDoesntHaveWhere"/"OrDoesntHave": "DoesntHaveWhere"/' \
+    go test -count=1 ./modelrelation
+control "Has sets a key that the children lack" internal/model/fix/fix.go \
+    's/if !s\.settable\(r\) \{\n\t\t\treturn ""/if false {\n\t\t\treturn ""/' \
+    go test -count=1 ./modelrelation
+control "a factory attaches a parent" internal/model/fix/fix.go \
+    's/case s\.Call\.Factory != "" && own:/case false \&\& own:/' \
+    go test -count=1 ./modelrelation
+control "a factory's model has its key before Create" internal/model/fix/fix.go \
+    's/if s\.Call\.Factory != "" \{\n\t\t\/\/ The factory/if false {\n\t\t\/\/ The factory/' \
+    go test -count=1 ./modelrelation
+control "a Relate outside a factory has a For" internal/model/fix/fix.go \
+    's/if s\.Call\.Factory == "" \|\| !s\.usable\(given\) \|\| /if !s.usable(given) || /' \
+    go test -count=1 ./modelrelation
+control "the first of two relationships with one name takes a parent" internal/model/fix/fix.go \
+    's/fits && m\.Relation\(r\.Name\) == r/fits/' \
+    go test -count=1 ./modelrelation
+control "a parent that is no model has a relationship" internal/model/fix/fix.go \
+    's/case !s\.usable\(given\) \|\| /case /' \
+    go test -count=1 ./modelrelation
+control "the first of two relationships that fit a parent is meant" internal/model/fix/fix.go \
+    's/ \|\| len\(parents\) > 1:/:/' \
+    go test -count=1 ./modelrelation
+control "Relate sets a key that the child lacks" internal/model/fix/fix.go \
+    's/case !s\.settable\(r\):/case false:/' \
+    go test -count=1 ./modelrelation
+control "Relate links through a join table" internal/model/fix/fix.go \
+    's/ && !r\.Kind\.Joined\(\):/:/' \
+    go test -count=1 ./modelrelation
+control "Has takes a model that exists" internal/model/fix/fix.go \
+    's/case byFactory:/default:/; s/(For creates a parent"\n\t\}\n)\n\treturn ""/$1/' \
+    go test -count=1 ./modelrelation
+control "a Relate outside a factory has a factory to give" internal/model/fix/fix.go \
+    's/(func \(s Site\) Children[^\n]*\n)\tif s\.Call\.Factory == ""/$1\tif false/' \
+    go test -count=1 ./modelrelation
+control "a function of another model is a type argument" internal/model/fix/fix.go \
+    's/if s\.Call\.Name != "Related" \{/if false {/' \
+    go test -count=1 ./modelrelation
+control "AttachWith takes no name" internal/model/fix/fix.go \
+    's/if named == cmp\.Or\(s\.Call\.Factory, s\.Call\.Name\) \{/if false {/' \
+    go test -count=1 ./modelrelation
+control "a slice of keys is a key" internal/model/fix/fix.go \
+    's/case \*types\.Basic, \*types\.Array:/case *types.Basic, *types.Array, *types.Slice:/' \
+    go test -count=1 ./modelrelation
+control "any column near created_at holds a time" internal/model/fix/fix.go \
+    's/case s\.columnIs\(near, isTime\):/case near != "":/' \
+    go test -count=1 ./modelcolumn
+control "any key grows with time" internal/model/fix/fix.go \
+    's/case s\.columnIs\("id", isInteger\):/default:/; s/(such as "id"`\n\t\}\n)\n\treturn hint/$1/' \
+    go test -count=1 ./modelcolumn
+control "a join table has a key to set in the related model" internal/model/fix/fix.go \
+    's/if r\.Kind\.Joined\(\) \{\n\t\treturn true/if false {\n\t\treturn true/' \
+    go test -count=1 ./modelrelation
+control "every relationship has the ID as its local key" internal/model/fix/fix.go \
+    's/if key := r\.Option\("local_key"\); key != "" \{/if key := ""; key != "" {/' \
+    go test -count=1 ./modelrelation
+control "a text goes in a column of numbers" internal/model/fix/fix.go \
+    's/if !ok \|\| !takes\(/if !ok || false \&\& !takes(/' \
+    go test -count=1 ./modelrelation
+control "a number goes only in a column of its size" internal/model/fix/fix.go \
+    's/ \|\| isNumber\(field\) && isNumber\(value\)//' \
+    go test -count=1 ./modelrelation
+control "a text goes only in a column of its type" internal/model/fix/fix.go \
+    's/ \|\| isText\(field\) && isText\(value\)//' \
+    go test -count=1 ./modelrelation
+control "a pointer to a column's type can't hold it" internal/model/fix/fix.go \
+    's/takes\(pointee\(field\), /takes(field, /' \
+    go test -count=1 ./modelrelation
+control "the value in a pointer can't go in a column" internal/model/fix/fix.go \
+    's/, pointee\(value\)\)/, value)/' \
+    go test -count=1 ./modelrelation
+control "the first of two inverses is meant" internal/model/fix/fix.go \
+    's/if len\(fits\) != 1 \{/if len(fits) == 0 {/' \
+    go test -count=1 ./modeltag
+control "a belongs_to relationship is an inverse" internal/model/fix/fix.go \
+    's/return r\.Kind != schema\.MorphTo \}/return false }/' \
+    go test -count=1 ./modeltag
+control "a relationship named as its column needs a longer column" internal/model/fix/fix.go \
+    's/if strings\.HasSuffix\(r\.Name, "_id"\) \{/if false {/' \
+    go test -count=1 ./modeltag
+control "a field of another column can be added again" internal/model/fix/fix.go \
+    's/if field != nil \|\| /if false \&\& field != nil || /' \
+    go test -count=1 ./modeltag
+control "any field has the column that is missing" internal/model/fix/fix.go \
+    's/ \|\| lstr\.Snake\(name\) != column//' \
+    go test -count=1 ./internal/model/fix
+control "a morph_to relationship takes a foreign_key" internal/model/fix/fix.go \
+    's/if r\.Kind == schema\.BelongsTo \{\n\t\t\/\/ A morph_to/if true {\n\t\t\/\/ A morph_to/' \
+    go test -count=1 ./modeltag
+control "a hook has a parameter without a name beside one with a name" internal/model/fix/fix.go \
+    's/context\.Context, values db\.Values/context.Context, db.Values/' \
+    go test -count=1 ./modelcolumn
+control "a factory of a parent is one that exists" internal/model/check/check.go \
+    's/c\.Related, !types\.Identical\(given, c\.Related\)\)/c.Related, false)/' \
+    go test -count=1 ./modelrelation
+control "a pointer to a parent is no model" internal/model/check/check.go \
+    's/(\tgiven := [^\n]*\n\tif p, ok := given\.Underlying\(\)\.\(\*types\.Pointer\); ok) \{/$1 \&\& p == nil {/' \
+    go test -count=1 ./modelrelation
+control "a column that Latest gives itself is in the call" internal/model/check/check.go \
+    's/if s\.expr == ast\.Expr\(ch\.call\.Expr\) \{/if false {/' \
+    go test -count=1 ./modelcolumn
+control "an unexported method can be a scope" modeltag/modeltag.go \
+    's/if !ast\.IsExported\(name\) \{/if false {/' \
+    go test -count=1 ./modeltag
+control "a type of another module can have a scope" modeltag/modeltag.go \
+    's/if hint\.Editable\(pass, related\) \{/if true {/' \
+    go test -count=1 ./modeltag
+control "a DetachFrom adds a link" internal/model/fix/fix.go \
+    's/case !slices\.Contains\(attaches, s\.Call\.Name\) \|\| /case /' \
+    go test -count=1 ./modelrelation
+control "a model of another relationship is attached to this one" internal/model/fix/fix.go \
+    's/return !s\.holds\(r, key\) \|\| /return /' \
+    go test -count=1 ./modelrelation
+control "a model that a join table can link is meant for the key" internal/model/fix/fix.go \
+    's/return other\.Kind\.Joined\(\) && s\.holds\(other, key\)/return false/' \
+    go test -count=1 ./modelrelation
+control "a column that the model lacks can be updated" internal/model/fix/fix.go \
+    's/if owner == nil \|\| !hasColumns\(owner, columns\) \{/if owner == nil {/' \
+    go test -count=1 ./modelrelation
+control "a child that is no model is a parent" internal/model/fix/fix.go \
+    's/ \|\| !s\.usable\(given\) \|\| !s\.holds\(r, given\)/ || !s.holds(r, given)/' \
+    go test -count=1 ./modelrelation
+control "a child of another model is a parent" internal/model/fix/fix.go \
+    's/ \|\| !s\.holds\(r, given\) \|\| slices/ || slices/' \
+    go test -count=1 ./modelrelation
+control "a child that Has takes is a parent" internal/model/fix/fix.go \
+    's/return other\.Kind != schema\.BelongsTo && other\.Kind != schema\.MorphTo && s\.holds\(other, given\)/return false/' \
+    go test -count=1 ./modelrelation
+control "a child that can be a parent is a parent" internal/model/fix/fix.go \
+    's/held == \(len\(parents\) > 0\)/!held \&\& len(parents) == 0/; s/case !held:/case len(parents) > 0:/' \
+    go test -count=1 ./modelrelation
+control "the time of the last change is close to that of the creation" internal/model/fix/fix.go \
+    's/return c == "updated_at"/return false/' \
+    go test -count=1 ./modelcolumn
+control "a key in the related model belongs here" internal/model/fix/fix.go \
+    's/if related != nil && related\.HasColumn\([^\n]*\{/if false {/' \
+    go test -count=1 ./modeltag
 # What the reports on jobs, workflows, channels, and JSON say to change.
 control "an interface is the user's to change" internal/queue/jobtype/jobtype.go \
     's/ && !types\.IsInterface\(declarer\)//' \
@@ -817,7 +965,7 @@ control "the models page lists a silent example that reports" docs/models.md \
     's/model\.Query\[User\]\(\)\.With\(name\)/model.Query[User]().With("nope")/' \
     go test -count=1 ./internal/readme
 control "the factories page shows a report the analyzer doesn't give" docs/factories.md \
-    's/but Relate was given a models\.Comment<\/code>/but Relate was given a models.Post<\/code>/' \
+    's/but Relate was given a models\.Comment \(/but Relate was given a models.Post (/' \
     go test -count=1 ./internal/readme
 control "the scheduling page shows a report the analyzer doesn't give" docs/scheduling.md \
     's/the day of the week "8" isn.t from 0 to 7<\/code>/the day of the week "8" isn\x27t from 0 to 6<\/code>/' \
@@ -917,7 +1065,7 @@ control "Recycle checks a slice as a model" internal/model/calls/parent.go \
     's/\.\(\*types\.Slice\); slice \{/.(*types.Slice); slice \&\& false {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
 control "a parent whose type can't be spelled is refused" internal/model/check/check.go \
-    's/TypeWords\(format, args\.\.\.\); words != "" \{/TypeWords(format, args...); true {/' \
+    's/TypeWords\(format, args\.\.\.\), change\); words != "" \{/TypeWords(format, args...), change); true {/' \
     go test -count=1 -run TestAnalyzer ./modelrelation
 control "a parent of an interface type isn't a model" internal/model/calls/parent.go \
     's/\tif types\.IsInterface\(t\) \{\n\t\treturn nil, parentIDUnknown/\tif false {\n\t\treturn nil, parentIDUnknown/' \
@@ -3325,13 +3473,16 @@ control "a list of what no driver binds is reported" internal/database/bound/bou
     's/ && isItem\(slice\.Elem\(\)\)/ \&\& (true || isItem(slice.Elem()))/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "bytes are no item" internal/database/bound/bound.go \
-    's/return isBytes\(t\) \|\| methods/return methods/' \
+    's/return isBytes\(t\) \|\| jobtype/return jobtype/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a type with a value of its own is no item" internal/database/bound/bound.go \
-    's/methods\.Lookup\(nil, "Value"\) != nil \|\| //' \
+    's/jobtype\.Method\(t, "Value"\) != nil \|\| //' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a type with a text of its own is no item" internal/database/bound/bound.go \
-    's/ \|\| methods\.Lookup\(nil, "MarshalText"\) != nil//' \
+    's/ \|\| jobtype\.Method\(t, "MarshalText"\) != nil//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method with type parameters gives a value to bind" internal/database/bound/bound.go \
+    's/jobtype\.Method\(t, "Value"\)/types.NewMethodSet(t).Lookup(nil, "Value")/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a list whose type isn't known is named" internal/database/bound/bound.go \
     's/schema\.TypeWords\(format, (types\.ExprString\(ast\.Unparen\(arg\)\)), t\)/fmt.Sprintf(format, $1, schema.TypeString(t))/; s/import \(\n/import (\n\t"fmt"\n/' \

@@ -51,7 +51,7 @@ var Columns = []func(){
 	func() { model.Query[User]().WhereRelationEq("posts.comments", "body", "x") },
 	func() { model.Query[User]().WithSum("posts", "votes") },
 	// Latest and Oldest order by created_at when they are given no column.
-	func() { model.Query[User]().Latest() },                   // want `User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city`
+	func() { model.Query[User]().Latest() },                   // want `User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(Latest\(\) orders by created_at: name another column, such as "id"\))$`
 	func() { model.Query[User]().Oldest("id", "name") },       // want `model\.Oldest accepts at most one column, got 2; chain calls to break ties`
 	func() { model.Query[User]().WhereContains("nmae", "x") }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 	// The If methods check the column only when the condition holds.
@@ -81,7 +81,7 @@ var Rules = []func(){
 	func() { _ = model.Unique[User]("emali") },                 // want `User has no column "emali": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
 	func() { _ = model.Exists[User]("email").Where("nme", 1) }, // want `User has no column "nme": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 	func() { _ = model.Exists[User]("email").Where("address", a) },
-	func() { _ = model.Unique[UserRole]("name") }, // want `Unique\[models.UserRole\] requires a model type, not a join-row wrapper`
+	func() { _ = model.Unique[UserRole]("name") }, // want `Unique\[models.UserRole\] requires a model type, not a join-row wrapper(?<hint> \(use models\.Role, which has no join row\))$`
 }
 
 // Models are the cases that each run one call.
@@ -110,8 +110,8 @@ var Models = []func(){
 	// past their end and panics with a runtime error instead.
 	func() { model.Query[Bare]().Where("extra", ">", 1) },
 	func() { model.Query[Bare]().Where("nope", "=", 1) },     // want `Bare has no column "nope": its columns are id`
-	func() { model.Query[Hooked]().Where("name", "=", "x") }, // want `models.Hooked's Creating method is func\(\*models.Hooked\), but a hook is func\(context.Context\) error, so it would never run`
-	func() { model.Query[Deleter]() },                        // want `models.Deleter's Deleting method is func\(\*models.Deleter, context.Context, \[\]uint8\) \(int, error\), but a hook is func\(context.Context\) error, so it would never run`
+	func() { model.Query[Hooked]().Where("name", "=", "x") }, // want `models.Hooked's Creating method is func\(\*models.Hooked\), but a hook is func\(context.Context\) error, so it would never run(?<hint> \(declare it as Creating\(ctx context\.Context\) error\))$`
+	func() { model.Query[Deleter]() },                        // want `models.Deleter's Deleting method is func\(\*models.Deleter, context.Context, \[\]uint8\) \(int, error\), but a hook is func\(context.Context\) error, so it would never run(?<hint> \(declare it as Deleting\(ctx context\.Context\) error\))$`
 	func() { model.Query[GoodHooks]().Where("name", "=", "x") },
 	func() { model.Query[Misrouted]().Where("name", "=", "x") }, // want `Misrouted's RouteKeyName names "slug", which isn't one of its columns`
 	func() { model.Query[Routed]().Where("slug", "=", "x") },

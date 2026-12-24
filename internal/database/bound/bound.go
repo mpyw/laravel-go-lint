@@ -20,6 +20,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
 // queries holds the place of the SQL among the arguments of each function and
@@ -120,9 +121,9 @@ func isItem(t types.Type) bool {
 	case *types.Basic, *types.Interface:
 		return true
 	}
-	methods := types.NewMethodSet(t)
 
-	return isBytes(t) || methods.Lookup(nil, "Value") != nil || methods.Lookup(nil, "MarshalText") != nil
+	// A driver finds no method with type parameters, and neither does Method.
+	return isBytes(t) || jobtype.Method(t, "Value") != nil || jobtype.Method(t, "MarshalText") != nil
 }
 
 func isBytes(t types.Type) bool {

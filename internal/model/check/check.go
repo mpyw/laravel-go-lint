@@ -19,6 +19,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/calls"
+	"github.com/mpyw/laravel-go-lint/internal/model/fix"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 	"github.com/mpyw/laravel-go-lint/internal/suggest"
@@ -333,7 +334,7 @@ func (ch *checker) inferred(m *schema.Model) {
 	if isStruct(t) {
 		return
 	}
-	ch.reportRelations(c.Expr.Fun, "pass a relationship name to %s when using keys of type %s", c.Spec.Infers, t)
+	ch.fixRelations(c.Expr.Fun, ch.site(m).Nameless(t), "pass a relationship name to %s when using keys of type %s", c.Spec.Infers, t)
 }
 
 // routeParameters reports a FromRoute given more than one route
@@ -371,10 +372,10 @@ func (ch *checker) checks(m *schema.Model, r *schema.Relation, s str, known bool
 // found one, in every category, so that the call's checks stop at it.
 func (ch *checker) modelProblem(m *schema.Model) bool {
 	c := ch.call
-	var problem string
+	var problem, change string
 	switch {
 	case m.Problem != "":
-		problem = m.Problem
+		problem, change = m.Problem, fix.Hook(ch.pass, m)
 	case !m.Usable():
 		// The framework panics reading the schema, on a tag that modeltag
 		// reports where it is declared, or in a way that isn't mirrored.
@@ -383,6 +384,7 @@ func (ch *checker) modelProblem(m *schema.Model) bool {
 		return false
 	case c.Name == "Unique" || c.Name == "Exists":
 		problem = fmt.Sprintf("%s[%s] requires a model type, not a join-row wrapper", c.Name, schema.TypeString(m.Type))
+		change = fix.WithoutJoinRow(m)
 	case queries[c.Name]:
 		problem = fmt.Sprintf("%s holds a %s with its join row, so it's read through the relationship that joins them, with model.Related[%[1]s] or With", schema.TypeString(m.Type), m.Name)
 	case writes[c.Name] != "":
@@ -391,7 +393,7 @@ func (ch *checker) modelProblem(m *schema.Model) bool {
 		return false
 	}
 	if ch.cat&Columns != 0 {
-		ch.report(c.Expr.Fun, "%s", problem)
+		ch.reportFix(c.Expr.Fun, change, "%s", problem)
 	}
 
 	return true
@@ -480,19 +482,19 @@ func (ch *checker) relation(m *schema.Model, s str, dotted bool) (r *schema.Rela
 		r = cur.Relation(segment)
 		if r == nil {
 			if ch.cat&Relations != 0 {
-				fix := func(near string) string {
+				rename := func(near string) string {
 					fixed := append([]string{}, segments...)
 					fixed[i] = near
 					return strings.Join(fixed, ".")
 				}
-				ch.reportName(s, segment, fixable(cur, last), fix, "%s has no relationship %q: %s", cur.Name, segment, listRelations(cur))
+				ch.reportName(s, segment, fixable(cur, last), rename, "%s has no relationship %q: %s", cur.Name, segment, listRelations(cur))
 			}
 			return nil, nil, false
 		}
 		if r.Kind == schema.MorphTo {
 			if !last {
 				if ch.cat&Relations != 0 {
-					ch.report(s.expr, "%s's %s is a morph_to relationship, so %q can't load past it: load each model's relationships with WithWhere(%q, func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) })", cur.Name, segment, s.value, strings.Join(segments[:i+1], "."))
+					ch.reportFix(s.expr, ch.site(m).PastMorph(segment), "%s's %s is a morph_to relationship, so %q can't load past it: load each model's relationships with WithWhere(%q, func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) })", cur.Name, segment, s.value, strings.Join(segments[:i+1], "."))
 				}
 				return nil, nil, false
 			}
@@ -532,7 +534,7 @@ func fixable(m *schema.Model, last bool) []string {
 // whether the kind is one it takes.
 func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
 	c := ch.call
-	var problem string
+	var problem, change string
 	switch c.Spec.Want {
 	case calls.NotMorphTo:
 		if r.Kind != schema.MorphTo {
@@ -552,6 +554,7 @@ func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
 			return true
 		}
 		problem = fmt.Sprintf("%s writes a join table, but %s's %s is a %s relationship, not belongs_to_many, morph_to_many, or morphed_by_many", c.Name, m.Name, name, r.Kind)
+		change = ch.site(m).Joinless(r)
 	case calls.Parent:
 		if r.Kind == schema.BelongsTo || r.Kind == schema.MorphTo {
 			return true
@@ -560,6 +563,7 @@ func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
 			problem = fmt.Sprintf("%s keeps models by a belongs_to or morph_to relationship, but %s's %s is %s: query the related models with model.Related", c.Name, m.Name, name, r.Kind)
 		} else {
 			problem = fmt.Sprintf("%s reads a foreign key of the %s, but %s's %s is a %s relationship, not belongs_to or morph_to", c.Name, m.Name, m.Name, name, r.Kind)
+			change = ch.notParent(m, r)
 		}
 	case calls.Child:
 		switch {
@@ -575,6 +579,7 @@ func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
 			problem = fmt.Sprintf("%s creates a model whose row refers to the %s, but %s's %s is the %s's foreign key: create the %s with model.Create, then set the key", c.Name, m.Name, m.Name, name, m.Name, related.Name)
 		case r.Kind == schema.BelongsTo || r.Kind == schema.MorphTo:
 			problem = fmt.Sprintf("Relate sets a foreign key that refers to the %s, but %s's %s is the %s's own foreign key: use Associate", m.Name, m.Name, name, m.Name)
+			change = ch.site(m).OwnKey(r)
 		case r.Kind.Through():
 			// A through relationship only reads, which the framework
 			// checks before R, naming the model it goes through. The
@@ -599,10 +604,33 @@ func (ch *checker) kind(m *schema.Model, r *schema.Relation, name string) bool {
 		problem = fmt.Sprintf("%s's %s is a morph_to relationship, which can point to different tables: filter it with HasWhere[Model](%q, ...)", m.Name, r.Name, name)
 	}
 	if ch.cat&Relations != 0 {
-		ch.report(ch.call.Expr, "%s", problem)
+		ch.reportFix(ch.call.Expr, change, "%s", problem)
 	}
 
 	return false
+}
+
+// notParent returns the hint for a parent that a factory's For, or Associate,
+// is given for r, which isn't belongs_to or morph_to.
+func (ch *checker) notParent(m *schema.Model, r *schema.Relation) string {
+	c := ch.call
+	at := 0
+	switch {
+	case c.Spec.Parent:
+		at = c.Spec.ParentIndex()
+	case c.Name != "factory.For":
+		return ""
+	}
+	given := ch.pass.TypesInfo.TypeOf(c.Expr.Args[at])
+	if p, ok := given.Underlying().(*types.Pointer); ok {
+		given = p.Elem()
+	}
+	if c.Name == "factory.For" {
+		// Any other parent than the model is its factory.
+		return ch.site(m).NotParent(r, c.Related, !types.Identical(given, c.Related))
+	}
+
+	return ch.site(m).NotParent(r, given, false)
 }
 
 // aggregate reports a relationship without the field that the call's
@@ -758,7 +786,7 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 	}
 	if c.Spec.Related == calls.ExactModel {
 		if ch.wrongModel(r) {
-			ch.reportRelations(c.Expr, "%s's %s are %s models, but %s was given a %s", m.Name, s.value, ch.reader.ModelOf(r.Related), c.Name, c.Related)
+			ch.fixRelations(c.Expr, ch.site(m).Children(r), "%s's %s are %s models, but %s was given a %s", m.Name, s.value, ch.reader.ModelOf(r.Related), c.Name, c.Related)
 			return false
 		}
 		return ch.reader.ModelOf(r.Related) != nil
@@ -779,11 +807,11 @@ func (ch *checker) related(m *schema.Model, r *schema.Relation, s str) bool {
 		return false
 	}
 	if !types.Identical(got.Model, want) {
-		ch.reportRelations(c.Expr, "%s's %s are %s models, but %s was given a function of a *model.Builder[%s]", m.Name, s.value, r.Related, said(c.Name), c.Related)
+		ch.fixRelations(c.Expr, ch.site(m).RelatedType(r), "%s's %s are %s models, but %s was given a function of a *model.Builder[%s]", m.Name, s.value, r.Related, said(c.Name), c.Related)
 		return false
 	}
 	if got.JoinRow && !r.Kind.Joined() {
-		ch.reportRelations(c.Expr, "%s holds a join row, but %s's %s is a %s relationship, which has none", c.Related, m.Name, s.value, r.Kind)
+		ch.fixRelations(c.Expr, fix.WithoutJoinRow(got), "%s holds a join row, but %s's %s is a %s relationship, which has none", c.Related, m.Name, s.value, r.Kind)
 		return false
 	}
 
@@ -965,11 +993,17 @@ func (ch *checker) column(m *schema.Model, role calls.Role, s str) {
 	if m.HasColumn(name) {
 		return
 	}
-	var fix func(string) string
-	if s.value == name {
-		fix = func(near string) string { return near }
+	const format = "%s has no column %q: its columns are %s"
+	columns := strings.Join(m.Columns, ", ")
+	if s.expr == ast.Expr(ch.call.Expr) {
+		ch.reportFix(s.expr, ch.site(m).Unnamed(name), format, m.Name, name, columns)
+		return
 	}
-	ch.reportName(s, name, m.Columns, fix, "%s has no column %q: its columns are %s", m.Name, name, strings.Join(m.Columns, ", "))
+	var rename func(string) string
+	if s.value == name {
+		rename = func(near string) string { return near }
+	}
+	ch.reportName(s, name, m.Columns, rename, format, m.Name, name, columns)
 }
 
 // givenNil reports whether the call passes a constant nil for its spec's
@@ -1212,9 +1246,19 @@ func hasRole(spec *calls.Spec, role calls.Role) bool {
 
 // reportRelations reports at at, in the Relations category.
 func (ch *checker) reportRelations(at ast.Node, format string, args ...any) {
+	ch.fixRelations(at, "", format, args...)
+}
+
+// fixRelations is reportFix in the Relations category.
+func (ch *checker) fixRelations(at ast.Node, change, format string, args ...any) {
 	if ch.cat&Relations != 0 {
-		ch.report(at, format, args...)
+		ch.reportFix(at, change, format, args...)
 	}
+}
+
+// site is the call for the package fix, with m as its model.
+func (ch *checker) site(m *schema.Model) fix.Site {
+	return fix.Site{Reader: ch.reader, Call: ch.call, Model: m}
 }
 
 func listRelations(m *schema.Model) string {
@@ -1228,20 +1272,26 @@ func listRelations(m *schema.Model) string {
 // report reports at at. It writes a type among args as the framework's %s
 // and %T of a reflect type do, and reports nothing when that isn't known.
 func (ch *checker) report(at ast.Node, format string, args ...any) {
-	if words := schema.TypeWords(format, args...); words != "" {
+	ch.reportFix(at, "", format, args...)
+}
+
+// reportFix is report with a hint of what to change after the framework's
+// words, or with none for "".
+func (ch *checker) reportFix(at ast.Node, change, format string, args ...any) {
+	if words := hint.Add(schema.TypeWords(format, args...), change); words != "" {
 		ch.pass.Report(analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: words})
 	}
 }
 
 // reportName reports a name that isn't one of names. When one of names is
 // close to it, the message suggests it, and when s is a string literal and
-// fix is set, a fix replaces the literal with what fix makes of it.
-func (ch *checker) reportName(s str, name string, names []string, fix func(near string) string, format string, args ...any) {
+// rename is set, a fix replaces the literal with what rename makes of it.
+func (ch *checker) reportName(s str, name string, names []string, rename func(near string) string, format string, args ...any) {
 	d := analysis.Diagnostic{Pos: s.expr.Pos(), End: s.expr.End(), Message: fmt.Sprintf(format, args...)}
 	if near := suggest.Nearest(name, names); near != "" {
 		d.Message = hint.Add(d.Message, suggest.Hint(near))
-		if lit, ok := ast.Unparen(s.expr).(*ast.BasicLit); ok && fix != nil {
-			replaced := fix(near)
+		if lit, ok := ast.Unparen(s.expr).(*ast.BasicLit); ok && rename != nil {
+			replaced := rename(near)
 			d.SuggestedFixes = []analysis.SuggestedFix{{
 				Message:   fmt.Sprintf("Replace %q with %q", s.value, replaced),
 				TextEdits: []analysis.TextEdit{{Pos: lit.Pos(), End: lit.End(), NewText: []byte(fmt.Sprintf("%q", replaced))}},
