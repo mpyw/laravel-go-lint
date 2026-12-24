@@ -1,0 +1,90 @@
+package usertype
+
+import (
+	"go/types"
+	"maps"
+	"slices"
+	"testing"
+
+	"golang.org/x/tools/go/packages"
+
+	"github.com/mpyw/laravel-go-lint/internal/framework"
+)
+
+// TestReadersAreTheFrameworks holds readers to the framework's source: the exported
+// functions and methods of auth, web, and routing with a user type U that may be any
+// are the readers, and three that are given a *U and read no guard.
+func TestReadersAreTheFrameworks(t *testing.T) {
+	routing := framework.Routing(t)
+	var got []string
+	for _, pkg := range []*packages.Package{framework.Auth(t), routing.Imports["go.laravel.com/web"], routing} {
+		scope := pkg.Types.Scope()
+		for _, name := range scope.Names() {
+			switch obj := scope.Lookup(name).(type) {
+			case *types.Func:
+				got = append(got, ofAnyUser(obj)...)
+			case *types.TypeName:
+				if named, ok := obj.Type().(*types.Named); ok {
+					got = append(got, ofAnyUser(slices.Collect(named.Methods())...)...)
+				}
+			}
+		}
+	}
+	want := slices.Concat(slices.Collect(maps.Keys(readers)), []string{
+		"go.laravel.com/auth.Allows", "go.laravel.com/auth.AuthorizeFor", "go.laravel.com/auth.Found",
+	})
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("the framework takes any user type in\n%q\nbut readers and the others are\n%q", got, want)
+	}
+}
+
+// ofAnyUser gives the names of those of fns that are exported and have a type
+// parameter U, of their own or of their receiver, without a method in its constraint.
+func ofAnyUser(fns ...*types.Func) (names []string) {
+	for _, fn := range fns {
+		sig := fn.Signature()
+		for _, params := range []*types.TypeParamList{sig.TypeParams(), sig.RecvTypeParams()} {
+			for param := range params.TypeParams() {
+				if fn.Exported() && param.Obj().Name() == "U" && param.Constraint().Underlying().(*types.Interface).Empty() {
+					names = append(names, fn.FullName())
+				}
+			}
+		}
+	}
+
+	return names
+}
+
+// TestAuthenticatableIsTheFrameworks holds authenticatable to auth.Authenticatable.
+func TestAuthenticatableIsTheFrameworks(t *testing.T) {
+	want := framework.Auth(t).Types.Scope().Lookup("Authenticatable").Type().Underlying()
+	if !types.Identical(authenticatable, want) {
+		t.Errorf("the framework's Authenticatable is %s, but authenticatable is %s", want, authenticatable)
+	}
+}
+
+// TestEveryGuardLogsInAnAuthenticatable holds the reason of each report to the
+// framework: guard is the only type of auth that is a request's guard, and its user
+// type is an Authenticatable.
+func TestEveryGuardLogsInAnAuthenticatable(t *testing.T) {
+	scope := framework.Auth(t).Types.Scope()
+	guards := scope.Lookup("current").Type().Underlying().(*types.Interface)
+	var found []string
+	for _, name := range scope.Names() {
+		named, ok := scope.Lookup(name).Type().(*types.Named)
+		if !ok || types.IsInterface(named) || !types.Implements(types.NewPointer(named), guards) {
+			continue
+		}
+		found = append(found, name)
+		for param := range named.TypeParams().TypeParams() {
+			if got := param.Constraint().String(); got != "go.laravel.com/auth.Authenticatable" {
+				t.Errorf("a %s logs in any user that is a %s", name, got)
+			}
+		}
+	}
+	if !slices.Equal(found, []string{"guard"}) {
+		t.Errorf("the guards of auth are %q, not guard alone", found)
+	}
+}

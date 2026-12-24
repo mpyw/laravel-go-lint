@@ -5,11 +5,13 @@ package analyzers
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
 	"github.com/mpyw/laravel-go-lint/builderresult"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
+	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
@@ -20,6 +22,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
+	"github.com/mpyw/laravel-go-lint/workflow"
 )
 
 // All is every analyzer, grouped by area. The order is stable: add a new
@@ -38,6 +41,9 @@ var All = []*analysis.Analyzer{
 	builderresult.Analyzer,
 	routeurl.Analyzer,
 	webform.Analyzer,
+	inertiapage.Analyzer,
 	queuejob.Analyzer,
+	workflow.Analyzer,
+	authuser.Analyzer,
 	backgroundctx.Analyzer,
 }

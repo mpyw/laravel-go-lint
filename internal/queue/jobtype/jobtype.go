@@ -1,6 +1,7 @@
 // Package jobtype reads the methods of a job's type as go.laravel.com/queue
-// does: with reflect, from the method set of the exact type that it is given. A
-// value has no method with a pointer receiver there.
+// does, and those of a workflow's as go.laravel.com/workflow does: with reflect,
+// from the method set of the exact type that it is given. A value has no method
+// with a pointer receiver there.
 package jobtype
 
 import (
@@ -9,10 +10,14 @@ import (
 )
 
 // Handle and HandleSignature are the name and the Signature of the method that
-// makes a type a job (queue/job.go:319).
+// makes a type a job (queue/job.go:319). A workflow's Handle has another signature
+// (IsWorkflow). Failed and FailedSignature are those of an optional method that both
+// may have.
 const (
 	Handle          = "Handle"
 	HandleSignature = "(context.Context) error"
+	Failed          = "Failed"
+	FailedSignature = "(context.Context, error) error"
 )
 
 // Method returns the method called name in the method set of t, or nil when t has
@@ -59,6 +64,20 @@ func PointerSignature(t types.Type, name string) string {
 // method Handle(ctx context.Context) error.
 func IsJob(t types.Type) bool {
 	return Signature(t, Handle) == HandleSignature
+}
+
+// IsWorkflow reports whether t has the Handle method of a workflow:
+// Handle(run *workflow.Run) error, or one that returns a value before the error
+// (workflow/workflow.go:239).
+func IsWorkflow(t types.Type) bool {
+	method := Method(t, Handle)
+	if method == nil {
+		return false
+	}
+	sig := method.Signature()
+	last := sig.Results().Len() - 1
+
+	return list(sig.Params()) == "*go.laravel.com/workflow.Run" && (last == 0 || last == 1) && Spell(sig.Results().At(last).Type()) == "error"
 }
 
 func list(vars *types.Tuple) string {

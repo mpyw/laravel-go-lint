@@ -220,9 +220,12 @@ const authPreamble = `package %s
 
 import (
 	"context"
+	"strconv"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
 
 	fixtures "example.com/app/auth/column"
 )
@@ -238,6 +241,9 @@ var (
 	column string
 	_      laravel.UserProvider
 	_      auth.Users[Member] = Accounts{}
+	_      = strconv.Itoa
+	_      *routing.Channels
+	_      *web.Request
 )
 `
 
@@ -289,6 +295,8 @@ import (
 	"io"
 	"net/netip"
 
+	"go.laravel.com/head"
+	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -300,6 +308,8 @@ var (
 	_ rule.Check
 	_ io.Reader
 	_ netip.Addr
+	_ head.Head
+	_ inertia.Props
 	_ *web.Request
 )
 `
@@ -405,6 +415,7 @@ import (
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
 	"go.laravel.com/web"
+	"go.laravel.com/workflow"
 )
 
 var (
@@ -414,6 +425,7 @@ var (
 	_ queue.Options
 	_ schedule.Config
 	_ *web.Request
+	_ workflow.Options
 )
 `
 
@@ -520,7 +532,7 @@ var (
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
-	"auth.md":       {authPreamble, nil, ""},
+	"auth.md":       {authPreamble, nil, "func _(r *web.Request, channel *routing.Channels) {\n"},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md":     {routesPreamble, nil, "func _(route *routing.Router) {\n"},
 	"validation.md": {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},

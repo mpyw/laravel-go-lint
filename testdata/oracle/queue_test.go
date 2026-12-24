@@ -17,15 +17,49 @@ import (
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
+	"go.laravel.com/workflow"
 
 	"example.com/app/queue/handle"
+	"example.com/app/queue/listed"
 	"example.com/app/queue/optional"
 	"example.com/app/queue/shared"
+	"example.com/app/queue/started"
+	"example.com/app/queue/uncalled"
 )
 
-// The cases of the queue area aren't an area of the oracle: queuejob reports in
-// words of ours. A dispatch that fails has one message or another, by what
-// laravel.Options.Jobs has, and a method that is never called has none.
+// workflowArea is the cases of the workflows that an application lists, one of
+// which that can't run stops the boot. listed.Unsure isn't here: the analyzer is
+// silent on it.
+var workflowArea = func() area {
+	var options laravel.Options
+	a := area{
+		groups:  map[string][]func(){},
+		origins: map[string][]any{},
+		use:     func(context.Context) {},
+		outcome: func(run func()) (string, bool) {
+			run()
+			app, err := queueApp(options)
+			if err == nil {
+				_ = app.Close()
+
+				return "", false
+			}
+
+			return strings.CutPrefix(err.Error(), "workflow: ")
+		},
+	}
+	for _, list := range listed.Lists {
+		a.groups["queue/listed.Lists"] = append(a.groups["queue/listed.Lists"], func() { options = list() })
+		a.origins["queue/listed.Lists"] = append(a.origins["queue/listed.Lists"], list)
+	}
+
+	return a
+}()
+
+// The other cases of the queue area aren't an area of the oracle: queuejob and
+// workflow report them in words of ours. A dispatch that fails has one message
+// or another, by what laravel.Options.Jobs has, and so has a start, by what
+// laravel.Options.Workflows has. A method that is never called has none.
 //
 // The Unsure functions aren't here: the analyzer is silent on them.
 
@@ -159,17 +193,58 @@ func TestAPointerIsNoFixForAListenersJob(t *testing.T) {
 	}
 }
 
-// optionalMethods are the methods that the framework may call on a job, besides
-// Handle.
-var optionalMethods = []string{"JobOptions", "Middleware", "Failed", "JobName", "UniqueID", "DebounceID"}
+// TestAStartOfATypeThatIsNoWorkflowFails runs each case of package started. One with
+// a want must fail on an application whose Options.Workflows doesn't have the value
+// that can't run, and must stop the boot of one that has it, both with an error of
+// that type. A case without a want must pass.
+func TestAStartOfATypeThatIsNoWorkflowFails(t *testing.T) {
+	start := func(known []any, run func(ctx context.Context) error) error {
+		app, err := queueApp(laravel.Options{Workflows: known})
+		if err != nil {
+			return err
+		}
+		defer func() { _ = app.Close() }()
+
+		return run(app.Context(context.Background()))
+	}
+	for _, c := range started.Starts {
+		file, line := placeOf(c.Run)
+		t.Run(fmt.Sprintf("Starts:%d", line), func(t *testing.T) {
+			if reported := len(wantsAt(t, file, line)) > 0; reported != (c.Bad != nil) {
+				t.Fatalf("the case has a report: %t, and a value that can't run: %t", reported, c.Bad != nil)
+			}
+			if c.Bad == nil {
+				if err := start(c.Known, c.Run); err != nil {
+					t.Errorf("no analyzer reports the start, but it fails with %q", err)
+				}
+				return
+			}
+			unknown := fmt.Sprintf("workflow: %T isn't a workflow the application knows: ", c.Bad)
+			if err := start(nil, c.Run); err == nil || !strings.HasPrefix(err.Error(), unknown) {
+				t.Errorf("an application that doesn't list the workflow fails with %v, not with %q", err, unknown)
+			}
+			if app, err := queueApp(laravel.Options{Workflows: []any{c.Bad}}); err == nil {
+				_ = app.Close()
+				t.Errorf("an application that lists %T boots", c.Bad)
+			} else if !strings.HasPrefix(err.Error(), "workflow: ") || !strings.Contains(err.Error(), fmt.Sprintf("%T", c.Bad)) {
+				t.Errorf("an application that lists the workflow fails with %q, not with an error of %T", err, c.Bad)
+			}
+		})
+	}
+}
+
+// optionalMethods are the methods that the framework may call on a job or a
+// workflow, besides Handle.
+var optionalMethods = []string{"JobOptions", "Middleware", "Failed", "JobName", "UniqueID", "DebounceID", "WorkflowName", "WorkflowOptions"}
 
 var neverCalled = regexp.MustCompile(`never calls the (\w+) method`)
 
-// TestAMethodWithAPointerReceiverIsNeverCalled runs each case of package
-// optional. The framework must call each optional method that the job's type or
-// its pointer has, but for those that a want of the case names.
+// TestAMethodWithAPointerReceiverIsNeverCalled runs each case of the packages
+// optional and uncalled. The framework must call each optional method that the type
+// of the job or the workflow, or its pointer, has, but for those that a want of the
+// case names.
 func TestAMethodWithAPointerReceiverIsNeverCalled(t *testing.T) {
-	check := func(name string, place, job any, options laravel.Options, run func(ctx context.Context) error) {
+	check := func(name string, place, value any, options laravel.Options, run func(ctx context.Context) error) {
 		file, line := placeOf(place)
 		t.Run(fmt.Sprintf("%s:%d", name, line), func(t *testing.T) {
 			var never []string
@@ -185,7 +260,7 @@ func TestAMethodWithAPointerReceiverIsNeverCalled(t *testing.T) {
 			if err := run(app.Context(context.Background())); err != nil && !errors.Is(err, optional.ErrTried) {
 				t.Fatal(err)
 			}
-			typ := reflect.TypeOf(job)
+			typ := reflect.TypeOf(value)
 			if typ.Kind() != reflect.Pointer {
 				typ = reflect.PointerTo(typ)
 			}
@@ -206,6 +281,16 @@ func TestAMethodWithAPointerReceiverIsNeverCalled(t *testing.T) {
 	for _, l := range optional.Lists {
 		check("Lists", l.Options, l.Job, l.Options(), func(ctx context.Context) error {
 			_, err := queue.Dispatch(ctx, l.Job)
+
+			return err
+		})
+	}
+	for _, c := range uncalled.Starts {
+		check("Starts", c.Run, c.Workflow, laravel.Options{Workflows: []any{c.Workflow}}, c.Run)
+	}
+	for _, l := range uncalled.Lists {
+		check("Workflows", l.Options, l.Workflow, l.Options(), func(ctx context.Context) error {
+			_, err := workflow.Start(ctx, l.Workflow)
 
 			return err
 		})

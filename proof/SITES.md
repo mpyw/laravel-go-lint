@@ -1,6 +1,6 @@
 # Sites
 
-This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, `go.laravel.com/middleware`, and `go.laravel.com/queue`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, `go.laravel.com/middleware`, `go.laravel.com/queue`, and `go.laravel.com/workflow`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
 Each site has one row, which says whether an analyzer reports it, and if not, why not.
 `TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
 
@@ -21,6 +21,7 @@ Together they hold all the framework code that a call into a checked package can
 
 `dbquery` and `dbmigrate` check calls of `db`, `builderresult` calls of `web` and `view`, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
 `validationform`, `validationrule`, and `webform` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
+`inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
 `backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports are no words of a site, since the error is `context canceled`, of the standard library.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
@@ -87,7 +88,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and `queuejob`'s, for which it checks that the dispatch fails or that the method isn't called.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `started` and `uncalled`, whose words are `workflow`'s own (J8 and J11), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob` and `workflow`, for which it checks that the dispatch or the start fails, or that the method isn't called, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -105,6 +106,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `routing` | 8 | 8 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
 | `queue` | 0 | 46 | 18 | 5 | 69 |
+| `workflow` | 5 | 26 | 29 | 1 | 61 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
@@ -115,9 +117,9 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
-| `head` | 0 | 6 | 0 | 0 | 6 |
+| `head` | 1 | 5 | 0 | 0 | 6 |
 | `httpclient` | 0 | 16 | 5 | 1 | 22 |
-| `inertia` | 0 | 15 | 3 | 0 | 18 |
+| `inertia` | 2 | 13 | 3 | 0 | 18 |
 | `internal/authguard` | 0 | 1 | 0 | 0 | 1 |
 | `internal/aws` | 0 | 0 | 45 | 0 | 45 |
 | `internal/dot` | 1 | 0 | 0 | 0 | 1 |
@@ -139,7 +141,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 176 | 568 | 225 | 57 | 1026 |
+| total | 184 | 591 | 254 | 58 | 1087 |
 
 ## Sites
 
@@ -297,10 +299,10 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `task/task.go:221` | panic | `"task.Each: the limit is %d, but it must be at least 1, such as 5"` | Reported | schedule: T32, T33 |
 | `task/task.go:242` | panic | `"task.First: pass at least one function"` | Reported | schedule: T32, T33 |
 | `task/task.go:314` | error | `"task: the work didn't finish within %s"` | Missed | MR43 |
-| `auth/auth.go:76` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6 |
+| `auth/auth.go:76` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6, MR260 |
 | `auth/auth.go:134` | error | `"Unauthenticated."` | Out of scope | `ErrUnauthenticated` answers a guest who asks for what needs a user. Whether a request is a guest's depends on what the client sent, or on the user that the application gives `WithUser`. |
 | `auth/auth.go:153` | panic | `"auth: this route's authentication logs in %s, not %s"` | Missed | #6 |
-| `auth/auth.go:164` | panic | `"auth: ctx has no authentication for %s: on a route, append auth.Session[%[1]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via; %s"` | Missed | #6, MR53 |
+| `auth/auth.go:164` | panic | `"auth: ctx has no authentication for %s: on a route, append auth.Session[%[1]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via; %s"` | Missed | #6, MR53, MR260 |
 | `auth/auth.go:173` | panic | `"auth: ctx has no authentication: on a route, append auth.Session to the web middleware group, after StartSession, or protect the route with auth.Via; %v"` | Missed | #6, MR53 |
 | `auth/guard.go:86` | error | `"auth: Session[%s] needs a session: append it to the web middleware group, after StartSession"` | Missed | #6 |
 | `auth/guard.go:130` | error | `"auth: Via[%s].OrSession() needs a session guard: move the route to the web group, add auth.Session[%[1]s]{} after StartSession, or remove .OrSession() on stateless routes"` | Missed | MR53 |
@@ -425,6 +427,67 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/worker.go:166` | error | `"queue: %s stopped its worker, and that was the last of its %d MaxErrors"` | Out of scope | It reports a job that stopped its worker too often, which depends on how it runs. |
 | `queue/worker.go:537` | error | `"queue: a batch can't hold another batch"` | Missed | #12 |
 | `queue/worker.go:544` | error | `"queue: a chain in a batch can't hold another batch"` | Missed | #12 |
+| `workflow/advance.go:92` | error | `"the workflow %s isn't one the application knows: add a value of its type to laravel.Options.Workflows"` | Out of scope | It reports a stored run whose workflow was renamed, or taken off the list, since it started. |
+| `workflow/advance.go:151` | error | `"the Handle of the workflow %s exited without returning, such as with runtime.Goexit"` | Out of scope | It reports a `Handle` that ended its goroutine, which the application's own code does when it runs. |
+| `workflow/advance.go:184` | error | `"the workflow panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
+| `workflow/advance.go:196` | error | `"the workflow %s returned a value that doesn't encode as JSON: %w"` | Missed | #15 |
+| `workflow/advance.go:234` | error | `"workflow: the status of the run %s couldn't be read after losing its lease: %w"` | Out of scope | It reports a store that fails while a run is in progress. |
+| `workflow/advance.go:242` | error | `"workflow: the lease of the run %s couldn't be renewed: %w"` | Out of scope | It reports a store that fails while a run is in progress. |
+| `workflow/advance.go:275` | error | `"the input of the workflow %s doesn't decode as %s: %w"` | Missed | #15 |
+| `workflow/advance.go:290` | error | `"the Failed method of the workflow %s panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
+| `workflow/advance.go:392` | error | `"workflow: the run couldn't carry its context: %w"` | Missed | #15 |
+| `workflow/advance.go:408` | error | `"workflow: the run's context values couldn't be read: %w"` | Out of scope | It reads what the store kept when the run started, at run time. |
+| `workflow/advance.go:419` | error | `"workflow: a listener of %T panicked: %v"` | Out of scope | It carries the value that a listener of the application panicked with. |
+| `workflow/database.go:178` | error | `"workflow: the run %s has an invalid status: %w"` | Out of scope | It reads the status from the row of a run, which is database contents. |
+| `workflow/database.go:294` | error | `` "workflow: the token `%s` changed hands too often to claim" `` | Out of scope | It reports a token that other runs claim at the same time, which is database contents. |
+| `workflow/database.go:381` | error | `` "workflow: the run with the unique key `%s` couldn't be saved" `` | Out of scope | It reports a key that other runs claim at the same time, which is database contents. |
+| `workflow/database.go:536` | error | `` "workflow: the token `%s` got too many resumes at once to number its value" `` | Out of scope | It reports a token that is resumed many times at once, which is database contents. |
+| `workflow/run.go:241` | error | `` "the step `%s` of the workflow %s recorded a value that doesn't decode as %s: %w" `` | Missed | #15 |
+| `workflow/run.go:334` | error | `"workflow: step timeout"` | Internal | `attempt` takes it for a timeout, and gives words of its own (`workflow/run.go:391`, `:395`). |
+| `workflow/run.go:371` | error | `"the step panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
+| `workflow/run.go:374` | error | `"the step's work exited without returning"` | Out of scope | It reports a step that ended its goroutine, which the application's own code does when it runs. |
+| `workflow/run.go:391` | error | `"the step ran longer than its timeout of %s"` | Out of scope | It reports a step that ran longer than its timeout. |
+| `workflow/run.go:395` | error | `"the step ran longer than its timeout of %s"` | Out of scope | It reports a step that ran longer than its timeout. |
+| `workflow/run.go:402` | error | `"the step returned a value that doesn't encode as JSON: %w"` | Missed | #15 |
+| `workflow/run.go:435` | panic | `"workflow.CurrentStep needs the ctx that a step's work receives, but ctx isn't one: call it inside the work of run.Step"` | Missed | #12 |
+| `workflow/run.go:507` | error | `` "the step `%s` failed: %s" `` | Out of scope | `Error` gives the error that a step of the application returned when it ran. |
+| `workflow/run.go:613` | error | `"the workflow %s sleeps without a name while a task is outstanding: name the sleep, as in run.Sleep(d, workflow.Named(\"..\")), or wait for the task first"` | Missed | #12 |
+| `workflow/run.go:661` | error | `` "the wait for `%s` of the workflow %s has no timeout, but timed out: give it the timeout it had, with run.WaitWithin" `` | Out of scope | It reports a run whose code lost the timeout of a wait after the wait began, which the store tells. |
+| `workflow/run.go:690` | error | `"the workflow %s generates a token while a task is outstanding: wait for the task first"` | Missed | #12 |
+| `workflow/run.go:721` | error | `` "the workflow %s waits for the token `%s`, which the unfinished run %s owns: give each run its own token, such as one with the record's ID" `` | Out of scope | It reports a token that another unfinished run owns, which the store tells. |
+| `workflow/run.go:749` | error | `` "the value resumed for the token `%s` of the workflow %s doesn't decode as %s: %w" `` | Missed | #15 |
+| `workflow/run.go:794` | error | `` "the inbox read `%s` of the workflow %s has no timeout, but timed out: give it the timeout it had, with NextWithin" `` | Out of scope | It reports a run whose code lost the timeout of a read after the read began, which the store tells. |
+| `workflow/run.go:824` | error | `` "the workflow %s reads the inbox `%s` more than %d times: hand a long conversation to a new run" `` | Missed | MR270 |
+| `workflow/run.go:850` | error | `` "the step `%s` runs twice: give each step its own name" `` | Missed | #12 |
+| `workflow/run.go:852` | error | `` "the sleep `%s` is reached twice: give each sleep its own name" `` | Missed | #12 |
+| `workflow/run.go:854` | error | `` "the token `%s` is waited for twice: give each wait its own token" `` | Missed | #12 |
+| `workflow/run.go:856` | error | `` "the inbox read `%s` is reached twice: read each token's inbox once" `` | Missed | #12 |
+| `workflow/run.go:858` | error | `"the workflow %s %s"` | Missed | #12 |
+| `workflow/start.go:164` | error | `"workflow: StartOnce needs a key, such as expenses.42"` | Missed | #12 |
+| `workflow/start.go:244` | error | `` "workflow: the workflow %s can't claim the token `%s`, which the unfinished run %s owns: %w" `` | Out of scope | It reports a token that another unfinished run owns, which the store tells. |
+| `workflow/start.go:270` | error | `"workflow: the workflow %s couldn't be encoded: %w"` | Missed | #15 |
+| `workflow/start.go:281` | error | `` "workflow: the queue connection `%s` isn't defined" `` | Missed | MR269 |
+| `workflow/start.go:344` | error | `` "workflow: the value for the token `%s` couldn't be encoded: %w" `` | Missed | #15 |
+| `workflow/store.go:143` | error | `` "the unfinished run %s owns the token `%s`" `` | Out of scope | `Error` names the unfinished run that owns a token, which the store tells. |
+| `workflow/store.go:313` | error | `"workflow: advance lost its lease"` | Out of scope | It tells the context of a step that another worker took the run over, or that the run was cancelled, while it ran. |
+| `workflow/url.go:73` | error | `` "workflow: the value for the token `%s` couldn't be encoded: %w" `` | Missed | #15 |
+| `workflow/url.go:158` | error | `"A HEAD request doesn't resume a workflow."` | Out of scope | It answers a `HEAD` request to a resume URL. |
+| `workflow/url.go:162` | error | `"This link has expired."` | Out of scope | It answers a request whose signed URL has expired. |
+| `workflow/url.go:164` | error | `"Invalid signature."` | Out of scope | It answers a request whose URL doesn't have a valid signature. |
+| `workflow/url.go:174` | error | `"The URL isn't a workflow resume URL."` | Out of scope | It answers a request whose URL isn't that of a resume. |
+| `workflow/url.go:181` | error | `"workflow: the value of the resume URL doesn't decode as %T: %w"` | Missed | #15 |
+| `workflow/url.go:192` | error | `"Invalid JSON body: %v"` | Out of scope | It answers a request whose body isn't JSON. |
+| `workflow/url.go:196` | error | `"The body doesn't decode as %T."` | Missed | #15 |
+| `workflow/workflow.go:79` | error | `"workflow: %q isn't a status: use pending, running, waiting, completed, failed, or cancelled"` | Missed | MR269 |
+| `workflow/workflow.go:153` | error | `"workflow: %w"` | Reported | workflow: J7 |
+| `workflow/workflow.go:157` | error | `"workflow: %s and %s are both named %s: give one a WorkflowName method"` | Missed | #12 |
+| `workflow/workflow.go:182` | panic | `"%v needs an application with workflows, but the application has none: build it with laravel.New"` | Out of scope | `laravel.New` gives each application its workflows, so only another implementation of an application has none. |
+| `workflow/workflow.go:221` | error | `"a workflow is nil: list a value of each workflow type, such as workflows.OnboardUser{}"` | Reported | workflow: J7 |
+| `workflow/workflow.go:232` | error | `"the workflow %s has an empty WorkflowName"` | Missed | #12 |
+| `workflow/workflow.go:237` | error | `"%s isn't a workflow: give it a method Handle(run *workflow.Run) error"` | Reported | workflow: J7 |
+| `workflow/workflow.go:246` | error | `"the method %s.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error"` | Reported | workflow: J7 |
+| `workflow/workflow.go:253` | error | `"the method %s.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error"` | Reported | workflow: J7 |
+| `workflow/workflow.go:277` | error | `"workflow: %T isn't a workflow the application knows: add %T{} to laravel.Options.Workflows"` | Missed | #12, MR266 |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
@@ -824,7 +887,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `hash/hash.go:149` | error | `"hash: %w"` | Missed | MR23 |
 | `hash/hash.go:153` | error | `"hash: %w"` | Missed | MR23 |
 | `head/head.go:337` | panic | `"head.%v needs the context of a request that Laravel handles: pass r, or the ctx that a handler or middleware passes on"` | Missed | MR44 |
-| `head/render.go:109` | error | `"head: the title template %q must hold %%s once"` | Missed | #8 |
+| `head/render.go:109` | error | `"head: the title template %q must hold %%s once"` | Reported | inertiapage: W17 |
 | `head/render.go:414` | error | `"head: a %T schema has an empty @type"` | Missed | #8 |
 | `head/render.go:419` | error | `"head: the %s schema can't encode as JSON: %w"` | Missed | #15 |
 | `head/render.go:423` | error | `"head: the %s schema doesn't encode as a JSON object"` | Missed | MR44 |
@@ -853,13 +916,13 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `httpclient/url.go:80` | error | `"httpclient: the URL parameter %s can't be %q"` | Missed | MR45 |
 | `inertia/inertia.go:104` | error | `"inertia.%s: %s %s has no Inertia: add inertia.Middleware to its route's middleware"` | Missed | MR93 |
 | `inertia/inertia.go:115` | panic | `"%v"` | Missed | MR93 |
-| `inertia/inertia.go:268` | error | `"inertia: the %s prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Missed | #8 |
+| `inertia/inertia.go:268` | error | `"inertia: the %s prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Reported | inertiapage: W16 |
 | `inertia/page.go:102` | panic | `"inertia: RenderPage needs a struct Page, not %T"` | Missed | #8 |
-| `inertia/page.go:156` | error | `"inertia: encoding the props of %s: %w"` | Missed | #8, MR93 |
+| `inertia/page.go:156` | error | `"inertia: encoding the props of %s: %w"` | Missed | MR93, MR272 |
 | `inertia/page.go:160` | error | `"inertia: encoding the flash data of %s: %w"` | Out of scope | It encodes the flash data that the session kept, which `inertia.Flash` encoded before (`page.go:343`), so it fails only for data that the session's store changed. |
-| `inertia/page.go:168` | error | `"inertia: encoding the props of %s: %w"` | Missed | #8, MR93 |
+| `inertia/page.go:168` | error | `"inertia: encoding the props of %s: %w"` | Missed | MR93, MR272 |
 | `inertia/page.go:345` | panic | `"inertia.Flash: the %T flashed as %q can't encode as JSON: %v"` | Missed | #15 |
-| `inertia/page.go:370` | panic | `"inertia.Share: the shared prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Missed | #8 |
+| `inertia/page.go:370` | panic | `"inertia.Share: the shared prop %q would replace the page's head, which Laravel sends as the prop %q: rename it"` | Reported | inertiapage: W16 |
 | `inertia/page.go:446` | error | `"inertia: server-side rendering at %s failed, so the page renders in the browser: %w"` | Out of scope | It reports a request to the server-side rendering server that failed, which depends on that server. |
 | `inertia/page.go:482` | error | `"the server answered %s"` | Out of scope | It reports the status that the server-side rendering server answered with. |
 | `inertia/props.go:179` | error | `"Live needs at least one event"` | Missed | #8 |
@@ -1143,8 +1206,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `web/precognition.go:39` | error | `"precognitive validation passed"` | Out of scope | Whether the request is a live validation that passes depends on what the client sent. `Fail` answers it with a 204. |
 | `web/proxy.go:36` | error | `"web: %q isn't an IP address or network, such as 10.0.0.0/8"` | Missed | #7 |
 | `web/request.go:584` | panic | `"web: %s %s has no session: add the StartSession middleware to its route"` | Missed | MR51 |
-| `web/request.go:601` | panic | `"web: %s %s has no authentication for %s: append auth.Session[%[3]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via"` | Missed | #6 |
-| `web/request.go:606` | panic | `"web: %s %s logs in %s, not %s"` | Missed | #6 |
+| `web/request.go:601` | panic | `"web: %s %s has no authentication for %s: append auth.Session[%[3]s]{} to the web middleware group, after StartSession, or protect the route with auth.Via"` | Missed | #6, MR260 |
+| `web/request.go:606` | panic | `"web: %s %s logs in %s, not %s"` | Missed | #6, MR260 |
 | `web/request.go:713` | error | `"web: the %s cookie is %d bytes, and browsers ignore cookies over %d bytes, so they won't keep it: store less in it, or, for the session cookie, choose another session driver"` | Missed | MR50 |
 | `web/response.go:84` | error | `"web: encoding a JSON response: %w"` | Missed | #15 |
 | `web/response.go:387` | error | `"web: can't redirect to %q: it isn't a valid header value"` | Missed | MR50 |

@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/types"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,8 +17,37 @@ import (
 // exported function and method of queue, schedule, and laravel with a parameter
 // called job or jobs of type any, and no other but (*queue.Queue).Attempt.
 func TestTakersAreTheFrameworks(t *testing.T) {
+	got := functions([]*packages.Package{framework.Queue(t), framework.Schedule(t), framework.Root(t)}, "job", "jobs")
+	want := maps.Clone(takers)
+	// Its parameter is the function that makes the job.
+	delete(want, listener)
+	want[client+"Attempt"] = taker{1, One}
+	// Its name doesn't say that it only lists the jobs.
+	want["(*go.laravel.com.Registrar).Jobs"] = taker{0, Several}
+	if !maps.Equal(got, want) {
+		t.Errorf("the framework takes jobs in\n%v\nbut takers holds\n%v", got, want)
+	}
+}
+
+// TestStartersAreTheFrameworks holds starters to the framework's source in the
+// same way: it has each exported function and method of workflow and laravel with
+// a parameter called workflow or workflows of type any, and no other but
+// (*workflow.Workflows).Save.
+func TestStartersAreTheFrameworks(t *testing.T) {
+	got := functions([]*packages.Package{framework.Workflow(t), framework.Root(t)}, "workflow", "workflows")
+	want := maps.Clone(starters)
+	want["(*go.laravel.com/workflow.Workflows).Save"] = taker{1, One}
+	want["(*go.laravel.com.Registrar).Workflows"] = taker{0, Several}
+	if !maps.Equal(got, want) {
+		t.Errorf("the framework takes workflows in\n%v\nbut starters holds\n%v", got, want)
+	}
+}
+
+// functions gives the exported functions and methods of pkgs that take a value, or
+// any number of them, in a parameter with one of names.
+func functions(pkgs []*packages.Package, names ...string) map[string]taker {
 	got := map[string]taker{}
-	for _, pkg := range []*packages.Package{framework.Queue(t), framework.Schedule(t), framework.Root(t)} {
+	for _, pkg := range pkgs {
 		for _, f := range pkg.Syntax {
 			for _, decl := range f.Decls {
 				fd, ok := decl.(*ast.FuncDecl)
@@ -29,28 +59,23 @@ func TestTakersAreTheFrameworks(t *testing.T) {
 					receiver := strings.TrimPrefix(types.ExprString(fd.Recv.List[0].Type), "*")
 					name = "(*" + pkg.PkgPath + "." + receiver + ")." + fd.Name.Name
 				}
-				if first, how, ok := jobsParameter(fd.Type.Params.List); ok {
+				if first, how, ok := parameter(fd.Type.Params.List, names); ok {
 					got[name] = taker{first, how}
 				}
 			}
 		}
 	}
-	want := maps.Clone(takers)
-	want[client+"Attempt"] = taker{1, One}
-	// Its name doesn't say that it only lists the jobs.
-	want["(*go.laravel.com.Registrar).Jobs"] = taker{0, Several}
-	if !maps.Equal(got, want) {
-		t.Errorf("the framework takes jobs in\n%v\nbut takers holds\n%v", got, want)
-	}
+
+	return got
 }
 
-// jobsParameter gives the place of the parameter that takes jobs, each parameter
-// of which has a name of its own type.
-func jobsParameter(params []*ast.Field) (int, How, bool) {
+// parameter gives the place of the parameter with one of names, each parameter of
+// which has a name of its own type.
+func parameter(params []*ast.Field, names []string) (int, How, bool) {
 	place := 0
 	for _, field := range params {
 		for _, name := range field.Names {
-			if name.Name == "job" || name.Name == "jobs" {
+			if slices.Contains(names, name.Name) {
 				switch types.ExprString(field.Type) {
 				case "any":
 					return place, One, true

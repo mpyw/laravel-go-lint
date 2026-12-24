@@ -23,7 +23,7 @@ var Analyzer = &analysis.Analyzer{
 	Run: func(pass *analysis.Pass) (any, error) {
 		jobs := dispatch.Jobs(pass)
 		handle.Run(pass, jobs)
-		optional.Run(pass, jobs)
+		optional.Jobs(pass, jobs)
 
 		return nil, nil
 	},

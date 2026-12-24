@@ -1,6 +1,7 @@
 // Package dispatch finds the values that a package gives go.laravel.com/queue
 // as jobs: those that it dispatches, also in a chain or a batch, and those that
-// it lists as the application's jobs.
+// it lists as the application's jobs. It finds those that a package starts and
+// lists as go.laravel.com/workflow's workflows too.
 package dispatch
 
 import (
@@ -16,25 +17,27 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
-// A How is the way in which the framework takes a job.
+// A How is the way in which the framework takes a value.
 type How int
 
 const (
-	// One is the job of a function that takes one, and dispatches it.
+	// One is the job of a function that takes one, and dispatches it, or the
+	// workflow of one that starts it.
 	One How = iota
 	// Several is a job of a function that takes any number, and dispatches them.
 	// It takes a slice whose type has no name as the jobs in it (flattenJobs,
 	// queue/queue.go:436).
 	Several
-	// Listed is a job that the application then knows, and nothing dispatches.
+	// Listed is a job or a workflow that the application then knows, and nothing
+	// dispatches or starts.
 	Listed
 	// Heard is the job of laravel.ListenQueued, which dispatches one for each
 	// event, and lists the zero value of its type itself (laravel/listen.go:180).
 	Heard
 )
 
-// A taker is the place of the first job in a function's arguments, and how the
-// function takes the jobs.
+// A taker is the place of the first job or workflow in a function's arguments,
+// and how the function takes them.
 type taker struct {
 	first int
 	how   How
@@ -48,13 +51,15 @@ const (
 	attempt  = "(*go.laravel.com/queue.Attempt)."
 	schedule = "(*go.laravel.com/schedule.Schedule)."
 	listener = "go.laravel.com.ListenQueued"
+	workflow = "go.laravel.com/workflow."
+	start    = "(*go.laravel.com/workflow.PendingStart)."
 )
 
 // takers are the exported functions of queue, schedule, and laravel that take
 // jobs, but for (*queue.Queue).Attempt, which runs one in a test.
 // TestTakersAreTheFrameworks reads the framework's source for them. The
 // callbacks of a batch and a chain are no jobs, so the functions that take one
-// aren't here.
+// aren't here. laravel.ListenQueued takes a function that makes one.
 var takers = map[string]taker{
 	queue + "Dispatch":                 {1, One},
 	queue + "DispatchSync":             {1, One},
@@ -75,13 +80,26 @@ var takers = map[string]taker{
 	attempt + "AppendToChain":          {0, Several},
 	attempt + "AddToBatch":             {0, Several},
 	schedule + "Job":                   {0, One},
+	listener:                           {0, Heard},
 	"(*go.laravel.com.Registrar).Jobs": {0, Listed},
 }
 
-// A Job is a value that a package gives the queue as a job.
-type Job struct {
+// starters are the exported functions of workflow and laravel that take
+// workflows, but for (*workflow.Workflows).Save, which saves a run for a test.
+// TestStartersAreTheFrameworks reads the framework's source for them.
+var starters = map[string]taker{
+	workflow + "Start":                      {1, One},
+	workflow + "StartOnce":                  {2, One},
+	start + "Start":                         {1, One},
+	start + "StartOnce":                     {2, One},
+	"(*go.laravel.com.Registrar).Workflows": {0, Listed},
+}
+
+// A Value is a value that a package gives the framework as a job or a workflow.
+type Value struct {
 	// Type is the type of the value. It is never an interface, or a type
-	// parameter, whose values have a type that isn't known.
+	// parameter, whose values have a type that isn't known. A nil in a list has
+	// the type of an untyped nil.
 	Type types.Type
 	How  How
 	// At is the place of the value, or of the function that makes it for
@@ -89,21 +107,29 @@ type Job struct {
 	At analysis.Range
 }
 
-// Fix is what makes a method with a pointer receiver one that the queue finds on
-// the value. A pointer is no fix for the job of laravel.ListenQueued: the boot
-// calls JobName and JobOptions on a nil one (define, queue/job.go:270), which
-// panics for a method with a value receiver.
-func (j Job) Fix() string {
-	if j.How == Heard {
+// Fix is what makes a method with a pointer receiver one that the framework finds
+// on the value. The use is what the program does with it, such as dispatch. A
+// pointer is no fix for the job of laravel.ListenQueued: the boot calls JobName and
+// JobOptions on a nil one (define, queue/job.go:270), which panics for a method
+// with a value receiver.
+func (v Value) Fix(use string) string {
+	if v.How == Heard {
 		return "give the method a value receiver"
 	}
 
-	return "give the method a value receiver, or list and dispatch a pointer"
+	return "give the method a value receiver, or list and " + use + " a pointer"
 }
 
 // Jobs returns the jobs of the package, in the order of its source.
-func Jobs(pass *analysis.Pass) []Job {
-	f := finder{info: pass.TypesInfo}
+func Jobs(pass *analysis.Pass) []Value { return find(pass, takers, "Jobs") }
+
+// Workflows returns the workflows of the package, in the order of its source.
+func Workflows(pass *analysis.Pass) []Value { return find(pass, starters, "Workflows") }
+
+// find returns the values that the package gives to one of takers, or lists in
+// the field of laravel.Options called list.
+func find(pass *analysis.Pass, takers map[string]taker, list string) []Value {
+	f := finder{info: pass.TypesInfo, takers: takers, list: list}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
@@ -118,8 +144,10 @@ func Jobs(pass *analysis.Pass) []Job {
 }
 
 type finder struct {
-	info  *types.Info
-	found []Job
+	info   *types.Info
+	takers map[string]taker
+	list   string
+	found  []Value
 }
 
 func (f *finder) call(call *ast.CallExpr) {
@@ -128,22 +156,25 @@ func (f *finder) call(call *ast.CallExpr) {
 		return
 	}
 	name := fn.Origin().FullName()
-	if name == listener {
-		// The call gives a laravel.QueuedListener[E, J], which dispatches a J.
-		event := f.info.TypeOf(call).(*types.Named)
-		f.add(event.TypeArgs().At(1), Heard, call.Args[0])
-		return
-	}
-	taker, ok := takers[name]
+	taker, ok := f.takers[name]
 	args := entry.Args(f.info, call)
 	// One call may give all the arguments, as in (*queue.Queue).Dispatch(next()).
 	if !ok || taker.first >= len(args) || name == schedule+"Job" && !onParameter(f.info, call) {
 		return
 	}
+	// A list that is given with ... is no value of its own.
+	if taker.how == Listed && call.Ellipsis.IsValid() {
+		return
+	}
 	for _, arg := range args[taker.first:] {
-		if taker.how == Several {
+		switch taker.how {
+		case Several:
 			f.flatten(arg)
-		} else {
+		case Heard:
+			// The call gives a laravel.QueuedListener[E, J], which dispatches a J.
+			event := f.info.TypeOf(call).(*types.Named)
+			f.add(event.TypeArgs().At(1), Heard, arg)
+		default:
 			f.add(f.info.TypeOf(arg), taker.how, arg)
 		}
 	}
@@ -182,14 +213,14 @@ func (f *finder) flatten(e ast.Expr) {
 	f.add(t, Several, e)
 }
 
-// options adds the jobs that lit lists, when it is a laravel.Options.
+// options adds the values that lit lists, when it is a laravel.Options.
 func (f *finder) options(lit *ast.CompositeLit) {
 	if jobtype.Spell(f.info.TypeOf(lit)) != "go.laravel.com.Options" {
 		return
 	}
 	for _, field := range lit.Elts {
 		field, ok := field.(*ast.KeyValueExpr)
-		if !ok || field.Key.(*ast.Ident).Name != "Jobs" {
+		if !ok || field.Key.(*ast.Ident).Name != f.list {
 			continue
 		}
 		for _, element := range anyElements(f.info, field.Value) {
@@ -220,12 +251,13 @@ func anyElements(info *types.Info, e ast.Expr) []ast.Expr {
 	return elements
 }
 
-// add adds a value of type t, unless what the queue gets isn't known from t, or
-// is no job: nil, or a chain or a batch, which other jobs may be beside.
+// add adds a value of type t, unless what the framework gets isn't known from t,
+// or is no job: a nil that isn't in a list, or a chain or a batch, which other
+// jobs may be beside.
 func (f *finder) add(t types.Type, how How, at ast.Expr) {
 	name := jobtype.Spell(t)
-	if types.IsInterface(t) || t == types.Typ[types.UntypedNil] || name == "*"+queue+"Chain" || name == "*"+queue+"PendingBatch" {
+	if types.IsInterface(t) || t == types.Typ[types.UntypedNil] && how != Listed || name == "*"+queue+"Chain" || name == "*"+queue+"PendingBatch" {
 		return
 	}
-	f.found = append(f.found, Job{t, how, at})
+	f.found = append(f.found, Value{t, how, at})
 }
