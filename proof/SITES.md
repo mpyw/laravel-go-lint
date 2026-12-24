@@ -1,6 +1,6 @@
 # Sites
 
-This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, `go.laravel.com/middleware`, `go.laravel.com/queue`, and `go.laravel.com/workflow`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, `go.laravel.com/middleware`, `go.laravel.com/queue`, `go.laravel.com/workflow`, `go.laravel.com/notification`, `go.laravel.com/sms`, and `go.laravel.com/slack`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
 Each site has one row, which says whether an analyzer reports it, and if not, why not.
 `TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
 
@@ -22,7 +22,8 @@ Together they hold all the framework code that a call into a checked package can
 `dbquery` and `dbmigrate` check calls of `db`, `builderresult` calls of `web` and `view`, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
 `validationform`, `validationrule`, and `webform` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 `inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
-`backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports are no words of a site, since the error is `context canceled`, of the standard library.
+`backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports on a request are no words of a site, since the error is `context canceled`, of the standard library. Those on a transaction are the words of `db/tx.go:270`.
+`notification` checks the messages of `sms`, `slack`, and `mail`. The last is listed since `notification` imports it.
 `jsonvalue` checks the jobs and callbacks given to `queue`, which is listed. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643` go on with the words of `encoding/json/v2`, which vary.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
 
@@ -55,6 +56,7 @@ It reads the source without its types, so it doesn't see words written in any ot
 - `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:158`).
 - `web.InputError`'s returns what its method `summary` gives: the message of the first field that failed, which the field's rule wrote, or `The given data was invalid.`, translated, with a translated `(and :count more errors)` after it when more fail (`web/error.go:202`).
 - The `telemetry.Failure` that a request's trace span gets for a status of 500 or more has the phrase of that status, from `net/http` (`web/tracing.go:47`).
+- `slack.Message`'s `Validate` joins the problems that its `check` appended to a slice, such as `has no text`, and `slack/check.go:32` returns them. #4 plans the check of each that constants decide.
 
 The shapes are:
 
@@ -109,13 +111,16 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
 | `queue` | 0 | 46 | 18 | 5 | 69 |
 | `workflow` | 5 | 26 | 29 | 1 | 61 |
+| `notification` | 3 | 14 | 1 | 0 | 18 |
+| `sms` | 0 | 12 | 1 | 0 | 13 |
+| `slack` | 0 | 14 | 11 | 2 | 27 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 20 | 66 | 50 | 9 | 145 |
+| `db` | 21 | 66 | 49 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -143,7 +148,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 185 | 590 | 254 | 58 | 1087 |
+| total | 189 | 630 | 266 | 60 | 1145 |
 
 ## Sites
 
@@ -490,6 +495,64 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/workflow.go:246` | error | `"the method %s.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error"` | Reported | workflow: J7 |
 | `workflow/workflow.go:253` | error | `"the method %s.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error"` | Reported | workflow: J7 |
 | `workflow/workflow.go:277` | error | `"workflow: %T isn't a workflow the application knows: add %T{} to laravel.Options.Workflows"` | Missed | #12, MR266 |
+| `notification/channel.go:73` | panic | `"notification: the %s route in notification.Routes is a %T, but the channel takes a %s"` | Reported | notification: Z4 |
+| `notification/channel.go:95` | error | `"notification: the queued %s message doesn't decode: %w"` | Missed | MR300 |
+| `notification/channel.go:136` | panic | `"notification: %T can't receive the %s channel: implement %s"` | Reported | notification: Z1, Z2 |
+| `notification/mail.go:21` | panic | `"notification: the notifier has no mailer: set Options.Mailer"` | Missed | MR297 |
+| `notification/notification.go:132` | error | `"notification: a channel has no name: build channels with notification.NewChannel"` | Missed | #4, MR297 |
+| `notification/notification.go:134` | error | `"notification: two channels are named %q"` | Missed | #4, MR297 |
+| `notification/notification.go:136` | error | `"notification: the channels %q and %q both send %s"` | Missed | #4, MR297 |
+| `notification/notification.go:189` | error | `"notification: %T on %s: %w"` | Missed | #4, MR299 |
+| `notification/notification.go:223` | error | `"notification: %T on %s: %w"` | Missed | #15 |
+| `notification/notification.go:242` | error | `"notification: %T on %s: %w"` | Missed | MR297 |
+| `notification/notification.go:280` | error | `"notification: %T for %T: %w"` | Out of scope | It wraps the error that the application's own `Messages` method returns. |
+| `notification/notification.go:285` | error | `"notification: %T for %T: %w"` | Missed | #4, MR298 |
+| `notification/notification.go:319` | panic | `"notification: no channel sends %T: register the channel's package, or add the channel to Options.NotificationChannels"` | Reported | notification: Z3 |
+| `notification/notification.go:327` | error | `"the %s message: %w"` | Missed | #4, MR298 |
+| `notification/notification.go:355` | error | `"mail: the email can't be queued: %w"` | Missed | #15 |
+| `notification/notification.go:362` | error | `"the %s message can't be queued: %w"` | Missed | #15 |
+| `notification/queue.go:87` | error | `"notification: there's no channel named %q to send a queued message"` | Missed | MR297 |
+| `notification/queue.go:99` | error | `"notification: Queue needs Options.Queue, which laravel.New sets"` | Missed | MR297 |
+| `sms/channel.go:47` | error | `"sms: the message has no text"` | Missed | #4 |
+| `sms/channel.go:50` | error | `"sms: the sender %q must be a number or a sender ID"` | Missed | MR298 |
+| `sms/message.go:46` | error | `"sms: the phone number %q must be in E.164 form, such as +15555550123"` | Missed | #4 |
+| `sms/sms.go:138` | error | `"laravel: SMS_SENDER is set to %q, which isn't a sender: use one of %s"` | Missed | MR298 |
+| `sms/sms.go:249` | panic | `"sms: there's no sender named %q: use one of %s"` | Missed | MR298 |
+| `sms/sms.go:316` | error | `"sms: Queue needs Options.Queue, which laravel.New sets"` | Missed | MR297 |
+| `sms/sms.go:320` | error | `"sms: the message can't be queued: %w"` | Missed | MR298 |
+| `sms/sms.go:335` | error | `"sms: the queued message doesn't decode: %w"` | Missed | MR297 |
+| `sms/sms.go:339` | error | `"sms: there's no sender named %q to send a queued message: use one of %s"` | Missed | MR297 |
+| `sms/telnyx.go:57` | error | `"sms: the Telnyx sender has no API key: set TELNYX_KEY or TELNYX_API_KEY"` | Missed | MR298 |
+| `sms/telnyx.go:66` | error | `"sms: the Telnyx sender needs a number to send from or a messaging profile: set SMS_FROM or TELNYX_MESSAGING_PROFILE_ID"` | Missed | MR298 |
+| `sms/telnyx.go:76` | error | `"sms: couldn't send the message to Telnyx: %w"` | Missed | MR298 |
+| `sms/telnyx.go:114` | error | `"sms: Telnyx rejected the message with HTTP %d: %s"` | Out of scope | It depends on what Telnyx answers. |
+| `slack/action.go:147` | error | `"slack: the interaction has no response URL to reply to"` | Missed | MR299 |
+| `slack/action.go:151` | error | `"slack: couldn't send the reply to Slack: no response arrived"` | Out of scope | It depends on the network. |
+| `slack/action.go:154` | error | `"slack: Slack refused the reply with HTTP %d: %s"` | Out of scope | It depends on what Slack answers. |
+| `slack/action.go:190` | error | `"slack: the queued action %s doesn't decode: %w"` | Missed | MR297 |
+| `slack/action.go:205` | error | `"slack: there's no action named %s: add a value of its type to laravel.Options.SlackActions"` | Missed | MR297 |
+| `slack/action.go:213` | error | `"slack: the action %s doesn't decode; did its fields change after the message was sent? %w"` | Missed | #15 |
+| `slack/action.go:355` | error | `"slack: the interaction doesn't name the message that holds the element"` | Internal | `Interactions` answers the request that it can't read with words of its own (`slack/action.go:259`). |
+| `slack/action.go:404` | error | `"is nil"` | Internal | `check.action` puts it after `couldn't be encoded: ` in a problem of the message (`slack/check.go:137`), which `slack/check.go:32` returns. |
+| `slack/bot.go:105` | error | `"slack: an action is nil: list a value of each action type, such as actions.Refund{}"` | Missed | MR299 |
+| `slack/bot.go:110` | error | `"slack: %s and %s are both named %s: give one an ActionName method"` | Missed | #4 |
+| `slack/bot.go:116` | error | `"slack: the action %s can't be unique: Slack sends each click with its own interaction"` | Missed | MR299 |
+| `slack/check.go:32` | error | `"slack: the message can't be sent: %v"` | Missed | #4 |
+| `slack/install.go:55` | panic | `"slack.AuthorizeURL needs your Slack app's client ID: set SLACK_CLIENT_ID"` | Missed | MR299 |
+| `slack/install.go:71` | error | `"slack: Install needs your Slack app's credentials: set SLACK_CLIENT_ID and SLACK_CLIENT_SECRET"` | Missed | MR299 |
+| `slack/install.go:77` | error | `"slack: couldn't reach Slack to install the app: %w"` | Out of scope | It depends on the network. |
+| `slack/install.go:96` | error | `"slack: Slack refused the installation with HTTP %d"` | Out of scope | It depends on what Slack answers. |
+| `slack/install.go:100` | error | `"slack: Slack's answer doesn't decode: %w"` | Out of scope | It depends on what Slack answers. |
+| `slack/install.go:103` | error | `"slack: Slack refused the installation: %s"` | Out of scope | It depends on what Slack answers. |
+| `slack/route.go:68` | error | `"slack: the route has a channel and a webhook: give it one"` | Missed | #4 |
+| `slack/route.go:71` | error | `"slack: the route has no channel or webhook: set Channel or Webhook"` | Missed | #4 |
+| `slack/route.go:99` | error | `"slack: the route has no bot token: set SLACK_BOT_TOKEN or give the route a Token"` | Missed | MR299 |
+| `slack/route.go:109` | error | `"slack: couldn't send the message to Slack: %w"` | Out of scope | It depends on the network. |
+| `slack/route.go:112` | error | `"slack: Slack refused the message with HTTP %d"` | Out of scope | It depends on what Slack answers. |
+| `slack/route.go:120` | error | `"slack: Slack's answer doesn't decode: %w"` | Out of scope | It depends on what Slack answers. |
+| `slack/route.go:123` | error | `"slack: Slack refused the message: %s"` | Out of scope | It depends on what Slack answers. |
+| `slack/route.go:138` | error | `"slack: couldn't send the message to Slack's webhook: no response arrived"` | Missed | MR299 |
+| `slack/route.go:141` | error | `"slack: Slack's webhook refused the message with HTTP %d: %s"` | Out of scope | It depends on what Slack answers. |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
@@ -835,7 +898,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/serial.go:79` | error | `"db: a nested transaction on this transaction is still open, and a query would run inside it: run queries inside db.Transaction with the ctx its function receives, and give goroutines of your own db.Concurrent(ctx)"` | Missed | MR193 |
 | `db/serial.go:84` | error | `"db: a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries"` | Missed | #10 |
 | `db/tx.go:81` | panic | `"%v"` | Internal | It re-raises whatever the callback of `complete` panicked with, after the rollback. The words are those of the panic it forwards: the user's own, or another site's, which has its own row. |
-| `db/tx.go:270` | error | `"db: the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"` | Out of scope | It depends on whether work outlives its transaction at run time. #10 lists goroutines and transactions as not planned (R-5, R-6). |
+| `db/tx.go:270` | error | `"db: the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"` | Reported | backgroundctx: O7 |
 | `db/tx.go:293` | error | `"db: Commit needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |
 | `db/tx.go:346` | error | `"db: Rollback needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |
 | `db/tx.go:507` | error | `"db: the transaction committed, but work that waited for the commit failed: %v"` | Out of scope | `AfterCommitError` wraps the error of work that waited for a commit, which that work returns when it runs. |
