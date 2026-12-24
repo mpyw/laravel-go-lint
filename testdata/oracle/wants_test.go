@@ -29,6 +29,7 @@ var unrun = map[string][]string{
 	"its panic is recovered, or its call skipped": {"schedule/task.unreached", "validation/regex.unreached"},
 	"no case gives its rules a value":             {"validation/dated.queried", "validation/upload.forms", "validation/upload.queried"},
 	"its call panics only for some arguments":     {"validation/each.unmet"},
+	"two analyzers report its uses":               {"app/background.Forms", "app/background.Shared"},
 	"it ends the process":                         {"schedule/tick.Main"},
 	"no package can import a command":             {"validation/command.form"},
 	"no package can import a test":                {"route/named.Stubs"},

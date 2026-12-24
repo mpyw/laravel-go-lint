@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, and X of the context that every package of the framework takes. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, X of the context that every package of the framework takes, and Z of the events area's notifications, `go.laravel.com/notification`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -17,7 +17,7 @@ The families A to N are of the model area, `go.laravel.com/model`, P of the fact
 | Open | Nothing checks it. The row says what would. |
 
 A row's evidence column names every check that applies. The status is the strongest one.
-Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in family O under `testdata/app/`, and in family X under `testdata/appcontext/`.
+Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in family O under `testdata/app/`, in family X under `testdata/appcontext/`, and in family Z under `testdata/event/`.
 
 > [!NOTE]
 > `relation.go:226-241` is `OrderUnsure`.
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 38 |
-| Oracle | 210 |
-| Test | 78 |
+| Oracle | 216 |
+| Test | 80 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 352 |
+| Total | 360 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -515,16 +515,18 @@ The queue area, `go.laravel.com/queue`. The `queuejob` analyzer reports a job th
 
 ## O. Background work
 
-The application area, `go.laravel.com` and its commands. The `backgroundctx` analyzer reports background work that runs a query or an HTTP request with the request that started it. The kernel cancels a request's context when its handler has answered (`web/kernel.go:173`), in a test client too, and `net/http` cancels it as well. The context of the work keeps the values and drops that end (`web/background.go:77`, `laravel/background.go:140`). `internal/app/work` finds the work and reads it, and `internal/app/ended` finds the functions that need a live context, with a fact for each function of the application. The reports are in our words, since the framework only logs the error. Fixture paths are under `testdata/app/`. There is no Lean model: each check is a lookup of a function's name and of where one argument comes from, and no report depends on another call.
+The application area, `go.laravel.com` and its commands. The `backgroundctx` analyzer reports work that runs a query or an HTTP request with a context that is over by then: that of the request that started it, or that of a transaction (O7). The kernel cancels a request's context when its handler has answered (`web/kernel.go:173`), in a test client too, and `net/http` cancels it as well. The context of the work keeps the values and drops that end (`web/background.go:77`, `laravel/background.go:140`). `internal/app/work` finds the work and reads it, and `internal/app/ended` finds the functions that need a live context, with a fact for each function of the application. The reports on a request are in our words, since the framework only logs the error. Fixture paths are under `testdata/app/`. There is no Lean model: each check is a lookup of a function's name and of where one argument comes from, and no report depends on another call.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | O1 | A report means that the call fails with `context canceled` when the work runs after the response. It passes when it runs before, so the words say that the work may still run then. They name the framework's function that fails, the function of the application that calls it, and the context to use: that of the innermost function that has one, or the request with it when the call takes a request. | Oracle | `TestWorkWithTheRequestFailsAfterTheResponse` holds the work of each case of `background/background.go` until the response is sent. One with a want must then log that error, and one without must log none. Controls "work that fails after the response has no want", "work that passes after the response has a want", "a method is named without its type", "a report leaves out the application's function", "a context named _ can be used", "a context without a name has one", "a function that takes a request can be given a context", "a function in the work uses the work's context". |
-| O2 | The work is a function literal given to `(*web.Request).Background`, `laravel.Background`, or `cache.Flexible`. The last one runs it in the background only when it refreshes an old value (`cache/cache.go:425`), and at once when the cache has none, where the request is live. `db.AfterCommit` and `laravel.OnFinish` run their function before the response, so they aren't read. | Oracle | The same test sends the request twice for a case of `Refreshes`, and the first must pass. `background/unsure.go` for the rest. Controls "laravel.Background runs no work", "a request's Background runs no work", "cache.Flexible runs no work", "a cache's Flexible runs no work", "a refresh that fails after the response has no want", "db.AfterCommit runs work after the response", "laravel.OnFinish runs work after the response", "one call that gives the arguments of background work has several". |
+| O2 | The work is a function literal given to `(*web.Request).Background`, `laravel.Background`, or `cache.Flexible`. The last one runs it in the background only when it refreshes an old value (`cache/cache.go:425`), and at once when the cache has none, where the request is live. O8 adds `(*web.Request).AfterResponse`. `db.AfterCommit` and `laravel.OnFinish` run their function before the response, so a request in them has no report, unless `db.AfterCommit` is called in work that runs after the response. | Oracle | The same test sends the request twice for a case of `Refreshes`, and the first must pass. `background/unsure.go` for the rest. Controls "laravel.Background runs no work", "a request's Background runs no work", "cache.Flexible runs no work", "a cache's Flexible runs no work", "a refresh that fails after the response has no want", "db.AfterCommit runs work after the response", "laravel.OnFinish runs work after the response", "a commit in the work comes before the response", "one call that gives the arguments of background work has several". |
 | O3 | A function needs a live context when it is one of `db`, `model`, or `httpclient` that takes a context first and returns an error: `database/sql` and `net/http` refuse a canceled one. So does a function of the application that gives a parameter to such a function outside any function literal, in any package. Those that may run nothing, such as `ToSQL` and `LoadMissing`, don't count. A function has one need for each parameter, however many calls give it, so that the needs don't grow with the depth of the calls. | Oracle | `background/background.go`, with `webhooks` and `shipping`. `TestAFunctionHasOneNeedForEachParameter`. Controls "a function has a need for each call", "a function's need names its last call", "a function of the application isn't followed", "a function of another package isn't followed", "a package that imports no framework package reaches no query", "the framework's own functions are followed", "a function literal of a function that is followed is read", "a function's context is its first parameter", "one call that gives the arguments of a query has several", "every function of db and model runs a query", "a function of db that returns no error runs a query". |
 | O4 | There is no report where the configuration decides: the memory store of a cache (`cache/memory.go:41`), the log mailer (`mail/transport.go:24`), and a queue that runs or drops its jobs at once (`queue/queue.go:698`) work with a canceled context. | Test | `background/unsure.go` (`Unsure`). Controls "every cache refuses a canceled context", "every queue refuses a canceled context", "every mailer refuses a canceled context". |
-| O5 | The context is the request's when it is a parameter of type `*web.Request` declared around the work, its `Context()`, or a variable that starts as one of these, and nothing assigns it. Such a parameter is taken to have the kernel's context, and the function around the work not to wait for it. A context that the function around the work is given has no report. That of a job or a handler ends before the work may, but a command waits for its work (`laravel/command.go:224`) before it ends its context (`laravel/command.go:182`). | Test | `background/unsure.go` (`Changed`, `Derived`, `Announce`). Controls "a request that a function assigns is the handler's", "a variable of the request's context isn't followed", "a variable of a var declaration isn't followed", "one call that starts several variables has a value for each", "one call that starts several variables of a var has a value for each", "any method of a request gives its context", "a request that the work declares is the handler's", "a context around the work is the request's", "work outside any function is read". |
-| O6 | One mistake has one report. `dbtransaction` doesn't read work that starts in a transaction, but it does read what `cache.Flexible` is given in a transaction that the request opens, and a request in such a transaction in the work. So neither has a report here. In a transaction that another context opens, `dbtransaction` doesn't know the request, so what the cache is given there has one. Work that work starts is read once. | Oracle | `background/background.go` for the transactions in work, `background/unsure.go` for the cache (analysistest only). Controls "a request in the cache's work is reported in a transaction", "a transaction's function around the cache's work isn't seen", "a transaction that a context opens is a request's", "work that starts in a transaction is inside it", "the cache's work in a transaction is outside it", "any function with a context is a transaction's", "a function with a context of its own isn't read", "work that work starts is reported twice", "a request is reported again in the transaction that it opens". |
+| O5 | The context is the request's when it is a parameter of type `*web.Request` declared around the work, its `Context()`, or a variable that starts as one of these, and nothing assigns it. Such a parameter is taken to have the kernel's context, and the function around the work not to wait for it. A context that the function around the work is given has no report. That of a job or a handler ends before the work may, but a command waits for its work (`laravel/command.go:224`) before it ends its context (`laravel/command.go:182`). | Test | `background/unsure.go` (`Changed`, `Derived`, `Announce`). Controls "a request that a function assigns is the handler's", "a variable of the request's context isn't followed", "a variable of a var declaration isn't followed", "one call that starts several variables has a value for each", "one call that starts several variables of a var has a value for each", "any method of a request gives its context", "a request that the work declares is the handler's", "the work's start is that of an inner function", "a context around the work is the request's", "work outside any function is read". |
+| O6 | One mistake has one report. `dbtransaction` doesn't read work that starts in a transaction, but for what `cache.Flexible` and `AfterResponse` are given, which it takes for a part of the transaction. There it reports the value that opens the transaction, or the call of its `Context` method in the transaction, so those have no report here. It doesn't report a request given to a function that takes one, another value of the same request, such as a `ctx` that `r.Context()` gave before the transaction, or a request in a transaction that another context opens. So those have one here. A context that opens a transaction in the work and is used in it again has two reports, one of each analyzer, since both places need an edit. Work that work starts is read once. | Oracle | `background/background.go` for the transactions in work. `TestOneMistakeHasOneReport` runs both analyzers, and `background/shared.go` holds what `dbtransaction` reports and what it leaves out (analysistest only), so that an upgrade of txbypass can't drop it unseen. Controls "a request in the cache's work is reported in a transaction", "a transaction that a context opens is a request's", "work that starts in a transaction is inside it", "the cache's work in a transaction is outside it", "a function of AfterResponse in a transaction is outside it", "dbtransaction misses what is left to it", "dbtransaction reports a request that a function takes", "dbtransaction takes each context of a request for it", "a context made in the transaction is reported twice", "a context made before the transaction is the request", "any function with a context is a transaction's", "a function that is no argument is a call's", "any call starts work", "a function with a context of its own isn't read", "work that work starts is reported twice", "a request is reported again in the transaction that it opens". |
+| O7 | A report in the words of `db/tx.go:270` means that a query of the work fails with that error whenever the work runs. The work is a function literal given to `db.AfterCommit` or `laravel.Background`, whose context is that of a function given to `db.Transaction` or one like it. It then waits for the outermost commit (`db/tx.go:473`, `background.go:57`), and `Commit` ends the transaction before it runs the work (`db/tx.go:326`, `:336`). The query uses the context of that transaction, or of one that it is a savepoint of, which a savepoint shows by being opened with that context as it is. A rollback drops the work. The query runs on the connection of its context, as each function of `db` and `model` does but for `CreateDatabase`, and each query from `db.Table` or `model.Query` without `On` (`db/query.go:187`, `model/query.go:72`). Work that work starts is included. The request's `Background` isn't, since a request has no transaction, so its work starts at once. | Oracle | `TestWorkWithAnEndedTransactionFails` commits the transaction of each case of `outlived/outlived.go`. One with a want must log the framework's words, and one without must log no error. `outlived/unsure.go` (analysistest only). Controls "a query on an ended transaction has no want", "work after a commit that passes has a want", "db.AfterCommit waits for no commit", "laravel.Background waits for no commit", "a refresh of the cache waits for the commit", "a savepoint's work waits for its own commit", "any context is that of an ended transaction", "a call that joins no transaction fails with it", "a query with a connection of its own joins the transaction", "a query in a variable joins the transaction", "any function that gives a query starts it", "a function in no variable has a name", "an HTTP request joins a transaction", "db.CreateDatabase joins a transaction", "a function of model joins no transaction", "a type argument is what a query is called on", "a function of the application joins no transaction", "a function of the application joins one by itself". |
+| O8 | In a function literal given to `(*web.Request).AfterResponse`, the request is canceled each time: the kernel cancels it (`web/kernel.go:173`) before it runs the functions (`:174`), and one that is given later runs at once (`web/request.go:762`). Anything that has the request can give it one. The function is given no context, and returns no error. The words name `context.WithoutCancel` of the request, which works there, or the context of a function in it that has one. | Oracle | `TestWorkWithTheRequestFailsAfterTheResponse` runs each case of `Cleanups` in `background/background.go`. Controls "AfterResponse runs no work", "AfterResponse may run before the response", "a function of AfterResponse is given a context", "a cleanup that fails has no want". |
 
 ## X. Application context
 
@@ -537,6 +539,19 @@ The context that a function of any package of the framework is given. The `appco
 | X3 | A context has no application when it starts with `context.Background`, `context.TODO`, or the `Context` method of a `testing.T`, `B`, or `F`, and passes only through the functions of `context`, `signal.NotifyContext`, and variables that nothing assigns again. The key of the application is a type of `internal/scope`, so no other code can add it. A client of `laraveltest` doesn't change the context of its test. | Oracle | `TestAContextWithoutTheApplicationPanics` runs each case of `bare/bare.go`, with a client. Only `analysistest` checks the case of a fuzz test. Controls "context.TODO isn't a start of a context", "a test's context isn't a start", "context.WithValue isn't followed", "signal.NotifyContext isn't followed", "a context in a var declaration isn't read", "a context in a short declaration isn't read", "a context without the application has no want". |
 | X4 | There is no report on a context that may have the application: that of a `testing.TB`, which may be a test of the application's own whose `Context` gives a client's, a parameter, a field, the result of any other call, such as `(*laravel.App).Context`, `(*laraveltest.Client).Context`, or `(*db.DB).Context`, and a variable that is assigned again, whose address is taken, or that is exported by a package. Nor is there on a function that works without one, such as `validation.Validate`. | Oracle | The oracle runs `bare/fine.go`, and `bare/unsure.go` is for `analysistest` only. Controls "the context of a testing.TB has no application", "a wrapper of any context has no application", "a context that is assigned again keeps its first value", "a context in a variable that another package may assign is read", "the package's variable of a context is read in its declaration only", "any argument is the call's context", "a context with the application has a want". |
 | X5 | The context is the argument for the parameter of type `context.Context`, also in a method expression, in a method of a generic type, and when it isn't the first. | Oracle | `bare/bare.go` (`Names`, `Attempt`), `bare/unsure.go`. Controls "a call of a variable function names one", "the receiver of a method expression isn't an argument", "each argument has a parameter of its own". |
+
+## Z. Events, broadcasting and notifications
+
+The events area. The `notification` analyzer reports the notifications of `go.laravel.com/notification` that panic when they are sent, in the framework's words. `prepare` (`notification/notification.go:301`) looks up the channel of each message, and then the notifiable's route on it, before anything is sent. `internal/event/message` reads what a `Messages` method returns, `internal/event/route` the literals of `notification.Routes`, and `internal/event/channel` holds the channels. Fixture paths are under `testdata/event/`. There is no Lean model: each check is a lookup of one type, and no report depends on another call.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| Z1 | A report on a notifiable means that the framework panics when it has the message to send to one (`notification/channel.go:136`). It asserts the notifiable to the channel's interface, so the method counts only with its exact signature, in the method set of the exact type: a value lacks one with a pointer receiver, and one with a type parameter counts for none. A `notification.Routes` passes, and an interface isn't decided. `Mail` comes before `Channels`, and each later report is the next panic once the ones before are fixed. | Oracle | `channel/channel.go`. Controls "a notifiable in an interface can't receive a channel", "a notification.Routes can't receive a channel", "a method of a notifiable counts with any signature", "a notification that can't be delivered has no want", "a notification that is sent has a want". |
+| Z2 | The messages are those that a method `Messages(context.Context, N) (notification.Messages, error)` returns beside a nil error, in a literal or in a variable of its own. A value in the variable counts until a later statement replaces it, and only when a return with a nil error may follow it. An `Email` of an interface type may be nil. | Oracle | `channel/channel.go` (`Chosen` to `Named`, `NoMail` to `Restarted`), `channel/unsure.go` for what isn't followed. Controls "a value in a list with an index isn't read", "a variable's declaration isn't read", "an email that is replaced is sent", "a list that is replaced is sent", "messages that start again keep their first values", "an email that is nil is sent". |
+| Z3 | A message in `Channels` whose exact type no channel has panics for each notifiable (`notification/notification.go:319`). That is certain for a nil. A pointer to an `sms.Text` or a `slack.Message` has a channel only when the application makes one for the pointer. The analyzer sees that in the notification's package only, so there a report could be false. Any other type may have a channel, a `string` and a `mail.Message` included. | Oracle | `channel/channel.go` (`Pointed` to `Missing`), `ownchannel/ownchannel.go`. Controls "a nil has a channel", "a pointer to a message has the message's channel", "a channel of the package for a pointer isn't seen", "a channel for one pointer sends another", "any generic function makes a channel". |
+| Z4 | A report on a route says what the framework does with it once a notification has a message on its channel: it panics (`notification/channel.go:73`), since the route must be of the channel's exact type. Without such a message the framework never reads the route, so the words, which are of the route alone, are true, and no send panics. | Oracle | `ondemand/ondemand.go`, `TestARouteIsReadForAMessageOfItsChannel`. Controls "a route in an interface has a type", "a route without a constant name is read", "any map holds routes". |
+| Z5 | The channels are those that every application has. The notifier adds `mail` itself, and `laravel.New` lists `sms.Channel` and `slack.Channel`. Another channel with one of their names or message types stops the start (`notification/notification.go:134`, `:136`). | Test | `TestChannelsAreTheFrameworks` compares each call of `notification.NewChannel` in the framework, and `TestListedAreRegistered` the list in `laravel.New`. Controls "a channel takes another route than the framework's", "a channel that laravel.New registers isn't listed". |
+| Z6 | There is no report on a method that isn't a notification's, on messages that come with an error, on a variable that the method uses in another way, in a function literal, or on a method that the package calls itself outside its tests, as a notification that wraps another does. A call through an interface isn't seen. | Test | `channel/unsure.go`, `channel/channel_test.go`. Controls "a method that takes many notifiables is a notification's", "a function called Messages is a notification's", "a method of another name is a notification's", "a method without a context is a notification's", "a method that returns other messages is a notification's", "a method without an error is a notification's", "messages beside an error are sent", "a function literal's return is the method's", "a variable that another function gets keeps its value", "a function that isn't append appends", "an append to another list keeps the variable's", "a value that is only returned with an error is sent", "a return doesn't end the statements after a value", "a case of a switch has no statements of its own", "a case of a select has no statements of its own", "a list given with ... is a message", "an email in an interface isn't nil", "a method that the package calls is only sent", "a test that calls a method hides its report". |
 
 ## Violations found
 
@@ -1032,7 +1047,6 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | one call that gives the arguments of background work has several |
 | work outside any function is read |
 | a request in the cache's work is reported in a transaction |
-| a transaction's function around the cache's work isn't seen |
 | a transaction that a context opens is a request's |
 | work that starts in a transaction is inside it |
 | the cache's work in a transaction is outside it |
@@ -1055,6 +1069,38 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | work that fails after the response has no want |
 | work that passes after the response has a want |
 | a refresh that fails after the response has no want |
+| db.AfterCommit waits for no commit |
+| laravel.Background waits for no commit |
+| a refresh of the cache waits for the commit |
+| a commit in the work comes before the response |
+| the work's start is that of an inner function |
+| a savepoint's work waits for its own commit |
+| any context is that of an ended transaction |
+| a call that joins no transaction fails with it |
+| a function that is no argument is a call's |
+| any call starts work |
+| AfterResponse runs no work |
+| AfterResponse may run before the response |
+| a function of AfterResponse in a transaction is outside it |
+| a function of AfterResponse is given a context |
+| dbtransaction misses what is left to it |
+| dbtransaction reports a request that a function takes |
+| dbtransaction takes each context of a request for it |
+| a context made in the transaction is reported twice |
+| a context made before the transaction is the request |
+| a query with a connection of its own joins the transaction |
+| a query in a variable joins the transaction |
+| any function that gives a query starts it |
+| a function in no variable has a name |
+| an HTTP request joins a transaction |
+| db.CreateDatabase joins a transaction |
+| a function of model joins no transaction |
+| a type argument is what a query is called on |
+| a function of the application joins no transaction |
+| a function of the application joins one by itself |
+| a query on an ended transaction has no want |
+| work after a commit that passes has a want |
+| a cleanup that fails has no want |
 | the app page shows a report the analyzer doesn't give |
 | the words of backgroundctx need a row in SITES.md |
 | context.TODO isn't a start of a context |
@@ -1092,6 +1138,47 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a context without the application has no want |
 | a context with the application has a want |
 | the application context page shows a report the analyzer doesn't give |
+| a notifiable in an interface can't receive a channel |
+| a notification.Routes can't receive a channel |
+| a method of a notifiable counts with any signature |
+| a channel takes another route than the framework's |
+| a channel that laravel.New registers isn't listed |
+| a method that takes many notifiables is a notification's |
+| a function called Messages is a notification's |
+| a method of another name is a notification's |
+| a method without a context is a notification's |
+| a method that returns other messages is a notification's |
+| a method without an error is a notification's |
+| a value in a list with an index isn't read |
+| messages beside an error are sent |
+| a function literal's return is the method's |
+| messages that start again keep their first values |
+| an email that is replaced is sent |
+| a list that is replaced is sent |
+| a function that isn't append appends |
+| an append to another list keeps the variable's |
+| a variable's declaration isn't read |
+| a value that is only returned with an error is sent |
+| a return doesn't end the statements after a value |
+| a case of a switch has no statements of its own |
+| a case of a select has no statements of its own |
+| a list given with ... is a message |
+| a variable that another function gets keeps its value |
+| an email that is nil is sent |
+| an email in an interface isn't nil |
+| a nil has a channel |
+| a pointer to a message has the message's channel |
+| a channel of the package for a pointer isn't seen |
+| a channel for one pointer sends another |
+| any generic function makes a channel |
+| a method that the package calls is only sent |
+| a test that calls a method hides its report |
+| a route in an interface has a type |
+| a route without a constant name is read |
+| any map holds routes |
+| a notification that can't be delivered has no want |
+| a notification that is sent has a want |
+| the events page shows a report the analyzer doesn't give |
 | a site has no row in SITES.md |
 | SITES.md has a row for a site that isn't there |
 | a want is the words of no row of SITES.md |
@@ -2286,10 +2373,15 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR244 | A form that embeds a pointer or an interface with an `Authorize` method, and has a method of its own with a pointer receiver, isn't reported (W12). The method may set the pointer, and the analyzer doesn't read what it does. When it doesn't set it, the framework panics on each request that it lets through. |
 | MR245 | Such a form in a variable, or in a literal with any value, isn't reported in `ValidateInto`, `ValidateIntoBag`, and `QueryInto`, also when nothing sets the pointer, as in `var form StorePost`, `r.ValidateInto(&form)` (W12). |
 | MR254 | Background work that uses a context around it, not a request, isn't reported (O5), also in a job, whose context ends when `Handle` returns (`queue/worker.go:440`). |
-| MR255 | Neither is a query in it with the context of a transaction around it, which always fails, as `laravel.Background(ctx, ...)` runs the work after the commit (`db/tx.go:270`). |
 | MR256 | Neither is a cache, a queue, a mailer, or an event given the request in background work (O4), nor `context.Context` functions of the standard library, such as `http.NewRequestWithContext`. |
 | MR257 | Neither is work that isn't a function literal in the call, nor a use of the request through an interface, a function in a variable, or a context derived from it, such as that of `log.With(r, ...)` (O3, O5). |
-| MR258 | Neither is a read of the request's body or uploads in background work, which are gone when the handler returns, nor a query with the request in a function of `(*web.Request).AfterResponse`, which runs after its context is canceled and is given no other (`web/request.go:745`). |
+| MR258 | Neither is a read of the request's body or uploads in background work, which are gone when the handler returns. |
+| MR287 | A transaction's context isn't reported in work that may run while the transaction is open (O7): that of `r.Background` or of `laravel.Background(r, ...)`, which starts at once, and that of `cache.Flexible` in the transaction. It fails when it is slower than the commit. |
+| MR288 | Nor is it in a query that isn't written in the call, such as one in a variable or one that a function of the application gives, which may have a connection from `On` (O7). |
+| MR289 | Nor is it in an HTTP request, a cache, a queue, or a mailer in work after the commit. When a request opened the transaction, that fails only when it is slower than the response. |
+| MR290 | Nor is it in a function of `AfterResponse` or `laravel.OnFinish` that the transaction's function registers, where the transaction has ended too. `dbtransaction` reports a request in the first, and tells to use the transaction's context, which is over as well. |
+| MR291 | Nor is that of a transaction that a function of the application opens, as `withTx(r, func(ctx context.Context) error { ... })`, or of one that `Begin` starts. |
+| MR292 | A request in a function of `AfterResponse` isn't reported where O4 and MR256 say so of background work, nor in one that is no function literal, as in `r.AfterResponse(done)` (O8). |
 | MR266 | A start of a type that the application doesn't know (`workflow/workflow.go:277`), when the type can run (J8): one that isn't in `laravel.Options.Workflows`, which #12 lists as not planned, or that is there as a pointer and started as a value, or the reverse, which #12 plans for one package (QUEUE-20). |
 | MR267 | A workflow that the `workflow` analyzer doesn't read (J9, J10): one in a variable of an interface type, in a list in a variable, such as `workflows.All`, which J13 reads only for what stops the boot, or given with `...`, in one that is assigned to a field, as in `opts.Workflows = []any{...}`, or in a `laravel.Options` literal without its type, as in `[]*laravel.Options{{...}}`, in `workflow.Config.Workflows`, among the results of a call, of a type with a type parameter, a nil given to a start, and one that a test runs with `workflowtest.Start` or saves with `(*workflow.Workflows).Save`. |
 | MR268 | A `WorkflowName` or a `WorkflowOptions` with another signature than the framework's, with either receiver. The framework never calls it, and says nothing. |
@@ -2308,3 +2400,11 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR250 | Nor is one of a function whose panic has one name or another, by its other arguments or its type: `workflow.ResumeURL`, `workflow.WebhookURL`, and most functions of `model`, such as `model.Create`, which panics as `db.Transaction` when the model has a `Creating` method. Nor is one that may do nothing instead, such as `model.InsertMany`, which returns first for an empty slice (X2). |
 | MR251 | A context without the application isn't seen in a variable that is assigned again, though each value has none, as in `ctx, cancel := context.WithTimeout(ctx, d)` after `ctx := context.Background()`, in one that is declared without a value, in a parameter, or in the result of a function, such as `auth.WithUser(context.Background(), u)` (X4). |
 | MR252 | The context of a `testing.TB` isn't reported, though it has no application when the test is a plain `*testing.T`, as in a helper `func setUp(t testing.TB)` that calls `config.From(t.Context())` (X4). |
+| MR293 | A message that the framework can't deliver isn't reported (Z2) in a list that is a variable, in the result of a function, such as a helper that builds the messages, in a variable that the method gives to a function or reads, as in `len(messages.Channels)`, after a named result's bare `return`, or in an email of an interface type. Nor is one in messages that the method returns only with an error in a variable, as in `return messages, err`, also when the error is nil, an email that a branch later in the source replaces, though it is sent when that branch doesn't run, or one that is returned early and then replaced. |
+| MR294 | Neither is one for a notifiable of an interface type or of a type parameter (Z1), such as a `Notification[any]` sent to a `*models.User` without an address. The send names the type, and the analyzer doesn't read it. |
+| MR295 | A message of any other type that no channel sends isn't reported (Z3), such as a `mail.Message` or a `string` in `Channels`, or a type of the application's own. The application may list a channel for it, most often in another package. |
+| MR296 | A route of the wrong type isn't reported (Z4) in `routes["mail"] = "ops@example.com"`, under a name that isn't a constant, in an interface, or on a channel of the application's own. |
+| MR297 | A notifier, a texter, or a bot that a program makes or calls itself has errors that #4 doesn't plan: a `notification.New` without a mailer (`notification/mail.go:21`), with two channels of one name or message type in `Channels`, or with a zero `Channel` (`notification/notification.go:132`, `:134`, `:136`), one or an `sms.New` without a queue (`notification/queue.go:99`, `sms/sms.go:316`), and `Deliver` or `Run` given a name that isn't registered, or data that doesn't decode (`notification/queue.go:87`, `sms/sms.go:335`, `:339`, `slack/action.go:190`, `:205`). |
+| MR298 | Constants given to `sms` decide errors that #4 doesn't plan: a sender's name that the application doesn't have (`sms/sms.go:249`), which #4 lists as not planned, a control character in `From` (`sms/channel.go:50`), a text that isn't UTF-8, which can't be queued (`sms/sms.go:320`), and an endpoint of Telnyx's that is no URL, which no request reaches (`sms/telnyx.go:76`). So does configuration written as constants, as MR29 says of other packages: an SMS_SENDER that is no sender stops the start (`sms/sms.go:138`), and a Telnyx sender without a key, or without a number or a profile, fails each send (`sms/telnyx.go:57`, `:66`). |
+| MR299 | Constants given to `slack` decide errors that #4 doesn't plan: a nil in `laravel.Options.SlackActions` (`slack/bot.go:105`), an action whose `JobOptions` make it unique (`:116`), a `Reply` or an `Update` of an `Interaction` that a program makes itself (`slack/action.go:147`), and a webhook that is no URL, which no request reaches (`slack/route.go:138`). So does configuration written as constants, as MR29 says of other packages: without a SLACK_CLIENT_ID, `AuthorizeURL` panics (`slack/install.go:55`) and `Install` fails, as it does without a SLACK_CLIENT_SECRET (`:71`), and without a SLACK_BOT_TOKEN each post to a channel fails (`slack/route.go:99`). |
+| MR300 | A channel of the application's own whose route or message encodes as JSON but doesn't decode, such as one with a field of an interface type, fails each queued delivery (`notification/channel.go:95`). #15 plans only the encoding. |

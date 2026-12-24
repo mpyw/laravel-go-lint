@@ -2,6 +2,7 @@ package oracle_test
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -9,8 +10,10 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
@@ -18,6 +21,7 @@ import (
 	"go.laravel.com/web"
 
 	"example.com/app/app/background"
+	"example.com/app/app/outlived"
 )
 
 // TestWorkWithTheRequestFailsAfterTheResponse runs each case of package
@@ -28,11 +32,14 @@ import (
 //
 // A case of Refreshes is a request twice. The first one runs the function at once,
 // where it must pass, with a want too: such a mistake doesn't fail each time.
+//
+// A case of Cleanups doesn't wait: the request returns after its function has run.
+// Laravel gets no error of that function, so background.Cleaned is given it.
 func TestWorkWithTheRequestFailsAfterTheResponse(t *testing.T) {
 	endpoint := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer endpoint.Close()
 	background.URL = endpoint.URL
-	for group, handlers := range map[string][]web.Handler{"Handlers": background.Handlers, "Refreshes": background.Refreshes} {
+	for group, handlers := range map[string][]web.Handler{"Handlers": background.Handlers, "Refreshes": background.Refreshes, "Cleanups": background.Cleanups} {
 		if len(handlers) == 0 {
 			t.Errorf("%s has no cases", group)
 		}
@@ -66,8 +73,18 @@ func TestWorkWithTheRequestFailsAfterTheResponse(t *testing.T) {
 					works = append(works, place{file, line})
 					<-sent
 				}
-				request()
-				close(sent)
+				background.Cleaned = func(err error) {
+					if err != nil {
+						failures.WriteString(err.Error())
+					}
+				}
+				if group == "Cleanups" {
+					close(sent)
+					request()
+				} else {
+					request()
+					close(sent)
+				}
 				if err := app.WaitBackground(t.Context()); err != nil {
 					t.Fatal(err)
 				}
@@ -83,6 +100,64 @@ func TestWorkWithTheRequestFailsAfterTheResponse(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// TestWorkWithAnEndedTransactionFails runs each case of package outlived in an
+// application. The work runs after the commit. One with a want must then fail each
+// time, with the framework's words, and one without must pass.
+func TestWorkWithAnEndedTransactionFails(t *testing.T) {
+	endpoint := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer endpoint.Close()
+	outlived.URL = endpoint.URL
+	if len(outlived.Handlers) == 0 {
+		t.Error("Handlers has no cases")
+	}
+	for _, handler := range outlived.Handlers {
+		_, line := placeOf(handler)
+		t.Run(fmt.Sprintf("Handlers:%d", line), func(t *testing.T) {
+			var failures bytes.Buffer
+			app := backgroundApp(t, func(r *web.Request) *web.Response {
+				// The cache holds an old value, so that Flexible refreshes it in work.
+				if _, err := cache.Flexible(r, "orders", 0, time.Hour, func(context.Context) (int, error) { return 0, nil }); err != nil {
+					return web.Fail(err)
+				}
+				if err := handler(r); err != nil {
+					return web.Fail(err)
+				}
+
+				return web.NoContent()
+			}, slog.New(slog.NewTextHandler(&failures, &slog.HandlerOptions{Level: slog.LevelError})))
+			var works []place
+			outlived.Ran = func() {
+				// The wants of a function are read by the line it starts on.
+				pc, _, _, _ := runtime.Caller(1)
+				fn := runtime.FuncForPC(pc)
+				file, line := fn.FileLine(fn.Entry())
+				works = append(works, place{file, line})
+			}
+			response := httptest.NewRecorder()
+			app.ServeHTTP(response, httptest.NewRequest("GET", "/orders/1", nil))
+			if response.Code >= 400 {
+				t.Fatalf("the request fails with %d: %s", response.Code, failures.String())
+			}
+			if err := app.WaitBackground(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			if len(works) != 1 {
+				t.Fatalf("the case runs %d works, not one", len(works))
+			}
+			wants := wantsAt(t, works[0].file, works[0].line)
+			words := strings.TrimPrefix(db.ErrTransactionEnded.Error(), "db: ")
+			switch logged := failures.String(); {
+			case len(wants) == 0 && logged != "":
+				t.Errorf("no analyzer reports the work, but it logs %s", logged)
+			case len(wants) > 0 && !strings.Contains(logged, words):
+				t.Errorf("an analyzer reports the work, but it logs %q, not %q", logged, words)
+			case len(wants) > 0 && matching(wants, words) == nil:
+				t.Errorf("the work fails with %q, which isn't what the analyzer says, %v", words, wants)
+			}
+		})
 	}
 }
 
