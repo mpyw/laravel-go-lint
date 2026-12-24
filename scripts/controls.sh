@@ -48,11 +48,22 @@ work=$(mktemp -d)
 place=0 ran=0 counting=false finished=0 start=$SECONDS
 running=()
 
+# heavy <command> says whether the command takes many GB of memory: 7.5 for
+# TestEverySiteHasARow, and about 3 for the others, which load every fixture or
+# every example. A CI runner has 16, and dies when a step needs more, so
+# control runs one of them at a time. heavy_place is the place of the last.
+heavy_place=
+heavy() {
+    [[ $* =~ TestEverySiteHasARow|TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|coverage\.sh ]] ||
+        [[ $* != *" -run "* && $* =~ \./(\.\.\.|analyzers|internal/(sites|readme|oddcode))/?$ ]]
+}
+
 # control [--lean | --in-place] <name> <file> <perl substitution> <command that must fail>
 #
 # A bug in a Go file is never written to the checkout. The edited copy reaches
 # the go command through -overlay, set in GOFLAGS so that the go commands the
-# tests start build it too. So controls on Go files run in parallel.
+# tests start build it too. So controls on Go files run in parallel, but for the
+# heavy ones: the next of those waits for the last, and later controls for it.
 #
 # A bug in any other file is written in place, so it runs alone: the running
 # controls finish first, and later ones wait for it. So is a bug in a Go file
@@ -88,7 +99,11 @@ control() {
         ;;
     esac
     if ! $in_place && [[ $2 == *.go ]]; then
-        while [ "$(jobs -rp | wc -l)" -ge "$jobs_max" ]; do
+        local after=
+        if heavy "${@:4}"; then
+            after=$heavy_place heavy_place=$place
+        fi
+        while [ "$(jobs -rp | wc -l)" -ge "$jobs_max" ] || { [ -n "$after" ] && [ ! -f "$work/$after.secs" ]; }; do
             print_finished
             sleep 0.2
         done
