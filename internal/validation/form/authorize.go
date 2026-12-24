@@ -91,10 +91,10 @@ func (w *authorizeWalk) visitStruct(t types.Type, st *types.Struct, at authorize
 	// framework doesn't come to that type.
 	if method, own := methodNamed(t, "Authorize"); method != nil && (own || !runsAuthorize(t, nil)) {
 		if !authorizes(method) {
-			return w.refuse(&Problem{Type: t, Authorize: ignoredMethod, Places: places(at.field, append([]types.Object{method.Origin()}, embedsOf(t)...)...)}, t, pointerMethod(t, method.Signature()), t)
+			return w.refuse(&Problem{Type: t, Web: ignoredMethod, Places: places(at.field, methodPlaces(t, method)...)}, t, pointerMethod(t, method.Signature()), t)
 		}
 		if at.nested {
-			return w.refuse(&Problem{Type: t, Authorize: nestedMethod, Places: places(at.named)}, t)
+			return w.refuse(&Problem{Type: t, Web: nestedMethod, Places: places(at.named)}, t)
 		}
 	}
 	for i := range st.NumFields() {
@@ -126,7 +126,7 @@ func (w *authorizeWalk) visitEmbed(t types.Type, f *types.Var, tag string, at au
 		if f.Exported() || !holdsAuthorize(inner, nil) {
 			return false
 		}
-		return w.refuse(&Problem{Type: t, Authorize: hiddenStruct, embed: f, Places: places(at.field, f.Origin())}, inner, t, inner, t)
+		return w.refuse(&Problem{Type: t, Web: hiddenStruct, embed: f, Places: places(at.field, f.Origin())}, inner, t, inner, t)
 	}
 	method, _ := methodNamed(inner, "Authorize")
 	isInterface := types.IsInterface(inner)
@@ -134,15 +134,15 @@ func (w *authorizeWalk) visitEmbed(t types.Type, f *types.Var, tag string, at au
 	case method == nil:
 		return false
 	case !f.Exported() && isInterface:
-		return w.refuse(&Problem{Type: t, Authorize: hiddenInterface, embed: f, Places: places(at.field, f.Origin())}, inner, t, inner, t)
+		return w.refuse(&Problem{Type: t, Web: hiddenInterface, embed: f, Places: places(at.field, f.Origin())}, inner, t, inner, t)
 	case !f.Exported():
-		return w.refuse(&Problem{Type: t, Authorize: hiddenType, embed: f, Places: places(at.field, f.Origin())}, inner, t, t)
+		return w.refuse(&Problem{Type: t, Web: hiddenType, embed: f, Places: places(at.field, f.Origin())}, inner, t, t)
 	case !isInterface:
-		return w.refuse(&Problem{Type: t, Authorize: embeddedNonStruct, embed: f, Places: places(at.field, f.Origin())}, inner, t, t)
+		return w.refuse(&Problem{Type: t, Web: embeddedNonStruct, embed: f, Places: places(at.field, f.Origin())}, inner, t, t)
 	case !authorizes(method):
-		return w.refuse(&Problem{Type: t, Authorize: ignoredInterface, embed: f, Places: places(at.field, method.Origin(), f.Origin())}, inner, method.Signature())
+		return w.refuse(&Problem{Type: t, Web: ignoredInterface, embed: f, Places: places(at.field, method.Origin(), f.Origin())}, inner, method.Signature())
 	case at.nested:
-		return w.refuse(&Problem{Type: t, Authorize: nestedInterface, embed: f, Places: places(at.named)}, t, inner)
+		return w.refuse(&Problem{Type: t, Web: nestedInterface, embed: f, Places: places(at.named)}, t, inner)
 	}
 
 	return false
@@ -177,14 +177,6 @@ func walksEmbed(f *types.Var, tag string) bool {
 	_, isStruct := deref(f.Type()).Underlying().(*types.Struct)
 
 	return f.Embedded() && f.Exported() && isStruct && (name == "" || name == "-")
-}
-
-// embedsOf returns the embedded fields that give t its Authorize method, the
-// closest to the method first, or none when t declares it itself.
-func embedsOf(t types.Type) []types.Object {
-	_, index, _ := types.LookupFieldOrMethod(t, true, nil, "Authorize")
-
-	return along(t, index[:len(index)-1])
 }
 
 // authorizes reports whether an Authorize method is one that the framework

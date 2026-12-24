@@ -137,8 +137,8 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation` | 11 | 19 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
-| `web` | 11 | 24 | 20 | 5 | 60 |
-| total | 159 | 539 | 207 | 52 | 957 |
+| `web` | 17 | 18 | 20 | 5 | 60 |
+| total | 165 | 533 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -1044,12 +1044,12 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `vite/vite.go:316` | error | `"%w: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `vite/vite.go:320` | error | `"vite: %s isn't a Vite manifest: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `web/bind.go:53` | panic | `"web: Bind and Validate need a non-nil pointer, not %T"` | Reported | webform: W1 |
-| `web/bind.go:185` | panic | `"web: field %s on %s has unbindable non-empty interface type %s; tag it json:\"-\", unexport it, or use a concrete type"` | Missed | #8 |
-| `web/bind.go:187` | panic | `"web: cannot bind request input into non-empty interface type %s; use a concrete type"` | Missed | #8 |
-| `web/bind.go:191` | panic | `"web: field %s on %s has unbindable type %s; tag it json:\"-\", unexport it, or use a supported type"` | Missed | #8 |
-| `web/bind.go:193` | panic | `"web: cannot bind request input into type %s; use a supported type"` | Missed | #8 |
-| `web/bind.go:204` | panic | `"web: field %s on %s has unknown transform %q; use \"lowercase\" or \"uppercase\""` | Missed | #8 |
-| `web/bind.go:207` | panic | `"web: field %s on %s has transform %q, which only supports string fields (or pointers, Sometimes, slices, arrays, or maps of strings), not %s"` | Missed | #8 |
+| `web/bind.go:185` | panic | `"web: field %s on %s has unbindable non-empty interface type %s; tag it json:\"-\", unexport it, or use a concrete type"` | Reported | webform: W8 |
+| `web/bind.go:187` | panic | `"web: cannot bind request input into non-empty interface type %s; use a concrete type"` | Reported | webform: W8 |
+| `web/bind.go:191` | panic | `"web: field %s on %s has unbindable type %s; tag it json:\"-\", unexport it, or use a supported type"` | Reported | webform: W8 |
+| `web/bind.go:193` | panic | `"web: cannot bind request input into type %s; use a supported type"` | Reported | webform: W8 |
+| `web/bind.go:204` | panic | `"web: field %s on %s has unknown transform %q; use \"lowercase\" or \"uppercase\""` | Reported | webform: W8 |
+| `web/bind.go:207` | panic | `"web: field %s on %s has transform %q, which only supports string fields (or pointers, Sometimes, slices, arrays, or maps of strings), not %s"` | Reported | webform: W8 |
 | `web/bind.go:282` | panic | `"validation: %s can only be used as a direct struct field"` | Internal | Unreachable: `BindInto` and `structTarget` call `dot.CheckSometimes` first, which panics in the same words (`internal/dot/struct.go:220`) for each type that `decode` would meet here. |
 | `web/body.go:106` | error | `"The request body is empty."` | Out of scope | It depends on the body that the client sent with the request. |
 | `web/body.go:121` | error | `"The request body must be valid JSON."` | Missed | MR50 |

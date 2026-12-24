@@ -129,21 +129,14 @@ func oracleRun(t *testing.T, dir, src string, out any) {
 }
 
 // oracleWords matches the panics that a Problem holds.
-var oracleWords = regexp.MustCompile(`^(validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as func \(\*.*|JSON name .*)|(validation|web): struct .* has multiple fields with JSON name .*|web: (the Authorize method of|nested struct|unexported embedded|embedded non-struct type) .*)$`)
+var oracleWords = regexp.MustCompile(`^(validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as func \(\*.*|JSON name .*)|(validation|web): struct .* has multiple fields with JSON name .*|web: (the Authorize method of|nested struct|unexported embedded|embedded non-struct type|cannot bind request input into) .*|web: field .* has (unbindable|unknown transform|transform) .*)$`)
 
 // oracleWalk is what a call of the framework is held to: the problem that the
 // analyzer finds in t, and whether its walks of t stop before their end.
 type oracleWalk func(t types.Type) (found *Problem, stopped bool)
 
-func oracleBind(t types.Type) (*Problem, bool) {
-	var w walk
-
-	return Bound(t), w.visit(t, false, nil, nil)
-}
-
 func oracleRequest(t types.Type) (*Problem, bool) {
-	found, stopped := oracleBind(t)
-	if stopped || (&bindDoubt{}).visit(t) {
+	if found, stopped := boundWalks(t); stopped {
 		return found, true
 	}
 	var a authorizeWalk
@@ -165,11 +158,11 @@ func oracleValidate(t types.Type) (*Problem, bool) {
 // BindInto and ValidateInto, and to validation.Validate, and holds what the
 // walks find to their panics:
 //
-//   - A Sometimes, a Rules or an Authorize method, or a JSON name that they find
-//     is the panic, whole. For a generic form, whose type parameter the walk doesn't know, it
+//   - A Sometimes, a Rules or an Authorize method, a JSON name, or a field that
+//     input can't bind to that they find is the panic, whole. For a generic form, whose type parameter the walk doesn't know, it
 //     is that of an instance.
-//   - When the walks end without one, BindInto doesn't panic on a Sometimes,
-//     and the other two don't panic at all.
+//   - When the walks end without one, BindInto doesn't panic in such words, and
+//     the other two don't panic at all.
 //   - When a walk stops on a doubt, it reports nothing. Most of these
 //     forms make the two panic in other words, and none of them is a
 //     form that the walk calls clean.
@@ -194,7 +187,7 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 				name string
 				walk oracleWalk
 				got  string
-			}{{"bind", oracleBind, framework[i].Bind}, {"request", oracleRequest, framework[i].Request}, {"validate", oracleValidate, framework[i].Validate}} {
+			}{{"bind", boundWalks, framework[i].Bind}, {"request", oracleRequest, framework[i].Request}, {"validate", oracleValidate, framework[i].Validate}} {
 				binds := call.name == "bind"
 				if !binds && f.loops {
 					continue
@@ -210,8 +203,11 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 				case found != nil:
 					prefix := "validation: "
 					switch {
-					case found.Authorize != "":
+					case found.Web != "":
 						kind += " authorize"
+						if strings.HasPrefix(found.Web, "field ") {
+							kind = call.name + " unbound"
+						}
 						prefix = "web: "
 					case found.Rules != nil:
 						kind += " refused"
@@ -251,7 +247,7 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 			return
 		}
 	}
-	genFloor(t, int(seeds), counts, "bind found", "bind clean", "request found", "request refused", "request twice", "request authorize", "request clean", "request doubt, and other words",
+	genFloor(t, int(seeds), counts, "bind found", "bind unbound", "bind clean", "request found", "request unbound", "request refused", "request twice", "request authorize", "request clean", "request doubt, and other words",
 		"validate found", "validate refused", "validate twice", "validate syntax", "validate clean", "validate doubt, and other words",
 		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
 }

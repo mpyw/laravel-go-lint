@@ -68,6 +68,32 @@ type Shipment struct {
 	To   shared.Address
 }
 
+// Token embeds a type of another package, whose method is the form's.
+type Token struct {
+	shared.Scopes // want `the Rules method of own\.Token returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*own\.Token\) Rules\(\) validation\.Rules`
+}
+
+// Client does too, and panics in words of its own.
+type Client struct {
+	shared.Scopes // want `the Rules method of own\.Client returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*own\.Client\) Rules\(\) validation\.Rules`
+}
+
+// Tags has such a method in this package.
+type Tags []string
+
+// Rules gives another type than validation.Rules.
+func (Tags) Rules() []validation.Rule { return nil } // want `the Rules method of own\.Article returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*own\.Article\) Rules\(\) validation\.Rules`
+
+// Article embeds it.
+type Article struct {
+	Tags
+}
+
+// Video does too.
+type Video struct {
+	Tags
+}
+
 // Report isn't a form. No call gives it to the framework.
 type Report struct {
 	Name string
@@ -96,6 +122,10 @@ var Calls = []func(r *web.Request){
 	func(r *web.Request) { _, _ = r.Query[Post]() },
 	func(r *web.Request) { _, _ = r.Query[Page]() },
 	func(r *web.Request) { _, _ = r.Validate[Shipment]() },
+	func(r *web.Request) { _, _ = r.Validate[Token]() },
+	func(*web.Request) { _, _ = validation.Validate(ctx, &Client{}) },
+	func(r *web.Request) { _, _ = r.Validate[Article]() },
+	func(r *web.Request) { _, _ = r.Validate[Video]() },
 	func(r *web.Request) {
 		_, _ = r.Validate[shared.Listed]() // want `the Rules method of shared\.Listed returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Listed\) Rules\(\) validation\.Rules`
 	},

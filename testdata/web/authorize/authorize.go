@@ -68,8 +68,12 @@ var Signatures = []func(r *web.Request){
 	func(*web.Request) { _, _ = validation.Validate(context.Background(), &shared.Open{}) },
 
 	// Another problem comes first.
-	func(r *web.Request) { _, _ = r.Validate[shared.Calling]() },
-	func(r *web.Request) { _, _ = r.Validate[shared.Cased]() },
+	func(r *web.Request) {
+		_, _ = r.Validate[shared.Calling]() // want `field Hook on shared\.Calling has unbindable type func\(\); tag it json:"-", unexport it, or use a supported type`
+	},
+	func(r *web.Request) {
+		_, _ = r.Validate[shared.Cased]() // want `field Name on shared\.Cased has unknown transform "title"; use "lowercase" or "uppercase"`
+	},
 	func(r *web.Request) { _, _ = r.Validate[shared.Placed]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Doubled]() },
 }

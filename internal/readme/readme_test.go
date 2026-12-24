@@ -286,6 +286,8 @@ const webPreamble = `package %s
 
 import (
 	"context"
+	"io"
+	"net/netip"
 
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -296,6 +298,8 @@ var (
 	_ context.Context
 	_ validation.Rules
 	_ rule.Check
+	_ io.Reader
+	_ netip.Addr
 	_ *web.Request
 )
 `

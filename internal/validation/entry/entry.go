@@ -23,11 +23,12 @@ const request = "(*go.laravel.com/web.Request)."
 type walk int
 
 const (
-	// binds is dot.CheckSometimes alone. The function takes a form of any type.
-	// The others first refuse one that isn't a struct, in other words.
+	// binds is dot.CheckSometimes, then checkBindSchema. The function takes a
+	// form of any type. The others first refuse one that isn't a struct, in other
+	// words.
 	binds walk = iota
-	// requests is dot.CheckSometimes, then checkAuthorizeSchema, then
-	// checkSchema for web.Request.
+	// requests is binds, then checkAuthorizeSchema, then checkSchema for
+	// web.Request.
 	requests
 	// validates is checkSchema alone.
 	validates

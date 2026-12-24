@@ -21,4 +21,5 @@ import LaravelGoLint.Schedule.Sound
 import LaravelGoLint.Schedule.Tick
 import LaravelGoLint.Route.Path
 import LaravelGoLint.Validation.Authorize
+import LaravelGoLint.Validation.Bind
 import LaravelGoLint.Validation.Walk

@@ -168,13 +168,13 @@ The report is the framework's panic message, without its `validation: ` prefix.
 | --- | --- |
 | Which calls are read | `Validate`, `ValidateInto`, `ValidateIn`, `ValidateIntoBag`, `Query`, and `QueryInto` of `web.Request`, and `validation.Validate`. `Bind` and `BindInto` read no rules |
 | Which structs are looked at | The form, and the structs in its fields, also behind pointers, in lists, arrays, and maps with string keys, and embedded. When the call gives rules, they take the place of the form's own method, so that one isn't looked at |
-| Where the report is | At the method's name, when the package that makes the call declares it. Otherwise at the field that holds the struct, or else at the first call. A method that takes the request is right for `web.Request`, so the call of `validation.Validate` is reported |
-| How many reports a method gets | One for each package, or one at each field that holds the struct when another package declares the method. For a method that takes the request, one for each form that `validation.Validate` is given |
+| Where the report is | At the method's name, when the package that makes the call declares it. Otherwise at the field that holds the struct, or that embeds the type with the method, or else at the first call. A method that takes the request is right for `web.Request`, so the call of `validation.Validate` is reported |
+| How many reports a method gets | One for each package, or one at each field that holds the struct or embeds the type when another package declares the method. For a method that takes the request, one for each form that `validation.Validate` is given |
 | What an embedded struct's method is to the form | The report names the embedded struct. When input can't name the struct, as when it is unexported, the report names the form, which has the method too |
 | What comes first in a form with several mistakes | In `validation.Validate`, a struct's method comes before the names of its fields and what is in them. A call of `web.Request` first looks for a misplaced `Sometimes` in the whole form |
 
 > [!NOTE]
-> A call of `web.Request` looks at the methods once the request is authorized and its input can be read. Before that, it panics on [two fields of one name](#two-fields-of-one-json-name), which are reported, on an `Authorize` method that it can't call, which [`webform`](web.md#webform) reports, and on a field that input can't bind to, such as a `func()`, or an `Authorize` method that it runs on nil. This analyzer is silent on a form that has one of the last three, or may.
+> A call of `web.Request` looks at the methods once the request is authorized and its input can be read. Before that, it panics on [two fields of one name](#two-fields-of-one-json-name), which are reported, on a field that input can't bind to, such as a `func()`, or an `Authorize` method that it can't call, which [`webform`](web.md#webform) reports, and on an `Authorize` method that it runs on nil. This analyzer is silent on a form that has one of the last three, or may run a method on nil.
 
 #### Two fields of one JSON name
 

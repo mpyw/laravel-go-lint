@@ -23,8 +23,8 @@ var Analyzer = &analysis.Analyzer{
 	URL:      "https://mpyw.github.io/laravel-go-lint/validation/#validationform",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
-		// webform reports a problem of an Authorize method.
-		entry.Run(pass, func(p *form.Problem) bool { return p.Authorize == "" })
+		// webform reports a problem that only web.Request panics on.
+		entry.Run(pass, func(p *form.Problem) bool { return p.Web == "" })
 		return nil, nil
 	},
 }

@@ -21,10 +21,11 @@ import (
 type formTypes struct {
 	// request is walk's.
 	request bool
-	// authorize is whether the World is that of authorizeWalk's model.
-	authorize bool
-	types     []types.Type
-	nodes     []map[string]any
+	// authorize is whether the World is that of authorizeWalk's model, and bind
+	// that of bindWalk's.
+	authorize, bind bool
+	types           []types.Type
+	nodes           []map[string]any
 }
 
 // number is t's number. It reads what t holds the first time.
@@ -48,6 +49,9 @@ func (f *formTypes) node(t types.Type) map[string]any {
 	}
 	if f.authorize {
 		return f.authorizeNode(t)
+	}
+	if f.bind {
+		return f.bindNode(t)
 	}
 	st, ok := t.Underlying().(*types.Struct)
 	if !ok {
@@ -139,11 +143,67 @@ func (f *formTypes) authorizeEnd(found *Problem) (kind string, end any) {
 	case found.embed != nil:
 		_, fields := f.embeds(found.Type)
 		return "embed", []any{"embed", n, float64(slices.Index(fields, found.embed))}
-	case found.Authorize == nestedMethod:
+	case found.Web == nestedMethod:
 		return "nested", []any{"nested", n}
 	}
 
 	return "ignored", []any{"ignored", n}
+}
+
+// bindNode is node for bindWalk's model.
+func (f *formTypes) bindNode(t types.Type) map[string]any {
+	if readsText(t) {
+		return map[string]any{"kind": "leaf"}
+	}
+	if _, ok := t.Underlying().(*types.Struct); ok {
+		named := [][2]any{}
+		fields, _ := inputFields(t)
+		for _, field := range fields {
+			tag := "unknown"
+			switch reflect.StructTag(field.tag).Get("transform") {
+			case "":
+				tag = "absent"
+			case "lowercase", "uppercase":
+				tag = "casing"
+			}
+			named = append(named, [2]any{f.number(field.v.Type()), tag})
+		}
+		return map[string]any{"kind": "struct", "fields": named}
+	}
+	if elem := element(t); elem != nil {
+		kind := "list"
+		if _, ok := t.Underlying().(*types.Pointer); ok {
+			kind = "pointer"
+		}
+		return map[string]any{"kind": kind, "of": f.number(elem)}
+	}
+	kind := "leaf"
+	if b, ok := t.Underlying().(*types.Basic); ok && b.Kind() == types.String {
+		kind = "text"
+	} else if words, _ := unbound(t); words != "" {
+		kind = "refused"
+	}
+
+	return map[string]any{"kind": kind}
+}
+
+// bindEnd is end for bindWalk's model. The words of a problem in a field name the
+// field, the struct, and last the type.
+func (f *formTypes) bindEnd(found *Problem) (kind string, end any) {
+	n := float64(f.number(found.Type))
+	if len(found.args) == 1 {
+		return "refused", []any{"refused", n}
+	}
+	fields, _ := inputFields(found.Type)
+	at := float64(slices.IndexFunc(fields, func(field inputField) bool { return field.name == found.args[0] }))
+	switch found.Web {
+	case unknownTransform:
+		return "unknown", []any{"unknown", n, at}
+	case misplacedTransform:
+		return "misplaced", []any{"misplaced", n, at}
+	}
+
+	return "refused", []any{"refused", n, at, float64(f.number(found.args[2].(types.Type)))}
 }
 
 // end is what the Lean model says of a walk that ended with found: a number, or
@@ -246,4 +306,45 @@ func TestAuthorizeWalkAgreesWithLean(t *testing.T) {
 	}
 	compareWalks(t, requests, want)
 	genFloor(t, 20, counts, "authorize clean", "authorize twice", "authorize ignored", "authorize nested", "authorize embed", "authorize other")
+}
+
+// TestBindWalkAgreesWithLean holds bindWalk to the Lean model's,
+// Validation.Bind.analyze, as TestWalkAgreesWithLean does walk. It walks each form,
+// and the type of each of its fields as a form of its own.
+func TestBindWalkAgreesWithLean(t *testing.T) {
+	counts := map[string]int{}
+	var requests []map[string]any
+	var want []any
+	for seed := range uint64(20) {
+		g := genSeed(seed, counts)
+		forms := g.write()
+		var roots []types.Type
+		for _, form := range genModule(t, t.TempDir(), g, forms, "") {
+			roots = append(roots, form)
+			for field := range form.Underlying().(*types.Struct).Fields() {
+				roots = append(roots, field.Type())
+			}
+		}
+		for _, root := range roots {
+			f := formTypes{bind: true}
+			f.number(root)
+			var w bindWalk
+			kind := "clean"
+			if w.visit(root, bindField{}) {
+				kind = "other"
+			}
+			var end any = kind
+			if w.found != nil {
+				kind, end = f.bindEnd(w.found)
+				if len(w.found.args) == 1 {
+					kind += " alone"
+				}
+			}
+			counts["bind "+kind]++
+			want = append(want, end)
+			requests = append(requests, map[string]any{"fn": "bindWalk", "types": f.nodes, "steps": 1000000})
+		}
+	}
+	compareWalks(t, requests, want)
+	genFloor(t, 20, counts, "bind clean", "bind refused", "bind refused alone", "bind unknown", "bind misplaced", "bind other")
 }

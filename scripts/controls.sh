@@ -1098,10 +1098,10 @@ control "a variadic Rules method takes a list" internal/validation/form/form.go 
     's/sig\.Variadic\(\)\)/false)/' \
     go test -count=1 ./validationform
 control "a call of web.Request looks for a Sometimes after the Rules methods" internal/validation/form/request.go \
-    's/if w\.visit\(t, false, nil, nil\) \|\| /if /' \
+    's/if w\.visit\(t, false, nil, nil\) \{/if false {/' \
     go test -count=1 ./validationform
 control "a call of web.Request reads no other problem before the Rules methods" internal/validation/form/request.go \
-    's/ \|\| \(&bindDoubt\{\}\)\.visit\(t\)//' \
+    's/ended = b\.visit\(t, bindField\{\}\)/b.visit(t, bindField{})/' \
     go test -count=1 ./validationform
 control "an Authorize method may take anything" internal/validation/form/authorize.go \
     's/ && isRequest\(params\.At\(0\)\.Type\(\)\)//' \
@@ -1124,39 +1124,39 @@ control "a call of web.Request takes two fields of one name" internal/validation
 control "a call of web.Request looks at no embedded struct" internal/validation/form/authorize.go \
     's/if f\.Embedded\(\) && w\.visitEmbed/if false \&\& w.visitEmbed/' \
     go test -count=1 ./validationform
-control "input binds to any type" internal/validation/form/request.go \
-    's/return !mayBind\(t\)/return false/' \
-    go test -count=1 ./validationform
-control "input binds to no interface" internal/validation/form/request.go \
-    's/return u\.Empty\(\)/return false/' \
-    go test -count=1 ./validationform
-control "input binds to any interface" internal/validation/form/request.go \
-    's/return u\.Empty\(\)/return true/' \
-    go test -count=1 ./validationform
-control "input binds to a function" internal/validation/form/request.go \
+control "input binds to any type" internal/validation/form/bind.go \
+    's/case inField == "":/case true:/' \
+    go test -count=1 ./webform
+control "input binds to no interface" internal/validation/form/bind.go \
+    's/if !u\.Empty\(\) \{/if true {/' \
+    go test -count=1 ./webform
+control "input binds to any interface" internal/validation/form/bind.go \
+    's/if !u\.Empty\(\) \{/if false {/' \
+    go test -count=1 ./webform
+control "input binds to a function" internal/validation/form/bind.go \
     's/case \*types\.Signature, \*types\.Chan:/case *types.Chan:/' \
-    go test -count=1 ./validationform
-control "input binds to a complex number" internal/validation/form/request.go \
-    's/u\.Info\(\)&types\.IsComplex == 0 && //' \
-    go test -count=1 ./validationform
-control "a transform tag is never refused" internal/validation/form/request.go \
-    's/if tag == "" \{/if true {/' \
-    go test -count=1 ./validationform
-control "a transform tag may name anything" internal/validation/form/request.go \
-    's/ && \(tag == "lowercase" \|\| tag == "uppercase"\)//' \
-    go test -count=1 ./validationform
-control "a transform tag may be on a field of any type" internal/validation/form/request.go \
-    's/ && basic\.Kind\(\) == types\.String/ \&\& basic != nil/' \
-    go test -count=1 ./validationform
-control "a transform tag may be on a field that reads text" internal/validation/form/request.go \
+    go test -count=1 ./webform
+control "input binds to a complex number" internal/validation/form/bind.go \
+    's/u\.Info\(\)&types\.IsComplex != 0 \|\| //' \
+    go test -count=1 ./webform
+control "a transform tag is never refused" internal/validation/form/bind.go \
+    's/; tag != "" \{/; tag != "" \&\& false {/' \
+    go test -count=1 ./webform
+control "a transform tag may name anything" internal/validation/form/bind.go \
+    's/case tag != "lowercase" && tag != "uppercase":/case false:/' \
+    go test -count=1 ./webform
+control "a transform tag may be on a field of any type" internal/validation/form/bind.go \
+    's/case !mayHoldText\(t\):/case false:/' \
+    go test -count=1 ./webform
+control "a transform tag may be on a field that reads text" internal/validation/form/bind.go \
     's/if readsText\(t\) \{/if false {/' \
-    go test -count=1 ./validationform
-control "a transform tag may not be on a Sometimes" internal/validation/form/request.go \
-    's/value := sometimesValue\(t\); value != nil/value := sometimesValue(t); false \&\& value != nil/' \
-    go test -count=1 ./validationform
-control "a transform tag may not be on a list" internal/validation/form/request.go \
-    's/elem := element\(t\); elem != nil \{\n\t\t\tt = elem/elem := element(t); false \&\& elem != nil {\n\t\t\tt = elem/' \
-    go test -count=1 ./validationform
+    go test -count=1 ./webform
+control "a transform tag may not be on a Sometimes" internal/validation/form/bind.go \
+    's/inner := sometimesValue\(t\)/inner := types.Type(nil)/' \
+    go test -count=1 ./webform
+control "a transform tag may not be on a list" internal/validation/form/bind.go \
+    's/\t\t\tinner = element\(t\)/\t\t\t_ = element(t)/' \
+    go test -count=1 ./webform
 control "a call that only binds a form reads its Rules methods" internal/validation/entry/entry.go \
     's/\{0, binds\}/{0, requests}/' \
     go test -count=1 ./validationform
@@ -1179,10 +1179,10 @@ control "a list of rules is empty" internal/validation/entry/entry.go \
     's/if unsure && /if false \&\& unsure \&\& /' \
     go test -count=1 ./validationform
 control "a generic type's Rules method is reported for each instance" internal/validation/form/form.go \
-    's/places\(field, rules\.Origin\(\)\)/places(field, rules)/' \
+    's/\{method\.Origin\(\)\}, along/{method}, along/' \
     go test -count=1 ./validationform
 control "a Rules method is reported at the call" internal/validation/form/form.go \
-    's/places\(field, rules\.Origin\(\)\)/places(field)/' \
+    's/places\(field, methodPlaces\(t, rules\)\.\.\.\)/places(field)/' \
     go test -count=1 ./validationform
 control "a Rules method that takes the request is itself the mistake" internal/validation/form/form.go \
     's/if !\(&walk\{request: true\}\)\.calls/if true || !(\&walk{request: true}).calls/' \
@@ -3246,13 +3246,13 @@ control "a generic type's own Authorize problem is at the field around it" inter
     's/if d\.found != nil \{/if false {/' \
     go test -count=1 ./webform
 control "a nested struct is reported where it is embedded" internal/validation/form/authorize.go \
-    's/Authorize: nestedMethod, Places: places\(at\.named\)/Authorize: nestedMethod, Places: places(at.field)/' \
+    's/Web: nestedMethod, Places: places\(at\.named\)/Web: nestedMethod, Places: places(at.field)/' \
     go test -count=1 ./webform
-control "a generic type's Authorize method is reported for each instance" internal/validation/form/authorize.go \
-    's/\{method\.Origin\(\)\}, embedsOf/{method}, embedsOf/' \
+control "a generic type's Authorize method is reported for each instance" internal/validation/form/form.go \
+    's/\{method\.Origin\(\)\}, along/{method}, along/' \
     go test -count=1 ./webform
-control "a method that an embedded type of another package gives is at the call" internal/validation/form/authorize.go \
-    's/, embedsOf\(t\)\.\.\.\)/, embedsOf(t)[:0]...)/' \
+control "a method that an embedded type of another package gives is at the call" internal/validation/form/form.go \
+    's/along\(t, index\[:len\(index\)-1\]\)/along(t, index[:0])/' \
     go test -count=1 ./webform
 control "a mistake of another package is reported at one of its places" internal/validation/entry/entry.go \
     's/at = name\{mistake\}/at, mistake = name{mistake}, found.Places[0]/' \
@@ -3329,17 +3329,17 @@ control "every embedded pointer has an Authorize method" internal/validation/for
 control "a pointer in an embedded struct is never nil" internal/validation/form/authorize.go \
     's/inner == f\.Type\(\) && mayRunOnNil\(inner\) \|\| //' \
     go test -count=1 ./validationform
-control "a call of web.Request gets out of a pointer to itself" internal/validation/form/request.go \
-    's/return t == nil/return false/' \
+control "a call of web.Request gets out of a pointer to itself" internal/validation/form/bind.go \
+    's/if contains\(pointers, t\) \{\n\t\t\treturn true/if contains(pointers, t) {\n\t\t\treturn false/' \
     go test -count=1 ./webform
 control "an Authorize problem has the words of another" internal/validation/form/form.go \
-    's/case p\.Authorize != "":/case false:/' \
+    's/case p\.Web != "":/case false:/' \
     go test -count=1 ./webform
 control "validationform reports an Authorize method" validationform/validationform.go \
-    's/return p\.Authorize == ""/return true/' \
+    's/return p\.Web == ""/return true/' \
     go test -count=1 ./validationform
 control "webform reports every problem of a form" webform/webform.go \
-    's/return p\.Authorize != ""/return true/' \
+    's/return p\.Web != ""/return true/' \
     go test -count=1 ./webform
 control "a conversion of nil is a pointer to a form" internal/web/destination/destination.go \
     's/null = isNil\(.*\)/null = false/' \
@@ -3389,6 +3389,86 @@ control --in-place "the want of a destination isn't what the framework says" tes
 control "the web page shows a report the analyzer doesn't give" docs/web.md \
     's/so Laravel would ignore it/so Laravel may ignore it/' \
     go test -count=1 ./internal/readme
+# The fields that input can't bind to, and their transform tags. Last, the place of
+# a Rules method that an embedded type gives.
+control "input binds to a channel" internal/validation/form/bind.go \
+    's/case \*types\.Signature, \*types\.Chan:/case *types.Signature:/' \
+    go test -count=1 ./webform
+control "input binds to a uintptr" internal/validation/form/bind.go \
+    's/u\.Kind\(\) == types\.Uintptr \|\| //' \
+    go test -count=1 ./webform
+control "input binds to an unsafe.Pointer" internal/validation/form/bind.go \
+    's/ \|\| u\.Kind\(\) == types\.UnsafePointer//' \
+    go test -count=1 ./webform
+control "input binds to the fields of a type that reads text" internal/validation/form/bind.go \
+    's/if readsText\(t\) \|\| contains/if contains/' \
+    go test -count=1 ./webform
+control "a type seen before ends the walk for what input binds to" internal/validation/form/bind.go \
+    's/if readsText\(t\) \|\| contains\(w\.seen, t\) \{\n/if contains(w.seen, t) {\n\t\treturn true\n\t}\n\tif readsText(t) {\n/' \
+    go test -count=1 ./webform
+control "input binds to a Sometimes as to a struct" internal/validation/form/bind.go \
+    's/if value := sometimesValue\(t\); value != nil \{/if value := sometimesValue(t); value != nil \&\& false {/' \
+    go test -count=1 ./webform
+control "a type parameter is a type that input binds to" internal/validation/form/bind.go \
+    's/return !w\.declared/return false/' \
+    go test -tags leanmodel -count=1 -run TestBindWalkAgreesWithLean ./internal/validation/form
+control "a transform tag may be on a number" internal/validation/form/bind.go \
+    's/ && basic\.Kind\(\) == types\.String/ \&\& basic != nil/' \
+    go test -count=1 ./webform
+control "a field that input can't bind to is a type alone" internal/validation/form/bind.go \
+    's/case at\.owner == nil:/case true:/' \
+    go test -count=1 ./webform
+control "a field that input can't bind to has its Go name" internal/validation/form/bind.go \
+    's/bindField\{t, f\.name, /bindField{t, f.v.Name(), /' \
+    go test -count=1 ./webform
+control --in-place "the want of a field that input can't bind to isn't what the framework says" testdata/web/binding/binding.go \
+    's/or use a supported type/or use another type/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "the want of a transform tag isn't what the framework says" testdata/web/binding/binding.go \
+    's/which only supports string fields/which only takes string fields/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the web page shows a transform tag in words the analyzer doesn't give" docs/web.md \
+    's/has unknown transform/has another transform/' \
+    go test -count=1 ./internal/readme
+control --lean "the Lean model knows every transform tag" proof/Main.lean \
+    's/\| "unknown" => return \.unknown/| "unknown" => return .casing/' \
+    go test -tags leanmodel -count=1 -run TestBindWalkAgreesWithLean ./internal/validation/form
+control "generated forms pass with input binding to any type" internal/validation/form/bind.go \
+    's/case inField == "":/case true:/' \
+    go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
+control "generated forms pass with a transform tag on any type" internal/validation/form/bind.go \
+    's/case !mayHoldText\(t\):/case false:/' \
+    go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
+control "a type argument that input can't bind to is the generic type's mistake" internal/validation/form/bind.go \
+    's/if !w\.declared \{/if false {/' \
+    go test -count=1 ./webform
+control "a type parameter hides what input can't bind to after it in a generic type" internal/validation/form/bind.go \
+    's/return !w\.declared/return true/' \
+    go test -count=1 ./webform
+control "the methods of a type parameter are those of an interface" internal/validation/form/bind.go \
+    's/ \|\| types\.IsInterface\(t\)\) \{/) {/' \
+    go test -count=1 ./webform
+control "a type parameter under a transform tag holds no text" internal/validation/form/bind.go \
+    's/if isOpen\(t\) \{\n\t\t\treturn true/if isOpen(t) {\n\t\t\treturn false/' \
+    go test -count=1 ./webform
+control "a generic type's own field that input can't bind to is at the call" internal/validation/form/bind.go \
+    's/return d\.found != nil && /return false \&\& /' \
+    go test -count=1 ./webform
+control "a generic type's transform tag is its type argument's mistake" internal/validation/form/bind.go \
+    's/, tag: at\.tag\}/}/' \
+    go test -count=1 ./webform
+control "an embedded struct has the mistake of a type argument that it gets" internal/validation/form/bind.go \
+    's/\t\td\.visit\(o\.Type\(\), bindField\{\}\)/\t\treturn true/' \
+    go test -count=1 ./webform
+control "a field of another package that input can't bind to is at the call" internal/validation/form/bind.go \
+    's/append\(along\(t, f\.index\), at\.way\.\.\.\)/along(t, f.index)/' \
+    go test -count=1 ./webform
+control "another mistake of a generic type is the one of its type argument" internal/validation/form/bind.go \
+    's/ && slices\.Contains\(d\.found\.Places, at\.way\[0\]\)//' \
+    go test -count=1 ./webform
+control "a Rules method that an embedded type of another package gives is at the call" internal/validation/form/form.go \
+    's/along\(t, index\[:len\(index\)-1\]\)/along(t, index[:0])/' \
+    go test -count=1 ./validationform
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \
