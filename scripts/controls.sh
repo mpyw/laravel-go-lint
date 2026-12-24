@@ -4154,7 +4154,7 @@ control --in-place "the table has another name than the framework" internal/appc
     's/("go\.laravel\.com\/view\.VendorAsset": +)"urls\.To"/$1"view.VendorAsset"/' \
     sh -c 'cd testdata && go test -count=1 -run TestEachFunctionOfTheTablePanics ./oracle'
 control --in-place "a function of the table isn't called" testdata/oracle/appcontext_table_test.go \
-    's/\t\t"go\.laravel\.com\/config\.From":[^\n]*\n//' \
+    's/\t\t"go\.laravel\.com\/cache\.Has":[^\n]*\n//' \
     sh -c 'cd testdata && go test -count=1 -run TestEachFunctionOfTheTablePanics ./oracle'
 control "a function that may return first always panics" internal/appcontext/table/source_test.go \
     's/(case r\.ended:\n\t+w\.left = )true/$1false/' \
