@@ -73,8 +73,11 @@ type Package struct {
 	// application takes, and Used are those of any package that it calls
 	// itself, or uses as a value.
 	Shaped, Used []string
-	Routes       []Route
-	Calls        []Call
+	// Prefixes are the prefixes of names that it gives routers, with "" for
+	// one that isn't a constant.
+	Prefixes []string
+	Routes   []Route
+	Calls    []Call
 	// Reported are the calls, of any package, that it has a report on.
 	Reported []Call
 }
@@ -97,13 +100,9 @@ type Route struct {
 	Needs    []string
 	Function string
 	Test     bool
-	// Unread is whether the route isn't read whole, such as one of a Resource
-	// or one under a condition. Function then only holds it, and is "" when
-	// anything may come before Name. Otherwise, that is made of Prefixes, the
-	// prefixes of names in the function.
-	Unread   bool
-	Prefixes []string
-	at       ast.Expr
+	// Open is whether the name isn't a constant.
+	Open bool
+	at   ast.Expr
 }
 
 // A Call builds the URL of the route Name outside a test. Params are those it
@@ -182,7 +181,7 @@ func check(pass *analysis.Pass) Reports {
 
 	fact.Packages[slices.IndexFunc(fact.Packages, func(p Package) bool { return p.Path == own.Path })] = own
 	fact.Packages = slices.DeleteFunc(fact.Packages, func(p Package) bool {
-		return len(p.Given)+len(p.Used)+len(p.Routes)+len(p.Calls) == 0
+		return len(p.Given)+len(p.Used)+len(p.Prefixes)+len(p.Routes)+len(p.Calls) == 0
 	})
 	if len(fact.Packages) > 0 {
 		pass.ExportPackageFact(fact)
@@ -263,19 +262,29 @@ func (f *Fact) certain(test bool) map[string]bool {
 	return given
 }
 
-// prefixed are the functions with a route whose name is only the end of name,
-// when no route is known that may have the whole.
+// prefixed are the functions of shaped whose router has a prefix of names, as
+// name tells: it ends in the name of a route, and no route is known that may
+// have the whole. A route that isn't certain on such a router, such as one of a
+// Resource or of a helper, may have a prefix that a package gives a router. When
+// none does that, any of the functions may be the one that has the route.
 func (f *Fact) prefixed(name string, given, shaped map[string]bool) (functions []string) {
+	var prefixes []string
+	for _, p := range f.Packages {
+		prefixes = append(prefixes, p.Prefixes...)
+	}
 	for _, p := range f.Packages {
 		for _, r := range p.Routes {
+			start, ends := strings.CutSuffix(name, r.Name)
 			switch {
-			case r.Test || !strings.HasSuffix(name, r.Name):
-			case r.Name == name || !given[r.Function] && !shaped[r.Function]:
+			case r.Test || !ends:
+			case start == "" || r.Open:
 				return nil
-			case r.Unread && joins(strings.TrimSuffix(name, r.Name), r.Prefixes):
+			case given[r.Function] || shaped[r.Function]:
+				functions = append(functions, r.Function)
+			case slices.Contains(prefixes, "") || joins(start, prefixes):
 				return nil
 			default:
-				functions = append(functions, r.Function)
+				functions = slices.AppendSeq(functions, maps.Keys(shaped))
 			}
 		}
 	}
@@ -309,7 +318,7 @@ func (f *Fact) lacks(c Call, certain map[string]bool, test bool) string {
 			if r.Test && !test || !strings.HasSuffix(c.Name, r.Name) {
 				continue
 			}
-			if r.Unread || !certain[r.Function] {
+			if !certain[r.Function] {
 				return ""
 			}
 			if r.Name != c.Name {
@@ -378,23 +387,17 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 	}
 
 	type naming struct {
-		at       ast.Expr
-		names    []string
-		function string
+		at    ast.Expr
+		names []string
+		open  bool
 	}
 	var namings []naming
-	// declared is the last declared function that the walk came to, which is
-	// before end. prefixes are the prefixes of names that each function gives a
-	// router, with "" for one that isn't a constant.
-	declared, end := "", token.NoPos
-	prefixes := map[string][]string{}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.CompositeLit)(nil), (*ast.CallExpr)(nil), (*ast.Ident)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
 		case *ast.FuncDecl:
 			if fn, ok := pass.TypesInfo.Defs[n.Name].(*types.Func); ok {
 				own(n.Type, fn.FullName())
-				declared, end = fn.FullName(), n.End()
 				if takesRouter(fn) {
 					p.Shaped = append(p.Shaped, fn.FullName())
 				}
@@ -421,19 +424,13 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 					hand(e)
 				}
 			}
-			function := ""
-			if n.Pos() < end {
-				function = declared
-			}
-			if method, _ := registration.RouterMethod(pass.TypesInfo, n); method == "Name" {
+			if method, _ := registration.RouterMethod(pass.TypesInfo, n); method == "Name" && !inTest(pass, n.Pos()) {
 				prefix, _ := registration.Text(pass.TypesInfo, n.Args[0])
-				prefixes[function] = append(prefixes[function], prefix)
+				p.Prefixes = append(p.Prefixes, prefix)
 			}
 			if at, names := namesOf(pass.TypesInfo, n); at != nil {
-				if _, ok := registration.Text(pass.TypesInfo, at); !ok {
-					function = ""
-				}
-				namings = append(namings, naming{at, names, function})
+				_, constant := registration.Text(pass.TypesInfo, at)
+				namings = append(namings, naming{at, names, !constant})
 			}
 			if name, given, ok := params.Given(pass.TypesInfo, n); name != "" {
 				place := pass.Fset.Position(n.Pos())
@@ -466,11 +463,8 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 		if known[n.at] {
 			continue
 		}
-		if slices.Contains(prefixes[n.function], "") {
-			n.function = ""
-		}
 		for _, name := range n.names {
-			p.Routes = append(p.Routes, Route{Name: name, Function: n.function, Test: inTest(pass, n.at.Pos()), Unread: true, Prefixes: prefixes[n.function]})
+			p.Routes = append(p.Routes, Route{Name: name, Test: inTest(pass, n.at.Pos()), Open: n.open})
 		}
 	}
 

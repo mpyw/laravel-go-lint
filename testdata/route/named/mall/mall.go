@@ -15,5 +15,5 @@ var Cases = shop.Cases
 
 // Routes registers the routes of the mall.
 func Routes(route *routing.Router, _ *config.Config) {
-	route.Get("/{mall}/{shop}", func(*web.Request) *web.Response { return web.NoContent() }).Name("shops.show")
+	route.Get("/malls/{mall}/shops/{shop}", func(*web.Request) *web.Response { return web.NoContent() }).Name("shops.show")
 }

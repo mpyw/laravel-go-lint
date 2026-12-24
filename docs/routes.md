@@ -462,7 +462,7 @@ The analyzer has to know the route's whole name, and a router may have a prefix 
 > [!WARNING]
 > A report on such a function can be wrong in three programs, which the packages that the analyzer sees don't tell apart from others:
 >
-> - Another package gives the function a router with a prefix of names, as in `admin.Routes(route.Name("admin."), cfg)`, and no call that the analyzer sees uses a name with the prefix. The likeliest case is an admin area whose handlers link to a page of the site, when the area has a route of the same name without the prefix.
+> - Another package gives the function a router with a prefix of names, as in `admin.Routes(route.Name("admin."), cfg)`, and no call that the analyzer sees uses a name with the prefix. The likeliest case is an admin area whose handlers link to a page of the site, when the area has a route of the same name without the prefix. A call to a route of a `Resource`, of a helper, or under a condition shows the prefix only when every prefix of names that the analyzer sees is a constant.
 > - Two applications in one module share a handler, each has its routes in a package of its own, and both have a route of one name with different parameters.
 > - No application is given the function.
 

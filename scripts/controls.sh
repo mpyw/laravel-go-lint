@@ -3324,7 +3324,7 @@ control "a call in a test is one of the program" internal/route/named/named.go \
     's/certain\[c\.test\], c\.test/certain[false], false/' \
     go test -count=1 ./routeurl
 control "a route that may have the name is passed over" internal/route/named/named.go \
-    's/(if r\.Unread \|\| !certain\[r\.Function\] \{\n\t+)return ""/$1continue/' \
+    's/(if !certain\[r\.Function\] \{\n\t+)return ""/$1continue/' \
     go test -count=1 ./routeurl
 control "a router that a function is given has no prefix of names" internal/route/named/named.go \
     's/!certain\[r\.Function\]/r.Function == ""/' \
@@ -3437,14 +3437,14 @@ control "a number is an empty text" internal/route/params/params.go \
 control "an empty text with a String method prints nothing" internal/route/params/params.go \
     's/ && types\.NewMethodSet\(tv\.Type\)\.Len\(\) == 0//' \
     go test -count=1 ./routeurl
-control "a URL needs a route's optional parameter" internal/route/uri/uri.go \
-    's/(name == param && kind == optional)/false \&\& $1/' \
+control "a URL needs a route's optional parameter" internal/route/table/table.go \
+    's/return strings\.Contains\(paths\[0\]/return false \&\& strings.Contains(paths[0]/' \
     go test -count=1 ./routeurl
-control "a URL needs none of a route's parameters" internal/route/uri/uri.go \
-    's/(name == param) && kind == optional/$1 \&\& kind != literal/' \
+control "a URL needs none of a route's parameters" internal/route/table/table.go \
+    's/ && !strings\.Contains\(paths\[len\(paths\)-1\]\+"\/", segment\)//' \
     go test -count=1 ./routeurl
-control "a URL needs none of the parameters beside an optional one" internal/route/uri/uri.go \
-    's/name == param && (kind == optional)/name != "" \&\& $1/' \
+control "a URL needs none of the parameters of a domain" internal/route/table/table.go \
+    's/strings\.Contains\(paths\[0\]\+"\/", segment\) && //' \
     go test -count=1 ./routeurl
 control "a router that a call of two results gives is the function's own" internal/route/table/table.go \
     's/\tfor i := range values \{\n[^\n]*\n\t\}\n//' \
@@ -3474,34 +3474,28 @@ control "the calls don't tell of a prefix of names" internal/route/named/named.g
     's/ \|\| !prefixed\[function\]/ || true/' \
     go test -count=1 ./routeurl
 control "a call to a route's own name tells of a prefix" internal/route/named/named.go \
-    's/case r\.Name == name \|\| /case /' \
+    's/start == "" \|\| r\.Open/r.Open/' \
     go test -count=1 ./routeurl
-control "a call to a route that may have the name tells of a prefix" internal/route/named/named.go \
-    's/ \|\| !given\[r\.Function\] && !shaped\[r\.Function\]:/:/' \
+control "a helper's route tells of a prefix that the program gives" internal/route/named/named.go \
+    's/ \|\| joins\(start, prefixes\)//' \
+    go test -count=1 ./routeurl
+control "a prefix that isn't a constant isn't one of a helper's" internal/route/named/named.go \
+    's/slices\.Contains\(prefixes, ""\) \|\| //' \
+    go test -count=1 ./routeurl
+control "a test's prefix is one of the program" internal/route/named/named.go \
+    's/ && !inTest\(pass, n\.Pos\(\)\) \{\n(\t+prefix, _)/ {\n$1/' \
+    go test -count=1 ./routeurl
+control "a helper's route tells of no prefix" internal/route/named/named.go \
+    's/functions = slices\.AppendSeq\(functions, maps\.Keys\(shaped\)\)/return nil/' \
     go test -count=1 ./routeurl
 control "a test's routes hide a prefix of names" internal/route/named/named.go \
-    's/case r\.Test \|\| !strings/case !strings/' \
-    go test -count=1 ./routeurl
-control "a route that isn't read whole is in no function" internal/route/named/named.go \
-    's/Function: n\.function, //' \
-    go test -count=1 ./routeurl
-control "a prefix in the function tells of one before its router" internal/route/named/named.go \
-    's/case r\.Unread && joins/case false \&\& joins/' \
+    's/case r\.Test \|\| !ends/case !ends/' \
     go test -count=1 ./routeurl
 control "only one prefix may be before a name" internal/route/named/named.go \
     's/joins\(rest, parts\)$/rest == \"\"/m' \
     go test -count=1 ./routeurl
-control "a prefix that isn't a constant is none" internal/route/named/named.go \
-    's/slices\.Contains\(prefixes\[n\.function\], ""\)/false/' \
-    go test -count=1 ./routeurl
 control "a name that isn't a constant tells of a prefix" internal/route/named/named.go \
-    's/, at\); !ok \{/, at); false \&\& !ok {/' \
-    go test -count=1 ./routeurl
-control "a route outside a declared function is in the last one" internal/route/named/named.go \
-    's/n\.Pos\(\) < end/end > 0/' \
-    go test -count=1 ./routeurl
-control "a route that isn't read whole counts" internal/route/named/named.go \
-    's/r\.Unread \|\| !certain/!certain/' \
+    's/ \|\| r\.Open:/:/' \
     go test -count=1 ./routeurl
 control "urls.Has doesn't tell of a prefix" internal/route/params/params.go \
     's/== "go\.laravel\.com\/urls\.Has"/== "?"/' \
@@ -3543,7 +3537,7 @@ control --in-place "a call below a route has no want" testdata/route/named/handl
     's/"orders\.show", "order", 1\)/"orders.show")/' \
     sh -c 'cd testdata && go test -count=1 -run TestTheCallsBelowARouteFail ./oracle'
 control "the words of a call's place need a row in SITES.md" internal/sites/sites_test.go \
-    's/, "routes"\}/}/' \
+    's/ "routes",//' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control --in-place "the want of a missing parameter isn't what the framework says" testdata/route/named/named.go \
     's/missing the "year" parameter/missing the "month" parameter/' \

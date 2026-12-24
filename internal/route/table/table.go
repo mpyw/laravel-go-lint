@@ -363,11 +363,18 @@ func (w *walk) route(call *ast.CallExpr) {
 	}
 	on := w.router(r.Router)
 	added := &Route{Methods: methods, Domain: on.domain, URI: uri.Joined(on.prefix, r.Path), Path: r.At, Router: on.from}
-	_, params, ok := uri.Paths(added.Domain, added.URI)
+	paths, params, ok := uri.Paths(added.Domain, added.URI)
 	if !ok {
 		return
 	}
-	added.Needs = uri.Needed(added.URI, params)
+	// The first path has every parameter, and the last none of the optional
+	// ones. No path has those of the domain, which a URL needs too
+	// (urls/urls.go:444-455, :476-480).
+	added.Needs = slices.DeleteFunc(slices.Clone(params), func(name string) bool {
+		segment := "/{" + name + "}/"
+
+		return strings.Contains(paths[0]+"/", segment) && !strings.Contains(paths[len(paths)-1]+"/", segment)
+	})
 	if r.Method == "Redirect" || r.Method == "PermanentRedirect" {
 		if to, ok := registration.Text(w.info, call.Args[1]); !ok || !uri.Fills(to, params) {
 			return
