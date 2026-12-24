@@ -122,6 +122,22 @@ func IsWorkflow(t types.Type) bool {
 	return list(sig.Params()) == "*go.laravel.com/workflow.Run" && (last == 0 || last == 1) && Spell(sig.Results().At(last).Type()) == "error"
 }
 
+// Name returns the name of t with its package's path, as in
+// *example.com/app/jobs.SendMail, or "" for any type but one that a package declares
+// outside a function and without type parameters, and a pointer to one.
+func Name(t types.Type) string {
+	star := ""
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		star, t = "*", pointer.Elem()
+	}
+	named, ok := types.Unalias(t).(*types.Named)
+	if !ok || named.TypeArgs().Len() > 0 || named.Obj().Parent() != named.Obj().Pkg().Scope() {
+		return ""
+	}
+
+	return star + Spell(named)
+}
+
 func list(vars *types.Tuple) string {
 	var out []string
 	for v := range vars.Variables() {

@@ -6,7 +6,9 @@ package dispatch
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -143,6 +145,24 @@ func Callbacks(pass *analysis.Pass) []Value { return find(pass, callers, "") }
 
 // Workflows returns the workflows of the package, in the order of its source.
 func Workflows(pass *analysis.Pass) []Value { return find(pass, starters, "Workflows") }
+
+// Variables returns the values in the lists that variables of the package start as,
+// such as jobs.All, in the order in which the package makes them.
+func Variables(pass *analysis.Pass) []Value {
+	f := finder{info: pass.TypesInfo}
+	for _, set := range pass.TypesInfo.InitOrder {
+		for _, element := range Elements(pass.TypesInfo, set.Rhs) {
+			f.add(pass.TypesInfo.TypeOf(element), Listed, element)
+		}
+	}
+
+	return f.found
+}
+
+// InTest reports whether pos is in a file of a test.
+func InTest(pass *analysis.Pass, pos token.Pos) bool {
+	return strings.HasSuffix(pass.Fset.Position(pos).Filename, "_test.go")
+}
 
 // find returns the values that the package gives to one of takers, or lists in
 // the field of laravel.Options called list, unless that is "".

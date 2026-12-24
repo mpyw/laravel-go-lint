@@ -2,7 +2,9 @@
 // go.laravel.com/queue as jobs whose methods it can't find. A value has no method
 // with a pointer receiver, so a dispatch of one whose Handle has such a receiver
 // fails, and an optional method, such as JobOptions, is never called. A listed job
-// that the framework refuses stops the boot.
+// that the framework refuses stops the boot, and one that is listed as a value isn't
+// known when it is dispatched as a pointer. A job that releases itself and has a
+// single try never runs again.
 package queuejob
 
 import (
@@ -12,21 +14,25 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/boot"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/handle"
+	"github.com/mpyw/laravel-go-lint/internal/queue/known"
 	"github.com/mpyw/laravel-go-lint/internal/queue/optional"
+	"github.com/mpyw/laravel-go-lint/internal/queue/release"
 )
 
-// Analyzer reports jobs that the queue can't run, listed jobs that stop the boot, and
-// methods of a job that the queue never calls.
+// Analyzer reports jobs that the queue can't run or doesn't know, listed jobs that stop
+// the boot, methods of a job that the queue never calls, and releases after which it
+// never runs the job again.
 var Analyzer = &analysis.Analyzer{
 	Name:     "queuejob",
-	Doc:      "report jobs that fail each time they are dispatched, since their type has no method Handle(ctx context.Context) error, as a value whose Handle has a pointer receiver, listed jobs that stop the boot, as one whose Failed method has another signature than the framework's, and optional methods of a job, such as JobOptions, that the queue never calls for the same reason",
+	Doc:      "report jobs that fail each time they are dispatched, since their type has no method Handle(ctx context.Context) error, as a value whose Handle has a pointer receiver, listed jobs that stop the boot, as one whose Failed method has another signature than the framework's, jobs that are dispatched as a pointer and listed as a value, or the other way round, which the application doesn't know, optional methods of a job, such as JobOptions, that the queue never calls since they have a pointer receiver, and jobs that ask to run again with queue.Release and never do, since their options allow a single try",
 	URL:      "https://mpyw.github.io/laravel-go-lint/queues/#queuejob",
-	Requires: []*analysis.Analyzer{inspect.Analyzer, boot.Analyzer},
+	Requires: []*analysis.Analyzer{inspect.Analyzer, boot.Analyzer, known.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		jobs := dispatch.Jobs(pass)
 		handle.Run(pass, jobs)
 		boot.Jobs(pass, jobs)
-		optional.Jobs(pass, jobs)
+		release.Run(pass, append(jobs, dispatch.Variables(pass)...))
+		optional.Jobs(pass, known.Jobs(pass, jobs))
 
 		return nil, nil
 	},
