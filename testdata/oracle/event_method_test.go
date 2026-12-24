@@ -200,7 +200,7 @@ func TestNoWriteOfAPointerDispatchesAnEvent(t *testing.T) {
 	}
 	defer func() { _ = app.Close() }()
 	user := &listener.User{Name: "Taylor"}
-	if got := panicOf(func() { _ = model.Create(app.Context(t.Context()), &user) }); !strings.HasPrefix(got, "model: a model is a struct with an ID field, but ") {
+	if got := panicOf(func() { _ = model.Create(app.Context(t.Context()), &user) }); !strings.HasPrefix(got, "model: a model is a struct value with an ID field, not a pointer: ") {
 		t.Errorf("model.Create of a pointer to a pointer panics with %q", got)
 	}
 }
