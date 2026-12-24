@@ -112,7 +112,7 @@ Some analyzers use other words:
 | Analyzer | Why |
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
-| `queuejob` on dispatches and methods, and `workflow` on starts and methods | The framework ignores the method without a message, or its message depends on what the application lists |
+| `queuejob` on dispatches, methods, and releases, and `workflow` on starts and methods | The framework ignores the method or the release without a message there, or its message depends on what the application lists |
 | `event` | The framework ignores the method or the listener, without a message |
 | `broadcastchannel`, on parameters and encrypted channels | The log doesn't say what is wrong with the pattern or the callback |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
@@ -149,7 +149,8 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | With a report in the framework's words | Panic with the whole message, or return it as an error |
 | Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
-| A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not |
+| A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
+| A release that `queuejob` reports | Fail the job before it runs again |
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
 | A listener that `event` reports | Never run it |
 | A channel that `broadcastchannel` reports in its own words | Refuse the signed-in user of the case, who may subscribe but for the mistake |

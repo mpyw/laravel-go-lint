@@ -23,16 +23,21 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
-// A Fact holds the errors that stop the boot of an application whose jobs, or whose
-// workflows, are those in a variable. A type is a job or a workflow and never both,
-// so nearly every list has errors as one of the two.
-type Fact struct{ Jobs, Workflows []string }
+// A Fact holds the types in the list that a variable starts as, and the errors that
+// stop the boot of an application whose jobs, or whose workflows, they are. A type is a
+// job or a workflow and never both, so nearly every list has errors as one of the two.
+type Fact struct {
+	Jobs, Workflows []string
+	// Listed has the jobtype.Name of each type in the list that has one.
+	Listed []string
+}
 
 // AFact marks Fact as an analysis fact.
 func (*Fact) AFact() {}
 
-// Lists are the variables that hold a list with errors, of a package and of those
-// that it imports.
+// Lists are the variables that hold a list, of a package and of those that it
+// imports. A list of any type that has a name has errors as one of the two, so it is
+// among them.
 type Lists map[*types.Var]*Fact
 
 // Analyzer records the Fact of each variable of a package that starts as a literal
@@ -40,7 +45,7 @@ type Lists map[*types.Var]*Fact
 // but for the few that such a list needs.
 var Analyzer = &analysis.Analyzer{
 	Name:       "laravellists",
-	Doc:        "find the lists of jobs and workflows that stop the boot",
+	Doc:        "find the lists of jobs and workflows, and those that stop the boot",
 	Run:        func(pass *analysis.Pass) (any, error) { return read(pass), nil },
 	FactTypes:  []analysis.Fact{new(Fact)},
 	ResultType: reflect.TypeFor[Lists](),
@@ -60,6 +65,9 @@ func read(pass *analysis.Pass) Lists {
 			}
 			fact.Jobs = append(fact.Jobs, jobs.errors(pass, t)...)
 			fact.Workflows = append(fact.Workflows, workflows.errors(pass, t)...)
+			if name := jobtype.Name(t); name != "" {
+				fact.Listed = append(fact.Listed, name)
+			}
 		}
 		v := set.Lhs[0]
 		changed := func(file *ast.File) bool {

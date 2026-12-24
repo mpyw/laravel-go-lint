@@ -58,6 +58,10 @@ func Unsure(ctx context.Context) {
 	_, _ = workflow.Start(ctx, Order{ID: 2})
 
 	_ = laravel.Options{Workflows: All}
+
+	// An application of its own knows this one, which Starts has a start of. Lists has
+	// one that knows the value.
+	_ = laravel.Options{Workflows: []any{&Kept{}}}
 	_ = laravel.Options{Jobs: []any{Unused{}, Send{}}}
 	_, _ = queue.Dispatch(ctx, Send{})
 	generic[int](ctx)
