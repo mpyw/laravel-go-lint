@@ -2603,7 +2603,7 @@ control "a number is compared with text" internal/validation/rules/size.go \
     's/form\.Value: +"holds a number"/form.Value: "holds text"/' \
     go test -count=1 ./validationrule
 control "the number of two fields is the text" internal/validation/rules/size.go \
-    's/if against == form\.Length \{/if dates > 99 {/' \
+    's/if against == form\.Length \{/if false {/' \
     go test -count=1 ./validationrule
 control "a list may hold one number" internal/validation/rules/size.go \
     's/if measure != form\.ItemCount && against != form\.ItemCount && /if /' \
