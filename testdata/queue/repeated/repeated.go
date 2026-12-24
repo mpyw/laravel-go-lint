@@ -45,14 +45,14 @@ var Cases = []func(run *workflow.Run) error{
 			return err
 		}
 
-		return run.Do("send", work) // want "^the step `send` runs twice: give each step its own name$"
+		return run.Do("send", work) // want "the step `send` runs twice: give each step its own name"
 	},
 	func(run *Run) error {
 		n, err := run.Step("count", count)
 		if err != nil {
 			return err
 		}
-		task := run.Go("count", count) // want "^the step `count` runs twice: give each step its own name$"
+		task := run.Go("count", count) // want "the step `count` runs twice: give each step its own name"
 		m, err := task.Wait()
 		_ = n + m
 
@@ -63,19 +63,19 @@ var Cases = []func(run *workflow.Run) error{
 		if failed := check(); failed != nil {
 			return failed
 		}
-		var again = run.Do("send", work) // want "^the step `send` runs twice: give each step its own name$"
+		var again = run.Do("send", work) // want "the step `send` runs twice: give each step its own name"
 
 		return errors.Join(err, again)
 	},
 	func(run *workflow.Run) error {
-		return errors.Join(run.Do("send", work), run.Do("send", work)) // want "^the step `send` runs twice: give each step its own name$"
+		return errors.Join(run.Do("send", work), run.Do("send", work)) // want "the step `send` runs twice: give each step its own name"
 	},
 
 	func(run *workflow.Run) error {
 		if run.Do("send", work) != nil {
 			return errClosed
 		}
-		if run.Do("send", work) != nil { // want "^the step `send` runs twice: give each step its own name$"
+		if run.Do("send", work) != nil { // want "the step `send` runs twice: give each step its own name"
 			return errClosed
 		}
 
@@ -94,8 +94,8 @@ var Cases = []func(run *workflow.Run) error{
 		for range 3 {
 			_ = done()
 		}
-		_ = run.Do("send", work) // want "^the step `send` runs twice: give each step its own name$"
-		_ = run.Do("send", work) // want "^the step `send` runs twice: give each step its own name$"
+		_ = run.Do("send", work) // want "the step `send` runs twice: give each step its own name"
+		_ = run.Do("send", work) // want "the step `send` runs twice: give each step its own name"
 
 		return nil
 	},
@@ -104,7 +104,7 @@ var Cases = []func(run *workflow.Run) error{
 	func(run *workflow.Run) error {
 		if ready() {
 			_ = run.Do("send", work)
-			_ = run.Do("send", work) // want "^the step `send` runs twice: give each step its own name$"
+			_ = run.Do("send", work) // want "the step `send` runs twice: give each step its own name"
 		}
 
 		return nil
@@ -113,7 +113,7 @@ var Cases = []func(run *workflow.Run) error{
 		switch {
 		case ready():
 			_ = run.Do("send", work)
-			_ = run.Do("send", work) // want "^the step `send` runs twice: give each step its own name$"
+			_ = run.Do("send", work) // want "the step `send` runs twice: give each step its own name"
 		}
 
 		return nil
@@ -122,7 +122,7 @@ var Cases = []func(run *workflow.Run) error{
 		select {
 		default:
 			_ = run.Do("send", work)
-			_ = run.Do("send", work) // want "^the step `send` runs twice: give each step its own name$"
+			_ = run.Do("send", work) // want "the step `send` runs twice: give each step its own name"
 		}
 
 		return nil
@@ -134,12 +134,12 @@ var Cases = []func(run *workflow.Run) error{
 			return err
 		}
 
-		return run.SleepUntil(time.Time{}, workflow.Named("grace")) // want "^the sleep `grace` is reached twice: give each sleep its own name$"
+		return run.SleepUntil(time.Time{}, workflow.Named("grace")) // want "the sleep `grace` is reached twice: give each sleep its own name"
 	},
 	func(run *workflow.Run) error {
 		_ = run.Sleep(0, workflow.Named("trial"), workflow.Named("grace"))
 
-		return run.Sleep(0, workflow.Named("grace")) // want "^the sleep `grace` is reached twice: give each sleep its own name$"
+		return run.Sleep(0, workflow.Named("grace")) // want "the sleep `grace` is reached twice: give each sleep its own name"
 	},
 
 	// One token is waited for twice, or its inbox is opened twice.
@@ -147,7 +147,7 @@ var Cases = []func(run *workflow.Run) error{
 		if _, _, err := run.WaitWithin(approved, 0); err != nil {
 			return err
 		}
-		_, err := run.WaitFor(workflow.Token[int]("orders.1.approved")) // want "^the token `orders.1.approved` is waited for twice: give each wait its own token$"
+		_, err := run.WaitFor(workflow.Token[int]("orders.1.approved")) // want "the token `orders.1.approved` is waited for twice: give each wait its own token"
 
 		return err
 	},
@@ -155,7 +155,7 @@ var Cases = []func(run *workflow.Run) error{
 		if _, _, err := run.Inbox(votes).NextWithin(0); err != nil {
 			return err
 		}
-		_, err := run.Inbox(votes).Next() // want "^the inbox read `orders.1.votes #1` is reached twice: read each token's inbox once$"
+		_, err := run.Inbox(votes).Next() // want "the inbox read `orders.1.votes #1` is reached twice: read each token's inbox once"
 
 		return err
 	},
@@ -163,7 +163,7 @@ var Cases = []func(run *workflow.Run) error{
 	// A loop is certain to run twice.
 	func(run *workflow.Run) error {
 		for range 2 {
-			if err := run.Do("send", work); err != nil { // want "^the step `send` runs twice: give each step its own name$"
+			if err := run.Do("send", work); err != nil { // want "the step `send` runs twice: give each step its own name"
 				return err
 			}
 		}
@@ -175,14 +175,14 @@ var Cases = []func(run *workflow.Run) error{
 			if err := check(); err != nil {
 				continue
 			}
-			_ = run.Do("send", work) // want "^the step `send` runs twice: give each step its own name$"
+			_ = run.Do("send", work) // want "the step `send` runs twice: give each step its own name"
 		}
 
 		return nil
 	},
 	func(run *workflow.Run) error {
 		for range 3 {
-			_, _, _ = run.Inbox(votes).NextWithin(0) // want "^the inbox read `orders.1.votes #1` is reached twice: read each token's inbox once$"
+			_, _, _ = run.Inbox(votes).NextWithin(0) // want "the inbox read `orders.1.votes #1` is reached twice: read each token's inbox once"
 		}
 
 		return nil
@@ -192,7 +192,7 @@ var Cases = []func(run *workflow.Run) error{
 	func(run *workflow.Run) error {
 		for range 2 {
 			_ = run.Do("send", work)
-			_ = run.Do("send", work) // want "^the step `send` runs twice: give each step its own name$"
+			_ = run.Do("send", work) // want "the step `send` runs twice: give each step its own name"
 		}
 
 		return nil

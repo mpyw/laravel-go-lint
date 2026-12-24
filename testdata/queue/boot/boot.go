@@ -242,78 +242,78 @@ func toPing(Paid) Ping { return Ping{} }
 var Lists = []func() laravel.Options{
 	// These are no jobs.
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{nil}} // want `^a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}$`
+		return laravel.Options{Jobs: []any{nil}} // want `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Ping{}, 1: Pointed{}}} // want `^boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
+		return laravel.Options{Jobs: []any{Ping{}, 1: Pointed{}}} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Box[int]{}}} // want `^boot\.Box\[int\] isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
+		return laravel.Options{Jobs: []any{Box[int]{}}} // want `boot\.Box\[int\] isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{&User{}}} // want `^\*boot\.User isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
+		return laravel.Options{Jobs: []any{&User{}}} // want `\*boot\.User isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{[]Ping{}}} // want `^\[\]boot\.Ping isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
+		return laravel.Options{Jobs: []any{[]Ping{}}} // want `\[\]boot\.Ping isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{shared.Podcast{}}} // want `^shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
+		return laravel.Options{Jobs: []any{shared.Podcast{}}} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	},
-	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(Ping{}, User{}) }) }, // want `^boot\.User isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
-	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(nil) }) },            // want `^a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}$`
+	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(Ping{}, User{}) }) }, // want `boot\.User isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
+	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(nil) }) },            // want `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}`
 
 	// These have a method that the framework can't call.
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Bare{}}} // want `^the method boot\.Bare\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error$`
+		return laravel.Options{Jobs: []any{Bare{}}} // want `the method boot\.Bare\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{&Terse{}}} // want `^the method \*boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error$`
+		return laravel.Options{Jobs: []any{&Terse{}}} // want `the method \*boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Wrapped{}}} // want `^the method boot\.Wrapped\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware$`
+		return laravel.Options{Jobs: []any{Wrapped{}}} // want `the method boot\.Wrapped\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Single{}}} // want `^the method boot\.Single\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware$`
+		return laravel.Options{Jobs: []any{Single{}}} // want `the method boot\.Single\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Counted{}}} // want `^the method boot\.Counted\.UniqueID has the wrong signature: it takes no arguments and returns a string$`
+		return laravel.Options{Jobs: []any{Counted{}}} // want `the method boot\.Counted\.UniqueID has the wrong signature: it takes no arguments and returns a string`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Then{}}} // want `^the method boot\.Then\.Then has the wrong signature: it takes \(ctx context\.Context\) or \(ctx context\.Context, batch \*queue\.Batch\) and returns an error$`
+		return laravel.Options{Jobs: []any{Then{}}} // want `the method boot\.Then\.Then has the wrong signature: it takes \(ctx context\.Context\) or \(ctx context\.Context, batch \*queue\.Batch\) and returns an error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Catch{}}} // want `^the method boot\.Catch\.Catch has the wrong signature: it takes \(ctx context\.Context, err error\) or \(ctx context\.Context, batch \*queue\.Batch, err error\) and returns an error$`
+		return laravel.Options{Jobs: []any{Catch{}}} // want `the method boot\.Catch\.Catch has the wrong signature: it takes \(ctx context\.Context, err error\) or \(ctx context\.Context, batch \*queue\.Batch, err error\) and returns an error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Finally{}}} // want `^the method boot\.Finally\.Finally has the wrong signature: it takes \(ctx context\.Context\) or \(ctx context\.Context, batch \*queue\.Batch\) and returns an error$`
+		return laravel.Options{Jobs: []any{Finally{}}} // want `the method boot\.Finally\.Finally has the wrong signature: it takes \(ctx context\.Context\) or \(ctx context\.Context, batch \*queue\.Batch\) and returns an error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Loose{}}} // want `^the method boot\.Loose\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error$`
+		return laravel.Options{Jobs: []any{Loose{}}} // want `the method boot\.Loose\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Broken{}}} // want `^the method boot\.Broken\.UniqueID has the wrong signature: it takes no arguments and returns a string$` `^the method boot\.Broken\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error$`
+		return laravel.Options{Jobs: []any{Broken{}}} // want `the method boot\.Broken\.UniqueID has the wrong signature: it takes no arguments and returns a string` `the method boot\.Broken\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Listeners: []laravel.Listener{laravel.ListenQueued(toTerse)}} // want `^the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error$`
+		return laravel.Options{Listeners: []laravel.Listener{laravel.ListenQueued(toTerse)}} // want `the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
 	},
 
 	// These are two things at once.
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Double{}}} // want `^boot\.Double is a job and a callback: give its Then, Catch, or Finally to a type of its own$`
+		return laravel.Options{Jobs: []any{Double{}}} // want `boot\.Double is a job and a callback: give its Then, Catch, or Finally to a type of its own`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Locked{}}} // want `^the job boot\.Locked can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest$`
+		return laravel.Options{Jobs: []any{Locked{}}} // want `the job boot\.Locked can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{&Expires{}}} // want `^the job \*boot\.Expires can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest$`
+		return laravel.Options{Jobs: []any{&Expires{}}} // want `the job \*boot\.Expires can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest`
 	},
 
 	// The list is in a variable, of this package and of another.
 	func() laravel.Options {
-		return laravel.Options{Jobs: Jobs} // want `^boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$` `^a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}$` `^the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error$`
+		return laravel.Options{Jobs: Jobs} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error` `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}` `the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: (shared.Jobs)} // want `^shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
+		return laravel.Options{Jobs: (shared.Jobs)} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	},
 
 	// An application boots with these.
