@@ -116,6 +116,19 @@ var Pages = []func(*web.Request) *web.Response{
 		return web.Text("Hello")
 	},
 	func(r *web.Request) *web.Response {
+		merge := func() { head.Merge(r, head.Head{TitleTemplate: "%s"}) }
+		head.Merge(r, head.Head{TitleTemplate: "My App"})
+		merge()
+
+		return inertia.Render("Post")
+	},
+	func(r *web.Request) *web.Response {
+		head.Merge(r, head.Head{TitleTemplate: "My App"})
+		func() { head.Merge(r, head.Head{TitleTemplate: "%s"}) }()
+
+		return inertia.Render("Post")
+	},
+	func(r *web.Request) *web.Response {
 		noted(r, head.Head{TitleTemplate: "My App"})
 
 		return inertia.Render("Post")

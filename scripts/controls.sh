@@ -4131,7 +4131,7 @@ control "a later argument of inertia.Render isn't read" internal/web/prop/prop.g
     's/call\.Args\[1:\]/call.Args[1:min(2, len(call.Args))]/' \
     go test -count=1 ./inertiapage
 control "the value given to inertia.Share isn't read" internal/web/prop/prop.go \
-    's/\t\t\tc\.function\(call\.Args\[2\]\)\n//' \
+    's/\t\t\tc\.value\(call\.Args\[2\]\)\n//' \
     go test -count=1 ./inertiapage
 control "one call that gives the arguments of inertia.Share has three" internal/web/prop/prop.go \
     's/if len\(call\.Args\) == 3 \{/if true {/' \
@@ -4167,7 +4167,7 @@ control "a map of functions is props" internal/web/prop/prop.go \
     's/!ok \|\| !is\(t, inertia\+"Props"\) && !types\.Identical\(t, anyMap\)/!ok || t == nil/' \
     go test -count=1 ./inertiapage
 control "props inside others aren't read" internal/web/prop/prop.go \
-    's/\t\tc\.props\(prop\.Value, ""\)\n//' \
+    's/\tc\.props\(e, "", map\[string\]bool\{\}\)\n//' \
     go test -count=1 ./inertiapage
 control "a pointer to a page isn't read" internal/web/prop/prop.go \
     's/\t\tt = pointer\.Elem\(\)/\t\t_ = pointer/' \
@@ -4215,10 +4215,10 @@ control "a prop whose name only starts like head is refused" internal/web/prop/p
     's/HasPrefix\(name, "head\."\)/HasPrefix(name, "head")/' \
     go test -count=1 ./inertiapage
 control "head is refused inside another prop" internal/web/prop/prop.go \
-    's/if kind != "" \{/if true {/' \
+    's/if kind != "" && /if /' \
     go test -count=1 ./inertiapage
 control "a computed name of a prop is known" internal/web/prop/prop.go \
-    's/if value != nil && /if /' \
+    's/if value == nil \{/if false {/' \
     go test -count=1 ./inertiapage
 control "a page's field called head is taken" internal/web/prop/prop.go \
     's/\t\tif isHead\(name\) \{/\t\tif false {/' \
@@ -4280,6 +4280,21 @@ control "a computed title template is known" internal/web/title/title.go \
 control --in-place "the want of a title template isn't what the framework says" testdata/web/title/title.go \
     's/want `the title template "Get" must hold/want `the title template "Got" must hold/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "a later argument of inertia.Render replaces no prop" internal/web/prop/prop.go \
+    's/if known && later\[name\] \{/if false {/' \
+    go test -count=1 ./inertiapage
+control "an earlier argument of inertia.Render replaces a later one" internal/web/prop/prop.go \
+    's/slices\.Backward\(call\.Args\[1:\]\)/slices.All(call.Args[1:])/' \
+    go test -count=1 ./inertiapage
+control "a Share function of two middleware is read twice" internal/web/prop/prop.go \
+    's/ \|\| c\.read\[body\]//' \
+    go test -count=1 ./inertiapage
+control "a call of a function in a variable gives no other head" internal/web/title/title.go \
+    's/found \|\| variable \|\| literal/found || variable \&\& false || literal/' \
+    go test -count=1 ./inertiapage
+control "a call of a literal gives no other head" internal/web/title/title.go \
+    's/found \|\| variable \|\| literal/found || variable || literal \&\& false/' \
+    go test -count=1 ./inertiapage
 control "the web page shows a prop function in words the analyzer doesn't give" docs/web.md \
     's/so a page with this func\(\) int fails/so a page with a func() int fails/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme

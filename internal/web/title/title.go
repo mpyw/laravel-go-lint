@@ -73,7 +73,7 @@ func merged(info *types.Info, stmt ast.Stmt) ast.Expr {
 
 // rendersNext reports whether the statements after a merge return an Inertia
 // page before any other call can merge a head. Any call that is given the request,
-// or a context, may.
+// or a context, may, and so may one of a function that may have captured it.
 func rendersNext(info *types.Info, stmts []ast.Stmt) bool {
 	for _, stmt := range stmts {
 		if mayMerge(info, stmt) {
@@ -92,9 +92,10 @@ func rendersNext(info *types.Info, stmts []ast.Stmt) bool {
 	return false
 }
 
-// mayMerge reports whether n has a call that is given the request or a context,
-// but for those in a function literal, such as a prop, which runs as the page
-// renders.
+// mayMerge reports whether n has a call that is given the request or a context, or
+// one of a function in a variable or a literal. It doesn't look inside a literal
+// that isn't called there, such as a prop: a prop function whose name sorts before
+// head runs before the head is read, but it has no reason to merge one.
 func mayMerge(info *types.Info, n ast.Node) bool {
 	found := false
 	ast.Inspect(n, func(n ast.Node) bool {
@@ -102,7 +103,9 @@ func mayMerge(info *types.Info, n ast.Node) bool {
 		case *ast.FuncLit:
 			return false
 		case *ast.CallExpr:
-			found = found || slices.ContainsFunc(n.Args, func(e ast.Expr) bool {
+			_, variable := typeutil.Callee(info, n).(*types.Var)
+			_, literal := ast.Unparen(n.Fun).(*ast.FuncLit)
+			found = found || variable || literal || slices.ContainsFunc(n.Args, func(e ast.Expr) bool {
 				switch types.TypeString(types.Unalias(info.TypeOf(e)), nil) {
 				case "*go.laravel.com/web.Request", "context.Context":
 					return true

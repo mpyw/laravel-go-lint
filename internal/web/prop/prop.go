@@ -42,7 +42,7 @@ const (
 // fields of the page given to inertia.RenderPage, and the values given to
 // inertia.Share and to the functions that make a *inertia.Prop.
 func Run(pass *analysis.Pass) {
-	c := checker{pass}
+	c := checker{pass, map[*ast.BlockStmt]bool{}}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
@@ -54,7 +54,12 @@ func Run(pass *analysis.Pass) {
 	})
 }
 
-type checker struct{ *analysis.Pass }
+type checker struct {
+	*analysis.Pass
+	// read holds the bodies of the Share functions already read, since two
+	// middleware may have one.
+	read map[*ast.BlockStmt]bool
+}
 
 func (c checker) call(call *ast.CallExpr) {
 	fn := typeutil.StaticCallee(c.TypesInfo, call)
@@ -64,19 +69,23 @@ func (c checker) call(call *ast.CallExpr) {
 	name, _ := strings.CutPrefix(fn.FullName(), inertia)
 	switch name {
 	case "Render":
-		for _, props := range call.Args[1:] {
-			c.props(props, "page")
+		// A later argument replaces the props of an earlier one.
+		later := map[string]bool{}
+		for _, props := range slices.Backward(call.Args[1:]) {
+			c.props(props, "page", later)
 		}
 	case "RenderPage":
 		c.page(call.Args[0])
 	case "Share":
 		// One call may give all the arguments, as in inertia.Share(tenant(r)).
 		if len(call.Args) == 3 {
-			c.name(call.Args[1], "inertia.Share: "+headFormat, "shared")
-			c.function(call.Args[2])
+			if name, _ := c.constant(call.Args[1]); isHead(name) {
+				c.ReportRangef(call.Args[1], "inertia.Share: "+headFormat, "shared", name)
+			}
+			c.value(call.Args[2])
 		}
 	case "Always", "Merge", "DeepMerge", "Once", "Scroll", "Live":
-		c.function(call.Args[0])
+		c.value(call.Args[0])
 	}
 }
 
@@ -92,13 +101,14 @@ func (c checker) middleware(lit *ast.CompositeLit) {
 			field = named.Value
 		}
 		body := c.body(field)
-		if body == nil {
+		if body == nil || c.read[body] {
 			continue
 		}
+		c.read[body] = true
 		ast.Inspect(body, func(n ast.Node) bool {
 			result, ok := n.(*ast.ReturnStmt)
 			if ok && len(result.Results) == 2 && c.TypesInfo.Types[result.Results[1]].IsNil() {
-				c.props(result.Results[0], "shared")
+				c.props(result.Results[0], "shared", map[string]bool{})
 			}
 			_, nested := n.(*ast.FuncLit)
 
@@ -140,30 +150,36 @@ func (c checker) body(e ast.Expr) *ast.BlockStmt {
 var anyMap = types.NewMap(types.Typ[types.String], types.NewInterfaceType(nil, nil))
 
 // props reads the props of e, when it is a literal of one of the two types whose
-// values the framework takes as props (asMap, inertia/resolve.go:262). kind is
+// values the framework takes as props (asMap, inertia/resolve.go:269). kind is
 // "page" or "shared", or "" for props inside others, where head is a name like
-// any other.
-func (c checker) props(e ast.Expr, kind string) {
+// any other. It skips the values of the names in later, and adds its own names.
+func (c checker) props(e ast.Expr, kind string, later map[string]bool) {
 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
 	if t := c.TypesInfo.TypeOf(e); !ok || !is(t, inertia+"Props") && !types.Identical(t, anyMap) {
 		return
 	}
 	for _, prop := range lit.Elts {
 		prop := prop.(*ast.KeyValueExpr)
-		if kind != "" {
-			c.name(prop.Key, headFormat, kind)
+		name, known := c.constant(prop.Key)
+		if kind != "" && isHead(name) {
+			c.ReportRangef(prop.Key, headFormat, kind, name)
 		}
-		c.props(prop.Value, "")
-		c.function(prop.Value)
+		if known && later[name] {
+			continue
+		}
+		later[name] = known
+		c.value(prop.Value)
 	}
 }
 
-// name reports a constant e that the framework refuses as the name of a prop.
-func (c checker) name(e ast.Expr, format, kind string) {
+// constant returns the text of e, and whether it is a constant.
+func (c checker) constant(e ast.Expr) (string, bool) {
 	value := c.TypesInfo.Types[e].Value
-	if value != nil && isHead(constant.StringVal(value)) {
-		c.ReportRangef(e, format, kind, constant.StringVal(value))
+	if value == nil {
+		return "", false
 	}
+
+	return constant.StringVal(value), true
 }
 
 // isHead mirrors isHeadProp (inertia/inertia.go:259).
@@ -171,7 +187,10 @@ func isHead(name string) bool {
 	return name == "head" || strings.HasPrefix(name, "head.")
 }
 
-func (c checker) function(e ast.Expr) {
+// value reports e when it is a function that the framework doesn't call, and reads
+// the props in it when it is a literal of props.
+func (c checker) value(e ast.Expr) {
+	c.props(e, "", map[string]bool{})
 	if t := c.TypesInfo.TypeOf(e); neverCalled(t) {
 		c.words(e, functionFormat, t)
 	}
@@ -207,7 +226,7 @@ type field struct {
 }
 
 // fieldsOf returns the fields of the page type t by the name of their prop, as
-// collectStructProps does (inertia/page.go:112). A later field replaces an
+// collectStructProps does (inertia/page.go:113). A later field replaces an
 // earlier one of its name. It reads the json tag in its own way, which is neither
 // that of encoding/json nor that of a form. It returns none when t isn't a
 // struct, or embeds a pointer, which gives no props when it is nil.
@@ -257,7 +276,7 @@ func (c checker) words(at ast.Expr, format string, args ...any) {
 }
 
 // neverCalled reports whether the values of t are functions that the framework
-// doesn't call (asFunc, inertia/resolve.go:235), and that JSON can't hold. A type
+// doesn't call (asFunc, inertia/resolve.go:240), and that JSON can't hold. A type
 // with methods may encode itself.
 func neverCalled(t types.Type) bool {
 	sig, ok := t.Underlying().(*types.Signature)

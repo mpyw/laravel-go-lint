@@ -38,12 +38,10 @@ func rendered(m inertia.Middleware, page web.Handler) error {
 // blank is a page without props of its own.
 func blank(*web.Request) *web.Response { return inertia.Render("Blank") }
 
-// renderWords matches the framework's words that inertiapage reports.
-var renderWords = regexp.MustCompile(`would replace the page's head|^the title template `)
-
 // renderArea is the cases of a page's head: the props that take its name, and the
 // title templates. The Unsure functions aren't here: the analyzer is silent on
-// them, and most fail.
+// them, and most fail. Each case without a report must render, so any failure is one
+// that an analyzer should report.
 var renderArea = func() area {
 	a := area{
 		groups:  map[string][]func(){},
@@ -76,7 +74,7 @@ var renderArea = func() area {
 		}
 		got = strings.TrimPrefix(strings.TrimPrefix(got, "inertia: "), "head: ")
 
-		return got, renderWords.MatchString(got)
+		return got, true
 	}
 
 	return a
@@ -106,17 +104,17 @@ func TestAPropFunctionThatIsntCalledFailsThePage(t *testing.T) {
 			if err == nil {
 				t.Fatal("an analyzer reports the page, but it renders")
 			}
-			for _, want := range wants {
-				// A want is a pattern, and a type in it has only escaped characters
-				// but for the arguments of a generic one.
-				typ := failingFunction.FindStringSubmatch(want.String())[1]
-				encoding := regexp.MustCompile(`^inertia: encoding the props of \w+: json: .* marshal from Go ` + typ + `(?: |$)`)
-				scroll := regexp.MustCompile(`^inertia: the scroll prop \w+ is a ` + typ + `, which isn't a page of items: `)
-				if encoding.MatchString(err.Error()) || scroll.MatchString(err.Error()) {
-					return
-				}
+			if len(wants) != 1 {
+				t.Fatalf("the page can fail on only one of the %d reports: give each a case of its own", len(wants))
 			}
-			t.Errorf("the page fails with %q, which isn't about a function that a report names", err)
+			// A want is a pattern, and a type in it has only escaped characters but
+			// for the arguments of a generic one.
+			typ := failingFunction.FindStringSubmatch(wants[0].String())[1]
+			encoding := regexp.MustCompile(`^inertia: encoding the props of \w+: json: .* marshal from Go ` + typ + `(?: |$)`)
+			scroll := regexp.MustCompile(`^inertia: the scroll prop \w+ is a ` + typ + `, which isn't a page of items: `)
+			if !encoding.MatchString(err.Error()) && !scroll.MatchString(err.Error()) {
+				t.Errorf("the page fails with %q, which isn't about the function that the report names", err)
+			}
 		})
 	}
 	for _, page := range propfunc.Pages {

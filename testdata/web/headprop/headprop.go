@@ -70,6 +70,9 @@ var Pages = []func(*web.Request) *web.Response{
 	func(*web.Request) *web.Response {
 		return inertia.RenderPage(&Show{}) // want `the page prop "head\.title" would replace the page's head, which Laravel sends as the prop "head": rename it`
 	},
+	func(*web.Request) *web.Response {
+		return inertia.Render("Post", inertia.Props{"head": 1}, inertia.Props{"title": 1}) // want `the page prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it`
+	},
 	func(r *web.Request) *web.Response {
 		inertia.Share(r, "head", Meta{"Hello"}) // want `inertia.Share: the shared prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it`
 

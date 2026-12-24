@@ -50,6 +50,8 @@ func Unsure(r *web.Request, s server, shown inertia.Page, given ...inertia.Props
 	var value any = count
 	inertia.Share(triple(r))
 	_ = []inertia.Middleware{{Share: s.share}, {Share: s.handler()}, {Share: nil}, {Share: headprop.Share}}
+	// The first middleware with this function has its report.
+	_ = inertia.Middleware{Share: share}
 	_ = server{share: func(*web.Request) (inertia.Props, error) { return inertia.Props{"total": count}, nil }}
 	_ = inertia.Middleware{Share: func(*web.Request) (inertia.Props, error) {
 		return inertia.Props{"total": count}, context.Canceled

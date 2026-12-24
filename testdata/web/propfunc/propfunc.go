@@ -94,12 +94,26 @@ type Dashboard struct {
 // Component names the page.
 func (Dashboard) Component() string { return "Dashboard" }
 
-// Board has two, one of them in a struct that it embeds.
+// Board has one in a struct that it embeds.
 type Board struct {
 	Counts
+}
+
+// Team has one in a struct that isn't exported.
+type Team struct {
 	totals
+}
+
+// Component names the page.
+func (Team) Component() string { return "Team" }
+
+// Review has one that takes the request.
+type Review struct {
 	Stats func(*web.Request) (Stats, error) `json:"stats"`
 }
+
+// Component names the page.
+func (Review) Component() string { return "Review" }
 
 // Counts is embedded.
 type Counts struct {
@@ -207,6 +221,14 @@ var Pages = []func(*web.Request) *web.Response{
 
 		return inertia.Render("Dashboard")
 	},
+	func(r *web.Request) *web.Response {
+		inertia.Share(r, "auth", inertia.Props{"total": count}) // want `so a page with this func\(\) int fails to render$`
+
+		return inertia.Render("Dashboard")
+	},
+	func(*web.Request) *web.Response {
+		return inertia.Render("Dashboard", inertia.Props{"auth": inertia.Always(map[string]any{"total": count})}) // want `so a page with this func\(\) int fails to render$`
+	},
 
 	// The fields of a page.
 	func(*web.Request) *web.Response {
@@ -216,10 +238,19 @@ var Pages = []func(*web.Request) *web.Response{
 		return inertia.RenderPage(Dashboard{}) // want `the field Total of propfunc\.Dashboard, which is a func\(\) int, fails to render$`
 	},
 	func(*web.Request) *web.Response {
-		return inertia.RenderPage(&Board{}) // want `the field Users of propfunc\.Board, which is a func\(\) int, fails` `the field Posts of propfunc\.Board, which is a func\(\) int, fails` `the field Stats of propfunc\.Board, which is a func\(\*web\.Request\) \(propfunc\.Stats, error\), fails`
+		return inertia.RenderPage(&Board{}) // want `the field Posts of propfunc\.Board, which is a func\(\) int, fails to render$`
+	},
+	func(*web.Request) *web.Response {
+		return inertia.RenderPage(Team{}) // want `the field Users of propfunc\.Team, which is a func\(\) int, fails to render$`
+	},
+	func(*web.Request) *web.Response {
+		return inertia.RenderPage(Review{}) // want `the field Stats of propfunc\.Review, which is a func\(\*web\.Request\) \(propfunc\.Stats, error\), fails to render$`
 	},
 
-	// The framework calls these, or they encode.
+	// The framework calls these, or they encode, or another prop replaces them.
+	func(*web.Request) *web.Response {
+		return inertia.Render("Dashboard", inertia.Props{"total": count, "a": 1}, inertia.Props{"total": 1})
+	},
 	func(*web.Request) *web.Response {
 		return inertia.Render("Dashboard", inertia.Props{"stats": load, "list": Store{}.Load, "loader": Loader(load), "total": count()})
 	},

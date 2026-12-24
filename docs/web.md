@@ -657,7 +657,7 @@ func show(r *web.Request) *web.Response {
 | Question | Answer |
 | --- | --- |
 | Which templates are read | A constant in the literal that `head.Merge` is given, when the same block then returns `inertia.Render` or `inertia.RenderPage` |
-| What may come between | Anything but a call that is given the request or a context, since it may merge another template |
+| What may come between | Anything but a call that may merge another template: one that is given the request or a context, or one of a function in a variable |
 
 ## When it stays silent
 
@@ -984,7 +984,7 @@ The cases are in [`propfunc.go`](https://github.com/mpyw/laravel-go-lint/blob/ma
 | --- | --- |
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web) | The oracle gives each case of [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go) and [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) to the framework. Each report must be its panic, word for word, and a case without a report must not panic in such words. |
 | [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
-| [Inertia visits](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/propfunc.go), [`headprop.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/headprop/headprop.go), and [`title.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A page without a report must render. |
+| [Inertia visits](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/propfunc.go), [`headprop.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/headprop/headprop.go), and [`title.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A case without a report must render. |
 | Lean proofs, of [fields](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Bind.lean), of [methods](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
