@@ -272,6 +272,15 @@ type Quote struct {
 // Handle runs the job.
 func (Quote) Handle(context.Context) error { return nil }
 
+// A Flag asks for a truth value in quotes, which fails before its length of time.
+type Flag struct {
+	Paid bool `json:"paid,string"`
+	Wait time.Duration
+}
+
+// Handle runs the job.
+func (Flag) Handle(context.Context) error { return nil }
+
 type base struct{ Wait time.Duration }
 
 // A Named embeds a struct under a name.
@@ -516,6 +525,10 @@ var Dispatches = []Case{
 	}},
 	{[]any{Quote{}}, func(ctx context.Context) error {
 		_, err := queue.Dispatch(ctx, Quote{}) // want `every dispatch of encode\.Quote fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Flag{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Flag{}) // want "every dispatch of encode\\.Flag fails, since encoding/json/v2 can't encode its field Paid of type bool: invalid use of `string` tag option$"
 		return err
 	}},
 	{[]any{Named{}}, func(ctx context.Context) error {

@@ -5316,16 +5316,52 @@ control "omitzero leaves no field out" internal/json/encode/encode.go \
     's/e\.optional \|\| o\.omitzero/e.optional/' \
     go test -count=1 ./internal/json/encode
 control "a string option passes on any field" internal/json/encode/encode.go \
-    's/if o\.quoted && /if false \&\& /' \
+    's/if f\.misquoted \{/if false {/' \
     go test -count=1 ./internal/json/encode
-control "a string option comes before a time.Duration" internal/json/encode/encode.go \
-    's/if o\.quoted && !isDuration\(f\.typ\) && /if o.quoted \&\& /' \
+control "a string option comes before omitzero" internal/json/encode/encode.go \
+    's/if f\.optional \{\n/if f.optional \&\& !f.misquoted {\n/' \
     go test -count=1 ./internal/json/encode
-control "a string option comes before a func" internal/json/encode/encode.go \
-    's/(!isDuration\(f\.typ\)) && !hasNoForm\(f\.typ\) \{/$1 {/' \
+control "a string option fails a type that encodes itself" internal/json/encode/encode.go \
+    's/if has\(t, marshalMethods\) \{\n\t\treturn true/if false {\n\t\treturn true/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a time.Time" internal/json/encode/encode.go \
+    's/ == "time\.Time"/ == "time.Tim"/' \
+    go test -count=1 ./internal/json/encode
+control "a string option fails a type parameter" internal/json/encode/encode.go \
+    's/\(\*types\.TypeParam\); ok \{/(*types.TypeParam); ok \&\& false {/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a bool" internal/json/encode/encode.go \
+    's/u\.Info\(\)&types\.IsBoolean == 0 && //' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a string" internal/json/encode/encode.go \
+    's/ && \(u\.Info\(\)&types\.IsString == 0 \|\| omitempty\)//' \
+    go test -count=1 ./internal/json/encode
+control "a string option fails a string that is left out" internal/json/encode/encode.go \
+    's/types\.IsString == 0 \|\| omitempty/types.IsString == 0/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a struct" internal/json/encode/encode.go \
+    's/case \*types\.Struct:\n\t\treturn false/case *types.Struct:\n\t\treturn true/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on an array with omitempty" internal/json/encode/encode.go \
+    's/return omitempty && u\.Len\(\) == 0/return omitempty/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on an array without elements" internal/json/encode/encode.go \
+    's/return omitempty && u\.Len\(\) == 0/return u.Len() == 0/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a list" internal/json/encode/encode.go \
+    's/case \*types\.Slice, \*types\.Map, /case *types.Map, /' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a map" internal/json/encode/encode.go \
+    's/case \*types\.Slice, \*types\.Map, /case *types.Slice, /' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on an interface" internal/json/encode/encode.go \
+    's/(\*types\.Map), \*types\.Interface:/$1:/' \
+    go test -count=1 ./internal/json/encode
+control "a string option fails a list that is left out" internal/json/encode/encode.go \
+    's/(\*types\.Interface:\n\t\treturn )omitempty/$1false/' \
     go test -count=1 ./internal/json/encode
 control "omitempty leaves a field out" internal/json/encode/encode.go \
-    's/case "omitzero":/case "omitzero", "omitempty":/; s/case "omitempty", "case:ignore"/case "case:ignore"/' \
+    's/case "omitzero":/case "omitzero", "omitempty":/; s/case "omitempty":/case "omitted":/' \
     go test -count=1 ./internal/json/encode
 control "two fields of a struct may have one JSON name" internal/json/encode/encode.go \
     's/if other, ok := names\[f\.name\]; ok \{/if other, ok := names[f.name]; ok \&\& false {/' \

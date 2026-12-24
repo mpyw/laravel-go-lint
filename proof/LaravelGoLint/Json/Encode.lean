@@ -26,9 +26,8 @@ analyzer's answer to json/v2.
 namespace LaravelGoLint.Json.Encode
 
 /-- A field that gives a member of the object, with its type and whether a value may
-leave it out: it has `omitzero`, or is in a struct that a pointer embeds. The walk
-passes over one with a `string` option in the same way, since json/v2 may refuse the
-option first. -/
+leave it out: it has `omitzero`, or is in a struct that a pointer embeds. A
+field that json/v2 refuses for its `string` option has a `refused` type of its own. -/
 abbrev Field := Nat × Bool
 
 inductive Node where
