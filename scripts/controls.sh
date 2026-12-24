@@ -552,9 +552,6 @@ control "a pointer to a column's type can't hold it" internal/model/fix/fix.go \
 control "the value in a pointer can't go in a column" internal/model/fix/fix.go \
     's/, pointee\(value\)\)/, value)/' \
     go test -count=1 ./modelrelation
-control "a model that can't be read has a key to set" internal/model/fix/fix.go \
-    's/ \|\| !s\.usable\(r\.Related\) \{\n\t\treturn nil, nil/ {\n\t\treturn nil, nil/' \
-    go test -count=1 ./modelrelation
 control "the first of two inverses is meant" internal/model/fix/fix.go \
     's/if len\(fits\) != 1 \{/if len(fits) == 0 {/' \
     go test -count=1 ./modeltag

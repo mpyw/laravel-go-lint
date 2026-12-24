@@ -46,6 +46,19 @@ type hintTeam struct {
 	Guests  []hintMember `model:"belongs_to_many"`
 }
 
+// hintShelf has models of a generic type, which the analyzers don't read.
+type hintShelf struct {
+	ID    int64
+	Boxes []Box[int] `model:"has_many"`
+}
+
+// hintTwin has two relationships called user_id. The framework finds the last.
+type hintTwin struct {
+	ID     int64
+	UserID *User  `model:"belongs_to"`
+	UserId []Post `model:"has_many,foreign_key=user_id"`
+}
+
 type hintMember struct {
 	ID         int64
 	HintTeamID int64
@@ -141,6 +154,8 @@ func init() {
 		func() { model.Associate(&hintBranch{ID: 1}, &hintBranch{ID: 2}, "children") },     // want `Associate reads a foreign key of the hintBranch, but hintBranch's children is a has_many relationship, not belongs_to or morph_to$`
 		func() { model.Associate(&hintTeam{ID: 1}, &hintMember{ID: 1}, "members") },        // want `Associate reads a foreign key of the hintTeam, but hintTeam's members is a has_many relationship, not belongs_to or morph_to$`
 		func() { model.Associate(&hintTeam{ID: 1}, &hintMember{ID: 1}, "guests") },         // want `Associate reads a foreign key of the hintTeam, but hintTeam's guests is a belongs_to_many relationship, not belongs_to or morph_to$`
+		func() { _ = model.AttachTo(ctx, &hintShelf{ID: 1}, "boxes", 1) },                  // want `AttachTo writes a join table, but hintShelf's boxes is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
+		func() { model.Associate(&hintTwin{ID: 1}, &u, "user_id") },                        // want `Associate reads a foreign key of the hintTwin, but hintTwin's user_id is a has_many relationship, not belongs_to or morph_to$`
 		func() { _, _ = model.Sync(ctx, &u, "posts", []int64{1}) },                         // want `Sync writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
 		func() { _, _ = model.Toggle(ctx, &u, "posts", []int64{1}) },                       // want `Toggle writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
 		func() { _ = model.AttachTo(ctx, &hintKeyless{ID: 1}, "posts", 1) },                // want `AttachTo writes a join table, but hintKeyless's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`

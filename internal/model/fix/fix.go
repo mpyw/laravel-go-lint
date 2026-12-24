@@ -292,7 +292,7 @@ func (s Site) link(r *schema.Relation) (*schema.Model, []string) {
 	case schema.MorphTo:
 		return s.Model, []string{r.Name + "_type", r.Name + "_id"}
 	}
-	if r.Kind.Joined() || r.Kind.Through() || !s.usable(r.Related) {
+	if r.Kind.Joined() || r.Kind.Through() {
 		return nil, nil
 	}
 	related := s.Reader.Read(r.Related)
