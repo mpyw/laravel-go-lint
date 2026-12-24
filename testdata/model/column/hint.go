@@ -16,6 +16,12 @@ type hintMade struct {
 	Created *time.Time
 }
 
+// hintChanged has the time of its last change only.
+type hintChanged struct {
+	ID        int64
+	UpdatedAt time.Time
+}
+
 // hintText has a key that isn't a number, so its order says nothing of age.
 type hintText struct {
 	ID string
@@ -41,9 +47,10 @@ func init() {
 	Columns = append(Columns,
 		func() { model.Query[User]().Latest("id") },
 		func() { model.Query[hintMade]().Oldest("created") },
-		func() { model.Query[hintMade]().Oldest() }, // want `hintMade has no column "created_at": its columns are id, created(?<hint> \(Oldest\(\) orders by created_at: name another column, such as "created"\))$`
-		func() { model.Query[Memo]().Latest() },     // want `Memo has no column "created_at": its columns are created_by, id, body(?<hint> \(Latest\(\) orders by created_at: name another column, such as "id"\))$`
-		func() { model.Query[hintText]().Latest() }, // want `hintText has no column "created_at": its columns are id(?<hint> \(Latest\(\) orders by created_at: name another column\))$`
+		func() { model.Query[hintMade]().Oldest() },    // want `hintMade has no column "created_at": its columns are id, created(?<hint> \(Oldest\(\) orders by created_at: name another column, such as "created"\))$`
+		func() { model.Query[hintChanged]().Latest() }, // want `hintChanged has no column "created_at": its columns are id, updated_at(?<hint> \(Latest\(\) orders by created_at: name another column, such as "id"\))$`
+		func() { model.Query[Memo]().Latest() },        // want `Memo has no column "created_at": its columns are created_by, id, body(?<hint> \(Latest\(\) orders by created_at: name another column, such as "id"\))$`
+		func() { model.Query[hintText]().Latest() },    // want `hintText has no column "created_at": its columns are id(?<hint> \(Latest\(\) orders by created_at: name another column\))$`
 	)
 	Rules = append(Rules,
 		func() { _ = model.Unique[Role]("name") },

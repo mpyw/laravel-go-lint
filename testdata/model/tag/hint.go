@@ -96,6 +96,22 @@ type HintKeyFixed struct {
 	Owner   *Owner `model:"belongs_to"`
 }
 
+// HintAccount's avatar has the key, so has_one is meant.
+type HintAccount struct {
+	ID     int64
+	Avatar *HintAvatar `model:"belongs_to"` // want `the avatar relationship reads HintAccount's avatar_id column, but HintAccount has no field for it$`
+}
+
+type HintAccountFixed struct {
+	ID     int64
+	Avatar *HintAvatar `model:"has_one,foreign_key=hint_account_id"`
+}
+
+type HintAvatar struct {
+	ID            int64
+	HintAccountID int64
+}
+
 // HintOtherModule's messages are of a type that the application can't give a method.
 type HintOtherModule struct {
 	ID       int64
@@ -115,5 +131,8 @@ func init() {
 	Triggers["HintNamedKeyFixed"] = func(context.Context) { model.Related[Owner](&HintNamedKeyFixed{ID: 1}, "owner") }
 	Triggers["HintDoubledID"] = func(context.Context) { model.Related[Owner](&HintDoubledID{ID: 1}, "owner_id") }
 	Triggers["HintKeyFixed"] = func(context.Context) { model.Related[Owner](&HintKeyFixed{ID: 1}, "owner") }
+	Triggers["HintAccount"] = func(context.Context) { model.Related[HintAvatar](&HintAccount{ID: 1}, "avatar") }
+	Triggers["HintAccountFixed"] = func(context.Context) { model.Related[HintAvatar](&HintAccountFixed{ID: 1}, "avatar") }
+	Triggers["HintAvatar"] = func(context.Context) { model.Query[HintAvatar]() }
 	Triggers["HintOtherModule"] = func(context.Context) { model.Query[HintOtherModule]().Has("messages") }
 }

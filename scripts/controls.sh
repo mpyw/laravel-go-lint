@@ -483,9 +483,6 @@ control "a WithRequired is a With" internal/model/fix/fix.go \
 control "a path past a morph_to relationship filters by another method" internal/model/fix/fix.go \
     's/"OrDoesntHave": "OrDoesntHaveWhere"/"OrDoesntHave": "DoesntHaveWhere"/' \
     go test -count=1 ./modelrelation
-control "the values of an UpdateJoinRow have a column" internal/model/fix/fix.go \
-    's/case s\.Call\.Name == "UpdateJoinRow":/case false:/' \
-    go test -count=1 ./modelrelation
 control "Has sets a key that the children lack" internal/model/fix/fix.go \
     's/if !s\.settable\(r\) \{\n\t\t\treturn ""/if false {\n\t\t\treturn ""/' \
     go test -count=1 ./modelrelation
@@ -495,11 +492,8 @@ control "a factory attaches a parent" internal/model/fix/fix.go \
 control "a factory's model has its key before Create" internal/model/fix/fix.go \
     's/if s\.Call\.Factory != "" \{\n\t\t\/\/ The factory/if false {\n\t\t\/\/ The factory/' \
     go test -count=1 ./modelrelation
-control "a parent that is no model can be given to For" internal/model/fix/fix.go \
-    's/r\.Kind == schema\.BelongsTo && !s\.usable\(r\.Related\)/false/' \
-    go test -count=1 ./modelrelation
 control "a Relate outside a factory has a For" internal/model/fix/fix.go \
-    's/if s\.Call\.Factory == "" \{\n\t\treturn ""\n\t\}\n\n\treturn s\.parent/if false {\n\t\treturn ""\n\t}\n\n\treturn s.parent/' \
+    's/if s\.Call\.Factory == "" \|\| !s\.usable\(given\) \|\| /if !s.usable(given) || /' \
     go test -count=1 ./modelrelation
 control "the first of two relationships with one name takes a parent" internal/model/fix/fix.go \
     's/fits && m\.Relation\(r\.Name\) == r/fits/' \
@@ -508,13 +502,10 @@ control "a parent that is no model has a relationship" internal/model/fix/fix.go
     's/case !s\.usable\(given\) \|\| /case /' \
     go test -count=1 ./modelrelation
 control "the first of two relationships that fit a parent is meant" internal/model/fix/fix.go \
-    's/ \|\| len\(parents\) > 1:/:/; s/case len\(parents\) == 1:/case len(parents) > 0:/' \
-    go test -count=1 ./modelrelation
-control "a parent that r doesn't hold can be a child" internal/model/fix/fix.go \
-    's/case !types\.Identical\(s\.Reader\.ModelOf\(r\.Related\), given\) \|\| /case /' \
+    's/ \|\| len\(parents\) > 1:/:/' \
     go test -count=1 ./modelrelation
 control "Relate sets a key that the child lacks" internal/model/fix/fix.go \
-    's/, given\) \|\| !s\.settable\(r\):/, given):/' \
+    's/case !s\.settable\(r\):/case false:/' \
     go test -count=1 ./modelrelation
 control "Relate links through a join table" internal/model/fix/fix.go \
     's/ && !r\.Kind\.Joined\(\):/:/' \
@@ -547,7 +538,7 @@ control "every relationship has the ID as its local key" internal/model/fix/fix.
     's/if key := r\.Option\("local_key"\); key != "" \{/if key := ""; key != "" {/' \
     go test -count=1 ./modelrelation
 control "a text goes in a column of numbers" internal/model/fix/fix.go \
-    's/if !ok \|\| !holds\(/if !ok || false \&\& !holds(/' \
+    's/if !ok \|\| !takes\(/if !ok || false \&\& !takes(/' \
     go test -count=1 ./modelrelation
 control "a number goes only in a column of its size" internal/model/fix/fix.go \
     's/ \|\| isNumber\(field\) && isNumber\(value\)//' \
@@ -556,7 +547,7 @@ control "a text goes only in a column of its type" internal/model/fix/fix.go \
     's/ \|\| isText\(field\) && isText\(value\)//' \
     go test -count=1 ./modelrelation
 control "a pointer to a column's type can't hold it" internal/model/fix/fix.go \
-    's/holds\(pointee\(field\), /holds(field, /' \
+    's/takes\(pointee\(field\), /takes(field, /' \
     go test -count=1 ./modelrelation
 control "the value in a pointer can't go in a column" internal/model/fix/fix.go \
     's/, pointee\(value\)\)/, value)/' \
@@ -582,9 +573,6 @@ control "any field has the column that is missing" internal/model/fix/fix.go \
 control "a morph_to relationship takes a foreign_key" internal/model/fix/fix.go \
     's/if r\.Kind == schema\.BelongsTo \{\n\t\t\/\/ A morph_to/if true {\n\t\t\/\/ A morph_to/' \
     go test -count=1 ./modeltag
-control "a method with type parameters is a hook" internal/model/fix/fix.go \
-    's/if jobtype\.Method\(t, m\.WrongHook\) == nil \{/if m.WrongHook == "" {/' \
-    go test -count=1 ./internal/model/fix
 control "a hook has a parameter without a name beside one with a name" internal/model/fix/fix.go \
     's/context\.Context, values db\.Values/context.Context, db.Values/' \
     go test -count=1 ./modelcolumn
@@ -602,6 +590,36 @@ control "an unexported method can be a scope" modeltag/modeltag.go \
     go test -count=1 ./modeltag
 control "a type of another module can have a scope" modeltag/modeltag.go \
     's/if hint\.Editable\(pass, related\) \{/if true {/' \
+    go test -count=1 ./modeltag
+control "a DetachFrom adds a link" internal/model/fix/fix.go \
+    's/case !slices\.Contains\(attaches, s\.Call\.Name\) \|\| /case /' \
+    go test -count=1 ./modelrelation
+control "a model of another relationship is attached to this one" internal/model/fix/fix.go \
+    's/return !s\.holds\(r, key\) \|\| /return /' \
+    go test -count=1 ./modelrelation
+control "a model that a join table can link is meant for the key" internal/model/fix/fix.go \
+    's/return other\.Kind\.Joined\(\) && s\.holds\(other, key\)/return false/' \
+    go test -count=1 ./modelrelation
+control "a column that the model lacks can be updated" internal/model/fix/fix.go \
+    's/if owner == nil \|\| !hasColumns\(owner, columns\) \{/if owner == nil {/' \
+    go test -count=1 ./modelrelation
+control "a child that is no model is a parent" internal/model/fix/fix.go \
+    's/ \|\| !s\.usable\(given\) \|\| !s\.holds\(r, given\)/ || !s.holds(r, given)/' \
+    go test -count=1 ./modelrelation
+control "a child of another model is a parent" internal/model/fix/fix.go \
+    's/ \|\| !s\.holds\(r, given\) \|\| slices/ || slices/' \
+    go test -count=1 ./modelrelation
+control "a child that Has takes is a parent" internal/model/fix/fix.go \
+    's/return other\.Kind != schema\.BelongsTo && other\.Kind != schema\.MorphTo && s\.holds\(other, given\)/return false/' \
+    go test -count=1 ./modelrelation
+control "a child that can be a parent is a parent" internal/model/fix/fix.go \
+    's/held == \(len\(parents\) > 0\)/!held \&\& len(parents) == 0/; s/case !held:/case len(parents) > 0:/' \
+    go test -count=1 ./modelrelation
+control "the time of the last change is close to that of the creation" internal/model/fix/fix.go \
+    's/return c == "updated_at"/return false/' \
+    go test -count=1 ./modelcolumn
+control "a key in the related model belongs here" internal/model/fix/fix.go \
+    's/if related != nil && related\.HasColumn\([^\n]*\{/if false {/' \
     go test -count=1 ./modeltag
 # What the reports on jobs, workflows, channels, and JSON say to change.
 control "an interface is the user's to change" internal/queue/jobtype/jobtype.go \

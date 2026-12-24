@@ -190,7 +190,7 @@ func (t *tags) keyField(r *schema.Relation, m *schema.Model, column string) {
 // ownKeyField is keyField for a column of the model itself that the tag doesn't
 // name.
 func (t *tags) ownKeyField(r *schema.Relation, column string) {
-	t.missingKey(r, t.model, column, fix.KeyField(t.model, r, column))
+	t.missingKey(r, t.model, column, fix.KeyField(t.model, t.read(r.Related), r, column))
 }
 
 func (t *tags) missingKey(r *schema.Relation, m *schema.Model, column, change string) {

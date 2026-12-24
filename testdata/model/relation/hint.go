@@ -29,6 +29,28 @@ type hintText struct {
 	Posts []Post `model:"has_many,foreign_key=user_id"`
 }
 
+// hintBranch is a tree, whose branches fit a parent and children.
+type hintBranch struct {
+	ID       int64
+	ParentID *int64
+	Parent   *hintBranch  `model:"belongs_to"`
+	Children []hintBranch `model:"has_many,foreign_key=parent_id"`
+}
+
+// hintTeam has an owner, a member, and guests, who are all of one model.
+type hintTeam struct {
+	ID      int64
+	OwnerID int64
+	Owner   *hintMember  `model:"belongs_to"`
+	Members []hintMember `model:"has_many"`
+	Guests  []hintMember `model:"belongs_to_many"`
+}
+
+type hintMember struct {
+	ID         int64
+	HintTeamID int64
+}
+
 type hintName string
 
 type hintNamed struct {
@@ -90,9 +112,9 @@ func init() {
 	)
 	Kinds = append(Kinds,
 		func() { _, _ = model.Query[Post]().WhereEq("id", 1).Update(ctx, db.Values{"user_id": u.ID}) },
-		func() { _ = model.AttachTo(ctx, &p, "user", 1) },                          // want `AttachTo writes a join table, but Post's user is a belongs_to relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Post's user_id instead\))$`
-		func() { _ = model.AttachTo(ctx, &i, "imageable", 1) },                     // want `AttachTo writes a join table, but Image's imageable is a morph_to relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Image's imageable_type and imageable_id instead\))$`
-		func() { _ = model.AttachTo(ctx, &u, "image", 1) },                         // want `AttachTo writes a join table, but User's image is a morph_one relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Image's imageable_type and imageable_id instead\))$`
+		func() { _ = model.AttachTo(ctx, &p, "user", 1) },                          // want `AttachTo writes a join table, but Post's user is a belongs_to relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(update Post's user_id instead\))$`
+		func() { _ = model.AttachTo(ctx, &i, "imageable", 1) },                     // want `AttachTo writes a join table, but Image's imageable is a morph_to relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(update Image's imageable_type and imageable_id instead\))$`
+		func() { _ = model.AttachTo(ctx, &u, "image", 1) },                         // want `AttachTo writes a join table, but User's image is a morph_one relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(update Image's imageable_type and imageable_id instead\))$`
 		func() { _ = model.UpdateJoinRow(ctx, &u, 1, db.Values{"a": 1}, "posts") }, // want `UpdateJoinRow writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
 		func() { _ = model.AttachTo(ctx, &u, "roles", 1, 2) },
 		func() { _ = model.Attach(ctx, &u, []int{1}) },   // want `pass a relationship name to model\.AttachTo when using keys of type \[\]int$`
@@ -113,6 +135,20 @@ func init() {
 		func() { model.Associate(&hintPointed{ID: 1}, &hintNote{}, "notes") }, // want `Associate reads a foreign key of the hintPointed, but hintPointed's notes is a has_many relationship, not belongs_to or morph_to(?<hint> \(call Relate instead, which sets hintNote's hint_named_id\))$`
 		func() { _ = model.AttachTo(ctx, &hintOwned{ID: 1}, "items", 1) },     // want `AttachTo writes a join table, but hintOwned's items is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
 		func() { must(model.Relate(&hintPointed{Code: new("a")}, &hintNote{}, "notes")) },
+		// A model that fits the named relationship and a parent has two fixes.
+		func() { model.Associate(&hintBranch{ID: 1}, &hintBranch{ID: 2}, "parent") },
+		func() { must(model.Relate(&hintBranch{ID: 1}, &hintBranch{ID: 2}, "children")) },
+		func() { model.Associate(&hintBranch{ID: 1}, &hintBranch{ID: 2}, "children") },     // want `Associate reads a foreign key of the hintBranch, but hintBranch's children is a has_many relationship, not belongs_to or morph_to$`
+		func() { model.Associate(&hintTeam{ID: 1}, &hintMember{ID: 1}, "members") },        // want `Associate reads a foreign key of the hintTeam, but hintTeam's members is a has_many relationship, not belongs_to or morph_to$`
+		func() { model.Associate(&hintTeam{ID: 1}, &hintMember{ID: 1}, "guests") },         // want `Associate reads a foreign key of the hintTeam, but hintTeam's guests is a belongs_to_many relationship, not belongs_to or morph_to$`
+		func() { _, _ = model.Sync(ctx, &u, "posts", []int64{1}) },                         // want `Sync writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
+		func() { _, _ = model.Toggle(ctx, &u, "posts", []int64{1}) },                       // want `Toggle writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
+		func() { _ = model.AttachTo(ctx, &hintKeyless{ID: 1}, "posts", 1) },                // want `AttachTo writes a join table, but hintKeyless's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
+		func() { _ = model.AttachTo(ctx, &u, "posts", &p) },                                // want `AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(update Post's user_id instead\))$`
+		func() { _ = model.AttachTo(ctx, &u, "posts", Role{ID: 1}) },                       // want `AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
+		func() { _ = model.AttachTo(ctx, &hintTeam{ID: 1}, "members", hintMember{ID: 1}) }, // want `AttachTo writes a join table, but hintTeam's members is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
+		func() { _ = model.AttachTo(ctx, &i, "imageable", &u) },                            // want `AttachTo writes a join table, but Image's imageable is a morph_to relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(update Image's imageable_type and imageable_id instead\))$`
+		func() { _ = model.AttachTo(ctx, &i, "imageable", &c) },                            // want `AttachTo writes a join table, but Image's imageable is a morph_to relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
 		func() { must(model.Relate(&hintSmall{ID: 1}, &Post{}, "posts")) },
 		func() { must(model.Relate(&hintNamed{ID: "a"}, &hintNote{}, "notes")) },
 		func() { must(model.Relate(&User{ID: 1}, &Image{}, "image")) },

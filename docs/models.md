@@ -109,7 +109,7 @@ A `has_many` relationship has no join table. The key is a column of the related 
 ```
 
 </td>
-<td><code>AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (set Post's user_id instead)</code></td>
+<td><code>AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (update Post's user_id instead)</code></td>
 </tr>
 <tr>
 <td>

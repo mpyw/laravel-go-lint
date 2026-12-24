@@ -97,9 +97,9 @@ var Related = []func(){
 // Kinds are the cases that each run one call.
 var Kinds = []func(){
 	func() { _ = model.AttachTo(ctx, &u, "roles", 1) },
-	func() { _ = model.AttachTo(ctx, &u, "posts", 1) },           // want `AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Post's user_id instead\))$`
-	func() { _, _ = model.DetachFrom(ctx, &u, "posts", 1) },      // want `DetachFrom writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Post's user_id instead\))$`
-	func() { _, _ = model.AttachMissingTo(ctx, &u, "posts", 1) }, // want `AttachMissingTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Post's user_id instead\))$`
+	func() { _ = model.AttachTo(ctx, &u, "posts", 1) },           // want `AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(update Post's user_id instead\))$`
+	func() { _, _ = model.DetachFrom(ctx, &u, "posts", 1) },      // want `DetachFrom writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
+	func() { _, _ = model.AttachMissingTo(ctx, &u, "posts", 1) }, // want `AttachMissingTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(update Post's user_id instead\))$`
 	// Without a name, the framework infers the relationship from the
 	// models it is given, which keys aren't.
 	func() { _ = model.Attach(ctx, &u, Role{ID: 1}) },

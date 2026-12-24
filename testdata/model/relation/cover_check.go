@@ -57,7 +57,7 @@ func init() {
 		func() { model.Query[User]().OrHasWhere("posts", comments) },   // want `User's posts are models.Post models, but HasWhere was given a function of a \*model.Builder\[models.Comment\]`
 	)
 	Kinds = append(Kinds,
-		func() { _ = model.AttachWith[User, int](ctx, &u, nil, "posts") }, // want `AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Post's user_id instead\))$`
+		func() { _ = model.AttachWith[User, int](ctx, &u, nil, "posts") }, // want `AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(update Post's user_id instead\))$`
 		func() {
 			post := p
 			model.Associate(&post, parent, "user")

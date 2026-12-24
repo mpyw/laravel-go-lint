@@ -52,12 +52,15 @@ func (s Site) PastMorph(name string) string {
 	return ""
 }
 
-// Joinless is the hint for a call that writes a join table, through r, which has none.
+// attaches are the functions that only add links, which an update of the key that r's rows
+// have does too.
+var attaches = []string{"AttachTo", "AttachWith", "AttachMissingTo", "AttachMissingWith"}
+
+// Joinless is the hint for a call that writes a join table, through r, which has none. A
+// call that takes links away, such as DetachFrom, or changes one, has no such fix.
 func (s Site) Joinless(r *schema.Relation) string {
-	own := r.Kind == schema.BelongsTo || r.Kind == schema.MorphTo
-	switch {
-	case s.Call.Name == "UpdateJoinRow":
-		// Its values are of no column that is there.
+	switch own := r.Kind == schema.BelongsTo || r.Kind == schema.MorphTo; {
+	case !slices.Contains(attaches, s.Call.Name) || s.misnamed(r):
 		return ""
 	case s.Call.Factory == "HasWith":
 		if !s.settable(r) {
@@ -66,52 +69,77 @@ func (s Site) Joinless(r *schema.Relation) string {
 
 		return "call Has instead: " + r.Name + " has no join table for the values of HasWith"
 	case s.Call.Factory != "" && own:
-		return s.parent(r)
+		return "call For instead, with the parent"
 	}
 	owner, columns := s.link(r)
-	if owner == nil {
+	if owner == nil || !hasColumns(owner, columns) {
 		return ""
 	}
-	set := fmt.Sprintf("set %s's %s", owner.Name, strings.Join(columns, " and "))
+	update := fmt.Sprintf("update %s's %s", owner.Name, strings.Join(columns, " and "))
 	if s.Call.Factory != "" {
 		// The factory's model has its key once Create has inserted it.
-		return set + " in AfterCreating instead"
+		return update + " in AfterCreating instead"
 	}
 
-	return set + " instead"
+	return update + " instead"
 }
 
-// parent is the hint to give r's model with a factory's For.
-func (s Site) parent(r *schema.Relation) string {
-	if r.Kind == schema.BelongsTo && !s.usable(r.Related) {
+// misnamed reports whether the models that a call attaches may be meant for another
+// relationship than r: r doesn't hold them, or one with a join table does too. A key says
+// nothing of its model.
+func (s Site) misnamed(r *schema.Relation) bool {
+	key := pointee(s.Call.Key)
+	if _, isModel := key.Underlying().(*types.Struct); !isModel {
+		return false
+	}
+
+	return !s.holds(r, key) || slices.ContainsFunc(s.Model.Relations, func(other *schema.Relation) bool {
+		return other.Kind.Joined() && s.holds(other, key)
+	})
+}
+
+// holds reports whether r is a relationship to t.
+func (s Site) holds(r *schema.Relation, t types.Type) bool {
+	if r.Kind == schema.MorphTo {
+		return implements(t, r)
+	}
+
+	return types.Identical(s.Reader.ModelOf(r.Related), t)
+}
+
+// implements reports whether r, a morph_to relationship, can refer to a t.
+func implements(t types.Type, r *schema.Relation) bool {
+	// The type of a morph_to field is an interface.
+	return types.Implements(types.NewPointer(t), r.Related.Underlying().(*types.Interface))
+}
+
+// OwnKey is the hint for a Relate through r, a belongs_to or morph_to relationship. The
+// framework says to use Associate, which a factory doesn't have. When the children fit
+// another relationship that Has takes, or don't fit r, the name may be what is wrong.
+func (s Site) OwnKey(r *schema.Relation) string {
+	given := s.Call.Related
+	if s.Call.Factory == "" || !s.usable(given) || !s.holds(r, given) || slices.ContainsFunc(s.Model.Relations, func(other *schema.Relation) bool {
+		return other.Kind != schema.BelongsTo && other.Kind != schema.MorphTo && s.holds(other, given)
+	}) {
 		return ""
 	}
 
 	return "call For instead, with the parent"
 }
 
-// OwnKey is the hint for a Relate through r, a belongs_to or morph_to relationship. The
-// framework says to use Associate, which a factory doesn't have.
-func (s Site) OwnKey(r *schema.Relation) string {
-	if s.Call.Factory == "" {
-		return ""
-	}
-
-	return s.parent(r)
-}
-
 // NotParent is the hint for given, a model that For or Associate takes as the parent
-// through r, which isn't belongs_to or morph_to. Either another relationship holds given,
-// or r does, and then given refers to the call's model. byFactory reports that For is
+// through r, which isn't belongs_to or morph_to. Either another relationship can refer to
+// given, and the name is wrong, or r holds given, and the function is. When both are so, as
+// for the children of a tree, the call doesn't tell which. byFactory reports that For is
 // given a factory of the model, not one that exists.
 func (s Site) NotParent(r *schema.Relation, given types.Type, byFactory bool) string {
-	parents := parentsOf(s.Model, given)
+	parents, held := parentsOf(s.Model, given), s.holds(r, given)
 	switch {
-	case !s.usable(given) || len(parents) > 1:
+	case !s.usable(given) || held == (len(parents) > 0) || len(parents) > 1:
 		return ""
-	case len(parents) == 1:
+	case !held:
 		return fmt.Sprintf("name %q instead, which refers to a %s", parents[0].Name, schema.TypeString(given))
-	case !types.Identical(s.Reader.ModelOf(r.Related), given) || !s.settable(r):
+	case !s.settable(r):
 		return ""
 	case s.Call.Name == "Associate" && !r.Kind.Joined():
 		owner, columns := s.link(r)
@@ -133,8 +161,7 @@ func parentsOf(m *schema.Model, t types.Type) []*schema.Relation {
 		case schema.BelongsTo:
 			fits = types.Identical(r.Related, t)
 		case schema.MorphTo:
-			// The type of a morph_to field is an interface.
-			fits = types.Implements(types.NewPointer(t), r.Related.Underlying().(*types.Interface))
+			fits = implements(t, r)
 		}
 		// The framework finds the last of two with one name.
 		if fits && m.Relation(r.Name) == r {
@@ -187,7 +214,8 @@ func (s Site) Nameless(key types.Type) string {
 // speaks of created_at, which the call doesn't name.
 func (s Site) Unnamed(column string) string {
 	hint := s.Call.Name + "() orders by " + column + ": name another column"
-	near := suggest.Nearest(column, s.Model.Columns)
+	// The time of the last change is another order than that of the creation.
+	near := suggest.Nearest(column, slices.DeleteFunc(slices.Clone(s.Model.Columns), func(c string) bool { return c == "updated_at" }))
 	switch {
 	case s.columnIs(near, isTime):
 		return hint + fmt.Sprintf(", such as %q", near)
@@ -215,13 +243,11 @@ var hookSignatures = map[string]string{
 // Hook is the hint for m, whose Problem is a method named as a hook of the framework's
 // that has another signature.
 func Hook(pass *analysis.Pass, m *schema.Model) string {
-	t := types.NewPointer(m.Type)
-	// Another Problem has no method. Reflect finds none with type parameters of its own.
-	if jobtype.Method(t, m.WrongHook) == nil {
+	if m.WrongHook == "" {
 		return ""
 	}
 
-	return jobtype.Redeclare(pass, t, m.WrongHook, hookSignatures[m.WrongHook])
+	return jobtype.Redeclare(pass, types.NewPointer(m.Type), m.WrongHook, hookSignatures[m.WrongHook])
 }
 
 // WithoutJoinRow is the hint for m, a type that holds a join row, where the framework takes
@@ -249,7 +275,7 @@ func (s Site) settable(r *schema.Relation) bool {
 	values := []types.Type{types.Typ[types.String], local}
 	for i, value := range values[len(values)-len(columns):] {
 		field, ok := owner.ColumnType(columns[i])
-		if !ok || !holds(pointee(field), pointee(value)) {
+		if !ok || !takes(pointee(field), pointee(value)) {
 			return false
 		}
 	}
@@ -277,15 +303,19 @@ func (s Site) link(r *schema.Relation) (*schema.Model, []string) {
 	return related, []string{cmp.Or(r.Option("foreign_key"), lstr.Snake(s.Model.Name)+"_id")}
 }
 
+func hasColumns(m *schema.Model, columns []string) bool {
+	return !slices.ContainsFunc(columns, func(column string) bool { return !m.HasColumn(column) })
+}
+
 func (s Site) usable(t types.Type) bool {
 	m := s.Reader.Read(t)
 
 	return m != nil && m.Usable()
 }
 
-// holds reports whether the framework's assign (model/hooks.go) can set a field of a type
+// takes reports whether the framework's assign (model/hooks.go) can set a field of a type
 // to a value of another: of the same type, or two numbers, or two texts.
-func holds(field, value types.Type) bool {
+func takes(field, value types.Type) bool {
 	return types.Identical(field, value) || isNumber(field) && isNumber(value) || isText(field) && isText(value)
 }
 
@@ -327,9 +357,14 @@ func Inverse(owner, related *schema.Model) string {
 
 // KeyField is the hint for a belongs_to or morph_to relationship r of owner's whose column,
 // which the tag doesn't name, has no field: the field that the column's name asks for.
-func KeyField(owner *schema.Model, r *schema.Relation, column string) string {
+// related is the model of a belongs_to relationship, or nil for one that can't be read.
+func KeyField(owner, related *schema.Model, r *schema.Relation, column string) string {
 	if strings.HasSuffix(r.Name, "_id") {
 		// The relationship has the name that its column should have.
+		return ""
+	}
+	if related != nil && related.HasColumn(lstr.Snake(owner.Name)+"_id") {
+		// The related model has the key, so has_one may be what is meant.
 		return ""
 	}
 	name := lstr.Studly(column)

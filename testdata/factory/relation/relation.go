@@ -167,6 +167,41 @@ var Turned = []func(){
 	},
 }
 
+// Team has an owner, members, and guests, who are all of one model.
+type Team struct {
+	ID      int64
+	OwnerID int64
+	Owner   *Member  `model:"belongs_to"`
+	Members []Member `model:"has_many"`
+	Guests  []Member `model:"belongs_to_many"`
+}
+
+type Member struct {
+	ID     int64
+	TeamID int64
+}
+
+// Unclear are the cases of a factory whose model fits the named relationship, or not, and
+// another that the method takes, or none.
+var Unclear = []func(){
+	func() { newOf[Team]().For(newOf[Member](), "owner") },
+	func() { newOf[Team]().Has(1, newOf[Member](), "members") },
+	func() { newOf[Team]().For(newOf[Member](), "members") },             // want `factory\.For reads a foreign key of the Team, but Team's members is a has_many relationship, not belongs_to or morph_to$`
+	func() { newOf[Team]().For(newOf[Member](), "guests") },              // want `factory\.For reads a foreign key of the Team, but Team's guests is a belongs_to_many relationship, not belongs_to or morph_to$`
+	func() { newOf[Team]().Has(3, notes, "owner") },                      // want `Relate sets a foreign key that refers to the Team, but Team's owner is the Team's own foreign key: use Associate$`
+	func() { newOf[Team]().Has(3, newOf[Member](), "owner") },            // want `Relate sets a foreign key that refers to the Team, but Team's owner is the Team's own foreign key: use Associate$`
+	func() { newOf[Team]().HasWith(1, newOf[Member](), nil, "members") }, // want `AttachWith writes a join table, but Team's members is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
+	func() { newOf[Chapter]().Has(1, tags, "book") },                     // want `Relate sets a foreign key that refers to the Chapter, but Chapter's book is the Chapter's own foreign key: use Associate$`
+	func() { newOf[owned]().Has(1, newOf[noID](), "owner") },             // want `Relate sets a foreign key that refers to the owned, but owned's owner is the owned's own foreign key: use Associate$`
+}
+
+// owned belongs to a noID, which the framework can't read as a model.
+type owned struct {
+	ID      int64
+	OwnerID int64
+	Owner   *noID `model:"belongs_to"`
+}
+
 // Has are the cases of Has and HasOne, which find the relationship, then
 // call model.Relate.
 var Has = []func(){
@@ -225,8 +260,8 @@ var Attach = []func(){
 	func() { _, _ = authors.AttachTo("tags", 1).Create(ctx) },
 	func() { _, _ = authors.AttachWith(links, "tags").Create(ctx) },
 	func() { _, _ = authors.Has(1, books, "books").AttachTo("tags", 1).Create(ctx) },
-	func() { _, _ = authors.AttachTo("books", 1).Create(ctx) },       // want `AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Book's author_id in AfterCreating instead\))$`
-	func() { _, _ = authors.AttachWith(links, "books").Create(ctx) }, // want `AttachWith writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Book's author_id in AfterCreating instead\))$`
+	func() { _, _ = authors.AttachTo("books", 1).Create(ctx) },       // want `AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(update Book's author_id in AfterCreating instead\))$`
+	func() { _, _ = authors.AttachWith(links, "books").Create(ctx) }, // want `AttachWith writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(update Book's author_id in AfterCreating instead\))$`
 	func() { _, _ = authors.AttachTo("tagz", 1).Create(ctx) },        // want `Author has no relationship "tagz": its relationships are books, notes, tags(?<hint> \(did you mean "tags"\?\))$`
 }
 

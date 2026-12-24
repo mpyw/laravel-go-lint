@@ -131,7 +131,7 @@ A report is in the framework's words. `Relate`, `Associate`, `AttachTo`, and `At
 ```
 
 </td>
-<td><code>AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (set Book's author_id in AfterCreating instead)</code></td>
+<td><code>AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (update Book's author_id in AfterCreating instead)</code></td>
 </tr>
 <tr>
 <td>
