@@ -533,5 +533,14 @@ class DocsLinkTests(unittest.TestCase):
         self.assertEqual([e.split(": ")[0] for e in errors], ["docs/models.md:1", "docs/sub/x.md", "docs/sub/x.md:1"])
 
 
+class ConflictMarkers(unittest.TestCase):
+    def test_a_marker_is_an_error_and_a_heading_is_not(self):
+        text = "Title\n=======\n" + "<" * 7 + " HEAD\na\n" + ">" * 7 + " main\n"
+        self.assertEqual(
+            d.marker_errors("x.md", text),
+            ["x.md:3: a merge conflict isn't resolved", "x.md:5: a merge conflict isn't resolved"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

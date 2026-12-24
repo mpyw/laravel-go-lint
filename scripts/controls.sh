@@ -3296,6 +3296,22 @@ control --in-place "a missed query runs inside its transaction" testdata/databas
 control "the words of txbypass need a row in SITES.md" internal/sites/sites_test.go \
     's/, "transaction"\}/}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# No analyzer panics on code that compiles, however odd.
+control "the parent of a relationship is one of the arguments" internal/model/check/check.go \
+    's/if at >= len\(c\.Expr\.Args\) \{/if false {/' \
+    go test -count=1 -run TestNoAnalyzerPanicsOnTheFixtures ./internal/oddcode
+control "the target of Ignore is one of the arguments" internal/model/check/check.go \
+    's/ \|\| len\(c\.Expr\.Args\) == 0 \{/ {/' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "a JobOptions of any signature returns the options" internal/queue/optional/optional.go \
+    's/if jobtype\.Signature\(t, options\) != methods\[0\]\.signature \{/if false {/' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "a form with a type parameter has a size" internal/validation/form/pointer.go \
+    's/ \|\| schema\.HasTypeParam\(at\.around\[0\]\)//' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "a model with type arguments has a name" internal/event/parameter/parameter.go \
+    's/if m == nil \|\| /if /' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
     's/ContainsAny\(uri, " \\t"\)/ContainsAny(uri, "\\t")/' \
@@ -7271,10 +7287,10 @@ control "a FromRoute with two names reads the first" internal/event/parameter/pa
     's/case fn\.Name\(\) == "FromRoute" && /case fn.Name() == "" \&\& /' \
     go test -count=1 ./broadcastchannel
 control "a FromRoute of no model reads a parameter" internal/event/parameter/parameter.go \
-    's/if !m\.Usable\(\) \{/if !m.Usable() \&\& false {/' \
+    's/!m\.Usable\(\) \{/!m.Usable() \&\& false {/' \
     go test -count=1 ./broadcastchannel
 control "a type parameter is a model" internal/event/parameter/parameter.go \
-    's/if schema\.HasTypeParam\(t\) \{/if schema.HasTypeParam(t) \&\& false {/' \
+    's/if m == nil \|\| /if /' \
     go test -count=1 ./broadcastchannel
 control "the events page shows a report that event doesn't give" docs/events.md \
     's/<code>the listener for model\.Deleted\[any\]/<code>the listener for model.Deleted[User]/' \

@@ -13,6 +13,8 @@ coverage:
       default:
         informational: true
 
-# The Lean model's runner ships nothing; coverage.sh leaves it out too.
+# The Lean model's runner and the writer of odd code ship nothing; coverage.sh
+# leaves them out too.
 ignore:
   - internal/leanmodel
+  - internal/oddcode

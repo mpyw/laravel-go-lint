@@ -138,10 +138,10 @@ jobs:
   proof:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    # The jobs take about 12 minutes. A runner that dies leaves its job
-    # running for hours, so this ends it. The tests time out before it, to
-    # print where they hang.
-    timeout-minutes: 30
+    # The jobs take about 12 minutes, but for the controls, whose shards take
+    # up to 24. A runner that dies leaves its job running for hours, so this
+    # ends it. The tests time out before it, to print where they hang.
+    timeout-minutes: ${{ startsWith(matrix.name, 'Controls') && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:
