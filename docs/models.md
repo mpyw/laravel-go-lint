@@ -32,7 +32,15 @@ type User struct {
 
 ## What it reports
 
+Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. `u`, `p`, `c`, and `a` are a `User`, a `Post`, a `Comment`, and an `Address`, `admin` is a `Role`, and `comments` is a function of a `*model.Builder[Comment]`.
+
+A report is in the framework's words. Where these don't show what to change, a hint follows them in parentheses.
+
 ### modelrelation
+
+A name and a type that don't fit have two fixes: another type, or another name. The examples show one of them. `HasWhere("posts", comments)` may be meant for the comments of the posts, as below, or for the posts.
+
+A `has_many` relationship has no join table. The key is a column of the related row, so an `AttachTo` becomes an update of that column.
 
 <table>
 <thead>
@@ -42,9 +50,10 @@ type User struct {
 <tr>
 <td>
 
-```go
-model.Query[User]().
-	With("posts.coments")
+```diff
+ model.Query[User]().
+-	With("posts.coments")
++	With("posts.comments")
 ```
 
 </td>
@@ -53,20 +62,26 @@ model.Query[User]().
 <tr>
 <td>
 
-```go
-model.Query[Image]().
-	With("imageable.posts")
+```diff
+ model.Query[Image]().
+-	With("imageable.posts")
++	WithWhere("imageable", func(
++		q *model.Builder[User],
++	) *model.Builder[User] {
++		return q.With("posts")
++	})
 ```
 
 </td>
-<td><code>Image's imageable is a morph_to relationship, so "imageable.posts" can't load past it: load each model's relationships with WithWhere("imageable", func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) })</code></td>
+<td><code>Image's imageable is a morph_to relationship, so "imageable.posts" can't load past it: load each model's relationships with WithWhere("imageable", func(q *model.Builder[M]) *model.Builder[M] { return q.With(...) }) (M is a model that imageable holds: add a WithWhere for each)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-model.Query[User]().
-	HasWhere("posts", comments)
+```diff
+ model.Query[User]().
+-	HasWhere("posts", comments)
++	HasWhere("posts.comments", comments)
 ```
 
 </td>
@@ -75,50 +90,74 @@ model.Query[User]().
 <tr>
 <td>
 
-```go
-model.Related[Comment](&u, "posts")
+```diff
+-model.Related[Comment](&u, "posts")
++model.Related[Post](&u, "posts")
 ```
 
 </td>
-<td><code>User's posts are models.Post models, but Related was given a function of a *model.Builder[models.Comment]</code></td>
+<td><code>User's posts are models.Post models, but Related was given a function of a *model.Builder[models.Comment] (make the type argument of Related models.Post, or name another relationship)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-model.AttachTo(ctx, &u, "posts", 1)
+```diff
+-model.AttachTo(ctx, &u, "posts", 1)
++model.Query[Post]().
++	WhereEq("id", 1).
++	Update(ctx, db.Values{"user_id": u.ID})
 ```
 
 </td>
-<td><code>AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+<td><code>AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (set Post's user_id instead)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-model.Attach(ctx, &u, "roles", "admin")
+```diff
+-model.Attach(ctx, &u, "roles", "admin")
++model.AttachTo(ctx, &u, "roles", admin.ID)
 ```
 
 </td>
-<td><code>pass a relationship name to model.AttachTo when using keys of type string</code>. <code>Attach</code> takes no name, so both strings are keys</td>
+<td><code>pass a relationship name to model.AttachTo when using keys of type string (call AttachTo: the relationship's name first, then the IDs)</code>. <code>Attach</code> takes no name, so both strings are keys</td>
 </tr>
 <tr>
 <td>
 
-```go
-model.Query[User]().
-	WithSum("posts", "title")
+```diff
+-model.Associate(&p, &c, "comments")
++model.Relate(&p, &c, "comments")
 ```
 
 </td>
-<td><code>User has no field for the sum of its posts: add a field tagged model:"sum=posts.title"</code></td>
+<td><code>Associate reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (call Relate instead, which sets Comment's post_id)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-model.Query[Post]().
-	WhereBelongsTo(&c, "user")
+```diff
+ type Writer struct {
+ 	ID         int64
+ 	Posts      []Post `model:"has_many,` +
+ 		`foreign_key=user_id"`
++	PostsVotes *int64 `model:"sum=posts.votes"`
+ }
+
+ model.Query[Writer]().
+ 	WithSum("posts", "votes")
+```
+
+</td>
+<td><code>Writer has no field for the sum of its posts: add a field tagged model:"sum=posts.votes"</code>. The result needs a field of the model to go to. Its name is free</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ model.Query[Post]().
+-	WhereBelongsTo(&c, "user")
++	WhereBelongsTo(&u, "user")
 ```
 
 </td>
@@ -127,9 +166,10 @@ model.Query[Post]().
 <tr>
 <td>
 
-```go
-model.Query[User]().
-	HasCount("posts", "like", 2)
+```diff
+ model.Query[User]().
+-	HasCount("posts", "like", 2)
++	HasCount("posts", ">=", 2)
 ```
 
 </td>
@@ -138,31 +178,35 @@ model.Query[User]().
 <tr>
 <td>
 
-```go
-posts.For(u, "comments")
+```diff
+-posts.For(u, "comments")
++posts.For(u, "user")
 ```
 
 </td>
-<td><code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to</code></td>
+<td><code>factory.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to (name "user" instead, which refers to a models.User)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-users.HasWith(1, posts, nil, "posts")
+```diff
+-users.HasWith(1, posts, nil, "posts")
++users.Has(1, posts, "posts")
 ```
 
 </td>
-<td><code>AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many</code></td>
+<td><code>AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many (call Has instead: posts has no join table for the values of HasWith)</code></td>
 </tr>
 </tbody>
 </table>
 
-The last two are factories of `go.laravel.com/factory`, whose `users` and `posts` are a `*factory.Factory[User]` and a `*factory.Factory[Post]`. A factory method that takes a relationship name finds the relationship by it, then calls model functions with it, so it gets their checks, in their words. `For` also checks that the relationship accepts the parent, then calls `Associated`. `Has` and `HasOne` call `Relate`, and `HasWith` calls `Relate`, then `AttachWith`. `AttachTo` and `AttachWith` call the model functions of their names when `Create` runs, and are reported where they are called. See [Factories](factories.md).
+The last two are factories of `go.laravel.com/factory`, whose `users` and `posts` are a `*factory.Factory[User]` and a `*factory.Factory[Post]`. A factory method that takes a relationship name finds the relationship by it, then calls model functions with it, so it gets their checks, in their words, which may name a function that a factory doesn't have. `For` also checks that the relationship accepts the parent, then calls `Associated`. `Has` and `HasOne` call `Relate`, and `HasWith` calls `Relate`, then `AttachWith`. `AttachTo` and `AttachWith` call the model functions of their names when `Create` runs, and are reported where they are called. See [Factories](factories.md).
 
 A relationship name is the last argument of most calls, as in `model.Relate(&u, &p, "posts")`. Without it, the framework picks the one relationship that fits the models' types, and panics when none or several do. The analyzers don't check that choice yet, and check only how many names a call passes: more than one panics.
 
 ### modelcolumn
+
+`Latest` and `Oldest` have a second fix. When the table has a `created_at` column, add a field for it, such as `CreatedAt time.Time`.
 
 <table>
 <thead>
@@ -172,9 +216,10 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 <tr>
 <td>
 
-```go
-model.Query[User]().
-	Where("nmae", "=", "x")
+```diff
+ model.Query[User]().
+-	Where("nmae", "=", "x")
++	Where("name", "=", "x")
 ```
 
 </td>
@@ -183,9 +228,10 @@ model.Query[User]().
 <tr>
 <td>
 
-```go
-model.Query[User]().
-	Where("users.whatever", "=", 1)
+```diff
+ model.Query[User]().
+-	Where("users.whatever", "=", 1)
++	Where("users.country_id", "=", 1)
 ```
 
 </td>
@@ -194,9 +240,10 @@ model.Query[User]().
 <tr>
 <td>
 
-```go
-model.Query[User]().
-	WhereRelationEq("posts", "titel", "x")
+```diff
+ model.Query[User]().
+-	WhereRelationEq("posts", "titel", "x")
++	WhereRelationEq("posts", "title", "x")
 ```
 
 </td>
@@ -205,9 +252,11 @@ model.Query[User]().
 <tr>
 <td>
 
-```go
-model.Query[User]().
-	Where("address", "!=", a)
+```diff
+ model.Query[User]().
+-	Where("address", "!=", a)
++	Where("address_street", "!=", a.Street).
++	OrWhere("address_city", "!=", a.City)
 ```
 
 </td>
@@ -216,10 +265,11 @@ model.Query[User]().
 <tr>
 <td>
 
-```go
-model.Update(ctx, &u, db.Values{
-	"emal": "a@example.com",
-})
+```diff
+ model.Update(ctx, &u, db.Values{
+-	"emal": "a@example.com",
++	"email": "a@example.com",
+ })
 ```
 
 </td>
@@ -228,18 +278,20 @@ model.Update(ctx, &u, db.Values{
 <tr>
 <td>
 
-```go
-model.Query[User]().Latest()
+```diff
+-model.Query[User]().Latest()
++model.Query[User]().Latest("id")
 ```
 
 </td>
-<td><code>User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city</code>. <code>Latest</code> and <code>Oldest</code> order by <code>created_at</code> when they are given no column</td>
+<td><code>User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city (Latest() orders by created_at: name another column, such as "id")</code>. <code>Latest</code> and <code>Oldest</code> order by <code>created_at</code> when they are given no column</td>
 </tr>
 <tr>
 <td>
 
-```go
-model.Unique[User]("emali")
+```diff
+-model.Unique[User]("emali")
++model.Unique[User]("email")
 ```
 
 </td>
@@ -248,17 +300,55 @@ model.Unique[User]("emali")
 <tr>
 <td>
 
-```go
-model.Query[*User]()
+```diff
+-model.Query[*User]()
++model.Query[User]()
 ```
 
 </td>
 <td><code>a model is a struct value with an ID field, not a pointer: use models.User instead of *models.User</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+-model.Unique[UserRole]("name")
++model.Unique[Role]("name")
+```
+
+</td>
+<td><code>Unique[models.UserRole] requires a model type, not a join-row wrapper (use models.Role, which has no join row)</code>. A <code>UserRole</code> is a <code>Role</code> with its row of the join table</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Invoice struct {
+ 	ID     int64
+ 	Status string
+ }
+
+-func (i *Invoice) Creating() {
++func (i *Invoice) Creating(
++	ctx context.Context,
++) error {
+ 	i.Status = "draft"
++
++	return nil
+ }
+
+ model.Create(ctx, &Invoice{})
+```
+
+</td>
+<td><code>requests.Invoice's Creating method is func(*requests.Invoice), but a hook is func(context.Context) error, so it would never run (declare it as Creating(ctx context.Context) error)</code></td>
+</tr>
 </tbody>
 </table>
 
 ### modeltag
+
+A report on a scope says that the related model has the method, and means that it needs it.
 
 <table>
 <thead>
@@ -268,11 +358,12 @@ model.Query[*User]()
 <tr>
 <td>
 
-```go
-type Owner struct {
-	ID    int64
-	Posts []Post `model:"hasmany"`
-}
+```diff
+ type Owner struct {
+ 	ID    int64
+-	Posts []Post `model:"hasmany"`
++	Posts []Post `model:"has_many"`
+ }
 ```
 
 </td>
@@ -281,11 +372,12 @@ type Owner struct {
 <tr>
 <td>
 
-```go
-type Owner struct {
-	ID    int64
-	Posts *Post `model:"has_many"`
-}
+```diff
+ type Owner struct {
+ 	ID    int64
+-	Posts *Post `model:"has_many"`
++	Posts []Post `model:"has_many"`
+ }
 ```
 
 </td>
@@ -294,12 +386,13 @@ type Owner struct {
 <tr>
 <td>
 
-```go
-type Owner struct {
-	ID    int64
-	Posts []Post `model:"has_many"`
-	Total *int   `model:"count"`
-}
+```diff
+ type Owner struct {
+ 	ID         int64
+ 	Posts      []Post `model:"has_many"`
+-	Total      *int   `model:"count"`
++	PostsCount *int   `model:"count"`
+ }
 ```
 
 </td>
@@ -308,13 +401,14 @@ type Owner struct {
 <tr>
 <td>
 
-```go
-type Owner struct {
-	ID       int64
-	Posts    []Post    `model:"has_many"`
-	Comments []Comment `model:"has_many_through,` +
-		`through=posts.coments"`
-}
+```diff
+ type Owner struct {
+ 	ID       int64
+ 	Posts    []Post    `model:"has_many"`
+ 	Comments []Comment `model:"has_many_through,` +
+-		`through=posts.coments"`
++		`through=posts.comments"`
+ }
 ```
 
 </td>
@@ -323,16 +417,42 @@ type Owner struct {
 <tr>
 <td>
 
-```go
-type Owner struct {
-	ID    int64
-	Posts []Post `model:"has_many,` +
-		`scope=Featured"`
-}
+```diff
+ type Owner struct {
+ 	ID    int64
+ 	Posts []Post `model:"has_many,` +
+ 		`scope=Featured"`
+ }
+
+ type Post struct {
+ 	ID    int64
+ 	Votes int64
+ }
++
++func (Post) Featured(
++	q *model.Builder[Post],
++) *model.Builder[Post] {
++	return q.Where("votes", ">=", 100)
++}
 ```
 
 </td>
-<td><code>Owner.Posts's tag has the option scope=Featured, so Post has the method func (Post) Featured(q *model.Builder[Post]) *model.Builder[Post]</code></td>
+<td><code>Owner.Posts's tag has the option scope=Featured, so Post has the method func (Post) Featured(q *model.Builder[Post]) *model.Builder[Post] (Post has no method with this signature: declare it)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Reply struct {
+ 	ID     int64
+ 	Body   string
++	UserID int64
+ 	User   *User `model:"belongs_to"`
+ }
+```
+
+</td>
+<td><code>the user relationship reads Reply's user_id column, but Reply has no field for it (add the field UserID to Reply, or name its column with foreign_key)</code></td>
 </tr>
 </tbody>
 </table>

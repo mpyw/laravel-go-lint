@@ -5,7 +5,6 @@
 package modeltag
 
 import (
-	"cmp"
 	"go/ast"
 	"go/types"
 	"strings"
@@ -14,6 +13,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/model/fix"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 )
@@ -147,7 +148,11 @@ func (t *tags) keys(r *schema.Relation) {
 	owner := t.model
 	switch r.Kind {
 	case schema.BelongsTo:
-		t.keyField(r, owner, cmp.Or(r.Option("foreign_key"), r.Name+"_id"))
+		if key := r.Option("foreign_key"); key != "" {
+			t.keyField(r, owner, key)
+		} else {
+			t.ownKeyField(r, r.Name+"_id")
+		}
 		if key := r.Option("owner_key"); key != "" {
 			if related := t.read(r.Related); related != nil {
 				t.keyField(r, related, key)
@@ -173,14 +178,24 @@ func (t *tags) keys(r *schema.Relation) {
 		}
 	case schema.MorphTo:
 		// Loading, Has, Associate and Associated all read both fields.
-		t.keyField(r, owner, r.Name+"_type")
-		t.keyField(r, owner, r.Name+"_id")
+		t.ownKeyField(r, r.Name+"_type")
+		t.ownKeyField(r, r.Name+"_id")
 	}
 }
 
 func (t *tags) keyField(r *schema.Relation, m *schema.Model, column string) {
+	t.missingKey(r, m, column, "")
+}
+
+// ownKeyField is keyField for a column of the model itself that the tag doesn't
+// name.
+func (t *tags) ownKeyField(r *schema.Relation, column string) {
+	t.missingKey(r, t.model, column, fix.KeyField(t.model, r, column))
+}
+
+func (t *tags) missingKey(r *schema.Relation, m *schema.Model, column, change string) {
 	if !m.HasColumn(column) {
-		t.report(r.Field, "the %s relationship reads %s's %s column, but %s has no field for it", r.Name, m.Name, column, m.Name)
+		t.reportFix(r.Field, change, "the %s relationship reads %s's %s column, but %s has no field for it", r.Name, m.Name, column, m.Name)
 	}
 }
 
@@ -242,7 +257,7 @@ func (t *tags) inverse(r *schema.Relation) {
 	case inverse == nil:
 		t.report(r.Field, "%s has no relationship %q: %s", related.Name, name, relations(related))
 	case inverse.Kind != schema.MorphTo:
-		t.report(r.Field, "%s's %s names %s's %s, which is a %s relationship, not morph_to", t.model.Name, r.Name, related.Name, name, inverse.Kind)
+		t.reportFix(r.Field, fix.Inverse(t.model, related), "%s's %s names %s's %s, which is a %s relationship, not morph_to", t.model.Name, r.Name, related.Name, name, inverse.Kind)
 	default:
 		iface, ok := inverse.Related.Underlying().(*types.Interface)
 		if ok && !types.Implements(types.NewPointer(t.model.Model), iface) {
@@ -308,7 +323,21 @@ func (t *tags) scope(r *schema.Relation) {
 	case !builder.Usable() || types.Identical(builder.Model, related.Model):
 		return
 	}
-	t.report(r.Field, "%s.%s's tag has the option scope=%s, so %s has the method func (%[4]s) %[3]s(q *model.Builder[%[4]s]) *model.Builder[%[4]s]", t.model.Name, r.Field.Name(), name, named.Obj().Name())
+	t.reportFix(r.Field, unscoped(t.pass, named, name), "%s.%s's tag has the option scope=%s, so %s has the method func (%[4]s) %[3]s(q *model.Builder[%[4]s]) *model.Builder[%[4]s]", t.model.Name, r.Field.Name(), name, named.Obj().Name())
+}
+
+// unscoped is the hint for a scope option whose name is no scope of related. The
+// framework says that related has the method.
+func unscoped(pass *analysis.Pass, related *types.Named, name string) string {
+	if !ast.IsExported(name) {
+		return "the framework finds only an exported method: start its name with a capital"
+	}
+	none := related.Obj().Name() + " has no method with this signature"
+	if hint.Editable(pass, related) {
+		return none + ": declare it"
+	}
+
+	return none
 }
 
 func relations(m *schema.Model) string {
@@ -331,8 +360,14 @@ func (t *tags) read(typ types.Type) *schema.Model {
 // report reports the field v, when the type declares it, and reports nothing
 // when it isn't known how reflect writes a type among args.
 func (t *tags) report(v *types.Var, format string, args ...any) {
+	t.reportFix(v, "", format, args...)
+}
+
+// reportFix is report with a hint of what to change after the framework's
+// words, or with none for "".
+func (t *tags) reportFix(v *types.Var, change, format string, args ...any) {
 	f, ok := t.fields[v]
-	words := schema.TypeWords(format, args...)
+	words := hint.Add(schema.TypeWords(format, args...), change)
 	if !ok || words == "" {
 		return
 	}

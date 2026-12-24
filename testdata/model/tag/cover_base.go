@@ -11,7 +11,7 @@ import (
 type BasedPost struct {
 	model.Model
 	ID    int64
-	Owner *Owner `model:"belongs_to"` // want `the owner relationship reads BasedPost's owner_id column, but BasedPost has no field for it`
+	Owner *Owner `model:"belongs_to"` // want `the owner relationship reads BasedPost's owner_id column, but BasedPost has no field for it(?<hint> \(add the field OwnerID to BasedPost, or name its column with foreign_key\))$`
 }
 
 // BasedPlain embeds model.Model and has no tagged field of its own, so it

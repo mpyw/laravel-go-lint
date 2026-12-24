@@ -43,7 +43,7 @@ var Names = []func(){
 	func() { model.Query[User]().With("zzz") },              // want `User has no relationship "zzz": its relationships are country, posts, roles, image, comments$`
 	func() { model.Query[Country]().With("users") },         // want `Country has no relationship "users": it has none, so tag a field such as model:"has_many"`
 	func() { model.Query[Dup]().With("ownr_id.posts") },     // want `Dup has no relationship "ownr_id": its relationships are owner_id, owner_id$`
-	func() { model.Query[Image]().With("imageable.posts") }, // want `Image's imageable is a morph_to relationship, so "imageable\.posts" can't load past it: load each model's relationships with WithWhere\("imageable", func\(q \*model\.Builder\[M\]\) \*model\.Builder\[M\] \{ return q\.With\(\.\.\.\) \}\)`
+	func() { model.Query[Image]().With("imageable.posts") }, // want `Image's imageable is a morph_to relationship, so "imageable\.posts" can't load past it: load each model's relationships with WithWhere\("imageable", func\(q \*model\.Builder\[M\]\) \*model\.Builder\[M\] \{ return q\.With\(\.\.\.\) \}\)(?<hint> \(M is a model that imageable holds: add a WithWhere for each\))$`
 	func() { model.Query[User]().With(name) },
 	func() { model.Query[User]().With(names...) },
 	func() { model.Query[User]().Has("posts.comments").DoesntHave("roles").OrHas("image") },
@@ -65,7 +65,7 @@ var Names = []func(){
 var Related = []func(){
 	func() { model.Query[User]().HasWhere("posts", posts) },
 	func() { model.Query[User]().HasWhere("posts.comments", comments) },
-	func() { model.Query[User]().HasWhere("posts", comments) }, // want `User's posts are models.Post models, but HasWhere was given a function of a \*model.Builder\[models.Comment\]`
+	func() { model.Query[User]().HasWhere("posts", comments) }, // want `User's posts are models.Post models, but HasWhere was given a function of a \*model.Builder\[models.Comment\]$`
 	func() { model.Query[User]().HasWhere("roles", roles) },
 	func() { model.Query[User]().HasWhere("roles", userRoles) },
 	func() { model.Query[Image]().HasWhere("imageable", users) },
@@ -74,7 +74,7 @@ var Related = []func(){
 	func() { _ = model.LoadWhere(ctx, &u, "posts", comments) },                                    // want `User's posts are models.Post models, but WithWhere was given a function of a \*model.Builder\[models.Comment\]`
 	func() {},
 	func() { model.Related[Post](&u, "posts") },
-	func() { model.Related[Comment](&u, "posts") },  // want `User's posts are models.Post models, but Related was given a function of a \*model.Builder\[models.Comment\]`
+	func() { model.Related[Comment](&u, "posts") },  // want `User's posts are models.Post models, but Related was given a function of a \*model.Builder\[models.Comment\](?<hint> \(make the type argument of Related models\.Post, or name another relationship\))$`
 	func() { model.Related[User](&i, "imageable") }, // want `Image's imageable is a morph_to relationship, which Related can't query: load it with model\.Load, or read it with model\.FindMorph`
 	func() { model.Related[Comment](&u, "comments") },
 	func() {},
@@ -82,7 +82,7 @@ var Related = []func(){
 	func() { _ = model.CreateRelated(ctx, &u, &c, "posts") },     // want `User's posts are models.Post models, but CreateRelated was given a models.Comment`
 	func() { _ = model.CreateRelated(ctx, &p, &u, "user") },      // want `CreateRelated creates a model whose row refers to the Post, but Post's user is the Post's foreign key: create the User with model.Create, then set the key`
 	func() { _ = model.CreateRelated(ctx, &i, &u, "imageable") }, // want `CreateRelated creates a model whose row refers to the Image, but Image's imageable is the Image's own type and key columns: create the parent with model\.Create, then set it with model\.Associate`
-	func() { _ = model.Relate(&p, &u, "user") },                  // want `Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate`
+	func() { _ = model.Relate(&p, &u, "user") },                  // want `Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate$`
 	func() { _ = model.Relate(&u, &p, "posts") },
 	// Without a name, the framework picks the relationship that holds R.
 	func() { model.Related[Post](&u) },
@@ -97,30 +97,30 @@ var Related = []func(){
 // Kinds are the cases that each run one call.
 var Kinds = []func(){
 	func() { _ = model.AttachTo(ctx, &u, "roles", 1) },
-	func() { _ = model.AttachTo(ctx, &u, "posts", 1) },           // want `AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
-	func() { _, _ = model.DetachFrom(ctx, &u, "posts", 1) },      // want `DetachFrom writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
-	func() { _, _ = model.AttachMissingTo(ctx, &u, "posts", 1) }, // want `AttachMissingTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
+	func() { _ = model.AttachTo(ctx, &u, "posts", 1) },           // want `AttachTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Post's user_id instead\))$`
+	func() { _, _ = model.DetachFrom(ctx, &u, "posts", 1) },      // want `DetachFrom writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Post's user_id instead\))$`
+	func() { _, _ = model.AttachMissingTo(ctx, &u, "posts", 1) }, // want `AttachMissingTo writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Post's user_id instead\))$`
 	// Without a name, the framework infers the relationship from the
 	// models it is given, which keys aren't.
 	func() { _ = model.Attach(ctx, &u, Role{ID: 1}) },
 	func() { _ = model.AttachWith(ctx, &u, map[*Role]db.Values{{ID: 1}: {}}) },
-	func() { _ = model.Attach(ctx, &u, 1) },                                          // want `pass a relationship name to model\.AttachTo when using keys of type int`
-	func() { _, _ = model.Detach(ctx, &u, "roles") },                                 // want `pass a relationship name to model\.DetachFrom when using keys of type string`
-	func() { _, _ = model.AttachMissing(ctx, &u, int64(1)) },                         // want `pass a relationship name to model\.AttachMissingTo when using keys of type int64`
-	func() { _ = model.AttachWith(ctx, &u, map[int]db.Values{1: {}}) },               // want `pass a relationship name to model\.AttachWith when using keys of type int`
+	func() { _ = model.Attach(ctx, &u, 1) },                                          // want `pass a relationship name to model\.AttachTo when using keys of type int(?<hint> \(call AttachTo: the relationship's name first, then the IDs\))$`
+	func() { _, _ = model.Detach(ctx, &u, "roles") },                                 // want `pass a relationship name to model\.DetachFrom when using keys of type string(?<hint> \(call DetachFrom: the relationship's name first, then the IDs\))$`
+	func() { _, _ = model.AttachMissing(ctx, &u, int64(1)) },                         // want `pass a relationship name to model\.AttachMissingTo when using keys of type int64(?<hint> \(call AttachMissingTo: the relationship's name first, then the IDs\))$`
+	func() { _ = model.AttachWith(ctx, &u, map[int]db.Values{1: {}}) },               // want `pass a relationship name to model\.AttachWith when using keys of type int$`
 	func() { _, _ = model.AttachMissingWith(ctx, &u, map[int]db.Values{1: {}}) },     // want `pass a relationship name to model\.AttachMissingWith when using keys of type int`
 	func() { _ = model.UpdateJoinRow(ctx, &u, 1, db.Values{}) },                      // want `pass a relationship name to model\.UpdateJoinRow when using keys of type int`
 	func() { _ = model.AttachWith(ctx, &u, map[int]db.Values{1: {}}, "roles", "x") }, // want `pass at most one relationship name to model\.AttachWith`
-	func() { _, _ = model.Sync(ctx, &u, "comments", []int{1}) },                      // want `Sync writes a join table, but User's comments is a has_many_through relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
+	func() { _, _ = model.Sync(ctx, &u, "comments", []int{1}) },                      // want `Sync writes a join table, but User's comments is a has_many_through relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
 	func() {},
 	func() { model.Associate(&p, &u, "user") },
 	func() { model.Associate(&p, u, "user") },
-	func() { model.Associate(&p, &c, "comments") }, // want `Associate reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to`
+	func() { model.Associate(&p, &c, "comments") }, // want `Associate reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to(?<hint> \(call Relate instead, which sets Comment's post_id\))$`
 	func() { model.Associate(&p, &c, "user") },     // want `Post's user is a models.User, but Associate was given a \*models.Comment`
 	func() { model.Associate(&i, &u, "imageable") },
 	func() { model.Associate(&i, p, "imageable") },
 	func() { model.Associate(&i, &c, "imageable") }, // want `Image's imageable holds a models.Imageable, but Associate was given a \*models.Comment, which doesn't implement it`
-	func() { _ = model.Associated(&u, "posts") },    // want `Associated reads a foreign key of the User, but User's posts is a has_many relationship, not belongs_to or morph_to`
+	func() { _ = model.Associated(&u, "posts") },    // want `Associated reads a foreign key of the User, but User's posts is a has_many relationship, not belongs_to or morph_to$`
 	// Associate checks the parent before it finds the relationship.
 	func() { model.Associate(&p, &u) },
 	func() { model.Associate(&p, 1, "user") },          // want `Associate takes a model or a non-nil pointer to a model, but was given int`
@@ -143,7 +143,7 @@ var Kinds = []func(){
 	// Both of Twin's relationships are user_id, and the framework finds
 	// the last, a belongs_to_many.
 	func() { _ = model.AttachTo(ctx, &twin, "user_id", 1) },
-	func() { model.Associate(&twin, &u, "user_id") }, // want `Associate reads a foreign key of the Twin, but Twin's user_id is a belongs_to_many relationship, not belongs_to or morph_to`
+	func() { model.Associate(&twin, &u, "user_id") }, // want `Associate reads a foreign key of the Twin, but Twin's user_id is a belongs_to_many relationship, not belongs_to or morph_to$`
 }
 
 // Twin has two relationships whose names are user_id in snake case.

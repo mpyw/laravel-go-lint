@@ -9,6 +9,7 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/factory"
+	"go.laravel.com/model"
 
 	. "example.com/app/model/models"
 )
@@ -56,6 +57,23 @@ type Tag struct {
 	ID int64
 }
 
+// Chapter is created by a case of AttachTo. Use makes its table.
+type Chapter struct {
+	ID     int64
+	BookID int64
+	Book   *Book `model:"belongs_to"`
+}
+
+// Thread has two relationships that a User fits.
+type Thread struct {
+	ID       int64
+	AuthorID int64
+	EditorID int64
+	Author   *User  `model:"belongs_to"`
+	Editor   *User  `model:"belongs_to"`
+	Posts    []Post `model:"has_many,foreign_key=user_id"`
+}
+
 var (
 	ctx   = context.Background()
 	u     = User{ID: 1}
@@ -80,8 +98,21 @@ var (
 // Use makes the cases run on c, with a table for Author.
 func Use(c context.Context) {
 	ctx = c
-	if _, err := db.Exec(c, "CREATE TABLE authors (id INTEGER PRIMARY KEY, code TEXT NOT NULL)"); err != nil {
-		panic(err)
+	for _, table := range []string{
+		"CREATE TABLE authors (id INTEGER PRIMARY KEY, code TEXT NOT NULL)",
+		"CREATE TABLE books (id INTEGER PRIMARY KEY, author_id INTEGER NOT NULL)",
+		"CREATE TABLE chapters (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)",
+	} {
+		if _, err := db.Exec(c, table); err != nil {
+			panic(err)
+		}
+	}
+}
+
+// must makes an error of the framework's a panic, which the oracle sees.
+func must[M any](_ M, err error) {
+	if err != nil {
+		panic("factory: " + err.Error())
 	}
 }
 
@@ -99,16 +130,41 @@ var For = []func(){
 	func() { posts.For(users) },
 	// For reads a model's ID before the relationship, and panics when it
 	// is zero. The analyzer takes it to be set.
-	func() { posts.For(u, "comments") },                               // want `factory\.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to`
+	func() { posts.For(u, "comments") },                               // want `factory\.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to(?<hint> \(name "user" instead, which refers to a models\.User\))$`
 	func() { posts.For(&u, "usr") },                                   // want `Post has no relationship "usr": its relationships are user, comments(?<hint> \(did you mean "user"\?\))$`
 	func() { posts.For(c, "user") },                                   // want `Post's user refers to a models\.User, but factory\.For was given a models\.Comment`
-	func() { posts.For(users, "comments") },                           // want `factory\.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to`
+	func() { posts.For(users, "comments") },                           // want `factory\.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to(?<hint> \(name "user" instead, which refers to a models\.User\))$`
 	func() { posts.For(users, "usr") },                                // want `Post has no relationship "usr": its relationships are user, comments(?<hint> \(did you mean "user"\?\))$`
-	func() { users.For(roles, "roles") },                              // want `factory\.For reads a foreign key of the User, but User's roles is a belongs_to_many relationship, not belongs_to or morph_to`
+	func() { users.For(roles, "roles") },                              // want `factory\.For reads a foreign key of the User, but User's roles is a belongs_to_many relationship, not belongs_to or morph_to(?<hint> \(call Has instead: For creates a parent\))$`
 	func() { posts.For(comments, "user") },                            // want `Post's user refers to a models\.User, but factory\.For was given a models\.Comment`
 	func() { images.For(roles, "imageable") },                         // want `Image's imageable refers to a models\.Imageable, but factory\.For was given a models\.Role`
 	func() { posts.For(users, "user", "user") },                       // want `pass at most one relationship name to factory\.For`
-	func() { (*factory.Factory[Post]).For(posts, users, "comments") }, // want `factory\.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to`
+	func() { (*factory.Factory[Post]).For(posts, users, "comments") }, // want `factory\.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to(?<hint> \(name "user" instead, which refers to a models\.User\))$`
+}
+
+// Turned are the cases of a relationship that another method of a factory takes,
+// each after the call with that method. For makes a parent, and Has children.
+var Turned = []func(){
+	func() { posts.Has(1, comments, "comments") },
+	func() { posts.For(comments, "comments") },        // want `factory\.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to(?<hint> \(call Has instead: For creates a parent\))$`
+	func() { posts.For(&comments, "comments") },       // want `For takes a model or a factory, but was given a \*\*factory\.Factory\[example\.com/app/model/models\.Comment\]`
+	func() { posts.For(c, "comments") },               // want `factory\.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to$`
+	func() { posts.For(userPointer(&u), "comments") }, // want `factory\.For reads a foreign key of the Post, but Post's comments is a has_many relationship, not belongs_to or morph_to(?<hint> \(name "user" instead, which refers to a models\.User\))$`
+	func() { users.For(comments, "comments") },        // want `factory\.For reads a foreign key of the User, but User's comments is a has_many_through relationship, not belongs_to or morph_to$`
+	func() { newOf[Thread]().For(users, "author") },
+	func() { newOf[Thread]().For(users, "posts") },   // want `factory\.For reads a foreign key of the Thread, but Thread's posts is a has_many relationship, not belongs_to or morph_to$`
+	func() { newOf[keyLocal]().For(books, "books") }, // want `factory\.For reads a foreign key of the keyLocal, but keyLocal's books is a has_many relationship, not belongs_to or morph_to$`
+	func() { newOf[shop]().Has(1, users, "owner") },  // want `Relate sets a foreign key that refers to the shop, but shop's owner is the shop's own foreign key: use Associate$`
+	func() { images.For(users, "imageable") },
+	func() { must(newOf[Chapter]().For(books, "book").Create(ctx)) },
+	func() { _, _ = newOf[Chapter]().AttachTo("book", 1).Create(ctx) }, // want `AttachTo writes a join table, but Chapter's book is a belongs_to relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(call For instead, with the parent\))$`
+	func() {
+		must(authors.AfterCreating(func(ctx context.Context, a *Author) error {
+			_, err := model.Query[Book]().WhereEq("id", 1).Update(ctx, db.Values{"author_id": a.ID})
+
+			return err
+		}).Create(ctx))
+	},
 }
 
 // Has are the cases of Has and HasOne, which find the relationship, then
@@ -117,10 +173,10 @@ var Has = []func(){
 	func() { users.Has(2, posts, "posts") },
 	func() { users.HasOne(images, "image") },
 	func() { users.Has(1, roles, "roles") },
-	func() { users.Has(2, comments, "posts") },    // want `User's posts are models\.Post models, but Relate was given a models\.Comment`
-	func() { users.Has(1, userRoles, "roles") },   // want `User's roles are models\.Role models, but Relate was given a models\.UserRole`
-	func() { posts.Has(1, users, "user") },        // want `Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate`
-	func() { images.HasOne(users, "imageable") },  // want `Relate sets a foreign key that refers to the Image, but Image's imageable is the Image's own foreign key: use Associate`
+	func() { users.Has(2, comments, "posts") },    // want `User's posts are models\.Post models, but Relate was given a models\.Comment(?<hint> \(give Has a factory of models\.Post, or name another relationship\))$`
+	func() { users.Has(1, userRoles, "roles") },   // want `User's roles are models\.Role models, but Relate was given a models\.UserRole(?<hint> \(give Has a factory of models\.Role, or name another relationship\))$`
+	func() { posts.Has(1, users, "user") },        // want `Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate(?<hint> \(call For instead, with the parent\))$`
+	func() { images.HasOne(users, "imageable") },  // want `Relate sets a foreign key that refers to the Image, but Image's imageable is the Image's own foreign key: use Associate(?<hint> \(call For instead, with the parent\))$`
 	func() { users.Has(1, comments, "comments") }, // want `Relate writes through User's comments, but a through relationship only reads: write through Post's comments relationship instead`
 	func() { users.HasOne(images, "imag") },       // want `User has no relationship "imag": its relationships are country, posts, roles, image, comments(?<hint> \(did you mean "image"\?\))$`
 	// Without a name, the framework picks the relationship that holds the
@@ -141,13 +197,13 @@ var Has = []func(){
 // calls model.Relate, then model.AttachWith once Relate returns.
 var HasWith = []func(){
 	func() { users.HasWith(1, roles, pinned, "roles") },
-	func() { users.HasWith(1, posts, pinned, "posts") },       // want `AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
-	func() { users.HasWith(1, images, pinned, "image") },      // want `AttachWith writes a join table, but User's image is a morph_one relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
-	func() { authors.HasWith(1, notes, pinned, "notes") },     // want `AttachWith writes a join table, but Author's notes is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
-	func() { racks.HasWith(1, books, pinned, "books") },       // want `AttachWith writes a join table, but Rack's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
-	func() { vaults.HasWith(1, books, pinned, "books") },      // want `AttachWith writes a join table, but Vault's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
-	func() { users.HasWith(1, comments, pinned, "posts") },    // want `User's posts are models\.Post models, but Relate was given a models\.Comment`
-	func() { posts.HasWith(1, users, pinned, "user") },        // want `Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate`
+	func() { users.HasWith(1, posts, pinned, "posts") },       // want `AttachWith writes a join table, but User's posts is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(call Has instead: posts has no join table for the values of HasWith\))$`
+	func() { users.HasWith(1, images, pinned, "image") },      // want `AttachWith writes a join table, but User's image is a morph_one relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(call Has instead: image has no join table for the values of HasWith\))$`
+	func() { authors.HasWith(1, notes, pinned, "notes") },     // want `AttachWith writes a join table, but Author's notes is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(call Has instead: notes has no join table for the values of HasWith\))$`
+	func() { racks.HasWith(1, books, pinned, "books") },       // want `AttachWith writes a join table, but Rack's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
+	func() { vaults.HasWith(1, books, pinned, "books") },      // want `AttachWith writes a join table, but Vault's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many$`
+	func() { users.HasWith(1, comments, pinned, "posts") },    // want `User's posts are models\.Post models, but Relate was given a models\.Comment(?<hint> \(give HasWith a factory of models\.Post, or name another relationship\))$`
+	func() { posts.HasWith(1, users, pinned, "user") },        // want `Relate sets a foreign key that refers to the Post, but Post's user is the Post's own foreign key: use Associate(?<hint> \(call For instead, with the parent\))$`
 	func() { users.HasWith(1, comments, pinned, "comments") }, // want `Relate writes through User's comments, but a through relationship only reads: write through Post's comments relationship instead`
 	func() { users.HasWith(1, posts, pinned, "postz") },       // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments(?<hint> \(did you mean "posts"\?\))$`
 	func() { users.HasWith(1, roles, pinned) },
@@ -160,16 +216,17 @@ var HasWith = []func(){
 // the relationship from the type of the values it is given.
 var Attach = []func(){
 	func() { _, _ = authors.Attach(Tag{ID: 1}).Create(ctx) },
-	func() { authors.Attach(1) },         // want `pass a relationship name to factory\.AttachTo when using keys of type int`
-	func() { authors.AttachWith(links) }, // want `pass a relationship name to factory\.AttachWith when using keys of type int`
+	func() { authors.Attach(1) },         // want `pass a relationship name to factory\.AttachTo when using keys of type int(?<hint> \(call AttachTo: the relationship's name first, then the IDs\))$`
+	func() { authors.AttachWith(links) }, // want `pass a relationship name to factory\.AttachWith when using keys of type int$`
 	func() { authors.AttachWith(map[*Tag]db.Values{{ID: 1}: {}}) },
+	func() { authors.Attach([]int{1}) },                  // want `pass a relationship name to factory\.AttachTo when using keys of type \[\]int$`
 	func() { authors.AttachWith(links, "tagz") },         // want `Author has no relationship "tagz": its relationships are books, notes, tags(?<hint> \(did you mean "tags"\?\))$`
 	func() { authors.AttachWith(links, "tags", "tags") }, // want `pass at most one relationship name to factory\.AttachWith`
 	func() { _, _ = authors.AttachTo("tags", 1).Create(ctx) },
 	func() { _, _ = authors.AttachWith(links, "tags").Create(ctx) },
 	func() { _, _ = authors.Has(1, books, "books").AttachTo("tags", 1).Create(ctx) },
-	func() { _, _ = authors.AttachTo("books", 1).Create(ctx) },       // want `AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
-	func() { _, _ = authors.AttachWith(links, "books").Create(ctx) }, // want `AttachWith writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many`
+	func() { _, _ = authors.AttachTo("books", 1).Create(ctx) },       // want `AttachTo writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Book's author_id in AfterCreating instead\))$`
+	func() { _, _ = authors.AttachWith(links, "books").Create(ctx) }, // want `AttachWith writes a join table, but Author's books is a has_many relationship, not belongs_to_many, morph_to_many, or morphed_by_many(?<hint> \(set Book's author_id in AfterCreating instead\))$`
 	func() { _, _ = authors.AttachTo("tagz", 1).Create(ctx) },        // want `Author has no relationship "tagz": its relationships are books, notes, tags(?<hint> \(did you mean "tags"\?\))$`
 }
 

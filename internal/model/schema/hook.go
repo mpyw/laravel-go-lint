@@ -24,16 +24,17 @@ var hooks = []hook{
 
 // checkHooks mirrors the framework's checkHooks, which panics when a
 // pointer to t has a method named as a hook whose type isn't the hook's.
-// It returns the framework's message, or "" when every hook is right. It
-// reports false when it can't tell the message: the framework checks the
-// hooks in a map's order, so with two wrong it panics on either.
+// It returns the hook's name and the framework's message, or "" and "" when
+// every hook is right. It reports false when it can't tell the message: the
+// framework checks the hooks in a map's order, so with two wrong it panics
+// on either.
 //
 //declscope:shared // read.go checks hooks at the framework's step
-func checkHooks(t types.Type) (string, bool) {
+func checkHooks(t types.Type) (name, problem string, spelled bool) {
 	ptr := types.NewPointer(t)
 	methods := types.NewMethodSet(ptr)
-	var problems []string
-	spelled := true
+	var names, problems []string
+	spelled = true
 	for _, h := range hooks {
 		sel := methods.Lookup(nil, h.name)
 		if sel == nil {
@@ -51,13 +52,14 @@ func checkHooks(t types.Type) (string, bool) {
 		}
 		method := types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), sig.Variadic())
 		spelled = spelled && TypeSpellable(t) && TypeSpellable(method)
+		names = append(names, h.name)
 		problems = append(problems, fmt.Sprintf("%s's %s method is %s, but a hook is %s, so it would never run", TypeString(t), h.name, TypeString(method), h.want))
 	}
 	if len(problems) == 0 {
-		return "", true
+		return "", "", true
 	}
 
-	return problems[0], spelled && len(problems) == 1
+	return names[0], problems[0], spelled && len(problems) == 1
 }
 
 // implementedBy reports whether a method of type sig implements the hook.

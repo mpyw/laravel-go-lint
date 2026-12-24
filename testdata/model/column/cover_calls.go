@@ -28,7 +28,7 @@ func init() {
 		},
 		func() { _ = model.Unique[User]().Ignore(a) },             // want `Unique\[User\]\.Ignore takes a User, \*User, or an ID, not string`
 		func() { _ = model.Unique[User]("email").Ignore(&money) }, // want `Unique\[User\]\.Ignore takes a User, \*User, or an ID, not string`
-		func() { _ = model.Unique[UserRole]().Ignore(&a) },        // want `Unique\[models\.UserRole\] requires a model type, not a join-row wrapper`
+		func() { _ = model.Unique[UserRole]().Ignore(&a) },        // want `Unique\[models\.UserRole\] requires a model type, not a join-row wrapper(?<hint> \(use models\.Role, which has no join row\))$`
 	)
 }
 

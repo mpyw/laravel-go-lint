@@ -167,8 +167,9 @@ func (r *Reader) readModel(t types.Type) *Model {
 		}
 	}
 
-	if problem, spelled := checkHooks(t); problem != "" || !spelled {
+	if name, problem, spelled := checkHooks(t); problem != "" || !spelled {
 		m.stop(problem, spelled)
+		m.WrongHook = name
 	}
 
 	embeds, ok := embedsOf(t, nil)

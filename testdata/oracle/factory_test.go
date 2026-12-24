@@ -13,6 +13,7 @@ import (
 var factoryArea = area{
 	groups: map[string][]func(){
 		"factory/relation.For":     relation.For,
+		"factory/relation.Turned":  relation.Turned,
 		"factory/relation.Has":     relation.Has,
 		"factory/relation.HasWith": relation.HasWith,
 		"factory/relation.Attach":  relation.Attach,
