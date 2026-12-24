@@ -2,9 +2,10 @@
 // web.Request, such as r.Validate[StorePost](), panics on, on every request. The
 // mistake is a field that input can't bind to, such as a func, or whose transform
 // tag is wrong, an Authorize method that the framework would ignore or can't
-// call, such as Authorize() error, or one of a struct inside the form, or a
-// destination that isn't a pointer, such as r.BindInto(form). The framework
-// panics on such a method so that no authorization check is skipped.
+// call, such as Authorize() error, one of a struct inside the form, or one of an
+// embedded pointer that is nil, or a destination that isn't a pointer, such as
+// r.BindInto(form). The framework panics on such a method so that no authorization
+// check is skipped.
 package webform
 
 import (
@@ -20,7 +21,7 @@ import (
 // an Authorize method that it can't call, and destinations that it can't fill.
 var Analyzer = &analysis.Analyzer{
 	Name:     "webform",
-	Doc:      "report a form's field that input can't bind to or whose transform tag is wrong, its Authorize method that Laravel would ignore or can't call, and a destination of BindInto and the like that isn't a non-nil pointer, which binding and validating a request panic on",
+	Doc:      "report a form's field that input can't bind to or whose transform tag is wrong, its Authorize method that Laravel would ignore, can't call, or runs on nil, and a destination of BindInto and the like that isn't a non-nil pointer, which binding and validating a request panic on",
 	URL:      "https://mpyw.github.io/laravel-go-lint/web/#webform",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {

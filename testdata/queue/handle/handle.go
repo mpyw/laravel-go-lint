@@ -416,7 +416,7 @@ func toSend(Paid) Send         { return Send{} }
 // each event, and lists the job itself.
 var Listeners = []func() laravel.Listener{
 	func() laravel.Listener {
-		return laravel.ListenQueued(toPointed) // want `every dispatch of handle\.Pointed fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver`
+		return laravel.ListenQueued(toPointed) // want `every dispatch of handle\.Pointed fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver$`
 	},
 	func() laravel.Listener { return laravel.ListenQueued(toSend) },
 }

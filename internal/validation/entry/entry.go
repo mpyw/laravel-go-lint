@@ -160,7 +160,7 @@ func (g Given) problem(info *types.Info, t types.Type) *form.Problem {
 	case binds:
 		return form.Bound(t)
 	case requests:
-		found = form.Requested(t, given)
+		found = form.Requested(t, given, g.fresh(info))
 	case validates:
 		found = form.Validated(t, given)
 	}
@@ -169,6 +169,22 @@ func (g Given) problem(info *types.Info, t types.Type) *form.Problem {
 	}
 
 	return found
+}
+
+// fresh reports whether the call shows that the form is a new one, so that all in
+// it is zero: the function makes the form, or is given &T{} or new(T).
+func (g Given) fresh(info *types.Info) bool {
+	switch arg := ast.Unparen(g.Form).(type) {
+	case *ast.UnaryExpr:
+		form, ok := ast.Unparen(arg.X).(*ast.CompositeLit)
+
+		return ok && len(form.Elts) == 0
+	case *ast.CallExpr:
+		// new is the only builtin that gives a pointer to a form.
+		return info.Types[arg.Fun].IsBuiltin() && info.Types[arg.Args[0]].IsType()
+	}
+
+	return !g.Pointer
 }
 
 // Args returns the arguments of call, without the receiver, which comes first

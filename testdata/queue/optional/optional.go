@@ -460,7 +460,7 @@ var Lists = []List{
 	}},
 	{Packaged{}, func() laravel.Options { return packaged(func(app *laravel.Registrar) { app.Jobs(Packaged{}) }) }}, // want `the queue never calls the JobOptions method of optional\.Packaged, .*`
 	{Heard{}, func() laravel.Options {
-		return laravel.Options{Listeners: []laravel.Listener{laravel.ListenQueued(toHeard)}} // want `the queue never calls the JobOptions method of optional\.Heard, .*: give the method a value receiver`
+		return laravel.Options{Listeners: []laravel.Listener{laravel.ListenQueued(toHeard)}} // want `the queue never calls the JobOptions method of optional\.Heard, .*: give the method a value receiver$`
 	}},
 	{Kept{}, func() laravel.Options { return laravel.Options{Jobs: []any{0: Kept{}}} }},
 	{&Listed{}, func() laravel.Options { return laravel.Options{Jobs: []any{&Listed{}}} }},

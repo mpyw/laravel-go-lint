@@ -129,23 +129,15 @@ func oracleRun(t *testing.T, dir, src string, out any) {
 }
 
 // oracleWords matches the panics that a Problem holds.
-var oracleWords = regexp.MustCompile(`^(validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as func \(\*.*|JSON name .*)|(validation|web): struct .* has multiple fields with JSON name .*|web: (the Authorize method of|nested struct|unexported embedded|embedded non-struct type|cannot bind request input into) .*|web: field .* has (unbindable|unknown transform|transform) .*)$`)
+var oracleWords = regexp.MustCompile(`^(validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as func \(\*.*|JSON name .*)|(validation|web): struct .* has multiple fields with JSON name .*|web: (the Authorize method of|nested struct|unexported embedded|embedded (non-struct type|pointer struct|interface)|cannot bind request input into) .*|web: field .* has (unbindable|unknown transform|transform) .*)$`)
 
 // oracleWalk is what a call of the framework is held to: the problem that the
 // analyzer finds in t, and whether its walks of t stop before their end.
 type oracleWalk func(t types.Type) (found *Problem, stopped bool)
 
+// oracleRequest reads a new form, as oracleCases gives it.
 func oracleRequest(t types.Type) (*Problem, bool) {
-	if found, stopped := boundWalks(t); stopped {
-		return found, true
-	}
-	var a authorizeWalk
-	if a.visit(t, nil, authorizeAt{}) || mayRunOnNil(t) {
-		return Requested(t, false), true
-	}
-	w := walk{schema: true, request: true}
-
-	return Requested(t, false), w.visit(t, false, nil, nil)
+	return requestWalks(t, false, true)
 }
 
 func oracleValidate(t types.Type) (*Problem, bool) {
@@ -158,9 +150,10 @@ func oracleValidate(t types.Type) (*Problem, bool) {
 // BindInto and ValidateInto, and to validation.Validate, and holds what the
 // walks find to their panics:
 //
-//   - A Sometimes, a Rules or an Authorize method, a JSON name, or a field that
-//     input can't bind to that they find is the panic, whole. For a generic form, whose type parameter the walk doesn't know, it
-//     is that of an instance.
+//   - A Sometimes, a Rules or an Authorize method, one that would run on nil
+//     included, a JSON name, or a field that input can't bind to that they find is
+//     the panic, whole. For a generic form, whose type parameter the walk doesn't
+//     know, it is that of an instance.
 //   - When the walks end without one, BindInto doesn't panic in such words, and
 //     the other two don't panic at all.
 //   - When a walk stops on a doubt, it reports nothing. Most of these
@@ -205,8 +198,11 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 					switch {
 					case found.Web != "":
 						kind += " authorize"
-						if strings.HasPrefix(found.Web, "field ") {
+						switch {
+						case strings.HasPrefix(found.Web, "field "):
 							kind = call.name + " unbound"
+						case found.Web == nilPointer || found.Web == nilInterface:
+							kind = call.name + " nil"
 						}
 						prefix = "web: "
 					case found.Rules != nil:
@@ -247,7 +243,7 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 			return
 		}
 	}
-	genFloor(t, int(seeds), counts, "bind found", "bind unbound", "bind clean", "request found", "request unbound", "request refused", "request twice", "request authorize", "request clean", "request doubt, and other words",
+	genFloor(t, int(seeds), counts, "bind found", "bind unbound", "bind clean", "request found", "request unbound", "request refused", "request twice", "request authorize", "request nil", "request clean", "request doubt, and other words", "request doubt, and a problem of ours first",
 		"validate found", "validate refused", "validate twice", "validate syntax", "validate clean", "validate doubt, and other words",
 		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
 }

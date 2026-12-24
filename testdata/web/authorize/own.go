@@ -102,6 +102,36 @@ type StoreTeam struct {
 	Office shared.Address // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize`
 }
 
+// Author has a method that the framework calls.
+type Author struct {
+	ID int64
+}
+
+// Authorize lets everyone in.
+func (*Author) Authorize(*web.Request) error { return nil }
+
+// Draft embeds a pointer to one, and two forms embed it.
+type Draft struct {
+	*Author // want `embedded pointer struct \*authorize\.Author on authorize\.Draft defines Authorize, which cannot run on a nil pointer; embed authorize\.Author by value or initialize it before ValidateInto`
+	Body    string
+}
+
+// StoreDraft embeds it.
+type StoreDraft struct {
+	Draft
+}
+
+// UpdateDraft does too.
+type UpdateDraft struct {
+	Draft
+}
+
+// Basket has the mistake for each of its instances.
+type Basket[T any] struct {
+	Items              []T
+	*shared.Keyring[T] // want `embedded pointer struct \*shared\.Keyring\[int\] on authorize\.Basket\[int\] defines Authorize, which cannot run on a nil pointer; embed shared\.Keyring\[int\] by value or initialize it before ValidateInto`
+}
+
 // Report isn't a form. No call gives it to the framework.
 type Report struct {
 	Owner Address
@@ -128,5 +158,9 @@ var Once = []func(r *web.Request){
 	func(r *web.Request) { _, _ = r.Validate[Crate[int]]() },
 	func(r *web.Request) { _ = r.ValidateInto(&StoreVote{}) },
 	func(r *web.Request) { _, _ = r.Validate[StoreTeam]() },
+	func(r *web.Request) { _, _ = r.Validate[StoreDraft]() },
+	func(r *web.Request) { _, _ = r.Query[UpdateDraft]() },
+	func(r *web.Request) { _, _ = r.Validate[Basket[int]]() },
+	func(r *web.Request) { _, _ = r.Validate[Basket[string]]() },
 	func(r *web.Request) { _, _ = r.Bind[Report]() },
 }

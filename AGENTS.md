@@ -35,7 +35,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/database/migrations` | The check of a package's list of migrations, and of the files of `database/migrations` that it leaves out |
 | `internal/database/call` | What the database area's checks share: reading a call, whether the framework gets past the names it gives, and the column that an expression adds |
 | `internal/validation/form` | The framework's walks over the type of a form, mirrored, and its lookup of a field pointer. Tests compare the walks with the Lean model, and both with the framework. The web area uses it too: a call of `web.Request` makes the walks in one order, and its report is the first of their panics |
-| `internal/validation/entry` | Which calls give the framework a form, and the report of the first problem in it. `validationform` reports a misplaced `validation.Sometimes`, a `Rules` method that can't be called, and a JSON name that validation can't use, and `webform` a field that input can't bind to and an `Authorize` method |
+| `internal/validation/entry` | Which calls give the framework a form, and the report of the first problem in it. `validationform` reports a misplaced `validation.Sometimes`, a `Rules` method that can't be called, and a JSON name that validation can't use, and `webform` a field that input can't bind to and an `Authorize` method, one that would run on nil included |
 | `internal/validation/argument` | The arguments that a rule is built with, and `validationrule`'s reports of a value that `rule.After` and the like refuse, of a `rule.DateFormat` layout without a date or a time, and of a pattern that no text matches |
 | `internal/validation/rules` | Which calls give the framework a form's rules, and `validationrule`'s reports of a field pointer that it refuses, of a `rule.Each` on a field without items, of a database rule on a field that it can't compare with a column, of a `rule.Distinct` outside `rule.Each`, of an upload rule on a list, of a date rule on a field without a date that it can read or compare, and of a size rule on a field without a size, or on two that it can't compare |
 | `internal/web/destination` | The check of the values that `BindInto` and the like refuse to bind input to |
@@ -71,7 +71,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `proof/LaravelGoLint/Factory` | Lean: the same for factory relationships |
 | `proof/LaravelGoLint/Schedule` | Lean: the same for the schedule area's checks of tasks and ticks |
 | `proof/LaravelGoLint/Route` | Lean: what a report on a route's path says when the router's prefix isn't known |
-| `proof/LaravelGoLint/Validation` | Lean: the walks over a form's type, those for what input can't bind to and for `Authorize` methods included, and what the analyzer's end of each says of the framework's |
+| `proof/LaravelGoLint/Validation` | Lean: the walks over a form's type, those for what input can't bind to, for `Authorize` methods, and for those that run on nil included, and what the analyzer's end of each says of the framework's |
 | `proof/INVARIANTS.md` | Every invariant the analyzers rely on, by area and family, with how each is checked |
 | `proof/SITES.md` | Every panic and fixed error of the checked framework packages, the framework packages they import, and the root package, each reported, missed, out of scope, or internal |
 

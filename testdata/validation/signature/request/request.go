@@ -64,8 +64,8 @@ var Requests = []func(r *web.Request){
 	func(r *web.Request) {
 		_, _ = r.Validate[shared.Permitted]() // want `the Rules method of shared\.Permitted returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Permitted\) Rules\(\) validation\.Rules`
 	},
-	// It panics on these first. webform reports a method that it can't call,
-	// and no analyzer one that it runs on nil.
+	// It panics on these first. webform reports a method that it can't call, and
+	// one that it runs on nil, unless the form's own method may set the pointer.
 	func(r *web.Request) { _, _ = r.Validate[shared.Guarded]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Judged]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Waved]() },
