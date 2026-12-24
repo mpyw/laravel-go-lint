@@ -3940,7 +3940,7 @@ control "a function that takes jobs isn't read" internal/queue/dispatch/dispatch
     's/\tclient \+ "Bulk": [^\n]*\n//' \
     go test -count=1 ./internal/queue/dispatch
 control "a slice given to Dispatch is the jobs in it" internal/queue/dispatch/dispatch.go \
-    's/taker\.how == Several/taker.how != Listed/' \
+    's/case Several:/case Several, One:/' \
     go test -count=1 ./queuejob
 control "a slice given to Bulk is a job" internal/queue/dispatch/dispatch.go \
     's/if !ok \{\n\t\t\tbreak/if true || !ok {\n\t\t\tbreak/' \
@@ -3967,7 +3967,7 @@ control "a schedule that a call returns is a parameter" internal/queue/dispatch/
     's/if !ok \{\n\t\treturn false\n\t\}\n\tv, ok/if !ok {\n\t\treturn true\n\t}\n\tv, ok/' \
     go test -count=1 ./queuejob
 control "a queued listener's job isn't read" internal/queue/dispatch/dispatch.go \
-    's/name == listener \{/name == listener+"s" {/' \
+    's/\tlistener: [^\n]*\n//' \
     go test -count=1 ./queuejob
 control "a queued listener's event is its job" internal/queue/dispatch/dispatch.go \
     's/TypeArgs\(\)\.At\(1\)/TypeArgs().At(0)/' \
@@ -3982,7 +3982,7 @@ control "a job in an interface is known" internal/queue/dispatch/dispatch.go \
     's/types\.IsInterface\(t\) \|\| //' \
     go test -count=1 ./queuejob
 control "nil is a job that is known" internal/queue/dispatch/dispatch.go \
-    's/t == types\.Typ\[types\.UntypedNil\] \|\| //' \
+    's/t == types\.Typ\[types\.UntypedNil\] && how != Listed \|\| //' \
     go test -count=1 ./queuejob
 control "a chain in a batch is a job" internal/queue/dispatch/dispatch.go \
     's/name == "\*"\+queue\+"Chain" \|\| //' \
@@ -3994,7 +3994,7 @@ control "any struct with Jobs lists jobs" internal/queue/dispatch/dispatch.go \
     's/if jobtype\.Spell\(f\.info\.TypeOf\(lit\)\) != "go\.laravel\.com\.Options" \{/if _, ok := f.info.TypeOf(lit).Underlying().(*types.Struct); !ok {/' \
     go test -count=1 ./queuejob
 control "any list of laravel.Options lists jobs" internal/queue/dispatch/dispatch.go \
-    's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != "Jobs"//' \
+    's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != f\.list//' \
     go test -count=1 ./queuejob
 control "a job of laravel.Options is dispatched" internal/queue/dispatch/dispatch.go \
     's/f\.add\(f\.info\.TypeOf\(element\), Listed, element\)/f.add(f.info.TypeOf(element), One, element)/' \
@@ -4030,10 +4030,10 @@ control "a dispatch whose words aren't known is reported" internal/queue/handle/
     's/; words != "" \{/; words != "" || true {/' \
     go test -count=1 ./queuejob
 control "a job that can't run has a method that is never called" internal/queue/optional/optional.go \
-    's/!jobtype\.IsJob\(job\.Type\) \|\| //' \
+    's/jobs, jobtype\.IsJob,/jobs, func(types.Type) bool { return true },/' \
     go test -count=1 ./queuejob
 control "a method that is never called is reported at each job" internal/queue/optional/optional.go \
-    's/seen\.Set\(job\.Type, true\) != nil/seen.Set(job.Type, true) == 1/' \
+    's/seen\.Set\(value\.Type, true\) != nil/seen.Set(value.Type, true) == 1/' \
     go test -count=1 ./queuejob
 control "an optional method may have any signature" internal/queue/optional/optional.go \
     's/ != m\.signature \|\|/ == "" ||/' \
@@ -4042,13 +4042,13 @@ control "a job without options has an ID" internal/queue/optional/optional.go \
     's/if method == nil \{\n\t\treturn true/if method == nil {\n\t\treturn false/' \
     go test -count=1 ./queuejob
 control "the Failed method isn't an optional one" internal/queue/optional/optional.go \
-    's/\t\{"Failed", [^\n]*\n//' \
+    's/\t\{jobtype\.Failed, jobtype\.FailedSignature, "nothing runs [^\n]*\n//' \
     go test -count=1 ./queuejob
 control "a method whose job's words aren't known is reported" internal/queue/optional/optional.go \
     's/if words != "" \{/if words != "" || true {/' \
     go test -count=1 ./queuejob
 control "a queued listener's job may be a pointer" internal/queue/dispatch/dispatch.go \
-    's/if j\.How == Heard \{/if false {/' \
+    's/if v\.How == Heard \{/if false {/' \
     go test -count=1 ./queuejob
 control "a slice of a named type is a job without a Handle method" internal/queue/handle/handle.go \
     's/!unnamed && !holdsJobs\(t\)/!unnamed/' \
@@ -4097,6 +4097,88 @@ control "the queues page shows a report the analyzer doesn't give" docs/queues.m
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of queuejob need a row in SITES.md" internal/sites/sites_test.go \
     's/"handle", "optional", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The workflows that the framework is given, the workflow analyzer.
+control "a function that starts workflows isn't read" internal/queue/dispatch/dispatch.go \
+    's/\tworkflow \+ "StartOnce": [^\n]*\n//' \
+    go test -count=1 ./internal/queue/dispatch
+control "the key of a start is its workflow" internal/queue/dispatch/dispatch.go \
+    's/(workflow \+ "StartOnce": +)\{2,/$1\{1,/' \
+    go test -count=1 ./workflow
+control "a package's listed workflow is started" internal/queue/dispatch/dispatch.go \
+    's/(\.Workflows": )\{0, Listed\}/$1\{0, One\}/' \
+    go test -count=1 ./workflow
+control "the jobs of laravel.Options are its workflows" internal/queue/dispatch/dispatch.go \
+    's/starters, "Workflows"/starters, "Jobs"/' \
+    go test -count=1 ./workflow
+control "a list given with ... is a workflow" internal/queue/dispatch/dispatch.go \
+    's/if taker\.how == Listed && call\.Ellipsis\.IsValid\(\) \{/if false {/' \
+    go test -count=1 ./workflow
+control "a nil in a list of workflows has no report" internal/queue/dispatch/dispatch.go \
+    's/ && how != Listed \|\|/ ||/' \
+    go test -count=1 ./workflow
+control "a workflow may take anything" internal/queue/jobtype/jobtype.go \
+    's/list\(sig\.Params\(\)\) == "\*go\.laravel\.com\/workflow\.Run" && //' \
+    go test -count=1 ./workflow
+control "a workflow has no output" internal/queue/jobtype/jobtype.go \
+    's/\(last == 0 \|\| last == 1\)/last == 0/' \
+    go test -count=1 ./workflow
+control "a workflow may have several outputs" internal/queue/jobtype/jobtype.go \
+    's/\(last == 0 \|\| last == 1\)/last >= 0/' \
+    go test -count=1 ./workflow
+control "a workflow's last result may be anything" internal/queue/jobtype/jobtype.go \
+    's/ && Spell\(sig\.Results\(\)\.At\(last\)\.Type\(\)\) == "error"//' \
+    go test -count=1 ./workflow
+control "a nil workflow has a type" internal/queue/workflow/workflow.go \
+    's/if workflow\.Type == types\.Typ\[types\.UntypedNil\] \{/if false {/' \
+    go test -count=1 ./workflow
+control "a listed workflow has the words of a start" internal/queue/workflow/workflow.go \
+    's/if workflow\.How == dispatch\.Listed \{/if false {/' \
+    go test -count=1 ./workflow
+control "a Handle method that isn't a workflow's is none" internal/queue/workflow/workflow.go \
+    's/case jobtype\.Method\(t, jobtype\.Handle\) != nil && !jobtype\.IsWorkflow\(t\):/case false:/' \
+    go test -count=1 ./workflow
+control "a workflow's Failed method may have any signature" internal/queue/workflow/workflow.go \
+    's/failed != jobtype\.FailedSignature \{/failed == "none" {/' \
+    go test -count=1 ./workflow
+control "a workflow without a Failed method has a wrong one" internal/queue/workflow/workflow.go \
+    's/failed != "" && //' \
+    go test -count=1 ./workflow
+control "a workflow's Handle method of the pointer is none" internal/queue/workflow/workflow.go \
+    's/case jobtype\.IsWorkflow\(types\.NewPointer\(t\)\):/case false:/' \
+    go test -count=1 ./workflow
+control "a workflow whose words aren't known is reported" internal/queue/workflow/workflow.go \
+    's/; words != "" \{/; words != "" || true {/' \
+    go test -count=1 ./workflow
+control "a workflow that can't run has a method that is never called" internal/queue/optional/optional.go \
+    's/workflows, jobtype\.IsWorkflow,/workflows, func(types.Type) bool { return true },/' \
+    go test -count=1 ./workflow
+control "a workflow's Failed method isn't an optional one" internal/queue/optional/optional.go \
+    's/\t\{jobtype\.Failed, jobtype\.FailedSignature, "nothing of its own [^\n]*\n//' \
+    go test -count=1 ./workflow
+control "a workflow's options are those of a job" internal/queue/optional/optional.go \
+    's/"\(\) go\.laravel\.com\/workflow\.Options"/"() go.laravel.com\/queue.Options"/' \
+    go test -count=1 ./workflow
+control --in-place "a listed workflow that stops the boot has no want" testdata/queue/listed/listed.go \
+    's/(\[\]any\{Bare\{\}\}\}) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a listed workflow that boots has a want" testdata/queue/listed/listed.go \
+    's/(\[\]any\{&Onboard\{\}\}\} \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a start that fails has no want" testdata/queue/started/started.go \
+    's/(Start\(ctx, Bare\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAStartOfATypeThatIsNoWorkflowFails ./oracle'
+control --in-place "a start that runs has a want" testdata/queue/started/started.go \
+    's/\{\[\]any\{Undone\{\}\}, nil, (func[^\n]*\n[^\n]*Undone\{\}\))/{nil, Undone{}, $1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAStartOfATypeThatIsNoWorkflowFails ./oracle'
+control --in-place "a workflow's method that the framework calls has a want" testdata/queue/uncalled/uncalled.go \
+    's/(workflow\.Start\(ctx, Kept\{ID: 1\}\))/$1 \/\/ want `never calls the Failed method`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle'
+control --in-place "a workflow's method that is never called has no want" testdata/queue/uncalled/uncalled.go \
+    's/("mixed\.1", Mixed\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle'
+control "the words of workflow's starts need a row in SITES.md" internal/sites/sites_test.go \
+    's/"started", "uncalled", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # What an Inertia page can't render: its prop functions, a prop called head, and its
 # title template, the inertiapage analyzer.

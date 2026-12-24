@@ -21,6 +21,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
+	"github.com/mpyw/laravel-go-lint/workflow"
 )
 
 // All is every analyzer, grouped by area. The order is stable: add a new
@@ -41,5 +42,6 @@ var All = []*analysis.Analyzer{
 	webform.Analyzer,
 	inertiapage.Analyzer,
 	queuejob.Analyzer,
+	workflow.Analyzer,
 	authuser.Analyzer,
 }

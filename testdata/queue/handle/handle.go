@@ -262,6 +262,10 @@ var Dispatches = []Case{
 		_, err := queue.Dispatch(ctx, Told{}) // want `every dispatch of handle\.Told fails, since its Handle method has the wrong signature: .*`
 		return err
 	}},
+	{nil, shared.Remind{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, shared.Remind{}) // want `every dispatch of shared\.Remind fails, since its Handle method has the wrong signature: .*`
+		return err
+	}},
 	{nil, Mapped{}, func(ctx context.Context) error {
 		_, err := queue.Dispatch(ctx, Mapped{}) // want `every dispatch of handle\.Mapped fails, since its Handle method has the wrong signature: .*`
 		return err

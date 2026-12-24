@@ -415,6 +415,7 @@ import (
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
 	"go.laravel.com/web"
+	"go.laravel.com/workflow"
 )
 
 var (
@@ -424,6 +425,7 @@ var (
 	_ queue.Options
 	_ schedule.Config
 	_ *web.Request
+	_ workflow.Options
 )
 `
 
