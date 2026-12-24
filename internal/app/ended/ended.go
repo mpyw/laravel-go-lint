@@ -1,0 +1,257 @@
+// Package ended finds the functions that fail when the context that they are
+// given has ended, since they run a query or an HTTP request with it. Line
+// numbers are those of go.laravel.com v0.5.0.
+package ended
+
+import (
+	"go/ast"
+	"go/types"
+	"reflect"
+	"slices"
+	"strings"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
+	"github.com/mpyw/laravel-go-lint/internal/variable"
+)
+
+// The types that hold a context that a function is given.
+const (
+	Context = "context.Context"
+	Request = "*go.laravel.com/web.Request"
+)
+
+// Is reports whether t is the type that is written name.
+func Is(t types.Type, name string) bool {
+	return types.TypeString(types.Unalias(t), nil) == name
+}
+
+// A Need is a parameter of a function that must be a live context, or a request
+// with one. Call is the framework's function that fails when it isn't, such as
+// model.Create.
+type Need struct {
+	Param int
+	Call  string
+}
+
+// A Fact holds the needs of a function of the application, so that a package
+// knows those of the functions that it imports.
+type Fact struct {
+	Needs []Need
+}
+
+// AFact marks Fact as an analysis fact.
+func (*Fact) AFact() {}
+
+// Functions are the functions that a package can call, with their needs.
+type Functions struct {
+	info  *types.Info
+	needs map[*types.Func][]Need
+	decls map[*types.Func]*ast.FuncDecl
+}
+
+// Analyzer records the Fact of each function, and gives the Functions of a
+// package.
+var Analyzer = &analysis.Analyzer{
+	Name:       "laravelcontexts",
+	Doc:        "find the functions that run a query or an HTTP request with the context that they are given",
+	Run:        func(pass *analysis.Pass) (any, error) { return read(pass), nil },
+	FactTypes:  []analysis.Fact{new(Fact)},
+	ResultType: reflect.TypeFor[*Functions](),
+}
+
+func read(pass *analysis.Pass) *Functions {
+	f := &Functions{pass.TypesInfo, map[*types.Func][]Need{}, map[*types.Func]*ast.FuncDecl{}}
+	for _, fact := range pass.AllObjectFacts() {
+		f.needs[fact.Object.(*types.Func)] = fact.Fact.(*Fact).Needs
+	}
+	// Most packages reach no query, such as those of the standard library.
+	reaches := len(f.needs) > 0 || slices.ContainsFunc(pass.Pkg.Imports(), ofFramework)
+	if !reaches || ofFramework(pass.Pkg) {
+		return f
+	}
+	var declared []*types.Func
+	for _, file := range pass.Files {
+		for _, decl := range file.Decls {
+			if decl, ok := decl.(*ast.FuncDecl); ok && decl.Body != nil {
+				fn := pass.TypesInfo.Defs[decl.Name].(*types.Func)
+				f.decls[fn] = decl
+				declared = append(declared, fn)
+			}
+		}
+	}
+	for _, fn := range declared {
+		if needs := f.Needs(fn); len(needs) > 0 {
+			pass.ExportObjectFact(fn, &Fact{needs})
+		}
+	}
+
+	return f
+}
+
+func ofFramework(pkg *types.Package) bool {
+	return pkg.Path() == "go.laravel.com" || strings.HasPrefix(pkg.Path(), "go.laravel.com/")
+}
+
+// Needs returns the needs of fn. One of the application has those of the
+// functions that its body calls with a parameter as it is, outside any function
+// literal.
+func (f *Functions) Needs(fn *types.Func) []Need {
+	fn = fn.Origin()
+	if needs, ok := f.needs[fn]; ok {
+		return needs
+	}
+	if runs(fn) {
+		f.needs[fn] = []Need{{0, Name(fn)}}
+
+		return f.needs[fn]
+	}
+	decl := f.decls[fn]
+	if decl == nil {
+		return nil
+	}
+	// A function that calls itself needs what its other calls do.
+	f.needs[fn] = nil
+	params := slices.Collect(fn.Signature().Params().Variables())
+	// One need for each parameter is enough: the first call is the one that fails. One for each call would double, or
+	// more, with each function on the way to the query.
+	calls := make([]string, len(params))
+	ast.Inspect(decl.Body, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			_, literal := n.(*ast.FuncLit)
+
+			return !literal
+		}
+		for _, given := range f.Given(call) {
+			if i := slices.Index(params, f.Source(decl.Body, given.Arg)); i >= 0 && calls[i] == "" {
+				calls[i] = given.Call
+			}
+		}
+
+		return true
+	})
+	for i, call := range calls {
+		if call != "" {
+			f.needs[fn] = append(f.needs[fn], Need{i, call})
+		}
+	}
+
+	return f.needs[fn]
+}
+
+// A Given is an argument of a call that must be a live context, or a request
+// with one, by a need of the function called.
+type Given struct {
+	Need
+	Arg ast.Expr
+	To  *types.Func
+}
+
+// Given returns the arguments of call that must be live.
+func (f *Functions) Given(call *ast.CallExpr) (given []Given) {
+	fn := typeutil.StaticCallee(f.info, call)
+	if fn == nil {
+		return nil
+	}
+	args := entry.Args(f.info, call)
+	for _, need := range f.Needs(fn) {
+		// One call may give all the arguments, as in save(next()).
+		if need.Param < len(args) {
+			given = append(given, Given{need, args[need.Param], fn})
+		}
+	}
+
+	return given
+}
+
+// unsure are the functions of the packages below that run nothing on some
+// contexts or models, or finish a transaction, which holds a context of its own.
+var unsure = []string{"AfterCommit", "Commit", "LoadManyMissing", "LoadMissing", "ResolvePassword", "Rollback", "ToSQL", "Validate", "Wait"}
+
+// runs reports whether fn is a function of the framework that runs a query or an
+// HTTP request with the context that comes first, and returns its error.
+// database/sql and net/http both refuse a context that has ended. A cache, a
+// queue, and a mailer may each be one that doesn't, by the configuration, such as
+// the memory store (cache/memory.go:41) and the log mailer (mail/transport.go:24).
+func runs(fn *types.Func) bool {
+	switch fn.Pkg().Path() {
+	case "go.laravel.com/db", "go.laravel.com/model", "go.laravel.com/httpclient":
+	default:
+		return false
+	}
+	params, results := fn.Signature().Params(), fn.Signature().Results()
+
+	return params.Len() > 0 && Is(params.At(0).Type(), Context) &&
+		results.Len() > 0 && Is(results.At(results.Len()-1).Type(), "error") &&
+		!slices.Contains(unsure, fn.Name())
+}
+
+// Name writes fn as its callers do, with the type of a method's receiver, such
+// as model.Create and db.Query.Get.
+func Name(fn *types.Func) string {
+	name := fn.Pkg().Name() + "."
+	if recv := fn.Signature().Recv(); recv != nil {
+		t := types.Unalias(recv.Type())
+		if pointer, ok := t.(*types.Pointer); ok {
+			t = types.Unalias(pointer.Elem())
+		}
+		name += t.(*types.Named).Obj().Name() + "."
+	}
+
+	return name + fn.Name()
+}
+
+// Source returns the parameter whose context e is: a context or a request, as it
+// is, r.Context(), or a variable that starts as one of these. It returns nil for
+// any other, and for a variable that body may change.
+func (f *Functions) Source(body *ast.BlockStmt, e ast.Expr) *types.Var {
+	switch e := ast.Unparen(e).(type) {
+	case *ast.Ident:
+		v, ok := f.info.Uses[e].(*types.Var)
+		if !ok || variable.Changed(f.info, body, v) {
+			return nil
+		}
+		if v.Kind() == types.ParamVar {
+			return v
+		}
+		if start := f.start(body, v); start != nil {
+			return f.Source(body, start)
+		}
+	case *ast.CallExpr:
+		fn := typeutil.StaticCallee(f.info, e)
+		if fn != nil && fn.FullName() == "(*net/http.Request).Context" {
+			return f.Source(body, ast.Unparen(e.Fun).(*ast.SelectorExpr).X)
+		}
+	}
+
+	return nil
+}
+
+// start returns what v := e or var v = e starts v with, or nil.
+func (f *Functions) start(body *ast.BlockStmt, v *types.Var) (start ast.Expr) {
+	starts := func(e ast.Expr) bool {
+		id, ok := e.(*ast.Ident)
+
+		return ok && f.info.Defs[id] == v
+	}
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			if i := slices.IndexFunc(n.Lhs, starts); i >= 0 && len(n.Lhs) == len(n.Rhs) {
+				start = n.Rhs[i]
+			}
+		case *ast.ValueSpec:
+			i := slices.IndexFunc(n.Names, func(id *ast.Ident) bool { return starts(id) })
+			if i >= 0 && len(n.Names) == len(n.Values) {
+				start = n.Values[i]
+			}
+		}
+
+		return start == nil
+	})
+
+	return start
+}

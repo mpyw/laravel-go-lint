@@ -1,11 +1,12 @@
-// Package shared declares jobs that the fixtures of the queue area dispatch from
-// another package.
+// Package shared declares jobs and workflows that the fixtures of the queue area
+// dispatch and start from another package.
 package shared
 
 import (
 	"context"
 
 	"go.laravel.com/queue"
+	"go.laravel.com/workflow"
 )
 
 // Called are the names of the optional methods that the framework called, in
@@ -52,4 +53,23 @@ func (s *Sync) UniqueID() string {
 	Call("UniqueID")
 
 	return s.ID
+}
+
+// An Approve is a workflow whose Handle has a pointer receiver.
+type Approve struct{ ID int64 }
+
+// Handle runs the workflow.
+func (*Approve) Handle(*workflow.Run) error { return nil }
+
+// A Remind is a workflow whose WorkflowOptions has a pointer receiver.
+type Remind struct{ ID int64 }
+
+// Handle runs the workflow.
+func (Remind) Handle(*workflow.Run) error { return nil }
+
+// WorkflowOptions names a queue.
+func (*Remind) WorkflowOptions() workflow.Options {
+	Call("WorkflowOptions")
+
+	return workflow.Options{Queue: "slow"}
 }

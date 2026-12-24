@@ -3940,7 +3940,7 @@ control "a function that takes jobs isn't read" internal/queue/dispatch/dispatch
     's/\tclient \+ "Bulk": [^\n]*\n//' \
     go test -count=1 ./internal/queue/dispatch
 control "a slice given to Dispatch is the jobs in it" internal/queue/dispatch/dispatch.go \
-    's/taker\.how == Several/taker.how != Listed/' \
+    's/case Several:/case Several, One:/' \
     go test -count=1 ./queuejob
 control "a slice given to Bulk is a job" internal/queue/dispatch/dispatch.go \
     's/if !ok \{\n\t\t\tbreak/if true || !ok {\n\t\t\tbreak/' \
@@ -3967,7 +3967,7 @@ control "a schedule that a call returns is a parameter" internal/queue/dispatch/
     's/if !ok \{\n\t\treturn false\n\t\}\n\tv, ok/if !ok {\n\t\treturn true\n\t}\n\tv, ok/' \
     go test -count=1 ./queuejob
 control "a queued listener's job isn't read" internal/queue/dispatch/dispatch.go \
-    's/name == listener \{/name == listener+"s" {/' \
+    's/\tlistener: [^\n]*\n//' \
     go test -count=1 ./queuejob
 control "a queued listener's event is its job" internal/queue/dispatch/dispatch.go \
     's/TypeArgs\(\)\.At\(1\)/TypeArgs().At(0)/' \
@@ -3982,7 +3982,7 @@ control "a job in an interface is known" internal/queue/dispatch/dispatch.go \
     's/types\.IsInterface\(t\) \|\| //' \
     go test -count=1 ./queuejob
 control "nil is a job that is known" internal/queue/dispatch/dispatch.go \
-    's/t == types\.Typ\[types\.UntypedNil\] \|\| //' \
+    's/t == types\.Typ\[types\.UntypedNil\] && how != Listed \|\| //' \
     go test -count=1 ./queuejob
 control "a chain in a batch is a job" internal/queue/dispatch/dispatch.go \
     's/name == "\*"\+queue\+"Chain" \|\| //' \
@@ -3994,7 +3994,7 @@ control "any struct with Jobs lists jobs" internal/queue/dispatch/dispatch.go \
     's/if jobtype\.Spell\(f\.info\.TypeOf\(lit\)\) != "go\.laravel\.com\.Options" \{/if _, ok := f.info.TypeOf(lit).Underlying().(*types.Struct); !ok {/' \
     go test -count=1 ./queuejob
 control "any list of laravel.Options lists jobs" internal/queue/dispatch/dispatch.go \
-    's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != "Jobs"//' \
+    's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != f\.list//' \
     go test -count=1 ./queuejob
 control "a job of laravel.Options is dispatched" internal/queue/dispatch/dispatch.go \
     's/f\.add\(f\.info\.TypeOf\(element\), Listed, element\)/f.add(f.info.TypeOf(element), One, element)/' \
@@ -4030,10 +4030,10 @@ control "a dispatch whose words aren't known is reported" internal/queue/handle/
     's/; words != "" \{/; words != "" || true {/' \
     go test -count=1 ./queuejob
 control "a job that can't run has a method that is never called" internal/queue/optional/optional.go \
-    's/!jobtype\.IsJob\(job\.Type\) \|\| //' \
+    's/jobs, jobtype\.IsJob,/jobs, func(types.Type) bool { return true },/' \
     go test -count=1 ./queuejob
 control "a method that is never called is reported at each job" internal/queue/optional/optional.go \
-    's/seen\.Set\(job\.Type, true\) != nil/seen.Set(job.Type, true) == 1/' \
+    's/seen\.Set\(value\.Type, true\) != nil/seen.Set(value.Type, true) == 1/' \
     go test -count=1 ./queuejob
 control "an optional method may have any signature" internal/queue/optional/optional.go \
     's/ != m\.signature \|\|/ == "" ||/' \
@@ -4042,13 +4042,13 @@ control "a job without options has an ID" internal/queue/optional/optional.go \
     's/if method == nil \{\n\t\treturn true/if method == nil {\n\t\treturn false/' \
     go test -count=1 ./queuejob
 control "the Failed method isn't an optional one" internal/queue/optional/optional.go \
-    's/\t\{"Failed", [^\n]*\n//' \
+    's/\t\{jobtype\.Failed, jobtype\.FailedSignature, "nothing runs [^\n]*\n//' \
     go test -count=1 ./queuejob
 control "a method whose job's words aren't known is reported" internal/queue/optional/optional.go \
     's/if words != "" \{/if words != "" || true {/' \
     go test -count=1 ./queuejob
 control "a queued listener's job may be a pointer" internal/queue/dispatch/dispatch.go \
-    's/if j\.How == Heard \{/if false {/' \
+    's/if v\.How == Heard \{/if false {/' \
     go test -count=1 ./queuejob
 control "a slice of a named type is a job without a Handle method" internal/queue/handle/handle.go \
     's/!unnamed && !holdsJobs\(t\)/!unnamed/' \
@@ -4097,6 +4097,502 @@ control "the queues page shows a report the analyzer doesn't give" docs/queues.m
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of queuejob need a row in SITES.md" internal/sites/sites_test.go \
     's/"handle", "optional", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The workflows that the framework is given, the workflow analyzer.
+control "a function that starts workflows isn't read" internal/queue/dispatch/dispatch.go \
+    's/\tworkflow \+ "StartOnce": [^\n]*\n//' \
+    go test -count=1 ./internal/queue/dispatch
+control "the key of a start is its workflow" internal/queue/dispatch/dispatch.go \
+    's/(workflow \+ "StartOnce": +)\{2,/$1\{1,/' \
+    go test -count=1 ./workflow
+control "a package's listed workflow is started" internal/queue/dispatch/dispatch.go \
+    's/(\.Workflows": )\{0, Listed\}/$1\{0, One\}/' \
+    go test -count=1 ./workflow
+control "the jobs of laravel.Options are its workflows" internal/queue/dispatch/dispatch.go \
+    's/starters, "Workflows"/starters, "Jobs"/' \
+    go test -count=1 ./workflow
+control "a list given with ... is a workflow" internal/queue/dispatch/dispatch.go \
+    's/if taker\.how == Listed && call\.Ellipsis\.IsValid\(\) \{/if false {/' \
+    go test -count=1 ./workflow
+control "a nil in a list of workflows has no report" internal/queue/dispatch/dispatch.go \
+    's/ && how != Listed \|\|/ ||/' \
+    go test -count=1 ./workflow
+control "a workflow may take anything" internal/queue/jobtype/jobtype.go \
+    's/list\(sig\.Params\(\)\) == "\*go\.laravel\.com\/workflow\.Run" && //' \
+    go test -count=1 ./workflow
+control "a workflow has no output" internal/queue/jobtype/jobtype.go \
+    's/\(last == 0 \|\| last == 1\)/last == 0/' \
+    go test -count=1 ./workflow
+control "a workflow may have several outputs" internal/queue/jobtype/jobtype.go \
+    's/\(last == 0 \|\| last == 1\)/last >= 0/' \
+    go test -count=1 ./workflow
+control "a workflow's last result may be anything" internal/queue/jobtype/jobtype.go \
+    's/ && Spell\(sig\.Results\(\)\.At\(last\)\.Type\(\)\) == "error"//' \
+    go test -count=1 ./workflow
+control "a nil workflow has a type" internal/queue/workflow/workflow.go \
+    's/if workflow\.Type == types\.Typ\[types\.UntypedNil\] \{/if false {/' \
+    go test -count=1 ./workflow
+control "a listed workflow has the words of a start" internal/queue/workflow/workflow.go \
+    's/if workflow\.How == dispatch\.Listed \{/if false {/' \
+    go test -count=1 ./workflow
+control "a Handle method that isn't a workflow's is none" internal/queue/workflow/workflow.go \
+    's/case jobtype\.Method\(t, jobtype\.Handle\) != nil && !jobtype\.IsWorkflow\(t\):/case false:/' \
+    go test -count=1 ./workflow
+control "a workflow's Failed method may have any signature" internal/queue/workflow/workflow.go \
+    's/failed != jobtype\.FailedSignature \{/failed == "none" {/' \
+    go test -count=1 ./workflow
+control "a workflow without a Failed method has a wrong one" internal/queue/workflow/workflow.go \
+    's/failed != "" && //' \
+    go test -count=1 ./workflow
+control "a workflow's Handle method of the pointer is none" internal/queue/workflow/workflow.go \
+    's/case jobtype\.IsWorkflow\(types\.NewPointer\(t\)\):/case false:/' \
+    go test -count=1 ./workflow
+control "a workflow whose words aren't known is reported" internal/queue/workflow/workflow.go \
+    's/; words != "" \{/; words != "" || true {/' \
+    go test -count=1 ./workflow
+control "a workflow that can't run has a method that is never called" internal/queue/optional/optional.go \
+    's/workflows, jobtype\.IsWorkflow,/workflows, func(types.Type) bool { return true },/' \
+    go test -count=1 ./workflow
+control "a workflow's Failed method isn't an optional one" internal/queue/optional/optional.go \
+    's/\t\{jobtype\.Failed, jobtype\.FailedSignature, "nothing of its own [^\n]*\n//' \
+    go test -count=1 ./workflow
+control "a workflow's options are those of a job" internal/queue/optional/optional.go \
+    's/"\(\) go\.laravel\.com\/workflow\.Options"/"() go.laravel.com\/queue.Options"/' \
+    go test -count=1 ./workflow
+control --in-place "a listed workflow that stops the boot has no want" testdata/queue/listed/listed.go \
+    's/(\[\]any\{Bare\{\}\}\}) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a listed workflow that boots has a want" testdata/queue/listed/listed.go \
+    's/(\[\]any\{&Onboard\{\}\}\} \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a start that fails has no want" testdata/queue/started/started.go \
+    's/(Start\(ctx, Bare\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAStartOfATypeThatIsNoWorkflowFails ./oracle'
+control --in-place "a start that runs has a want" testdata/queue/started/started.go \
+    's/\{\[\]any\{Undone\{\}\}, nil, (func[^\n]*\n[^\n]*Undone\{\}\))/{nil, Undone{}, $1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAStartOfATypeThatIsNoWorkflowFails ./oracle'
+control --in-place "a workflow's method that the framework calls has a want" testdata/queue/uncalled/uncalled.go \
+    's/(workflow\.Start\(ctx, Kept\{ID: 1\}\))/$1 \/\/ want `never calls the Failed method`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle'
+control --in-place "a workflow's method that is never called has no want" testdata/queue/uncalled/uncalled.go \
+    's/("mixed\.1", Mixed\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle'
+control "the words of workflow's starts need a row in SITES.md" internal/sites/sites_test.go \
+    's/"started", "uncalled", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# What an Inertia page can't render: its prop functions, a prop called head, and its
+# title template, the inertiapage analyzer.
+control "a prop function may have more parameters" internal/web/prop/prop.go \
+    's/sig\.Params\(\)\.Len\(\) != 1/sig.Params().Len() < 1/' \
+    go test -count=1 ./inertiapage
+control "a prop function may take anything" internal/web/prop/prop.go \
+    's/ \|\| !is\(sig\.Params\(\)\.At\(0\)\.Type\(\), "context\.Context"\)//' \
+    go test -count=1 ./inertiapage
+control "a prop function may have more results" internal/web/prop/prop.go \
+    's/sig\.Results\(\)\.Len\(\) != 2/sig.Results().Len() < 2/' \
+    go test -count=1 ./inertiapage
+control "a prop function's second result may be anything" internal/web/prop/prop.go \
+    's/ \|\| !is\(sig\.Results\(\)\.At\(1\)\.Type\(\), "error"\)//' \
+    go test -count=1 ./inertiapage
+control "an alias of context.Context is another type to a prop" internal/web/prop/prop.go \
+    's/types\.TypeString\(types\.Unalias\(t\), nil\)/types.TypeString(t, nil)/' \
+    go test -count=1 ./inertiapage
+control "a function that encodes itself is reported" internal/web/prop/prop.go \
+    's/ \|\| types\.NewMethodSet\(types\.NewPointer\(t\)\)\.Len\(\) > 0//' \
+    go test -count=1 ./inertiapage
+control "a function whose pointer encodes itself is reported" internal/web/prop/prop.go \
+    's/types\.NewMethodSet\(types\.NewPointer\(t\)\)/types.NewMethodSet(t)/' \
+    go test -count=1 ./inertiapage
+control --in-place "a prop function's want names another type than the framework" testdata/web/propfunc/propfunc.go \
+    's/this func\\\(\\\*web\\\.Request\\\)/this func\\(\\*web\\.Response\\)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPropFunctionThatIsntCalledFailsThePage ./oracle'
+control --in-place "a prop function that isn't called has no want" testdata/web/propfunc/propfunc.go \
+    's/"total": count\(\)\}/"total": count}/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPropFunctionThatIsntCalledFailsThePage ./oracle'
+control "a later argument of inertia.Render isn't read" internal/web/prop/prop.go \
+    's/call\.Args\[1:\]/call.Args[1:min(2, len(call.Args))]/' \
+    go test -count=1 ./inertiapage
+control "the value given to inertia.Share isn't read" internal/web/prop/prop.go \
+    's/\t\t\tc\.value\(call\.Args\[2\]\)\n//' \
+    go test -count=1 ./inertiapage
+control "one call that gives the arguments of inertia.Share has three" internal/web/prop/prop.go \
+    's/if len\(call\.Args\) == 3 \{/if true {/' \
+    go test -count=1 ./inertiapage
+control "the value given to inertia.Scroll isn't read" internal/web/prop/prop.go \
+    's/"Once", "Scroll", /"Once", /' \
+    go test -count=1 ./inertiapage
+control "any literal with a function shares props" internal/web/prop/prop.go \
+    's/if !is\(c\.TypesInfo\.TypeOf\(lit\), inertia\+"Middleware"\) \{/if false {/' \
+    go test -count=1 ./inertiapage
+control "props returned with an error are shared" internal/web/prop/prop.go \
+    's/ && c\.TypesInfo\.Types\[result\.Results\[1\]\]\.IsNil\(\)//' \
+    go test -count=1 ./inertiapage
+control "a shared call that gives both results has two" internal/web/prop/prop.go \
+    's/if ok && len\(result\.Results\) == 2 && /if ok \&\& /' \
+    go test -count=1 ./inertiapage
+control "a function inside Share returns the shared props" internal/web/prop/prop.go \
+    's/return !nested/return !nested || true/' \
+    go test -count=1 ./inertiapage
+control "a Share literal isn't read" internal/web/prop/prop.go \
+    's/return e\.Body/return nil/' \
+    go test -count=1 ./inertiapage
+control "a Share function by name isn't read" internal/web/prop/prop.go \
+    's/\t\tname = e\n//' \
+    go test -count=1 ./inertiapage
+control "a Share method isn't read" internal/web/prop/prop.go \
+    's/name = e\.Sel/_ = e.Sel/' \
+    go test -count=1 ./inertiapage
+control "a map[string]any isn't props" internal/web/prop/prop.go \
+    's/ && !types\.Identical\(t, anyMap\)//' \
+    go test -count=1 ./inertiapage
+control "a map of functions is props" internal/web/prop/prop.go \
+    's/!ok \|\| !is\(t, inertia\+"Props"\) && !types\.Identical\(t, anyMap\)/!ok || t == nil/' \
+    go test -count=1 ./inertiapage
+control "props inside others aren't read" internal/web/prop/prop.go \
+    's/\tc\.props\(e, "", map\[string\]bool\{\}\)\n//' \
+    go test -count=1 ./inertiapage
+control "a pointer to a page isn't read" internal/web/prop/prop.go \
+    's/\t\tt = pointer\.Elem\(\)/\t\t_ = pointer/' \
+    go test -count=1 ./inertiapage
+control "a function in a page's field isn't reported" internal/web/prop/prop.go \
+    's/if neverCalled\(f\.of\.Type\(\)\) \{/if false {/' \
+    go test -count=1 ./inertiapage
+control "an omitzero field always gives a prop" internal/web/prop/prop.go \
+    's/strings\.Contains\(options, "omitzero"\) \|\| //' \
+    go test -count=1 ./inertiapage
+control "an omitempty field always gives a prop" internal/web/prop/prop.go \
+    's/ \|\| strings\.Contains\(options, "omitempty"\)//' \
+    go test -count=1 ./inertiapage
+control "a page's earlier field keeps its name" internal/web/prop/prop.go \
+    's/(\t\tfields\[cmp\.Or)/\t\tif _, ok := fields[cmp.Or(name, f.Name())]; ok {\n\t\t\tcontinue\n\t\t}\n$1/' \
+    go test -count=1 ./inertiapage
+control "a page's field that json skips gives a prop" internal/web/prop/prop.go \
+    's/if tag == "-" \{/if false {/' \
+    go test -count=1 ./inertiapage
+control "a page's embedded struct is one prop" internal/web/prop/prop.go \
+    's/if inlined && isStruct \{/if inlined \&\& isStruct \&\& false {/' \
+    go test -count=1 ./inertiapage
+control "any struct in a page gives its fields" internal/web/prop/prop.go \
+    's/f\.Embedded\(\) && name == ""/name == ""/' \
+    go test -count=1 ./inertiapage
+control "a page's embedded struct with a name gives its fields" internal/web/prop/prop.go \
+    's/f\.Embedded\(\) && name == ""/f.Embedded()/' \
+    go test -count=1 ./inertiapage
+control "a page's field that isn't exported gives a prop" internal/web/prop/prop.go \
+    's/if !f\.Exported\(\) \{/if false {/' \
+    go test -count=1 ./inertiapage
+control "a page's embedded pointer is never nil" internal/web/prop/prop.go \
+    's/; ok && inlined \{/; ok \&\& inlined \&\& false {/' \
+    go test -count=1 ./inertiapage
+control "an embedded pointer inside an embedded struct is never nil" internal/web/prop/prop.go \
+    's/if !collect\(fields, inner\) \{/if !collect(fields, inner) \&\& false {/' \
+    go test -count=1 ./inertiapage
+control "a prop function whose type isn't known is reported" internal/web/prop/prop.go \
+    's/words := schema\.TypeWords\(format, args\.\.\.\); words != ""/words := schema.TypeWords(format, args...); true/' \
+    go test -count=1 ./inertiapage
+control "a prop called head is taken" internal/web/prop/prop.go \
+    's/name == "head" \|\| //' \
+    go test -count=1 ./inertiapage
+control "a prop whose name only starts like head is refused" internal/web/prop/prop.go \
+    's/HasPrefix\(name, "head\."\)/HasPrefix(name, "head")/' \
+    go test -count=1 ./inertiapage
+control "head is refused inside another prop" internal/web/prop/prop.go \
+    's/if kind != "" && /if /' \
+    go test -count=1 ./inertiapage
+control "a computed name of a prop is known" internal/web/prop/prop.go \
+    's/if value == nil \{/if false {/' \
+    go test -count=1 ./inertiapage
+control "a page's field called head is taken" internal/web/prop/prop.go \
+    's/\t\tif isHead\(name\) \{/\t\tif false {/' \
+    go test -count=1 ./inertiapage
+control "a page's field with omitzero always takes the name head" internal/web/prop/prop.go \
+    's/if f\.omitted \{/if false {/' \
+    go test -count=1 ./inertiapage
+control --in-place "the want of a prop called head isn't what the framework says" testdata/web/headprop/headprop.go \
+    's/Props\{key: nil\}\) \/\/ want `the page prop/Props{key: nil}) \/\/ want `the shared prop/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "an empty title template is read" internal/web/title/title.go \
+    's/text != "" && //' \
+    go test -count=1 ./inertiapage
+control "a title template may have two places for the title" internal/web/title/title.go \
+    's/strings\.Count\(text, "%s"\) != 1/strings.Count(text, "%s") < 1/' \
+    go test -count=1 ./inertiapage
+control "a title template in a case isn't read" internal/web/title/title.go \
+    's/(case \*ast\.CaseClause:\n)\t\t\tlist = n\.Body\n/$1/' \
+    go test -count=1 ./inertiapage
+control "a title template in a select isn't read" internal/web/title/title.go \
+    's/(case \*ast\.CommClause:\n)\t\t\tlist = n\.Body\n/$1/' \
+    go test -count=1 ./inertiapage
+control "a title template is read whatever comes next" internal/web/title/title.go \
+    's/ && rendersNext\(pass\.TypesInfo, list\[i\+1:\]\)/ \&\& i >= 0/' \
+    go test -count=1 ./inertiapage
+control "no call after a merge gives another head" internal/web/title/title.go \
+    's/if mayMerge\(info, stmt\) \{/if false {/' \
+    go test -count=1 ./inertiapage
+control "a call in a prop function may give another head" internal/web/title/title.go \
+    's/case \*ast\.FuncLit:\n\t\t\treturn false\n//' \
+    go test -count=1 ./inertiapage
+control "a call given the request gives no other head" internal/web/title/title.go \
+    's/case "\*go\.laravel\.com\/web\.Request", /case /' \
+    go test -count=1 ./inertiapage
+control "a call given a context gives no other head" internal/web/title/title.go \
+    's/web\.Request", "context\.Context":/web.Request":/' \
+    go test -count=1 ./inertiapage
+control "a page returned with an error is a handler's" internal/web/title/title.go \
+    's/if len\(result\.Results\) != 1 \{/if len(result.Results) < 1 {/' \
+    go test -count=1 ./inertiapage
+control "inertia.RenderPage renders no head" internal/web/title/title.go \
+    's/, "go\.laravel\.com\/inertia\.RenderPage"//' \
+    go test -count=1 ./inertiapage
+control "a view always renders the head" internal/web/title/title.go \
+    's/"go\.laravel\.com\/inertia\.RenderPage"/"go.laravel.com\/inertia.RenderPage", "go.laravel.com\/web.View"/' \
+    go test -count=1 ./inertiapage
+control "any function given a head merges it" internal/web/title/title.go \
+    's/!ok \|\| !calls\(info, call, "go\.laravel\.com\/head\.Merge"\) \|\| /!ok || /' \
+    go test -count=1 ./inertiapage
+control "one call that gives the arguments of head.Merge has two" internal/web/title/title.go \
+    's/ \|\| len\(call\.Args\) != 2//' \
+    go test -count=1 ./inertiapage
+control "any field of a head is its title template" internal/web/title/title.go \
+    's/ && field\.Key\.\(\*ast\.Ident\)\.Name == "TitleTemplate"//' \
+    go test -count=1 ./inertiapage
+control "a computed title template is known" internal/web/title/title.go \
+    's/ && info\.Types\[field\.Value\]\.Value != nil//' \
+    go test -count=1 ./inertiapage
+control --in-place "the want of a title template isn't what the framework says" testdata/web/title/title.go \
+    's/want `the title template "Get" must hold/want `the title template "Got" must hold/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "a later argument of inertia.Render replaces no prop" internal/web/prop/prop.go \
+    's/if known && later\[name\] \{/if false {/' \
+    go test -count=1 ./inertiapage
+control "an earlier argument of inertia.Render replaces a later one" internal/web/prop/prop.go \
+    's/slices\.Backward\(call\.Args\[1:\]\)/slices.All(call.Args[1:])/' \
+    go test -count=1 ./inertiapage
+control "a Share function of two middleware is read twice" internal/web/prop/prop.go \
+    's/ \|\| c\.read\[body\]//' \
+    go test -count=1 ./inertiapage
+control "a call of a function in a variable gives no other head" internal/web/title/title.go \
+    's/found \|\| variable \|\| literal/found || variable \&\& false || literal/' \
+    go test -count=1 ./inertiapage
+control "a call of a literal gives no other head" internal/web/title/title.go \
+    's/found \|\| variable \|\| literal/found || variable || literal \&\& false/' \
+    go test -count=1 ./inertiapage
+control "the web page shows a prop function in words the analyzer doesn't give" docs/web.md \
+    's/so a page with this func\(\) int fails/so a page with a func() int fails/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of inertiapage on functions need a row in SITES.md" internal/sites/sites_test.go \
+    's/"builder", "propfunc", /"builder", /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The type that the logged-in user is read as, the authuser analyzer.
+control "a function that reads the user isn't read" internal/auth/usertype/usertype.go \
+    's/\t"\(\*go\.laravel\.com\/routing\.Channels\)\.Presence": [^\n]*\n//' \
+    go test -count=1 -run TestReadersAreTheFrameworks ./internal/auth/usertype
+control "a user type needs no remember token" internal/auth/usertype/usertype.go \
+    's/, "AuthRememberToken"\}/}/' \
+    go test -count=1 -run TestAuthenticatableIsTheFrameworks ./internal/auth/usertype
+control "the User of any package is auth's" internal/auth/usertype/usertype.go \
+    's/readers\[fn\.Origin\(\)\.FullName\(\)\]/readers["go.laravel.com\/auth."+fn.Name()]/' \
+    go test -count=1 ./authuser
+control "the ability of a type isn't auth's" internal/auth/usertype/usertype.go \
+    's/fn\.Origin\(\)\.FullName/fn.FullName/' \
+    go test -count=1 ./authuser
+control "a user type has the methods of its pointer" internal/auth/usertype/usertype.go \
+    's/types\.Implements\(user, /types.Implements(types.NewPointer(user), /' \
+    go test -count=1 ./authuser
+control "a type that a guard can log in is reported" internal/auth/usertype/usertype.go \
+    's/(if types\.Implements\(user, authenticatable\)) \{/$1 \&\& false {/' \
+    go test -count=1 ./authuser
+control "a read whose words aren't known is reported" internal/auth/usertype/usertype.go \
+    's/; words != "" \{/; words != "" || true {/' \
+    go test -count=1 ./authuser
+control "the last type argument is the user" internal/auth/usertype/usertype.go \
+    's/inst\.TypeArgs\.At\(0\)/inst.TypeArgs.At(inst.TypeArgs.Len() - 1)/' \
+    go test -count=1 ./authuser
+control "an interface that is no user type has no methods" internal/auth/usertype/usertype.go \
+    's/case \*types\.Interface, \*types\.Pointer:/case *types.Pointer:/' \
+    go test -count=1 ./authuser
+control "a pointer that is no user type has no methods" internal/auth/usertype/usertype.go \
+    's/case \*types\.Interface, \*types\.Pointer:/case *types.Interface:/' \
+    go test -count=1 ./authuser
+control "a user type lacks the methods of its pointer" internal/auth/usertype/usertype.go \
+    's/default:\n\t\tholder = types\.NewPointer\(user\)/default:/' \
+    go test -count=1 ./authuser
+control "an auth method of another type only needs a value receiver" internal/auth/usertype/usertype.go \
+    's/if method == nil \{/if method == nil || wrong {/' \
+    go test -count=1 ./authuser
+control "an auth method of another type is missing" internal/auth/usertype/usertype.go \
+    's/if wrong \{/if wrong \&\& false {/' \
+    go test -count=1 ./authuser
+control "an ability of another subject has no other function" internal/auth/usertype/usertype.go \
+    's/if r\.other != "" \{/if r.other == "-" {/' \
+    go test -count=1 ./authuser
+control --in-place "a read that panics has no want" testdata/auth/user/user.go \
+    's/(\tauth\.User\[Team\]\(r\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle'
+control --in-place "a read that a guard allows has a want" testdata/auth/user/user.go \
+    's/(\tauth\.User\[Member\]\(r\))/$1 \/\/ want `auth\\.User\\[user\\.Member\\] panics on every call`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle'
+control --in-place "a want names another type than the read" testdata/auth/user/user.go \
+    's/(\/\/ want `auth\\\.User\\\[user\\\.Box\\\[)int/$1string/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle'
+control --in-place "a channel's want names another type than its callback" testdata/auth/user/user.go \
+    's/(Presence\\\[user\\\.)Pointed/$1Team/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle'
+control "the auth page shows a read in words the analyzer doesn't give" docs/auth.md \
+    's/Request\.User\[requests\.Customer\]/Request.User[requests.Client]/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of authuser need a row in SITES.md" internal/sites/sites_test.go \
+    's/"user", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a function of the application isn't followed" internal/app/ended/ended.go \
+    's/if decl == nil \{/if true || decl == nil {/' \
+    go test -count=1 ./backgroundctx
+control "a function of another package isn't followed" internal/app/ended/ended.go \
+    's/f\.needs\[fact\.Object\.\(\*types\.Func\)\] = /_ = /' \
+    go test -count=1 ./backgroundctx
+control "a package that imports no framework package reaches no query" internal/app/ended/ended.go \
+    's/len\(f\.needs\) > 0 \|\| //' \
+    go test -count=1 ./backgroundctx
+control "the framework's own functions are followed" internal/app/ended/ended.go \
+    's/!reaches \|\| ofFramework\(pass\.Pkg\)/!reaches/' \
+    go test -count=1 ./backgroundctx
+control "a function literal of a function that is followed is read" internal/app/ended/ended.go \
+    's/return !literal\n/return !literal || n != nil\n/' \
+    go test -count=1 ./backgroundctx
+control "a function's context is its first parameter" internal/app/ended/ended.go \
+    's/Need\{i, call\}/Need{i - i, call}/' \
+    go test -count=1 ./backgroundctx
+control "one call that gives the arguments of a query has several" internal/app/ended/ended.go \
+    's/if need\.Param < len\(args\) \{/if true {/' \
+    go test -count=1 ./backgroundctx
+control "every function of db and model runs a query" internal/app/ended/ended.go \
+    's/!slices\.Contains\(unsure, fn\.Name\(\)\)/(true || !slices.Contains(unsure, fn.Name()))/' \
+    go test -count=1 ./backgroundctx
+control "every cache refuses a canceled context" internal/app/ended/ended.go \
+    's/case "go\.laravel\.com\/db", /case "go.laravel.com\/cache", "go.laravel.com\/db", /' \
+    go test -count=1 ./backgroundctx
+control "every queue refuses a canceled context" internal/app/ended/ended.go \
+    's/case "go\.laravel\.com\/db", /case "go.laravel.com\/queue", "go.laravel.com\/db", /' \
+    go test -count=1 ./backgroundctx
+control "every mailer refuses a canceled context" internal/app/ended/ended.go \
+    's/case "go\.laravel\.com\/db", /case "go.laravel.com\/mail", "go.laravel.com\/db", /' \
+    go test -count=1 ./backgroundctx
+control "a function of db that returns no error runs a query" internal/app/ended/ended.go \
+    's/Is\(results\.At\(results\.Len\(\)-1\)\.Type\(\), "error"\)/true/' \
+    go test -count=1 ./backgroundctx
+control "a request that a function assigns is the handler's" internal/app/ended/ended.go \
+    's/!ok \|\| variable\.Changed\(/!ok || false \&\& variable.Changed(/' \
+    go test -count=1 ./backgroundctx
+control "a variable of the request's context isn't followed" internal/app/ended/ended.go \
+    's/; start != nil \{/; false \&\& start != nil {/' \
+    go test -count=1 ./backgroundctx
+control "any method of a request gives its context" internal/app/ended/ended.go \
+    's/fn\.FullName\(\) == "[^"]*"/fn.FullName() != ""/' \
+    go test -count=1 ./backgroundctx
+control "a method is named without its type" internal/app/ended/ended.go \
+    's/name \+= t\.\(\*types\.Named\)\.Obj\(\)\.Name\(\) \+ "\."/_ = t/' \
+    go test -count=1 ./backgroundctx
+control "laravel.Background runs no work" internal/app/work/work.go \
+    's/\t"go\.laravel\.com\.Background": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "a request's Background runs no work" internal/app/work/work.go \
+    's/\t"\(\*go\.laravel\.com\/web\.Request\)\.Background": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "cache.Flexible runs no work" internal/app/work/work.go \
+    's/\t"go\.laravel\.com\/cache\.Flexible": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "a cache's Flexible runs no work" internal/app/work/work.go \
+    's/\t"\(\*go\.laravel\.com\/cache\.Cache\)\.Flexible": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "db.AfterCommit runs work after the response" internal/app/work/work.go \
+    's/(\t)("go\.laravel\.com\.Background": +\{1, false\},\n)/$1$2$1"go.laravel.com\/db.AfterCommit": {1, false},\n/' \
+    go test -count=1 ./backgroundctx
+control "laravel.OnFinish runs work after the response" internal/app/work/work.go \
+    's/(\t)("go\.laravel\.com\.Background": +\{1, false\},\n)/$1$2$1"go.laravel.com.OnFinish": {1, false},\n/' \
+    go test -count=1 ./backgroundctx
+control "one call that gives the arguments of background work has several" internal/app/work/work.go \
+    's/!ok \|\| taker\.place >= len\(args\)/!ok/' \
+    go test -count=1 ./backgroundctx
+control "work outside any function is read" internal/app/work/work.go \
+    's/if body == nil \{\n(\t+return)/if false \&\& body == nil {\n$1/' \
+    go test -count=1 ./backgroundctx
+control "a request in the cache's work is reported in a transaction" internal/app/work/work.go \
+    's/if cached \{/if false \&\& cached {/' \
+    go test -count=1 ./backgroundctx
+control "a transaction's function around the cache's work isn't seen" internal/app/work/work.go \
+    's/transaction = n\.Pos\(\)/_ = n/' \
+    go test -count=1 ./backgroundctx
+control "a transaction that a context opens is a request's" internal/app/work/work.go \
+    's/return r != nil && ended\.Is\(r\.Type\(\), ended\.Request\)/return r != nil/' \
+    go test -count=1 ./backgroundctx
+control "work that starts in a transaction is inside it" internal/app/work/work.go \
+    's/work == n && !cached \{/false \&\& work == n \&\& !cached {/' \
+    go test -count=1 ./backgroundctx
+control "the cache's work in a transaction is outside it" internal/app/work/work.go \
+    's/work == n && !cached \{/work == n || cached {/' \
+    go test -count=1 ./backgroundctx
+control "any function with a context is a transaction's" internal/app/work/work.go \
+    's/fn == nil \|\| !strings\.HasPrefix\(fn\.FullName\(\), "[^"]*"\)/fn == nil || strings.HasPrefix(fn.FullName(), "-") || len(call.Args) == 0/' \
+    go test -count=1 ./backgroundctx
+control "a variable of a var declaration isn't followed" internal/app/ended/ended.go \
+    's/start = n\.Values\[i\]/_ = i/' \
+    go test -count=1 ./backgroundctx
+control "a function's need names its last call" internal/app/ended/ended.go \
+    's/ && calls\[i\] == ""//' \
+    go test -count=1 ./internal/app/ended
+control "one call that starts several variables has a value for each" internal/app/ended/ended.go \
+    's/ && len\(n\.Lhs\) == len\(n\.Rhs\)//' \
+    go test -count=1 ./backgroundctx
+control "one call that starts several variables of a var has a value for each" internal/app/ended/ended.go \
+    's/ && len\(n\.Names\) == len\(n\.Values\)//' \
+    go test -count=1 ./backgroundctx
+control "a function has a need for each call" internal/app/ended/ended.go \
+    's/i >= 0 && calls\[i\] == "" \{/i >= 0 {\n\t\t\t\tf.needs[fn] = append(f.needs[fn], Need{i, given.Call})/' \
+    go test -count=1 ./internal/app/ended
+control "a function with a context of its own isn't read" internal/app/work/work.go \
+    's/c\.run\(n, inner\)\n/_ = inner\n/' \
+    go test -count=1 ./backgroundctx
+control "a function in the work uses the work's context" internal/app/work/work.go \
+    's/c\.run\(n, inner\)/c.run(n, own)/' \
+    go test -count=1 ./backgroundctx
+control "work that work starts is reported twice" internal/app/work/work.go \
+    's/if work, _ := given\(info, n\); work != nil \{/if work, _ := given(info, n); false \&\& work != nil {/' \
+    go test -count=1 ./backgroundctx
+control "a request that the work declares is the handler's" internal/app/work/work.go \
+    's/ \|\| r\.Pos\(\) > c\.to / /' \
+    go test -count=1 ./backgroundctx
+control "a context around the work is the request's" internal/app/work/work.go \
+    's/ \|\| !ended\.Is\(r\.Type\(\), ended\.Request\)//' \
+    go test -count=1 ./backgroundctx
+control "a request is reported again in the transaction that it opens" internal/app/work/work.go \
+    's/(opened with it\.\n\t+)return false/$1continue/' \
+    go test -count=1 ./backgroundctx
+control "a report leaves out the application's function" internal/app/work/work.go \
+    's/; name != given\.Call \{/; false \&\& name != given.Call {/' \
+    go test -count=1 ./backgroundctx
+control "a context named _ can be used" internal/app/work/work.go \
+    's/len\(own\.Names\) == 0 \|\| own\.Names\[0\]\.Name == "_"/len(own.Names) == 0/' \
+    go test -count=1 ./backgroundctx
+control "a context without a name has one" internal/app/work/work.go \
+    's/len\(own\.Names\) == 0 \|\| //' \
+    go test -count=1 ./backgroundctx
+control "a function that takes a request can be given a context" internal/app/work/work.go \
+    's/case ended\.Is\(given\.To[^\n]*:\n/case false:\n/' \
+    go test -count=1 ./backgroundctx
+control --in-place "work that fails after the response has no want" testdata/app/background/background.go \
+    's/(return model\.Create\(r, &Order\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
+control --in-place "work that passes after the response has a want" testdata/app/background/background.go \
+    's/(return model\.Create\(ctx, &Order\{\}\))\n/$1 \/\/ want `x`\n/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
+control --in-place "a refresh that fails after the response has no want" testdata/app/background/background.go \
+    's/(\n\t\t\treturn model\.Query\[Order\]\(\)\.Count\(r\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
+control "the app page shows a report the analyzer doesn't give" docs/app.md \
+    's/model\.Create fails: use tx instead/model.Create fails: use ctx instead/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of backgroundctx need a row in SITES.md" internal/sites/sites_test.go \
+    's/"routes", "background", /"routes", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The application context.
 control "context.TODO isn't a start of a context" internal/appcontext/root/root.go \

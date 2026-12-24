@@ -28,7 +28,14 @@
 // It checks the paths of go.laravel.com/routing routes, one of which stops the
 // boot when the router can't read it.
 // It checks that the jobs that go.laravel.com/queue is given have a Handle method
-// that it can call, and optional methods that it doesn't skip.
+// that it can call, and optional methods that it doesn't skip, and the same of the
+// workflows that go.laravel.com/workflow is given.
+// It checks that an Inertia page has no function among its props that Laravel
+// doesn't call, no prop called head, and a title template with one %s.
+// It checks that the logged-in user is read as a type that a guard of
+// go.laravel.com/auth can log in.
+// It checks that background work runs no query or HTTP request with the request
+// that started it, whose context is canceled once the response is sent.
 // It checks that a function that needs the application, in any package, isn't
 // given a context without one, such as context.Background().
 // And it reports the calls that do nothing, with no message, because the

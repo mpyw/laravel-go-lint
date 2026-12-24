@@ -1,11 +1,11 @@
 // Package framework loads go.laravel.com/model, go.laravel.com/factory,
 // go.laravel.com/schedule, go.laravel.com/task, go.laravel.com/auth,
 // go.laravel.com/validation/rule, go.laravel.com/routing,
-// go.laravel.com/middleware, and go.laravel.com/queue, at the version go.mod
-// pins, for the tests that compare the analyzers' tables with the framework's,
-// the root package go.laravel.com for the site list, and every package of the
-// framework for the table of appcontext. It parses and type-checks the
-// framework's source, and runs none of it.
+// go.laravel.com/middleware, go.laravel.com/queue, and go.laravel.com/workflow, at
+// the version go.mod pins, for the tests that compare the analyzers' tables with
+// the framework's, the root package go.laravel.com for the site list, and every
+// package of the framework for the table of appcontext. It parses and type-checks
+// the framework's source, and runs none of it.
 package framework
 
 import (
@@ -36,6 +36,7 @@ var (
 	loadRouting    = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/routing") })
 	loadMiddleware = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/middleware") })
 	loadQueue      = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/queue") })
+	loadWorkflow   = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/workflow") })
 	loadAll        = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/...") })
 	loadRoot       = sync.OnceValues(func() ([]*packages.Package, error) {
 		return packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedImports | packages.NeedDeps, Dir: testdata()}, "go.laravel.com")
@@ -116,6 +117,13 @@ func Queue(t testing.TB) *packages.Package {
 	t.Helper()
 
 	return model(t, loadQueue)
+}
+
+// Workflow returns the workflow package, parsed and type-checked.
+func Workflow(t testing.TB) *packages.Package {
+	t.Helper()
+
+	return model(t, loadWorkflow)
 }
 
 // Root returns the root package, go.laravel.com, parsed but not

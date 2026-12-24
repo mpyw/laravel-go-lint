@@ -143,6 +143,9 @@ func Unsure(ctx context.Context, app *laravel.Registrar) {
 	app.Jobs(Broken{})
 
 	_ = laravel.Options{Jobs: All}
+	_ = []*laravel.Options{{Jobs: []any{Unused{}}}}
+	var options laravel.Options
+	options.Jobs = []any{Unused{}}
 	_ = laravel.Options{Jobs: append(All, Unused{}), Commands: nil}
 	_ = laravel.Options{Workflows: []any{Unused{}}}
 	_ = Settings{Jobs: []any{Unused{}}}
