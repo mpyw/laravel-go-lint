@@ -57,13 +57,13 @@ func isUploadHint(t types.Type) bool {
 // fieldHint is the hint for an embedded type whose Authorize method the framework can't
 // run. A field with a name has no such problem: the framework skips one that isn't
 // exported, and looks for no method of one that isn't a struct. There is no hint for a
-// pointer, which may be nil when the form's method calls the other, nor for a type that
-// only embeds two with the method, so that a call can't name it.
+// pointer, which may be nil when the form's method calls the other, nor for a struct that
+// embeds the type with the method, which may be a pointer or an interface that is nil.
 func (p *Problem) fieldHint(pass *analysis.Pass) string {
 	declared := p.embed.Origin()
 	_, isPointer := declared.Type().Underlying().(*types.Pointer)
-	method, _ := methodNamed(declared.Type(), "Authorize")
-	if isPointer || method == nil || p.nested || !hint.Ours(pass, declared.Pkg()) {
+	_, own := methodNamed(declared.Type(), "Authorize")
+	if isPointer || !own || p.nested || !hint.Ours(pass, declared.Pkg()) {
 		return ""
 	}
 	spelled := types.TypeString(declared.Type(), func(pkg *types.Package) string {

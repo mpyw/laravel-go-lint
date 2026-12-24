@@ -112,7 +112,7 @@ var Later = []table.Case{
 		route.Get("/archive/{year?}", nil).Where("year?", routing.Number) // want `it restricts the parameter "year\?", but the route has no such parameter$`
 	},
 	func(route *routing.Router) {
-		route.Get("/users/{user-id}", home).Where("user-id", routing.Number) // want `"{user-id}" isn't a parameter: .*` `it restricts the parameter "user-id", but the route has no such parameter$`
+		route.Get("/users/{user-id}", home).Where("user-id", routing.Number) // want `"{user-id}" isn't a parameter: write {name}, {name\?}, {name\.\.\.}, or {name:field}, where name and field have letters, digits, and underscores$` `it restricts the parameter "user-id", but the route has no such parameter$`
 	},
 	// The name of a parameter that the route may lack comes first.
 	func(route *routing.Router) {

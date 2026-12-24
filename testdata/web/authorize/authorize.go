@@ -233,7 +233,7 @@ var Embedded = []func(r *web.Request){
 			shared.Guard
 		}
 		type form struct {
-			inner // want `unexported embedded struct authorize\.inner on authorize\.form defines Authorize, which Laravel cannot invoke; export authorize\.inner or call it from authorize\.form's own Authorize method(?<hint> \(to call it, don't embed it: write the field as inner inner\))$`
+			inner // want `unexported embedded struct authorize\.inner on authorize\.form defines Authorize, which Laravel cannot invoke; export authorize\.inner or call it from authorize\.form's own Authorize method$`
 		}
 		_, _ = r.Validate[form]()
 	},

@@ -3990,7 +3990,7 @@ control "the router that a function is given has no prefix" internal/route/table
     's/if on\.whole \{/if true {/' \
     go test -count=1 ./routetable
 control "a constraint is checked before the route's redirect" internal/route/table/table.go \
-    's/(\tif r\.Method == "Redirect" )/\tif on.whole {\n\t\tw.whole[call] = params\n\t}\n$1/' \
+    's/(\tif added\.Redirect )/\tif on.whole {\n\t\tw.whole[call] = params\n\t}\n$1/' \
     go test -count=1 ./routetable
 control --in-place "a constraint's want isn't what the framework says" testdata/route/constraint/constraint.go \
     's/but the route has no such parameter/but it has no such parameter/' \
@@ -5744,8 +5744,8 @@ control "the file of a multipart form is no upload" internal/validation/form/hin
 control "an embedded pointer isn't nil when the form calls it" internal/validation/form/hint.go \
     's/if isPointer \|\| /if isPointer \&\& false || /' \
     go test -count=1 ./webform
-control "a struct that embeds two Authorize methods has one" internal/validation/form/hint.go \
-    's/ \|\| method == nil//' \
+control "a struct that embeds an Authorize method can be called" internal/validation/form/hint.go \
+    's/ \|\| !own//' \
     go test -count=1 ./webform
 control "a struct inside the form calls an Authorize method" internal/validation/form/hint.go \
     's/ \|\| p\.nested//' \

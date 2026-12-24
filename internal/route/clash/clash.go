@@ -71,8 +71,8 @@ func compile(routes []*table.Route, prefix string) []problem {
 			// A mux also refuses a pattern that it can't parse, such as one
 			// with a dot segment, in words that start with "parsing".
 			if strings.HasPrefix(refused, "pattern ") {
-				problems[i].conflict = refused
 				problems[i].fix = fix
+				problems[i].conflict = refused
 			}
 
 			continue
