@@ -793,9 +793,9 @@ var fixtures = map[string]string{
 	"authorize":   "webform",
 	"binding":     "webform",
 	"target":      "webform",
-	"headprop":    "webrender",
-	"propfunc":    "webrender",
-	"title":       "webrender",
+	"headprop":    "inertiapage",
+	"propfunc":    "inertiapage",
+	"title":       "inertiapage",
 	"handle":      "queuejob",
 	"optional":    "queuejob",
 }

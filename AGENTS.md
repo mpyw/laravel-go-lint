@@ -13,7 +13,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `dbmigrate` | The database area's analyzer of migrations. It is an analyzer of its own since a migration builds a blueprint, not a query, and fails when it is deployed. It reads the list of migrations too |
 | `dbtransaction` | The database area's analyzer of transactions. It is `github.com/mpyw/txbypass` under a name of ours: its rules, words, and most of its tests are in that repository, and a change to them goes there. Here are the cases that show it running, and the oracle that runs them on the framework |
 | `webform` | The web area's analyzer of the forms that a request binds and validates |
-| `webrender` | The web area's analyzer of what fails an Inertia page as it renders. It is an analyzer of its own since it reads what a handler answers with, not what a request gives it |
+| `inertiapage` | The web area's analyzer of Inertia pages: of what fails one each time it renders. It is an analyzer of its own since it reads what a handler answers with, not what a request gives it. The checks of views and of other responses go to other analyzers |
 | `routetable` | The route area's analyzer of the route table |
 | `builderresult` | The route area's analyzer of dropped results, which reports silent no-ops in our words. It is an analyzer of its own since it reads no route table, and checks `middleware`, `web`, and `view` too |
 | `routeurl` | The route area's analyzer of the URLs of named routes. It is an analyzer of its own since a mistake there fails one call, not the boot |

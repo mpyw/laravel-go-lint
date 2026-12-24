@@ -1,11 +1,11 @@
 # Web requests and responses
 
-Two analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `webrender` reads what it answers with: the props and the title of an Inertia page. A mistake in either compiles, and then every request to the handler fails.
+Two analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, or one that it runs [on nil](#an-authorize-method-that-runs-on-nil), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
-| [`webrender`](#webrender) | What an Inertia page can't render: a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, a [prop called `head`](#a-prop-called-head), and a [title template](#a-title-template-without-s) without exactly one `%s` |
+| [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -464,7 +464,7 @@ r.BindInto(nil)
 | Which nil is reported | A `nil` in the call, and a conversion of one, such as `(*StorePost)(nil)` |
 | Where the report is | At the argument, or at the type argument |
 
-### webrender
+### inertiapage
 
 An Inertia page renders after its handler returns. What it can't render turns the response into a 500.
 
@@ -857,7 +857,7 @@ func (Address) Authorize() bool { return true }
 
 The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, and in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations.
 
-### Silent cases of `webrender`
+### Silent cases of `inertiapage`
 
 <table>
 <thead>

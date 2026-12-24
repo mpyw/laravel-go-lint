@@ -38,7 +38,7 @@ func rendered(m inertia.Middleware, page web.Handler) error {
 // blank is a page without props of its own.
 func blank(*web.Request) *web.Response { return inertia.Render("Blank") }
 
-// renderWords matches the framework's words that webrender reports.
+// renderWords matches the framework's words that inertiapage reports.
 var renderWords = regexp.MustCompile(`would replace the page's head|^the title template `)
 
 // renderArea is the cases of a page's head: the props that take its name, and the
@@ -82,7 +82,7 @@ var renderArea = func() area {
 	return a
 }()
 
-// failingFunction finds the type of the function in a report of webrender.
+// failingFunction finds the type of the function in a report of inertiapage.
 var failingFunction = regexp.MustCompile(`(?:with this|which is a) (.+?),? fails`)
 
 // TestAPropFunctionThatIsntCalledFailsThePage runs each case of package propfunc.

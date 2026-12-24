@@ -4099,28 +4099,28 @@ control "the words of queuejob need a row in SITES.md" internal/sites/sites_test
     's/"handle", "optional", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # What an Inertia page can't render: its prop functions, a prop called head, and its
-# title template, the webrender analyzer.
+# title template, the inertiapage analyzer.
 control "a prop function may have more parameters" internal/web/prop/prop.go \
     's/sig\.Params\(\)\.Len\(\) != 1/sig.Params().Len() < 1/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a prop function may take anything" internal/web/prop/prop.go \
     's/ \|\| !is\(sig\.Params\(\)\.At\(0\)\.Type\(\), "context\.Context"\)//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a prop function may have more results" internal/web/prop/prop.go \
     's/sig\.Results\(\)\.Len\(\) != 2/sig.Results().Len() < 2/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a prop function's second result may be anything" internal/web/prop/prop.go \
     's/ \|\| !is\(sig\.Results\(\)\.At\(1\)\.Type\(\), "error"\)//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "an alias of context.Context is another type to a prop" internal/web/prop/prop.go \
     's/types\.TypeString\(types\.Unalias\(t\), nil\)/types.TypeString(t, nil)/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a function that encodes itself is reported" internal/web/prop/prop.go \
     's/ \|\| types\.NewMethodSet\(types\.NewPointer\(t\)\)\.Len\(\) > 0//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a function whose pointer encodes itself is reported" internal/web/prop/prop.go \
     's/types\.NewMethodSet\(types\.NewPointer\(t\)\)/types.NewMethodSet(t)/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control --in-place "a prop function's want names another type than the framework" testdata/web/propfunc/propfunc.go \
     's/this func\\\(\\\*web\\\.Request\\\)/this func\\(\\*web\\.Response\\)/' \
     sh -c 'cd testdata && go test -count=1 -run TestAPropFunctionThatIsntCalledFailsThePage ./oracle'
@@ -4129,161 +4129,161 @@ control --in-place "a prop function that isn't called has no want" testdata/web/
     sh -c 'cd testdata && go test -count=1 -run TestAPropFunctionThatIsntCalledFailsThePage ./oracle'
 control "a later argument of inertia.Render isn't read" internal/web/prop/prop.go \
     's/call\.Args\[1:\]/call.Args[1:min(2, len(call.Args))]/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "the value given to inertia.Share isn't read" internal/web/prop/prop.go \
     's/\t\t\tc\.function\(call\.Args\[2\]\)\n//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "one call that gives the arguments of inertia.Share has three" internal/web/prop/prop.go \
     's/if len\(call\.Args\) == 3 \{/if true {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "the value given to inertia.Scroll isn't read" internal/web/prop/prop.go \
     's/"Once", "Scroll", /"Once", /' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "any literal with a function shares props" internal/web/prop/prop.go \
     's/if !is\(c\.TypesInfo\.TypeOf\(lit\), inertia\+"Middleware"\) \{/if false {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "props returned with an error are shared" internal/web/prop/prop.go \
     's/ && c\.TypesInfo\.Types\[result\.Results\[1\]\]\.IsNil\(\)//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a shared call that gives both results has two" internal/web/prop/prop.go \
     's/if ok && len\(result\.Results\) == 2 && /if ok \&\& /' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a function inside Share returns the shared props" internal/web/prop/prop.go \
     's/return !nested/return !nested || true/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a Share literal isn't read" internal/web/prop/prop.go \
     's/return e\.Body/return nil/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a Share function by name isn't read" internal/web/prop/prop.go \
     's/\t\tname = e\n//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a Share method isn't read" internal/web/prop/prop.go \
     's/name = e\.Sel/_ = e.Sel/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a map[string]any isn't props" internal/web/prop/prop.go \
     's/ && !types\.Identical\(t, anyMap\)//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a map of functions is props" internal/web/prop/prop.go \
     's/!ok \|\| !is\(t, inertia\+"Props"\) && !types\.Identical\(t, anyMap\)/!ok || t == nil/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "props inside others aren't read" internal/web/prop/prop.go \
     's/\t\tc\.props\(prop\.Value, ""\)\n//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a pointer to a page isn't read" internal/web/prop/prop.go \
     's/\t\tt = pointer\.Elem\(\)/\t\t_ = pointer/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a function in a page's field isn't reported" internal/web/prop/prop.go \
     's/if neverCalled\(f\.of\.Type\(\)\) \{/if false {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "an omitzero field always gives a prop" internal/web/prop/prop.go \
     's/strings\.Contains\(options, "omitzero"\) \|\| //' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "an omitempty field always gives a prop" internal/web/prop/prop.go \
     's/ \|\| strings\.Contains\(options, "omitempty"\)//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a page's earlier field keeps its name" internal/web/prop/prop.go \
     's/(\t\tfields\[cmp\.Or)/\t\tif _, ok := fields[cmp.Or(name, f.Name())]; ok {\n\t\t\tcontinue\n\t\t}\n$1/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a page's field that json skips gives a prop" internal/web/prop/prop.go \
     's/if tag == "-" \{/if false {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a page's embedded struct is one prop" internal/web/prop/prop.go \
     's/if inlined && isStruct \{/if inlined \&\& isStruct \&\& false {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "any struct in a page gives its fields" internal/web/prop/prop.go \
     's/f\.Embedded\(\) && name == ""/name == ""/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a page's embedded struct with a name gives its fields" internal/web/prop/prop.go \
     's/f\.Embedded\(\) && name == ""/f.Embedded()/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a page's field that isn't exported gives a prop" internal/web/prop/prop.go \
     's/if !f\.Exported\(\) \{/if false {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a page's embedded pointer is never nil" internal/web/prop/prop.go \
     's/; ok && inlined \{/; ok \&\& inlined \&\& false {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "an embedded pointer inside an embedded struct is never nil" internal/web/prop/prop.go \
     's/if !collect\(fields, inner\) \{/if !collect(fields, inner) \&\& false {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a prop function whose type isn't known is reported" internal/web/prop/prop.go \
     's/words := schema\.TypeWords\(format, args\.\.\.\); words != ""/words := schema.TypeWords(format, args...); true/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a prop called head is taken" internal/web/prop/prop.go \
     's/name == "head" \|\| //' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a prop whose name only starts like head is refused" internal/web/prop/prop.go \
     's/HasPrefix\(name, "head\."\)/HasPrefix(name, "head")/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "head is refused inside another prop" internal/web/prop/prop.go \
     's/if kind != "" \{/if true {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a computed name of a prop is known" internal/web/prop/prop.go \
     's/if value != nil && /if /' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a page's field called head is taken" internal/web/prop/prop.go \
     's/\t\tif isHead\(name\) \{/\t\tif false {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a page's field with omitzero always takes the name head" internal/web/prop/prop.go \
     's/if f\.omitted \{/if false {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control --in-place "the want of a prop called head isn't what the framework says" testdata/web/headprop/headprop.go \
     's/Props\{key: nil\}\) \/\/ want `the page prop/Props{key: nil}) \/\/ want `the shared prop/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "an empty title template is read" internal/web/title/title.go \
     's/text != "" && //' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a title template may have two places for the title" internal/web/title/title.go \
     's/strings\.Count\(text, "%s"\) != 1/strings.Count(text, "%s") < 1/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a title template in a case isn't read" internal/web/title/title.go \
     's/(case \*ast\.CaseClause:\n)\t\t\tlist = n\.Body\n/$1/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a title template in a select isn't read" internal/web/title/title.go \
     's/(case \*ast\.CommClause:\n)\t\t\tlist = n\.Body\n/$1/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a title template is read whatever comes next" internal/web/title/title.go \
     's/ && rendersNext\(pass\.TypesInfo, list\[i\+1:\]\)/ \&\& i >= 0/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "no call after a merge gives another head" internal/web/title/title.go \
     's/if mayMerge\(info, stmt\) \{/if false {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a call in a prop function may give another head" internal/web/title/title.go \
     's/case \*ast\.FuncLit:\n\t\t\treturn false\n//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a call given the request gives no other head" internal/web/title/title.go \
     's/case "\*go\.laravel\.com\/web\.Request", /case /' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a call given a context gives no other head" internal/web/title/title.go \
     's/web\.Request", "context\.Context":/web.Request":/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a page returned with an error is a handler's" internal/web/title/title.go \
     's/if len\(result\.Results\) != 1 \{/if len(result.Results) < 1 {/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "inertia.RenderPage renders no head" internal/web/title/title.go \
     's/, "go\.laravel\.com\/inertia\.RenderPage"//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a view always renders the head" internal/web/title/title.go \
     's/"go\.laravel\.com\/inertia\.RenderPage"/"go.laravel.com\/inertia.RenderPage", "go.laravel.com\/web.View"/' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "any function given a head merges it" internal/web/title/title.go \
     's/!ok \|\| !calls\(info, call, "go\.laravel\.com\/head\.Merge"\) \|\| /!ok || /' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "one call that gives the arguments of head.Merge has two" internal/web/title/title.go \
     's/ \|\| len\(call\.Args\) != 2//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "any field of a head is its title template" internal/web/title/title.go \
     's/ && field\.Key\.\(\*ast\.Ident\)\.Name == "TitleTemplate"//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control "a computed title template is known" internal/web/title/title.go \
     's/ && info\.Types\[field\.Value\]\.Value != nil//' \
-    go test -count=1 ./webrender
+    go test -count=1 ./inertiapage
 control --in-place "the want of a title template isn't what the framework says" testdata/web/title/title.go \
     's/want `the title template "Get" must hold/want `the title template "Got" must hold/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 control "the web page shows a prop function in words the analyzer doesn't give" docs/web.md \
     's/so a page with this func\(\) int fails/so a page with a func() int fails/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
-control "the words of webrender on functions need a row in SITES.md" internal/sites/sites_test.go \
+control "the words of inertiapage on functions need a row in SITES.md" internal/sites/sites_test.go \
     's/"builder", "propfunc", /"builder", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The SITES.md controls also fix its Counts table, so that only the check
