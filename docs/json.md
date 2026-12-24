@@ -227,21 +227,25 @@ The queue stores these jobs without an error, and the request goes on. Then the 
 <tr>
 <td>
 
-```go
-type Sender interface{ Send(text string) error }
+```diff
+ type Sender interface{ Send(text string) error }
 
-type SMTP struct{ Host string }
+ type SMTP struct{ Host string }
 
-func (SMTP) Send(text string) error { return nil }
+ func (SMTP) Send(text string) error { return nil }
 
-type Notify struct {
-	UserID int64
-	Sender Sender
-}
+ type Notify struct {
+ 	UserID int64
+-	Sender Sender
++	Sender SMTP
+ }
 
-func (Notify) Handle(ctx context.Context) error { return nil }
+ func (Notify) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, Notify{UserID: 1, Sender: SMTP{Host: "localhost"}})
+ queue.Dispatch(r, Notify{
+ 	UserID: 1,
+ 	Sender: SMTP{Host: "localhost"},
+ })
 ```
 
 </td>
@@ -250,19 +254,28 @@ queue.Dispatch(r, Notify{UserID: 1, Sender: SMTP{Host: "localhost"}})
 <tr>
 <td>
 
-```go
-type Level int
+```diff
+ type Level int
 
-func (l Level) MarshalText() ([]byte, error) { return []byte("high"), nil }
+ func (l Level) MarshalText() ([]byte, error) {
+ 	return strconv.AppendInt(nil, int64(l), 10), nil
+ }
 
-type Alert struct {
-	UserID int64
-	Level  Level
-}
++func (l *Level) UnmarshalText(text []byte) error {
++	n, err := strconv.Atoi(string(text))
++	*l = Level(n)
++
++	return err
++}
 
-func (Alert) Handle(ctx context.Context) error { return nil }
+ type Alert struct {
+ 	UserID int64
+ 	Level  Level
+ }
 
-queue.Dispatch(r, Alert{UserID: 1})
+ func (Alert) Handle(ctx context.Context) error { return nil }
+
+ queue.Dispatch(r, Alert{UserID: 1})
 ```
 
 </td>
@@ -271,18 +284,25 @@ queue.Dispatch(r, Alert{UserID: 1})
 <tr>
 <td>
 
-```go
-type Sender interface{ Send(text string) error }
+```diff
+ type Sender interface{ Send(text string) error }
 
-type SMTP struct{ host string }
+ type SMTP struct{ host string }
 
-func (SMTP) Send(text string) error { return nil }
+ func (SMTP) Send(text string) error { return nil }
 
-type Notify struct{ Sender Sender }
+-type Notify struct{ Sender Sender }
++type Notify struct{ Host string }
 
-func (Notify) Handle(ctx context.Context) error { return nil }
+ func (j Notify) Handle(ctx context.Context) error {
+-	return j.Sender.Send("Hello")
++	return SMTP{host: j.Host}.Send("Hello")
+ }
 
-queue.Dispatch(r, Notify{Sender: SMTP{host: "localhost"}})
+ queue.Dispatch(r, Notify{
+-	Sender: SMTP{host: "localhost"},
++	Host: "localhost",
+ })
 ```
 
 </td>
@@ -296,9 +316,9 @@ queue.Dispatch(r, Notify{Sender: SMTP{host: "localhost"}})
 | A value in a field of an interface type with methods | The JSON doesn't say which type the value had. A nil one is read back, so only a call that sets the field is reported |
 | A type with `MarshalText` or `AppendText`, and no method to decode itself | It is stored as a string, which `encoding/json/v2` decodes only into a string, or into a list of bytes |
 
-The last example fails in the call, since what the interface holds can't be encoded.
+The last example's old side fails in the call, since what the interface holds can't be encoded.
 
-A service, such as a sender, isn't data. Make it in the worker instead: read it from the application in `Handle`, and store what tells which one to take, such as a name.
+A service, such as a client with a connection, isn't data. Make it in `Handle` instead, as the last example does, or take it from the application there. Store what tells which one to take, such as a name.
 
 #### A value that a job loses
 
@@ -312,15 +332,17 @@ A service, such as a sender, isn't data. Make it in the worker instead: read it 
 <tr>
 <td>
 
-```go
-type Charge struct {
-	OrderID int64
-	key     string
-}
+```diff
+ type Charge struct {
+ 	OrderID int64
+-	key     string
++	Key     string
+ }
 
-func (c Charge) Handle(ctx context.Context) error { return nil }
+ func (Charge) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, Charge{OrderID: 1, key: "a1b2"})
+-queue.Dispatch(r, Charge{OrderID: 1, key: "a1b2"})
++queue.Dispatch(r, Charge{OrderID: 1, Key: "a1b2"})
 ```
 
 </td>
@@ -343,15 +365,22 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 <tr>
 <td>
 
-```go
-type Trial struct {
-	UserID int64
-	Grace  time.Duration
-}
+```diff
+ type Trial struct {
+-	UserID int64
+-	Grace  time.Duration
++	UserID    int64
++	GraceDays int64
+ }
 
-func (Trial) Handle(run *workflow.Run) error { return nil }
+ func (Trial) Handle(run *workflow.Run) error { return nil }
 
-workflow.Start(r, Trial{UserID: 1, Grace: 7 * 24 * time.Hour})
+ workflow.Start(r, Trial{
+-	UserID: 1,
+-	Grace:  7 * 24 * time.Hour,
++	UserID:    1,
++	GraceDays: 7,
+ })
 ```
 
 </td>
@@ -360,15 +389,20 @@ workflow.Start(r, Trial{UserID: 1, Grace: 7 * 24 * time.Hour})
 <tr>
 <td>
 
-```go
-type Load struct{ Path string }
+```diff
+ type Load struct{ Path string }
 
-func (w Load) Handle(run *workflow.Run) error {
-	_, err := run.Step("import rows", w.rows)
-	return err
-}
+ func (w Load) Handle(run *workflow.Run) error {
+ 	_, err := run.Step("import rows", w.rows)
 
-func (w Load) rows(ctx context.Context) (time.Duration, error) { return time.Minute, nil }
+ 	return err
+ }
+
+-func (w Load) rows(ctx context.Context) (time.Duration, error) {
+-	return time.Minute, nil
++func (w Load) rows(ctx context.Context) (seconds int64, err error) {
++	return 60, nil
+ }
 ```
 
 </td>
@@ -377,12 +411,15 @@ func (w Load) rows(ctx context.Context) (time.Duration, error) { return time.Min
 <tr>
 <td>
 
-```go
-type Result struct{ Took time.Duration }
+```diff
+-type Result struct{ Took time.Duration }
++type Result struct{ Seconds int64 }
 
-type Export struct{ Path string }
+ type Export struct{ Path string }
 
-func (Export) Handle(run *workflow.Run) (Result, error) { return Result{}, nil }
+ func (Export) Handle(run *workflow.Run) (Result, error) {
+ 	return Result{}, nil
+ }
 ```
 
 </td>
@@ -391,19 +428,31 @@ func (Export) Handle(run *workflow.Run) (Result, error) { return Result{}, nil }
 <tr>
 <td>
 
-```go
-type Level int
+```diff
+ type Level int
 
-func (l Level) MarshalText() ([]byte, error) { return []byte("high"), nil }
+ func (l Level) MarshalText() ([]byte, error) {
+ 	return strconv.AppendInt(nil, int64(l), 10), nil
+ }
 
-type Review struct{ PostID int64 }
++func (l *Level) UnmarshalText(text []byte) error {
++	n, err := strconv.Atoi(string(text))
++	*l = Level(n)
++
++	return err
++}
 
-func (w Review) Handle(run *workflow.Run) error {
-	_, err := run.Step("rate", w.rate)
-	return err
-}
+ type Review struct{ PostID int64 }
 
-func (w Review) rate(ctx context.Context) (Level, error) { return 1, nil }
+ func (w Review) Handle(run *workflow.Run) error {
+ 	_, err := run.Step("rate", w.rate)
+
+ 	return err
+ }
+
+ func (w Review) rate(ctx context.Context) (Level, error) {
+ 	return 1, nil
+ }
 ```
 
 </td>
@@ -412,8 +461,11 @@ func (w Review) rate(ctx context.Context) (Level, error) { return 1, nil }
 <tr>
 <td>
 
-```go
-workflow.Resume(r, workflow.Token[time.Duration]("orders.1.delay"), time.Hour)
+```diff
+-token := workflow.Token[time.Duration]("orders.1.delay")
+-workflow.Resume(r, token, time.Hour)
++token := workflow.Token[int64]("orders.1.delay")
++workflow.Resume(r, token, 3600)
 ```
 
 </td>
@@ -422,13 +474,16 @@ workflow.Resume(r, workflow.Token[time.Duration]("orders.1.delay"), time.Hour)
 <tr>
 <td>
 
-```go
-type Decision struct {
-	Approved bool
-	by       string
-}
+```diff
+ type Decision struct {
+ 	Approved bool
+-	by       string
++	By       string
+ }
 
-workflow.Resume(r, workflow.Token[Decision]("expenses.1"), Decision{Approved: true, by: "Ann"})
+ token := workflow.Token[Decision]("expenses.1")
+-workflow.Resume(r, token, Decision{Approved: true, by: "Ann"})
++workflow.Resume(r, token, Decision{Approved: true, By: "Ann"})
 ```
 
 </td>
@@ -629,7 +684,10 @@ type Notify struct {
 func (Notify) Handle(ctx context.Context) error { return nil }
 
 func notify(r *web.Request, sender Sender) {
-	queue.Dispatch(r, Notify{UserID: 1, Sender: sender})
+	queue.Dispatch(r, Notify{
+		UserID: 1,
+		Sender: sender,
+	})
 }
 ```
 
@@ -682,7 +740,9 @@ queue.Dispatch(r, Audit{Data: Address{City: "Oslo"}})
 ```go
 type Level int
 
-func (Level) MarshalJSON() ([]byte, error) { return []byte("3"), nil }
+func (Level) MarshalJSON() ([]byte, error) {
+	return []byte("3"), nil
+}
 
 type Alert struct{ Level Level }
 
@@ -705,7 +765,9 @@ type Sync struct {
 
 func (Sync) Handle(ctx context.Context) error { return nil }
 
-func (j Sync) JobOptions() queue.Options { return queue.Options{Queue: j.queue} }
+func (j Sync) JobOptions() queue.Options {
+	return queue.Options{Queue: j.queue}
+}
 
 queue.Dispatch(r, Sync{ID: 1, queue: "slow"})
 ```
@@ -726,7 +788,9 @@ func (w Pick) Handle(run *workflow.Run) error {
 	return err
 }
 
-func (w Pick) sender(ctx context.Context) (Sender, error) { return nil, nil }
+func (w Pick) sender(ctx context.Context) (Sender, error) {
+	return nil, nil
+}
 ```
 
 </td>

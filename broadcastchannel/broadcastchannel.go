@@ -1,23 +1,28 @@
-// Package broadcastchannel defines an analyzer that reports the patterns of broadcast
-// channels, such as "orders.{order}", that go.laravel.com/routing can't read, which
-// stop the boot.
+// Package broadcastchannel defines an analyzer that reports mistakes in how an application
+// registers its broadcast channels: a pattern, such as "orders/{order}", that
+// go.laravel.com/routing can't read, which stops the boot, one of an encrypted channel,
+// which no one can subscribe to, and a callback that reads a parameter that its pattern
+// doesn't have, which is always empty.
 package broadcastchannel
 
 import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
+	"github.com/mpyw/laravel-go-lint/internal/event/parameter"
 	"github.com/mpyw/laravel-go-lint/internal/event/pattern"
 )
 
-// Analyzer reports the patterns given to routing.Channels that it panics on.
+// Analyzer reports the patterns given to routing.Channels that it panics on or never
+// matches, and the callbacks that read a parameter that their pattern doesn't have.
 var Analyzer = &analysis.Analyzer{
 	Name:     "broadcastchannel",
-	Doc:      "report patterns of broadcast channels that routing.Channels panics on when the application boots, such as orders/{order}",
+	Doc:      "report patterns of broadcast channels that routing.Channels panics on when the application boots, such as orders/{order}, those of encrypted channels, which it always refuses, and callbacks that read a parameter that their pattern doesn't have, which is always empty",
 	URL:      "https://mpyw.github.io/laravel-go-lint/events/#broadcastchannel",
-	Requires: []*analysis.Analyzer{inspect.Analyzer},
+	Requires: []*analysis.Analyzer{inspect.Analyzer, parameter.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		pattern.Run(pass)
+		parameter.Run(pass)
 
 		return nil, nil
 	},
