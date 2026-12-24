@@ -423,7 +423,7 @@ def formNode (j : Json) : Except String Validation.Walk.Node := do
   | "sometimes" => return .sometimes (← j.getObjValAs? Nat "of")
   | "wrap" => return .wrap (← j.getObjValAs? Nat "of")
   | "struct" =>
-    return .struct { embeds := ← j.getObjValAs? (List (Nat × Bool)) "embeds",
+    return .struct { embeds := ← j.getObjValAs? (List Nat) "embeds",
                      fields := ← j.getObjValAs? (List (Nat × Bool)) "fields", twice := ← j.getObjValAs? Bool "twice",
                      text := ← j.getObjValAs? Bool "text", refuses := ← j.getObjValAs? Bool "refuses",
                      fails := false, doubt := ← j.getObjValAs? Bool "doubt",
@@ -438,13 +438,49 @@ the number of the misplaced Sometimes, or, in a list, that of the struct whose
 def formWalk (j : Json) : Except String Json := do
   let types := (← (← j.getObjValAs? (List Json) "types").mapM formNode).toArray
   let w : Validation.Walk.World := fun t => types.getD t .leaf
-  return match Validation.Walk.analyze (← j.getObjValAs? Bool "schema") (← j.getObjValAs? Bool "names")
-      (← j.getObjValAs? Bool "given") w 0 (← j.getObjValAs? Nat "steps") with
+  return match Validation.Walk.analyze (← j.getObjValAs? Bool "schema") (← j.getObjValAs? Bool "given")
+      w 0 (← j.getObjValAs? Nat "steps") with
     | .clean => "clean"
     | .found t => toJson t
     | .refused t => toJson [t]
     | .twice t => toJson [toJson "twice", toJson t]
     | .badName t k => toJson [toJson "syntax", toJson t, toJson k]
+    | .other => "other"
+    | .stuck => "stuck"
+
+/-- A field that a struct embeds, `formTypes.embeds` in `lean_test.go`: the type
+that the walk goes to, whether an interface's method is right, or null. -/
+def authorizeEmbed : Json → Except String Validation.Authorize.Embed
+  | .null => return .refused
+  | .bool right => return .interface right
+  | j => return .walked (← j.getNat?)
+
+/-- A type of a form, `formTypes.authorizeNode` in `lean_test.go`. The `method` of a
+struct is null when the walk doesn't ask about it. -/
+def authorizeNode (j : Json) : Except String Validation.Authorize.Node := do
+  match (← j.getObjValAs? String "kind") with
+  | "leaf" => return .leaf
+  | "open" => return .open_
+  | "sometimes" => return .sometimes (← j.getObjValAs? Nat "of")
+  | "pointer" => return .pointer (← j.getObjValAs? Nat "of")
+  | "list" => return .list (← j.getObjValAs? Nat "of")
+  | "struct" =>
+    return .struct { twice := ← j.getObjValAs? Bool "twice", method := ← j.getObjValAs? (Option Bool) "method",
+                     embeds := ← (← j.getObjValAs? (List Json) "embeds").mapM authorizeEmbed,
+                     fields := ← j.getObjValAs? (List Nat) "fields" }
+  | other => throw s!"unknown kind of type {other}"
+
+/-- `Validation.Authorize.analyze` on a form of type 0: clean, other, or stuck, or
+the panic's name and the number of its struct, and for an embedded field its place
+among the struct's `embeds`. -/
+def authorizeWalk (j : Json) : Except String Json := do
+  let types := (← (← j.getObjValAs? (List Json) "types").mapM authorizeNode).toArray
+  return match Validation.Authorize.analyze (types.getD · .leaf) 0 (← j.getObjValAs? Nat "steps") with
+    | .clean => "clean"
+    | .twice t => toJson [toJson "twice", toJson t]
+    | .ignored t => toJson [toJson "ignored", toJson t]
+    | .nested t => toJson [toJson "nested", toJson t]
+    | .embed t k => toJson [toJson "embed", toJson t, toJson k]
     | .other => "other"
     | .stuck => "stuck"
 
@@ -494,6 +530,7 @@ def call (j : Json) : Except String Json := do
   | "routePath" =>
     return routeProblem (Route.Path.analyze ((← j.getObjValAs? (List String) "parts").map String.toList))
   | "formWalk" => formWalk j
+  | "authorizeWalk" => authorizeWalk j
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do

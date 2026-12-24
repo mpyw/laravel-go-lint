@@ -33,11 +33,13 @@ var unrun = map[string][]string{
 	"no package can import a command":             {"validation/command.form"},
 	"its report is at a method or a field, or at the first of the calls that share it": {
 		"validation/distinct.Rules",
-		"validation/naming.Contact", "validation/naming.List", "validation/naming.Once", "validation/naming.Shipment", "validation/naming.Table",
+		"validation/naming.Contact", "validation/naming.List", "validation/naming.Once", "validation/naming.Return", "validation/naming.Shipment", "validation/naming.Table",
 		"validation/signature/own.Calls", "validation/signature/own.Rules", "validation/signature/own.Shipment",
 		"validation/sometimes.Contact", "validation/sometimes.List", "validation/sometimes.Nested",
 		"validation/sometimes.Once", "validation/sometimes.Paired", "validation/sometimes.Sack",
 		"validation/sometimes.Table", "validation/sometimes.Wrapper",
+		"web/authorize.Authorize", "web/authorize.Crate", "web/authorize.StoreCart", "web/authorize.StoreNote", "web/authorize.StoreOrder", "web/authorize.StoreTeam",
+		"web/authorize.Table", "web/authorize.Voter",
 	},
 }
 

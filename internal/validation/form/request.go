@@ -13,18 +13,18 @@ import (
 
 // Requested returns the problem that a validating call of web.Request, such as
 // Validate, panics on for the struct type t, or nil. The call walks t with
-// dot.CheckSometimes, then checkBindSchema, checkAuthorizeSchema, and last
-// checkSchema. The two in the middle look for problems that a Problem doesn't
-// hold, and Requested returns nil when one of them may be there. given is
-// Validated's.
+// dot.CheckSometimes, then checkBindSchema and checkAuthorizeSchema. It then runs
+// the form's Authorize methods, and walks last with checkSchema. A Problem doesn't
+// hold what checkBindSchema refuses, nor an Authorize method that runs on nil, so
+// Requested returns nil when one of them may come first. given is Validated's.
 func Requested(t types.Type, given bool) *Problem {
 	var w walk
-	if w.visit(t, false, nil, nil) || (&requestDoubt{}).visit(t, true, nil) {
+	if w.visit(t, false, nil, nil) || (&bindDoubt{}).visit(t) {
 		return w.found
 	}
-	w = walk{names: true}
-	if w.visit(t, false, nil, nil) {
-		return w.found
+	var a authorizeWalk
+	if a.visit(t, nil, authorizeAt{}) || mayRunOnNil(t) {
+		return a.found
 	}
 	w = walk{schema: true, request: true, given: given}
 	w.visit(t, false, nil, nil)
@@ -32,62 +32,33 @@ func Requested(t types.Type, given bool) *Problem {
 	return w.found
 }
 
-// A requestDoubt is a walk over a form's type that asks whether
-// checkBindSchema (web/bind.go:157) or checkAuthorizeSchema
-// (web/validate.go:235) may panic on it for another reason than two fields of
-// one name, or a call of its Authorize methods on an embedded pointer that is
-// nil (:211). The answer is yes for some types that they accept, such as a form
-// that embeds a struct with an Authorize method.
-type requestDoubt struct {
-	// seen holds the structs walked before.
+// A bindDoubt is a walk over a form's type that asks whether checkBindSchema
+// (web/bind.go:157) may panic on it. The answer is yes for some types that it
+// accepts, such as a func type that reads text.
+type bindDoubt struct {
+	// seen holds the types walked before.
 	seen []types.Type
 }
 
-// visit reports whether one of them may panic on t. root is whether t is the
-// form itself, and wraps is walk's. A Sometimes is walked as a struct, whose
-// field Value has the type that the framework goes to.
-func (d *requestDoubt) visit(t types.Type, root bool, wraps []types.Type) bool {
-	if mayHaveMethod(t, "Authorize") && (!root || !authorizes(t)) {
-		return true
-	}
-	st, ok := t.Underlying().(*types.Struct)
-	if !ok {
-		elem := element(t)
-		if elem == nil {
-			return !mayBind(t)
-		}
-		// checkAuthorizeSchema walks type Tree []Tree until the stack overflows.
-		return contains(wraps, t) || d.visit(elem, false, append(slices.Clip(wraps), t))
-	}
-	if contains(d.seen, t) {
-		return false
+// visit reports whether it may panic on t.
+func (d *bindDoubt) visit(t types.Type) bool {
+	t = unwrap(t)
+	if t == nil || contains(d.seen, t) {
+		// The framework never gets out of type P *P.
+		return t == nil
 	}
 	d.seen = append(d.seen, t)
-	fields, _ := inputFields(t)
-	// checkAuthorizeSchema walks an embedded struct also when input can't name
-	// it, since it is tagged json:"-".
-	for f := range st.Fields() {
-		if f.Embedded() && d.visit(f.Type(), false, nil) {
-			return true
-		}
+	if _, ok := t.Underlying().(*types.Struct); ok {
+		fields, _ := inputFields(t)
+		return slices.ContainsFunc(fields, func(f inputField) bool {
+			return !f.mayTransform() || d.visit(f.v.Type())
+		})
+	}
+	if elem := element(t); elem != nil {
+		return d.visit(elem)
 	}
 
-	return slices.ContainsFunc(fields, func(f inputField) bool {
-		return !f.mayTransform() || d.visit(f.v.Type(), false, nil)
-	})
-}
-
-// authorizes reports whether the form t has a method
-// Authorize(*web.Request) error, which the framework calls. One that t has
-// from a struct it embeds makes the walk doubt that struct.
-func authorizes(t types.Type) bool {
-	method, _ := methodNamed(t, "Authorize")
-	if method == nil {
-		return false
-	}
-	params, results := method.Signature().Params(), method.Signature().Results()
-
-	return params.Len() == 1 && isRequest(params.At(0).Type()) && results.Len() == 1 && isError(results.At(0).Type())
+	return !mayBind(t)
 }
 
 // mayBind mirrors the kinds that checkBindType (web/bind.go:165) refuses, of

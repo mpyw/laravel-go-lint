@@ -129,7 +129,7 @@ func oracleRun(t *testing.T, dir, src string, out any) {
 }
 
 // oracleWords matches the panics that a Problem holds.
-var oracleWords = regexp.MustCompile(`^(validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as func \(\*.*|JSON name .*)|(validation|web): struct .* has multiple fields with JSON name .*)$`)
+var oracleWords = regexp.MustCompile(`^(validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as func \(\*.*|JSON name .*)|(validation|web): struct .* has multiple fields with JSON name .*|web: (the Authorize method of|nested struct|unexported embedded|embedded non-struct type) .*)$`)
 
 // oracleWalk is what a call of the framework is held to: the problem that the
 // analyzer finds in t, and whether its walks of t stop before their end.
@@ -143,14 +143,14 @@ func oracleBind(t types.Type) (*Problem, bool) {
 
 func oracleRequest(t types.Type) (*Problem, bool) {
 	found, stopped := oracleBind(t)
-	if stopped || (&requestDoubt{}).visit(t, true, nil) {
+	if stopped || (&bindDoubt{}).visit(t) {
 		return found, true
 	}
-	w := walk{names: true}
-	if w.visit(t, false, nil, nil) {
+	var a authorizeWalk
+	if a.visit(t, nil, authorizeAt{}) || mayRunOnNil(t) {
 		return Requested(t, false), true
 	}
-	w = walk{schema: true, request: true}
+	w := walk{schema: true, request: true}
 
 	return Requested(t, false), w.visit(t, false, nil, nil)
 }
@@ -165,8 +165,8 @@ func oracleValidate(t types.Type) (*Problem, bool) {
 // BindInto and ValidateInto, and to validation.Validate, and holds what the
 // walks find to their panics:
 //
-//   - A Sometimes, a Rules method, or a JSON name that they find is the panic,
-//     whole. For a generic form, whose type parameter the walk doesn't know, it
+//   - A Sometimes, a Rules or an Authorize method, or a JSON name that they find
+//     is the panic, whole. For a generic form, whose type parameter the walk doesn't know, it
 //     is that of an instance.
 //   - When the walks end without one, BindInto doesn't panic on a Sometimes,
 //     and the other two don't panic at all.
@@ -210,14 +210,17 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 				case found != nil:
 					prefix := "validation: "
 					switch {
+					case found.Authorize != "":
+						kind += " authorize"
+						prefix = "web: "
 					case found.Rules != nil:
 						kind += " refused"
-					case found.Twice:
+					case found.twice:
 						kind += " twice"
 						if call.name == "request" {
 							prefix = "web: "
 						}
-					case found.Name != "":
+					case found.name != "":
 						kind += " syntax"
 					default:
 						kind += " found"
@@ -248,7 +251,7 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 			return
 		}
 	}
-	genFloor(t, int(seeds), counts, "bind found", "bind clean", "request found", "request refused", "request twice", "request clean", "request doubt, and other words",
+	genFloor(t, int(seeds), counts, "bind found", "bind clean", "request found", "request refused", "request twice", "request authorize", "request clean", "request doubt, and other words",
 		"validate found", "validate refused", "validate twice", "validate syntax", "validate clean", "validate doubt, and other words",
 		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
 }

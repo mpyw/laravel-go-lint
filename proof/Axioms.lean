@@ -542,6 +542,17 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Tag.settled_stop
 #print axioms LaravelGoLint.Tag.step_sim
 #print axioms LaravelGoLint.Tag.tagged_same
+#print axioms LaravelGoLint.Validation.Authorize.agree
+#print axioms LaravelGoLint.Validation.Authorize.complete
+#print axioms LaravelGoLint.Validation.Authorize.key_needed
+#print axioms LaravelGoLint.Validation.Authorize.lockstep
+#print axioms LaravelGoLint.Validation.Authorize.loop_needed
+#print axioms LaravelGoLint.Validation.Authorize.open_needed
+#print axioms LaravelGoLint.Validation.Authorize.own_first
+#print axioms LaravelGoLint.Validation.Authorize.pointer_keeps_level
+#print axioms LaravelGoLint.Validation.Authorize.sound
+#print axioms LaravelGoLint.Validation.Authorize.sound_witness
+#print axioms LaravelGoLint.Validation.Authorize.twice_first
 #print axioms LaravelGoLint.Validation.Walk.bind_complete
 #print axioms LaravelGoLint.Validation.Walk.bind_exact
 #print axioms LaravelGoLint.Validation.Walk.Covered.mono
@@ -551,7 +562,6 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Validation.Walk.items_children
 #print axioms LaravelGoLint.Validation.Walk.lockstep
 #print axioms LaravelGoLint.Validation.Walk.loop_needed
-#print axioms LaravelGoLint.Validation.Walk.names_needed
 #print axioms LaravelGoLint.Validation.Walk.open_needed
 #print axioms LaravelGoLint.Validation.Walk.reach_covered
 #print axioms LaravelGoLint.Validation.Walk.refused_first

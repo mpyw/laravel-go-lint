@@ -32,16 +32,6 @@ var Unsure = []func(r *web.Request){
 	// What takes the place of the type parameter may have a mistake too, which
 	// comes first.
 	func(r *web.Request) { validateHidden[shared.Paged[int]](r) },
-	// The analyzer doesn't follow an Authorize method that the form gets from
-	// another type. The two names come first here.
-	func(r *web.Request) {
-		type form struct {
-			shared.Gate
-			Name  string
-			Title string `json:"Name"`
-		}
-		_, _ = r.Validate[form]()
-	},
 	// The form isn't read.
 	func(*web.Request) {
 		_, _ = validation.Validator{}.Validate(ctx, validation.Input{Target: &shared.Clashing{}})

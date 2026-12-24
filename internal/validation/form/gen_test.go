@@ -19,15 +19,17 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// The generator of forms that TestWalkAgreesWithLean and
-// TestWalkAgreesWithTheFramework share. It writes a package of struct types
-// that hold one another, with a Sometimes in the wrong place now and then.
+// The generator of forms that TestWalkAgreesWithLean,
+// TestAuthorizeWalkAgreesWithLean, and TestWalkAgreesWithTheFramework share. It
+// writes a package of struct types that hold one another, with a Sometimes in the
+// wrong place now and then.
 
 const (
 	genForms    = 60
 	genGenerics = 10
 	genTrees    = 5
 	genDotted   = 6
+	genGuarded  = 16
 )
 
 // genDecls declares what the generated types use, besides one another.
@@ -44,7 +46,35 @@ type Box[T any] struct {
 type Placed[T any] struct {
 	Value validation.Sometimes[T]
 }
+
+type (
+	Guard   struct{}
+	Desk    struct{}
+	Ignored struct{}
+	guard   struct{}
+	Wrapped struct{ Guard }
+	wrapped struct{ *Desk }
+
+	Policy    interface{ Authorize(*web.Request) error }
+	BadPolicy interface{ Authorize() error }
+	policy    interface{ Authorize(*web.Request) error }
+
+	Tokens []int
+	tokens []int
+)
+
+func (Guard) Authorize(*web.Request) error  { return nil }
+func (*Desk) Authorize(*web.Request) error  { return nil }
+func (Ignored) Authorize() error            { return nil }
+func (guard) Authorize(*web.Request) error  { return nil }
+func (Tokens) Authorize(*web.Request) error { return nil }
+func (tokens) Authorize(*web.Request) error { return nil }
 `
+
+// genAuthorizers are the types with an Authorize method that a form embeds.
+var genAuthorizers = []string{
+	"Guard", "*Desk", "Ignored", "guard", "Wrapped", "wrapped", "Policy", "BadPolicy", "policy", "Tokens", "tokens",
+}
 
 // A gen writes types to src. The struct types are named F0, F1, and so on,
 // or f3 when unexported.
@@ -205,6 +235,37 @@ func (g *gen) genMethods(name string) {
 	}
 }
 
+// genGuard writes the form name, which may have an Authorize method, embed types
+// with one, and hold one of them, or one of the earlier forms.
+func (g *gen) genGuard(name string, earlier []string) {
+	fmt.Fprintf(&g.src, "type %s struct {\n", name)
+	for i, at := range g.r.Perm(len(genAuthorizers))[:g.r.IntN(3)] {
+		tag := ""
+		switch g.r.IntN(8) {
+		case 0:
+			tag = " `json:\"-\"`"
+		case 1:
+			tag = fmt.Sprintf(" `json:\"n%d\"`", i)
+		}
+		fmt.Fprintf(&g.src, "\t%s%s\n", genAuthorizers[at], tag)
+	}
+	if g.oneIn(3) {
+		held := append([]string{"Guard", "[]*Desk", "map[string]Wrapped", "validation.Sometimes[Guard]", "[2]Ignored"}, earlier...)
+		fmt.Fprintf(&g.src, "\tHeld %s\n", held[g.r.IntN(len(held))])
+	}
+	g.src.WriteString("}\n\n")
+	switch g.r.IntN(5) {
+	case 0:
+		fmt.Fprintf(&g.src, "func (*%s) Authorize(*web.Request) error { return nil }\n\n", name)
+	case 1:
+		fmt.Fprintf(&g.src, "func (%s) %s\n\n", name, []string{
+			"Authorize() error { return nil }",
+			"Authorize(*web.Request) bool { return true }",
+			"Authorize(...*web.Request) error { return nil }",
+		}[g.r.IntN(3)])
+	}
+}
+
 // A genForm is a form's type, and the type that gives it to the framework,
 // which for a generic one is an instance.
 type genForm struct {
@@ -260,6 +321,14 @@ func (g *gen) write() []genForm {
 			g.src.WriteString(field)
 		}
 		g.src.WriteString("}\n\n")
+		forms = append(forms, genForm{name, name, false})
+	}
+	// So is each way to have an Authorize method.
+	var guarded []string
+	for i := range genGuarded {
+		name := fmt.Sprintf("A%d", i)
+		g.genGuard(name, guarded)
+		guarded = append(guarded, name)
 		forms = append(forms, genForm{name, name, false})
 	}
 

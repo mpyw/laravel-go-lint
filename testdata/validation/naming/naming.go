@@ -42,6 +42,15 @@ var Twice = []func(r *web.Request){
 		var f form
 		_ = r.QueryInto(&f, rule.Field(&f.Code, rule.Required))
 	},
+	// The names come before the methods that authorize the request.
+	func(r *web.Request) {
+		type form struct {
+			*shared.Gate
+			Name  string
+			Title string `json:"Name"` // want `struct naming\.form has multiple fields with JSON name "Name"; rename one or tag it json:"-"`
+		}
+		_, _ = r.Validate[form]()
+	},
 	// The report is at the last field of the name, and names the first name.
 	func(*web.Request) {
 		type form struct {

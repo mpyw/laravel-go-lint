@@ -14,14 +14,6 @@ import (
 
 var ctx = context.Background()
 
-// Barred embeds a struct with an Authorize method.
-type Barred struct {
-	shared.Gate
-}
-
-// Rules gives another type than validation.Rules.
-func (*Barred) Rules() []validation.Rule { return nil }
-
 func validate(form *shared.Listed, rules ...validation.FieldRules) {
 	_, _ = validation.Validate(ctx, form, rules...)
 }
@@ -51,12 +43,6 @@ var Unsure = []func(r *web.Request){
 	func(*web.Request) {
 		_, _ = validation.Validator{}.Validate(ctx, validation.Input{Target: &shared.Listed{}})
 	},
-
-	// The request is authorized by the embedded struct, which the analyzer
-	// doesn't follow.
-	func(r *web.Request) { _, _ = r.Validate[Barred]() },
-	// Nor does it tell a field from a method that it can't read.
-	func(r *web.Request) { _, _ = r.Validate[shared.Permitted]() },
 
 	// The framework walks the tree until the stack overflows, before it reads
 	// the method.

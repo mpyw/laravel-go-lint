@@ -54,6 +54,18 @@ var Requests = []func(r *web.Request){
 	func(r *web.Request) {
 		_, _ = r.Validate[shared.Allowed]() // want `the Rules method of shared\.Allowed returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Allowed\) Rules\(\) validation\.Rules`
 	},
+	func(r *web.Request) {
+		_, _ = r.Validate[shared.Barred]() // want `the Rules method of shared\.Barred returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Barred\) Rules\(\) validation\.Rules`
+	},
+	func(r *web.Request) {
+		_, _ = r.Validate[shared.Carried]() // want `the Rules method of shared\.Carried returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Carried\) Rules\(\) validation\.Rules`
+	},
+	// A field isn't a method.
+	func(r *web.Request) {
+		_, _ = r.Validate[shared.Permitted]() // want `the Rules method of shared\.Permitted returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Permitted\) Rules\(\) validation\.Rules`
+	},
+	// It panics on these first. webform reports a method that it can't call,
+	// and no analyzer one that it runs on nil.
 	func(r *web.Request) { _, _ = r.Validate[shared.Guarded]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Judged]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Waved]() },
@@ -61,6 +73,8 @@ var Requests = []func(r *web.Request){
 	func(r *web.Request) { _, _ = r.Validate[shared.Thread]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Gated]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Regated]() },
+	func(r *web.Request) { _, _ = r.Validate[shared.Bolted]() },
+	func(r *web.Request) { _, _ = r.Validate[shared.Granted]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Inner]() },
 
 	// It also looks for fields that it can't bind.

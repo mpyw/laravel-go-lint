@@ -21,7 +21,7 @@ Together they hold all the framework code that a call into a checked package can
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
 `dbquery` and `dbmigrate` check calls of `db`, `builderresult` calls of `web` and `view`, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
-`validationform` and `validationrule` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
+`validationform`, `validationrule`, and `webform` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
 
@@ -137,8 +137,8 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation` | 11 | 19 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
-| `web` | 1 | 34 | 20 | 5 | 60 |
-| total | 149 | 549 | 207 | 52 | 957 |
+| `web` | 11 | 24 | 20 | 5 | 60 |
+| total | 159 | 539 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -1043,7 +1043,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `vite/vite.go:308` | error | `"%w: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `vite/vite.go:316` | error | `"%w: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
 | `vite/vite.go:320` | error | `"vite: %s isn't a Vite manifest: %w"` | Out of scope | It depends on the build's manifest file, which the npm build writes. #8 lists Vite entries and assets as not planned. |
-| `web/bind.go:53` | panic | `"web: Bind and Validate need a non-nil pointer, not %T"` | Missed | #8 |
+| `web/bind.go:53` | panic | `"web: Bind and Validate need a non-nil pointer, not %T"` | Reported | webform: W1 |
 | `web/bind.go:185` | panic | `"web: field %s on %s has unbindable non-empty interface type %s; tag it json:\"-\", unexport it, or use a concrete type"` | Missed | #8 |
 | `web/bind.go:187` | panic | `"web: cannot bind request input into non-empty interface type %s; use a concrete type"` | Missed | #8 |
 | `web/bind.go:191` | panic | `"web: field %s on %s has unbindable type %s; tag it json:\"-\", unexport it, or use a supported type"` | Missed | #8 |
@@ -1089,17 +1089,17 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `web/stream.go:378` | error | `"web: an event's ID can't contain line breaks: %q"` | Missed | MR50 |
 | `web/stream.go:390` | error | `"web: rendering an event's view: %w"` | Missed | #8 |
 | `web/stream.go:396` | error | `"web: encoding an event's data: %w"` | Missed | #15 |
-| `web/validate.go:143` | panic | `"web: %s needs a non-nil pointer to a struct, not %T"` | Missed | #8 |
+| `web/validate.go:143` | panic | `"web: %s needs a non-nil pointer to a struct, not %T"` | Reported | webform: W1 |
 | `web/validate.go:195` | panic | `"web: embedded interface %s on %s defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto"` | Missed | #8 |
 | `web/validate.go:211` | panic | `"web: embedded pointer struct *%s on %s defines Authorize, which cannot run on a nil pointer; embed %s by value or initialize it before ValidateInto"` | Missed | #8 |
 | `web/validate.go:266` | panic | `"web: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Reported | validationform: K45 |
-| `web/validate.go:274` | panic | `"web: the Authorize method of %s has signature %s, so Laravel would ignore it: declare it as func (*%s) Authorize(*web.Request) error"` | Missed | #8 |
-| `web/validate.go:277` | panic | `"web: nested struct %s defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize"` | Missed | #8 |
-| `web/validate.go:295` | panic | `"web: unexported embedded struct %s on %s defines Authorize, which Laravel cannot invoke; export %s or call it from %s's own Authorize method"` | Missed | #8 |
-| `web/validate.go:298` | panic | `"web: unexported embedded interface %s on %s defines Authorize, which Laravel cannot invoke; export %s or call it from %s's own Authorize method"` | Missed | #8 |
-| `web/validate.go:302` | panic | `"web: unexported embedded type %s on %s defines Authorize, which Laravel cannot invoke; call it from %s's own Authorize method"` | Missed | #8 |
-| `web/validate.go:310` | panic | `"web: the Authorize method of %s has signature %s, so Laravel would ignore it: declare it as Authorize(*web.Request) error"` | Missed | #8 |
-| `web/validate.go:313` | panic | `"web: nested struct %s embeds %s which defines Authorize, and Authorize only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize"` | Missed | #8 |
-| `web/validate.go:320` | panic | `"web: embedded non-struct type %s on %s defines Authorize, which Laravel cannot invoke; embed a struct or call it from %s's own Authorize method"` | Missed | #8 |
+| `web/validate.go:274` | panic | `"web: the Authorize method of %s has signature %s, so Laravel would ignore it: declare it as func (*%s) Authorize(*web.Request) error"` | Reported | webform: W3 |
+| `web/validate.go:277` | panic | `"web: nested struct %s defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize"` | Reported | webform: W3 |
+| `web/validate.go:295` | panic | `"web: unexported embedded struct %s on %s defines Authorize, which Laravel cannot invoke; export %s or call it from %s's own Authorize method"` | Reported | webform: W3 |
+| `web/validate.go:298` | panic | `"web: unexported embedded interface %s on %s defines Authorize, which Laravel cannot invoke; export %s or call it from %s's own Authorize method"` | Reported | webform: W3 |
+| `web/validate.go:302` | panic | `"web: unexported embedded type %s on %s defines Authorize, which Laravel cannot invoke; call it from %s's own Authorize method"` | Reported | webform: W3 |
+| `web/validate.go:310` | panic | `"web: the Authorize method of %s has signature %s, so Laravel would ignore it: declare it as Authorize(*web.Request) error"` | Reported | webform: W3 |
+| `web/validate.go:313` | panic | `"web: nested struct %s embeds %s which defines Authorize, and Authorize only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize"` | Reported | webform: W3 |
+| `web/validate.go:320` | panic | `"web: embedded non-struct type %s on %s defines Authorize, which Laravel cannot invoke; embed a struct or call it from %s's own Authorize method"` | Reported | webform: W3 |
 | `web/view.go:198` | error | `"web: the request rendered no view"` | Out of scope | `Rerender` returns it when the request, as it ran, rendered no view. |
 | `web/view.go:302` | error | `"web: there's no view named %s, because the kernel has no views: set its Views"` | Missed | MR50 |

@@ -12,6 +12,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
+	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
 
 // Analyzer reports forms with a misplaced validation.Sometimes, a Rules method
@@ -22,7 +23,8 @@ var Analyzer = &analysis.Analyzer{
 	URL:      "https://mpyw.github.io/laravel-go-lint/validation/#validationform",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
-		entry.Run(pass)
+		// webform reports a problem of an Authorize method.
+		entry.Run(pass, func(p *form.Problem) bool { return p.Authorize == "" })
 		return nil, nil
 	},
 }
