@@ -1,12 +1,14 @@
 # Scheduling, ticks, tasks and processes
 
-Three things are checked today, by one analyzer. Each report is the framework's own words.
+Three things are checked today, by one analyzer. Each report is in the framework's own words. Where those don't show the cause, a hint in parentheses follows them.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`schedule`](#schedule) | [Scheduled tasks](#scheduled-tasks) of `go.laravel.com/schedule` whose cron fields, times, or options the framework rejects, [`laravel.Tick` literals](#ticks) that it rejects, and [calls of `go.laravel.com/task`](#concurrent-tasks) that panic for their arguments |
 
 ## What it reports
+
+Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ### schedule
 
@@ -16,7 +18,7 @@ Three things are checked today, by one analyzer. Each report is the framework's 
 
 It reads a task built in one statement on the schedule a schedule function receives, from the method that makes it (`Call`, `Command`, `Exec`, `Shell`, or `Job`) through each method chained on it. A schedule function is a function or method shaped `func(context.Context, *schedule.Schedule)`, as `Options.Schedule` and `Registrar.Schedule` take, that never assigns its schedule or takes its address. `laravel.New` calls those with the schedule it checks. The analyzer can't see whether the function is registered, so it takes the shape as the sign. It reads the function's own statements and the calls it defers, not the statements inside a closure: `laravel.New` calls the function and then `Check` once, so a task that a run function, a hook, or a goroutine adds later is never checked. It replays what each method writes into the five cron fields and the task's options, and reports at the call that wrote the field or option that `Check` rejects, or that failed.
 
-`s` is the `*schedule.Schedule` that the application's `Schedule` function receives, and `run` a `func(context.Context) error`. The application registers the command `emails:send`.
+`s` is the `*schedule.Schedule` that the application's `Schedule` function receives, `run` a `func(context.Context) error`, and `SendEmails` a job. The application registers the command `emails:send`.
 
 <table>
 <thead>
@@ -26,8 +28,9 @@ It reads a task built in one statement on the schedule a schedule function recei
 <tr>
 <td>
 
-```go
-s.Command("emails:send").Cron("*/5 8-17 * *")
+```diff
+-s.Command("emails:send").Cron("*/5 8-17 * *")
++s.Command("emails:send").Cron("*/5 8-17 * * *")
 ```
 
 </td>
@@ -36,8 +39,9 @@ s.Command("emails:send").Cron("*/5 8-17 * *")
 <tr>
 <td>
 
-```go
-s.Command("emails:send").Cron("0 0 * * 8")
+```diff
+-s.Command("emails:send").Cron("0 0 * * 8")
++s.Command("emails:send").Cron("0 0 * * 7")
 ```
 
 </td>
@@ -46,8 +50,9 @@ s.Command("emails:send").Cron("0 0 * * 8")
 <tr>
 <td>
 
-```go
-s.Command("emails:send").Cron("*/0 * * * *")
+```diff
+-s.Command("emails:send").Cron("*/0 * * * *")
++s.Command("emails:send").Cron("*/5 * * * *")
 ```
 
 </td>
@@ -56,18 +61,20 @@ s.Command("emails:send").Cron("*/0 * * * *")
 <tr>
 <td>
 
-```go
-s.Command("emails:send").Cron("* 17-8 * * *")
+```diff
+-s.Command("emails:send").Cron("* 17-8 * * *")
++s.Command("emails:send").Cron("* 17-23,0-8 * * *")
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "* 17-8 * * *": the hour range "17-8" runs backward</code></td>
+<td><code>the task emails:send: the cron expression "* 17-8 * * *": the hour range "17-8" runs backward (to go past 23, write 17-23,0-8)</code>. Every day has these hours. For the nights of some days only, use one task for each part, since the hours after midnight are of the next day</td>
 </tr>
 <tr>
 <td>
 
-```go
-s.Command("emails:send").DailyAt("8am")
+```diff
+-s.Command("emails:send").DailyAt("8am")
++s.Command("emails:send").DailyAt("08:00")
 ```
 
 </td>
@@ -76,8 +83,9 @@ s.Command("emails:send").DailyAt("8am")
 <tr>
 <td>
 
-```go
-s.Command("emails:send").Between("08:00", "nine")
+```diff
+-s.Command("emails:send").Between("08:00", "nine")
++s.Command("emails:send").Between("08:00", "09:00")
 ```
 
 </td>
@@ -86,8 +94,9 @@ s.Command("emails:send").Between("08:00", "nine")
 <tr>
 <td>
 
-```go
-s.Command("emails:send").HourlyAt(60)
+```diff
+-s.Command("emails:send").HourlyAt(60)
++s.Command("emails:send").HourlyAt(0)
 ```
 
 </td>
@@ -96,18 +105,20 @@ s.Command("emails:send").HourlyAt(60)
 <tr>
 <td>
 
-```go
-s.Command("emails:send").HourlyAt(-1)
+```diff
+-s.Command("emails:send").HourlyAt(-1)
++s.Command("emails:send").HourlyAt(59)
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "-1 * * * *": the minute "" isn't from 0 to 59</code></td>
+<td><code>the task emails:send: the cron expression "-1 * * * *": the minute "" isn't from 0 to 59 ("-1" is read as a range without a start)</code>. In place of a negative day of the month, use <code>LastDayOfMonth</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-s.Command("emails:send").MonthlyOn(0, "10:00")
+```diff
+-s.Command("emails:send").MonthlyOn(0, "10:00")
++s.Command("emails:send").MonthlyOn(1, "10:00")
 ```
 
 </td>
@@ -116,8 +127,9 @@ s.Command("emails:send").MonthlyOn(0, "10:00")
 <tr>
 <td>
 
-```go
-s.Command("emails:send").TwiceDaily(9, 24)
+```diff
+-s.Command("emails:send").TwiceDaily(9, 24)
++s.Command("emails:send").TwiceDaily(9, 0)
 ```
 
 </td>
@@ -126,30 +138,34 @@ s.Command("emails:send").TwiceDaily(9, 24)
 <tr>
 <td>
 
-```go
-s.Command("emails:send").Days()
+```diff
+-s.Command("emails:send").Days()
++s.Command("emails:send").
++	Days(time.Monday, time.Thursday)
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "* * * * " needs five fields, such as */5 8-17 * * MON-FRI</code></td>
+<td><code>the task emails:send: the cron expression "* * * * " needs five fields, such as */5 8-17 * * MON-FRI (give Days a day, such as time.Monday)</code>. For every day, leave <code>Days</code> out</td>
 </tr>
 <tr>
 <td>
 
-```go
-s.Command("emails:send").DaysOfMonth()
+```diff
+-s.Command("emails:send").DaysOfMonth()
++s.Command("emails:send").DaysOfMonth(1, 15)
 ```
 
 </td>
-<td><code>the task emails:send: the cron expression "0 0 &nbsp;* *" needs five fields, such as */5 8-17 * * MON-FRI</code></td>
+<td><code>the task emails:send: the cron expression "0 0 &nbsp;* *" needs five fields, such as */5 8-17 * * MON-FRI (give DaysOfMonth a day, such as 1)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-s.Call("report", run).
-	At("nine").
-	Cron("* * *")
+```diff
+ s.Call("report", run).
+-	At("nine").
+-	Cron("* * *")
++	At("09:00")
 ```
 
 </td>
@@ -158,8 +174,9 @@ s.Call("report", run).
 <tr>
 <td>
 
-```go
-s.Call("", run).Hourly()
+```diff
+-s.Call("", run).Hourly()
++s.Call("report", run).Hourly()
 ```
 
 </td>
@@ -168,8 +185,9 @@ s.Call("", run).Hourly()
 <tr>
 <td>
 
-```go
-s.Call("report", run).SendOutputTo("report.log")
+```diff
+-s.Call("report", run).SendOutputTo("report.log")
++s.Call("report", run)
 ```
 
 </td>
@@ -178,8 +196,9 @@ s.Call("report", run).SendOutputTo("report.log")
 <tr>
 <td>
 
-```go
-s.Command("emails:send").OnQueue("emails")
+```diff
+-s.Command("emails:send").OnQueue("emails")
++s.Job(SendEmails{}).OnQueue("emails")
 ```
 
 </td>
@@ -188,18 +207,20 @@ s.Command("emails:send").OnQueue("emails")
 <tr>
 <td>
 
-```go
-s.Command("schedule:run").Hourly()
+```diff
+ s.Command("emails:send").Hourly()
+-s.Command("schedule:run").Hourly()
 ```
 
 </td>
-<td><code>the task schedule:run: the scheduler's commands can't be scheduled</code></td>
+<td><code>the task schedule:run: the scheduler's commands can't be scheduled</code>. Let the server's cron run <code>schedule:run</code>, and schedule only commands of your own</td>
 </tr>
 <tr>
 <td>
 
-```go
-s.Command(`emails:send "unclosed`)
+```diff
+-s.Command(`emails:send "unclosed`)
++s.Command(`emails:send "unclosed"`)
 ```
 
 </td>
@@ -208,18 +229,20 @@ s.Command(`emails:send "unclosed`)
 <tr>
 <td>
 
-```go
-s.Command("# a comment")
+```diff
+-s.Command("# a comment")
++s.Command("emails:send # a comment")
 ```
 
 </td>
-<td><code>the task # a comment: the command line is empty</code></td>
+<td><code>the task # a comment: the command line is empty (put the command before the #, which starts a comment)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-s.Call("report", run).WithoutOverlappingFor(0)
+```diff
+-s.Call("report", run).WithoutOverlappingFor(0)
++s.Call("report", run).WithoutOverlapping()
 ```
 
 </td>
@@ -228,7 +251,7 @@ s.Call("report", run).WithoutOverlappingFor(0)
 </tbody>
 </table>
 
-The report is `Check`'s error without its `schedule: ` prefix. The task's name is the one the framework gives it: the name passed to `Call` or `Name`, the trimmed command line with its arguments quoted, the program line, the shell script, or `%T` of the job, such as `jobs.Digest`.
+The report is `Check`'s error without its `schedule: ` prefix, but for the hint. The task's name is the one the framework gives it: the name passed to `Call` or `Name`, the trimmed command line with its arguments quoted, the program line, the shell script, or `%T` of the job, such as `jobs.Digest`.
 
 > [!NOTE]
 > `Check` reports one problem per task: the first method that failed, such as `At` with a time it can't parse, `WithoutOverlappingFor` with a lifetime of zero, or `Command` with a line it can't split, then the task's kind and options, then the first field that doesn't parse, as the last method to write it left it. In the `At("nine")` example, `Cron` fails too, but `At` failed first. `HourlyAt(60).Hourly()` is not reported: `Hourly` writes the minute again.
@@ -260,14 +283,15 @@ It can't see whether a function that returns options is the application's, wheth
 <tr>
 <td>
 
-```go
-func Options() laravel.Options {
-	return laravel.Options{
-		Ticks: []laravel.Tick{
-			{Every: time.Second, Run: flush},
-		},
-	}
-}
+```diff
+ func Options() laravel.Options {
+ 	return laravel.Options{
+ 		Ticks: []laravel.Tick{
+-			{Every: time.Second, Run: flush},
++			{Name: "flush", Every: time.Second, Run: flush},
+ 		},
+ 	}
+ }
 ```
 
 </td>
@@ -276,15 +300,16 @@ func Options() laravel.Options {
 <tr>
 <td>
 
-```go
-func Options() laravel.Options {
-	return laravel.Options{
-		Ticks: []laravel.Tick{
-			{Name: "a", Every: time.Second, Run: flush},
-			{Name: "a", Every: time.Minute, Run: flush},
-		},
-	}
-}
+```diff
+ func Options() laravel.Options {
+ 	return laravel.Options{
+ 		Ticks: []laravel.Tick{
+ 			{Name: "a", Every: time.Second, Run: flush},
+-			{Name: "a", Every: time.Minute, Run: flush},
++			{Name: "b", Every: time.Minute, Run: flush},
+ 		},
+ 	}
+ }
 ```
 
 </td>
@@ -293,14 +318,15 @@ func Options() laravel.Options {
 <tr>
 <td>
 
-```go
-func Options() laravel.Options {
-	return laravel.Options{
-		Ticks: []laravel.Tick{
-			{Name: "a", Every: time.Second},
-		},
-	}
-}
+```diff
+ func Options() laravel.Options {
+ 	return laravel.Options{
+ 		Ticks: []laravel.Tick{
+-			{Name: "a", Every: time.Second},
++			{Name: "a", Every: time.Second, Run: flush},
+ 		},
+ 	}
+ }
 ```
 
 </td>
@@ -309,14 +335,15 @@ func Options() laravel.Options {
 <tr>
 <td>
 
-```go
-func Options() laravel.Options {
-	return laravel.Options{
-		Ticks: []laravel.Tick{
-			{Name: "a", Run: flush},
-		},
-	}
-}
+```diff
+ func Options() laravel.Options {
+ 	return laravel.Options{
+ 		Ticks: []laravel.Tick{
+-			{Name: "a", Run: flush},
++			{Name: "a", Every: time.Second, Run: flush},
+ 		},
+ 	}
+ }
 ```
 
 </td>
@@ -325,19 +352,20 @@ func Options() laravel.Options {
 <tr>
 <td>
 
-```go
-func Options() laravel.Options {
-	return laravel.Options{
-		Ticks: []laravel.Tick{
-			{
-				Name:   "a",
-				Every:  time.Second,
-				Jitter: time.Second,
-				Run:    flush,
-			},
-		},
-	}
-}
+```diff
+ func Options() laravel.Options {
+ 	return laravel.Options{
+ 		Ticks: []laravel.Tick{
+ 			{
+ 				Name:   "a",
+ 				Every:  time.Second,
+-				Jitter: time.Second,
++				Jitter: time.Second / 10,
+ 				Run:    flush,
+ 			},
+ 		},
+ 	}
+ }
 ```
 
 </td>
@@ -346,11 +374,14 @@ func Options() laravel.Options {
 <tr>
 <td>
 
-```go
-func (Package) Register(app *laravel.Registrar) error {
-	app.Ticks(laravel.Tick{Name: "a", Run: flush})
-	return nil
-}
+```diff
+ func (Package) Register(app *laravel.Registrar) error {
+-	app.Ticks(laravel.Tick{Name: "a", Run: flush})
++	app.Ticks(laravel.Tick{
++		Name: "a", Every: time.Second, Run: flush,
++	})
+ 	return nil
+ }
 ```
 
 </td>
@@ -371,7 +402,7 @@ The report is `laravel.New`'s error without its `laravel: ` prefix. It is at the
 
 `task.Map` and `task.Each` need a limit of at least 1, and `task.First` needs at least one function.
 
-`items` is a slice of ints, and `double` and `show` are functions.
+`items` is a slice of ints, and `double`, `show`, `fromCache`, and `fromDisk` are functions.
 
 <table>
 <thead>
@@ -381,8 +412,9 @@ The report is `laravel.New`'s error without its `laravel: ` prefix. It is at the
 <tr>
 <td>
 
-```go
-task.Map(ctx, items, 0, double)
+```diff
+-task.Map(ctx, items, 0, double)
++task.Map(ctx, items, 5, double)
 ```
 
 </td>
@@ -391,8 +423,9 @@ task.Map(ctx, items, 0, double)
 <tr>
 <td>
 
-```go
-task.Each(ctx, items, -1, show)
+```diff
+-task.Each(ctx, items, -1, show)
++task.Each(ctx, items, 5, show)
 ```
 
 </td>
@@ -401,8 +434,9 @@ task.Each(ctx, items, -1, show)
 <tr>
 <td>
 
-```go
-task.First[int](ctx)
+```diff
+-task.First[int](ctx)
++task.First(ctx, fromCache, fromDisk)
 ```
 
 </td>

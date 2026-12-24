@@ -1071,7 +1071,7 @@ control "a command line that doesn't split is silent" internal/schedule/chain/ch
     's/st\.fail, st\.problem = oursFail, problem\{kind: lineProblem, line: l\}/st.fail = silentFail/' \
     go test -count=1 ./schedule
 control "an empty command line is silent" internal/schedule/chain/chain.go \
-    's/st\.fail, st\.problem = oursFail, problem\{kind: emptyLineProblem\}/st.fail = silentFail/' \
+    's/st\.fail, st\.problem = oursFail, problem\{kind: emptyLineProblem, line: l\}/st.fail = silentFail/' \
     go test -count=1 ./schedule
 control "an overlap lock of zero is silent" internal/schedule/chain/chain.go \
     's/st\.failWith\(oursFail, problem\{kind: overlapProblem, d: o\.d\.v\}, call\)/st.failWith(silentFail, problem{}, 0)/' \
@@ -1127,6 +1127,45 @@ control "the analyzer's range words differ from the framework's" internal/schedu
 control "the day of the week ends at 6" internal/schedule/cron/cron.go \
     's/\{name: "day of the week", min: 0, max: 7,/{name: "day of the week", min: 0, max: 6,/' \
     go test -count=1 -run TestFieldsAreTheFrameworks ./internal/schedule/cron
+control "a negative value of a cron field has no hint" internal/schedule/cron/cron.go \
+    's/Problem\{Kind: Value, Hint: [^\n]*\}/Problem{Kind: Value}/' \
+    go test -count=1 ./schedule
+control "a range that runs backward has no hint" internal/schedule/cron/cron.go \
+    's/, Hint: f\.wrapped\(from, to, l, h\)\}/}/' \
+    go test -count=1 ./schedule
+control "the day of the week goes on to 7" internal/schedule/cron/cron.go \
+    's/end = f\.min \+ len\(f\.names\) - 1/end = f.max/' \
+    go test -count=1 ./schedule
+control "a range of names goes on to a number" internal/schedule/cron/cron.go \
+    's/last = f\.names\[len\(f\.names\)-1\]/last = strconv.Itoa(end)/' \
+    go test -count=1 ./schedule
+control "a range starts again at a number before a name" internal/schedule/cron/cron.go \
+    's/first = f\.names\[0\]/first = strconv.Itoa(f.min)/' \
+    go test -count=1 ./schedule
+control "a range from the end of a field goes on" internal/schedule/cron/cron.go \
+    's/if l < end \{/if l <= f.max {/' \
+    go test -count=1 ./schedule
+control "a range to the start of a field starts again" internal/schedule/cron/cron.go \
+    's/if h > f\.min \{/if h >= f.min {/' \
+    go test -count=1 ./schedule
+control "a range with steps is told to be two" internal/schedule/cron/cron.go \
+    's/if stepped && p\.Kind == Backward \{/if stepped \&\& p.Kind == Step {/' \
+    go test -count=1 ./schedule
+control "a range over midnight on some days is told to be two" internal/schedule/cron/cron.go \
+    's/p\.Kind == Backward && i < 3 && /p.Kind == Backward \&\& i < 0 \&\& /' \
+    go test -count=1 ./schedule
+control "Days without a day has no hint" internal/schedule/chain/chain.go \
+    's/\tp\.Hint = emptied\[at\]\n/\tp.Hint = ""\n/' \
+    go test -count=1 ./schedule
+control "Days without a day is told as DaysOfMonth" internal/schedule/chain/chain.go \
+    's/emptied\[at\]/emptied[2]/' \
+    go test -count=1 ./schedule
+control "a comment as a command line has no hint" internal/schedule/chain/chain.go \
+    's/problem\{kind: emptyLineProblem, line: l\}/problem{kind: emptyLineProblem}/' \
+    go test -count=1 ./schedule
+control "an empty command line is told as a comment" internal/schedule/chain/chain.go \
+    's/p\.kind == emptyLineProblem && p\.line != ""/p.kind == emptyLineProblem/' \
+    go test -count=1 ./schedule
 control "the oracle takes any error of Check as the schedule area's" testdata/oracle/schedule_test.go \
     's/return got, !strings\.HasPrefix\(problem, "the application has no command named "\)/return got, len(problem) >= 0/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
@@ -1308,6 +1347,9 @@ control "the login of a join row is checked" internal/model/check/check.go \
     go test -count=1 -run TestAnalyzer ./modelcolumn
 control "a login may name an embedded struct" internal/model/calls/calls.go \
     's/Compares: "=", Gives: "string"\}/Compares: "="}/' \
+    go test -count=1 -run TestAnalyzer ./modelcolumn
+control "a login by an embedded struct has no hint" internal/model/check/check.go \
+    's/, c\.Spec\.Gives, "the string is the login: [^"]*"\)/, c.Spec.Gives)/' \
     go test -count=1 -run TestAnalyzer ./modelcolumn
 control "a login's Where differs from the framework's" internal/model/calls/calls.go \
     's/Compares: "=", Gives: "string"\}/Compares: "!=", Gives: "string"}/' \
@@ -5828,10 +5870,28 @@ control "an auth method of another type only needs a value receiver" internal/au
     's/if method == nil \{/if method == nil || wrong {/' \
     go test -count=1 ./authuser
 control "an auth method of another type is missing" internal/auth/usertype/usertype.go \
-    's/if wrong \{/if wrong \&\& false {/' \
+    's/case wrong && jobtype\.Method/case wrong \&\& false \&\& jobtype.Method/' \
     go test -count=1 ./authuser
-control "an ability of another subject has no other function" internal/auth/usertype/usertype.go \
-    's/if r\.other != "" \{/if r.other == "-" {/' \
+control "a pointer to a type with an auth method of another type is told to change the method" internal/auth/usertype/usertype.go \
+    's/if holder != user \{/if holder != nil {/' \
+    go test -count=1 ./authuser
+control "an auth method with type parameters is one to change" internal/auth/usertype/usertype.go \
+    's/case wrong && jobtype\.Method\(holder, name\) != nil:/case wrong:/' \
+    go test -count=1 ./authuser
+control "a type of another module can have the auth methods" internal/auth/usertype/usertype.go \
+    's/case !hint\.Editable\(pass, user\):/case false \&\& !hint.Editable(pass, user):/' \
+    go test -count=1 ./authuser
+control "a type that lacks one auth method is told to have all" internal/auth/usertype/usertype.go \
+    's/case !wrong && lacks == 1:/case !wrong \&\& lacks == 0:/' \
+    go test -count=1 ./authuser
+control "a type that lacks each auth method is told to have one" internal/auth/usertype/usertype.go \
+    's/case !wrong && lacks == 1:/case !wrong:/' \
+    go test -count=1 ./authuser
+control "a read as a type without the auth methods has no fix" internal/auth/usertype/usertype.go \
+    's/r\.fix \+ loggedIn \+/r.fix +/' \
+    go test -count=1 ./authuser
+control "a user who is read as another type may join each channel" internal/auth/usertype/usertype.go \
+    's/loggedIn \+ r\.then/loggedIn/' \
     go test -count=1 ./authuser
 control --in-place "a read that panics has no want" testdata/auth/user/user.go \
     's/(\tauth\.User\[Team\]\(r\)) \/\/ want[^\n]*/$1/' \
