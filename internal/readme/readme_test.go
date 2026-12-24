@@ -289,6 +289,8 @@ import (
 	"io"
 	"net/netip"
 
+	"go.laravel.com/head"
+	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -300,6 +302,8 @@ var (
 	_ rule.Check
 	_ io.Reader
 	_ netip.Addr
+	_ head.Head
+	_ inertia.Props
 	_ *web.Request
 )
 `

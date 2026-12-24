@@ -9,6 +9,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
+	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
@@ -37,5 +38,6 @@ var All = []*analysis.Analyzer{
 	builderresult.Analyzer,
 	routeurl.Analyzer,
 	webform.Analyzer,
+	inertiapage.Analyzer,
 	queuejob.Analyzer,
 }
