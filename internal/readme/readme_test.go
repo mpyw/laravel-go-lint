@@ -389,6 +389,30 @@ var (
 )
 `
 
+// The queues preamble declares what the queues page's examples use. The request
+// and the schedule are given to the function around an example.
+const queuesPreamble = `package %s
+
+import (
+	"context"
+	"time"
+
+	"go.laravel.com"
+	"go.laravel.com/queue"
+	"go.laravel.com/schedule"
+	"go.laravel.com/web"
+)
+
+var (
+	_ context.Context
+	_ time.Duration
+	_ laravel.Options
+	_ queue.Options
+	_ schedule.Config
+	_ *web.Request
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
@@ -463,6 +487,7 @@ var (
 	"validation.md": {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":   {databasePreamble, nil, ""},
 	"web.md":        {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
+	"queues.md":     {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
 }
 
 // split cuts an example into the declarations it opens with and the

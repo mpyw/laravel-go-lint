@@ -785,6 +785,8 @@ var fixtures = map[string]string{
 	"authorize":   "webform",
 	"binding":     "webform",
 	"target":      "webform",
+	"handle":      "queuejob",
+	"optional":    "queuejob",
 }
 
 // silent are the fixture packages whose wants are in our words, since the
@@ -794,7 +796,7 @@ var fixtures = map[string]string{
 // forwards, and its row has only "%v". Those of migrations are in the words of
 // a warning that migrate:status prints, which is no error, so it has no row. The
 // oracle compares both. Those of transaction are in the words of txbypass.
-var silent = []string{"builder", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "conflict", "migrations", "transaction"}
+var silent = []string{"builder", "handle", "optional", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "conflict", "migrations", "transaction"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
@@ -1090,7 +1092,7 @@ func TestEverySiteHasARow(t *testing.T) {
 	var errs []string
 	wraps := map[site]bool{}
 	root := framework.Root(t)
-	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t), framework.Middleware(t)}, root)
+	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t), framework.Middleware(t), framework.Queue(t)}, root)
 	seen := map[string]bool{}
 	for _, pkg := range pkgs {
 		seen[pkg.PkgPath] = true

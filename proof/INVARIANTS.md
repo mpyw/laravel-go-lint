@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, and W of the web area, `go.laravel.com/web`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, and J of the jobs of `go.laravel.com/queue`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -17,7 +17,7 @@ The families A to N are of the model area, `go.laravel.com/model`, P of the fact
 | Open | Nothing checks it. The row says what would. |
 
 A row's evidence column names every check that applies. The status is the strongest one.
-Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, and in family W under `testdata/web/`.
+Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, and in family J under `testdata/queue/`.
 
 > [!NOTE]
 > `relation.go:226-241` is `OrderUnsure`.
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 38 |
-| Oracle | 179 |
-| Test | 69 |
+| Oracle | 183 |
+| Test | 71 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 312 |
+| Total | 318 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -477,6 +477,19 @@ The web area, `go.laravel.com/web`. The `webform` analyzer checks the forms that
 | W12 | There is no report when the pointer or the interface may be set. It may be when the call is given a form that it doesn't show to be a new one: `Validate`, `ValidateIn`, and `Query` make the form, and `&T{}` without values and `new(T)` are new ones. It may be also when an `Authorize` method that the struct around it declares, or one around that, has a pointer receiver, since the method runs first and can set it. A method of a value receiver has a copy, and one of a struct beside the pointer can't reach it. There is then no report of what the call comes to later either (K19). | Lean + diff | `Validation.Nil.agree`, whose hypothesis `Methods.Local` says what a method can't reach. `Validation.Nil.filled_needed` shows what each guard is for. `TestAuthorizeOnNilAgreesWithLean`, on a new form and on any other. `authorize/nil.go`, which the oracle runs, `authorize/unsure.go` (analysistest only). Controls "every form that a call is given is a new one", "a form that the function makes is no new one", "a literal without values is no new form", "a literal with values is a new form", "a variable is a new form", "new gives no new form", "new of a value gives a new form", "any function gives a new form", "a form's Authorize method never sets a pointer", "an Authorize method of a value receiver sets a pointer", "an embedded type's Authorize method runs before it as the form's", "an Authorize method sets no pointer of an embedded struct", "a pointer that may be nil is nil", "a form is read on past a pointer that may be nil", "the Lean model agrees with a method of a value receiver setting a pointer". |
 | W13 | Such a mistake gets one report for each of its places in a package, as W7 says: at the embedded pointer or interface, and when another package declares that, at the field of this one that embeds the struct around it, at any depth, or else at the first call. | Test | `authorize/own.go`, `authorize/nil.go`. Controls "a nil pointer of an embedded struct is at the call", "a nil pointer is at the closest embedded struct alone", "a generic form's nil pointer is reported for each instance". |
 
+## J. Jobs
+
+The queue area, `go.laravel.com/queue`. The `queuejob` analyzer reports a job that is dispatched and that the queue can't run (J1 to J3), and an optional method of a job that the queue never calls (J4 to J6). `define` (`queue/job.go:264`) finds the methods with reflect, in the method set of the exact type that it is given, so a value lacks those with a pointer receiver. `internal/queue/jobtype` reads them from that set too, for this analyzer and for one of workflows, `internal/queue/dispatch` finds the values, and `internal/queue/handle` and `internal/queue/optional` hold the two checks. The reports are in our words. Fixture paths are under `testdata/queue/`. There is no Lean model: each check is a lookup in the method set of one type, and no report depends on another call.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| J1 | A report on a dispatched value means that every dispatch of its type fails: the type has no method `Handle(ctx context.Context) error`. The framework says one of three things, by what `laravel.Options.Jobs` has. A type that isn't there is unknown to each dispatch (`queue/queue.go:652`), one that is there stops the boot (`queue/job.go:296`, `:335`), and a callback that is there is refused by each dispatch (`queue/queue.go:607`). The words are ours, since no one of these is true of all. They say why the type can't run: a pointer receiver, a wrong signature, a callback, a slice where one job goes, a slice whose type has a name where jobs go, or no such method. The fix of a pointer receiver is a value receiver, or a pointer, but for the job of `laravel.ListenQueued`: the boot reads its methods on a nil pointer (`laravel/listen.go:180`), and panics when one of a value receiver is called (`TestAPointerIsNoFixForAListenersJob`). | Oracle | `TestADispatchWithoutAHandleMethodFails` runs each case of `handle/handle.go` that has a want on an application without the type and on one with it, and both must fail with an error of that type. A case without a want must run. Controls "a dispatch that fails has no want", "a job that runs has a want", "a listener that boots has a want", "a job has the methods of its pointer", "a Handle method with a type parameter makes a job", "a Handle method of any signature makes a job", "an alias of context.Context is another type to a job", "a callback may take a batch without its pointer", "a Handle method with the wrong signature is none", "a Handle method of the pointer is none", "a pointer's Handle method may have any signature", "a dispatched callback is no callback", "a callback has a Then, Catch, or Finally of any signature", "a callback can't take the batch", "a dispatched slice has no words of its own", "a queued listener's job may be a pointer", "a slice of a named type is a job without a Handle method", "a slice of anything holds jobs", "a list of any holds no jobs", "Dispatch takes a slice as the jobs in it". |
+| J2 | The analyzer reads each exported function and method of `queue`, `schedule`, and `laravel` that takes a job, but for `(*queue.Queue).Attempt`, which runs one in a test, and takes a slice as the jobs in it where the framework does (`flattenJobs`, `queue/queue.go:436`). It reads the job type of `laravel.ListenQueued`, whose listener dispatches one for each event. The callbacks of a batch and a chain aren't jobs, so the functions that take them aren't read. `(*schedule.Schedule).Job` is read on a parameter only, since a schedule that a test makes may dispatch its jobs in any way. | Oracle | `TestTakersAreTheFrameworks` finds the functions in the framework's source. `handle/handle.go` has a case of each. Controls "a function that takes jobs isn't read", "a slice given to Dispatch is the jobs in it", "a slice given to Bulk is a job", "a slice in a slice given to Bulk is a job", "the jobs of a list of any aren't read", "a job of a list with an index is none", "each job of a slice of one type is reported", "a test's own schedule dispatches to the queue", "a schedule in a variable is a parameter", "a schedule that a call returns is a parameter", "a queued listener's job isn't read", "a queued listener's event is its job", "a method expression's receiver is a job". |
+| J3 | There is no report on a value whose type isn't known where it is given, or that isn't meant as a job: one in an interface or of a type parameter, nil, one of a call that gives all the arguments, a chain or a batch, one whose words name a type whose text isn't known (G4), and one given through a variable or to another type's method of the same name. | Test | `handle/unsure.go`. Controls "one call that gives the arguments of a dispatch has several", "a job in an interface is known", "nil is a job that is known", "a chain in a batch is a job", "a batch in a chain is a job", "a dispatch whose words aren't known is reported". |
+| J4 | A report on an optional method means that the framework never calls it on a value of that type: `JobOptions`, `Middleware`, `Failed`, `JobName`, `UniqueID`, or `DebounceID`, which only the type's pointer has. `define` and `encode` look each up in the value or in its type, and the framework says nothing when it isn't there. The words are ours: what the framework does without the method, and the fix. A method that the type's pointer gets from a value that the type embeds counts too, and a method of the type itself hides an embedded one. | Oracle | `TestAMethodWithAPointerReceiverIsNeverCalled` runs each case of `optional/optional.go`, whose methods note their calls. The framework must call each optional method that the type or its pointer has, but for those that a want names. Controls "a method that the framework calls has a want", "a method that is never called has no want", "a method that a value has is only its pointer's", "a list of middleware is one middleware", "a job method that gives a string gives anything", "the Failed method isn't an optional one". |
+| J5 | There is no report on an optional method when the fix wouldn't make the framework call it: on one with another signature than the framework's, which would stop the boot with a value receiver, or change nothing, and on a `UniqueID` or a `DebounceID` that the job's options are known not to ask for (`queue/queue.go:617-629`): its value has no `JobOptions`, or one that returns a literal without `Unique` and `UniqueFor`, or without `DebounceFor`. Only a method of the same package whose first statement returns a literal, or nothing, is read. With any other, the report still holds that the queue never calls the ID method, but the options may not ask for it. Nor is there on a job that can't run (J1), or on words that aren't known (G4). | Test | `optional/unsure.go`. Controls "an optional method may have any signature", "a job without options has an ID", "options without a field for an ID ask for it", "options with a field for an ID ask for none", "options that aren't a literal ask for no ID", "the options of a generic job aren't found", "a return without a value gives unknown options", "a job that can't run has a method that is never called", "a method whose job's words aren't known is reported". |
+| J6 | An optional method has one report in a package for each type, at the first value of it. The value may be dispatched, or only listed, in a literal of `laravel.Options.Jobs` or by `(*laravel.Registrar).Jobs`. A listed value that can't run has no report, since the boot fails on it, with words of the framework's that no analyzer gives yet. | Oracle | `optional/optional.go` (`Lists`), `optional/unsure.go` (analysistest only). Controls "a method that is never called is reported at each job", "any struct with Jobs lists jobs", "any list of laravel.Options lists jobs", "a job of laravel.Options is dispatched", "a package's listed job is dispatched", "a listed job that can't run is reported as a dispatch". |
+
 ## Violations found
 
 The independent enumeration found V1 to V25. The proofs found two more.
@@ -705,6 +718,68 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a field of another package that input can't bind to is at the call |
 | another mistake of a generic type is the one of its type argument |
 | a Rules method that an embedded type of another package gives is at the call |
+| a job has the methods of its pointer |
+| a Handle method with a type parameter makes a job |
+| a method that a value has is only its pointer's |
+| a Handle method of any signature makes a job |
+| an alias of context.Context is another type to a job |
+| a callback may take a batch without its pointer |
+| a list of middleware is one middleware |
+| a job method that gives a string gives anything |
+| a function that takes jobs isn't read |
+| a slice given to Dispatch is the jobs in it |
+| a slice given to Bulk is a job |
+| a slice in a slice given to Bulk is a job |
+| the jobs of a list of any aren't read |
+| a job of a list with an index is none |
+| each job of a slice of one type is reported |
+| a test's own schedule dispatches to the queue |
+| a schedule in a variable is a parameter |
+| a schedule that a call returns is a parameter |
+| a queued listener's job isn't read |
+| a queued listener's event is its job |
+| a method expression's receiver is a job |
+| one call that gives the arguments of a dispatch has several |
+| a job in an interface is known |
+| nil is a job that is known |
+| a chain in a batch is a job |
+| a batch in a chain is a job |
+| any struct with Jobs lists jobs |
+| any list of laravel.Options lists jobs |
+| a job of laravel.Options is dispatched |
+| a package's listed job is dispatched |
+| a listed job that can't run is reported as a dispatch |
+| a Handle method with the wrong signature is none |
+| a Handle method of the pointer is none |
+| a pointer's Handle method may have any signature |
+| a dispatched callback is no callback |
+| a callback has a Then, Catch, or Finally of any signature |
+| a callback can't take the batch |
+| a dispatched slice has no words of its own |
+| a dispatch whose words aren't known is reported |
+| a job that can't run has a method that is never called |
+| a method that is never called is reported at each job |
+| an optional method may have any signature |
+| a job without options has an ID |
+| the Failed method isn't an optional one |
+| a method whose job's words aren't known is reported |
+| a queued listener's job may be a pointer |
+| a slice of a named type is a job without a Handle method |
+| a slice of anything holds jobs |
+| a list of any holds no jobs |
+| Dispatch takes a slice as the jobs in it |
+| options without a field for an ID ask for it |
+| options with a field for an ID ask for none |
+| options that aren't a literal ask for no ID |
+| the options of a generic job aren't found |
+| a return without a value gives unknown options |
+| a dispatch that fails has no want |
+| a job that runs has a want |
+| a listener that boots has a want |
+| a method that the framework calls has a want |
+| a method that is never called has no want |
+| the queues page shows a report the analyzer doesn't give |
+| the words of queuejob need a row in SITES.md |
 | a site has no row in SITES.md |
 | SITES.md has a row for a site that isn't there |
 | a want is the words of no row of SITES.md |
@@ -1790,6 +1865,12 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR214 | A form that embeds a `validation.Sometimes` of a struct with an `Authorize` method, tagged `json:"-"`, is accepted, and the method never runs: `checkAuthorizeSchema` looks into the `Sometimes` (`web/validate.go:242`), and `authorizeStruct` doesn't (`web/validate.go:181`). No analyzer reports it. |
 | MR220 | A field that input can't bind to, or its `transform` tag, that the framework panics on, and `webform` leaves alone (W8): one of a form that K8 leaves out, such as one in an interface; one of a form that holds a type parameter, at which the walk for a misplaced Sometimes stops, or a map whose keys are of one, also when each type that can take its place is a string; and one whose words name a type whose text isn't known (G4), such as a form declared in a generic function. |
 | MR221 | Two fields of one JSON name hide each other, so `Bind` takes a form in which input can't bind to them, and leaves both without a value (MR207). |
+| MR228 | A dispatch of a type that the application doesn't know (`queue/queue.go:652`), or of a callback (`:607`). `queuejob` reports the type when it can't run, in words of its own (J1). It doesn't report a type that can run and isn't in `laravel.Options.Jobs`, which #12 lists as not planned, or that is there as a pointer and dispatched as a value, or the reverse, which #12 plans for one package (QUEUE-20). |
+| MR229 | A job that `queuejob` doesn't read (J2, J3): one in a variable of an interface type, in a list in a variable, such as `jobs.All`, or in one that `append` gives, in `queue.Config.Jobs`, among the results of a call, nil, one given to a schedule that isn't a parameter, and one that a test runs with `queuetest.Attempt`, `laraveltest`'s `Client.Attempt`, or `(*queue.Queue).Attempt`. Nor does it report a chain or a batch given to `queue.Dispatch`, which knows no such job. |
+| MR230 | Other methods with a pointer receiver that the framework never calls on a value: a `UniqueID` or a `DebounceID` that the options don't ask for (J5), the `JobName` and the `JobOptions` of a callback, and the `ShouldQueue` of a queued listener's job (`laravel/listen.go:153`), without which every event is queued. |
+| MR231 | Constants in the configuration of a queue decide these errors: a connection that isn't configured, as `Config.Default` (`queue/queue.go:176`) or in `OnConnection` and the like (`queue/queue.go:207`, `:346`, `:552`, `:569`, `queue/worker.go:74`), a database connection of a `queue:"model"` tag that isn't there (`queue/models.go:169`, `:172`), and a batch on an application without a database (`queue/batch.go:311`), or that keeps no failed jobs (`:400`). #12 lists the names of connections as not planned. |
+| MR232 | `Options` that a `JobOptions` method returns, and that the framework refuses: a negative `UniqueFor` (`queue/job.go:196`), and one that is both unique and debounced (`:199`). A `UniqueID` method with the wrong signature stops the boot (`:316`). All are new in v0.5.0, and #12, which plans the like for `MaxWait` and for the other methods, doesn't list them. |
+| MR233 | `AttemptOf` panics outside a job's run (`queue/attempt.go:131`), as with `context.Background()`, and `AddToBatch` and `CancelBatch` in a job that isn't in a batch (`:176`, `:186`), which a dispatch of such a job outside a batch decides. #12 and #14 list the first as not planned, and #12 the others. |
 | MR238 | A `Set` without values, a `Vector` of less than one dimension, a `FullText` or a `SpatialIndex` without columns, and a `Fixed` or a `Change` of a `Set` or `Vector` column aren't reported (Q32, Q34). They fail on every database, but on some in other words (MR28). |
 | MR239 | A call that a blueprint refuses isn't reported when a name in its words isn't known (Q32 to Q35): the column's, as MR133 says, an index's table, or a foreign key's table, columns, or `Name`. A foreign key with a constant `Name` still needs the others. |
 | MR240 | Neither is an `Enum` or an index whose values or columns are a slice given with `...`, also when it is always empty (Q32, Q34). |

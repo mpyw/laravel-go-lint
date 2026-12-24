@@ -27,6 +27,8 @@
 // transaction around them, as github.com/mpyw/txbypass does.
 // It checks the paths of go.laravel.com/routing routes, one of which stops the
 // boot when the router can't read it.
+// It checks that the jobs that go.laravel.com/queue is given have a Handle method
+// that it can call, and optional methods that it doesn't skip.
 // And it reports the calls that do nothing, with no message, because the
 // changed copy they return is dropped, such as a router's Middleware.
 package main

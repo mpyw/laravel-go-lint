@@ -1,8 +1,8 @@
 // Package framework loads go.laravel.com/model, go.laravel.com/factory,
 // go.laravel.com/schedule, go.laravel.com/task, go.laravel.com/auth,
-// go.laravel.com/validation/rule, go.laravel.com/routing, and
-// go.laravel.com/middleware, at the version go.mod pins, for the tests that
-// compare the analyzers' tables with the framework's, and the root package
+// go.laravel.com/validation/rule, go.laravel.com/routing,
+// go.laravel.com/middleware, and go.laravel.com/queue, at the version go.mod
+// pins, for the tests that compare the analyzers' tables with the framework's, and the root package
 // go.laravel.com for the site list. It parses and type-checks the framework's
 // source, and runs none of it.
 package framework
@@ -34,6 +34,7 @@ var (
 	loadRule       = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/validation/rule") })
 	loadRouting    = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/routing") })
 	loadMiddleware = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/middleware") })
+	loadQueue      = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/queue") })
 	loadRoot       = sync.OnceValues(func() ([]*packages.Package, error) {
 		return packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedImports | packages.NeedDeps, Dir: testdata()}, "go.laravel.com")
 	})
@@ -106,6 +107,13 @@ func Middleware(t testing.TB) *packages.Package {
 	t.Helper()
 
 	return model(t, loadMiddleware)
+}
+
+// Queue returns the queue package, parsed and type-checked.
+func Queue(t testing.TB) *packages.Package {
+	t.Helper()
+
+	return model(t, loadQueue)
 }
 
 // Root returns the root package, go.laravel.com, parsed but not
