@@ -24,57 +24,57 @@ var ctx = context.Background()
 var Calls = []func(r *web.Request){
 	func(r *web.Request) {
 		type form struct {
-			Tags []validation.Sometimes[string] `json:"tags"` // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] `json:"tags"` // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
 	func(r *web.Request) {
 		var form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_ = r.BindInto(&form)
 	},
 	func(r *web.Request) {
 		type form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
 	func(r *web.Request) {
 		var form struct {
 			Name string
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_ = r.ValidateInto(&form, rule.Field(&form.Name, rule.Required))
 	},
 	func(r *web.Request) {
 		type form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = r.ValidateIn[form]("profile")
 	},
 	func(r *web.Request) {
 		var form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_ = r.ValidateIntoBag("profile", &form)
 	},
 	func(r *web.Request) {
 		type form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = r.Query[form]()
 	},
 	func(r *web.Request) {
 		var form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_ = r.QueryInto(&form)
 	},
 	func(*web.Request) {
 		var form struct {
 			Name string
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = validation.Validate(ctx, &form, rule.Field(&form.Name, rule.Required))
 	},
@@ -82,26 +82,26 @@ var Calls = []func(r *web.Request){
 	// Other ways to write a call.
 	func(r *web.Request) {
 		type form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = (*web.Request).Bind[form](r)
 	},
 	func(r *web.Request) {
 		var form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_ = (*web.Request).BindInto(r, &form)
 	},
 	func(r *web.Request) {
 		type form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		request := struct{ *web.Request }{r}
 		_, _ = (request.Bind[form])()
 	},
 	func(r *web.Request) {
 		type form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		type pointer *form
 		dst := pointer(new(form))
@@ -111,11 +111,11 @@ var Calls = []func(r *web.Request){
 	// Bind and BindInto take any type. The others refuse one that isn't a
 	// struct, in other words.
 	func(r *web.Request) {
-		_, _ = r.Bind[[]validation.Sometimes[string]]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+		_, _ = r.Bind[[]validation.Sometimes[string]]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
 	},
 	func(r *web.Request) {
 		var codes []validation.Sometimes[int]
-		_ = r.BindInto(&codes) // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+		_ = r.BindInto(&codes) // want `validation\.Sometimes\[int\] can only be used as a direct struct field$`
 	},
 	func(r *web.Request) { _, _ = r.Validate[[]validation.Sometimes[bool]]() },
 	func(r *web.Request) {
@@ -128,19 +128,19 @@ var Calls = []func(r *web.Request){
 	},
 	// Sometimes is a struct itself.
 	func(r *web.Request) {
-		_, _ = r.Validate[validation.Sometimes[string]]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+		_, _ = r.Validate[validation.Sometimes[string]]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
 	},
 	func(*web.Request) {
 		var age validation.Sometimes[int]
-		_, _ = validation.Validate(ctx, &age) // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+		_, _ = validation.Validate(ctx, &age) // want `validation\.Sometimes\[int\] can only be used as a direct struct field$`
 	},
 
 	// The field is in another package.
 	func(r *web.Request) {
-		_, _ = r.Validate[shared.Profile]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+		_, _ = r.Validate[shared.Profile]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Bio as validation\.Sometimes\[\*string\]\))$`
 	},
 	func(r *web.Request) {
-		_, _ = r.Bind[shared.Tags]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+		_, _ = r.Bind[shared.Tags]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
 	},
 }
 
@@ -181,25 +181,25 @@ var Places = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		type form struct {
-			Bio *validation.Sometimes[string] `json:"bio"` // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Bio *validation.Sometimes[string] `json:"bio"` // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Bio as validation\.Sometimes\[\*string\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			Codes [2]validation.Sometimes[int64] `json:"codes"` // want `validation\.Sometimes\[int64\] can only be used as a direct struct field`
+			Codes [2]validation.Sometimes[int64] `json:"codes"` // want `validation\.Sometimes\[int64\] can only be used as a direct struct field(?<hint> \(declare Codes as validation\.Sometimes\[\[2\]int64\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			Flags map[string]validation.Sometimes[bool] // want `validation\.Sometimes\[bool\] can only be used as a direct struct field`
+			Flags map[string]validation.Sometimes[bool] // want `validation\.Sometimes\[bool\] can only be used as a direct struct field(?<hint> \(declare Flags as validation\.Sometimes\[map\[string\]bool\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			Flags map[key]validation.Sometimes[bool] // want `validation\.Sometimes\[bool\] can only be used as a direct struct field`
+			Flags map[key]validation.Sometimes[bool] // want `validation\.Sometimes\[bool\] can only be used as a direct struct field(?<hint> \(declare Flags as validation\.Sometimes\[map\[sometimes\.key\]bool\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
@@ -213,13 +213,13 @@ var Places = []func(r *web.Request){
 	// The inner one is refused.
 	func(r *web.Request) {
 		type form struct {
-			Age validation.Sometimes[validation.Sometimes[int]] // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+			Age validation.Sometimes[validation.Sometimes[int]] // want `validation\.Sometimes\[int\] can only be used as a direct struct field(?<hint> \(declare Age as validation\.Sometimes\[int\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			Tags validation.Sometimes[[]validation.Sometimes[string]] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags validation.Sometimes[[]validation.Sometimes[string]] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
@@ -227,13 +227,13 @@ var Places = []func(r *web.Request){
 	// An embedded Sometimes is a named field only with a json tag.
 	func(r *web.Request) {
 		type form struct {
-			validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(give the field a name, as in Name validation\.Sometimes\[string\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			validation.Sometimes[string] `json:",omitzero"` // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			validation.Sometimes[string] `json:",omitzero"` // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(give the field a name, as in Name validation\.Sometimes\[string\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
@@ -245,7 +245,7 @@ var Places = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		type form struct {
-			*validation.Sometimes[string] `json:"name"` // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			*validation.Sometimes[string] `json:"name"` // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(give the field a name, as in Name validation\.Sometimes\[\*string\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
@@ -273,7 +273,7 @@ var Places = []func(r *web.Request){
 	// Other structs in a form.
 	func(r *web.Request) {
 		type line struct {
-			Notes []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Notes []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Notes as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		type form struct {
 			Lines map[string][]*line
@@ -289,7 +289,7 @@ var Places = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		type Base struct {
-			Notes []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Notes []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Notes as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		// The framework walks an embedded struct whole, also the fields that
 		// the form's own hide.
@@ -310,7 +310,7 @@ var Places = []func(r *web.Request){
 	func(r *web.Request) {
 		type comment struct {
 			Replies []comment
-			Likes   []validation.Sometimes[int] // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+			Likes   []validation.Sometimes[int] // want `validation\.Sometimes\[int\] can only be used as a direct struct field(?<hint> \(declare Likes as validation\.Sometimes\[\[\]int\]\))$`
 		}
 		_, _ = r.Bind[comment]()
 	},
@@ -318,14 +318,14 @@ var Places = []func(r *web.Request){
 		type tree map[string]tree
 		type form struct {
 			Tree tree
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
 	func(r *web.Request) {
 		type Node struct {
 			*Node
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = r.Bind[Node]()
 	},
@@ -343,7 +343,7 @@ var Places = []func(r *web.Request){
 	func(r *web.Request) {
 		type form struct {
 			City string                         `json:"address.city"`
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
@@ -351,7 +351,7 @@ var Places = []func(r *web.Request){
 	func(r *web.Request) {
 		type form struct {
 			Numbers
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
@@ -360,7 +360,7 @@ var Places = []func(r *web.Request){
 	// then in the fields by their order, those of the embedded structs last.
 	func(r *web.Request) {
 		type Base struct {
-			Codes []validation.Sometimes[int] // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+			Codes []validation.Sometimes[int] // want `validation\.Sometimes\[int\] can only be used as a direct struct field(?<hint> \(declare Codes as validation\.Sometimes\[\[\]int\]\))$`
 		}
 		type form struct {
 			Tags []validation.Sometimes[string]
@@ -370,7 +370,7 @@ var Places = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		type form struct {
-			Tags  []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags  []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 			Codes []validation.Sometimes[int]
 		}
 		_, _ = r.Bind[form]()
@@ -379,13 +379,13 @@ var Places = []func(r *web.Request){
 	// The words name Sometimes as reflection prints it.
 	func(r *web.Request) {
 		type form struct {
-			Homes []validation.Sometimes[address] // want `validation\.Sometimes\[example\.com/app/validation/sometimes\.address\] can only be used as a direct struct field`
+			Homes []validation.Sometimes[address] // want `validation\.Sometimes\[example\.com/app/validation/sometimes\.address\] can only be used as a direct struct field(?<hint> \(declare Homes as validation\.Sometimes\[\[\]sometimes\.address\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			Files []validation.Sometimes[map[string][]byte] // want `validation\.Sometimes\[map\[string\]\[\]uint8\] can only be used as a direct struct field`
+			Files []validation.Sometimes[map[string][]byte] // want `validation\.Sometimes\[map\[string\]\[\]uint8\] can only be used as a direct struct field(?<hint> \(declare Files as validation\.Sometimes\[\[\]map\[string\]\[\]byte\]\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
@@ -400,7 +400,7 @@ var Places = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		type form struct {
-			Tags shared.Page[validation.Sometimes[string]] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags shared.Page[validation.Sometimes[string]] // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
 		}
 		_, _ = r.Bind[form]()
 	},
@@ -408,18 +408,53 @@ var Places = []func(r *web.Request){
 		type form struct {
 			// Meta.First and One.Value may be a Sometimes, and Total may not
 			// hold one.
-			Page page[validation.Sometimes[int]] // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+			Page page[validation.Sometimes[int]] // want `validation\.Sometimes\[int\] can only be used as a direct struct field$`
 		}
 		_, _ = r.Bind[form]()
 	},
 	func(r *web.Request) {
-		_, _ = r.Bind[shared.Page[validation.Sometimes[string]]]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+		_, _ = r.Bind[shared.Page[validation.Sometimes[string]]]() // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
+	},
+
+	// A type of its own is around the Sometimes, and may have methods, so the report
+	// names no type for the field.
+	func(r *web.Request) {
+		type list []validation.Sometimes[string]
+		type form struct {
+			Tags list // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
+		}
+		_, _ = r.Bind[form]()
+	},
+	func(r *web.Request) {
+		type list []validation.Sometimes[string]
+		type form struct {
+			Tags validation.Sometimes[list] // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
+		}
+		_, _ = r.Bind[form]()
+	},
+	func(r *web.Request) {
+		type List []validation.Sometimes[string]
+		type form struct {
+			List // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
+		}
+		_, _ = r.Bind[form]()
+	},
+	// The types that the reports name.
+	func(r *web.Request) {
+		type form struct {
+			Bio   validation.Sometimes[*string] `json:"bio"`
+			Tags  validation.Sometimes[[]string]
+			Codes validation.Sometimes[[2]int64]
+			Flags validation.Sometimes[map[string]bool]
+			Name  validation.Sometimes[*string]
+		}
+		_, _ = r.Bind[form]()
 	},
 
 	// A struct that reads text is walked too.
 	func(r *web.Request) {
 		type form struct{ During shared.Period }
-		_, _ = r.Bind[form]() // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+		_, _ = r.Bind[form]() // want `validation\.Sometimes\[int\] can only be used as a direct struct field(?<hint> \(declare Ends as validation\.Sometimes\[\[\]int\]\))$`
 	},
 }
 
@@ -471,7 +506,7 @@ var Validates = []func(r *web.Request){
 		var form struct {
 			Rows
 			Lines []Rows
-			Lists map[string][]validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Lists map[string][]validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Lists as validation\.Sometimes\[map\[string\]\[\]string\]\))$`
 		}
 		_, _ = validation.Validate(ctx, &form)
 	},
@@ -479,7 +514,7 @@ var Validates = []func(r *web.Request){
 	func(*web.Request) {
 		type Node struct {
 			*Node
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = validation.Validate(ctx, &Node{})
 	},
@@ -492,13 +527,13 @@ var Validates = []func(r *web.Request){
 	func(*web.Request) {
 		var form struct {
 			During shared.Period
-			Tags   []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags   []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = validation.Validate(ctx, &form)
 	},
 	func(*web.Request) {
 		var span shared.Span
-		_, _ = validation.Validate(ctx, &span) // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+		_, _ = validation.Validate(ctx, &span) // want `validation\.Sometimes\[int\] can only be used as a direct struct field(?<hint> \(declare Ends as validation\.Sometimes\[\[\]int\]\))$`
 	},
 
 	// The fields of an embedded struct that reads text are the form's.
@@ -511,7 +546,7 @@ var Validates = []func(r *web.Request){
 	},
 	func(*web.Request) {
 		var form struct{ shared.Stay }
-		_, _ = validation.Validate(ctx, &form) // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+		_, _ = validation.Validate(ctx, &form) // want `validation\.Sometimes\[int\] can only be used as a direct struct field(?<hint> \(declare Ends as validation\.Sometimes\[\[\]int\]\))$`
 	},
 	// Input can't name an embedded interface, so two fields don't have its
 	// name.
@@ -519,7 +554,7 @@ var Validates = []func(r *web.Request){
 		var form struct {
 			fmt.Stringer
 			Name string                         `json:"Stringer"`
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = validation.Validate(ctx, &form)
 	},
@@ -617,14 +652,14 @@ var Validates = []func(r *web.Request){
 	// And here a Sometimes does.
 	func(*web.Request) {
 		type form struct {
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 			City string                         `json:"address.city"`
 		}
 		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
 		var form struct {
-			Tags   []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags   []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 			Listed shared.Listed
 		}
 		_, _ = validation.Validate(ctx, &form)

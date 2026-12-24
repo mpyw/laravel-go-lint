@@ -393,6 +393,7 @@ type StoreProduct struct {
 
 type Tag struct {
 	ID    int64
+	Name  string
 	Names string
 }
 

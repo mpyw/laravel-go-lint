@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
 
@@ -129,7 +130,7 @@ func Run(pass *analysis.Pass, reports func(*form.Problem) bool) {
 		if found == nil || !reports(found) {
 			return
 		}
-		words := found.Words()
+		words := hint.Add(found.Words(), aroundHint(pass, found))
 		if words == "" {
 			return
 		}
@@ -147,6 +148,21 @@ func Run(pass *analysis.Pass, reports func(*form.Problem) bool) {
 		reported[mistake] = mistake != nil
 		pass.ReportRangef(at, "%s", words)
 	})
+}
+
+// aroundHint says how to declare a field with a misplaced Sometimes, or is empty when p
+// is another problem, or when the user can't change the field.
+func aroundHint(pass *analysis.Pass, p *form.Problem) string {
+	field, whole := p.Around()
+	if field == nil || !hint.Ours(pass, field.Pkg()) {
+		return ""
+	}
+	t := types.TypeString(whole, (*types.Package).Name)
+	if field.Embedded() {
+		return "give the field a name, as in Name " + t
+	}
+
+	return "declare " + field.Name() + " as " + t
 }
 
 // problem returns the problem that the call panics on in the form t, or nil.

@@ -4,8 +4,33 @@ import (
 	"fmt"
 	"regexp"
 	"regexp/syntax"
+	"slices"
 	"strings"
 )
+
+// patternLookarounds are how each of the groups that Go refuses starts.
+var patternLookarounds = []string{"(?=", "(?!", "(?<=", "(?<!"}
+
+// patternBackreference matches what Go says that it refuses at one.
+var patternBackreference = regexp.MustCompile(`^\\[1-9]$`)
+
+// PatternHint says what to write in place of a pattern that PHP takes and Go doesn't, when
+// the first thing that Go refuses in pattern is a lookaround or a backreference, and is empty
+// otherwise. In a class, such as [\1], PHP reads the number of a character.
+func PatternHint(pattern string) string {
+	_, err := syntax.Parse(pattern, syntax.Perl)
+	refused, ok := err.(*syntax.Error)
+	switch {
+	case !ok:
+		return ""
+	case slices.ContainsFunc(patternLookarounds, func(start string) bool { return strings.HasPrefix(refused.Expr, start) }):
+		return "Go has no lookarounds: check this with a rule.Func"
+	case patternBackreference.MatchString(refused.Expr) && !strings.Contains(pattern, "["):
+		return "Go has no backreferences: check this with a rule.Func"
+	}
+
+	return ""
+}
 
 // Pattern returns our words for rule.Regex or rule.NotRegex, by its name, given
 // a pattern that compiles and that no text matches, or "" when one may. Regex
