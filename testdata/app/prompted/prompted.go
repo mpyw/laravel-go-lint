@@ -125,12 +125,12 @@ var Prompts = []func(ctx context.Context, c *console.Console) error{
 	},
 	// A search has no default, of any type.
 	func(ctx context.Context, c *console.Console) error {
-		_, err := c.Search(ctx, "Which port?", find, console.Default(80)) // want `the search prompt "Which port\?" doesn't accept a default$`
+		_, err := c.Search(ctx, "Which port?", find, console.Default(80)) // want `the search prompt "Which port\?" doesn't accept a default`
 
 		return err
 	},
 	func(ctx context.Context, c *console.Console) error {
-		_, err := c.Search(ctx, "Which one?", find, console.Defaults(), console.Default(80)) // want `the search prompt "Which one\?" doesn't accept a default$`
+		_, err := c.Search(ctx, "Which one?", find, console.Defaults(), console.Default(80)) // want `the search prompt "Which one\?" doesn't accept a default`
 
 		return err
 	},

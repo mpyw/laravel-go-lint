@@ -53,7 +53,7 @@ var promptArea = func() area {
 // since the framework doesn't say that the application holds services of nearly
 // that type.
 //
-// Package unsure isn't here, nor is package loose: the analyzer is silent on them.
+// Package unsure isn't here, nor are those in loose: the analyzer is silent on them.
 
 // heldType matches the types in a want of package registered: the one that the
 // application holds, and the one that is asked for.
@@ -64,7 +64,7 @@ var heldType = regexp.MustCompile(`^the application holds its services as (.+), 
 // with the type that the want says is asked for, and the application must hold
 // one of the type that it says it does. Without a want, it must not panic.
 func TestServicesOfAnotherTypeAreNotFound(t *testing.T) {
-	check := func(name string, place any, options func() laravel.Options, held func(ctx context.Context) any) {
+	check := func(name string, place any, options func() laravel.Options, held func() any) {
 		file, line := placeOf(place)
 		t.Run(fmt.Sprintf("%s:%d", name, line), func(t *testing.T) {
 			o := options()
@@ -90,15 +90,13 @@ func TestServicesOfAnotherTypeAreNotFound(t *testing.T) {
 			if words := "laravel: the application has no services of type " + types[2] + ": "; !strings.HasPrefix(got, words) {
 				t.Errorf("asking for the services panics with %q, not with %q", got, words)
 			}
-			if got := fmt.Sprintf("%T", held(ctx)); got != types[1] {
+			if got := fmt.Sprintf("%T", held()); got != types[1] {
 				t.Errorf("the application holds a %s, not a %s", got, types[1])
 			}
 		})
 	}
 	for _, built := range registered.Built {
-		check("Built", built, func() laravel.Options { return laravel.Options{Services: built()} }, func(context.Context) any {
-			return built()(nil, nil)
-		})
+		check("Built", built, func() laravel.Options { return laravel.Options{Services: built()} }, func() any { return built()(nil, nil) })
 	}
 	for _, register := range registered.Registered {
 		check("Registered", register, func() laravel.Options {
@@ -107,8 +105,6 @@ func TestServicesOfAnotherTypeAreNotFound(t *testing.T) {
 
 				return nil
 			}}
-			// Those of a package come before the framework's own, and any type
-			// is an any.
-		}, laravel.ServicesOf[any])
+		}, nil)
 	}
 }

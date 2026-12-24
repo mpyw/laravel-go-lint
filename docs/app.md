@@ -5,7 +5,7 @@ Background work, the types of services, and the prompts of a command are checked
 | Analyzer | Reports |
 | --- | --- |
 | [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent |
-| [`servicetype`](#servicetype) | [Services](#services-of-another-type) whose type is a pointer away from the one that `laravel.ServicesOf` asks for |
+| [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as a pointer to the pointer that `laravel.ServicesOf` asks for |
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
 
 ## What it reports
@@ -139,52 +139,10 @@ laravel.New(laravel.Options{
 </td>
 <td><code>the application holds its services as **requests.Services, so laravel.ServicesOf[*requests.Services] panics: laravel.BuildServices keeps a pointer to what its function returns, so return requests.Services</code></td>
 </tr>
-<tr>
-<td>
-
-```go
-type Services struct{}
-
-func New(*config.Env, *laravel.App) Services {
-	return Services{}
-}
-
-func From(ctx context.Context) Services {
-	return laravel.ServicesOf[Services](ctx)
-}
-
-laravel.New(laravel.Options{
-	Services: laravel.BuildServices(New),
-})
-```
-
-</td>
-<td><code>the application holds its services as *requests.Services, so laravel.ServicesOf[requests.Services] panics: read them with laravel.ServicesOf[*requests.Services]</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-type Quotes struct{}
-
-func (q Quotes) Register(app *laravel.Registrar) error {
-	app.Services(q)
-
-	return nil
-}
-
-func From(ctx context.Context) *Quotes {
-	return laravel.ServicesOf[*Quotes](ctx)
-}
-```
-
-</td>
-<td><code>the application holds its services as requests.Quotes, so laravel.ServicesOf[*requests.Quotes] panics: register *requests.Quotes</code></td>
-</tr>
 </tbody>
 </table>
 
-The report is at the registration. The code that asks is often in another package, such as the `From` function of a `services` package. The analyzer finds it in the package of the registration and in those that the package imports itself.
+The report is at `laravel.BuildServices`. The code that asks is often in another package, such as the `From` function of a `services` package. The analyzer finds it in the package that builds the services and in those that the package imports itself.
 
 ### consoleprompt
 
@@ -419,6 +377,26 @@ laravel.New(laravel.Options{
 <td>
 
 ```go
+type Quotes struct{}
+
+func (q Quotes) Register(app *laravel.Registrar) error {
+	app.Services(q)
+
+	return nil
+}
+
+func From(ctx context.Context) *Quotes {
+	return laravel.ServicesOf[*Quotes](ctx)
+}
+```
+
+</td>
+<td>The application holds a <code>Quotes</code>, so this panics too. The analyzer reports only <code>laravel.BuildServices</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
 type Services struct{}
 
 func From(ctx context.Context) *Services {
@@ -433,14 +411,14 @@ laravel.New(laravel.Options{
 ```
 
 </td>
-<td>This panics too. The analyzer reads only <code>laravel.BuildServices</code> and <code>app.Services</code>.</td>
+<td>This panics too. The analyzer doesn't read what a function of your own returns.</td>
 </tr>
 </tbody>
 </table>
 
-It is silent too when it sees a registration of the type that is asked for, or one whose type it can't tell, such as `app.Services(v)` with an `any`. The code that asks may then run in an application that has it.
+It is silent too when it sees another registration, in the package or in one that it imports, that is of the type asked for or that may be, such as `app.Services(v)` with an `any`. The code that asks may then run in another application. The same holds when something asks for the pointer to the pointer.
 
-The cases are in [`registered.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/registered.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/unsure/unsure.go).
+The cases are in [`registered.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/registered.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/unsure/unsure.go), and [`loose`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/registered/loose).
 
 ### Silent cases of `consoleprompt`
 

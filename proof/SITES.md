@@ -109,7 +109,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
 | `queue` | 0 | 46 | 18 | 5 | 69 |
 | `workflow` | 5 | 26 | 29 | 1 | 61 |
-| `console` | 3 | 8 | 11 | 0 | 22 |
+| `console` | 3 | 8 | 11 | 1 | 23 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
@@ -144,7 +144,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 188 | 598 | 265 | 58 | 1109 |
+| total | 188 | 598 | 265 | 59 | 1110 |
 
 ## Sites
 
@@ -492,6 +492,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/workflow.go:253` | error | `"the method %s.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error"` | Reported | workflow: J7 |
 | `workflow/workflow.go:277` | error | `"workflow: %T isn't a workflow the application knows: add %T{} to laravel.Options.Workflows"` | Missed | #12, MR266 |
 | `console/console.go:350` | error | `"exit status %d"` | Out of scope | The words of a `console.Exit`, by which a command's own code ends with a status that it chooses. It's no mistake. |
+| `console/progress.go:151` | error | `"%v"` | Internal | No error. The `Fail` of a spinner has the name of a recorder, `validation`'s `Field.Fail`. It prints the spinner's label, and `Spin` returns the work's own error. |
 | `console/prompt.go:211` | error | `"Answer yes or no."` | Missed | MR312 |
 | `console/prompt.go:388` | error | `"Choose one of the options, by its name or its number."` | Missed | MR312 |
 | `console/prompt.go:480` | error | `"Choose from the options, by their names or numbers, separated by commas."` | Missed | MR312 |

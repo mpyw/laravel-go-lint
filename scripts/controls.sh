@@ -4601,50 +4601,104 @@ control "the words of backgroundctx need a row in SITES.md" internal/sites/sites
     's/"routes", "background", /"routes", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The types of services, the servicetype analyzer.
-control "the application holds what a services function returns" internal/app/services/services.go \
-    's/types\.NewPointer\(pass\.TypesInfo\.Instances\[n\]\.TypeArgs\.At\(0\)\), true/pass.TypesInfo.Instances[n].TypeArgs.At(0), true/' \
+control "BuildServices registers what its function returns" internal/app/services/services.go \
+    's/fact\.register\(types\.NewPointer\(returned\)\)/fact.register(returned)/' \
     go test -count=1 ./servicetype
 control "the ServicesOf and BuildServices of any package are laravel's" internal/app/services/services.go \
-    's/switch fn\.FullName\(\) \{/switch laravel + \".\" + fn.Name() {/' \
+    's/switch name := obj\.FullName\(\); \{/switch name := laravel + "." + obj.Name(); {/' \
     go test -count=1 ./servicetype
-control "the Services method of any type registers services" internal/app/services/services.go \
-    's/fn\.FullName\(\) != "\(\*"\+laravel\+"\.Registrar\)\.Services"/fn.Name() != "Services"/' \
+control "what Registrar.Services is given isn't read" internal/app/services/services.go \
+    's/\t\t\tfact\.register\(pass\.TypesInfo\.TypeOf\([^\n]*\n//' \
     go test -count=1 ./servicetype
 control "a method expression registers its registrar" internal/app/services/services.go \
     's/n\.Args\[len\(n\.Args\)-1\]/n.Args[0]/' \
     go test -count=1 ./servicetype
-control "services of an interface type are known" internal/app/services/services.go \
-    's/if types\.IsInterface\(held\) \{/if false {/' \
+control "the services of laravel.Builder aren't read" internal/app/services/services.go \
+    's/laravel\+"\.Builder"/laravel+".Builders"/' \
     go test -count=1 ./servicetype
-control "nothing else is an interface that is asked for" internal/app/services/services.go \
-    's/value != nil \&\& !types\.IsInterface\(value\)/value != nil/' \
+control "any call in laravel.Options.Services is of BuildServices" internal/app/services/services.go \
+    's/return fn != nil \&\& fn\.FullName/return fn != nil || fn.FullName/' \
     go test -count=1 ./servicetype
-control "the unknown services of an imported package are known" internal/app/services/services.go \
+control "a function literal in laravel.Options.Services is of BuildServices" internal/app/services/services.go \
+    's/if !ok \{\n\t\treturn false\n/if !ok {\n\t\treturn true\n/' \
+    go test -count=1 ./servicetype
+control "any other function in laravel.Options.Services registers nothing" internal/app/services/services.go \
+    's/if obj\.Name\(\) == "Services" \&\& /if false \&\& obj.Name() == "Services" \&\& /' \
+    go test -count=1 ./servicetype
+control "BuildServices in a literal of laravel.Options may register anything" internal/app/services/services.go \
+    's/known\[id\] = true/known[id] = false/' \
+    go test -count=1 ./servicetype
+control "BuildServices assigned to laravel.Options.Services may register anything" internal/app/services/services.go \
+    's/known\[field\.Sel\] = true/known[field.Sel] = false/' \
+    go test -count=1 ./servicetype
+control "one call that gives several variables has a value for the services" internal/app/services/services.go \
+    's/ok \&\& len\(n\.Lhs\) == len\(n\.Rhs\) \&\& /ok \&\& /' \
+    go test -count=1 ./servicetype
+control "the Services field of any struct is laravel.Options's" internal/app/services/services.go \
+    's/ \&\& obj\.Pkg\(\)\.Path\(\) == laravel \{/ \&\& obj.Pkg() != nil {/' \
+    go test -count=1 ./servicetype
+control "any field of laravel.Options registers services" internal/app/services/services.go \
+    's/if obj\.Name\(\) == "Services" \&\& /if /' \
+    go test -count=1 ./servicetype
+control "a call of Registrar.Services may register anything" internal/app/services/services.go \
+    's/\t\t\tknown\[ast\.Unparen[^\n]*\n//' \
+    go test -count=1 ./servicetype
+control "a method value of Registrar.Services registers nothing" internal/app/services/services.go \
+    's/name == registrar \|\| //' \
+    go test -count=1 ./servicetype
+control "an interface's Services registers nothing" internal/app/services/services.go \
+    's/ \|\| mayBeRegistrars\(obj\)//' \
+    go test -count=1 ./servicetype
+control "the Services of any type registers services" internal/app/services/services.go \
+    's/ \&\& types\.IsInterface\(signature\.Recv\(\)\.Type\(\)\)//' \
+    go test -count=1 ./servicetype
+control "a function named Services has a receiver" internal/app/services/services.go \
+    's/signature\.Recv\(\) != nil \&\& //' \
+    go test -count=1 ./servicetype
+control "a Services that is given nothing registers services" internal/app/services/services.go \
+    's/ \&\& signature\.Params\(\)\.Len\(\) == 1//' \
+    go test -count=1 ./servicetype
+control "any method of an interface registers services" internal/app/services/services.go \
+    's/return fn\.Name\(\) == "Services" \&\& /return /' \
+    go test -count=1 ./servicetype
+control "services whose type isn't known are none" internal/app/services/services.go \
+    's/if !ok \{\n\t\tf\.Unknown = true\n/if !ok {\n/' \
+    go test -count=1 ./servicetype
+control "the unknown services of an imported package are none" internal/app/services/services.go \
     's/f\.Unknown \|\| other\.Unknown/f.Unknown/' \
     go test -count=1 ./servicetype
 control "what an imported package asks for isn't read" internal/app/services/services.go \
     's/\tf\.Asked = append\(f\.Asked, other\.Asked\.\.\.\)\n//' \
     go test -count=1 ./servicetype
 control "what an imported package registers isn't read" internal/app/services/services.go \
-    's/\tf\.Registered = append\(f\.Registered, other\.Registered\.\.\.\)\n//' \
+    's/\tf\.Registered = append\(f\.Registered, other\.Registered\.\.\.\)\n\tf\.Unknown/\tf.Unknown/' \
+    go test -count=1 ./servicetype
+control "an application has no services of the framework's" internal/app/services/services.go \
+    's/\tfact\.add\(Fact\{Registered: own\}\)\n//' \
+    go test -count=1 ./servicetype
+control "services that are asked for as they are held are reported" internal/app/services/services.go \
+    's/ \&\& !slices\.Contains\(fact\.Asked, "\*"\+name\)//' \
     go test -count=1 ./servicetype
 control "services that are also registered as asked for are reported" internal/app/services/services.go \
     's/ \&\& !slices\.Contains\(fact\.Registered, name\)//' \
     go test -count=1 ./servicetype
-control "a pointer to what the application holds isn't near it" internal/app/services/services.go \
-    's/\[\]types\.Type\{types\.NewPointer\(r\.held\)\}/[]types.Type{}/' \
+control "an alias is a type of its own" internal/app/services/services.go \
+    's/switch t := types\.Unalias\(t\)\.\(type\)/switch t := t.(type)/' \
     go test -count=1 ./servicetype
-control "services whose words aren't known are registered" internal/app/services/services.go \
-    's/if schema\.TypeSpellable\(held\) \{/if schema.TypeSpellable(held) || true {/' \
+control "byte is a type of its own" internal/app/services/services.go \
+    's/types\.Typ\[t\.Kind\(\)\]\.Name\(\)/t.Name()/' \
     go test -count=1 ./servicetype
-control "services asked for as a value have another registration" internal/app/services/services.go \
-    's/case value == nil \|\| pointee/case pointee/' \
+control "two functions' types of one name are one" internal/app/services/services.go \
+    's/ \|\| obj\.Parent\(\) != obj\.Pkg\(\)\.Scope\(\)//' \
     go test -count=1 ./servicetype
-control "services asked for as a pointer to a pointer have another registration" internal/app/services/services.go \
-    's/ \|\| pointee\(value\) != nil:/:/' \
+control "services of an interface type are known" internal/app/services/services.go \
+    's/if types\.IsInterface\(t\) \|\| /if /' \
     go test -count=1 ./servicetype
-control "BuildServices registers what it is told to" internal/app/services/services.go \
-    's/case r\.built:/case r.built \&\& false:/' \
+control "an instance of a type parameter has a name" internal/app/services/services.go \
+    's/\t\t\tif !ok \{\n\t\t\t\treturn "", false\n\t\t\t\}\n/\t\t\t_ = ok\n/' \
+    go test -count=1 ./servicetype
+control "the instances of a generic type are one" internal/app/services/services.go \
+    's/name \+= "\[" \+ text \+ "\]"/name += text[:0]/' \
     go test -count=1 ./servicetype
 control --in-place "services that are found have a want" testdata/app/registered/registered.go \
     's/(return laravel\.BuildServices\(newShelf\))/$1 \/\/ want `the application holds its services as \\*registered\\.Shelf, so laravel\\.ServicesOf\\[\\*registered\\.Shelf\\] panics: x`/' \
@@ -4656,7 +4710,7 @@ control --in-place "a want names another type than the application holds" testda
     's/holds its services as \\\*\\\*registered\\\.Books/holds its services as \\*registered\\.Books/' \
     sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
 control --in-place "a want names another type than the one asked for" testdata/app/registered/registered.go \
-    's/(ServicesOf\\\[)\\\*registered\\\.Radio/$1registered\\.Radio/' \
+    's/(ServicesOf\\\[)\\\*registered\\\.Books/$1registered\\.Books/' \
     sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
 control "the app page shows services in words the analyzer doesn't give" docs/app.md \
     's/so return requests\.Services/so return *requests.Services/' \

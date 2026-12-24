@@ -6,64 +6,68 @@ import (
 
 	"go.laravel.com"
 	"go.laravel.com/config"
+	"go.laravel.com/workflow"
 
 	"example.com/app/app/registered/billing"
 )
 
-// Printer is an interface.
-type Printer interface{ Print(text string) }
-
-func newPrinter(*config.Env, *laravel.App) Printer { return nil }
-
 type (
-	Pen    struct{ Color string }
-	Pencil struct{ Color string }
-	Brush  struct{ Color string }
-	Chalk  struct{ Color string }
+	Pen     struct{ Color string }
+	Pencil  struct{ Color string }
+	Brush   struct{ Color string }
+	Chalk   struct{ Color string }
+	Ink     struct{ Color string }
+	Paper   struct{ Color string }
+	Catalog struct{ Color string }
+	// Sheet is an alias.
+	Sheet = Paper
 	// Box is generic.
 	Box[T any] struct{ Value T }
 )
 
-// Unsure registers services that may not be those that are asked for.
+// Unsure builds services that aren't those that are asked for, or that nothing
+// asks for. The code that asks may run in another application.
 func Unsure(ctx context.Context, app *laravel.Registrar) []any {
-	// The application holds a *Printer, which is no Printer. But another of its
-	// services may be one.
-	built := laravel.BuildServices(newPrinter)
-	laravel.ServicesOf[Printer](ctx)
-
-	// One of the two is what is asked for.
-	app.Services(Pen{})
+	// Another registration is of what is asked for.
 	app.Services(&Pen{})
 	laravel.ServicesOf[*Pen](ctx)
+	(*laravel.Registrar).Services(app, &Paper{})
+	laravel.ServicesOf[*Sheet](ctx)
+	laravel.Builder[Chalk](app)
+	laravel.ServicesOf[*Chalk](ctx)
 
-	// Package billing registers the *billing.Meter that it asks for.
-	app.Services(billing.Meter{})
+	// This asks for what the application holds.
+	laravel.ServicesOf[**Ink](ctx)
+	laravel.ServicesOf[*Ink](ctx)
 
-	// These register nothing, and ask for nothing.
-	drawer{}.Services(Pencil{})
-	laravel.ServicesOf[*Pencil](ctx)
-	app.Services(Brush{})
+	// Every application has these.
+	laravel.ServicesOf[*workflow.Workflows](ctx)
+
+	// This one asks for a value, where the application holds a pointer. A package
+	// that registers a value may be asked for it.
+	laravel.ServicesOf[Catalog](ctx)
+
+	// These ask for nothing.
 	ServicesOf[*Brush](ctx)
 
-	// The types are too far apart to be one mistake.
-	app.Services(&Chalk{})
-	laravel.ServicesOf[***Chalk](ctx)
-
-	return []any{built, BuildServices(func() *Brush { return nil })}
+	return []any{
+		laravel.BuildServices(func(*config.Env, *laravel.App) *Pen { return nil }),
+		laravel.BuildServices(func(*config.Env, *laravel.App) *Sheet { return nil }),
+		laravel.BuildServices(func(*config.Env, *laravel.App) *Chalk { return nil }),
+		laravel.BuildServices(func(*config.Env, *laravel.App) *Ink { return nil }),
+		laravel.BuildServices(func(*config.Env, *laravel.App) *Brush { return nil }),
+		laravel.BuildServices(func(*config.Env, *laravel.App) *workflow.Workflows { return nil }),
+		laravel.BuildServices(func(*config.Env, *laravel.App) Catalog { return Catalog{} }),
+		// Package billing registers the *billing.Meter that it asks for.
+		laravel.BuildServices(func(*config.Env, *laravel.App) *billing.Meter { return nil }),
+		// The two boxes are two types.
+		laravel.BuildServices(func(*config.Env, *laravel.App) *Box[byte] { return nil }),
+		laravel.ServicesOf[*Box[int]](ctx),
+		// This builds nothing.
+		BuildServices(func() *Pencil { return nil }),
+		laravel.ServicesOf[*Pencil](ctx),
+	}
 }
-
-// keep registers a type that depends on its caller.
-func keep[T any](ctx context.Context, app *laravel.Registrar) {
-	app.Services(Box[T]{})
-	laravel.ServicesOf[*Box[T]](ctx)
-}
-
-var _ = keep[int]
-
-// drawer has a method like the Registrar's.
-type drawer struct{}
-
-func (drawer) Services(any) {}
 
 // ServicesOf has the name of the framework's function.
 func ServicesOf[T any](context.Context) (none T) { return none }
