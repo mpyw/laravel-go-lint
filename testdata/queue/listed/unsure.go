@@ -10,8 +10,10 @@ type Runner interface {
 	Handle(run *workflow.Run) error
 }
 
-// All is a list that laravel.Options.Workflows may be given.
-var All = []any{Pointed{}}
+// Chosen isn't the list that it starts as.
+var Chosen = []any{Pointed{}}
+
+func init() { Chosen = []any{Onboard{}} }
 
 // Settings has a field with the name of one of laravel.Options.
 type Settings struct{ Workflows []any }
@@ -33,7 +35,7 @@ func Unsure(app *laravel.Registrar, value any, runner Runner, workflows []any) {
 	generic(app, 1)
 
 	_ = laravel.Options{Workflows: workflows}
-	_ = laravel.Options{Workflows: All}
+	_ = laravel.Options{Workflows: Chosen}
 	_ = laravel.Options{Workflows: append(All, Pointed{})}
 	_ = laravel.Options{Workflows: nil}
 	_ = []*laravel.Options{{Workflows: []any{Pointed{}}}}

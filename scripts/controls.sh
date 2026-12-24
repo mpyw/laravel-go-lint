@@ -3997,10 +3997,10 @@ control "a batch in a chain is a job" internal/queue/dispatch/dispatch.go \
     's/ \|\| name == "\*"\+queue\+"PendingBatch"//' \
     go test -count=1 ./queuejob
 control "any struct with Jobs lists jobs" internal/queue/dispatch/dispatch.go \
-    's/if jobtype\.Spell\(f\.info\.TypeOf\(lit\)\) != "go\.laravel\.com\.Options" \{/if _, ok := f.info.TypeOf(lit).Underlying().(*types.Struct); !ok {/' \
+    's/if jobtype\.Spell\(info\.TypeOf\(lit\)\) != "go\.laravel\.com\.Options" \{/if _, ok := info.TypeOf(lit).Underlying().(*types.Struct); !ok {/' \
     go test -count=1 ./queuejob
 control "any list of laravel.Options lists jobs" internal/queue/dispatch/dispatch.go \
-    's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != f\.list//' \
+    's/ && field\.Key\.\(\*ast\.Ident\)\.Name == list//' \
     go test -count=1 ./queuejob
 control "a job of laravel.Options is dispatched" internal/queue/dispatch/dispatch.go \
     's/f\.add\(f\.info\.TypeOf\(element\), Listed, element\)/f.add(f.info.TypeOf(element), One, element)/' \
@@ -4135,11 +4135,11 @@ control "a workflow may have several outputs" internal/queue/jobtype/jobtype.go 
 control "a workflow's last result may be anything" internal/queue/jobtype/jobtype.go \
     's/ && Spell\(sig\.Results\(\)\.At\(last\)\.Type\(\)\) == "error"//' \
     go test -count=1 ./workflow
-control "a nil workflow has a type" internal/queue/workflow/workflow.go \
-    's/if workflow\.Type == types\.Typ\[types\.UntypedNil\] \{/if false {/' \
+control "a nil workflow has a type" internal/queue/boot/boot.go \
+    's/if t == types\.Typ\[types\.UntypedNil\] \{/if false {/' \
     go test -count=1 ./workflow
 control "a listed workflow has the words of a start" internal/queue/workflow/workflow.go \
-    's/if workflow\.How == dispatch\.Listed \{/if false {/' \
+    's/workflow\.How == dispatch\.Listed \|\| //' \
     go test -count=1 ./workflow
 control "a Handle method that isn't a workflow's is none" internal/queue/workflow/workflow.go \
     's/case jobtype\.Method\(t, jobtype\.Handle\) != nil && !jobtype\.IsWorkflow\(t\):/case false:/' \
@@ -4186,6 +4186,212 @@ control --in-place "a workflow's method that is never called has no want" testda
 control "the words of workflow's starts need a row in SITES.md" internal/sites/sites_test.go \
     's/"started", "uncalled", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The listed jobs that stop the boot, the queuejob analyzer.
+control "a listed value whose words aren't known is reported" internal/queue/boot/boot.go \
+    's/; words != "" \{/; words != "" || true {/' \
+    go test -count=1 ./queuejob
+control "the job of a queued listener stops no boot" internal/queue/boot/boot.go \
+    's/ && !hears\(value\)//' \
+    go test -count=1 ./queuejob
+control "a nil pointer of a queued listener has the errors of its type" internal/queue/boot/boot.go \
+    's/!pointer/(!pointer || pointer)/' \
+    go test -count=1 ./queuejob
+control "a queued listener's job that can't run has two reports" internal/queue/boot/boot.go \
+    's/ && jobtype\.IsJob\(value\.Type\)//' \
+    go test -count=1 ./queuejob
+control "a list in a variable isn't read" internal/queue/boot/boot.go \
+    's/lists\[v\] = fact/_ = fact/' \
+    go test -count=1 ./queuejob
+control "a list of another package isn't read" internal/queue/boot/boot.go \
+    's/lists\[fact\.Object[^\n]*/_ = fact/' \
+    go test -count=1 ./queuejob
+control "a list that its package changes is the one that it starts as" internal/queue/boot/boot.go \
+    's/return variable\.Changed\(pass\.TypesInfo, file, v\) \|\| /_ = variable.Changed\n\t\t\treturn /' \
+    go test -count=1 ./queuejob
+control "an element that is assigned changes no list" internal/queue/boot/boot.go \
+    's/found = found \|\| slices\.ContainsFunc\(n\.Lhs, element\)/_ = n/' \
+    go test -count=1 ./queuejob
+control "an element whose address is taken changes no list" internal/queue/boot/boot.go \
+    's/n\.Op == token\.AND && element\(n\.X\)/n.Op == token.AND \&\& false/' \
+    go test -count=1 ./queuejob
+control "a value in an interface in a list has a known type" internal/queue/boot/boot.go \
+    's/if types\.IsInterface\(t\) \{/if false {/' \
+    go test -count=1 ./queuejob
+control "the jobs of a list in a variable are its workflows" internal/queue/boot/boot.go \
+    's/return fact\.Jobs \}/return fact.Workflows }/' \
+    go test -count=1 ./queuejob
+control "the workflows of a list in a variable are its jobs" internal/queue/boot/boot.go \
+    's/return fact\.Workflows \}/return fact.Jobs }/' \
+    go test -count=1 ./workflow
+control "a job's method may have any signature" internal/queue/boot/boot.go \
+    's/ && !slices\.Contains\(method\.allowed, signature\)/ \&\& method.allowed == nil/' \
+    go test -count=1 ./queuejob
+control "a job without an optional method has a wrong one" internal/queue/boot/boot.go \
+    's/signature != "" && //' \
+    go test -count=1 ./queuejob
+control "a job's Middleware may have any signature" internal/queue/boot/boot.go \
+    's/\t\{"Middleware", [^\n]*\n//' \
+    go test -count=1 ./queuejob
+control "a job's UniqueID may have any signature" internal/queue/boot/boot.go \
+    's/\t\{"UniqueID", [^\n]*\n//' \
+    go test -count=1 ./queuejob
+control "a job's Failed may have any signature" internal/queue/boot/boot.go \
+    's/\t\{jobtype\.Failed, [^\n]*\n//' \
+    go test -count=1 ./queuejob
+control "a callback's Then may have any signature" internal/queue/boot/boot.go \
+    's/\t\{"Then", [^\n]*\n//' \
+    go test -count=1 ./queuejob
+control "a callback's Catch may have any signature" internal/queue/boot/boot.go \
+    's/\t\{"Catch", [^\n]*\n//' \
+    go test -count=1 ./queuejob
+control "a callback's Finally may have any signature" internal/queue/boot/boot.go \
+    's/\t\{"Finally", [^\n]*\n//' \
+    go test -count=1 ./queuejob
+control "a type with a wrong method is said to be no job" internal/queue/boot/boot.go \
+    's/case len\(all\) > 0:/case false:/' \
+    go test -count=1 ./queuejob
+control "a listed callback is no callback" internal/queue/boot/boot.go \
+    's/!job && !callback/!job/' \
+    go test -count=1 ./queuejob
+control "a job may be a callback too" internal/queue/boot/boot.go \
+    's/case job && callback:/case false:/' \
+    go test -count=1 ./queuejob
+control "Unique makes no job unique" internal/queue/boot/boot.go \
+    's/set\["Unique"\] \|\| //' \
+    go test -count=1 ./queuejob
+control "UniqueFor makes no job unique" internal/queue/boot/boot.go \
+    's/ \|\| set\["UniqueFor"\]//' \
+    go test -count=1 ./queuejob
+control "a unique job is debounced" internal/queue/boot/boot.go \
+    's/ && set\["DebounceFor"\]//' \
+    go test -count=1 ./queuejob
+control "a JobOptions of any type has the options" internal/queue/boot/boot.go \
+    's/if jobtype\.Signature\(t, "JobOptions"\) != [^\n]*\{/if jobtype.Method(t, "JobOptions") == nil {/' \
+    go test -count=1 ./queuejob
+control "an option that is false is set" internal/queue/boot/boot.go \
+    's/return constant\.BoolVal\(value\)/return true/' \
+    go test -count=1 ./queuejob
+control "an option that is zero is set" internal/queue/boot/boot.go \
+    's/ && constant\.Sign\(value\) > 0//' \
+    go test -count=1 ./queuejob
+control "an option that isn't known is set" internal/queue/boot/boot.go \
+    's/case value == nil:\n\t\treturn false/case value == nil:\n\t\treturn true/' \
+    go test -count=1 ./queuejob
+control "a list named with its package isn't read" internal/queue/dispatch/dispatch.go \
+    's/id = selector\.Sel/_ = selector/' \
+    go test -count=1 ./queuejob
+control --in-place "a listed job that stops the boot has no want" testdata/queue/boot/boot.go \
+    's/(\[\]any\{Bare\{\}\}\}) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAListedJobStopsTheBoot ./oracle'
+control --in-place "a listed job that boots has a want" testdata/queue/boot/boot.go \
+    's/(laravel\.Options\{Jobs: Known\} \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAListedJobStopsTheBoot ./oracle'
+# The names that a run of a workflow reaches twice, the workflow analyzer.
+control "a step that Go starts has no name" internal/queue/repeat/repeat.go \
+    's/\trun \+ "Go": [^\n]*\n//' \
+    go test -count=1 ./workflow
+control "a SleepUntil has no name" internal/queue/repeat/repeat.go \
+    's/\trun \+ "SleepUntil": [^\n]*\n//' \
+    go test -count=1 ./workflow
+control "a WaitWithin waits for no token" internal/queue/repeat/repeat.go \
+    's/\trun \+ "WaitWithin": [^\n]*\n//' \
+    go test -count=1 ./workflow
+control "a Next reads no inbox" internal/queue/repeat/repeat.go \
+    's/\tinbox \+ "Next": [^\n]*\n//' \
+    go test -count=1 ./workflow
+control "the statements of a case aren't read" internal/queue/repeat/repeat.go \
+    's/r\.sequence\(n\.Body, report\)(\n\t\tcase \*ast\.CommClause)/_ = n$1/' \
+    go test -count=1 ./workflow
+control "the statements of a select aren't read" internal/queue/repeat/repeat.go \
+    's/(case \*ast\.CommClause:\n\t\t\t)r\.sequence\(n\.Body, report\)/$1_ = n/' \
+    go test -count=1 ./workflow
+control "a step after a return is certain" internal/queue/repeat/repeat.go \
+    's/if r\.leaves\(statement\) \{/if false {/' \
+    go test -count=1 ./workflow
+control "a loop that ends early runs twice" internal/queue/repeat/repeat.go \
+    's/ \|\| slices\.ContainsFunc\(loop\.Body\.List, r\.leaves\)//' \
+    go test -count=1 ./workflow
+control "a step repeated in a pass of a loop has two reports" internal/queue/repeat/repeat.go \
+    's/if times\[o\.reached\] == 1 \{/if times[o.reached] > 0 {/' \
+    go test -count=1 ./workflow
+control "a loop over 1 runs twice" internal/queue/repeat/repeat.go \
+    's/MakeInt64\(2\)/MakeInt64(1)/' \
+    go test -count=1 ./workflow
+control "a loop over a list of one runs twice" internal/queue/repeat/repeat.go \
+    's/len\(literal\.Elts\) < 2/len(literal.Elts) < 1/' \
+    go test -count=1 ./workflow
+control "a loop over a map is certain to run twice" internal/queue/repeat/repeat.go \
+    's/return !keyed/return !keyed || keyed/' \
+    go test -count=1 ./workflow
+control "what an if does first isn't read" internal/queue/repeat/repeat.go \
+    's/ast\.Inspect\(statement\.Init, collect\)/_ = collect/' \
+    go test -count=1 ./workflow
+control "the condition of an if isn't read" internal/queue/repeat/repeat.go \
+    's/ast\.Inspect\(statement\.Cond, collect\)/_ = collect/' \
+    go test -count=1 ./workflow
+control "a function literal runs where it is written" internal/queue/repeat/repeat.go \
+    's/(case \*ast\.FuncLit:\n\t\t\treturn) false(\n\t\tcase \*ast\.BinaryExpr)/$1 true$2/' \
+    go test -count=1 ./workflow
+control "an operand of an and always runs" internal/queue/repeat/repeat.go \
+    's/n\.Op != token\.LAND && //' \
+    go test -count=1 ./workflow
+control "an operand of an or always runs" internal/queue/repeat/repeat.go \
+    's/ && n\.Op != token\.LOR//' \
+    go test -count=1 ./workflow
+control "a return in a function literal leaves the statements around it" internal/queue/repeat/repeat.go \
+    's/(case \*ast\.FuncLit:\n\t\t\treturn) false(\n\t\tcase \*ast\.IfStmt)/$1 true$2/' \
+    go test -count=1 ./workflow
+control "an error check leaves the statements around it" internal/queue/repeat/repeat.go \
+    's/if n\.Else == nil && r\.failed\(n\.Cond\) \{/if false {/' \
+    go test -count=1 ./workflow
+control "the else of an error check never leaves" internal/queue/repeat/repeat.go \
+    's/n\.Else == nil && //' \
+    go test -count=1 ./workflow
+control "a return doesn't leave" internal/queue/repeat/repeat.go \
+    's/\*ast\.ReturnStmt, \*ast\.BranchStmt/*ast.BranchStmt/' \
+    go test -count=1 ./workflow
+control "a break doesn't leave" internal/queue/repeat/repeat.go \
+    's/case \*ast\.ReturnStmt, \*ast\.BranchStmt/case *ast.ReturnStmt/' \
+    go test -count=1 ./workflow
+control "a panic doesn't leave" internal/queue/repeat/repeat.go \
+    's/found = found \|\| ok && [^\n]*/_, _ = id, ok/' \
+    go test -count=1 ./workflow
+control "err == nil is an error check" internal/queue/repeat/repeat.go \
+    's/binary\.Op == token\.NEQ && //' \
+    go test -count=1 ./workflow
+control "a check for one error is an error check" internal/queue/repeat/repeat.go \
+    's/r\.info\.Types\[binary\.Y\]\.IsNil\(\) &&/true \&\&/' \
+    go test -count=1 ./workflow
+control "a check for any value is an error check" internal/queue/repeat/repeat.go \
+    's/types\.Identical\(r\.info\.TypeOf\(binary\.X\)[^\n]*/binary.X != nil/' \
+    go test -count=1 ./workflow
+control "the first read of any inbox is of a token that is known" internal/queue/repeat/repeat.go \
+    's/ && r\.calls\(opened, run\+"Inbox"\)//' \
+    go test -count=1 ./workflow
+control "a name that isn't a constant is empty" internal/queue/repeat/repeat.go \
+    's/if value == nil \{\n\t\treturn "", false/if value == nil {\n\t\treturn "", true/' \
+    go test -count=1 ./workflow
+control "two runs share their names" internal/queue/repeat/repeat.go \
+    's/(\treturn operation\{reached\{)v, /\t_ = v\n\n$1nil, /' \
+    go test -count=1 ./workflow
+control "a sleep and a step share their names" internal/queue/repeat/repeat.go \
+    's/reached\{v, format, name\}/reached{v, step, name}/' \
+    go test -count=1 ./workflow
+control "a call with its type argument has no run" internal/queue/repeat/repeat.go \
+    's/fun = instance\.X/_ = instance/' \
+    go test -count=1 ./workflow
+control "any option names a sleep" internal/queue/repeat/repeat.go \
+    's/ \|\| !r\.calls\(option, workflow\+"\.Named"\)//' \
+    go test -count=1 ./workflow
+control "a sleep whose name is empty has a name" internal/queue/repeat/repeat.go \
+    's/return name, ok && name != ""/return name, ok/' \
+    go test -count=1 ./workflow
+control --in-place "a run that reaches a name twice has no want" testdata/queue/repeated/repeated.go \
+    's/(SleepUntil\(time\.Time\{\}, workflow\.Named\("grace"\)\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a run that completes has a want" testdata/queue/repeated/repeated.go \
+    's/(_ = run\.Do\("send again", work\))/$1 \/\/ want "x"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # What an Inertia page can't render: its prop functions, a prop called head, and its
 # title template, the inertiapage analyzer.
 control "a prop function may have more parameters" internal/web/prop/prop.go \
