@@ -24,6 +24,9 @@ func (Member) AuthRememberToken() string { return "" }
 // Team is no user type.
 type Team struct{ ID int64 }
 
+// Held is a pointer with a name, which can have no methods.
+type Held *Team
+
 // Pointed implements auth.Authenticatable only by its pointer.
 type Pointed struct{ ID int64 }
 
@@ -142,6 +145,9 @@ var Reads = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		auth.User[*Team](r) // want `auth\.User\[\*user\.Team\] panics on every call, since no guard can log in a user of that type: read the user as the type that auth\.Session or auth\.Via logs in$`
+	},
+	func(r *web.Request) {
+		auth.User[Held](r) // want `auth\.User\[user\.Held\] panics on every call, since no guard can log in a user of that type: read the user as the type that auth\.Session or auth\.Via logs in$`
 	},
 	// A pointer has the methods with either receiver.
 	func(r *web.Request) {
