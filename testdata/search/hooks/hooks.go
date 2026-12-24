@@ -259,7 +259,7 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Searchable: []any{NoStruct{}}} // want `hooks.NoStruct's SearchDocument has the wrong signature: it's func \(NoStruct\) SearchDocument\(ctx context.Context\) \(NoStructDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{Mapped{}}} // want `hooks.Mapped's SearchDocument has the wrong signature: it's func \(Mapped\) SearchDocument\(ctx context.Context\) \(MappedDocument, error\), returning a struct with search tags(?<hint> \(make hooks.Rows a struct\))$`
+		return laravel.Options{Searchable: []any{Mapped{}}} // want `hooks.Mapped's SearchDocument has the wrong signature: it's func \(Mapped\) SearchDocument\(ctx context.Context\) \(MappedDocument, error\), returning a struct with search tags(?<hint> \(make hooks\.Rows a struct\))$`
 	},
 	func() laravel.Options {
 		return laravel.Options{Searchable: []any{Queried{}}} // want `hooks.Queried's SearchDocument has the wrong signature: it's func \(Queried\) SearchDocument\(ctx context.Context\) \(QueriedDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`

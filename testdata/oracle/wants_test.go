@@ -31,6 +31,7 @@ var unrun = map[string][]string{
 	"its call panics only for some arguments":     {"validation/each.unmet"},
 	"it lists a command as another case does":     {"app/ignored.Registered"},
 	"two analyzers report its uses":               {"app/background.Forms", "app/background.Shared"},
+	"its event has a type without a name":         {"event/method.Unnamed"},
 	"its want is in a function inside the case":   {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started"},
 	"it ends the process":                         {"schedule/tick.Main", "infra/rate.VAT"},
 	"no package can import a command":             {"appcontext/command.early", "appcontext/command.main", "appcontext/command.setUp", "validation/command.form"},
