@@ -16,6 +16,8 @@ links each analyzer, and under "## What it reports" a heading of each
 analyzer's name, with its topics one level down. An analyzer's URL is the
 heading of its name.
 
+The README's table of analyzers has a row for each, with one short phrase.
+
 Run: `python3 -I .github/scripts/check-docs-links.py` (test_all.sh, the Pages
 workflow and `mise docs-build` run it).
 """
@@ -137,6 +139,29 @@ def url_errors(docs: Path, analyzers: list[str]) -> list[str]:
     return errors
 
 
+# The longest phrase of the README's table of analyzers, in characters as shown.
+PHRASE_MAX = 90
+
+
+def readme_errors(text: str, analyzers: list[str]) -> list[str]:
+    """What is wrong with the README's table of analyzers.
+
+    It has a row for each analyzer and area, with one short phrase. The details
+    are on the area's page, so that the table stays readable.
+    """
+    m = re.search(r"^## What it checks\n(.*?)^## ", text, re.MULTILINE | re.DOTALL)
+    rows = re.findall(r"^\|[^|\n]*\| \[`(\w+)`\]\([^)|]+\) \| ([^|\n]+) \|$", m[1] if m else "", re.MULTILINE)
+    errors = [f"README.md: What it checks has no row for {name}" for name in analyzers if name not in dict(rows)]
+    for name, phrase in rows:
+        shown = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", phrase).replace("`", "")
+        if len(shown) > PHRASE_MAX:
+            errors.append(
+                f"README.md: the phrase of {name} has {len(shown)} characters, over {PHRASE_MAX}: "
+                "put the details on the area's page"
+            )
+    return errors
+
+
 def link_error(target: str, pages: set[str]) -> str | None:
     """Why a docs page may not link to target, or None when it may."""
     if SCHEME_RE.match(target) or target.startswith("#"):
@@ -214,6 +239,7 @@ def docs_errors(docs: Path) -> tuple[int, list[str]]:
 def main() -> int:
     count, errors = docs_errors(DOCS)
     errors += url_errors(DOCS, analyzer_names())
+    errors += readme_errors((REPO / "README.md").read_text(encoding="utf-8"), analyzer_names())
     for e in errors:
         print(e, file=sys.stderr)
     if errors:

@@ -383,6 +383,25 @@ COMING_SOON = (
 )
 
 
+class ReadmeTableTests(unittest.TestCase):
+    ROWS = "## What it checks\n\n| Area | Analyzer | What it finds |\n| --- | --- | --- |\n| [A](docs/a.md) | [`one`](docs/a.md#one) | %s |\n| | [`two`](docs/a.md#two) | Short |\n\n## Next\n"
+
+    def errors(self, phrase: str, *analyzers: str) -> list[str]:
+        return d.readme_errors(self.ROWS % phrase, list(analyzers))
+
+    def test_short_phrases_of_every_analyzer_pass(self):
+        self.assertEqual(self.errors("x" * d.PHRASE_MAX, "one", "two"), [])
+
+    def test_the_target_of_a_link_has_no_length(self):
+        self.assertEqual(self.errors("[x](https://example.com/" + "y" * 90 + ")", "one", "two"), [])
+
+    def test_a_long_phrase_fails(self):
+        self.assertIn("the phrase of one has 91 characters", self.errors("x" * (d.PHRASE_MAX + 1), "one", "two")[0])
+
+    def test_an_analyzer_without_a_row_fails(self):
+        self.assertEqual(self.errors("x", "one", "two", "three"), ["README.md: What it checks has no row for three"])
+
+
 class DocsLinkTests(unittest.TestCase):
     PAGES = {"models.md", "routes.md"}
 
