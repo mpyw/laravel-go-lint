@@ -6,6 +6,7 @@ package readme_test
 import (
 	"errors"
 	"fmt"
+	"go/token"
 	"html"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/checker"
 	"golang.org/x/tools/go/packages"
 
@@ -171,6 +173,9 @@ func sides(diff string) (before, after string, err error) {
 	if before == after {
 		return "", "", errors.New("changes nothing")
 	}
+	if strings.TrimSpace(after) == "" {
+		return "", "", errors.New("has no code on its new side, so it shows no fix")
+	}
 
 	return before, after, nil
 }
@@ -207,6 +212,7 @@ func TestExamplesOfAPage(t *testing.T) {
 		},
 		{"a line without a mark", row(reportedHeader, "diff", " f(func() {\n-\tg()\n\th()\n })\n", report), nil, "doesn't start with a space, - or +"},
 		{"a diff that changes nothing", row(reportedHeader, "diff", " f()\n", report), nil, "changes nothing"},
+		{"a diff that takes all the code away", row(reportedHeader, "diff", "-f()\n\n-g()\n", report), nil, "has no code on its new side"},
 		{"a silent diff", row(silentHeader, "diff", "-f()\n+g()\n", "It is right."), nil, "no report to fix"},
 		{"another language", row(reportedHeader, "console", "$ f\n", report), nil, "only 0 hold a go or a diff block"},
 		{"a row without a report", row(reportedHeader, "diff", "-f()\n+g()\n", "a"), nil, "gives no report"},
@@ -785,7 +791,8 @@ var (
 
 // A setting is the source around a page's examples. The preamble imports and
 // declares what they use, on both sides of a diff. One that only some use has a
-// use of its own there, such as _ = strconv.Itoa. Standalone holds the source, in place of the preamble,
+// use of its own there, such as _ = strconv.Itoa. A line of it that has a report
+// ends in the onPurpose comment, or the new side of a diff can't pass. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
 // an example's statements, func _() { when it is empty.
 type setting struct {
@@ -936,6 +943,93 @@ func write(t *testing.T, dir string, i int, e example) (string, int, int) {
 	return path, start, end
 }
 
+// A report is what an analyzer says, and where.
+type report struct {
+	pos     token.Position
+	message string
+}
+
+// analyze runs the analyzers on the packages. An analyzer that fails is an
+// error, since it would look silent.
+func analyze(list []*analysis.Analyzer, pkgs []*packages.Package) ([]report, error) {
+	graph, err := checker.Analyze(list, pkgs, nil)
+	if err != nil {
+		return nil, err
+	}
+	var reports []report
+	for act := range graph.All() {
+		if act.Err != nil {
+			return nil, fmt.Errorf("%s fails on %s: %w", act.Analyzer.Name, act.Package.ID, act.Err)
+		}
+		if !act.IsRoot {
+			continue
+		}
+		for _, d := range act.Diagnostics {
+			reports = append(reports, report{act.Package.Fset.Position(d.Pos), d.Message})
+		}
+	}
+
+	return reports, nil
+}
+
+func TestAnalyzeGivesTheErrorOfAnAnalyzer(t *testing.T) {
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax}, "errors")
+	if err != nil {
+		t.Fatal(err)
+	}
+	failing := &analysis.Analyzer{
+		Name: "failing",
+		Doc:  "fail",
+		Run:  func(*analysis.Pass) (any, error) { return nil, errors.New("no luck") },
+	}
+	if _, err := analyze([]*analysis.Analyzer{failing}, pkgs); err == nil || !strings.Contains(err.Error(), "failing fails on errors: no luck") {
+		t.Errorf("the error is %v, not the analyzer's", err)
+	}
+}
+
+// onPurpose ends a line of a preamble whose report the page is about.
+const onPurpose = "// reported on purpose"
+
+// counts reports whether a report on a line of an example's file is the
+// example's. On a new side, one in the preamble is too, since the fix may have
+// led to it.
+func counts(side, line string, inExample bool) bool {
+	return inExample || side == newSide && !strings.HasSuffix(line, onPurpose)
+}
+
+func TestCounts(t *testing.T) {
+	for _, tt := range []struct {
+		name, side, line string
+		inExample, want  bool
+	}{
+		{"in Go code", "", "f()", true, true},
+		{"in the preamble of Go code", "", "var x = f()", false, false},
+		{"in an old side", oldSide, "f()", true, true},
+		{"in the preamble of an old side", oldSide, "var x = f()", false, false},
+		{"in a new side", newSide, "f()", true, true},
+		{"in the preamble of a new side", newSide, "var x = f()", false, true},
+		{"on purpose in the preamble of a new side", newSide, "var x = f() " + onPurpose, false, false},
+		{"on purpose in a new side", newSide, "f() " + onPurpose, true, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := counts(tt.side, tt.line, tt.inExample); got != tt.want {
+				t.Errorf("the report counts: %t, not %t", got, tt.want)
+			}
+		})
+	}
+}
+
+// lineOf is a line of a file, counted from 1.
+func lineOf(t *testing.T, path string, line int) string {
+	t.Helper()
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return strings.Split(string(src), "\n")[line-1]
+}
+
 func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 	es := examples(t)
 	if len(es) < 43 {
@@ -982,22 +1076,16 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 	if t.Failed() {
 		t.FailNow()
 	}
-	graph, err := checker.Analyze(analyzers.All, pkgs, nil)
+	reports, err := analyze(analyzers.All, pkgs)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := make([][]string, len(es))
-	for act := range graph.All() {
-		if !act.IsRoot {
-			continue
-		}
-		for _, d := range act.Diagnostics {
-			pos := act.Package.Fset.Position(d.Pos)
-			for i, s := range spans {
-				if pos.Filename == s.path && pos.Line >= s.start && pos.Line <= s.end {
-					// The pages name the example's package requests.
-					got[i] = append(got[i], strings.ReplaceAll(d.Message, fmt.Sprintf("example%d.", i), "requests."))
-				}
+	for _, r := range reports {
+		for i, s := range spans {
+			if r.pos.Filename == s.path && counts(es[i].side, lineOf(t, s.path, r.pos.Line), r.pos.Line >= s.start && r.pos.Line <= s.end) {
+				// The pages name the example's package requests.
+				got[i] = append(got[i], strings.ReplaceAll(r.message, fmt.Sprintf("example%d.", i), "requests."))
 			}
 		}
 	}
@@ -1109,19 +1197,13 @@ func TestREADMEOverviewIsTheOutput(t *testing.T) {
 	if packages.PrintErrors(pkgs) > 0 {
 		t.Fatal("the Overview's program doesn't build")
 	}
-	graph, err := checker.Analyze(analyzers.All, pkgs, nil)
+	reports, err := analyze(analyzers.All, pkgs)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var got []string
-	for act := range graph.All() {
-		if !act.IsRoot {
-			continue
-		}
-		for _, d := range act.Diagnostics {
-			pos := act.Package.Fset.Position(d.Pos)
-			got = append(got, fmt.Sprintf("%d:%d: %s", pos.Line, pos.Column, d.Message))
-		}
+	for _, r := range reports {
+		got = append(got, fmt.Sprintf("%d:%d: %s", r.pos.Line, r.pos.Column, r.message))
 	}
 	slices.Sort(got)
 	slices.Sort(want)

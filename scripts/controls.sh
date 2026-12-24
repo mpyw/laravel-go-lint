@@ -313,6 +313,15 @@ control "a diff may change nothing" internal/readme/readme_test.go \
 control "a silent example may be a diff" internal/readme/readme_test.go \
     's/if language != "go" \{/if false {/' \
     go test -count=1 -run TestExamplesOfAPage ./internal/readme
+control "a report in the preamble of a new side doesn't count" internal/readme/readme_test.go \
+    's/return inExample \|\| side == newSide \&\& /return inExample || false \&\& /' \
+    go test -count=1 -run TestCounts ./internal/readme
+control "a diff may take all the code away" internal/readme/readme_test.go \
+    's/if strings\.TrimSpace\(after\) == "" \{/if false {/' \
+    go test -count=1 -run TestExamplesOfAPage ./internal/readme
+control "an analyzer that fails is silent" internal/readme/readme_test.go \
+    's/if act\.Err != nil \{/if false {/' \
+    go test -count=1 -run TestAnalyzeGivesTheErrorOfAnAnalyzer ./internal/readme
 control "the README names another framework version" README.md \
     's/mirror `go\.laravel\.com` `v0\.5\.0`/mirror `go.laravel.com` `v0.3.0`/' \
     go test -count=1 -run Version ./internal/readme
@@ -5037,6 +5046,18 @@ control "a function that has no name is given one" internal/app/services/service
     go test -count=1 ./servicetype
 control "the name of the function isn't given" internal/app/services/services.go \
     's/given\[id\] = n\.Args\[0\]/given[id] = nil/' \
+    go test -count=1 ./servicetype
+control "an instantiated function has no name" internal/app/services/services.go \
+    's/\t\t\tgiven = index\.X\n/\t\t\tgiven = nil\n/' \
+    go test -count=1 ./servicetype
+control "a function with several type parameters has no name" internal/app/services/services.go \
+    's/(IndexListExpr:\n\t\tgiven = )index\.X/$1nil/' \
+    go test -count=1 ./servicetype
+control "an element of a slice has the slice's name" internal/app/services/services.go \
+    's/if info\.Types\[index\.Index\]\.IsType\(\) \{/if true {/' \
+    go test -count=1 ./servicetype
+control "a method of any value has a name" internal/app/services/services.go \
+    's/if base, ok := given\.X\.\(\*ast\.Ident\); ok \{\n\t\t\treturn base\.Name/if true {\n\t\t\treturn types.ExprString(given.X)/' \
     go test -count=1 ./servicetype
 control "the app page shows services in words the analyzer doesn't give" docs/app.md \
     's/declare New to return requests\.Services/declare New to return *requests.Services/' \

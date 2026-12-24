@@ -29,6 +29,10 @@ type (
 	Folder struct{ Count int }
 	Crate  struct{ Count int }
 	Chest  struct{ Count int }
+	Jar    struct{ Count int }
+	Jug    struct{ Count int }
+	Lid    struct{ Count int }
+	Pot    struct{ Count int }
 	// Binder is an alias.
 	Binder = Folder
 	// Box is generic.
@@ -43,6 +47,14 @@ func newFolder(*config.Env, *laravel.App) *Folder   { return &Folder{} }
 func newShelf(*config.Env, *laravel.App) Shelf      { return Shelf{} }
 func newChest(*config.Env, *laravel.App) *Chest     { return &Chest{} }
 func newVase(*config.Env, *laravel.App) *Vase       { return &Vase{} }
+
+func newOf[T any](*config.Env, *laravel.App) *T { return new(T) }
+
+func newWith[T, U any](*config.Env, *laravel.App) *T { return new(T) }
+
+type kitchen struct{}
+
+func (kitchen) newPot(*config.Env, *laravel.App) *Pot { return &Pot{} }
 
 // Ask is how the last case asks for its services.
 var Ask func(ctx context.Context)
@@ -96,6 +108,31 @@ var Built = []func() func(env *config.Env, app *laravel.App) any{
 		keep := laravel.BuildServices[*Chest] // want `laravel\.ServicesOf\[\*registered\.Chest\] panics, since the function returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Chest: declare the function to return registered\.Chest, not \*registered\.Chest$`
 
 		return keep(newChest)
+	},
+	// The function is generic.
+	func() func(env *config.Env, app *laravel.App) any {
+		Ask = func(ctx context.Context) { laravel.ServicesOf[*Jar](ctx) }
+
+		return laravel.BuildServices(newOf[Jar]) // want `laravel\.ServicesOf\[\*registered\.Jar\] panics, since newOf returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Jar: declare newOf to return registered\.Jar, not \*registered\.Jar$`
+	},
+	// It has several type parameters.
+	func() func(env *config.Env, app *laravel.App) any {
+		Ask = func(ctx context.Context) { laravel.ServicesOf[*Jug](ctx) }
+
+		return laravel.BuildServices(newWith[Jug, int]) // want `laravel\.ServicesOf\[\*registered\.Jug\] panics, since newWith returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Jug: declare newWith to return registered\.Jug, not \*registered\.Jug$`
+	},
+	// An element of a slice has no name.
+	func() func(env *config.Env, app *laravel.App) any {
+		Ask = func(ctx context.Context) { laravel.ServicesOf[*Lid](ctx) }
+		lids := []func(*config.Env, *laravel.App) *Lid{newOf[Lid]}
+
+		return laravel.BuildServices(lids[0]) // want `laravel\.ServicesOf\[\*registered\.Lid\] panics, since the function returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Lid: declare the function to return registered\.Lid, not \*registered\.Lid$`
+	},
+	// Nor has a method of a value without one.
+	func() func(env *config.Env, app *laravel.App) any {
+		Ask = func(ctx context.Context) { laravel.ServicesOf[*Pot](ctx) }
+
+		return laravel.BuildServices(kitchen{}.newPot) // want `laravel\.ServicesOf\[\*registered\.Pot\] panics, since the function returns a pointer and laravel\.BuildServices adds another, which makes a \*\*registered\.Pot: declare the function to return registered\.Pot, not \*registered\.Pot$`
 	},
 	// This is right.
 	func() func(env *config.Env, app *laravel.App) any {

@@ -140,11 +140,26 @@ func words(build string, pointer *types.Pointer) string {
 }
 
 // builderOf is what words calls the function that a laravel.BuildServices is
-// given: its name as the call has it, when it has one.
-func builderOf(given ast.Expr) string {
-	switch given := ast.Unparen(given).(type) {
-	case *ast.Ident, *ast.SelectorExpr:
-		return types.ExprString(given)
+// given: its name as the call has it, when it has one, without the types that it
+// is instantiated with.
+func builderOf(info *types.Info, given ast.Expr) string {
+	given = ast.Unparen(given)
+	switch index := given.(type) {
+	case *ast.IndexExpr:
+		// The index of a slice of functions is a value.
+		if info.Types[index.Index].IsType() {
+			given = index.X
+		}
+	case *ast.IndexListExpr:
+		given = index.X
+	}
+	switch given := given.(type) {
+	case *ast.Ident:
+		return given.Name
+	case *ast.SelectorExpr:
+		if base, ok := given.X.(*ast.Ident); ok {
+			return base.Name + "." + given.Sel.Name
+		}
 	}
 
 	return "the function"
@@ -211,7 +226,7 @@ func read(pass *analysis.Pass) (fact Fact, builds []built) {
 					returned := argumentOf(pass.TypesInfo, n)
 					fact.register(types.NewPointer(returned))
 					if pointer, ok := types.Unalias(returned).(*types.Pointer); ok {
-						builds = append(builds, built{n, builderOf(given[n]), pointer})
+						builds = append(builds, built{n, builderOf(pass.TypesInfo, given[n]), pointer})
 					}
 				case name == registrar || mayBeRegistrars(obj):
 					fact.Unknown = true
