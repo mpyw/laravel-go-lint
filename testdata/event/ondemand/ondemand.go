@@ -23,21 +23,21 @@ var (
 // Routes each give a notifiable. The oracle sends it a message on each channel.
 var Routes = []func() notification.Routes{
 	func() notification.Routes {
-		return notification.Routes{"mail": "ops@example.com"} // want `the mail route in notification\.Routes is a string, but the channel takes a mail\.Address`
+		return notification.Routes{"mail": "ops@example.com"} // want `the mail route in notification\.Routes is a string, but the channel takes a mail\.Address$`
 	},
 	func() notification.Routes {
 		to := mail.Addr("ops@example.com")
 
-		return notification.Routes{"mail": &to} // want `the mail route in notification\.Routes is a \*mail\.Address, but the channel takes a mail\.Address`
+		return notification.Routes{"mail": &to} // want `the mail route in notification\.Routes is a \*mail\.Address, but the channel takes a mail\.Address$`
 	},
 	func() notification.Routes {
-		return notification.Routes{"mail": nil} // want `the mail route in notification\.Routes is a <nil>, but the channel takes a mail\.Address`
+		return notification.Routes{"mail": nil} // want `the mail route in notification\.Routes is a <nil>, but the channel takes a mail\.Address$`
 	},
 	func() notification.Routes {
-		return notification.Routes{"sms": 15555550123} // want `the sms route in notification\.Routes is a int, but the channel takes a string`
+		return notification.Routes{"sms": 15555550123} // want `the sms route in notification\.Routes is a int, but the channel takes a string$`
 	},
 	func() notification.Routes {
-		return notification.Routes{"sms": Phone("+15555550123")} // want `the sms route in notification\.Routes is a ondemand\.Phone, but the channel takes a string`
+		return notification.Routes{"sms": Phone("+15555550123")} // want `the sms route in notification\.Routes is a ondemand\.Phone, but the channel takes a string$`
 	},
 	func() notification.Routes {
 		return notification.Routes{
