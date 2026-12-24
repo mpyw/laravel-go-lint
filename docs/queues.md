@@ -463,12 +463,7 @@ A `UniqueID` or a `DebounceID` counts only when `JobOptions` sets `Unique` or `U
 
 #### A job in a form that the application doesn't know
 
-The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.SendMail{}` have two. When the list has one, a dispatch of the other fails each time, with this error. It says to add the type that the list doesn't have. Beside the one that is there, that stops the boot, since both have one name. So the report ends with a hint of the linter's, in parentheses. List and dispatch the same form:
-
-```diff
--queue.Dispatch(r, &jobs.SendMail{To: to})
-+queue.Dispatch(r, jobs.SendMail{To: to})
-```
+The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.SendMail{}` have two. When the list has one, a dispatch of the other fails each time, with this error. It says to add the type that the list doesn't have. Beside the one that is there, that stops the boot, since both have one name. So the report ends with a hint of the linter's, in parentheses. List and dispatch the same form. The usual one is the value. A job whose methods have pointer receivers needs a pointer in both places.
 
 <table>
 <thead>
@@ -478,16 +473,17 @@ The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.
 <tr>
 <td>
 
-```go
-type SendMail struct{ To string }
+```diff
+ type SendMail struct{ To string }
 
-func (SendMail) Handle(ctx context.Context) error { return nil }
+ func (SendMail) Handle(ctx context.Context) error { return nil }
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: []any{SendMail{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: []any{SendMail{}}}
+ }
 
-queue.Dispatch(r, &SendMail{To: "a@example.com"})
+-queue.Dispatch(r, &SendMail{To: "a@example.com"})
++queue.Dispatch(r, SendMail{To: "a@example.com"})
 ```
 
 </td>
@@ -496,18 +492,19 @@ queue.Dispatch(r, &SendMail{To: "a@example.com"})
 <tr>
 <td>
 
-```go
-type SendMail struct{ To string }
+```diff
+ type SendMail struct{ To string }
 
-func (SendMail) Handle(ctx context.Context) error { return nil }
+ func (SendMail) Handle(ctx context.Context) error { return nil }
 
-var All = []any{&SendMail{}}
+-var All = []any{&SendMail{}}
++var All = []any{SendMail{}}
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: All}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: All}
+ }
 
-s.Job(SendMail{To: "a@example.com"}).Daily()
+ s.Job(SendMail{To: "a@example.com"}).Daily()
 ```
 
 </td>
@@ -516,20 +513,21 @@ s.Job(SendMail{To: "a@example.com"}).Daily()
 <tr>
 <td>
 
-```go
-type Import struct{}
+```diff
+ type Import struct{}
 
-func (Import) Handle(ctx context.Context) error { return nil }
+ func (Import) Handle(ctx context.Context) error { return nil }
 
-type ImportFinished struct{}
+ type ImportFinished struct{}
 
-func (ImportFinished) Then(ctx context.Context) error { return nil }
+ func (ImportFinished) Then(ctx context.Context) error { return nil }
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: []any{Import{}, ImportFinished{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: []any{Import{}, ImportFinished{}}}
+ }
 
-queue.NewBatch(Import{}).Then(&ImportFinished{}).Dispatch(r)
+-queue.NewBatch(Import{}).Then(&ImportFinished{}).Dispatch(r)
++queue.NewBatch(Import{}).Then(ImportFinished{}).Dispatch(r)
 ```
 
 </td>
@@ -560,18 +558,22 @@ The analyzer reads the calls and the lists above, and the callbacks of a batch o
 <tr>
 <td>
 
-```go
-type ProcessPodcast struct{ Uploaded bool }
+```diff
+ type ProcessPodcast struct{ Uploaded bool }
 
-func (j ProcessPodcast) Handle(ctx context.Context) error {
-	if !j.Uploaded {
-		return queue.Release(30 * time.Second)
-	}
+ func (j ProcessPodcast) Handle(ctx context.Context) error {
+ 	if !j.Uploaded {
+ 		return queue.Release(30 * time.Second)
+ 	}
 
-	return nil
-}
+ 	return nil
+ }
 
-queue.Dispatch(r, ProcessPodcast{})
++func (ProcessPodcast) JobOptions() queue.Options {
++	return queue.Options{RetryFor: time.Hour}
++}
++
+ queue.Dispatch(r, ProcessPodcast{})
 ```
 
 </td>
@@ -580,24 +582,25 @@ queue.Dispatch(r, ProcessPodcast{})
 <tr>
 <td>
 
-```go
-func ReleaseOnError(ctx context.Context, next func(ctx context.Context) error) error {
-	if err := next(ctx); err != nil {
-		return queue.Release(time.Minute)
-	}
+```diff
+ func ReleaseOnError(ctx context.Context, next func(ctx context.Context) error) error {
+ 	if err := next(ctx); err != nil {
+ 		return queue.Release(time.Minute)
+ 	}
 
-	return nil
-}
+ 	return nil
+ }
 
-type SyncContacts struct{}
+ type SyncContacts struct{}
 
-func (SyncContacts) Handle(ctx context.Context) error { return nil }
+ func (SyncContacts) Handle(ctx context.Context) error { return nil }
 
-func (SyncContacts) Middleware() []queue.Middleware { return []queue.Middleware{ReleaseOnError} }
+ func (SyncContacts) Middleware() []queue.Middleware { return []queue.Middleware{ReleaseOnError} }
 
-func (SyncContacts) JobOptions() queue.Options { return queue.Options{Tries: 1} }
+-func (SyncContacts) JobOptions() queue.Options { return queue.Options{Tries: 1} }
++func (SyncContacts) JobOptions() queue.Options { return queue.Options{RetryFor: time.Hour} }
 
-queue.Dispatch(r, SyncContacts{})
+ queue.Dispatch(r, SyncContacts{})
 ```
 
 </td>
@@ -956,16 +959,17 @@ As for a [job](#a-job-in-a-form-that-the-application-doesnt-know), a value and a
 <tr>
 <td>
 
-```go
-type Checkout struct{ OrderID int64 }
+```diff
+ type Checkout struct{ OrderID int64 }
 
-func (Checkout) Handle(run *workflow.Run) error { return nil }
+ func (Checkout) Handle(run *workflow.Run) error { return nil }
 
-func options() laravel.Options {
-	return laravel.Options{Workflows: []any{Checkout{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Workflows: []any{Checkout{}}}
+ }
 
-workflow.Start(r, &Checkout{OrderID: 1})
+-workflow.Start(r, &Checkout{OrderID: 1})
++workflow.Start(r, Checkout{OrderID: 1})
 ```
 
 </td>

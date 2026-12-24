@@ -12,6 +12,8 @@ Work that runs later, the types of services, and the prompts of a command are ch
 
 In the examples, `r` is the `*web.Request` of a handler, `order` is a model, `url` is a string, and `c` is the `*console.Console` of a command.
 
+Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
+
 ### backgroundctx
 
 #### Work that uses the request
@@ -30,10 +32,11 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 <tr>
 <td>
 
-```go
-r.Background(func(ctx context.Context) error {
-	return model.Create(r, &order)
-})
+```diff
+ r.Background(func(ctx context.Context) error {
+-	return model.Create(r, &order)
++	return model.Create(ctx, &order)
+ })
 ```
 
 </td>
@@ -42,12 +45,14 @@ r.Background(func(ctx context.Context) error {
 <tr>
 <td>
 
-```go
-laravel.Background(r, func(context.Context) error {
-	_, err := httpclient.Post(r.Context(), url)
+```diff
+-laravel.Background(r, func(context.Context) error {
+-	_, err := httpclient.Post(r.Context(), url)
++laravel.Background(r, func(ctx context.Context) error {
++	_, err := httpclient.Post(ctx, url)
 
-	return err
-})
+ 	return err
+ })
 ```
 
 </td>
@@ -56,16 +61,17 @@ laravel.Background(r, func(context.Context) error {
 <tr>
 <td>
 
-```go
-func orderShipped(ctx context.Context, url string) error {
-	_, err := httpclient.Post(ctx, url)
+```diff
+ func orderShipped(ctx context.Context, url string) error {
+ 	_, err := httpclient.Post(ctx, url)
 
-	return err
-}
+ 	return err
+ }
 
-r.Background(func(ctx context.Context) error {
-	return orderShipped(r, url)
-})
+ r.Background(func(ctx context.Context) error {
+-	return orderShipped(r, url)
++	return orderShipped(ctx, url)
+ })
 ```
 
 </td>
@@ -74,10 +80,12 @@ r.Background(func(ctx context.Context) error {
 <tr>
 <td>
 
-```go
-cache.Flexible(r, "orders", time.Minute, time.Hour, func(ctx context.Context) (int, error) {
-	return model.Query[Order]().Count(r)
-})
+```diff
+ cache.Flexible(r, "orders", time.Minute, time.Hour,
+ 	func(ctx context.Context) (int, error) {
+-		return model.Query[Order]().Count(r)
++		return model.Query[Order]().Count(ctx)
+ 	})
 ```
 
 </td>
@@ -86,12 +94,13 @@ cache.Flexible(r, "orders", time.Minute, time.Hour, func(ctx context.Context) (i
 <tr>
 <td>
 
-```go
-r.Background(func(ctx context.Context) error {
-	return db.Transaction(ctx, func(tx context.Context) error {
-		return model.Create(r, &order)
-	})
-})
+```diff
+ r.Background(func(ctx context.Context) error {
+ 	return db.Transaction(ctx, func(tx context.Context) error {
+-		return model.Create(r, &order)
++		return model.Create(tx, &order)
+ 	})
+ })
 ```
 
 </td>
@@ -118,14 +127,15 @@ The report is in the framework's words. The work already runs after the commit, 
 <tr>
 <td>
 
-```go
-db.Transaction(r, func(tx context.Context) error {
-	laravel.Background(tx, func(ctx context.Context) error {
-		return model.Create(tx, &order)
-	})
+```diff
+ db.Transaction(r, func(tx context.Context) error {
+ 	laravel.Background(tx, func(ctx context.Context) error {
+-		return model.Create(tx, &order)
++		return model.Create(ctx, &order)
+ 	})
 
-	return nil
-})
+ 	return nil
+ })
 ```
 
 </td>
@@ -134,14 +144,15 @@ db.Transaction(r, func(tx context.Context) error {
 <tr>
 <td>
 
-```go
-db.Transaction(r, func(tx context.Context) error {
-	return db.AfterCommit(tx, func(ctx context.Context) error {
-		_, err := db.Table("orders").Count(tx)
+```diff
+ db.Transaction(r, func(tx context.Context) error {
+ 	return db.AfterCommit(tx, func(ctx context.Context) error {
+-		_, err := db.Table("orders").Count(tx)
++		_, err := db.Table("orders").Count(ctx)
 
-		return err
-	})
-})
+ 		return err
+ 	})
+ })
 ```
 
 </td>
@@ -154,7 +165,7 @@ In a nested transaction, the work waits for the outermost commit, so the context
 
 #### Cleanup that uses the request
 
-`r.AfterResponse` runs its function after Laravel has canceled the request's context. A query or an HTTP request with `r` fails there each time, with `context canceled`. The function is given no context and returns no error, so nothing shows the failure unless the function does. `context.WithoutCancel(r)` works there.
+`r.AfterResponse` runs its function after Laravel has canceled the request's context. A query or an HTTP request with `r` fails there each time, with `context canceled`. The function is given no context and returns no error, so nothing shows the failure unless the function does. `context.WithoutCancel(r)` works there. So does `r.Background` in place of `r.AfterResponse`: it gives its function a `ctx` that works, and logs the error that the function returns.
 
 The report is in the analyzer's own words.
 
@@ -166,10 +177,11 @@ The report is in the analyzer's own words.
 <tr>
 <td>
 
-```go
-r.AfterResponse(func() {
-	_ = model.Create(r, &order)
-})
+```diff
+ r.AfterResponse(func() {
+-	_ = model.Create(r, &order)
++	_ = model.Create(context.WithoutCancel(r), &order)
+ })
 ```
 
 </td>
@@ -182,7 +194,7 @@ r.AfterResponse(func() {
 
 #### Services of another type
 
-`laravel.ServicesOf[T]` finds only services whose type is exactly `T`, so a `Services` and a `*Services` are two types. `laravel.BuildServices` keeps a pointer to what its function returns. A `New` that returns a `*Services` therefore gives the application a `**Services`, and `laravel.ServicesOf[*Services]` panics.
+`laravel.ServicesOf[T]` finds only services whose type is exactly `T`, so a `Services` and a `*Services` are two types. `laravel.BuildServices` keeps a pointer to what its function returns. A `New` that returns a `*Services` therefore gives the application a `**Services`, and `laravel.ServicesOf[*Services]` panics. The fix is a `New` that returns a `Services`. `From` stays as it is.
 
 The framework says that the application has no services of the type, and to build them, though the application does build them. So the report is in the analyzer's own words.
 
@@ -194,24 +206,26 @@ The framework says that the application has no services of the type, and to buil
 <tr>
 <td>
 
-```go
-type Services struct{}
+```diff
+ type Services struct{}
 
-func New(*config.Env, *laravel.App) *Services {
-	return &Services{}
-}
+-func New(*config.Env, *laravel.App) *Services {
+-	return &Services{}
++func New(*config.Env, *laravel.App) Services {
++	return Services{}
+ }
 
-func From(ctx context.Context) *Services {
-	return laravel.ServicesOf[*Services](ctx)
-}
+ func From(ctx context.Context) *Services {
+ 	return laravel.ServicesOf[*Services](ctx)
+ }
 
-laravel.New(laravel.Options{
-	Services: laravel.BuildServices(New),
-})
+ laravel.New(laravel.Options{
+ 	Services: laravel.BuildServices(New),
+ })
 ```
 
 </td>
-<td><code>the application holds its services as **requests.Services, so laravel.ServicesOf[*requests.Services] panics: laravel.BuildServices keeps a pointer to what its function returns, so return requests.Services</code></td>
+<td><code>laravel.ServicesOf[*requests.Services] panics, since New returns a pointer and laravel.BuildServices adds another, which makes a **requests.Services: declare New to return requests.Services, not *requests.Services</code></td>
 </tr>
 </tbody>
 </table>
@@ -234,8 +248,9 @@ A prompt of a command returns an error each time, before it asks, when a default
 <tr>
 <td>
 
-```go
-c.Ask(ctx, "Which port?", console.Default(8080))
+```diff
+-c.Ask(ctx, "Which port?", console.Default(8080))
++c.Ask(ctx, "Which port?", console.Default("8080"))
 ```
 
 </td>
@@ -244,13 +259,14 @@ c.Ask(ctx, "Which port?", console.Default(8080))
 <tr>
 <td>
 
-```go
-type Env string
+```diff
+ type Env string
 
-c.Select(ctx, "Where?", []console.Item[Env]{
-	{Value: "production"},
-	{Value: "staging"},
-}, console.Default("staging"))
+ c.Select(ctx, "Where?", []console.Item[Env]{
+ 	{Value: "production"},
+ 	{Value: "staging"},
+-}, console.Default("staging"))
++}, console.Default(Env("staging")))
 ```
 
 </td>
@@ -259,9 +275,10 @@ c.Select(ctx, "Where?", []console.Item[Env]{
 <tr>
 <td>
 
-```go
-c.MultiChoice(ctx, "Which?", []string{"1", "2"},
-	console.Defaults(1, "2"))
+```diff
+ c.MultiChoice(ctx, "Which?", []string{"1", "2"},
+-	console.Defaults(1, "2"))
++	console.Defaults("1", "2"))
 ```
 
 </td>
@@ -270,11 +287,12 @@ c.MultiChoice(ctx, "Which?", []string{"1", "2"},
 <tr>
 <td>
 
-```go
-c.Ask(ctx, "Which port?",
-	console.Validate(func(port int) error {
-		return nil
-	}))
+```diff
+ c.Ask(ctx, "Which port?",
+-	console.Validate(func(port int) error {
++	console.Validate(func(port string) error {
+ 		return nil
+ 	}))
 ```
 
 </td>
@@ -285,7 +303,7 @@ c.Ask(ctx, "Which port?",
 
 #### A default of a search
 
-The results of a `Search` come from its function, so it takes no default.
+The results of a `Search` come from its function, so it takes no default. A prompt that needs one can be a `Select`.
 
 <table>
 <thead>
@@ -295,12 +313,13 @@ The results of a `Search` come from its function, so it takes no default.
 <tr>
 <td>
 
-```go
-func find(context.Context, string) ([]console.Item[int], error) {
-	return nil, nil
-}
+```diff
+ func find(context.Context, string) ([]console.Item[int], error) {
+ 	return nil, nil
+ }
 
-c.Search(ctx, "Which user?", find, console.Default(1))
+-c.Search(ctx, "Which user?", find, console.Default(1))
++c.Search(ctx, "Which user?", find)
 ```
 
 </td>

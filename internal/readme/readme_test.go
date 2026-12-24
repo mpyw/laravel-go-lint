@@ -1,10 +1,12 @@
 // Package readme_test checks that every example in the README and the docs
-// pages reports what the page says, and that the examples a page lists as
-// silent report nothing.
+// pages reports what the page says, that the fix it shows as a diff leaves no
+// report, and that the examples a page lists as silent report nothing.
 package readme_test
 
 import (
+	"errors"
 	"fmt"
+	"go/token"
 	"html"
 	"os"
 	"path/filepath"
@@ -13,16 +15,33 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/checker"
 	"golang.org/x/tools/go/packages"
 
 	"github.com/mpyw/laravel-go-lint/analyzers"
 )
 
-// An example is a table row of a page: its code, and the report the page
-// gives for it, or "" for a row of a silent table.
+// An example is the code of a table row of a page, and the report it must
+// have: the one that the page gives, or "" for a row of a silent table. A row
+// that is a diff gives two examples, one for each side.
 type example struct {
-	page, code, report string
+	page, side, code, report string
+}
+
+// The sides of a diff. The side of an example that is Go code is "".
+const (
+	oldSide = "old side (the lines with a space or -)"
+	newSide = "new side (the lines with a space or +)"
+)
+
+// String says which example this is, for a failure.
+func (e example) String() string {
+	if e.side == "" {
+		return fmt.Sprintf("the %s example\n%s\n", e.page, e.code)
+	}
+
+	return fmt.Sprintf("the %s of the %s diff, which is\n%s\n", e.side, e.page, e.code)
 }
 
 var (
@@ -31,7 +50,7 @@ var (
 	tableTag      = regexp.MustCompile(`<table\b`)
 	rowTag        = regexp.MustCompile(`<tr\b`)
 	tablePattern  = regexp.MustCompile(`(?s)<table>\s*<thead>\s*<tr>(.*?)</tr>\s*</thead>\s*<tbody>(.*?)</tbody>\s*</table>`)
-	rowPattern    = regexp.MustCompile("(?s)<td>\\s*```go\\n(.*?)```\\s*</td>\\s*<td>(.*?)</td>")
+	rowPattern    = regexp.MustCompile("(?s)<td>\\s*```(go|diff)\\n(.*?)```\\s*</td>\\s*<td>(.*?)</td>")
 	reportPattern = regexp.MustCompile(`^<code>(.*?)</code>`)
 )
 
@@ -56,55 +75,158 @@ func pages(t *testing.T) []string {
 	return append([]string{"../../README.md"}, docs...)
 }
 
-// examples reads every table of every page. A table it can't read, or a
-// row whose code isn't a Go block, fails the test, so no example goes
-// unchecked.
+// examples reads every table of every page.
 func examples(t *testing.T) []example {
 	t.Helper()
 	var es []example
 	for _, path := range pages(t) {
-		b, err := os.ReadFile(path)
+		text, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		text, page := string(b), filepath.Base(path)
-		tables := tablePattern.FindAllStringSubmatch(text, -1)
-		if n := len(tableTag.FindAllStringIndex(text, -1)); n != len(tables) {
-			t.Fatalf("%s has %d tables, but the test reads only %d", page, n, len(tables))
+		found, err := examplesOf(filepath.Base(path), string(text))
+		if err != nil {
+			t.Fatal(err)
 		}
-		for _, table := range tables {
-			header, body := table[1], table[2]
-			rows := rowPattern.FindAllStringSubmatch(body, -1)
-			if n := len(rowTag.FindAllStringIndex(body, -1)); n != len(rows) {
-				t.Fatalf("a table of %s has %d rows, but only %d hold Go code and a cell", page, n, len(rows))
-			}
-			for _, m := range rows {
-				switch header {
-				case reportedHeader:
-					r := reportPattern.FindStringSubmatch(strings.TrimSpace(m[2]))
-					if r == nil {
-						t.Fatalf("the %s row for %q gives no report", page, m[1])
-					}
-					// HTML shows a run of spaces as one, so a page writes
-					// each space after the first as &nbsp;, which stands
-					// for a space.
-					if strings.Contains(r[1], "  ") {
-						t.Fatalf("the %s report %q holds two spaces, which HTML shows as one: write the second as &nbsp;", page, r[1])
-					}
-					es = append(es, example{page, m[1], html.UnescapeString(strings.ReplaceAll(r[1], "&nbsp;", " "))})
-				case silentHeader:
-					es = append(es, example{page, m[1], ""})
-				default:
-					t.Fatalf("%s has a table whose header is %q, which is neither %q nor %q", page, header, reportedHeader, silentHeader)
-				}
-			}
-			if _, ok := settings[page]; !ok && len(rows) > 0 {
-				t.Fatalf("%s has examples, but settings has no source for them", page)
-			}
-		}
+		es = append(es, found...)
 	}
 
 	return es
+}
+
+// examplesOf reads every table of a page. A table it can't read, or a row
+// whose code isn't a Go block or a diff, is an error, so no example goes
+// unchecked.
+func examplesOf(page, text string) ([]example, error) {
+	var es []example
+	tables := tablePattern.FindAllStringSubmatch(text, -1)
+	if n := len(tableTag.FindAllStringIndex(text, -1)); n != len(tables) {
+		return nil, fmt.Errorf("%s has %d tables, but the test reads only %d", page, n, len(tables))
+	}
+	for _, table := range tables {
+		header, body := table[1], table[2]
+		rows := rowPattern.FindAllStringSubmatch(body, -1)
+		if n := len(rowTag.FindAllStringIndex(body, -1)); n != len(rows) {
+			return nil, fmt.Errorf("a table of %s has %d rows, but only %d hold a go or a diff block and a cell", page, n, len(rows))
+		}
+		for _, m := range rows {
+			language, code, cell := m[1], m[2], m[3]
+			switch header {
+			case reportedHeader:
+				r := reportPattern.FindStringSubmatch(strings.TrimSpace(cell))
+				if r == nil {
+					return nil, fmt.Errorf("the %s row for %q gives no report", page, code)
+				}
+				// HTML shows a run of spaces as one, so a page writes
+				// each space after the first as &nbsp;, which stands
+				// for a space.
+				if strings.Contains(r[1], "  ") {
+					return nil, fmt.Errorf("the %s report %q holds two spaces, which HTML shows as one: write the second as &nbsp;", page, r[1])
+				}
+				report := html.UnescapeString(strings.ReplaceAll(r[1], "&nbsp;", " "))
+				if language == "go" {
+					es = append(es, example{page, "", code, report})
+					continue
+				}
+				before, after, err := sides(code)
+				if err != nil {
+					return nil, fmt.Errorf("the %s diff\n%s\n%w", page, code, err)
+				}
+				es = append(es, example{page, oldSide, before, report}, example{page, newSide, after, ""})
+			case silentHeader:
+				if language != "go" {
+					return nil, fmt.Errorf("the %s row for %q is a diff, but a silent example has no report to fix", page, code)
+				}
+				es = append(es, example{page, "", code, ""})
+			default:
+				return nil, fmt.Errorf("%s has a table whose header is %q, which is neither %q nor %q", page, header, reportedHeader, silentHeader)
+			}
+		}
+		if _, ok := settings[page]; !ok && len(rows) > 0 {
+			return nil, fmt.Errorf("%s has examples, but settings has no source for them", page)
+		}
+	}
+
+	return es, nil
+}
+
+// sides cuts a diff into the code before the change and the code after it.
+// Each line starts with a space, - or +, which isn't part of the code. An
+// empty line is one of both sides, since editors drop a space at the end.
+func sides(diff string) (before, after string, err error) {
+	for line := range strings.Lines(diff) {
+		switch line[0] {
+		case '\n':
+			before += line
+			after += line
+		case ' ':
+			before += line[1:]
+			after += line[1:]
+		case '-':
+			before += line[1:]
+		case '+':
+			after += line[1:]
+		default:
+			return "", "", fmt.Errorf("has the line %q, which doesn't start with a space, - or +", line)
+		}
+	}
+	if before == after {
+		return "", "", errors.New("changes nothing")
+	}
+	if strings.TrimSpace(after) == "" {
+		return "", "", errors.New("has no code on its new side, so it shows no fix")
+	}
+
+	return before, after, nil
+}
+
+// row is a table of a page with one row.
+func row(header, language, code, cell string) string {
+	return "<table>\n<thead>\n<tr>" + header + "</tr>\n</thead>\n<tbody>\n<tr>\n<td>\n\n```" +
+		language + "\n" + code + "```\n\n</td>\n<td>" + cell + "</td>\n</tr>\n</tbody>\n</table>\n"
+}
+
+func TestExamplesOfAPage(t *testing.T) {
+	const report = "<code>a &lt; b</code>"
+	for _, tt := range []struct {
+		name, text string
+		want       []example
+		err        string
+	}{
+		{"Go code with a report", row(reportedHeader, "go", "f()\n", report), []example{{"app.md", "", "f()\n", "a < b"}}, ""},
+		{"Go code that is silent", row(silentHeader, "go", "f()\n", "It is right."), []example{{"app.md", "", "f()\n", ""}}, ""},
+		{
+			"a diff",
+			row(reportedHeader, "diff", " func() {\n-\tf(1)\n+\tx := 2\n+\tf(x)\n\n \tg()\n }\n", report),
+			[]example{
+				{"app.md", oldSide, "func() {\n\tf(1)\n\n\tg()\n}\n", "a < b"},
+				{"app.md", newSide, "func() {\n\tx := 2\n\tf(x)\n\n\tg()\n}\n", ""},
+			},
+			"",
+		},
+		{
+			"a diff that only takes a line away",
+			row(reportedHeader, "diff", " f()\n-g()\n", report),
+			[]example{{"app.md", oldSide, "f()\ng()\n", "a < b"}, {"app.md", newSide, "f()\n", ""}},
+			"",
+		},
+		{"a line without a mark", row(reportedHeader, "diff", " f(func() {\n-\tg()\n\th()\n })\n", report), nil, "doesn't start with a space, - or +"},
+		{"a diff that changes nothing", row(reportedHeader, "diff", " f()\n", report), nil, "changes nothing"},
+		{"a diff that takes all the code away", row(reportedHeader, "diff", "-f()\n\n-g()\n", report), nil, "has no code on its new side"},
+		{"a silent diff", row(silentHeader, "diff", "-f()\n+g()\n", "It is right."), nil, "no report to fix"},
+		{"another language", row(reportedHeader, "console", "$ f\n", report), nil, "only 0 hold a go or a diff block"},
+		{"a row without a report", row(reportedHeader, "diff", "-f()\n+g()\n", "a"), nil, "gives no report"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := examplesOf("app.md", tt.text)
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("the page has the examples %q, not %q", got, tt.want)
+			}
+			if tt.err == "" && err != nil || tt.err != "" && (err == nil || !strings.Contains(err.Error(), tt.err)) {
+				t.Errorf("the error is %v, not one with %q", err, tt.err)
+			}
+		})
+	}
 }
 
 // The models preamble declares what the models page's examples use, as
@@ -458,8 +580,6 @@ var (
 )
 `
 
-// The app preamble declares what the app page's examples use. The request is
-// given to the function around an example.
 // The app preamble declares what the app page's examples use. The request, a
 // context, and the console are given to the function around an example.
 const appPreamble = `package %s
@@ -589,6 +709,8 @@ import (
 
 type User struct{ ID int64 }
 
+type Order struct{ ID int64 }
+
 func authorize(*web.Request) (bool, error) { return false, nil }
 
 var (
@@ -669,8 +791,10 @@ var (
 )
 `
 
-// A setting is the source around a page's examples. The preamble declares
-// what they use. Standalone holds the source, in place of the preamble,
+// A setting is the source around a page's examples. The preamble imports and
+// declares what they use, on both sides of a diff. One that only some use has a
+// use of its own there, such as _ = strconv.Itoa. A line of it that has a report
+// ends in the onPurpose comment, or the new side of a diff can't pass. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
 // an example's statements, func _() { when it is empty.
 type setting struct {
@@ -794,7 +918,7 @@ func write(t *testing.T, dir string, i int, e example) (string, int, int) {
 		}
 	}
 	if len(keys) > 1 {
-		t.Fatalf("the %s example\n%s\nholds the keys %q, so its source is ambiguous", e.page, e.code, keys)
+		t.Fatalf("%sholds the keys %q, so its source is ambiguous", e, keys)
 	}
 	src = fmt.Sprintf(src, pkg) + "\n"
 	// The pages split long tags across lines, as Go can't.
@@ -819,6 +943,93 @@ func write(t *testing.T, dir string, i int, e example) (string, int, int) {
 	}
 
 	return path, start, end
+}
+
+// A report is what an analyzer says, and where.
+type report struct {
+	pos     token.Position
+	message string
+}
+
+// analyze runs the analyzers on the packages. An analyzer that fails is an
+// error, since it would look silent.
+func analyze(list []*analysis.Analyzer, pkgs []*packages.Package) ([]report, error) {
+	graph, err := checker.Analyze(list, pkgs, nil)
+	if err != nil {
+		return nil, err
+	}
+	var reports []report
+	for act := range graph.All() {
+		if act.Err != nil {
+			return nil, fmt.Errorf("%s fails on %s: %w", act.Analyzer.Name, act.Package.ID, act.Err)
+		}
+		if !act.IsRoot {
+			continue
+		}
+		for _, d := range act.Diagnostics {
+			reports = append(reports, report{act.Package.Fset.Position(d.Pos), d.Message})
+		}
+	}
+
+	return reports, nil
+}
+
+func TestAnalyzeGivesTheErrorOfAnAnalyzer(t *testing.T) {
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax}, "errors")
+	if err != nil {
+		t.Fatal(err)
+	}
+	failing := &analysis.Analyzer{
+		Name: "failing",
+		Doc:  "fail",
+		Run:  func(*analysis.Pass) (any, error) { return nil, errors.New("no luck") },
+	}
+	if _, err := analyze([]*analysis.Analyzer{failing}, pkgs); err == nil || !strings.Contains(err.Error(), "failing fails on errors: no luck") {
+		t.Errorf("the error is %v, not the analyzer's", err)
+	}
+}
+
+// onPurpose ends a line of a preamble whose report the page is about.
+const onPurpose = "// reported on purpose"
+
+// counts reports whether a report on a line of an example's file is the
+// example's. On a new side, one in the preamble is too, since the fix may have
+// led to it.
+func counts(side, line string, inExample bool) bool {
+	return inExample || side == newSide && !strings.HasSuffix(line, onPurpose)
+}
+
+func TestCounts(t *testing.T) {
+	for _, tt := range []struct {
+		name, side, line string
+		inExample, want  bool
+	}{
+		{"in Go code", "", "f()", true, true},
+		{"in the preamble of Go code", "", "var x = f()", false, false},
+		{"in an old side", oldSide, "f()", true, true},
+		{"in the preamble of an old side", oldSide, "var x = f()", false, false},
+		{"in a new side", newSide, "f()", true, true},
+		{"in the preamble of a new side", newSide, "var x = f()", false, true},
+		{"on purpose in the preamble of a new side", newSide, "var x = f() " + onPurpose, false, false},
+		{"on purpose in a new side", newSide, "f() " + onPurpose, true, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := counts(tt.side, tt.line, tt.inExample); got != tt.want {
+				t.Errorf("the report counts: %t, not %t", got, tt.want)
+			}
+		})
+	}
+}
+
+// lineOf is a line of a file, counted from 1.
+func lineOf(t *testing.T, path string, line int) string {
+	t.Helper()
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return strings.Split(string(src), "\n")[line-1]
 }
 
 func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
@@ -853,25 +1064,30 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if packages.PrintErrors(pkgs) > 0 {
-		t.Fatal("the examples don't build")
+	packages.Visit(pkgs, nil, func(pkg *packages.Package) {
+		where := pkg.ID + " "
+		for i, s := range spans {
+			if slices.Contains(pkg.GoFiles, s.path) {
+				where = es[i].String()
+			}
+		}
+		for _, err := range pkg.Errors {
+			t.Errorf("%sdoesn't build: %v", where, err)
+		}
+	})
+	if t.Failed() {
+		t.FailNow()
 	}
-	graph, err := checker.Analyze(analyzers.All, pkgs, nil)
+	reports, err := analyze(analyzers.All, pkgs)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := make([][]string, len(es))
-	for act := range graph.All() {
-		if !act.IsRoot {
-			continue
-		}
-		for _, d := range act.Diagnostics {
-			pos := act.Package.Fset.Position(d.Pos)
-			for i, s := range spans {
-				if pos.Filename == s.path && pos.Line >= s.start && pos.Line <= s.end {
-					// The pages name the example's package requests.
-					got[i] = append(got[i], strings.ReplaceAll(d.Message, fmt.Sprintf("example%d.", i), "requests."))
-				}
+	for _, r := range reports {
+		for i, s := range spans {
+			if r.pos.Filename == s.path && counts(es[i].side, lineOf(t, s.path, r.pos.Line), r.pos.Line >= s.start && r.pos.Line <= s.end) {
+				// The pages name the example's package requests.
+				got[i] = append(got[i], strings.ReplaceAll(r.message, fmt.Sprintf("example%d.", i), "requests."))
 			}
 		}
 	}
@@ -882,7 +1098,7 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 		}
 		slices.Sort(got[i])
 		if !slices.Equal(got[i], want) {
-			t.Errorf("the %s example\n%s\nreports %q, but the page says %q", e.page, e.code, got[i], want)
+			t.Errorf("%sreports %q, but it must report %q", e, got[i], want)
 		}
 	}
 }
@@ -983,19 +1199,13 @@ func TestREADMEOverviewIsTheOutput(t *testing.T) {
 	if packages.PrintErrors(pkgs) > 0 {
 		t.Fatal("the Overview's program doesn't build")
 	}
-	graph, err := checker.Analyze(analyzers.All, pkgs, nil)
+	reports, err := analyze(analyzers.All, pkgs)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var got []string
-	for act := range graph.All() {
-		if !act.IsRoot {
-			continue
-		}
-		for _, d := range act.Diagnostics {
-			pos := act.Package.Fset.Position(d.Pos)
-			got = append(got, fmt.Sprintf("%d:%d: %s", pos.Line, pos.Column, d.Message))
-		}
+	for _, r := range reports {
+		got = append(got, fmt.Sprintf("%d:%d: %s", r.pos.Line, r.pos.Column, r.message))
 	}
 	slices.Sort(got)
 	slices.Sort(want)

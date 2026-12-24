@@ -51,7 +51,9 @@
 // encoding/json/v2 can encode, since the queue stores it as JSON.
 // It checks that an event has no optional method, such as BroadcastWith, that
 // go.laravel.com never calls, that a listener for a model's event can run, and that
-// go.laravel.com/routing can read the pattern of a broadcast channel.
+// go.laravel.com/routing can read the pattern of a broadcast channel, and doesn't refuse
+// each subscription to it. It checks that a channel's callback reads only parameters
+// that its pattern has.
 // It checks that the models listed for go.laravel.com/search have search tags and
 // methods that it takes, which otherwise stop the boot, and that a search filters
 // and sorts only by the columns tagged for it.
