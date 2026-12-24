@@ -6024,7 +6024,7 @@ control "the verbs of a format are text of the path" internal/infra/path/path.go
 control "nothing follows the format of a path" internal/infra/path/path.go \
     's/(rest\), rest\)) \+ rest\n/$1\n/' \
     go test -count=1 ./storagepath
-control "a path may climb" internal/infra/path/path.go \
+control --in-place "a path may climb" internal/infra/path/path.go \
     's/case segment == "\.\.":/case false:/' \
     go test -count=1 ./internal/infra/path
 control --in-place "a refused path's want isn't what the framework says" testdata/infra/disk/disk.go \
@@ -6074,7 +6074,7 @@ control "a function in a variable that reads a decimal names one" internal/infra
     go test -count=1 ./numeric
 control "a report of a decimal keeps its prefix" internal/infra/decimal/decimal.go \
     's/"numeric: "\)/"number: ")/' \
-    go test -count=1 ./numeric
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control --in-place "a decimal's want isn't what the framework says" testdata/infra/decimal/decimal.go \
     's/such as 19\\\.99`/such as 20`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
