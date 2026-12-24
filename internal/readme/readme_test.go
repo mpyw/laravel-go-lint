@@ -220,9 +220,12 @@ const authPreamble = `package %s
 
 import (
 	"context"
+	"strconv"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
 
 	fixtures "example.com/app/auth/column"
 )
@@ -238,6 +241,9 @@ var (
 	column string
 	_      laravel.UserProvider
 	_      auth.Users[Member] = Accounts{}
+	_      = strconv.Itoa
+	_      *routing.Channels
+	_      *web.Request
 )
 `
 
@@ -489,7 +495,7 @@ var (
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
-	"auth.md":       {authPreamble, nil, ""},
+	"auth.md":       {authPreamble, nil, "func _(r *web.Request, channel *routing.Channels) {\n"},
 	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
 	"routes.md":     {routesPreamble, nil, "func _(route *routing.Router) {\n"},
 	"validation.md": {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},

@@ -4301,6 +4301,67 @@ control "the web page shows a prop function in words the analyzer doesn't give" 
 control "the words of inertiapage on functions need a row in SITES.md" internal/sites/sites_test.go \
     's/"builder", "propfunc", /"builder", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The type that the logged-in user is read as, the authuser analyzer.
+control "a function that reads the user isn't read" internal/auth/usertype/usertype.go \
+    's/\t"\(\*go\.laravel\.com\/routing\.Channels\)\.Presence": [^\n]*\n//' \
+    go test -count=1 -run TestReadersAreTheFrameworks ./internal/auth/usertype
+control "a user type needs no remember token" internal/auth/usertype/usertype.go \
+    's/, "AuthRememberToken"\}/}/' \
+    go test -count=1 -run TestAuthenticatableIsTheFrameworks ./internal/auth/usertype
+control "the User of any package is auth's" internal/auth/usertype/usertype.go \
+    's/readers\[fn\.Origin\(\)\.FullName\(\)\]/readers["go.laravel.com\/auth."+fn.Name()]/' \
+    go test -count=1 ./authuser
+control "the ability of a type isn't auth's" internal/auth/usertype/usertype.go \
+    's/fn\.Origin\(\)\.FullName/fn.FullName/' \
+    go test -count=1 ./authuser
+control "a user type has the methods of its pointer" internal/auth/usertype/usertype.go \
+    's/types\.Implements\(user, /types.Implements(types.NewPointer(user), /' \
+    go test -count=1 ./authuser
+control "a type that a guard can log in is reported" internal/auth/usertype/usertype.go \
+    's/(if types\.Implements\(user, authenticatable\)) \{/$1 \&\& false {/' \
+    go test -count=1 ./authuser
+control "a read whose words aren't known is reported" internal/auth/usertype/usertype.go \
+    's/; words != "" \{/; words != "" || true {/' \
+    go test -count=1 ./authuser
+control "the last type argument is the user" internal/auth/usertype/usertype.go \
+    's/inst\.TypeArgs\.At\(0\)/inst.TypeArgs.At(inst.TypeArgs.Len() - 1)/' \
+    go test -count=1 ./authuser
+control "an interface that is no user type has no methods" internal/auth/usertype/usertype.go \
+    's/case \*types\.Interface, \*types\.Pointer:/case *types.Pointer:/' \
+    go test -count=1 ./authuser
+control "a pointer that is no user type has no methods" internal/auth/usertype/usertype.go \
+    's/case \*types\.Interface, \*types\.Pointer:/case *types.Interface:/' \
+    go test -count=1 ./authuser
+control "a user type lacks the methods of its pointer" internal/auth/usertype/usertype.go \
+    's/default:\n\t\tholder = types\.NewPointer\(user\)/default:/' \
+    go test -count=1 ./authuser
+control "an auth method of another type only needs a value receiver" internal/auth/usertype/usertype.go \
+    's/if method == nil \{/if method == nil || wrong {/' \
+    go test -count=1 ./authuser
+control "an auth method of another type is missing" internal/auth/usertype/usertype.go \
+    's/if wrong \{/if wrong \&\& false {/' \
+    go test -count=1 ./authuser
+control "an ability of another subject has no other function" internal/auth/usertype/usertype.go \
+    's/if r\.other != "" \{/if r.other == "-" {/' \
+    go test -count=1 ./authuser
+control --in-place "a read that panics has no want" testdata/auth/user/user.go \
+    's/(\tauth\.User\[Team\]\(r\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle'
+control --in-place "a read that a guard allows has a want" testdata/auth/user/user.go \
+    's/(\tauth\.User\[Member\]\(r\))/$1 \/\/ want `auth\\.User\\[user\\.Member\\] panics on every call`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle'
+control --in-place "a want names another type than the read" testdata/auth/user/user.go \
+    's/(\/\/ want `auth\\\.User\\\[user\\\.Box\\\[)int/$1string/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle'
+control --in-place "a channel's want names another type than its callback" testdata/auth/user/user.go \
+    's/(Presence\\\[user\\\.)Pointed/$1Team/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadOfATypeThatNoGuardLogsInPanics ./oracle'
+control "the auth page shows a read in words the analyzer doesn't give" docs/auth.md \
+    's/Request\.User\[requests\.Customer\]/Request.User[requests.Client]/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of authuser need a row in SITES.md" internal/sites/sites_test.go \
+    's/"user", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \
