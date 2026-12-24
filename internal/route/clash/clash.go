@@ -145,12 +145,17 @@ func (h *host) unseen(added pattern, refused string) string {
 		}
 		same := strings.Contains(refused, " matches the same requests as ")
 		methods := strings.Contains(refused, " methods than ")
-		for _, p := range []pattern{added, earlier} {
+		for i, p := range []pattern{added, earlier} {
 			switch {
-			// Without the other route, this one answers its requests only when both
-			// have the same methods.
+			// Two routes of other methods answer other requests without the ?.
 			case same && p.without != "" && slices.Equal(added.of.Methods, earlier.of.Methods):
-				return fmt.Sprintf("%s answers %s too: write it without a ?, or delete the other route", p.of.URI, p.without)
+				fix := fmt.Sprintf("%s answers %s too: write it without a ?", p.of.URI, p.without)
+				// The other route answers more than this one when it has a ? itself.
+				if other := []pattern{earlier, added}[i]; !strings.Contains(other.of.URI, "?}") {
+					fix += ", or delete the other route"
+				}
+
+				return fix
 			case methods && p.of.Redirect:
 				return fmt.Sprintf("the redirect at %s answers every method, not only GET", p.of.URI)
 			}

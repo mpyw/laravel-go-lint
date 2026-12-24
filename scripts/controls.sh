@@ -5633,6 +5633,9 @@ control "two routes that share some requests are the same without a ?" internal/
 control "a route answers for one of other methods" internal/route/clash/clash.go \
     's/ && slices\.Equal\(added\.of\.Methods, earlier\.of\.Methods\)//' \
     go test -count=1 ./routetable
+control "a route with a ? answers no more than the other" internal/route/clash/clash.go \
+    's/if other := (.*); !strings\.Contains\(other\.of\.URI, "\?\}"\) \{/if other := $1; other.text != "" {/' \
+    go test -count=1 ./routetable
 control "the methods of a redirect are in every conflict of it" internal/route/clash/clash.go \
     's/case methods && /case (methods || true) \&\& /' \
     go test -count=1 ./routetable
@@ -5640,10 +5643,10 @@ control "every route of all methods is a redirect" internal/route/clash/clash.go
     's/methods && p\.of\.Redirect/methods/' \
     go test -count=1 ./routetable
 control "only the later route of a conflict has a hint" internal/route/clash/clash.go \
-    's/\{added, earlier\} \{/{added} {/' \
+    's/range \[\]pattern\{added, earlier\} \{/range []pattern{added} {/' \
     go test -count=1 ./routetable
 control "only the earlier route of a conflict has a hint" internal/route/clash/clash.go \
-    's/\{added, earlier\} \{/{earlier} {/' \
+    's/range \[\]pattern\{added, earlier\} \{\n\t\t\tswitch/range []pattern{added, earlier} {\n\t\t\tif i == 0 {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tswitch/' \
     go test -count=1 ./routetable
 control "a permanent redirect answers only GET" internal/route/table/table.go \
     's/ \|\| r\.Method == "PermanentRedirect"/ || r.Method == "-"/' \
@@ -5714,17 +5717,17 @@ control "ValidateIn takes a form without its bag" internal/validation/entry/entr
 control "Query makes a form for ValidateInto" internal/validation/entry/entry.go \
     's/"QueryInto",\n\}/"ValidateInto",\n}/' \
     go test -count=1 ./webform
-control "a call of a nested struct's method is enough" internal/validation/form/hint.go \
-    's/\tcase nestedMethod:\n[^\n]*\n//' \
+control "a call of the method of a type inside the form is enough" internal/validation/form/hint.go \
+    's/\tcase nestedMethod, nestedInterface:\n[^\n]*\n//' \
     go test -count=1 ./webform
-control "a call of an interface inside a form is enough" internal/validation/form/hint.go \
-    's/\tcase nestedInterface:\n[^\n]*\n//' \
+control "a type argument has a field to give another type" internal/validation/form/hint.go \
+    's/if len\(p\.Places\) == 0 \|\| /if /' \
     go test -count=1 ./webform
-control "a struct that isn't exported has no field to name" internal/validation/form/hint.go \
-    's/case hiddenStruct, hiddenType/case hiddenType/' \
+control "an interface inside the form has no field to change" internal/validation/form/hint.go \
+    's/case nestedMethod, nestedInterface:/case nestedMethod:/' \
     go test -count=1 ./webform
 control "a type that isn't exported has no field to name" internal/validation/form/hint.go \
-    's/case hiddenStruct, hiddenType, /case hiddenStruct, /' \
+    's/case hiddenType, embedded/case embedded/' \
     go test -count=1 ./webform
 control "an embedded list has no field to name" internal/validation/form/hint.go \
     's/, embeddedNonStruct:/:/' \
@@ -5744,8 +5747,8 @@ control "the file of a multipart form is no upload" internal/validation/form/hin
 control "an embedded pointer isn't nil when the form calls it" internal/validation/form/hint.go \
     's/if isPointer \|\| /if isPointer \&\& false || /' \
     go test -count=1 ./webform
-control "a struct that embeds an Authorize method can be called" internal/validation/form/hint.go \
-    's/ \|\| !own/ || !own \&\& false/' \
+control "the rules of a type run in any field" internal/validation/form/hint.go \
+    's/ \|\| mayHaveMethod\(declared\.Type\(\), "Rules"\)//' \
     go test -count=1 ./webform
 control "a struct inside the form calls an Authorize method" internal/validation/form/hint.go \
     's/ \|\| p\.nested//' \
@@ -5761,6 +5764,9 @@ control "an upload's field of another module can be edited" internal/validation/
     go test -count=1 -run TestNoHintAsksToEditAnotherModule ./internal/validation/form
 control "an embedded field of another module can be edited" internal/validation/form/hint.go \
     's/ \|\| !hint\.Ours\(pass, declared\.Pkg\(\)\)//' \
+    go test -count=1 -run TestNoHintAsksToEditAnotherModule ./internal/validation/form
+control "the field of a nested struct of another module can be edited" internal/validation/form/hint.go \
+    's/ \|\| !hint\.Ours\(pass, p\.Places\[0\]\.Pkg\(\)\)//' \
     go test -count=1 -run TestNoHintAsksToEditAnotherModule ./internal/validation/form
 control "the web page shows a prop function in words the analyzer doesn't give" docs/web.md \
     's/and this is a func\(\) int: use/and this is func() int: use/' \

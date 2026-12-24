@@ -239,11 +239,11 @@ The report is the framework's panic message, without its `web: ` prefix.
 
 #### An `Authorize` method inside the form
 
-Only the form itself authorizes the request. The framework panics on a struct in one of its fields that has an `Authorize` method too, since nothing would call that. It does so also when the form's own method calls it, so give the method another name first.
+Only the form itself authorizes the request. The framework panics on a struct in one of its fields that has an `Authorize` method too, since nothing would call that. It does so also when the form's own method calls it, so the field needs a type without the method.
+
+When the struct is a form of its own too, keep it as it is, or everyone could send that form. Give the field another type, with the fields and the `Rules` method that it needs. When no call gives the struct as a form, another name for its method is enough, as in the examples.
 
 A call authorizes the request before it binds any input, so in the form's `Authorize` each field is still empty. A check that reads what was sent, as in the second example, comes after the call.
-
-When the struct is also a form of its own, keep its method, and move the fields that both need to a struct without one.
 
 <table>
 <thead>
@@ -273,7 +273,7 @@ When the struct is also a form of its own, keep its method, and move the fields 
 ```
 
 </td>
-<td><code>nested struct requests.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize (calling it isn't enough: this panics as long as requests.Address has an Authorize method)</code></td>
+<td><code>nested struct requests.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize (calling it isn't enough: also give the field Shipping a type without an Authorize method)</code></td>
 </tr>
 <tr>
 <td>
@@ -308,7 +308,7 @@ When the struct is also a form of its own, keep its method, and move the fields 
 ```
 
 </td>
-<td><code>nested struct requests.Team defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize (calling it isn't enough: this panics as long as requests.Team has an Authorize method)</code></td>
+<td><code>nested struct requests.Team defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize (calling it isn't enough: also give the field Teams a type without an Authorize method)</code></td>
 </tr>
 </tbody>
 </table>
@@ -319,7 +319,9 @@ The report is at the field that puts the struct inside the form, since the struc
 
 The framework runs the `Authorize` method of an exported struct or interface that the form embeds. It can't reach that of an unexported one, or of a type that isn't a struct, and panics on it, also when the form has a method of its own.
 
-Export a struct, and the framework calls its method. A type that isn't a struct has to be a field with a name, whose method the form's own calls. That works for an unexported struct too, as in `policyMixin policyMixin`.
+Export a struct, and the framework calls its method, binds its fields, and runs its rules. In a field with a name that isn't exported, it would do none of these.
+
+A type that isn't a struct has to be a field with a name. Then only the form's own `Authorize` runs its method, so write that call first. Without it, the form has no check, and nothing says so.
 
 <table>
 <thead>
@@ -348,7 +350,7 @@ Export a struct, and the framework calls its method. A type that isn't a struct 
 ```
 
 </td>
-<td><code>unexported embedded struct requests.policyMixin on requests.StoreNote defines Authorize, which Laravel cannot invoke; export requests.policyMixin or call it from requests.StoreNote's own Authorize method (to call it, don't embed it: write the field as policyMixin policyMixin)</code></td>
+<td><code>unexported embedded struct requests.policyMixin on requests.StoreNote defines Authorize, which Laravel cannot invoke; export requests.policyMixin or call it from requests.StoreNote's own Authorize method</code></td>
 </tr>
 <tr>
 <td>
@@ -373,7 +375,7 @@ Export a struct, and the framework calls its method. A type that isn't a struct 
 ```
 
 </td>
-<td><code>embedded non-struct type requests.Scopes on requests.StoreToken defines Authorize, which Laravel cannot invoke; embed a struct or call it from requests.StoreToken's own Authorize method (to call it, don't embed it: write the field as Scopes Scopes)</code></td>
+<td><code>embedded non-struct type requests.Scopes on requests.StoreToken defines Authorize, which Laravel cannot invoke; embed a struct or call it from requests.StoreToken's own Authorize method (make that call, since nothing else runs it, and write the field as Scopes Scopes)</code></td>
 </tr>
 <tr>
 <td>

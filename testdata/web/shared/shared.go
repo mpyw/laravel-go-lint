@@ -260,17 +260,16 @@ type Listing struct {
 	Title string
 }
 
-// Asked has a field for a struct and one for a type that isn't one, each with an
-// Authorize method, and calls both.
+// Asked has fields for types that aren't structs, each with an Authorize method, and
+// calls both.
 type Asked struct {
-	guard  guard
 	tokens tokens
 	Tokens Tokens
 }
 
 // Authorize lets everyone in.
 func (f *Asked) Authorize(r *web.Request) error {
-	return errors.Join(f.guard.Authorize(r), f.tokens.Authorize(r), f.Tokens.Authorize(r))
+	return errors.Join(f.tokens.Authorize(r), f.Tokens.Authorize(r))
 }
 
 // Vetted holds a struct whose method has another name, and calls it.
@@ -288,6 +287,29 @@ type Vetting struct {
 
 // Vet lets everyone in.
 func (Vetting) Vet(*web.Request) error { return nil }
+
+// Menu holds items, which have no Authorize method. Its own runs.
+type Menu struct {
+	Children []MenuItem
+}
+
+// Authorize lets everyone in.
+func (*Menu) Authorize(*web.Request) error { return nil }
+
+// MenuItem is what a menu holds.
+type MenuItem struct {
+	Label    string
+	Children []MenuItem
+}
+
+// Limits isn't a struct, and has a Rules method too.
+type Limits []string
+
+// Authorize lets everyone in.
+func (Limits) Authorize(*web.Request) error { return nil }
+
+// Rules gives none.
+func (Limits) Rules() validation.Rules { return validation.Rules{} }
 
 // Leaning embeds a pointer to a type that isn't exported, and isn't a struct.
 type Leaning struct {

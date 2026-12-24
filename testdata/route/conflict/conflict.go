@@ -57,6 +57,15 @@ var Paths = []table.Case{
 		route.Match([]string{http.MethodPost, http.MethodGet}, "/posts", home)
 		route.Get("/posts/{page?}", home) // want `pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts$`
 	},
+	// To delete a route that has a ? too would leave its other path without one.
+	func(route *routing.Router) {
+		route.Get("/posts/{page?}", home)
+		route.Get("/posts/{slug}/{tab?}", home) // want `pattern "GET /posts/{slug}" conflicts with pattern "GET /posts/{page}": GET /posts/{slug} matches the same requests as GET /posts/{page}(?<hint> \(/posts/{slug}/{tab\?} answers /posts/{slug} too: write it without a \?\))$`
+	},
+	func(route *routing.Router) {
+		route.Get("/posts/{page?}", home)
+		route.Get("/posts/{slug}/{tab}", home)
+	},
 	// Only the two in conflict have a hint, and only when they are the same without a ?.
 	func(route *routing.Router) {
 		route.Get("/a/{x?}", home)

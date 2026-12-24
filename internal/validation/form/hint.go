@@ -10,25 +10,35 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
-	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
 // Hint says what to change where the framework's words don't, or "" where they do, or
 // where no fix is certain. They advise to call an Authorize method from the form's own,
-// and panic all the same as long as the type that has it is where it is.
+// and panic all the same as long as the type that has it is where it is. The hints say
+// what to do beside the call, and never to take the method off its type: that may be a
+// form too, which everyone could then send.
 func (p *Problem) Hint(pass *analysis.Pass) string {
 	switch p.Web {
 	case unboundInterface:
 		return p.uploadHint(pass)
-	case nestedMethod:
-		return schema.TypeWords("calling it isn't enough: this panics as long as %s has an Authorize method", p.args...)
-	case nestedInterface:
-		return schema.TypeWords("calling it isn't enough: this panics as long as %s embeds %s", p.args...)
-	case hiddenStruct, hiddenType, embeddedNonStruct:
+	case nestedMethod, nestedInterface:
+		return p.nestedHint(pass)
+	case hiddenType, embeddedNonStruct:
 		return p.fieldHint(pass)
 	}
 
 	return ""
+}
+
+// nestedHint is the hint for a type inside the form that has an Authorize method. It names
+// the field, since the report may be at the call. There is none for a type that the call
+// gives as a type argument, or for a field of another module.
+func (p *Problem) nestedHint(pass *analysis.Pass) string {
+	if len(p.Places) == 0 || !hint.Ours(pass, p.Places[0].Pkg()) {
+		return ""
+	}
+
+	return "calling it isn't enough: also give the field " + p.Places[0].Name() + " a type without an Authorize method"
 }
 
 // uploadHint is the hint for a field of an interface that stands for an upload, or of a
@@ -54,16 +64,15 @@ func isUploadHint(t types.Type) bool {
 	return isDeclared(t, validationPath, "File") || isDeclared(t, "mime/multipart", "File")
 }
 
-// fieldHint is the hint for an embedded type whose Authorize method the framework can't
-// run. A field with a name has no such problem: the framework skips one that isn't
-// exported, and looks for no method of one that isn't a struct. There is no hint for a
-// pointer, which may be nil when the form's method calls the other, nor for a struct that
-// embeds the type with the method, which may be a pointer or an interface that is nil.
+// fieldHint is the hint for an embedded type that isn't a struct, whose Authorize method
+// the framework can't run. It looks for no method of a field with a name, so then the call
+// from the form's own method is all that runs it, and the hint starts with that. There is
+// no hint for a pointer, which may be nil in the call, and for a type with a Rules method,
+// which nothing runs in a field with a name.
 func (p *Problem) fieldHint(pass *analysis.Pass) string {
 	declared := p.embed.Origin()
 	_, isPointer := declared.Type().Underlying().(*types.Pointer)
-	_, own := methodNamed(declared.Type(), "Authorize")
-	if isPointer || !own || p.nested || !hint.Ours(pass, declared.Pkg()) {
+	if isPointer || mayHaveMethod(declared.Type(), "Rules") || p.nested || !hint.Ours(pass, declared.Pkg()) {
 		return ""
 	}
 	spelled := types.TypeString(declared.Type(), func(pkg *types.Package) string {
@@ -74,7 +83,7 @@ func (p *Problem) fieldHint(pass *analysis.Pass) string {
 		return pkg.Name()
 	})
 
-	return "to call it, don't embed it: write the field as " + declared.Name() + " " + spelled
+	return "make that call, since nothing else runs it, and write the field as " + declared.Name() + " " + spelled
 }
 
 // NilInterface is the name of the embedded interface that a form made by the call leaves

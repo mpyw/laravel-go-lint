@@ -130,7 +130,7 @@ var Nil = []func(r *web.Request){
 	func(r *web.Request) {
 		type form struct {
 			*shared.Desk
-			Guard shared.Guard // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
+			Guard shared.Guard // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Guard a type without an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},

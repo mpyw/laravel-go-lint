@@ -133,7 +133,7 @@ func (w *authorizeWalk) visitEmbed(t types.Type, f *types.Var, tag string, at au
 		if f.Exported() || !holdsAuthorize(inner, nil) {
 			return false
 		}
-		return w.refuse(&Problem{Type: t, Web: hiddenStruct, embed: f, nested: at.nested, Places: places(at.field, f.Origin())}, inner, t, inner, t)
+		return w.refuse(&Problem{Type: t, Web: hiddenStruct, embed: f, Places: places(at.field, f.Origin())}, inner, t, inner, t)
 	}
 	method, _ := methodNamed(inner, "Authorize")
 	isInterface := types.IsInterface(inner)

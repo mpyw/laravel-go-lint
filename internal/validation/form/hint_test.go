@@ -13,7 +13,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// TestNoHintAsksToEditAnotherModule gives two forms of example.org a problem whose hint
+// TestNoHintAsksToEditAnotherModule gives three forms of example.org a problem whose hint
 // changes a field. No fixture has one: no module that they import declares such a form.
 func TestNoHintAsksToEditAnotherModule(t *testing.T) {
 	declare := func(path, name string, underlying types.Type) *types.Named {
@@ -35,12 +35,15 @@ func TestNoHintAsksToEditAnotherModule(t *testing.T) {
 	file := declare(validationPath, "File", types.NewInterfaceType([]*types.Func{method("Size")}, nil).Complete())
 	scopes := declare(path, "Scopes", types.NewSlice(types.Typ[types.String]))
 	scopes.AddMethod(types.NewFunc(token.NoPos, pkg, "Authorize", types.NewSignatureType(types.NewParam(token.NoPos, pkg, "", scopes), nil, nil, method("").Signature().Params(), method("").Signature().Results(), false)))
+	note := declare(path, "Note", types.NewStruct(nil, nil))
+	note.AddMethod(types.NewFunc(token.NoPos, pkg, "Authorize", types.NewSignatureType(types.NewParam(token.NoPos, pkg, "", note), nil, nil, method("").Signature().Params(), method("").Signature().Results(), false)))
 	for _, tt := range []struct {
 		form types.Type
 		want string
 	}{
 		{form(file, "Photo", false), "for an upload, use *web.Upload"},
-		{form(scopes, "Scopes", true), "to call it, don't embed it: write the field as Scopes p.Scopes"},
+		{form(scopes, "Scopes", true), "make that call, since nothing else runs it, and write the field as Scopes p.Scopes"},
+		{form(note, "Note", false), "calling it isn't enough: also give the field Note a type without an Authorize method"},
 	} {
 		found := Requested(tt.form, false, true)
 		if found == nil {

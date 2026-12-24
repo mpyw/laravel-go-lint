@@ -82,31 +82,31 @@ var Signatures = []func(r *web.Request){
 var Nested = []func(r *web.Request){
 	func(r *web.Request) {
 		type form struct {
-			Address shared.Guard // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
+			Address shared.Guard // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Address a type without an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
 	func(r *web.Request) {
 		var form struct {
-			Desks []*shared.Desk // want `nested struct shared\.Desk defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Desk has an Authorize method\))$`
+			Desks []*shared.Desk // want `nested struct shared\.Desk defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Desks a type without an Authorize method\))$`
 		}
 		_ = r.ValidateInto(&form)
 	},
 	func(r *web.Request) {
 		type form struct {
-			Desks map[string][2]shared.Guard // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
+			Desks map[string][2]shared.Guard // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Desks a type without an Authorize method\))$`
 		}
 		_, _ = r.Query[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			Desk validation.Sometimes[*shared.Desk] // want `nested struct shared\.Desk defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Desk has an Authorize method\))$`
+			Desk validation.Sometimes[*shared.Desk] // want `nested struct shared\.Desk defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Desk a type without an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			Stamp shared.Stamp // want `nested struct shared\.Stamp defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Stamp has an Authorize method\))$`
+			Stamp shared.Stamp // want `nested struct shared\.Stamp defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Stamp a type without an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
@@ -126,7 +126,7 @@ var Nested = []func(r *web.Request){
 	// The struct that has the method is inside the form since Address is.
 	func(r *web.Request) {
 		type form struct {
-			Address shared.Address // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
+			Address shared.Address // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Address a type without an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
@@ -135,7 +135,7 @@ var Nested = []func(r *web.Request){
 			shared.Address
 		}
 		type form struct {
-			Rows []row // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
+			Rows []row // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Rows a type without an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
@@ -143,37 +143,37 @@ var Nested = []func(r *web.Request){
 	func(r *web.Request) {
 		type form struct {
 			shared.Address
-			Billing shared.Address // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
+			Billing shared.Address // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Billing a type without an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
 	func(r *web.Request) {
-		_, _ = r.Validate[shared.Thread]() // want `nested struct shared\.Thread defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Thread has an Authorize method\))$`
+		_, _ = r.Validate[shared.Thread]() // want `nested struct shared\.Thread defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Replies a type without an Authorize method\))$`
 	},
 	func(r *web.Request) {
 		type form struct {
-			shared.Guard `json:"guard"` // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
-		}
-		_, _ = r.Validate[form]()
-	},
-	func(r *web.Request) {
-		type form struct {
-			Tagged shared.Tagged // want `nested struct shared\.Tagged defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Tagged has an Authorize method\))$`
-		}
-		_, _ = r.Validate[form]()
-	},
-	func(r *web.Request) {
-		_, _ = r.Validate[shared.Page[shared.Guard]]() // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
-	},
-	func(r *web.Request) {
-		type form struct {
-			shared.Page[shared.Guard] // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
+			shared.Guard `json:"guard"` // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Guard a type without an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			Policed shared.Policed // want `nested struct shared\.Policed embeds shared\.Policy which defines Authorize, and Authorize only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Policed embeds shared\.Policy\))$`
+			Tagged shared.Tagged // want `nested struct shared\.Tagged defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Tagged a type without an Authorize method\))$`
+		}
+		_, _ = r.Validate[form]()
+	},
+	func(r *web.Request) {
+		_, _ = r.Validate[shared.Page[shared.Guard]]() // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize`
+	},
+	func(r *web.Request) {
+		type form struct {
+			shared.Page[shared.Guard] // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Page a type without an Authorize method\))$`
+		}
+		_, _ = r.Validate[form]()
+	},
+	func(r *web.Request) {
+		type form struct {
+			Policed shared.Policed // want `nested struct shared\.Policed embeds shared\.Policy which defines Authorize, and Authorize only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Policed a type without an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
@@ -181,7 +181,7 @@ var Nested = []func(r *web.Request){
 	// A list is inside the form also where no field names it.
 	func(r *web.Request) {
 		type form struct {
-			validation.Sometimes[[]shared.Guard] `json:"-"` // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: this panics as long as shared\.Guard has an Authorize method\))$`
+			validation.Sometimes[[]shared.Guard] `json:"-"` // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Sometimes a type without an Authorize method\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
@@ -210,13 +210,13 @@ var Nested = []func(r *web.Request){
 // Embedded are the forms that embed a type with an Authorize method.
 var Embedded = []func(r *web.Request){
 	func(r *web.Request) {
-		_, _ = r.Validate[shared.Hiding]() // want `unexported embedded struct shared\.guard on shared\.Hiding defines Authorize, which Laravel cannot invoke; export shared\.guard or call it from shared\.Hiding's own Authorize method(?<hint> \(to call it, don't embed it: write the field as guard guard\))$`
+		_, _ = r.Validate[shared.Hiding]() // want `unexported embedded struct shared\.guard on shared\.Hiding defines Authorize, which Laravel cannot invoke; export shared\.guard or call it from shared\.Hiding's own Authorize method`
 	},
 	func(r *web.Request) {
 		_, _ = r.Validate[shared.Pointing]() // want `unexported embedded struct shared\.guard on shared\.Pointing defines Authorize, which Laravel cannot invoke; export shared\.guard or call it from shared\.Pointing's own Authorize method$`
 	},
 	func(r *web.Request) {
-		_, _ = r.Validate[shared.Covering]() // want `unexported embedded struct shared\.guard on shared\.Covering defines Authorize, which Laravel cannot invoke; export shared\.guard or call it from shared\.Covering's own Authorize method(?<hint> \(to call it, don't embed it: write the field as guard guard\))$`
+		_, _ = r.Validate[shared.Covering]() // want `unexported embedded struct shared\.guard on shared\.Covering defines Authorize, which Laravel cannot invoke; export shared\.guard or call it from shared\.Covering's own Authorize method`
 	},
 	// The form has the method too, so the framework reads its signature first.
 	func(r *web.Request) {
@@ -263,7 +263,7 @@ var Embedded = []func(r *web.Request){
 		_, _ = r.Validate[shared.Asking]() // want `unexported embedded interface shared\.policy on shared\.Asking defines Authorize, which Laravel cannot invoke; export shared\.policy or call it from shared\.Asking's own Authorize method$`
 	},
 	func(r *web.Request) {
-		_, _ = r.Validate[shared.Listing]() // want `unexported embedded type shared\.tokens on shared\.Listing defines Authorize, which Laravel cannot invoke; call it from shared\.Listing's own Authorize method(?<hint> \(to call it, don't embed it: write the field as tokens tokens\))$`
+		_, _ = r.Validate[shared.Listing]() // want `unexported embedded type shared\.tokens on shared\.Listing defines Authorize, which Laravel cannot invoke; call it from shared\.Listing's own Authorize method(?<hint> \(make that call, since nothing else runs it, and write the field as tokens tokens\))$`
 	},
 	func(r *web.Request) {
 		type form struct {
@@ -273,7 +273,7 @@ var Embedded = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		type form struct {
-			shared.Tokens // want `embedded non-struct type shared\.Tokens on authorize\.form defines Authorize, which Laravel cannot invoke; embed a struct or call it from authorize\.form's own Authorize method(?<hint> \(to call it, don't embed it: write the field as Tokens shared\.Tokens\))$`
+			shared.Tokens // want `embedded non-struct type shared\.Tokens on authorize\.form defines Authorize, which Laravel cannot invoke; embed a struct or call it from authorize\.form's own Authorize method(?<hint> \(make that call, since nothing else runs it, and write the field as Tokens shared\.Tokens\))$`
 		}
 		_, _ = r.Validate[form]()
 	},
@@ -325,12 +325,21 @@ var Embedded = []func(r *web.Request){
 	func(r *web.Request) {
 		type keys = shared.Tokens
 		type form struct {
-			keys // want `unexported embedded type shared\.Tokens on authorize\.form defines Authorize, which Laravel cannot invoke; call it from authorize\.form's own Authorize method(?<hint> \(to call it, don't embed it: write the field as keys keys\))$`
+			keys // want `unexported embedded type shared\.Tokens on authorize\.form defines Authorize, which Laravel cannot invoke; call it from authorize\.form's own Authorize method(?<hint> \(make that call, since nothing else runs it, and write the field as keys keys\))$`
+		}
+		_, _ = r.Validate[form]()
+	},
+
+	// Nothing would run the Rules method in a field with a name.
+	func(r *web.Request) {
+		type form struct {
+			shared.Limits // want `embedded non-struct type shared\.Limits on authorize\.form defines Authorize, which Laravel cannot invoke; embed a struct or call it from authorize\.form's own Authorize method$`
 		}
 		_, _ = r.Validate[form]()
 	},
 
 	// The form calls the methods of these itself.
+	func(r *web.Request) { _, _ = r.Validate[shared.Menu]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Asked]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Vetted]() },
 
