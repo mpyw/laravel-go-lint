@@ -553,6 +553,17 @@ import LaravelGoLint
 #print axioms LaravelGoLint.Validation.Authorize.sound
 #print axioms LaravelGoLint.Validation.Authorize.sound_witness
 #print axioms LaravelGoLint.Validation.Authorize.twice_first
+#print axioms LaravelGoLint.Validation.Bind.agree
+#print axioms LaravelGoLint.Validation.Bind.complete
+#print axioms LaravelGoLint.Validation.Bind.holds_agree
+#print axioms LaravelGoLint.Validation.Bind.lockstep
+#print axioms LaravelGoLint.Validation.Bind.loop_needed
+#print axioms LaravelGoLint.Validation.Bind.open_needed
+#print axioms LaravelGoLint.Validation.Bind.open_tag_needed
+#print axioms LaravelGoLint.Validation.Bind.sound
+#print axioms LaravelGoLint.Validation.Bind.sound_witness
+#print axioms LaravelGoLint.Validation.Bind.tag_first
+#print axioms LaravelGoLint.Validation.Bind.tree_ends
 #print axioms LaravelGoLint.Validation.Walk.bind_complete
 #print axioms LaravelGoLint.Validation.Walk.bind_exact
 #print axioms LaravelGoLint.Validation.Walk.Covered.mono

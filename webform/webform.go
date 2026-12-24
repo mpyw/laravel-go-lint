@@ -1,9 +1,10 @@
 // Package webform defines an analyzer that reports a form that a call of
 // web.Request, such as r.Validate[StorePost](), panics on, on every request. The
-// mistake is an Authorize method that the framework would ignore or can't call,
-// such as Authorize() error, or one of a struct inside the form, or a destination
-// that isn't a pointer, such as r.BindInto(form). The framework panics on such a
-// method so that no authorization check is skipped.
+// mistake is a field that input can't bind to, such as a func, or whose transform
+// tag is wrong, an Authorize method that the framework would ignore or can't
+// call, such as Authorize() error, or one of a struct inside the form, or a
+// destination that isn't a pointer, such as r.BindInto(form). The framework
+// panics on such a method so that no authorization check is skipped.
 package webform
 
 import (
@@ -15,16 +16,16 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/web/destination"
 )
 
-// Analyzer reports forms with an Authorize method that web.Request can't call,
-// and destinations that it can't bind input to.
+// Analyzer reports forms with a field that web.Request can't bind input to, or
+// an Authorize method that it can't call, and destinations that it can't fill.
 var Analyzer = &analysis.Analyzer{
 	Name:     "webform",
-	Doc:      "report a form's Authorize method that Laravel would ignore or can't call, and a destination of BindInto and the like that isn't a non-nil pointer, which binding and validating a request panic on",
+	Doc:      "report a form's field that input can't bind to or whose transform tag is wrong, its Authorize method that Laravel would ignore or can't call, and a destination of BindInto and the like that isn't a non-nil pointer, which binding and validating a request panic on",
 	URL:      "https://mpyw.github.io/laravel-go-lint/web/#webform",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		destination.Run(pass)
-		entry.Run(pass, func(p *form.Problem) bool { return p.Authorize != "" })
+		entry.Run(pass, func(p *form.Problem) bool { return p.Web != "" })
 
 		return nil, nil
 	},

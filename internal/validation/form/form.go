@@ -2,11 +2,12 @@
 // validates. It mirrors, over go/types, how the framework walks a form's
 // type with reflection before it reads any input.
 //
-// Three of the framework's walks refuse a form's type. A call of web.Request
-// walks with dot.CheckSometimes, which refuses a misplaced validation.Sometimes.
-// One that validates walks with checkAuthorizeSchema next, which refuses two
-// fields of one name and an Authorize method that it can't call, and last with
-// checkSchema, as validation.Validate does. That one refuses a misplaced
+// Four of the framework's walks refuse a form's type. A call of web.Request
+// walks with dot.CheckSometimes, which refuses a misplaced validation.Sometimes,
+// and with checkBindSchema, which refuses a type that input can't bind to and a
+// wrong transform tag. One that validates walks with checkAuthorizeSchema next,
+// which refuses two fields of one name and an Authorize method that it can't
+// call, and last with checkSchema, as validation.Validate does. That one refuses a misplaced
 // Sometimes and two fields of one name, and also a Rules method that it can't
 // call and a name with path syntax. Line numbers are those of go.laravel.com
 // v0.5.0.
@@ -29,10 +30,11 @@ const (
 
 // A Problem is what the framework refuses in a form's type: a
 // validation.Sometimes that isn't the type of a struct's named field, a
-// struct's Rules or Authorize method that it can't call, or a name that input
-// has for the fields of a struct.
+// struct's Rules or Authorize method that it can't call, a name that input has
+// for the fields of a struct, or a field that input can't bind to.
 type Problem struct {
-	// Type is the instance of Sometimes, or the struct.
+	// Type is the instance of Sometimes, or the struct, or the type outside any
+	// struct that input can't bind to.
 	Type types.Type
 	// Rules is the struct's method, or nil.
 	Rules *types.Func
@@ -40,12 +42,13 @@ type Problem struct {
 	// it. Otherwise it has path syntax.
 	name  string
 	twice bool
-	// Authorize is the format of the panic on an Authorize method of the struct,
-	// or of a type that it embeds, and "" for any other problem. embed is the
-	// embedded field, or nil, and args are what the format takes.
-	Authorize string
-	embed     *types.Var
-	args      []any
+	// Web is the format of a panic that only web.Request raises, on a field that
+	// input can't bind to, or on an Authorize method of the struct or of a type
+	// that it embeds, and "" for any other problem. args are what the format
+	// takes. embed is the embedded field that has the method, or nil.
+	Web   string
+	args  []any
+	embed *types.Var
 	// Places are what the source declares the mistake with, the closest first,
 	// or none when only the call has it. The framework doesn't name them. They
 	// are the method, or the field that has the name, the last of two, then the
@@ -65,12 +68,21 @@ func places(field *types.Var, inner ...types.Object) []types.Object {
 	return append(inner, field.Origin())
 }
 
+// methodPlaces returns what the source declares t's method with: the method, then
+// the embedded fields that give it to t, the closest to the method first, or none
+// of these when t declares it itself.
+func methodPlaces(t types.Type, method *types.Func) []types.Object {
+	_, index, _ := types.LookupFieldOrMethod(t, true, nil, method.Name())
+
+	return append([]types.Object{method.Origin()}, along(t, index[:len(index)-1])...)
+}
+
 // Words returns the framework's panic, without its prefix, or "" when the text
 // of a type in it isn't known.
 func (p *Problem) Words() string {
 	switch {
-	case p.Authorize != "":
-		return schema.TypeWords(p.Authorize, p.args...)
+	case p.Web != "":
+		return schema.TypeWords(p.Web, p.args...)
 	case p.twice:
 		return schema.TypeWords("struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\"", p.Type, p.name)
 	case p.name != "":
@@ -95,16 +107,6 @@ func pointerMethod(t types.Type, sig *types.Signature) *types.Signature {
 	params = slices.AppendSeq(params, sig.Params().Variables())
 
 	return types.NewSignatureType(nil, nil, nil, types.NewTuple(params...), sig.Results(), sig.Variadic())
-}
-
-// Bound returns the misplaced Sometimes that dot.CheckSometimes
-// (internal/dot/struct.go:201) panics on for t, the first it meets, or nil.
-// It looks for nothing else, so no other problem of t comes before.
-func Bound(t types.Type) *Problem {
-	var w walk
-	w.visit(t, false, nil, nil)
-
-	return w.found
 }
 
 // Validated returns the problem that checkSchema (validation/structs.go:446)
@@ -293,7 +295,7 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 			// One that web.Request calls is right. The call that gives the form
 			// to validation.Validate is the mistake.
 			if !(&walk{request: true}).calls(rules.Signature()) {
-				w.found.Places = places(field, rules.Origin())
+				w.found.Places = places(field, methodPlaces(t, rules)...)
 			}
 
 			return true

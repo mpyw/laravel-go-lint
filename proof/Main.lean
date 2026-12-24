@@ -484,6 +484,41 @@ def authorizeWalk (j : Json) : Except String Json := do
     | .other => "other"
     | .stuck => "stuck"
 
+/-- A field's transform tag, in `formTypes.bindNode` in `lean_test.go`. -/
+def bindTag : String → Except String Validation.Bind.Tag
+  | "absent" => return .absent
+  | "unknown" => return .unknown
+  | "casing" => return .casing
+  | other => throw s!"unknown kind of tag {other}"
+
+/-- A type of a form, `formTypes.bindNode` in `lean_test.go`. -/
+def bindNode (j : Json) : Except String Validation.Bind.Node := do
+  match (← j.getObjValAs? String "kind") with
+  | "leaf" => return .leaf
+  | "text" => return .text
+  | "open" => return .open_
+  | "refused" => return .refused
+  | "sometimes" => return .sometimes (← j.getObjValAs? Nat "of")
+  | "pointer" => return .pointer (← j.getObjValAs? Nat "of")
+  | "list" => return .list (← j.getObjValAs? Nat "of")
+  | "struct" =>
+    return .struct (← (← j.getObjValAs? (List (Nat × String)) "fields").mapM fun (t, tag) => return (t, ← bindTag tag))
+  | other => throw s!"unknown kind of type {other}"
+
+/-- `Validation.Bind.analyze` on a form of type 0: clean, other, or stuck, or the
+panic's name, the numbers of the struct and of the refused type, and the field's
+place, without what the panic doesn't have. -/
+def bindWalk (j : Json) : Except String Json := do
+  let types := (← (← j.getObjValAs? (List Json) "types").mapM bindNode).toArray
+  return match Validation.Bind.analyze (types.getD · .leaf) 0 (← j.getObjValAs? Nat "steps") with
+    | .clean => "clean"
+    | .refused t none => toJson [toJson "refused", toJson t]
+    | .refused t (some (s, k)) => toJson [toJson "refused", toJson s, toJson k, toJson t]
+    | .unknown s k => toJson [toJson "unknown", toJson s, toJson k]
+    | .misplaced s k => toJson [toJson "misplaced", toJson s, toJson k]
+    | .other => "other"
+    | .stuck => "stuck"
+
 def call (j : Json) : Except String Json := do
   let fn ← j.getObjValAs? String "fn"
   match fn with
@@ -531,6 +566,7 @@ def call (j : Json) : Except String Json := do
     return routeProblem (Route.Path.analyze ((← j.getObjValAs? (List String) "parts").map String.toList))
   | "formWalk" => formWalk j
   | "authorizeWalk" => authorizeWalk j
+  | "bindWalk" => bindWalk j
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do

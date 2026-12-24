@@ -526,7 +526,23 @@ type Cased struct {
 	Photo  *web.Upload
 	Self   *Cased
 	Next   validation.Sometimes[*Cased]
+	Parser Parser
+	Stamps []Stamp
 }
+
+// Parser is a function type that reads text.
+type Parser func()
+
+// UnmarshalText reads what to parse.
+func (*Parser) UnmarshalText([]byte) error { return nil }
+
+// Stamp reads text, so that input binds to none of its fields.
+type Stamp struct {
+	Then func()
+}
+
+// UnmarshalText reads a stamp.
+func (*Stamp) UnmarshalText([]byte) error { return nil }
 
 // Label is text.
 type Label string
@@ -574,3 +590,9 @@ func (*Branch) Rules() []validation.Rule { return nil }
 
 // Tree is a list of itself.
 type Tree []Tree
+
+// Scopes isn't a struct, so that its method is that of the form that embeds it.
+type Scopes []string
+
+// Rules gives another type than validation.Rules.
+func (Scopes) Rules() []validation.Rule { return nil }

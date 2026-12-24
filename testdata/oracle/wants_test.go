@@ -34,12 +34,16 @@ var unrun = map[string][]string{
 	"its report is at a method or a field, or at the first of the calls that share it": {
 		"validation/distinct.Rules",
 		"validation/naming.Contact", "validation/naming.List", "validation/naming.Once", "validation/naming.Return", "validation/naming.Shipment", "validation/naming.Table",
-		"validation/signature/own.Calls", "validation/signature/own.Rules", "validation/signature/own.Shipment",
+		"validation/signature/own.Calls", "validation/signature/own.Client", "validation/signature/own.Rules", "validation/signature/own.Shipment",
+		"validation/signature/own.Token",
 		"validation/sometimes.Contact", "validation/sometimes.List", "validation/sometimes.Nested",
 		"validation/sometimes.Once", "validation/sometimes.Paired", "validation/sometimes.Sack",
 		"validation/sometimes.Table", "validation/sometimes.Wrapper",
 		"web/authorize.Authorize", "web/authorize.Crate", "web/authorize.StoreCart", "web/authorize.StoreNote", "web/authorize.StoreOrder", "web/authorize.StoreTeam",
 		"web/authorize.Table", "web/authorize.Voter",
+		"web/binding.Counted", "web/binding.Keyed", "web/binding.Once", "web/binding.StoreAge", "web/binding.StoreCrate",
+		"web/binding.StoreHook", "web/binding.StoreMixed", "web/binding.StorePallet", "web/binding.StorePrinted",
+		"web/binding.StoreWire", "web/binding.Table", "web/binding.Trimmed", "web/binding.UpdateWire",
 	},
 }
 

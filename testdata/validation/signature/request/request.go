@@ -77,7 +77,7 @@ var Requests = []func(r *web.Request){
 	func(r *web.Request) { _, _ = r.Validate[shared.Granted]() },
 	func(r *web.Request) { _, _ = r.Validate[shared.Inner]() },
 
-	// It also looks for fields that it can't bind.
+	// It also looks for fields that it can't bind. webform reports those.
 	func(r *web.Request) {
 		_, _ = r.Validate[shared.Cased]() // want `the Rules method of shared\.Cased returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*shared\.Cased\) Rules\(\) validation\.Rules`
 	},

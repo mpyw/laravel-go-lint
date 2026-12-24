@@ -4,7 +4,7 @@ The forms that a `*web.Request` of `go.laravel.com/web` binds and validates are 
 
 | Analyzer | Reports |
 | --- | --- |
-| [`webform`](#webform) | An [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), or one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
+| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), or one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -13,6 +13,152 @@ The forms that a `*web.Request` of `go.laravel.com/web` binds and validates are 
 In the examples, `r` is a `*web.Request`.
 
 ### webform
+
+#### A field that input can't bind to
+
+A call that is given a form first looks through its type for a field that no input fits, such as a func, and panics on it. It does so before it reads the request, also when no input names the field.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type StoreHook struct {
+	URL  string
+	Then func() `json:"then"`
+}
+
+r.Validate[StoreHook]()
+```
+
+</td>
+<td><code>field then on requests.StoreHook has unbindable type func(); tag it json:"-", unexport it, or use a supported type</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type StoreImport struct {
+	Source io.Reader
+}
+
+r.Bind[StoreImport]()
+```
+
+</td>
+<td><code>field Source on requests.StoreImport has unbindable non-empty interface type io.Reader; tag it json:"-", unexport it, or use a concrete type</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type StorePhoto struct {
+	Photo validation.File `json:"photo"`
+}
+
+r.Validate[StorePhoto]()
+```
+
+</td>
+<td><code>field photo on requests.StorePhoto has unbindable non-empty interface type validation.File; tag it json:"-", unexport it, or use a concrete type</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Point struct{ Value complex128 }
+
+type StoreCurve struct {
+	Points []Point
+}
+
+r.Bind[StoreCurve]()
+```
+
+</td>
+<td><code>field Value on requests.Point has unbindable type complex128; tag it json:"-", unexport it, or use a supported type</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+r.Bind[chan int]()
+```
+
+</td>
+<td><code>cannot bind request input into type chan int; use a supported type</code></td>
+</tr>
+</tbody>
+</table>
+
+| Question | Answer |
+| --- | --- |
+| Which types are refused | A func, a chan, a complex number, a `uintptr`, an `unsafe.Pointer`, and an interface with methods, also behind pointers, in lists, arrays, maps with string keys, and a `validation.Sometimes`, and in the structs that these hold |
+| Which types bind | Every other, `any` included, and any type that reads text, whatever it is. An upload binds to `*web.Upload` and `[]*web.Upload` |
+| Which fields are looked at | Those that input names: none that is unexported or tagged `json:"-"` |
+| Which calls are read | `Bind`, `BindInto`, and all that validate a form |
+| What the report calls the field | The name that input has for it, from its `json` tag, and the struct whose field input names. For a field of an embedded struct, that is the struct around it |
+| Where the report is | At the field, when the package that makes the call declares it. Otherwise at the field that brings its struct, or the type argument, into the form, or else at the first call |
+
+#### A `transform` tag that Laravel refuses
+
+The tag `transform:"lowercase"` or `transform:"uppercase"` changes the casing of a text field. The same look through the form panics on any other value, and on a field that holds no text.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type StoreUser struct {
+	Email string `json:"email" transform:"lower"`
+}
+
+r.Validate[StoreUser]()
+```
+
+</td>
+<td><code>field email on requests.StoreUser has unknown transform "lower"; use "lowercase" or "uppercase"</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type StoreUser struct {
+	Age int `json:"age" transform:"lowercase"`
+}
+
+r.Validate[StoreUser]()
+```
+
+</td>
+<td><code>field age on requests.StoreUser has transform "lowercase", which only supports string fields (or pointers, Sometimes, slices, arrays, or maps of strings), not int</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Search struct {
+	Address netip.Addr `transform:"lowercase"`
+}
+
+r.Query[Search]()
+```
+
+</td>
+<td><code>field Address on requests.Search has transform "lowercase", which only supports string fields (or pointers, Sometimes, slices, arrays, or maps of strings), not netip.Addr</code></td>
+</tr>
+</tbody>
+</table>
+
+A type that reads text itself, such as `netip.Addr` or `time.Time`, holds none for the tag. The report is where that of a field that input can't bind to is.
 
 #### An `Authorize` method that Laravel would ignore
 
@@ -329,16 +475,49 @@ r.Validate[StorePost]()
 
 ```go
 type StoreHook struct {
-	Then func() `json:"then"`
+	Name  string
+	Then  func() `json:"-"`
+	later func()
+	Hooks map[int]func()
 }
-
-func (StoreHook) Authorize() error { return nil }
 
 r.Validate[StoreHook]()
 ```
 
 </td>
-<td>The framework first panics on the field, which input can't bind to. A check of that is planned. The method is reported once the field is right.</td>
+<td>Input names none of these funcs. It leaves a field that is tagged <code>json:"-"</code> or isn't exported, and a map whose keys aren't strings.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type StoreUser struct {
+	Emails []string                      `transform:"lowercase"`
+	Name   validation.Sometimes[*string] `transform:"uppercase"`
+	Photo  *web.Upload
+	Extra  any
+}
+
+r.Validate[StoreUser]()
+```
+
+</td>
+<td>The tag may be on whatever holds strings, and input binds to every one of these.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type StoreHook struct {
+	Then func()
+	Next func() `json:"Then"`
+}
+
+r.Bind[StoreHook]()
+```
+
+</td>
+<td>Two fields of one JSON name hide each other, so a call that only binds the form gives neither a value, and says nothing.</td>
 </tr>
 <tr>
 <td>
@@ -399,23 +578,21 @@ func (Address) Authorize() bool { return true }
 </tbody>
 </table>
 
-The cases are in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, and in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations.
+The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, and in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations.
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web) | The oracle gives each case of [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go) and [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) to the framework. Each report must be its panic, word for word, and a case without a report must not panic in such words. |
-| [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to `ValidateInto`, which must panic on the `Authorize` method that the analyzer finds, and on none when it finds none. |
-| [Lean proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Authorize.lean) | A report on an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web) | The oracle gives each case of [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go) and [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) to the framework. Each report must be its panic, word for word, and a case without a report must not panic in such words. |
+| [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
+| Lean proofs, of [fields](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Bind.lean) and of [methods](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Authorize.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family W.
 
 ## What is still planned
 
-- A `transform` tag that is unknown or in the wrong place
-- A field type that a bound form can't hold
 - An `Authorize` method of an embedded pointer or interface that is nil
 - Inertia props, page heads, live props, and view names that fail when a page is rendered
 

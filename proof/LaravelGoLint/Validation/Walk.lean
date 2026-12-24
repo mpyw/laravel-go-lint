@@ -7,7 +7,8 @@ field. It has two such walks: `checkSometimes`
 (`internal/dot/struct.go:214-248`), for a call of `web.Request`, and
 `checkSchema` (`validation/structs.go:446-499`), last for such a call that
 validates, and alone for `validation.Validate`. Between the two, a call of
-`web.Request` makes the walk of `Authorize.lean`.
+`web.Request` makes the walk of `Bind.lean`, and one that validates also that of
+`Authorize.lean`.
 The second also panics on two fields of one name, on a name with path syntax,
 and on a struct's `Rules` method that it can't call. It looks for other
 problems too, and panics on the first of all.
@@ -173,8 +174,9 @@ it has seen one. -/
 def runtime (schema skip : Bool) (w : World) (root n : Nat) : Outcome :=
   walk ⟨schema, skip, fails, false⟩ w n [] [⟨root, false, [], none⟩]
 
-/-- The analyzer's: `form.Bound`, or, with `schema`, `form.Validated`.
-`form.Requested` is the first, then `Authorize.analyze`, then the second. -/
+/-- The analyzer's: the first walk of `form.Bound`, before `Bind.analyze`, or, with
+`schema`, `form.Validated`. `form.Requested` is `form.Bound`, then
+`Authorize.analyze`, then the second. -/
 def analyze (schema skip : Bool) (w : World) (root n : Nat) : Outcome :=
   walk ⟨schema, skip, doubts, true⟩ w n [] [⟨root, false, [], none⟩]
 

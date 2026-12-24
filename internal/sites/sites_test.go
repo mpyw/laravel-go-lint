@@ -782,6 +782,7 @@ var fixtures = map[string]string{
 	"delimiter":   "validationrule",
 	"params":      "routeurl",
 	"authorize":   "webform",
+	"binding":     "webform",
 	"target":      "webform",
 }
 

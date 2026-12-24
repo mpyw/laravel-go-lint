@@ -20,9 +20,9 @@ import (
 )
 
 // The generator of forms that TestWalkAgreesWithLean,
-// TestAuthorizeWalkAgreesWithLean, and TestWalkAgreesWithTheFramework share. It
-// writes a package of struct types that hold one another, with a Sometimes in the
-// wrong place now and then.
+// TestAuthorizeWalkAgreesWithLean, TestBindWalkAgreesWithLean, and
+// TestWalkAgreesWithTheFramework share. It writes a package of struct types that
+// hold one another, with a Sometimes in the wrong place now and then.
 
 const (
 	genForms    = 60
@@ -30,6 +30,7 @@ const (
 	genTrees    = 5
 	genDotted   = 6
 	genGuarded  = 16
+	genBounds   = 24
 )
 
 // genDecls declares what the generated types use, besides one another.
@@ -61,6 +62,14 @@ type (
 
 	Tokens []int
 	tokens []int
+
+	Hook   func()
+	Parser func()
+	Code   string
+	Stamp  struct {
+		Then Hook
+		Name string "transform:\"trim\""
+	}
 )
 
 func (Guard) Authorize(*web.Request) error  { return nil }
@@ -69,11 +78,26 @@ func (Ignored) Authorize() error            { return nil }
 func (guard) Authorize(*web.Request) error  { return nil }
 func (Tokens) Authorize(*web.Request) error { return nil }
 func (tokens) Authorize(*web.Request) error { return nil }
+
+func (*Parser) UnmarshalText([]byte) error { return nil }
+func (*Code) UnmarshalText([]byte) error   { return nil }
+func (*Stamp) UnmarshalText([]byte) error  { return nil }
 `
 
 // genAuthorizers are the types with an Authorize method that a form embeds.
 var genAuthorizers = []string{
 	"Guard", "*Desk", "Ignored", "guard", "Wrapped", "wrapped", "Policy", "BadPolicy", "policy", "Tokens", "tokens",
+}
+
+// genUnbound are the types that input can't bind to.
+var genUnbound = []string{
+	"func()", "Hook", "chan int", "complex64", "complex128", "uintptr", "unsafe.Pointer", "Policy", "interface{ Close() error }",
+}
+
+// genBound are types that it can, or that no walk goes into.
+var genBound = []string{
+	"string", "key", "int", "bool", "any", "[]byte", "time.Time", "Parser", "Code", "Stamp", "map[int]func()", "Box[string]",
+	"*web.Upload", "[]*web.Upload", "web.Upload", "**web.Upload",
 }
 
 // A gen writes types to src. The struct types are named F0, F1, and so on,
@@ -266,6 +290,44 @@ func (g *gen) genGuard(name string, earlier []string) {
 	}
 }
 
+// genBinds writes the form name, whose fields may have a type that input can't
+// bind to, or a transform tag. It may embed or hold one of the earlier forms.
+// The first one has neither, and embeds a pointer that is nil.
+func (g *gen) genBinds(name string, i int, earlier []string) {
+	fmt.Fprintf(&g.src, "type %s struct {\n", name)
+	if i == 0 {
+		g.src.WriteString("\t*Desk\n}\n\n")
+		return
+	}
+	if len(earlier) > 0 && g.oneIn(4) {
+		inner := earlier[g.r.IntN(len(earlier))]
+		g.src.WriteString([]string{"\t" + inner, "\t*" + inner, "\tHeld []" + inner}[g.r.IntN(3)] + "\n")
+	}
+	wraps := []string{"%s", "%s", "*%s", "**%s", "[]%s", "[2]%s", "map[string]%s", "map[key][]%s", "map[int]%s", "validation.Sometimes[%s]", "validation.Sometimes[[]*%s]"}
+	for k := range 1 + g.r.IntN(3) {
+		typ := genBound[g.r.IntN(len(genBound))]
+		if g.oneIn(3) {
+			typ = genUnbound[g.r.IntN(len(genUnbound))]
+		}
+		tag := ""
+		switch g.r.IntN(9) {
+		case 0:
+			tag = " `json:\"-\" transform:\"trim\"`"
+		case 1:
+			tag = fmt.Sprintf(" `json:\"%s%d\"`", name, k)
+		case 2:
+			tag = " `transform:\"trim\"`"
+		case 3, 4:
+			tag = " `transform:\"lowercase\"`"
+		case 5:
+			// Text, in most places that it can be in.
+			typ, tag = []string{"string", "key"}[g.r.IntN(2)], " `transform:\"uppercase\"`"
+		}
+		fmt.Fprintf(&g.src, "\t%sField%d %s%s\n", name, k, fmt.Sprintf(wraps[g.r.IntN(len(wraps))], typ), tag)
+	}
+	g.src.WriteString("}\n\n")
+}
+
 // A genForm is a form's type, and the type that gives it to the framework,
 // which for a generic one is an instance.
 type genForm struct {
@@ -283,7 +345,7 @@ func (g *gen) write() []genForm {
 		}
 		g.names = append(g.names, name)
 	}
-	g.src.WriteString("package forms\n\nimport (\n\t\"time\"\n\n\t\"go.laravel.com/validation\"\n\t\"go.laravel.com/web\"\n)\n\nvar (\n\t_ time.Time\n\t_ *web.Request\n)\n" + genDecls)
+	g.src.WriteString("package forms\n\nimport (\n\t\"time\"\n\t\"unsafe\"\n\n\t\"go.laravel.com/validation\"\n\t\"go.laravel.com/web\"\n)\n\nvar (\n\t_ time.Time\n\t_ *web.Request\n\t_ unsafe.Pointer\n)\n" + genDecls)
 	g.src.WriteString("\n// Ruled isn't a struct.\ntype Ruled []int\n\nfunc (Ruled) Rules() validation.Rules { return validation.Rules{} }\n\n")
 	var forms []genForm
 	for i, name := range g.names {
@@ -329,6 +391,14 @@ func (g *gen) write() []genForm {
 		name := fmt.Sprintf("A%d", i)
 		g.genGuard(name, guarded)
 		guarded = append(guarded, name)
+		forms = append(forms, genForm{name, name, false})
+	}
+	// And each type that input can't bind to.
+	var bound []string
+	for i := range genBounds {
+		name := fmt.Sprintf("B%d", i)
+		g.genBinds(name, i, bound)
+		bound = append(bound, name)
 		forms = append(forms, genForm{name, name, false})
 	}
 

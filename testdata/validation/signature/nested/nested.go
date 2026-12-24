@@ -86,20 +86,20 @@ var Places = []func(r *web.Request){
 	},
 	// The framework doesn't come to an embedded struct that input can't name.
 	func(*web.Request) {
-		type form struct{ base }
-		_, _ = validation.Validate(ctx, &form{}) // want `the Rules method of nested\.form returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
+		type form struct{ base } // want `the Rules method of nested\.form returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
+		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
 		type form struct {
-			shared.Failing `json:"-"`
+			shared.Failing `json:"-"` // want `the Rules method of nested\.form returns error, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
 		}
-		_, _ = validation.Validate(ctx, &form{}) // want `the Rules method of nested\.form returns error, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
+		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
 		type form struct {
-			shared.Pointed `json:"pointed"`
+			shared.Pointed `json:"pointed"` // want `the Rules method of nested\.form returns \*validation\.Rules, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
 		}
-		_, _ = validation.Validate(ctx, &form{}) // want `the Rules method of nested\.form returns \*validation\.Rules, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
+		_, _ = validation.Validate(ctx, &form{})
 	},
 	// The form has the method of stem. The framework leaves it to the two structs in
 	// Twice, and then panics on another problem.
@@ -117,23 +117,23 @@ var Places = []func(r *web.Request){
 		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
-		type form struct{ lister }
-		_, _ = validation.Validate(ctx, &form{}) // want `the Rules method of nested\.form returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
+		type form struct{ lister } // want `the Rules method of nested\.form returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
+		_, _ = validation.Validate(ctx, &form{})
 	},
 	// A field that isn't embedded gives the form no method, and neither does a
 	// struct that embeds itself.
 	func(*web.Request) {
 		type form struct {
-			leaf
+			leaf // want `the Rules method of nested\.form returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
 			Next shared.Lister
 		}
-		_, _ = validation.Validate(ctx, &form{}) // want `the Rules method of nested\.form returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
+		_, _ = validation.Validate(ctx, &form{})
 	},
 	func(*web.Request) {
 		type form struct {
-			knot
+			knot // want `the Rules method of nested\.form returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
 			*shared.Loop
 		}
-		_, _ = validation.Validate(ctx, &form{}) // want `the Rules method of nested\.form returns \[\]validation\.Rule, so Laravel would ignore it: declare it as func \(\*nested\.form\) Rules\(\) validation\.Rules`
+		_, _ = validation.Validate(ctx, &form{})
 	},
 }
