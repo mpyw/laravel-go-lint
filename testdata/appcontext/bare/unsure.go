@@ -4,10 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"go.laravel.com"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
-	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/queuetest"
 )
@@ -83,11 +81,6 @@ func Unsure(ctx context.Context, h holder, t custom) {
 	// One call gives every argument.
 	queuetest.Attempt(attempt())
 
-	// The panic needs a receiver without an application of its own, or names
-	// one function or another.
-	_, _, _ = cache.Use("redis").Get[string](context.Background(), "k")
-	_ = mail.To(mail.Address{Email: "a@example.com"}).Send(context.Background(), nil)
-	_, _ = model.Query[user]().First(context.Background())
+	// The panic names one function or another.
 	_ = model.Create(context.Background(), &user{})
-	_, _ = laravel.Once(func(context.Context) (int, error) { return 0, nil })(context.Background())
 }

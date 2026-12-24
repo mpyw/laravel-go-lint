@@ -1,10 +1,10 @@
 # Application, config and console
 
-Background work, the types of services, and the prompts of a command are checked today. The other checks are [planned](#what-is-still-planned).
+Work that runs later, the types of services, and the prompts of a command are checked today. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
-| [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent |
+| [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent, [work after a commit](#work-that-uses-a-transaction-that-has-ended) that uses the transaction, and [cleanup](#cleanup-that-uses-the-request) that uses the request |
 | [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as a pointer to the pointer that `laravel.ServicesOf` asks for |
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
 
@@ -103,6 +103,80 @@ r.Background(func(ctx context.Context) error {
 The analyzer reports `r`, `r.Context()`, and a variable that starts as one of them, given to a function of `db`, `model`, or `httpclient` that takes a context and returns an error. It follows them into the functions of your own packages.
 
 It assumes two things. The function that starts the work doesn't wait for it. And the `r` that a function is given has the context that Laravel cancels, not one that the caller made with `context.WithoutCancel`.
+
+#### Work that uses a transaction that has ended
+
+`db.AfterCommit` and `laravel.Background` run their function after the commit when their context is a transaction's. A query with that context then fails each time. The function's own `ctx` is outside the transaction, and works. A rollback drops the work.
+
+The report is in the framework's words. The work already runs after the commit, so the fix is to use its own `ctx`. `db.Outside(tx)`, which the words offer too, is still canceled with the `r` that opened the transaction, so it can fail once the response is sent.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+db.Transaction(r, func(tx context.Context) error {
+	laravel.Background(tx, func(ctx context.Context) error {
+		return model.Create(tx, &order)
+	})
+
+	return nil
+})
+```
+
+</td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(r, func(tx context.Context) error {
+	return db.AfterCommit(tx, func(ctx context.Context) error {
+		_, err := db.Table("orders").Count(tx)
+
+		return err
+	})
+})
+```
+
+</td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit</code></td>
+</tr>
+</tbody>
+</table>
+
+In a nested transaction, the work waits for the outermost commit, so the context of each transaction around it is over.
+
+#### Cleanup that uses the request
+
+`r.AfterResponse` runs its function after Laravel has canceled the request's context. A query or an HTTP request with `r` fails there each time, with `context canceled`. The function is given no context and returns no error, so nothing shows the failure unless the function does. `context.WithoutCancel(r)` works there.
+
+The report is in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+r.AfterResponse(func() {
+	_ = model.Create(r, &order)
+})
+```
+
+</td>
+<td><code>r is canceled before this function runs, so model.Create fails: use context.WithoutCancel(r) instead</code></td>
+</tr>
+</tbody>
+</table>
 
 ### servicetype
 
@@ -316,6 +390,22 @@ db.AfterCommit(r, func(ctx context.Context) error {
 <td>
 
 ```go
+db.Transaction(r, func(tx context.Context) error {
+	r.Background(func(ctx context.Context) error {
+		return model.Create(tx, &order)
+	})
+
+	return nil
+})
+```
+
+</td>
+<td><code>r</code> has no transaction, so this work starts at once. It passes when it is faster than the commit. The function of a <code>cache.Flexible</code> in a transaction doesn't wait for the commit either.</td>
+</tr>
+<tr>
+<td>
+
+```go
 work := func(ctx context.Context) error {
 	return model.Create(r, &order)
 }
@@ -328,9 +418,9 @@ r.Background(work)
 </tbody>
 </table>
 
-It is silent too on a method called through an interface, on an `r` that the function assigns, and on a context derived from the request's, such as one of `log.With(r, ...)`. In a transaction that `r` opens, [`dbtransaction`](database.md#dbtransaction) reports the `r` in the function of a `cache.Flexible`, so this analyzer doesn't.
+It is silent too on a method called through an interface, on an `r` that the function assigns, and on a context derived from the request's, such as one of `log.With(r, ...)`. In a transaction that `r` opens, [`dbtransaction`](database.md#dbtransaction) reports most uses of that `r` in the function of a `cache.Flexible` or an `r.AfterResponse`, and this analyzer reports only the others. A query with a transaction's context has a report only when it is written in the call, from `db.Table` or `model.Query`, since `On` may give it another connection.
 
-The cases are in [`background.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/background/background.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/background/unsure.go).
+The cases are in [`background`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/background) and [`outlived`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/outlived).
 
 ### Silent cases of `servicetype`
 
@@ -488,11 +578,12 @@ The cases are in [`prompted.go`](https://github.com/mpyw/laravel-go-lint/blob/ma
 | Check | What it shows |
 | --- | --- |
 | [Background work](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/background) | The oracle sends a request to each case, and holds its work until the response is sent. Each work with a report must then fail with `context canceled`, and each without one must pass. |
+| [Work after a commit](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/outlived) | The oracle commits the transaction of each case. Each work with a report must then fail with the framework's words, and each without one must pass. |
 | [Services](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/registered) | The oracle builds an application with each case, and asks it for the services. Each with a report must panic, and hold services of the type that the report names. Each without one must not panic. |
 | [Prompts](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/prompted) | The oracle runs each prompt. One with a report must return the error in the report's words, and one without must not return such an error. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
-The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), families O and L.
+The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), families O and M.
 
 ## What is still planned
 

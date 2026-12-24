@@ -34,6 +34,9 @@ const (
 	// Heard is the job of laravel.ListenQueued, which dispatches one for each
 	// event, and lists the zero value of its type itself (laravel/listen.go:180).
 	Heard
+	// Called is a callback, which runs when the jobs of a batch or a chain end. A
+	// slice of them is one value, and no callback.
+	Called
 )
 
 // A taker is the place of the first job or workflow in a function's arguments,
@@ -48,6 +51,7 @@ const (
 	client   = "(*go.laravel.com/queue.Queue)."
 	pending  = "(*go.laravel.com/queue.PendingDispatch)."
 	chain    = "(*go.laravel.com/queue.Chain)."
+	batch    = "(*go.laravel.com/queue.PendingBatch)."
 	attempt  = "(*go.laravel.com/queue.Attempt)."
 	schedule = "(*go.laravel.com/schedule.Schedule)."
 	listener = "go.laravel.com.ListenQueued"
@@ -58,8 +62,8 @@ const (
 // takers are the exported functions of queue, schedule, and laravel that take
 // jobs, but for (*queue.Queue).Attempt, which runs one in a test.
 // TestTakersAreTheFrameworks reads the framework's source for them. The
-// callbacks of a batch and a chain are no jobs, so the functions that take one
-// aren't here. laravel.ListenQueued takes a function that makes one.
+// callbacks of a batch and a chain are no jobs, so the functions that take one are
+// in callers. laravel.ListenQueued takes a function that makes one.
 var takers = map[string]taker{
 	queue + "Dispatch":                 {1, One},
 	queue + "DispatchSync":             {1, One},
@@ -84,6 +88,15 @@ var takers = map[string]taker{
 	"(*go.laravel.com.Registrar).Jobs": {0, Listed},
 }
 
+// callers are the exported methods of queue that take callbacks.
+// TestCallersAreTheFrameworks reads the framework's source for them.
+var callers = map[string]taker{
+	batch + "Then":    {0, Called},
+	batch + "Catch":   {0, Called},
+	batch + "Finally": {0, Called},
+	chain + "Catch":   {0, Called},
+}
+
 // starters are the exported functions of workflow and laravel that take
 // workflows, but for (*workflow.Workflows).Save, which saves a run for a test.
 // TestStartersAreTheFrameworks reads the framework's source for them.
@@ -95,7 +108,8 @@ var starters = map[string]taker{
 	"(*go.laravel.com.Registrar).Workflows": {0, Listed},
 }
 
-// A Value is a value that a package gives the framework as a job or a workflow.
+// A Value is a value that a package gives the framework as a job, a callback, or a
+// workflow.
 type Value struct {
 	// Type is the type of the value. It is never an interface, or a type
 	// parameter, whose values have a type that isn't known. A nil in a list has
@@ -123,11 +137,15 @@ func (v Value) Fix(use string) string {
 // Jobs returns the jobs of the package, in the order of its source.
 func Jobs(pass *analysis.Pass) []Value { return find(pass, takers, "Jobs") }
 
+// Callbacks returns the callbacks of the package's batches and chains, in the order
+// of its source.
+func Callbacks(pass *analysis.Pass) []Value { return find(pass, callers, "") }
+
 // Workflows returns the workflows of the package, in the order of its source.
 func Workflows(pass *analysis.Pass) []Value { return find(pass, starters, "Workflows") }
 
 // find returns the values that the package gives to one of takers, or lists in
-// the field of laravel.Options called list.
+// the field of laravel.Options called list, unless that is "".
 func find(pass *analysis.Pass, takers map[string]taker, list string) []Value {
 	f := finder{info: pass.TypesInfo, takers: takers, list: list}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)

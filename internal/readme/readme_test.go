@@ -430,6 +430,36 @@ var (
 )
 `
 
+// The JSON preamble declares what the JSON page's examples use. The request is given
+// to the function around an example.
+const jsonPreamble = `package %s
+
+import (
+	"context"
+	"sync"
+	"time"
+
+	"go.laravel.com"
+	"go.laravel.com/queue"
+	"go.laravel.com/web"
+)
+
+type Import struct{}
+
+func (Import) Handle(ctx context.Context) error { return nil }
+
+var (
+	_    context.Context
+	_    sync.Mutex
+	_    time.Duration
+	_    laravel.Options
+	_    queue.Options
+	_    *web.Request
+)
+`
+
+// The app preamble declares what the app page's examples use. The request is
+// given to the function around an example.
 // The app preamble declares what the app page's examples use. The request, a
 // context, and the console are given to the function around an example.
 const appPreamble = `package %s
@@ -484,17 +514,30 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/schema"
 	"go.laravel.com/validation"
+	"go.laravel.com/web"
 )
 
 type SendMail struct{}
 
 func (SendMail) Handle(context.Context) error { return nil }
 
-type User struct{ ID int64 }
+type User struct {
+	ID    int64
+	Posts []Post ` + "`model:\"has_many\"`" + `
+}
+
+type Post struct {
+	ID     int64
+	UserID int64
+	User   *User ` + "`model:\"belongs_to\"`" + `
+}
+
+func count(context.Context) (int, error) { return 0, nil }
 
 func (User) AuthIdentifier() string    { return "1" }
 func (User) AuthPassword() string      { return "" }
@@ -505,6 +548,14 @@ var (
 	conn     *db.DB
 	form     struct{ Name string }
 	transfer func(context.Context) error
+	r        *web.Request
+	customer mail.Address
+	shipped  mail.Mailable
+	post     *Post
+	values   db.Values
+	_        testing.TB
+
+	CountUsers = laravel.Once(count)
 	_        time.Duration
 	_        cache.Cache
 	_        config.Config
@@ -514,6 +565,29 @@ var (
 	_        = queue.From
 	_        = schema.HasTable
 	_        = validation.Validate[struct{ Name string }]
+)
+`
+
+// The events preamble declares what the events page's examples use.
+const eventsPreamble = `package %s
+
+import (
+	"context"
+
+	"go.laravel.com/mail"
+	"go.laravel.com/notification"
+	"go.laravel.com/slack"
+	"go.laravel.com/sms"
+)
+
+type User struct{ ID int64 }
+
+var (
+	_ context.Context
+	_ mail.Message
+	_ notification.Messages
+	_ slack.Message
+	_ sms.Text
 )
 `
 
@@ -593,7 +667,9 @@ var (
 	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"app.md":         {appPreamble, nil, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"},
 	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
+	"json.md":        {jsonPreamble, nil, "func _(r *web.Request) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
+	"events.md":      {eventsPreamble, nil, ""},
 }
 
 // split cuts an example into the declarations it opens with and the
@@ -610,6 +686,7 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "type "),
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
+			strings.HasPrefix(line, ") ("), // the results of a function whose parameters have lines of their own
 			strings.HasPrefix(line, "}"):
 			continue
 		}

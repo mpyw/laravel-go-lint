@@ -1,6 +1,6 @@
 # Sites
 
-This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, `go.laravel.com/middleware`, `go.laravel.com/queue`, `go.laravel.com/workflow`, and `go.laravel.com/console`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, `go.laravel.com/middleware`, `go.laravel.com/queue`, `go.laravel.com/workflow`, `go.laravel.com/notification`, `go.laravel.com/sms`, `go.laravel.com/slack`, and `go.laravel.com/console`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
 Each site has one row, which says whether an analyzer reports it, and if not, why not.
 `TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
 
@@ -22,8 +22,10 @@ Together they hold all the framework code that a call into a checked package can
 `dbquery` and `dbmigrate` check calls of `db`, `builderresult` calls of `web` and `view`, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
 `validationform`, `validationrule`, and `webform` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 `inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
-`backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports are no words of a site, since the error is `context canceled`, of the standard library.
-`servicetype` checks calls of `laravel`, which is listed. Its reports are in words of its own (L1 in `INVARIANTS.md`), since those of `laravel/laravel.go:828` don't say that services of nearly the type are registered. So that row is Missed.
+`backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports on a request are no words of a site, since the error is `context canceled`, of the standard library. Those on a transaction are the words of `db/tx.go:270`.
+`notification` checks the messages of `sms`, `slack`, and `mail`. The last is listed since `notification` imports it.
+`jsonvalue` checks the jobs and callbacks given to `queue`, which is listed. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643` go on with the words of `encoding/json/v2`, which vary.
+`servicetype` checks calls of `laravel`, which is listed. Its reports are in words of its own (M1 in `INVARIANTS.md`), since those of `laravel/laravel.go:828` don't say that services of nearly the type are registered. So that row is Missed.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
@@ -55,6 +57,7 @@ It reads the source without its types, so it doesn't see words written in any ot
 - `web.Error`'s `Error` method returns the phrase of an HTTP status, which `internal/reason` gives (`web/error.go:158`).
 - `web.InputError`'s returns what its method `summary` gives: the message of the first field that failed, which the field's rule wrote, or `The given data was invalid.`, translated, with a translated `(and :count more errors)` after it when more fail (`web/error.go:202`).
 - The `telemetry.Failure` that a request's trace span gets for a status of 500 or more has the phrase of that status, from `net/http` (`web/tracing.go:47`).
+- `slack.Message`'s `Validate` joins the problems that its `check` appended to a slice, such as `has no text`, and `slack/check.go:32` returns them. #4 plans the check of each that constants decide.
 
 The shapes are:
 
@@ -90,7 +93,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `started` and `uncalled`, whose words are `workflow`'s own (J8 and J11), or of `registered`, whose words are `servicetype`'s own (L1), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob` and `workflow`, for which it checks that the dispatch or the start fails, or that the method isn't called, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard, and `servicetype`'s, for which it checks that `ServicesOf` panics on the type that the report names.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `started` and `uncalled`, whose words are `workflow`'s own (J8 and J11), or of `registered`, whose words are `servicetype`'s own (M1), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob` and `workflow`, for which it checks that the dispatch or the start fails, or that the method isn't called, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard, and `servicetype`'s, for which it checks that `ServicesOf` panics on the type that the report names.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -109,6 +112,9 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
 | `queue` | 0 | 46 | 18 | 5 | 69 |
 | `workflow` | 5 | 26 | 29 | 1 | 61 |
+| `notification` | 3 | 14 | 1 | 0 | 18 |
+| `sms` | 0 | 12 | 1 | 0 | 13 |
+| `slack` | 0 | 14 | 11 | 2 | 27 |
 | `console` | 3 | 8 | 11 | 1 | 23 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
@@ -116,7 +122,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 20 | 66 | 50 | 9 | 145 |
+| `db` | 21 | 66 | 49 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -144,7 +150,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 188 | 598 | 265 | 59 | 1110 |
+| total | 192 | 638 | 277 | 61 | 1168 |
 
 ## Sites
 
@@ -419,9 +425,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/queue.go:552` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
 | `queue/queue.go:569` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
 | `queue/queue.go:607` | error | `"queue: %s is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"` | Missed | MR228 |
-| `queue/queue.go:611` | error | `"queue: the job %s couldn't be encoded: %w"` | Missed | #12, #15 |
+| `queue/queue.go:611` | error | `"queue: the job %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR303 |
 | `queue/queue.go:615` | error | `"queue: %w"` | Missed | #12, MR232 |
-| `queue/queue.go:643` | error | `"queue: the callback %s couldn't be encoded: %w"` | Missed | #12, #15 |
+| `queue/queue.go:643` | error | `"queue: the callback %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR303 |
 | `queue/queue.go:652` | error | `"queue: %T isn't a job the application knows: add %T{} to laravel.Options.Jobs"` | Missed | #12, MR228 |
 | `queue/queue.go:695` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reports a stored job whose connection was removed from the configuration since it was dispatched. |
 | `queue/worker.go:74` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
@@ -491,13 +497,71 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/workflow.go:246` | error | `"the method %s.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error"` | Reported | workflow: J7 |
 | `workflow/workflow.go:253` | error | `"the method %s.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error"` | Reported | workflow: J7 |
 | `workflow/workflow.go:277` | error | `"workflow: %T isn't a workflow the application knows: add %T{} to laravel.Options.Workflows"` | Missed | #12, MR266 |
+| `notification/channel.go:73` | panic | `"notification: the %s route in notification.Routes is a %T, but the channel takes a %s"` | Reported | notification: Z4 |
+| `notification/channel.go:95` | error | `"notification: the queued %s message doesn't decode: %w"` | Missed | MR300 |
+| `notification/channel.go:136` | panic | `"notification: %T can't receive the %s channel: implement %s"` | Reported | notification: Z1, Z2 |
+| `notification/mail.go:21` | panic | `"notification: the notifier has no mailer: set Options.Mailer"` | Missed | MR297 |
+| `notification/notification.go:132` | error | `"notification: a channel has no name: build channels with notification.NewChannel"` | Missed | #4, MR297 |
+| `notification/notification.go:134` | error | `"notification: two channels are named %q"` | Missed | #4, MR297 |
+| `notification/notification.go:136` | error | `"notification: the channels %q and %q both send %s"` | Missed | #4, MR297 |
+| `notification/notification.go:189` | error | `"notification: %T on %s: %w"` | Missed | #4, MR299 |
+| `notification/notification.go:223` | error | `"notification: %T on %s: %w"` | Missed | #15 |
+| `notification/notification.go:242` | error | `"notification: %T on %s: %w"` | Missed | MR297 |
+| `notification/notification.go:280` | error | `"notification: %T for %T: %w"` | Out of scope | It wraps the error that the application's own `Messages` method returns. |
+| `notification/notification.go:285` | error | `"notification: %T for %T: %w"` | Missed | #4, MR298 |
+| `notification/notification.go:319` | panic | `"notification: no channel sends %T: register the channel's package, or add the channel to Options.NotificationChannels"` | Reported | notification: Z3 |
+| `notification/notification.go:327` | error | `"the %s message: %w"` | Missed | #4, MR298 |
+| `notification/notification.go:355` | error | `"mail: the email can't be queued: %w"` | Missed | #15 |
+| `notification/notification.go:362` | error | `"the %s message can't be queued: %w"` | Missed | #15 |
+| `notification/queue.go:87` | error | `"notification: there's no channel named %q to send a queued message"` | Missed | MR297 |
+| `notification/queue.go:99` | error | `"notification: Queue needs Options.Queue, which laravel.New sets"` | Missed | MR297 |
+| `sms/channel.go:47` | error | `"sms: the message has no text"` | Missed | #4 |
+| `sms/channel.go:50` | error | `"sms: the sender %q must be a number or a sender ID"` | Missed | MR298 |
+| `sms/message.go:46` | error | `"sms: the phone number %q must be in E.164 form, such as +15555550123"` | Missed | #4 |
+| `sms/sms.go:138` | error | `"laravel: SMS_SENDER is set to %q, which isn't a sender: use one of %s"` | Missed | MR298 |
+| `sms/sms.go:249` | panic | `"sms: there's no sender named %q: use one of %s"` | Missed | MR298 |
+| `sms/sms.go:316` | error | `"sms: Queue needs Options.Queue, which laravel.New sets"` | Missed | MR297 |
+| `sms/sms.go:320` | error | `"sms: the message can't be queued: %w"` | Missed | MR298 |
+| `sms/sms.go:335` | error | `"sms: the queued message doesn't decode: %w"` | Missed | MR297 |
+| `sms/sms.go:339` | error | `"sms: there's no sender named %q to send a queued message: use one of %s"` | Missed | MR297 |
+| `sms/telnyx.go:57` | error | `"sms: the Telnyx sender has no API key: set TELNYX_KEY or TELNYX_API_KEY"` | Missed | MR298 |
+| `sms/telnyx.go:66` | error | `"sms: the Telnyx sender needs a number to send from or a messaging profile: set SMS_FROM or TELNYX_MESSAGING_PROFILE_ID"` | Missed | MR298 |
+| `sms/telnyx.go:76` | error | `"sms: couldn't send the message to Telnyx: %w"` | Missed | MR298 |
+| `sms/telnyx.go:114` | error | `"sms: Telnyx rejected the message with HTTP %d: %s"` | Out of scope | It depends on what Telnyx answers. |
+| `slack/action.go:147` | error | `"slack: the interaction has no response URL to reply to"` | Missed | MR299 |
+| `slack/action.go:151` | error | `"slack: couldn't send the reply to Slack: no response arrived"` | Out of scope | It depends on the network. |
+| `slack/action.go:154` | error | `"slack: Slack refused the reply with HTTP %d: %s"` | Out of scope | It depends on what Slack answers. |
+| `slack/action.go:190` | error | `"slack: the queued action %s doesn't decode: %w"` | Missed | MR297 |
+| `slack/action.go:205` | error | `"slack: there's no action named %s: add a value of its type to laravel.Options.SlackActions"` | Missed | MR297 |
+| `slack/action.go:213` | error | `"slack: the action %s doesn't decode; did its fields change after the message was sent? %w"` | Missed | #15 |
+| `slack/action.go:355` | error | `"slack: the interaction doesn't name the message that holds the element"` | Internal | `Interactions` answers the request that it can't read with words of its own (`slack/action.go:259`). |
+| `slack/action.go:404` | error | `"is nil"` | Internal | `check.action` puts it after `couldn't be encoded: ` in a problem of the message (`slack/check.go:137`), which `slack/check.go:32` returns. |
+| `slack/bot.go:105` | error | `"slack: an action is nil: list a value of each action type, such as actions.Refund{}"` | Missed | MR299 |
+| `slack/bot.go:110` | error | `"slack: %s and %s are both named %s: give one an ActionName method"` | Missed | #4 |
+| `slack/bot.go:116` | error | `"slack: the action %s can't be unique: Slack sends each click with its own interaction"` | Missed | MR299 |
+| `slack/check.go:32` | error | `"slack: the message can't be sent: %v"` | Missed | #4 |
+| `slack/install.go:55` | panic | `"slack.AuthorizeURL needs your Slack app's client ID: set SLACK_CLIENT_ID"` | Missed | MR299 |
+| `slack/install.go:71` | error | `"slack: Install needs your Slack app's credentials: set SLACK_CLIENT_ID and SLACK_CLIENT_SECRET"` | Missed | MR299 |
+| `slack/install.go:77` | error | `"slack: couldn't reach Slack to install the app: %w"` | Out of scope | It depends on the network. |
+| `slack/install.go:96` | error | `"slack: Slack refused the installation with HTTP %d"` | Out of scope | It depends on what Slack answers. |
+| `slack/install.go:100` | error | `"slack: Slack's answer doesn't decode: %w"` | Out of scope | It depends on what Slack answers. |
+| `slack/install.go:103` | error | `"slack: Slack refused the installation: %s"` | Out of scope | It depends on what Slack answers. |
+| `slack/route.go:68` | error | `"slack: the route has a channel and a webhook: give it one"` | Missed | #4 |
+| `slack/route.go:71` | error | `"slack: the route has no channel or webhook: set Channel or Webhook"` | Missed | #4 |
+| `slack/route.go:99` | error | `"slack: the route has no bot token: set SLACK_BOT_TOKEN or give the route a Token"` | Missed | MR299 |
+| `slack/route.go:109` | error | `"slack: couldn't send the message to Slack: %w"` | Out of scope | It depends on the network. |
+| `slack/route.go:112` | error | `"slack: Slack refused the message with HTTP %d"` | Out of scope | It depends on what Slack answers. |
+| `slack/route.go:120` | error | `"slack: Slack's answer doesn't decode: %w"` | Out of scope | It depends on what Slack answers. |
+| `slack/route.go:123` | error | `"slack: Slack refused the message: %s"` | Out of scope | It depends on what Slack answers. |
+| `slack/route.go:138` | error | `"slack: couldn't send the message to Slack's webhook: no response arrived"` | Missed | MR299 |
+| `slack/route.go:141` | error | `"slack: Slack's webhook refused the message with HTTP %d: %s"` | Out of scope | It depends on what Slack answers. |
 | `console/console.go:350` | error | `"exit status %d"` | Out of scope | The words of a `console.Exit`, by which a command's own code ends with a status that it chooses. It's no mistake. |
 | `console/progress.go:151` | error | `"%v"` | Internal | No error. The `Fail` of a spinner has the name of a recorder, `validation`'s `Field.Fail`. It prints the spinner's label, and `Spin` returns the work's own error. |
 | `console/prompt.go:211` | error | `"Answer yes or no."` | Missed | MR312 |
 | `console/prompt.go:388` | error | `"Choose one of the options, by its name or its number."` | Missed | MR312 |
 | `console/prompt.go:480` | error | `"Choose from the options, by their names or numbers, separated by commas."` | Missed | MR312 |
 | `console/prompt.go:543` | error | `"console: the search prompt %q requires a search function"` | Missed | MR313 |
-| `console/prompt.go:547` | error | `"console: the search prompt %q doesn't accept a default"` | Reported | consoleprompt: L6, L9 |
+| `console/prompt.go:547` | error | `"console: the search prompt %q doesn't accept a default"` | Reported | consoleprompt: M6, M9 |
 | `console/prompt.go:602` | error | `` "the answer `%s` to `%s` isn't among the results for %q" `` | Out of scope | The results are what the search function returns when it runs. |
 | `console/prompt.go:605` | error | `` "the answer `%s` to `%s` isn't accepted: %w" `` | Out of scope | The command's own check refuses one of the results, which the search function returns when it runs. |
 | `console/prompt.go:662` | error | `` "the prompt `%s` needs an answer: no results" `` | Out of scope | The input ends, and what it holds is what a person types. |
@@ -506,11 +570,11 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `console/prompt.go:698` | error | `"Choose one of the options, by its name or its number."` | Out of scope | The input ends, and what it holds is what a person types. |
 | `console/prompt.go:706` | error | `` "the prompt `%s` needs an answer: %w" `` | Out of scope | The input ends, and what it holds is what a person types. |
 | `console/prompt.go:773` | error | `"Choose at least one option."` | Missed | MR312 |
-| `console/prompt.go:838` | error | `"console: the default %v of the prompt %q is a %T, but its answers are %v"` | Reported | consoleprompt: L6, L7 |
+| `console/prompt.go:838` | error | `"console: the default %v of the prompt %q is a %T, but its answers are %v"` | Reported | consoleprompt: M6, M7 |
 | `console/prompt.go:844` | error | `"console: the default %v of the prompt %q isn't one of its choices"` | Missed | #11 |
 | `console/prompt.go:851` | error | `` "the prompt `%s` needs an answer, but nobody can give one: pass the value as an option" `` | Out of scope | Whether anybody can answer depends on how the command is run. |
 | `console/prompt.go:854` | error | `` "the prompt `%s` needs an answer, but nobody can give one: pass the value as an option, or give the prompt %s" `` | Out of scope | Whether anybody can answer depends on how the command is run. MR314 is of a default that the prompt ignores. |
-| `console/prompt.go:863` | error | `"console: the prompt %q validates its answers as %v, but they're %v"` | Reported | consoleprompt: L6, L8 |
+| `console/prompt.go:863` | error | `"console: the prompt %q validates its answers as %v, but they're %v"` | Reported | consoleprompt: M6, M8 |
 | `console/prompt.go:878` | error | `"An answer is required."` | Missed | MR312 |
 | `console/prompt.go:920` | error | `` "the answer `%s` to `%s` isn't accepted: %w" `` | Missed | MR312 |
 | `console/prompt.go:980` | error | `` "the prompt `%s` needs an answer: %w" `` | Out of scope | The input ends, and what it holds is what a person types. |
@@ -859,7 +923,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/serial.go:79` | error | `"db: a nested transaction on this transaction is still open, and a query would run inside it: run queries inside db.Transaction with the ctx its function receives, and give goroutines of your own db.Concurrent(ctx)"` | Missed | MR193 |
 | `db/serial.go:84` | error | `"db: a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries"` | Missed | #10 |
 | `db/tx.go:81` | panic | `"%v"` | Internal | It re-raises whatever the callback of `complete` panicked with, after the rollback. The words are those of the panic it forwards: the user's own, or another site's, which has its own row. |
-| `db/tx.go:270` | error | `"db: the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"` | Out of scope | It depends on whether work outlives its transaction at run time. #10 lists goroutines and transactions as not planned (R-5, R-6). |
+| `db/tx.go:270` | error | `"db: the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"` | Reported | backgroundctx: O7 |
 | `db/tx.go:293` | error | `"db: Commit needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |
 | `db/tx.go:346` | error | `"db: Rollback needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |
 | `db/tx.go:507` | error | `"db: the transaction committed, but work that waited for the commit failed: %v"` | Out of scope | `AfterCommitError` wraps the error of work that waited for a commit, which that work returns when it runs. |
@@ -1015,7 +1079,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `internal/scope/finish.go:94` | panic | `"%s cannot register a callback after its unit of work has already finished; wait for spawned goroutines before returning or start independent work with laravel.Background"` | Out of scope | It depends on whether the unit of work has finished when `laravel.OnFinish` or `laravel.OnFinishFor` runs, as in a goroutine that outlives it, which is state at run time. |
 | `internal/scope/finish.go:168` | error | `"panic: %v"` | Out of scope | It logs a panic in the application's own finish callback when it runs. |
 | `internal/scope/once.go:71` | panic | `"%s: the function calls itself with the same key while it computes the value, directly or through another value it needs, so it would wait for itself forever; compute the inner value with another function or key"` | Missed | #11 |
-| `internal/scope/scope.go:54` | panic | `"%v needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()"` | Reported | appcontext: X1 |
+| `internal/scope/scope.go:54` | panic | `"%v needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()"` | Reported | appcontext: X1, X6, X8 |
 | `internal/translations/files.go:31` | error | `"the translations can't be read: %w"` | Out of scope | It wraps the error of reading the directory of an `fs.FS` at startup. |
 | `internal/translations/files.go:42` | error | `"the translations can't be read: %w"` | Out of scope | It wraps the error of reading a file of an `fs.FS` at startup. |
 | `internal/translations/files.go:46` | error | `"the translations in %s aren't valid: %w"` | Missed | MR100 |

@@ -16,7 +16,11 @@ import (
 // must follow, or must not take for certain.
 const shapesSource = `package shape
 
-import "context"
+import (
+	"context"
+	"crypto/rand"
+	"slices"
+)
 
 type key struct{}
 
@@ -157,6 +161,24 @@ func InLoop(ctx context.Context, names []string) {
 
 func InCondition(ctx context.Context, a bool) bool { return a && get(ctx, "shape.InCondition") != nil }
 
+func Counts(ctx context.Context) *App {
+	n := 0
+	n++
+	if n > 0 {
+		return nil
+	}
+	return get(ctx, "shape.Counts")
+}
+
+func Subtracts(ctx context.Context) *App {
+	n := 0
+	n -= 1
+	if n < 0 {
+		return nil
+	}
+	return get(ctx, "shape.Subtracts")
+}
+
 func Later(ctx context.Context) { go get(ctx, "shape.Later") }
 
 func InLiteral(ctx context.Context) func() *App {
@@ -268,6 +290,259 @@ type application struct{ context.Context }
 func unexported(ctx context.Context) *App { return get(ctx, "shape.unexported") }
 
 func NoContext() *App { return unexported(context.Background()) }
+
+// The receivers that have no application of their own, and those that may.
+
+type Query struct {
+	app   *App
+	table string
+	list  []string
+}
+
+func Table(name string) *Query { return &Query{table: name} }
+
+func Both(name string) *Query { return Table(name).Where("a") }
+
+func Owned(app *App) *Query { return &Query{app: app} }
+
+func (q *Query) clone() *Query {
+	c := *q
+	c.list = append([]string{}, c.list...)
+	return &c
+}
+
+func (q *Query) in(ctx context.Context, function string) *App {
+	if q.app != nil {
+		return q.app
+	}
+	return get(ctx, function)
+}
+
+func (q *Query) Get(ctx context.Context) *App { return q.in(ctx, "shape.Query.Get") }
+
+func (q *Query) All(ctx context.Context) *App {
+	for {
+		if app := q.Get(ctx); app != nil {
+			return app
+		}
+	}
+}
+
+func byGet(ctx context.Context, q *Query) *App { return q.Get(ctx) }
+
+func through(ctx context.Context, q *Query, read func(context.Context, *Query) *App) *App {
+	return read(ctx, q)
+}
+
+func (q *Query) Through(ctx context.Context) *App { return through(ctx, q, byGet) }
+
+func run(ctx context.Context, read func(context.Context) *App) *App { return read(ctx) }
+
+func (q *Query) ByMethod(ctx context.Context) *App { return run(ctx, q.Get) }
+
+func (q *Query) Joined(ctx context.Context) *App {
+	if len(q.list) == 0 {
+		return nil
+	}
+	return q.in(ctx, "shape.Query.Joined")
+}
+
+func (q *Query) Where(name string) *Query {
+	c := q.clone()
+	c.list = append(c.list, name)
+	return c
+}
+
+func (q *Query) If(a bool, name string) *Query {
+	if !a {
+		return q
+	}
+	return q.Where(name)
+}
+
+func (q *Query) Each(names []string) *Query {
+	for _, name := range names {
+		q = q.Where(name)
+	}
+	return q
+}
+
+func (q *Query) Named(names []string) *Query {
+	c := q.clone()
+	for _, name := range names {
+		c.table = name
+	}
+	return c
+}
+
+func (q *Query) Copied(app *App) *Query {
+	c := *q
+	c.app = app
+	return q
+}
+
+func (q *Query) On(app *App) *Query {
+	c := q.clone()
+	c.app = app
+	return c
+}
+
+func (q *Query) Maybe(a bool, app *App) *Query {
+	if !a {
+		return q
+	}
+	return q.On(app)
+}
+
+func (q *Query) When(change func(*Query) *Query) *Query { return change(q) }
+
+func (q *Query) Tap(look func(*Query)) *Query {
+	look(q)
+	return q
+}
+
+func (q *Query) TapBy(look func(*Query)) *Query {
+	q.Tap(look)
+	return q
+}
+
+type Filler interface{ Fill(q *Query) }
+
+func (q *Query) FillBy(f Filler) *Query {
+	f.Fill(q)
+	return q
+}
+
+func (q *Query) TapLiteral(run func(func()), look func(*Query)) *Query {
+	run(func() { look(q) })
+	return q
+}
+
+func (q *Query) Set(app *App) *Query {
+	other := q
+	other.app = app
+	return q
+}
+
+func (q *Query) SetBy(app *App) *Query {
+	q.Set(app)
+	return q
+}
+
+func (q *Query) SetLater(app *App) *Query {
+	defer q.Set(app)
+	return q
+}
+
+func (q *Query) SetEach(apps []*App) *Query {
+	for _, app := range apps {
+		if q.app != nil {
+			return q
+		}
+		q.Set(app)
+	}
+	return Table("a")
+}
+
+type Bag struct {
+	list []string
+}
+
+func NewBag() *Bag { return &Bag{} }
+
+func (b *Bag) Get(ctx context.Context) *App {
+	if len(b.list) > 0 {
+		return nil
+	}
+	return get(ctx, "shape.Bag.Get")
+}
+
+func (b *Bag) Twice() *Bag {
+	c := *b
+	c.list = slices.Concat(b.list, b.list)
+	return &c
+}
+
+func (b *Bag) Add(name string) *Bag { return &Bag{append(b.list, name)} }
+
+type Store struct{ name string }
+
+func Use(name string) *Store { return &Store{name} }
+
+func (s *Store) Get(ctx context.Context) *App {
+	switch {
+	case s.name != "":
+		return get(ctx, "shape.Use")
+	default:
+		return get(ctx, "shape.Store")
+	}
+}
+
+// A Builder needs nothing itself, but gives a value that does.
+type Builder struct{ name string }
+
+func Build() *Builder { return &Builder{} }
+
+func (b *Builder) Name(name string) *Builder { return &Builder{name} }
+
+func (b *Builder) Query() *Query { return Table(b.name) }
+
+// A Plain gives nothing that does.
+type Plain struct{ name string }
+
+func NewPlain() *Plain { return &Plain{} }
+
+func (p *Plain) Name(name string) *Plain { return &Plain{name} }
+
+// A Key is of the store that gave it.
+type Key struct {
+	store *Store
+	owner string
+}
+
+func (s *Store) Key() *Key { return &Key{s, rand.Text()} }
+
+func (s *Store) OldKey(owner string) *Key { return &Key{s, owner} }
+
+func (k *Key) Drop(ctx context.Context) *App {
+	if k.owner == "" {
+		return nil
+	}
+	return k.store.Get(ctx)
+}
+
+func (k *Key) Read(ctx context.Context) *App { return k.store.Get(ctx) }
+
+type Lock struct{ ttl int }
+
+func NewLock(ttl int) *Lock {
+	if ttl <= 0 {
+		panic("shape: no lifetime")
+	}
+	return &Lock{ttl}
+}
+
+func OldLock() *Lock { return &Lock{} }
+
+func (l *Lock) Take(ctx context.Context) *App {
+	if l.ttl <= 0 {
+		return nil
+	}
+	return get(ctx, "shape.Lock.Take")
+}
+
+func Once() func(context.Context) *App {
+	return func(ctx context.Context) *App { return get(ctx, "shape.Once") }
+}
+
+func Unless(a bool) func(context.Context) *App {
+	return func(ctx context.Context) *App {
+		if a {
+			return nil
+		}
+		return get(ctx, "shape.Unless")
+	}
+}
 `
 
 // shapes type-checks shapesSource as a package of the framework.

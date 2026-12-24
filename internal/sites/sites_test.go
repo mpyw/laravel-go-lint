@@ -771,6 +771,7 @@ var fixtures = map[string]string{
 	"background":  "backgroundctx",
 	"registered":  "servicetype",
 	"prompted":    "consoleprompt",
+	"outlived":    "backgroundctx",
 	"path":        "routetable",
 	"table":       "routetable",
 	"conflict":    "routetable",
@@ -806,6 +807,11 @@ var fixtures = map[string]string{
 	"uncalled":    "workflow",
 	"user":        "authuser",
 	"bare":        "appcontext",
+	"unbound":     "appcontext",
+	"channel":     "notification",
+	"ondemand":    "notification",
+	"ownchannel":  "notification",
+	"encode":      "jsonvalue",
 }
 
 // silent are the fixture packages whose wants are in our words, since the
@@ -817,7 +823,7 @@ var fixtures = map[string]string{
 // oracle compares both. Those of transaction are in the words of txbypass. Those
 // of routes have a call's place after the framework's words, whose rows the wants
 // of named account for.
-var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "conflict", "migrations", "transaction"}
+var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "conflict", "migrations", "transaction"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
@@ -1105,15 +1111,15 @@ func read(t *testing.T, path string) string {
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
 // each site of model, factory, schedule, task, auth, validation/rule, routing,
-// middleware, queue, workflow, console, the root package, and the go.laravel.com packages the
-// others import, and no row for a site that isn't there. Each want of the fixtures is the
+// middleware, queue, workflow, notification, sms, slack, console, the root package, and the
+// go.laravel.com packages the others import, and no row for a site that isn't there. Each want of the fixtures is the
 // words of a Reported row, but for those of the silent packages.
 func TestEverySiteHasARow(t *testing.T) {
 	var sites []site
 	var errs []string
 	wraps := map[site]bool{}
 	root := framework.Root(t)
-	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t), framework.Middleware(t), framework.Queue(t), framework.Workflow(t), framework.Console(t)}, root)
+	pkgs := listed([]*packages.Package{framework.Model(t), framework.Factory(t), framework.Schedule(t), framework.Task(t), framework.Auth(t), framework.Rule(t), framework.Routing(t), framework.Middleware(t), framework.Queue(t), framework.Workflow(t), framework.Notification(t), framework.SMS(t), framework.Slack(t), framework.Console(t)}, root)
 	seen := map[string]bool{}
 	for _, pkg := range pkgs {
 		seen[pkg.PkgPath] = true

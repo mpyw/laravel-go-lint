@@ -141,25 +141,47 @@ def url_errors(docs: Path, analyzers: list[str]) -> list[str]:
 
 # The longest phrase of the README's table of analyzers, in characters as shown.
 PHRASE_MAX = 90
+README_ROW_RE = re.compile(r"\|[^|]*\| \[`(\w+)`\]\(docs/([\w-]+)\.md#\1\) \| (.+) \|")
 
 
-def readme_errors(text: str, analyzers: list[str]) -> list[str]:
+def documented(docs: Path) -> list[tuple[str, str]]:
+    """Each page of a checked area, with each analyzer that it reports for."""
+    return [
+        (page.stem, name)
+        for page in sorted(docs.glob("*.md"))
+        if not COMING_SOON_RE.fullmatch(text := page.read_text(encoding="utf-8"))
+        for name in reported(text)
+    ]
+
+
+def readme_errors(text: str, wanted: list[tuple[str, str]]) -> list[str]:
     """What is wrong with the README's table of analyzers.
 
-    It has a row for each analyzer and area, with one short phrase. The details
-    are on the area's page, so that the table stays readable.
+    It has a row for each analyzer of each page, with one short phrase. The
+    details are on the page, so that the table stays readable. A row of another
+    form is an error too, since its length can't be checked.
     """
     m = re.search(r"^## What it checks\n(.*?)^## ", text, re.MULTILINE | re.DOTALL)
-    rows = re.findall(r"^\|[^|\n]*\| \[`(\w+)`\]\([^)|]+\) \| ([^|\n]+) \|$", m[1] if m else "", re.MULTILINE)
-    errors = [f"README.md: What it checks has no row for {name}" for name in analyzers if name not in dict(rows)]
-    for name, phrase in rows:
+    table = [line.rstrip() for line in (m[1] if m else "").splitlines() if line.startswith("|")][2:]
+    errors, found = [], []
+    for line in table:
+        row = README_ROW_RE.fullmatch(line)
+        if not row:
+            errors.append(f"README.md: a row isn't | area | [`name`](docs/page.md#name) | phrase |: {line}")
+            continue
+        name, page, phrase = row.groups()
+        found.append((page, name))
         shown = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", phrase).replace("`", "")
         if len(shown) > PHRASE_MAX:
             errors.append(
                 f"README.md: the phrase of {name} has {len(shown)} characters, over {PHRASE_MAX}: "
-                "put the details on the area's page"
+                f"put the details in docs/{page}.md"
             )
-    return errors
+    return errors + [
+        f"README.md: What it checks has no row for {name} of docs/{page}.md"
+        for page, name in wanted
+        if (page, name) not in found
+    ]
 
 
 def link_error(target: str, pages: set[str]) -> str | None:
@@ -204,6 +226,9 @@ def page_errors(name: str, text: str, pages: set[str]) -> list[str]:
     for m in LINK_RE.finditer(prose):
         target = m.group(m.lastindex)
         why = link_error(target, pages)
+        # The groups from the third on are of an HTML src or href.
+        if not why and m.lastindex >= 3 and not SCHEME_RE.match(target) and target.split("#", 1)[0].endswith(".md"):
+            why = "the site build rewrites only Markdown links: write this one in Markdown, outside HTML"
         if why:
             lineno = prose.count("\n", 0, m.start(m.lastindex)) + 1
             errors.append(f"docs/{name}:{lineno}: {target}: {why}")
@@ -239,7 +264,7 @@ def docs_errors(docs: Path) -> tuple[int, list[str]]:
 def main() -> int:
     count, errors = docs_errors(DOCS)
     errors += url_errors(DOCS, analyzer_names())
-    errors += readme_errors((REPO / "README.md").read_text(encoding="utf-8"), analyzer_names())
+    errors += readme_errors((REPO / "README.md").read_text(encoding="utf-8"), documented(DOCS))
     for e in errors:
         print(e, file=sys.stderr)
     if errors:

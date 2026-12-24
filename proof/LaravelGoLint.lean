@@ -20,6 +20,7 @@ import LaravelGoLint.Schedule.Sim
 import LaravelGoLint.Schedule.Sound
 import LaravelGoLint.Schedule.Tick
 import LaravelGoLint.Route.Path
+import LaravelGoLint.Json.Encode
 import LaravelGoLint.Validation.Authorize
 import LaravelGoLint.Validation.Bind
 import LaravelGoLint.Validation.Nil
