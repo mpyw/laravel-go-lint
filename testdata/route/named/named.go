@@ -75,11 +75,14 @@ func hooks(route *routing.Router, _ *config.Config) {
 	route.Post("/hooks/{hook}", show).Name("hooks.store")
 }
 
-// Mounted registers routes for a test, and for an application that may give
-// their names a prefix.
+// Mounted registers routes for a test, and for a program that may give their
+// names a prefix, since it is in a list.
 func Mounted(route *routing.Router, _ *config.Config) {
 	route.Get("/mounted/{mount}", show).Name("mounted.show")
 }
+
+// Mounts are given a router by another package.
+var Mounts = []func(*routing.Router, *config.Config){Mounted}
 
 type (
 	key string

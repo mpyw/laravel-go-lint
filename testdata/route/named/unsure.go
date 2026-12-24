@@ -21,6 +21,24 @@ func later(route *routing.Router, cfg *config.Config) {
 	route.Resource("photos", routing.Resource{Show: show})
 	route.Singleton("/profiles/{profile}/", routing.Singleton{Edit: show})
 	billing(route)
+	ledger(route.Name("ledger."), cfg)
+}
+
+// ledger has the shape that an application takes, but later gives it a router.
+func ledger(route *routing.Router, _ *config.Config) {
+	route.Get("/entries/{entry}", show).Name("entries.show")
+}
+
+// Tried and Debug don't have it.
+func Tried(route *routing.Router, _ *config.Config) error {
+	route.Get("/tries/{try}", show).Name("tries.show")
+
+	return nil
+}
+
+// Debug registers a route for another package.
+func Debug(route *routing.Router, _ bool) {
+	route.Get("/traces/{trace}", show).Name("traces.show")
 }
 
 // billing is given a router that may have a prefix of names.
@@ -66,6 +84,9 @@ var Unsure = []Case{
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "photos.show") },
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "profiles/{profile}.edit") },
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "invoices.show") },
+	func(ctx context.Context) (string, error) { return urls.Route(ctx, "entries.show") },
+	func(ctx context.Context) (string, error) { return urls.Route(ctx, "tries.show") },
+	func(ctx context.Context) (string, error) { return urls.Route(ctx, "traces.show") },
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "scoped.show") },
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "reports.show") },
 	func(ctx context.Context) (string, error) { return urls.Route(ctx, "mounted.show") },

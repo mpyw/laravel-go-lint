@@ -2,9 +2,10 @@
 // parameter that the route needs. go.laravel.com/urls returns an error for it.
 // Line numbers are those of go.laravel.com v0.5.0.
 //
-// The call and the route may be in two packages, so a package's routes are a
-// fact, which the packages that import it read. A call in a package that the
-// routes' package imports, as most handlers are, isn't compared with them.
+// The call and the route may be in two packages, so a package's routes and
+// calls are a fact, which the packages that import it read. A call that sees
+// the route is reported where it is. Most handlers don't: the package of the
+// routes imports them. Their calls are reported at the route's name.
 //
 // A function that registers routes doesn't show the prefix of names that its
 // router has. With one, its routes have other names, and another route of the
@@ -14,11 +15,13 @@
 package named
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
 	"maps"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -33,11 +36,14 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/route/table"
 )
 
-// missing is the framework's words (urls/urls.go:450 and :479, in :341 and
-// :348), without its package's prefix.
-const missing = "route %q: missing the %q parameter"
+// missing is the framework's words (urls/urls.go:450 and :479), and ofRoute
+// those around them (:341, :348), without its package's prefix.
+const (
+	missing = "missing the %q parameter"
+	ofRoute = "route %q: "
+)
 
-// A Fact holds the named routes of a package and of all those it imports. A
+// A Fact holds what a package and all those it imports say of named routes. A
 // driver gives a package only the facts of its direct imports, so each fact
 // has the rest too.
 type Fact struct {
@@ -48,12 +54,13 @@ type Fact struct {
 func (*Fact) AFact() {}
 
 func (f *Fact) String() string {
-	routes := 0
+	routes, calls := 0, 0
 	for _, p := range f.Packages {
 		routes += len(p.Routes)
+		calls += len(p.Calls)
 	}
 
-	return fmt.Sprintf("%d named routes", routes)
+	return fmt.Sprintf("%d named routes, %d calls", routes, calls)
 }
 
 // A Package is what one package says of named routes.
@@ -61,8 +68,15 @@ type Package struct {
 	Path string
 	// Given are the functions that the package hands to an application, which
 	// gives them its router.
-	Given  []Given
-	Routes []Route
+	Given []Given
+	// Shaped are the functions that it declares in the shape that an
+	// application takes, and Used are those of any package that it calls
+	// itself, or uses as a value.
+	Shaped, Used []string
+	Routes       []Route
+	Calls        []Call
+	// Reported are the calls, of any package, that it has a report on.
+	Reported []Call
 }
 
 // Given is a function that an application gives its router to. Test is
@@ -83,89 +97,211 @@ type Route struct {
 	Needs    []string
 	Function string
 	Test     bool
+	at       ast.Expr
 }
 
-// Analyzer records the Fact of each package, and gives it.
+// A Call builds the URL of the route Name outside a test. Params are those it
+// gives, when Read says that they are all known.
+type Call struct {
+	Name   string
+	Params string
+	Read   bool
+	// Package, File, and Line are its place, on any machine.
+	Package, File string
+	Line          int
+}
+
+func (c Call) String() string { return fmt.Sprintf("%s/%s:%d", c.Package, c.File, c.Line) }
+
+// Reports are the reports on a package.
+type Reports []analysis.Diagnostic
+
+// Analyzer records the Fact of each package, and gives its Reports.
 var Analyzer = &analysis.Analyzer{
 	Name:       "laravelroutes",
-	Doc:        "find the named routes that packages register on an application's router",
+	Doc:        "find the named routes that packages register on an application's router, and the calls that build their URLs",
 	Requires:   []*analysis.Analyzer{inspect.Analyzer},
-	Run:        func(pass *analysis.Pass) (any, error) { return gather(pass), nil },
+	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
 	FactTypes:  []analysis.Fact{new(Fact)},
-	ResultType: reflect.TypeFor[*Fact](),
+	ResultType: reflect.TypeFor[Reports](),
 }
 
 // Run reports each call that leaves out a parameter that every known route of
-// its name needs.
+// its name needs, at the call, or at the route for a call of a package that the
+// route's imports.
 func Run(pass *analysis.Pass) {
-	fact := pass.ResultOf[Analyzer].(*Fact)
-	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
-		call := n.(*ast.CallExpr)
-		name, given, ok := params.Given(pass.TypesInfo, call)
-		if !ok {
-			return
-		}
-		if param := fact.lacks(name, given, inTest(pass, call.Pos())); param != "" {
-			pass.ReportRangef(call, missing, name, param)
-		}
-	})
+	for _, d := range pass.ResultOf[Analyzer].(Reports) {
+		pass.Report(d)
+	}
 }
 
-// gather puts a package's routes together with those of its imports.
-func gather(pass *analysis.Pass) *Fact {
+// check compares the calls and the routes of a package and its imports, and
+// exports the Fact.
+func check(pass *analysis.Pass) Reports {
 	packages := map[string]Package{}
 	for _, f := range pass.AllPackageFacts() {
 		for _, p := range f.Fact.(*Fact).Packages {
 			packages[p.Path] = p
 		}
 	}
-	if own := read(pass); len(own.Given)+len(own.Routes) > 0 {
-		packages[own.Path] = own
-	}
+	own, calls := read(pass)
+	packages[own.Path] = own
 	fact := &Fact{}
-	if len(packages) == 0 {
-		return fact
-	}
 	for _, path := range slices.Sorted(maps.Keys(packages)) {
 		fact.Packages = append(fact.Packages, packages[path])
 	}
-	pass.ExportPackageFact(fact)
 
-	return fact
+	var reports Reports
+	certain := map[bool]map[string]bool{false: fact.certain(false), true: fact.certain(true)}
+	for _, c := range calls {
+		if param := fact.lacks(c.Call, certain[c.test], c.test); param != "" {
+			reports = append(reports, analysis.Diagnostic{Pos: c.at.Pos(), End: c.at.End(), Message: fmt.Sprintf(ofRoute+missing, c.Name, param)})
+			if !c.test {
+				own.Reported = append(own.Reported, c.Call)
+			}
+		}
+	}
+	named := map[string]bool{}
+	for _, r := range own.Routes {
+		if r.Test || named[r.Name] {
+			continue
+		}
+		named[r.Name] = true
+		message, below := fact.below(own.Path, r, certain[false])
+		if len(below) > 0 {
+			reports = append(reports, analysis.Diagnostic{Pos: r.at.Pos(), End: r.at.End(), Message: message})
+			own.Reported = append(own.Reported, below...)
+		}
+	}
+
+	fact.Packages[slices.IndexFunc(fact.Packages, func(p Package) bool { return p.Path == own.Path })] = own
+	fact.Packages = slices.DeleteFunc(fact.Packages, func(p Package) bool {
+		return len(p.Given)+len(p.Used)+len(p.Routes)+len(p.Calls) == 0
+	})
+	if len(fact.Packages) > 0 {
+		pass.ExportPackageFact(fact)
+	}
+
+	return reports
 }
 
-// lacks returns the first parameter that every route of a name needs and
-// given doesn't have, or "". A test may build an application of its own, so
-// what is in tests counts only for a call in a test.
+// below returns the report on the calls of other packages that leave out a
+// parameter of r, which the package at path registers, and those calls. No
+// call that another package reports is among them.
+func (f *Fact) below(path string, r Route, certain map[string]bool) (message string, calls []Call) {
+	var reported []Call
+	for _, p := range f.Packages {
+		reported = append(reported, p.Reported...)
+	}
+	places := map[string][]string{}
+	for _, p := range f.Packages {
+		for _, c := range p.Calls {
+			if p.Path == path || c.Name != r.Name || slices.Contains(reported, c) {
+				continue
+			}
+			if param := f.lacks(c, certain, false); param != "" {
+				places[param] = append(places[param], c.String())
+				calls = append(calls, c)
+			}
+		}
+	}
+	var parts []string
+	for _, param := range r.Needs {
+		if at := slices.Compact(places[param]); len(at) == 1 {
+			parts = append(parts, fmt.Sprintf(missing+", in the call at %s", param, at[0]))
+		} else if len(at) > 1 {
+			parts = append(parts, fmt.Sprintf(missing+", in the calls at %s", param, strings.Join(at, ", ")))
+		}
+	}
+
+	return fmt.Sprintf(ofRoute, r.Name) + strings.Join(parts, "; "), calls
+}
+
+// certain are the functions that an application gives its router to: those
+// that a package is seen to hand over, and those of the shape that it takes
+// that no package is seen to use in any way. A test may build an
+// application of its own, so what a test hands over counts only for a call in
+// a test.
+//
+// Another package may still give one of that shape a router with a prefix of
+// names, as in admin.Routes(route.Name("admin."), cfg). The calls tell: one to
+// admin.home, which no route is known to have, beside its route home.
+func (f *Fact) certain(test bool) map[string]bool {
+	given, shaped := map[string]bool{}, map[string]bool{}
+	for _, p := range f.Packages {
+		for _, g := range p.Given {
+			given[g.Function] = given[g.Function] || test || !g.Test
+		}
+		for _, function := range p.Shaped {
+			shaped[function] = true
+		}
+	}
+	for _, p := range f.Packages {
+		for _, function := range p.Used {
+			delete(shaped, function)
+		}
+	}
+	prefixed := map[string]bool{}
+	for _, p := range f.Packages {
+		for _, c := range p.Calls {
+			for _, function := range f.prefixed(c.Name, given, shaped) {
+				prefixed[function] = true
+			}
+		}
+	}
+	for function := range shaped {
+		given[function] = given[function] || !prefixed[function]
+	}
+
+	return given
+}
+
+// prefixed are the functions with a route whose name is only the end of name,
+// when no route is known that may have the whole.
+func (f *Fact) prefixed(name string, given, shaped map[string]bool) (functions []string) {
+	for _, p := range f.Packages {
+		for _, r := range p.Routes {
+			switch {
+			case r.Test || !strings.HasSuffix(name, r.Name):
+			case r.Name == name || !given[r.Function] && !shaped[r.Function]:
+				return nil
+			default:
+				functions = append(functions, r.Function)
+			}
+		}
+	}
+
+	return functions
+}
+
+// lacks returns the first parameter that every route of a call's name needs
+// and the call doesn't give, or "".
 //
 // Two applications of one module may each have a route of the name, so it
 // also returns "" when another route may have it.
-func (f *Fact) lacks(name string, given map[string]bool, test bool) string {
-	certain := map[string]bool{}
-	for _, p := range f.Packages {
-		for _, g := range p.Given {
-			certain[g.Function] = certain[g.Function] || test || !g.Test
-		}
+func (f *Fact) lacks(c Call, certain map[string]bool, test bool) string {
+	if !c.Read {
+		return ""
 	}
+	given := strings.Split(c.Params, ",")
 	var lacking []string
 	found := false
 	for _, p := range f.Packages {
 		for _, r := range p.Routes {
-			if r.Test && !test || !strings.HasSuffix(name, r.Name) {
+			if r.Test && !test || !strings.HasSuffix(c.Name, r.Name) {
 				continue
 			}
 			if !certain[r.Function] {
 				return ""
 			}
-			if r.Name != name {
+			if r.Name != c.Name {
 				continue
 			}
 			if !found {
 				found, lacking = true, r.Needs
 			}
 			lacking = slices.DeleteFunc(slices.Clone(lacking), func(param string) bool {
-				return given[param] || !slices.Contains(r.Needs, param)
+				return slices.Contains(given, param) || !slices.Contains(r.Needs, param)
 			})
 		}
 	}
@@ -176,13 +312,20 @@ func (f *Fact) lacks(name string, given map[string]bool, test bool) string {
 	return lacking[0]
 }
 
-// read reads a package's named routes. Those of the framework's own packages
-// aren't read: resource.go names the routes of a Resource, which Name can't
-// tell.
-func read(pass *analysis.Pass) Package {
-	p := Package{Path: pass.Pkg.Path()}
+// An ownCall is a call of the package itself, also one in a test.
+type ownCall struct {
+	Call
+	at   *ast.CallExpr
+	test bool
+}
+
+// read reads a package's named routes and its calls. Those of the framework's
+// own packages aren't read: resource.go names the routes of a Resource, which
+// Name can't tell.
+func read(pass *analysis.Pass) (p Package, calls []ownCall) {
+	p.Path = pass.Pkg.Path()
 	if p.Path == laravel || strings.HasPrefix(p.Path, laravel+"/") {
-		return p
+		return p, nil
 	}
 	// functions has the function that each parameter of a function is given
 	// to.
@@ -222,11 +365,20 @@ func read(pass *analysis.Pass) Package {
 	}
 	var namings []naming
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.CompositeLit)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
+	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.CompositeLit)(nil), (*ast.CallExpr)(nil), (*ast.Ident)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
 		case *ast.FuncDecl:
 			if fn, ok := pass.TypesInfo.Defs[n.Name].(*types.Func); ok {
 				own(n.Type, fn.FullName())
+				if takesRouter(fn) {
+					p.Shaped = append(p.Shaped, fn.FullName())
+				}
+			}
+		case *ast.Ident:
+			// What a test does with a function doesn't tell what the
+			// program does.
+			if fn, ok := pass.TypesInfo.Uses[n].(*types.Func); ok && takesRouter(fn) && !inTest(pass, n.Pos()) {
+				p.Used = append(p.Used, fn.FullName())
 			}
 		case *ast.CompositeLit:
 			if types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) != laravel+".Routes" {
@@ -247,10 +399,21 @@ func read(pass *analysis.Pass) Package {
 			if at, names := namesOf(pass.TypesInfo, n); at != nil {
 				namings = append(namings, naming{at, names})
 			}
+			if name, given, ok := params.Given(pass.TypesInfo, n); name != "" {
+				place := pass.Fset.Position(n.Pos())
+				maps.DeleteFunc(given, func(_ string, has bool) bool { return !has })
+				calls = append(calls, ownCall{Call{name, strings.Join(slices.Sorted(maps.Keys(given)), ","), ok, p.Path, filepath.Base(place.Filename), place.Line}, n, inTest(pass, n.Pos())})
+			}
 		}
 	})
+	slices.SortStableFunc(calls, func(a, b ownCall) int { return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line)) })
+	for _, c := range calls {
+		if !c.test {
+			p.Calls = append(p.Calls, c.Call)
+		}
+	}
 	if len(namings) == 0 {
-		return p
+		return p, calls
 	}
 
 	known := map[ast.Expr]bool{}
@@ -259,7 +422,7 @@ func read(pass *analysis.Pass) Package {
 		for _, r := range t.Routes {
 			if r.Name != "" {
 				known[r.Named] = true
-				p.Routes = append(p.Routes, Route{r.Name, r.Needs, functions[r.Router], inTest(pass, r.Named.Pos())})
+				p.Routes = append(p.Routes, Route{r.Name, r.Needs, functions[r.Router], inTest(pass, r.Named.Pos()), r.Named})
 			}
 		}
 	}
@@ -272,7 +435,19 @@ func read(pass *analysis.Pass) Package {
 		}
 	}
 
-	return p
+	return p, calls
+}
+
+// takesRouter reports whether a function has the one shape of those that an
+// application gives its router to: the fields Web, API, and Bare of
+// laravel.Routes (laravel.go:376-387).
+func takesRouter(fn *types.Func) bool {
+	var shape []string
+	for v := range fn.Signature().Params().Variables() {
+		shape = append(shape, types.TypeString(v.Type(), nil))
+	}
+
+	return fn.Signature().Results().Len() == 0 && slices.Equal(shape, []string{"*" + laravel + "/routing.Router", "*" + laravel + "/config.Config"})
 }
 
 const (

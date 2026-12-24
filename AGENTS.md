@@ -44,7 +44,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/route/uri` | The framework's parser of a route's path and domain, and its registration in a mux, copied. A test compares it with the framework's source |
 | `internal/route/builder` | The functions that return a changed copy and do nothing else, and the statements that drop one. Its `source.go.golden` is their source in the framework, which a test compares with it |
 | `internal/route/params` | The check of the parameters that `urls.Route` and the functions like it are given, and the names of those that a call gives |
-| `internal/route/named` | An analyzer that finds, across packages, the named routes that an application registers, and the check of a call that leaves out a parameter that its route needs |
+| `internal/route/named` | An analyzer that finds, across packages, the named routes that an application registers, and the calls that build their URLs, and reports a call that leaves out a parameter that its route needs, at the call or at the route |
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/defaults`, and `internal/database/migrations` with the framework |
 | `internal/leanmodel` | Runs the Lean model for the differential tests |

@@ -1,24 +1,35 @@
-// Package routes registers routes as a new application does: in functions that
-// package bootstrap gives to Laravel.
+// Package routes registers routes as a new application does: in functions of
+// the shape that Laravel takes, which package bootstrap gives to it. It imports
+// the handlers, whose calls are reported here.
 package routes
 
 import (
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
+
+	"example.com/app/route/named/handlers"
 )
 
-// Web registers the routes of the pages. This package doesn't show that the
-// router has no prefix of names, so the handler's call isn't reported here.
+// Web registers the routes of the pages.
 func Web(route *routing.Router, _ *config.Config) {
-	route.Get("/orders/{order}", func(*web.Request) *web.Response {
-		return web.RedirectRoute("orders.show")
-	}).Name("orders.show")
+	route.Get("/orders", handlers.Show).Name("orders.index")
+	route.Get("/orders/{order}", handlers.Show).Name("orders.show")    // want `route "orders\.show": missing the "order" parameter, in the calls at example\.com/app/route/named/handlers/handlers\.go:20, example\.com/app/route/named/mail/mail\.go:13`
+	route.Get("/refunds/{refund}", handlers.Show).Name("refunds.show") // want `route "refunds\.show": missing the "refund" parameter, in the call at example\.com/app/route/named/handlers/handlers\.go:25`
 }
 
 // API registers the routes of the API.
 func API(route *routing.Router, _ *config.Config) {
-	route.Get("/orders/{order}/items/{item}", func(*web.Request) *web.Response {
-		return web.NoContent()
-	}).Name("api.items.show")
+	route.Get("/orders/{order}/items/{item}", handlers.Show).Name("api.items.show") // want `route "api\.items\.show": missing the "order" parameter, in the calls at example\.com/app/route/named/handlers/handlers\.go:24, example\.com/app/route/named/mail/mail\.go:14; missing the "item" parameter, in the call at example\.com/app/route/named/handlers/handlers\.go:23`
+}
+
+// Legacy registers the routes of an older application. A call below two routes
+// is reported at the first.
+func Legacy(route *routing.Router, _ *config.Config) {
+	route.Get("/legacy/{refund}", handlers.Show).Name("refunds.show")
+}
+
+// Redirect answers with a call that this package has itself.
+func Redirect(*web.Request) *web.Response {
+	return web.RedirectRoute("orders.show") // want `route "orders\.show": missing the "order" parameter`
 }

@@ -33,8 +33,8 @@ func TestFactHasTheRoutesOfIndirectImports(t *testing.T) {
 	}
 	const routes = "example.com/app/route/named/routes"
 	fact := factOf(t, pkgs[0])
-	if !slices.ContainsFunc(fact.Packages, func(p named.Package) bool { return p.Path == routes && len(p.Routes) == 2 }) {
-		t.Errorf("the fact of package feature is %+v, without the 2 routes of %s", fact, routes)
+	if !slices.ContainsFunc(fact.Packages, func(p named.Package) bool { return p.Path == routes && len(p.Routes) == 5 }) {
+		t.Errorf("the fact of package feature is %+v, without the 5 routes of %s", fact, routes)
 	}
 }
 
@@ -69,9 +69,9 @@ func factOf(t *testing.T, pkg *packages.Package) *named.Fact {
 // A driver prints a fact with String, as analysistest does when it compares
 // facts.
 func TestFactPrintsItsCount(t *testing.T) {
-	var f analysis.Fact = &named.Fact{Packages: []named.Package{{Routes: make([]named.Route, 2)}, {Routes: make([]named.Route, 1)}}}
+	var f analysis.Fact = &named.Fact{Packages: []named.Package{{Routes: make([]named.Route, 2)}, {Routes: make([]named.Route, 1), Calls: make([]named.Call, 4)}}}
 	f.AFact()
-	if got, want := fmt.Sprint(f), "3 named routes"; got != want {
+	if got, want := fmt.Sprint(f), "3 named routes, 4 calls"; got != want {
 		t.Errorf("fmt.Sprint(fact) = %q, want %q", got, want)
 	}
 }

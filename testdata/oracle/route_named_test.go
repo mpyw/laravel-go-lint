@@ -5,7 +5,14 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
+	"path"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"runtime"
+	"slices"
 	"strings"
+	"testing"
 
 	"go.laravel.com"
 	"go.laravel.com/config"
@@ -15,9 +22,15 @@ import (
 	"go.laravel.com/web"
 
 	"example.com/app/route/named"
+	"example.com/app/route/named/admin"
 	"example.com/app/route/named/bootstrap"
 	"example.com/app/route/named/dynamic"
 	"example.com/app/route/named/feature"
+	"example.com/app/route/named/handlers"
+	"example.com/app/route/named/mall"
+	"example.com/app/route/named/mounted"
+	"example.com/app/route/named/routes"
+	"example.com/app/route/named/shop"
 	"example.com/app/route/named/twice"
 )
 
@@ -42,6 +55,8 @@ var routeNamedArea = func() area {
 			})
 			contexts["bootstrap"] = serveNamed(bootstrap.Options())
 			contexts["feature"] = serveNamed(feature.Options())
+			contexts["shop"] = serveNamed(laravel.Options{Routes: laravel.Routes{Web: shop.Routes}})
+			contexts["mounted"] = serveNamed(laravel.Options{Routes: laravel.Routes{Web: mounted.Web}})
 			contexts["twice"] = serveNamed(laravel.Options{Routes: twice.Site})
 			contexts["dynamic"] = serveNamed(laravel.Options{Routes: dynamic.Site})
 		},
@@ -62,6 +77,8 @@ var routeNamedArea = func() area {
 		{"route/named.Fine", "named", named.Fine},
 		{"route/named/bootstrap.Cases", "bootstrap", bootstrap.Cases},
 		{"route/named/feature.Cases", "feature", feature.Cases},
+		{"route/named/shop.Cases", "shop", shop.Cases},
+		{"route/named/admin.Cases", "mounted", admin.Cases},
 		{"route/named/twice.Cases", "twice", twice.Cases},
 		{"route/named/dynamic.Cases", "dynamic", dynamic.Cases},
 	} {
@@ -104,4 +121,57 @@ func serveNamed(options laravel.Options) context.Context {
 	}
 
 	return app.Context(context.Background())
+}
+
+var (
+	belowRoute = regexp.MustCompile(`^route "[^"]*": `)
+	belowParam = regexp.MustCompile(`^(missing the "[^"]*" parameter), in the calls? at (.*)$`)
+)
+
+// TestTheCallsBelowARouteFail builds the URL of each case of package handlers,
+// which the analyzer reports at the routes of package routes. The wants there
+// must be of exactly the cases that lack a parameter, each with the framework's
+// words and the place of the case.
+func TestTheCallsBelowARouteFail(t *testing.T) {
+	var want []string
+	for _, register := range []any{routes.Web, routes.API} {
+		file, line := runtime.FuncForPC(reflect.ValueOf(register).Pointer()).FileLine(reflect.ValueOf(register).Pointer())
+		for _, w := range wantsAt(t, file, line) {
+			message := strings.ReplaceAll(w.String(), `\`, "")
+			route := belowRoute.FindString(message)
+			for _, part := range strings.Split(message[len(route):], "; ") {
+				m := belowParam.FindStringSubmatch(part)
+				if m == nil {
+					t.Fatalf("can't read the want %q", message)
+				}
+				for _, place := range strings.Split(m[2], ", ") {
+					want = append(want, route+m[1]+" at "+place)
+				}
+			}
+		}
+	}
+	ctx := serveNamed(bootstrap.Options())
+	var got []string
+	for _, build := range handlers.Cases {
+		if _, err := build(ctx); err != nil {
+			fn := runtime.FuncForPC(reflect.ValueOf(build).Pointer())
+			file, line := fn.FileLine(fn.Entry())
+			dir := path.Join("example.com/app/route/named", filepath.Base(filepath.Dir(file)))
+			got = append(got, fmt.Sprintf("%s at %s/%s:%d", strings.TrimPrefix(err.Error(), "urls: "), dir, filepath.Base(file), line))
+		}
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if len(got) == 0 || !slices.Equal(got, want) {
+		t.Errorf("the framework refuses\n%s\nbut the wants are\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// The call of package shop fails with the application of package mall too,
+// which is why its report isn't given twice.
+func TestTheCallOfTwoApplicationsFailsInBoth(t *testing.T) {
+	ctx := serveNamed(laravel.Options{Routes: laravel.Routes{Web: mall.Routes}})
+	if _, err := mall.Cases[0](ctx); err == nil {
+		t.Error("the framework builds the URL")
+	}
 }

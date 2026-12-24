@@ -3194,7 +3194,7 @@ control "a test's named routes count for every call" internal/route/named/named.
     's/r\.Test && !test \|\| //' \
     go test -count=1 ./routeurl
 control "a call in a test is one of the program" internal/route/named/named.go \
-    's/inTest\(pass, call\.Pos\(\)\)/false/' \
+    's/certain\[c\.test\], c\.test/certain[false], false/' \
     go test -count=1 ./routeurl
 control "a route that may have the name is passed over" internal/route/named/named.go \
     's/(if !certain\[r\.Function\] \{\n\t+)return ""/$1continue/' \
@@ -3203,19 +3203,19 @@ control "a router that a function is given has no prefix of names" internal/rout
     's/!certain\[r\.Function\]/r.Function == ""/' \
     go test -count=1 ./routeurl
 control "a route whose name ends another's has that name" internal/route/named/named.go \
-    's/r\.Name != name/false/' \
+    's/r\.Name != c\.Name/false/' \
     go test -count=1 ./routeurl
 control "a route's name is whole when its function isn't known" internal/route/named/named.go \
-    's/!strings\.HasSuffix\(name, r\.Name\)/name != r.Name/' \
+    's/!strings\.HasSuffix\(c\.Name, r\.Name\)/c.Name != r.Name/' \
     go test -count=1 ./routeurl
 control "a parameter that one of two routes needs is missing" internal/route/named/named.go \
     's/ \|\| !slices\.Contains\(r\.Needs, param\)//' \
     go test -count=1 ./routeurl
 control "a parameter that is given is missing" internal/route/named/named.go \
-    's/given\[param\] \|\| //' \
+    's/slices\.Contains\(given, param\)/len(given) == 0/' \
     go test -count=1 ./routeurl
 control "the names that the framework gives its own routes are read" internal/route/named/named.go \
-    's/\tif p\.Path == laravel \|\|[^{]*\{\n\t\treturn p\n\t\}\n//' \
+    's/\tif p\.Path == laravel \|\|[^{]*\{\n\t\treturn p, nil\n\t\}\n//' \
     go test -count=1 ./routeurl
 control "a literal given to an application has no router" internal/route/named/named.go \
     's/\t\t\town\(e\.Type, name\)\n//' \
@@ -3325,6 +3325,72 @@ control "a router that a call of two results gives is the function's own" intern
 control "the router that a function is given isn't its parameter" internal/route/table/table.go \
     's/\t\t\tunknown\.from = v\n//' \
     go test -count=1 ./routeurl
+control "a function of an application's shape is given no router" internal/route/named/named.go \
+    's/takesRouter\(fn\) \{\n/false \&\& $&/' \
+    go test -count=1 ./routeurl
+control "a function that returns an error has the shape" internal/route/named/named.go \
+    's/fn\.Signature\(\)\.Results\(\)\.Len\(\) == 0 && //' \
+    go test -count=1 ./routeurl
+control "a function with a router and anything has the shape" internal/route/named/named.go \
+    's/slices\.Equal\(shape, .*\)\n/len(shape) == 2 \&\& shape[0] == "*"+laravel+"\/routing.Router"\n/' \
+    go test -count=1 ./routeurl
+control "a function that the package calls is given the application's router" internal/route/named/named.go \
+    's/\t\t\t\tp\.Used = append\(p\.Used, fn\.FullName\(\)\)\n//' \
+    go test -count=1 ./routeurl
+control "a function that a test uses is used by the program" internal/route/named/named.go \
+    's/ && !inTest\(pass, n\.Pos\(\)\) \{\n(\t+p\.Used)/ {\n$1/' \
+    go test -count=1 ./routeurl
+control "a use of a function in one package says nothing" internal/route/named/named.go \
+    's/delete\(shaped, function\)/_ = function/' \
+    go test -count=1 ./routeurl
+control "the calls don't tell of a prefix of names" internal/route/named/named.go \
+    's/ \|\| !prefixed\[function\]/ || true/' \
+    go test -count=1 ./routeurl
+control "a call to a route's own name tells of a prefix" internal/route/named/named.go \
+    's/case r\.Name == name \|\| /case /' \
+    go test -count=1 ./routeurl
+control "a call to a route that may have the name tells of a prefix" internal/route/named/named.go \
+    's/ \|\| !given\[r\.Function\] && !shaped\[r\.Function\]:/:/' \
+    go test -count=1 ./routeurl
+control "a test's routes hide a prefix of names" internal/route/named/named.go \
+    's/case r\.Test \|\| !strings/case !strings/' \
+    go test -count=1 ./routeurl
+control "a call below a route isn't reported" internal/route/named/named.go \
+    's/if len\(below\) > 0 \{/if false {/' \
+    go test -count=1 ./routeurl
+control "a second route of a name repeats the calls" internal/route/named/named.go \
+    's/r\.Test \|\| named\[r\.Name\]/r.Test/' \
+    go test -count=1 ./routeurl
+control "a call that its own package reports is reported at the route" internal/route/named/named.go \
+    's/ \|\| slices\.Contains\(reported, c\)//' \
+    go test -count=1 ./routeurl
+control "a package's own call is reported at the route too" internal/route/named/named.go \
+    's/\t\t\tif !c\.test \{\n[^\n]*\n\t\t\t\}\n//; s/p\.Path == path \|\| //' \
+    go test -count=1 ./routeurl
+control "a route is given a call of another" internal/route/named/named.go \
+    's/ \|\| c\.Name != r\.Name//' \
+    go test -count=1 ./routeurl
+control "a call whose parameters aren't read gives none" internal/route/named/named.go \
+    's/if !c\.Read \{/if false {/' \
+    go test -count=1 ./routeurl
+control "a call in a test is a fact" internal/route/named/named.go \
+    's/if !c\.test \{\n(\t+p\.Calls)/{\n$1/' \
+    go test -count=1 ./routeurl
+control "a report has only the calls of the first parameter" internal/route/named/named.go \
+    's/range r\.Needs \{\n(\t+if at)/range r.Needs[:1] {\n$1/' \
+    go test -count=1 ./routeurl
+control "a call's place has no package" internal/route/named/named.go \
+    's/, c\.Package, c\.File/, "", c.File/' \
+    go test -count=1 ./routeurl
+control --in-place "the want of a call below a route has another place" testdata/route/named/routes/routes.go \
+    's/handlers\\\.go:25/handlers\\.go:26/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheCallsBelowARouteFail ./oracle'
+control --in-place "a call below a route has no want" testdata/route/named/handlers/handlers.go \
+    's/"orders\.show", "order", 1\)/"orders.show")/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheCallsBelowARouteFail ./oracle'
+control "the words of a call's place need a row in SITES.md" internal/sites/sites_test.go \
+    's/, "routes"\}/}/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control --in-place "the want of a missing parameter isn't what the framework says" testdata/route/named/named.go \
     's/missing the "year" parameter/missing the "month" parameter/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
@@ -3335,7 +3401,7 @@ control "the routes page shows a missing parameter that the analyzer doesn't giv
     's/missing the "comment" parameter/missing the "post" parameter/' \
     go test -count=1 ./internal/readme
 control "the routes page lists a URL as silent that lacks a parameter" docs/routes.md \
-    's/(\.Name\("home"\)\n\}\n)/$1\n_ = laravel.Routes{Web: Web}/' \
+    's/func Admin\(route \*routing\.Router\) \{/func Admin(route *routing.Router, _ *config.Config) {/' \
     go test -count=1 ./internal/readme
 control "a struct type in parentheses isn't unwrapped" modeltag/modeltag.go \
     's/ast\.Unparen\(spec\.Type\)\.\(\*ast\.StructType\)/spec.Type.(*ast.StructType)/' \

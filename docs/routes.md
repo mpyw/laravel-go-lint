@@ -434,10 +434,33 @@ urls.Route(r, "comments.show", "post", 1)
 </tbody>
 </table>
 
-The analyzer has to know the route's whole name. A function that registers routes doesn't show it, since its router may have a prefix of names. So a route counts when its function is given to Laravel by name, or as a literal: in a `laravel.Routes`, or by a method of `*laravel.Registrar`, such as `app.Web(Web)`. The route, the place that gives the function to Laravel, and the call may each be in a package of its own, as long as the call's package imports the others, directly or not.
+In a new application, the call and the route are in two packages. `routes` imports the handlers, so the handlers can't see the routes, and their calls are reported at the route's name:
 
-> [!IMPORTANT]
-> In a new application, `bootstrap/app.go` gives `routes.Web` to Laravel, and the handlers don't import `bootstrap`. So a call in a handler isn't compared with the routes yet. One in `bootstrap`, in a test that imports it, or in a package that registers its own routes is.
+```go
+// handlers/comments/comments.go
+func Store(r *web.Request) *web.Response {
+	return web.RedirectRoute("comments.show", "post", 1)
+}
+
+// routes/web.go
+func Web(route *routing.Router, cfg *config.Config) {
+	route.Get("/posts/{post}/comments/{comment}", comments.Show).Name("comments.show")
+}
+```
+
+```text
+routes/web.go:3:68: route "comments.show": missing the "comment" parameter, in the call at app/handlers/comments/comments.go:3
+```
+
+One report lists all such calls of a route. A call in a package that imports the routes, such as `bootstrap`, is reported where it is.
+
+The analyzer has to know the route's whole name, and a router may have a prefix of names. So a route counts when its function is one that Laravel gives the application's router:
+
+- one given to Laravel in a `laravel.Routes`, or by a method of `*laravel.Registrar`, such as `app.Web(Web)`,
+- one declared with the shape that those take, `func(*routing.Router, *config.Config)`. The analyzer can't always see whether the function is registered, so it takes the shape as the sign. A function that any package it sees calls, or uses as a value, doesn't count.
+
+> [!WARNING]
+> Two applications in one module may share a handler, and have a route of the same name with other parameters. When each has its routes in a package of its own, the analyzer can't tell which of them the call is for, and may report one that is right.
 
 ## When it stays silent
 
@@ -839,7 +862,7 @@ urls.Route(r, "posts.show", params...)
 <td>
 
 ```go
-func Web(route *routing.Router, _ *config.Config) {
+func Admin(route *routing.Router) {
 	route.Get("/{team}/home", show).Name("home")
 }
 
@@ -847,7 +870,7 @@ urls.Route(r, "home")
 ```
 
 </td>
-<td>Nothing here gives <code>Web</code> to Laravel. Another package may call it with a router that has a prefix of names, and the name <code>home</code> may be another route's.</td>
+<td><code>Admin</code> doesn't have the shape that Laravel takes, so another function calls it. The router may have a prefix of names, and the name <code>home</code> may be another route's.</td>
 </tr>
 <tr>
 <td>
@@ -883,6 +906,8 @@ urls.Route(r, "post.show", "post", 1)
 
 A call isn't compared with the routes either when:
 
+- another call names an unknown route that ends in one of the function's names, such as `admin.users.index` beside its `users.index`: the function's router then has a prefix of names,
+- neither the package of the call nor that of the route imports the other,
 - a route that may have the same name isn't known whole, such as one of a `Resource`, one whose name is in a variable, or one of a second application in the module,
 - the only application with the route is built in a test, and the call isn't in one,
 - the call is a method of a `*urls.Generator`, which has routes of its own.
@@ -911,6 +936,5 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 - The paths of `Resource` and `Singleton`
 - Two routes that can't stand together when `Resource` or `Singleton` registers one
 - The name of a route that isn't there
-- A parameter that a route needs, in a call that the routes' package can't be compared with, as in most handlers
 
 The plan is in [mpyw/laravel-go-lint#7](https://github.com/mpyw/laravel-go-lint/issues/7), which lists every planned check, in order of value.
