@@ -47,7 +47,7 @@ func reason(job dispatch.Value) string {
 		return "its Handle method has the wrong signature: it takes (ctx context.Context) and returns an error"
 	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
 		return "its Handle method has a pointer receiver and the job is a value: " + job.Fix("dispatch")
-	case isCallback(t):
+	case IsCallback(t):
 		return "it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"
 	case !unnamed && !holdsJobs(t):
 		return "it isn't a job: give it a method Handle(ctx context.Context) error"
@@ -65,7 +65,9 @@ func holdsJobs(t types.Type) bool {
 	return ok && (types.IsInterface(slice.Elem()) || jobtype.IsJob(slice.Elem()))
 }
 
-func isCallback(t types.Type) bool {
+// IsCallback reports whether t has a method that the queue calls when the jobs of a
+// batch or a chain end.
+func IsCallback(t types.Type) bool {
 	for name, signatures := range callbacks {
 		for _, signature := range signatures {
 			if jobtype.Signature(t, name) == signature {

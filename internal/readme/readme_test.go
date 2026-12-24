@@ -430,6 +430,34 @@ var (
 )
 `
 
+// The JSON preamble declares what the JSON page's examples use. The request is given
+// to the function around an example.
+const jsonPreamble = `package %s
+
+import (
+	"context"
+	"sync"
+	"time"
+
+	"go.laravel.com"
+	"go.laravel.com/queue"
+	"go.laravel.com/web"
+)
+
+type Import struct{}
+
+func (Import) Handle(ctx context.Context) error { return nil }
+
+var (
+	_    context.Context
+	_    sync.Mutex
+	_    time.Duration
+	_    laravel.Options
+	_    queue.Options
+	_    *web.Request
+)
+`
+
 // The app preamble declares what the app page's examples use. The request is
 // given to the function around an example.
 const appPreamble = `package %s
@@ -644,6 +672,7 @@ var (
 	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"app.md":         {appPreamble, nil, "func _(r *web.Request) {\n"},
 	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
+	"json.md":        {jsonPreamble, nil, "func _(r *web.Request) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
 	"events.md":      {eventsPreamble, nil, ""},
 	"infra.md":       {infraPreamble, nil, "func _(r *web.Request) {\n"},

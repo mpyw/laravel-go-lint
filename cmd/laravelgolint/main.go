@@ -41,6 +41,8 @@
 // given a context without one, such as context.Background().
 // It checks that a notification builds no message that its notifiable can't receive
 // or that no channel sends, and no route of the wrong type.
+// It checks that a job, and a callback of a batch or a chain, is of a type that
+// encoding/json/v2 can encode, since the queue stores it as JSON.
 // And it reports the calls that do nothing, with no message, because the
 // changed copy they return is dropped, such as a router's Middleware.
 package main
