@@ -377,7 +377,7 @@ func TestLookupAgreesWithTheFramework(t *testing.T) {
 			if got != "" && !isPanic {
 				t.Fatalf("seed %d: the case panics with %q:\n\t\t%s", seed, got, c.src)
 			}
-			field, refusal := c.form.Lookup(sizes, c.v, c.index)
+			field, refusal, _ := c.form.Lookup(sizes, c.v, c.index)
 			want := refusal
 			switch {
 			case field != nil:

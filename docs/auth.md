@@ -9,7 +9,7 @@ Two mistakes with `go.laravel.com/auth` are checked today: a login that is looke
 
 An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
 
-In the examples, `r` is a `*web.Request`, and `channel` is the `*routing.Channels` that `Routes.Channels` gets. They use `Member`, a user type, and `Accounts`, a provider that embeds `auth.ModelUsers`, from [`testdata/auth/column`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/column/column.go). Each report is the output of `laravelgolint` on the example:
+In the examples, `r` is a `*web.Request`, and `channel` is the `*routing.Channels` that `Routes.Channels` gets. They use `Team`, a model, `Member`, a user type, and `Accounts`, a provider that embeds `auth.ModelUsers`, from [`testdata/auth/column`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/column/column.go). `team` is the `*Team` that a handler loaded. Each report is the output of `laravelgolint` on the example:
 
 ```go
 type Member struct {
@@ -24,9 +24,13 @@ type Accounts struct {
 	Note string
 	auth.ModelUsers[Member]
 }
+
+type Team struct{ ID, OwnerID int64 }
 ```
 
 ## What it reports
+
+Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ### modelcolumn
 
@@ -40,10 +44,11 @@ The analyzer reads a value that is written where the framework gets it: given to
 <tr>
 <td>
 
-```go
-_ = laravel.Users[Member](
-	auth.ModelUsers[Member]{Username: "login"},
-)
+```diff
+ _ = laravel.Users[Member](
+-	auth.ModelUsers[Member]{Username: "login"},
++	auth.ModelUsers[Member]{Username: "handle"},
+ )
 ```
 
 </td>
@@ -52,10 +57,11 @@ _ = laravel.Users[Member](
 <tr>
 <td>
 
-```go
-_ = laravel.Users[Member](
-	Accounts{Username: "handel"},
-)
+```diff
+ _ = laravel.Users[Member](
+-	Accounts{Username: "handel"},
++	Accounts{Username: "handle"},
+ )
 ```
 
 </td>
@@ -64,10 +70,11 @@ _ = laravel.Users[Member](
 <tr>
 <td>
 
-```go
-_, _ = auth.ModelUsers[Member]{
-	Username: "settings->login",
-}.FindForLogin(ctx, login)
+```diff
+ _, _ = auth.ModelUsers[Member]{
+-	Username: "settings->login",
++	Username: "options->login",
+ }.FindForLogin(ctx, login)
 ```
 
 </td>
@@ -76,21 +83,22 @@ _, _ = auth.ModelUsers[Member]{
 <tr>
 <td>
 
-```go
-_ = laravel.Users[Member](
-	auth.ModelUsers[Member]{Username: "address"},
-)
+```diff
+ _ = laravel.Users[Member](
+-	auth.ModelUsers[Member]{Username: "address"},
++	auth.ModelUsers[Member]{Username: "email"},
+ )
 ```
 
 </td>
-<td><code>Member's address is a models.Address, which spans the columns address_*, but it was given a string</code>. A login is a string, so it can't match an embedded struct</td>
+<td><code>Member's address is a models.Address, which spans the columns address_*, but it was given a string (the string is the login: set Username to a column that holds it)</code>. An embedded struct spans several columns. Choose one that is unique, since a login finds the first user with the value</td>
 </tr>
 </tbody>
 </table>
 
 ### authuser
 
-`auth.User`, `r.User`, and the functions that check an ability for the logged-in user take any type. A guard, which is what `auth.Session`, `auth.Via`, and `auth.WithUser` give a request, logs in only an `auth.Authenticatable`. The compiler holds those three to it, but not the code that reads the user. So the usual mistake is a user model whose auth methods have pointer receivers, or an ability of something other than a user.
+`auth.User`, `r.User`, and the functions that check an ability for the logged-in user take any type. A guard, which is what `auth.Session`, `auth.Via`, and `auth.WithUser` give a request, logs in only an `auth.Authenticatable`. The compiler holds those three to it, but not the code that reads the user. So the usual mistake is a user model whose auth methods have pointer receivers, or an ability of something other than a user. The fix is to ask for the type that the route's guard logs in, here `Member`.
 
 Such a read panics each time, for a guest too. The framework says one thing on a route without a guard, such as `web: GET /teams has no authentication for models.Team`, and another on one with a guard, such as `web: GET /teams logs in models.User, not models.Team`. Neither says that no guard can help, so the report is in the linter's own words.
 
@@ -102,85 +110,110 @@ Such a read panics each time, for a guest too. The framework says one thing on a
 <tr>
 <td>
 
-```go
-type Customer struct{ ID int64 }
+```diff
+ type Customer struct {
+ 	ID       int64
+ 	Password string
+ }
 
-func (c *Customer) AuthIdentifier() string {
-	return strconv.FormatInt(c.ID, 10)
-}
-func (c *Customer) AuthPassword() string      { return "" }
-func (c *Customer) AuthRememberToken() string { return "" }
+-func (c *Customer) AuthIdentifier() string {
++func (c Customer) AuthIdentifier() string {
+ 	return strconv.FormatInt(c.ID, 10)
+ }
+-func (c *Customer) AuthPassword() string      { return c.Password }
+-func (c *Customer) AuthRememberToken() string { return "" }
++func (c Customer) AuthPassword() string      { return c.Password }
++func (c Customer) AuthRememberToken() string { return "" }
 
-customer := r.User[Customer]()
-_ = customer
+ customer := r.User[Customer]()
+ _ = customer
 ```
 
 </td>
-<td><code>Request.User[requests.Customer] panics on every call, since no guard can log in a user of that type: only *requests.Customer implements auth.Authenticatable, so give its auth methods value receivers</code></td>
+<td><code>Request.User[requests.Customer] panics on every call, since no guard can log in a user of that type: only *requests.Customer implements auth.Authenticatable, so give its auth methods value receivers</code>. The route's guard has to log in a <code>Customer</code> then, as <code>auth.Session[Customer]</code> does, and not a <code>*Customer</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Team struct{ ID int64 }
+```diff
+-func ManageTeam(member *Member) auth.Ability[Team] {
+-	return func(_ context.Context, team *Team) error {
++func ManageTeam(team *Team) auth.Ability[Member] {
++	return func(_ context.Context, member *Member) error {
+ 		return auth.Allow(member.ID == team.OwnerID)
+ 	}
+ }
 
-func ManageTeam(owner int64) auth.Ability[Team] {
-	return func(_ context.Context, team *Team) error {
-		return auth.Allow(team.ID == owner)
-	}
-}
-
-if err := auth.Authorize(r, ManageTeam(1)); err != nil {
-	return
-}
+-if err := auth.Authorize(r, ManageTeam(member)); err != nil {
++if err := auth.Authorize(r, ManageTeam(team)); err != nil {
+ 	return
+ }
 ```
 
 </td>
-<td><code>auth.Authorize[requests.Team] panics on every call, since no guard can log in a user of that type: it doesn't implement auth.Authenticatable (missing method AuthIdentifier); for a subject that isn't the logged-in user, call auth.AuthorizeFor</code>. <code>auth.Can</code> and the <code>Allowed</code> method of an ability are read too</td>
+<td><code>auth.Authorize[requests.Team] panics on every call, since no guard can log in a user of that type: pass an ability of the type that auth.Session or auth.Via logs in, and check there what this user may do, or, if that is requests.Team, give it the methods of auth.Authenticatable</code>. <code>auth.Can</code> and the <code>Allowed</code> method of an ability are read too</td>
 </tr>
 <tr>
 <td>
 
-```go
-user := auth.User[any](ctx)
-_ = user
+```diff
+-user := auth.User[any](ctx)
++user := auth.User[Member](ctx)
+ _ = user
 ```
 
 </td>
-<td><code>auth.User[interface {}] panics on every call, since no guard can log in a user of that type: it doesn't implement auth.Authenticatable (missing method AuthIdentifier)</code>. The framework compares the types, so an interface isn't the type of any user</td>
+<td><code>auth.User[interface {}] panics on every call, since no guard can log in a user of that type: read the user as the type that auth.Session or auth.Via logs in</code>. The framework compares the types, so an interface isn't the type of any user</td>
 </tr>
 <tr>
 <td>
 
-```go
-type Clerk struct{ Member }
+```diff
+ type Clerk struct{ Member }
 
-func (c Clerk) AuthIdentifier() int64 { return c.ID }
+-func (c Clerk) AuthIdentifier() int64 { return c.ID }
++func (c Clerk) AuthIdentifier() string {
++	return strconv.FormatInt(c.ID, 10)
++}
 
-clerk := auth.User[Clerk](ctx)
-_ = clerk
+ clerk := auth.User[Clerk](ctx)
+ _ = clerk
 ```
 
 </td>
-<td><code>auth.User[requests.Clerk] panics on every call, since no guard can log in a user of that type: it doesn't implement auth.Authenticatable (wrong type for method AuthIdentifier)</code></td>
+<td><code>auth.User[requests.Clerk] panics on every call, since no guard can log in a user of that type: read the user as the type that auth.Session or auth.Via logs in, or, if that is requests.Clerk, declare its AuthIdentifier method as AuthIdentifier() string</code>. Here the guard logs in a <code>Clerk</code>. Where it logs in a <code>Member</code>, read a <code>Member</code>. Don't add a second guard for the same table: every member could then be a <code>Clerk</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Team struct{ ID int64 }
-
-channel.Private("teams.{team}",
-	func(r *web.Request, team *Team) (bool, error) {
-		return true, nil
-	})
+```diff
+ channel.Private("teams.{team}",
+-	func(r *web.Request, team *Team) (bool, error) {
+-		return strconv.FormatInt(team.ID, 10) ==
+-			r.PathValue("team"), nil
++	func(r *web.Request, member *Member) (bool, error) {
++		team, err := model.FromRoute[Team](r)
++
++		return err == nil && team.OwnerID == member.ID, err
+ 	})
 ```
 
 </td>
-<td><code>Channels.Private[requests.Team] panics on every subscription, since no guard can log in a user of that type: it doesn't implement auth.Authenticatable (missing method AuthIdentifier)</code>. So does <code>Channels.Presence</code></td>
+<td><code>Channels.Private[requests.Team] panics on every subscription, since no guard can log in a user of that type: declare the callback's second parameter as a pointer to the type that auth.Session or auth.Via logs in, and check there that this user may join, or, if that is requests.Team, give it the methods of auth.Authenticatable</code>. The team is in the channel's name. Don't change only the type: the old code would then compare a member's ID with a team's, and let member 7 join <code>teams.7</code>. <code>Channels.Presence</code> is read too</td>
 </tr>
 </tbody>
 </table>
+
+A type that the guard logs in needs three methods. What they return decides who is logged in:
+
+| Method | Returns | When it doesn't |
+| --- | --- | --- |
+| `AuthIdentifier` | The primary key of the user | The session keeps this text, and loads the user by it on the next request. With `""`, `auth.Check` takes the user for a guest. With one text for all, each session loads the same user |
+| `AuthPassword` | The hash of the user's password | The session keeps a signature of it. With `""` or a constant, a session and a remember cookie still work after the password has changed |
+| `AuthRememberToken` | The user's remember token, or `""` without one | With `""` for all, "remember me" does nothing |
+
+> [!WARNING]
+> `auth.AuthorizeFor` and `auth.Allows` check the subject that they are given. They are right when the question is about that subject, such as whether the plan of the route's team allows one more project. They never show who the visitor is, so check the logged-in user as well, with `auth.Authorize`. An ability that asks who may manage the team can pass for every visitor when it is given the team.
 
 A use of such a function that isn't a call, as in `read := auth.User[Team]`, is reported too.
 
@@ -337,8 +370,6 @@ func Current[U any](ctx context.Context) *U {
 <td>
 
 ```go
-type Team struct{ ID int64 }
-
 func ManageTeam(owner int64) auth.Ability[Team] {
 	return func(_ context.Context, team *Team) error {
 		return auth.Allow(team.ID == owner)

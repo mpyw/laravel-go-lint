@@ -32,23 +32,23 @@ type note struct {
 var Calls = []func(r *web.Request){
 	func(*web.Request) {
 		var f note
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f note
-		_, _ = validation.Validate(ctx, &f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_, _ = validation.Validate(ctx, &f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(r *web.Request) {
 		var f note
-		_ = r.ValidateInto(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = r.ValidateInto(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(r *web.Request) {
 		var f note
-		_ = r.ValidateIntoBag("note", &f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = r.ValidateIntoBag("note", &f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(r *web.Request) {
 		var f note
-		_ = r.QueryInto(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = r.QueryInto(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f note
@@ -74,19 +74,19 @@ var Calls = []func(r *web.Request){
 	// Other ways to write a call.
 	func(*web.Request) {
 		f := &note{}
-		_ = validation.For(f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = validation.For(f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		f := &note{}
-		_ = (validation.For[note])((f), (rule.Field[string])((&(f).Title), (rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = (validation.For[note])((f), (rule.Field[string])((&(f).Title), (rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(r *web.Request) {
 		var f note
-		_ = (*web.Request).ValidateInto(r, &f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = (*web.Request).ValidateInto(r, &f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f struct{ Name string }
-		_ = validation.For(&f, rule.Field(&f.Name, rule.Each(rule.Max(10)))) // want `rule\.Each on struct \{ Name string \}\.Name requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Name, rule.Each(rule.Max(10)))) // want `rule\.Each on struct \{ Name string \}\.Name requires a slice, array, or map field, not string$`
 	},
 
 	// The framework refuses the form first, in other words.
@@ -113,12 +113,12 @@ var Calls = []func(r *web.Request){
 	func(r *web.Request) {
 		type form struct{ Title string }
 		var f form
-		_ = r.ValidateInto(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.form\.Title requires a slice, array, or map field, not string`
+		_ = r.ValidateInto(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.form\.Title requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		type title struct{ Text string }
 		var f struct{ Title *title }
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on struct \{ Title \*each\.title \}\.Title requires a slice, array, or map field, not \*each\.title`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on struct \{ Title \*each\.title \}\.Title requires a slice, array, or map field, not \*each\.title$`
 	},
 }
 
@@ -131,31 +131,31 @@ var Rules = []func(r *web.Request){
 			rule.Field(&f.Title,
 				rule.Required,
 				nil,
-				rule.Each(rule.Max(10)), // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+				rule.Each(rule.Max(10)), // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 			),
 		)
 	},
 	func(*web.Request) {
 		var f note
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))).Label("title").Invalid("Wrong.")) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10))).Label("title").Invalid("Wrong.")) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f note
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)).Label("tag").Invalid("Wrong."))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)).Label("tag").Invalid("Wrong."))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f note
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Message(rule.Each(rule.Max(10)), "Wrong."))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Message(rule.Each(rule.Max(10)), "Wrong."))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 
 	// The framework gets the rules of a When whose condition is true.
 	func(*web.Request) {
 		var f note
-		_ = validation.For(&f, rule.Field(&f.Title, rule.When(yes, rule.Required, rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.When(yes, rule.Required, rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f note
-		_ = validation.For(&f, rule.Field(&f.Title, rule.When(true, rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.When(true, rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f note
@@ -163,17 +163,17 @@ var Rules = []func(r *web.Request){
 	},
 	func(*web.Request) {
 		var f note
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Message(rule.When(yes, rule.When(yes, rule.Each(rule.Max(10)))), "Wrong."))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Message(rule.When(yes, rule.When(yes, rule.Each(rule.Max(10)))), "Wrong."))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 
 	// An Each inside an Each is of the items.
 	func(*web.Request) {
 		var f note
-		_ = validation.For(&f, rule.Field(&f.Tags, rule.Each(rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.tags\.\* requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Tags, rule.Each(rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.tags\.\* requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f note
-		_ = validation.For(&f, rule.Field(&f.Tags, rule.Message(rule.Each(rule.When(yes, rule.Each(rule.Max(10)))), "Wrong."))) // want `rule\.Each on each\.note\.tags\.\* requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Tags, rule.Message(rule.Each(rule.When(yes, rule.Each(rule.Max(10)))), "Wrong."))) // want `rule\.Each on each\.note\.tags\.\* requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f post
@@ -181,12 +181,12 @@ var Rules = []func(r *web.Request){
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Lines, rule.Each(rule.Each(rule.Each(rule.Max(10)))))) // want `rule\.Each on each\.post\.Lines\.\*\.\* requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Lines, rule.Each(rule.Each(rule.Each(rule.Max(10)))))) // want `rule\.Each on each\.post\.Lines\.\*\.\* requires a slice, array, or map field, not string$`
 	},
 	// Only the outer one panics. The inner one has no items to be of.
 	func(*web.Request) {
 		var f note
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 	},
 
 	// The framework panics at the first. The next is reported too, since it
@@ -194,8 +194,8 @@ var Rules = []func(r *web.Request){
 	func(*web.Request) {
 		var f post
 		_ = validation.For(&f,
-			rule.Field(&f.Title, rule.Each(rule.Max(10))), // want `rule\.Each on each\.post\.title requires a slice, array, or map field, not string`
-			rule.Field(&f.Views, rule.Each(rule.Max(10))), // want `rule\.Each on each\.post\.Views requires a slice, array, or map field, not \*int`
+			rule.Field(&f.Title, rule.Each(rule.Max(10))), // want `rule\.Each on each\.post\.title requires a slice, array, or map field, not string$`
+			rule.Field(&f.Views, rule.Each(rule.Max(10))), // want `rule\.Each on each\.post\.Views requires a slice, array, or map field, not \*int$`
 		)
 	},
 
@@ -246,6 +246,7 @@ type post struct {
 	Meta     map[string]string
 	Flags    map[key]bool
 	Scores   map[int]int
+	Sums     validation.Sometimes[*map[int]author]
 	Lines    [][]string
 	Extra    any
 	Heading  title
@@ -308,54 +309,58 @@ var Fields = []func(r *web.Request){
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Views, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Views requires a slice, array, or map field, not \*int`
+		_ = validation.For(&f, rule.Field(&f.Views, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Views requires a slice, array, or map field, not \*int$`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.title requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Scores, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Scores requires a slice, array, or map field, not map\[int\]int`
+		_ = validation.For(&f, rule.Field(&f.Scores, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Scores requires a slice, array, or map field, not map\[int\]int(?<hint> \(rule\.Each takes only a map with string keys, such as map\[string\]int\))$`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Heading, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Heading requires a slice, array, or map field, not each\.title`
+		_ = validation.For(&f, rule.Field(&f.Sums, rule.Each(rule.Required))) // want `rule\.Each on each\.post\.Sums requires a slice, array, or map field, not validation\.Sometimes\[\*map\[int\]example\.com/app/validation/each\.author\](?<hint> \(rule\.Each takes only a map with string keys, such as map\[string\]each\.author\))$`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Name, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Name requires a slice, array, or map field, not validation\.Sometimes\[string\]`
+		_ = validation.For(&f, rule.Field(&f.Heading, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Heading requires a slice, array, or map field, not each\.title$`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Both, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Both requires a slice, array, or map field, not each\.both`
+		_ = validation.For(&f, rule.Field(&f.Name, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Name requires a slice, array, or map field, not validation\.Sometimes\[string\]$`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Editor, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Editor requires a slice, array, or map field, not \*each\.author`
+		_ = validation.For(&f, rule.Field(&f.Both, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Both requires a slice, array, or map field, not each\.both$`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.PostedAt, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.PostedAt requires a slice, array, or map field, not time\.Time`
+		_ = validation.For(&f, rule.Field(&f.Editor, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.Editor requires a slice, array, or map field, not \*each\.author$`
+	},
+	func(*web.Request) {
+		var f post
+		_ = validation.For(&f, rule.Field(&f.PostedAt, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.PostedAt requires a slice, array, or map field, not time\.Time$`
 	},
 
 	// A field of a struct in the form.
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Author.Name, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.author\.name requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Author.Name, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.author\.name requires a slice, array, or map field, not string$`
 	},
 	// A field of an embedded struct is the form's.
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Slug, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.slug requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Slug, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.slug requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f post
-		_ = validation.For(&f, rule.Field(&f.Base.Slug, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.slug requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Base.Slug, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.post\.slug requires a slice, array, or map field, not string$`
 	},
 	func(*web.Request) {
 		var f stamped
-		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.stamped\.Title requires a slice, array, or map field, not string`
+		_ = validation.For(&f, rule.Field(&f.Title, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.stamped\.Title requires a slice, array, or map field, not string$`
 	},
 	// The embedded pointer leads back to the form, whose Title the framework
 	// then finds twice, and refuses in other words.
@@ -366,7 +371,7 @@ var Fields = []func(r *web.Request){
 	},
 	func(*web.Request) {
 		var f page[title]
-		_ = validation.For(&f, rule.Field(&f.Total, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.page\[example\.com/app/validation/each\.title\]\.Total requires a slice, array, or map field, not int`
+		_ = validation.For(&f, rule.Field(&f.Total, rule.Each(rule.Max(10)))) // want `rule\.Each on each\.page\[example\.com/app/validation/each\.title\]\.Total requires a slice, array, or map field, not int$`
 	},
 
 	// The framework refuses the pointer first, so the report is of the pointer.
@@ -411,5 +416,5 @@ var Fields = []func(r *web.Request){
 // and reports the rule, which panics when it is true. The oracle doesn't run
 // this.
 func unmet(f *note, long bool) validation.Rules {
-	return validation.For(f, rule.Field(&f.Title, rule.When(long, rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string`
+	return validation.For(f, rule.Field(&f.Title, rule.When(long, rule.Each(rule.Max(10))))) // want `rule\.Each on each\.note\.title requires a slice, array, or map field, not string$`
 }

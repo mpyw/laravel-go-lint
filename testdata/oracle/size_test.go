@@ -17,7 +17,7 @@ import (
 
 // sizeMessage is what the framework says of a field that fails a rule of
 // package size's cases: a size rule, or one that compares dates.
-var sizeMessage = regexp.MustCompile(`^(The .* field must (not )?(be|have|contain) (at least|between|more than|less than|greater than|a date (after|before)|\d).*\.|Wrong\.)$`)
+var sizeMessage = regexp.MustCompile(`^(The .* field must (not )?(be|have|contain) (accepted|declined|at least|between|more than|less than|greater than|a date (after|before)|\d).*\.|Wrong\.)$`)
 
 // TestASizeRuleFailsWithoutASize runs each case of package size against the
 // framework, with values of the size 1, 2, and 3. The reports are in our words,

@@ -17,6 +17,13 @@ func query(ctx context.Context) (context.Context, string, any) { return ctx, byI
 
 type box[T any] struct{ V T }
 
+// generic has methods with type parameters, which no driver finds.
+type generic struct{ n int64 }
+
+func (g generic) Value[T any]() (T, error) { return *new(T), nil }
+
+func (g generic) MarshalText[T any]() (T, error) { return *new(T), nil }
+
 // Unsure are queries that the analyzer leaves alone. The oracle doesn't run them,
 // since SQLite's driver refuses the slice of each, or gets another number of
 // values.
@@ -45,6 +52,9 @@ var Unsure = []func(ctx context.Context) error{
 	},
 	func(ctx context.Context) error {
 		return only(tags().WhereRaw("id in (?)", []map[string]int{{"id": 1}}).Exists(ctx))
+	},
+	func(ctx context.Context) error {
+		return only(tags().WhereRaw("id in (?)", []generic{{1}}).Exists(ctx))
 	},
 	// A question mark in quotes is no placeholder. One in a comment is one to the
 	// framework, and not to SQLite.

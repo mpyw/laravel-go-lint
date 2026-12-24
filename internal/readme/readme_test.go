@@ -247,20 +247,22 @@ import (
 var (
 	ctx       context.Context
 	u         User
+	p         Post
 	c         Comment
 	a         Address
+	admin     Role
 	name      string
 	comments  func(*model.Builder[Comment]) *model.Builder[Comment]
 	users     *factory.Factory[User]
 	posts     *factory.Factory[Post]
 	userRoles *factory.Factory[UserRole]
 	_         = db.Values{}
-	_         = []any{ctx, u, c, a, name, comments, users, posts, userRoles}
+	_         = []any{ctx, u, p, c, a, admin, name, comments, users, posts, userRoles}
 )
 `
 
 // The factories preamble declares what the factories page's examples
-// use: the factories of testdata/factory/relation, and its Book and
+// use: the factories of testdata/factory/relation, and its Book, Tag, and
 // Author, whose books are has_many.
 const factoriesPreamble = `package %s
 
@@ -268,7 +270,9 @@ import (
 	"context"
 	"database/sql/driver"
 
+	"go.laravel.com/db"
 	"go.laravel.com/factory"
+	"go.laravel.com/model"
 
 	. "example.com/app/model/models"
 )
@@ -281,7 +285,10 @@ type Book struct {
 type Author struct {
 	ID    int64
 	Books []Book ` + "`model:\"has_many\"`" + `
+	Tags  []Tag  ` + "`model:\"belongs_to_many\"`" + `
 }
+
+type Tag struct{ ID int64 }
 
 var (
 	ctx       context.Context
@@ -293,6 +300,8 @@ var (
 	authors   *factory.Factory[Author]
 	books     *factory.Factory[Book]
 	_         driver.Valuer
+	_         model.Model
+	_         = db.Values{}
 	_         = []any{ctx, u, users, posts, comments, userRoles, authors, books}
 )
 `
@@ -314,11 +323,19 @@ import (
 
 type Package struct{}
 
+type SendEmails struct{}
+
+func (SendEmails) Handle(context.Context) error { return nil }
+
 func flush(context.Context) error { return nil }
 
 func double(_ context.Context, n int) (int, error) { return 2 * n, nil }
 
 func show(context.Context, int) error { return nil }
+
+func fromCache(context.Context) (int, error) { return 1, nil }
+
+func fromDisk(context.Context) (int, error) { return 1, nil }
 
 var (
 	run   func(context.Context) error
@@ -347,6 +364,7 @@ import (
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -358,8 +376,12 @@ type (
 	Accounts = fixtures.Accounts
 )
 
+type Team struct{ ID, OwnerID int64 }
+
 var (
 	ctx    context.Context
+	team   *Team
+	member *Member
 	login  string
 	column string
 	_      laravel.UserProvider
@@ -367,6 +389,7 @@ var (
 	_      = strconv.Itoa
 	_      *routing.Channels
 	_      *web.Request
+	_      model.Model
 )
 `
 
@@ -393,6 +416,7 @@ type StoreProduct struct {
 
 type Tag struct {
 	ID    int64
+	Name  string
 	Names string
 }
 
@@ -858,6 +882,8 @@ type setting struct {
 // example of shelves doesn't import it.
 var settings = map[string]setting{
 	"models.md": {modelsPreamble, map[string]string{
+		// The method is declared on a Post of the example's own.
+		"scope=Featured": "package %s\n\nimport \"go.laravel.com/model\"\n\nvar _ model.Model\n",
 		"func (Land)": `package %s
 
 import "go.laravel.com/model"

@@ -99,7 +99,7 @@ var Logins = []func(){
 		auth.ModelUsers[Member]{Username: "settings->login"}.FindForLogin(ctx, "a") // want `Member has no column "settings": its columns are id, handle, email, options, address_street, address_city`
 	},
 	func() {
-		auth.ModelUsers[Member]{Username: "address"}.FindForLogin(ctx, "a") // want `Member's address is a models.Address, which spans the columns address_\*, but it was given a string`
+		auth.ModelUsers[Member]{Username: "address"}.FindForLogin(ctx, "a") // want `Member's address is a models.Address, which spans the columns address_\*, but it was given a string(?<hint> \(the string is the login: set Username to a column that holds it\))$`
 	},
 	func() {
 		auth.ModelUsers[Member]{Username: "handle"}.FindForLogin(ctx, "a")

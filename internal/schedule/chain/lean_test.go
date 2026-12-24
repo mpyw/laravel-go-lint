@@ -97,7 +97,8 @@ func TestScheduleAgreesWithLean(t *testing.T) {
 			}
 			msg := fmt.Sprintf(taskFormat, report.Name, report.Problem.problem().message())
 
-			return " // want " + strconv.Quote("^"+regexp.QuoteMeta(msg)+"$")
+			// The model has no hints, which follow the framework's words.
+			return " // want " + strconv.Quote("^"+regexp.QuoteMeta(msg)+`( \(.+\))?$`)
 		})
 		if err := os.MkdirAll(filepath.Join(dir, name), 0o700); err != nil {
 			t.Fatal(err)
