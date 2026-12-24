@@ -4098,6 +4098,129 @@ control "the queues page shows a report the analyzer doesn't give" docs/queues.m
 control "the words of queuejob need a row in SITES.md" internal/sites/sites_test.go \
     's/"handle", "optional", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a function of the application isn't followed" internal/app/ended/ended.go \
+    's/if decl == nil \{/if true || decl == nil {/' \
+    go test -count=1 ./backgroundctx
+control "a function of another package isn't followed" internal/app/ended/ended.go \
+    's/f\.needs\[fact\.Object\.\(\*types\.Func\)\] = /_ = /' \
+    go test -count=1 ./backgroundctx
+control "a package that imports no framework package reaches no query" internal/app/ended/ended.go \
+    's/len\(f\.needs\) > 0 \|\| //' \
+    go test -count=1 ./backgroundctx
+control "the framework's own functions are followed" internal/app/ended/ended.go \
+    's/!reaches \|\| ofFramework\(pass\.Pkg\)/!reaches/' \
+    go test -count=1 ./backgroundctx
+control "a function literal of a function that is followed is read" internal/app/ended/ended.go \
+    's/return !literal\n/return !literal || n != nil\n/' \
+    go test -count=1 ./backgroundctx
+control "a function's context is its first parameter" internal/app/ended/ended.go \
+    's/Need\{i, given\.Call\}/Need{0, given.Call}/' \
+    go test -count=1 ./backgroundctx
+control "one call that gives the arguments of a query has several" internal/app/ended/ended.go \
+    's/if need\.Param < len\(args\) \{/if true {/' \
+    go test -count=1 ./backgroundctx
+control "every function of db and model runs a query" internal/app/ended/ended.go \
+    's/!slices\.Contains\(unsure, fn\.Name\(\)\)/(true || !slices.Contains(unsure, fn.Name()))/' \
+    go test -count=1 ./backgroundctx
+control "every cache refuses a canceled context" internal/app/ended/ended.go \
+    's/case "go\.laravel\.com\/db", /case "go.laravel.com\/cache", "go.laravel.com\/db", /' \
+    go test -count=1 ./backgroundctx
+control "every queue refuses a canceled context" internal/app/ended/ended.go \
+    's/case "go\.laravel\.com\/db", /case "go.laravel.com\/queue", "go.laravel.com\/db", /' \
+    go test -count=1 ./backgroundctx
+control "every mailer refuses a canceled context" internal/app/ended/ended.go \
+    's/case "go\.laravel\.com\/db", /case "go.laravel.com\/mail", "go.laravel.com\/db", /' \
+    go test -count=1 ./backgroundctx
+control "a function of db that returns no error runs a query" internal/app/ended/ended.go \
+    's/Is\(results\.At\(results\.Len\(\)-1\)\.Type\(\), "error"\)/true/' \
+    go test -count=1 ./backgroundctx
+control "a request that a function assigns is the handler's" internal/app/ended/ended.go \
+    's/!ok \|\| variable\.Changed\(/!ok || false \&\& variable.Changed(/' \
+    go test -count=1 ./backgroundctx
+control "a variable of the request's context isn't followed" internal/app/ended/ended.go \
+    's/; start != nil \{/; false \&\& start != nil {/' \
+    go test -count=1 ./backgroundctx
+control "any method of a request gives its context" internal/app/ended/ended.go \
+    's/fn\.FullName\(\) == "[^"]*"/fn.FullName() != ""/' \
+    go test -count=1 ./backgroundctx
+control "a method is named without its type" internal/app/ended/ended.go \
+    's/name \+= t\.\(\*types\.Named\)\.Obj\(\)\.Name\(\) \+ "\."/_ = t/' \
+    go test -count=1 ./backgroundctx
+control "laravel.Background runs no work" internal/app/work/work.go \
+    's/\t"go\.laravel\.com\.Background": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "a request's Background runs no work" internal/app/work/work.go \
+    's/\t"\(\*go\.laravel\.com\/web\.Request\)\.Background": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "cache.Flexible runs no work" internal/app/work/work.go \
+    's/\t"go\.laravel\.com\/cache\.Flexible": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "a cache's Flexible runs no work" internal/app/work/work.go \
+    's/\t"\(\*go\.laravel\.com\/cache\.Cache\)\.Flexible": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "db.AfterCommit runs work after the response" internal/app/work/work.go \
+    's/(\t)("go\.laravel\.com\.Background": +\{1, false\},\n)/$1$2$1"go.laravel.com\/db.AfterCommit": {1, false},\n/' \
+    go test -count=1 ./backgroundctx
+control "laravel.OnFinish runs work after the response" internal/app/work/work.go \
+    's/(\t)("go\.laravel\.com\.Background": +\{1, false\},\n)/$1$2$1"go.laravel.com.OnFinish": {1, false},\n/' \
+    go test -count=1 ./backgroundctx
+control "one call that gives the arguments of background work has several" internal/app/work/work.go \
+    's/!ok \|\| taker\.place >= len\(args\)/!ok/' \
+    go test -count=1 ./backgroundctx
+control "work outside any function is read" internal/app/work/work.go \
+    's/if body == nil \{\n(\t+return)/if false \&\& body == nil {\n$1/' \
+    go test -count=1 ./backgroundctx
+control "a request in the cache's work is reported in a transaction" internal/app/work/work.go \
+    's/if cached \{/if false \&\& cached {/' \
+    go test -count=1 ./backgroundctx
+control "a transaction's function around the cache's work isn't seen" internal/app/work/work.go \
+    's/if contextOf\(info, typ\) != nil \{/if false {/' \
+    go test -count=1 ./backgroundctx
+control "a function with a context of its own isn't read" internal/app/work/work.go \
+    's/c\.run\(n, inner\)\n/_ = inner\n/' \
+    go test -count=1 ./backgroundctx
+control "a function in the work uses the work's context" internal/app/work/work.go \
+    's/c\.run\(n, inner\)/c.run(n, own)/' \
+    go test -count=1 ./backgroundctx
+control "work that work starts is reported twice" internal/app/work/work.go \
+    's/if work, _ := given\(info, n\); work != nil \{/if work, _ := given(info, n); false \&\& work != nil {/' \
+    go test -count=1 ./backgroundctx
+control "a request that the work declares is the handler's" internal/app/work/work.go \
+    's/ \|\| r\.Pos\(\) > c\.to / /' \
+    go test -count=1 ./backgroundctx
+control "a context around the work is the request's" internal/app/work/work.go \
+    's/ \|\| !ended\.Is\(r\.Type\(\), ended\.Request\)//' \
+    go test -count=1 ./backgroundctx
+control "a request is reported again in the transaction that it opens" internal/app/work/work.go \
+    's/(opened with it\.\n\t+)return false/$1continue/' \
+    go test -count=1 ./backgroundctx
+control "a report leaves out the application's function" internal/app/work/work.go \
+    's/; name != given\.Call \{/; false \&\& name != given.Call {/' \
+    go test -count=1 ./backgroundctx
+control "a context named _ can be used" internal/app/work/work.go \
+    's/len\(own\.Names\) == 0 \|\| own\.Names\[0\]\.Name == "_"/len(own.Names) == 0/' \
+    go test -count=1 ./backgroundctx
+control "a context without a name has one" internal/app/work/work.go \
+    's/len\(own\.Names\) == 0 \|\| //' \
+    go test -count=1 ./backgroundctx
+control "a function that takes a request can be given a context" internal/app/work/work.go \
+    's/case ended\.Is\(given\.To[^\n]*:\n/case false:\n/' \
+    go test -count=1 ./backgroundctx
+control --in-place "work that fails after the response has no want" testdata/app/background/background.go \
+    's/(return model\.Create\(r, &Order\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
+control --in-place "work that passes after the response has a want" testdata/app/background/background.go \
+    's/(return model\.Create\(ctx, &Order\{\}\))\n/$1 \/\/ want `x`\n/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
+control --in-place "a refresh that fails after the response has no want" testdata/app/background/background.go \
+    's/(return model\.Query\[Order\]\(\)\.Count\(r\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
+control "the app page shows a report the analyzer doesn't give" docs/app.md \
+    's/model\.Create fails: use tx instead/model.Create fails: use ctx instead/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of backgroundctx need a row in SITES.md" internal/sites/sites_test.go \
+    's/"routes", "background", /"routes", /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \

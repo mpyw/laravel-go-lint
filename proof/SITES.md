@@ -21,6 +21,7 @@ Together they hold all the framework code that a call into a checked package can
 
 `dbquery` and `dbmigrate` check calls of `db`, `builderresult` calls of `web` and `view`, and `routeurl` calls of `urls` and `web`. They are listed with the imported packages, since `model` imports `db`, and `routing` the others.
 `validationform`, `validationrule`, and `webform` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
+`backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports are no words of a site, since the error is `context canceled`, of the standard library.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
 
