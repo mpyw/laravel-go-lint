@@ -128,6 +128,7 @@ func Unsure(ctx context.Context) error {
 		event.Dispatch(ctx, Station{}),
 		event.Dispatch(ctx, Shared{}),
 		event.Dispatch(ctx, Timed{}),
+		event.Dispatch(ctx, Shipped{}), // the methods with another signature have the reports
 		event.Dispatch(ctx, Numbered{}),
 		relay(ctx, Relayed[int]{}),
 		event.Dispatch(ctx, Stamped{}),

@@ -51,18 +51,17 @@ var eventMethods = []string{
 var neverCalledOf = regexp.MustCompile(`the (\w+) method of ([\w.]+)`)
 
 // neverCalledMethods returns the methods that the wants of a file say the framework
-// never calls, each as its type and its name, and whether that is since the method has
-// a pointer receiver.
-func neverCalledMethods(t *testing.T, place any) map[string]bool {
+// never calls, each as its type and its name, with the text of the want.
+func neverCalledMethods(t *testing.T, place any) map[string]string {
 	file, line := placeOf(place)
 	// This reads the file. The wants are at the methods and the cases.
 	wantsAt(t, file, line)
-	never := map[string]bool{}
+	never := map[string]string{}
 	for line := range fileWants[file] {
 		for _, want := range wantsAt(t, file, line) {
 			text := strings.ReplaceAll(want.String(), `\`, "")
 			m := neverCalledOf.FindStringSubmatch(text)
-			never[m[2]+"."+m[1]] = strings.Contains(text, "pointer receiver")
+			never[m[2]+"."+m[1]] = text
 		}
 	}
 
@@ -96,9 +95,9 @@ func TestAnOptionalMethodOfAnEventIsNeverCalled(t *testing.T) {
 					continue
 				}
 				called := slices.Contains(method.Called, name)
-				receiver, reported := never[typ.Elem().String()+"."+name]
+				want := never[typ.Elem().String()+"."+name]
 				// A pointer has the methods that a value lacks.
-				reported = reported && !(receiver && isPointer)
+				reported := want != "" && !(isPointer && strings.Contains(want, "pointer receiver"))
 				if called == reported {
 					t.Errorf("the framework calls %s: %t, and an analyzer says that it never does: %t", name, called, reported)
 				}
@@ -116,24 +115,29 @@ func TestAnOptionalMethodOfAnEventIsNeverCalled(t *testing.T) {
 	}
 }
 
-// TestAnIgnoredBroadcastWithSendsTheWholeEvent shows what subscribers get when the
-// framework never calls BroadcastWith: the fields that the method leaves out.
+// TestAnIgnoredBroadcastWithSendsTheWholeEvent reads what subscribers get when the
+// framework never calls BroadcastWith. A want that says that they receive the whole
+// event means that they get the note that the method leaves out. Another want means that
+// they don't: the event can't be a payload, or writes its own.
 func TestAnIgnoredBroadcastWithSendsTheWholeEvent(t *testing.T) {
-	client := laraveltest.New(t, laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)})
-	broadcasts := broadcasttest.New(client)
-	e := method.Shipped{ID: 42, Note: "fragile"}
-	if err := event.Dispatch(client.Context(), e); err != nil {
-		t.Fatal(err)
-	}
-	all := broadcasts.Broadcasts()
-	if len(all) != 1 {
-		t.Fatalf("the event is broadcast %d times", len(all))
-	}
-	if got := fmt.Sprint(e.BroadcastWith()); strings.Contains(got, e.Note) {
-		t.Fatalf("BroadcastWith gives the note in %s", got)
-	}
-	if got := all[0].Payload()["Note"]; got != e.Note {
-		t.Errorf("subscribers get the note %v in %s", got, all[0].Data)
+	never := neverCalledMethods(t, method.Dispatches[0].Run)
+	for _, e := range method.Shapes {
+		t.Run(fmt.Sprintf("%T", e), func(t *testing.T) {
+			client := laraveltest.New(t, laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)})
+			broadcasts := broadcasttest.New(client)
+			err := event.Dispatch(client.Context(), e)
+			var got string
+			for _, b := range broadcasts.Broadcasts() {
+				got += string(b.Data)
+			}
+			if (err == nil) != (got != "") {
+				t.Fatalf("subscribers get %q, with the error %v", got, err)
+			}
+			want := never[strings.TrimPrefix(fmt.Sprintf("%T", e), "*")+".BroadcastWith"]
+			if leaks, reported := strings.Contains(got, "fragile"), strings.Contains(want, "every subscriber receives the whole event"); leaks != reported {
+				t.Errorf("subscribers get %q, with the error %v, but an analyzer says %q", got, err, want)
+			}
+		})
 	}
 }
 

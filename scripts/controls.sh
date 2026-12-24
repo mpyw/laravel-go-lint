@@ -5287,10 +5287,10 @@ control "the model package dispatches no Deleted" internal/event/listener/listen
     's/\t"go\.laravel\.com\/model\.Deleted": [^\n]*\n//' \
     go test -count=1 -run TestModelEventsAreTheFrameworks ./internal/event/listener
 control "an event that the package dispatches itself has no listener" internal/event/listener/listener.go \
-    's/\t\tcase dispatched\(l\.Event\):\n//; s/\tdispatched := func/\t_ = func/' \
+    's/\t\tcase own\.At\(l\.Event\) != nil:\n//' \
     go test -count=1 ./event
 control "a package that dispatches one event dispatches all" internal/event/listener/listener.go \
-    's/if types\.Identical\(e\.Type, t\) \{/if e.Type != nil {/' \
+    's/case own\.At\(l\.Event\) != nil:/case own.Len() > 0:/' \
     go test -count=1 ./event
 control "any generic event is the model package's" internal/event/listener/listener.go \
     's/!modelEvents\[jobtype\.Spell\(event\)\]/!modelEvents[jobtype.Spell(event)] \&\& false/' \
@@ -5355,6 +5355,39 @@ control --in-place "an event's method that is never called has no want" testdata
 control --in-place "an event's method that is called has a want" testdata/event/method/method.go \
     's/(func \(e Kept\) BroadcastWith\(\) any [^\n]*)/$1 \/\/ want `the BroadcastWith method of method\\.Kept, x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestAnOptionalMethodOfAnEventIsNeverCalled ./oracle'
+control "an event that json/v2 refuses shows its fields" internal/event/optional/optional.go \
+    's/m\.name == payload && encode\.Shows\(t\)/m.name == payload \&\& (encode.Shows(t) || true)/' \
+    go test -count=1 ./event
+control "any ignored method sends the whole event" internal/event/optional/optional.go \
+    's/m\.name == payload && encode/encode/' \
+    go test -count=1 ./event
+control "a struct whose marshal method writes it shows its fields" internal/json/encode/encode.go \
+    's/!ok \|\| has\(t, marshalMethods\) \|\| Find/!ok || Find/' \
+    go test -count=1 ./event
+control "a list shows its fields" internal/json/encode/encode.go \
+    's/(t\.Underlying\(\)\.\(\*types\.Struct\); )!ok \|\| has/$1!ok \&\& false || has/' \
+    go test -count=1 ./event
+control "a struct without exported fields shows them" internal/json/encode/encode.go \
+    's/has\(t, marshalMethods\) \|\| Find\(t\) != nil \{/has(t, marshalMethods) {/; s/fields, _ := fieldsOf\(t, ""\)\n\n\treturn len\(fields\) > 0/return true/' \
+    go test -count=1 ./event
+control "a method of a type that an event embeds isn't checked" internal/event/optional/optional.go \
+    's/if !declaredByEvent\(e\.Type, m\) \{/if !declaredByEvent(e.Type, m) \&\& false {/' \
+    go test -count=1 ./event
+control "a method that an event declares is reported at its dispatch too" internal/event/optional/optional.go \
+    's/if !declaredByEvent\(e\.Type, m\) \{/if !declaredByEvent(e.Type, m) || true {/' \
+    go test -count=1 ./event
+control "a literal of an event isn't one that a helper may dispatch" internal/event/listener/listener.go \
+    's/(case \*ast\.CompositeLit:\n)\t\t\town\.Set[^\n]*\n/$1/' \
+    go test -count=1 ./event
+control "a pointer to a literal of an event isn't one that a helper may dispatch" internal/event/listener/listener.go \
+    's/if n\.Op == token\.AND \{/if n.Op == token.AND \&\& false {/' \
+    go test -count=1 ./event
+control "a variable of an event isn't one that a helper may dispatch" internal/event/listener/listener.go \
+    's/(case \*ast\.ValueSpec:\n)\t\t\town\.Set[^\n]*\n/$1/' \
+    go test -count=1 ./event
+control "a type argument hides a method expression" internal/validation/entry/entry.go \
+    's/fun = index\.X\n/_ = index\n/' \
+    go test -count=1 ./broadcastchannel
 control "the subscribers of an event get no more than its BroadcastWith gives" testdata/event/method/method.go \
     's/func \(e Shipped\) BroadcastWith\(\) map\[string\]any \{/func (e Shipped) BroadcastWith() any {/' \
     sh -c 'cd testdata && go test -count=1 -run TestAnIgnoredBroadcastWithSendsTheWholeEvent ./oracle'

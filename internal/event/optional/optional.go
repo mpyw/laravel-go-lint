@@ -17,6 +17,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/event/given"
+	"github.com/mpyw/laravel-go-lint/internal/json/encode"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
@@ -53,10 +54,12 @@ var atDispatch = method{"AtDispatch", "bool", "inside a transaction, its listene
 // shouldQueue is read from the job of a queued listener (laravel/listen.go:153).
 var shouldQueue = method{"ShouldQueue", "bool", "the listener queues a job for every event", anySignature}
 
+const payload = "BroadcastWith"
+
 // shaping are the methods of an event that is broadcast (broadcast/broadcast.go:366 to
 // :394, and :519). On such an event, their names have no other purpose.
 var shaping = []method{
-	{"BroadcastWith", "any", "every subscriber receives the whole event as JSON, not what the method returns", anySignature},
+	{payload, "any", "its payload is the event itself, not what the method returns", anySignature},
 	{"BroadcastWhen", "bool", "the event is broadcast each time", anySignature},
 	{"BroadcastAs", "string", "the event is broadcast under the name of its type", anySignature},
 	{"BroadcastVia", "string", "the event doesn't choose its connection", anySignature},
@@ -90,8 +93,20 @@ func (m method) source() string {
 	return m.name + "() " + results
 }
 
+// consequence is what the framework does without m of t. Without BroadcastWith, it
+// encodes the event itself, and refuses one that doesn't encode as an object
+// (broadcast/broadcast.go:482), so that no subscriber gets it.
+func (m method) consequence(t types.Type) string {
+	if m.name == payload && encode.Shows(t) {
+		return "every subscriber receives the whole event as JSON, not what the method returns"
+	}
+
+	return m.without
+}
+
 // Run reports each optional method that the framework never calls: one with another
-// signature, where the type of a broadcast event declares it, and the others at the
+// signature, where the type of a broadcast event declares it, and the others, and one
+// that the event has from a type that it embeds, at the
 // first event of their type that the package dispatches, or the first listener.
 func Run(pass *analysis.Pass, events []given.Event, listeners []given.Listener) {
 	declared(pass)
@@ -113,6 +128,9 @@ func Run(pass *analysis.Pass, events []given.Event, listeners []given.Listener) 
 		for _, m := range shaping {
 			if isBroadcast(e.Type) && first(e.Type, m) {
 				reportReceiver(pass, e.Type, m, "event", e.At)
+				if !declaredByEvent(e.Type, m) {
+					reportSignature(pass, e.Type, m, e.At)
+				}
 			}
 		}
 		for _, m := range []method{broadcasts, atDispatch} {
@@ -156,6 +174,14 @@ func declared(pass *analysis.Pass) {
 	})
 }
 
+// declaredByEvent reports whether the type that declares m of t is broadcast itself, so
+// that declared reports m there. Another type may only be embedded in events.
+func declaredByEvent(t types.Type, m method) bool {
+	fn := jobtype.Method(addressed(t), m.name)
+
+	return fn != nil && isBroadcast(addressed(fn.Origin().Signature().Recv().Type()))
+}
+
 // addressed returns a type with every method of t: t itself when it is a pointer, or
 // the pointer to it.
 func addressed(t types.Type) types.Type {
@@ -170,7 +196,7 @@ func addressed(t types.Type) types.Type {
 // pointer receiver. The what says what the value is.
 func reportReceiver(pass *analysis.Pass, t types.Type, m method, what string, at ast.Node) {
 	if jobtype.PointerSignature(t, m.name) == m.signature() {
-		pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has a pointer receiver and the %s is a value, so %s: give the method a value receiver", m.name, given.Name(t), what, m.without)
+		pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has a pointer receiver and the %s is a value, so %s: give the method a value receiver", m.name, given.Name(t), what, m.consequence(t))
 	}
 }
 
@@ -185,7 +211,7 @@ func reportSignature(pass *analysis.Pass, t types.Type, m method, at ast.Node) {
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = pointer.Elem()
 	}
-	pass.ReportRangef(at, "the framework never calls the %s method of %s, since its signature isn't %s, so %s", m.name, given.Name(t), m.source(), m.without)
+	pass.ReportRangef(at, "the framework never calls the %s method of %s, since its signature isn't %s, so %s", m.name, given.Name(t), m.source(), m.consequence(t))
 }
 
 // calls reports whether the package uses fn itself. A test that does says nothing of

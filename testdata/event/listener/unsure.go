@@ -21,6 +21,36 @@ func Import(ctx context.Context, draft *Draft) error {
 // Drafts listens for it.
 var Drafts = laravel.Listen(run[model.Created[*Draft]])
 
+// These are models whose events the package makes, for a function that dispatches any.
+type (
+	Page   struct{ ID int64 }
+	Poll   struct{ ID int64 }
+	Status struct{ ID int64 }
+)
+
+func emit(ctx context.Context, e any) error { return event.Dispatch(ctx, e) }
+
+// Publish dispatches the events of a page, a poll, and a status.
+func Publish(ctx context.Context, page *Page, poll Poll, status *Status) error {
+	if err := emit(ctx, model.Created[*Page]{Model: page}); err != nil {
+		return err
+	}
+	if err := emit(ctx, &model.Created[Poll]{Model: poll}); err != nil {
+		return err
+	}
+	var updated model.Updated[*Status]
+	updated.Model = status
+
+	return emit(ctx, updated)
+}
+
+// Published listens for them.
+var Published = []laravel.Listener{
+	laravel.Listen(run[model.Created[*Page]]),
+	laravel.Listen(run[*model.Created[Poll]]),
+	laravel.Listen(run[model.Updated[*Status]]),
+}
+
 // Created is an event of the application's own.
 type Created[T any] struct{ Model T }
 

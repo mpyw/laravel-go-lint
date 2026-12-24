@@ -57,6 +57,9 @@ var Patterns = []func(channel *routing.Channels){
 	func(channel *routing.Channels) {
 		channel.PrivateRequest("0"+longest, allow) // want `the broadcast channel 00123456789[0-9]* isn't a channel name with \{parameters\}`
 	},
+	func(channel *routing.Channels) {
+		(*routing.Channels).Private[User](channel, "users/{user}", allowUser) // want `the broadcast channel users/\{user\} isn't a channel name with \{parameters\}`
+	},
 	func(channel *routing.Channels) { channel.Private("orders.{order}", allowUser) },
 	func(channel *routing.Channels) { channel.Presence("teams.{team}.rooms.{room}", joinUser) },
 	func(channel *routing.Channels) { channel.PrivateRequest("azAZ09_-=@,;.{_id9}", allow) },

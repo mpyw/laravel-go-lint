@@ -78,6 +78,60 @@ func (Shipped) BroadcastProps() interface{ Len() int } { // want `the framework 
 // AtDispatch asks for its listeners at once.
 func (Shipped) AtDispatch() { note("AtDispatch") }
 
+// These have a BroadcastWith with another signature too, and no payload that shows
+// their note: json/v2 has no field of a Sealed to encode, a Batch is no object, and a
+// Written writes its own.
+type (
+	Sealed  struct{ note string }
+	Batch   []string
+	Written struct{ Note string }
+)
+
+// BroadcastOn gives the event's channels.
+func (Sealed) BroadcastOn() []broadcast.Channel { return orders() }
+
+// BroadcastWith gives the payload.
+func (e Sealed) BroadcastWith() map[string]any { return map[string]any{"size": len(e.note)} } // want `the framework never calls the BroadcastWith method of method\.Sealed, since its signature isn't BroadcastWith\(\) any, so its payload is the event itself, not what the method returns$`
+
+// BroadcastOn gives the event's channels.
+func (Batch) BroadcastOn() []broadcast.Channel { return orders() }
+
+// BroadcastWith gives the payload.
+func (e Batch) BroadcastWith() map[string]any { return map[string]any{"size": len(e)} } // want `the framework never calls the BroadcastWith method of method\.Batch, since its signature isn't BroadcastWith\(\) any, so its payload is the event itself, not what the method returns$`
+
+// BroadcastOn gives the event's channels.
+func (Written) BroadcastOn() []broadcast.Channel { return orders() }
+
+// BroadcastWith gives the payload.
+func (e Written) BroadcastWith() map[string]any { return map[string]any{"size": len(e.Note)} } // want `the framework never calls the BroadcastWith method of method\.Written, since its signature isn't BroadcastWith\(\) any, so its payload is the event itself, not what the method returns$`
+
+// MarshalJSON writes the event.
+func (Written) MarshalJSON() ([]byte, error) { return []byte(`{"id":1}`), nil }
+
+const fragile = "fragile"
+
+// Shapes are events whose BroadcastWith the framework never calls, each with the note
+// "fragile". The oracle reads what subscribers get of each.
+var Shapes = []any{
+	Shipped{ID: 1, Note: fragile}, &Shipped{ID: 1, Note: fragile}, Sealed{note: fragile}, Batch{fragile}, Written{Note: fragile},
+}
+
+// A Mixin is embedded in events for its payload, and is none itself. A Mixed is one.
+type (
+	Mixin struct{ ID int64 }
+	Mixed struct{ Mixin }
+)
+
+// BroadcastWith gives the payload.
+func (e Mixin) BroadcastWith() map[string]any {
+	note("BroadcastWith")
+
+	return map[string]any{"id": e.ID}
+}
+
+// BroadcastOn gives the event's channels.
+func (Mixed) BroadcastOn() []broadcast.Channel { return orders() }
+
 // A Pointed has each method with a pointer receiver, but for BroadcastOn.
 type Pointed struct{ ID int64 }
 
@@ -228,6 +282,9 @@ var Dispatches = []Dispatch{
 	}},
 	{&Pointed{}, func(ctx context.Context) error { return event.Dispatch(ctx, &Pointed{ID: 1}) }},
 	{Kept{}, func(ctx context.Context) error { return event.Dispatch(ctx, Kept{}) }},
+	{Mixed{}, func(ctx context.Context) error {
+		return event.Dispatch(ctx, Mixed{Mixin{ID: 1}}) // want `the framework never calls the BroadcastWith method of method\.Mixed, since its signature isn't BroadcastWith\(\) any, so every subscriber receives the whole event as JSON, not what the method returns$`
+	}},
 	{Hidden{}, func(ctx context.Context) error {
 		return event.Dispatch(ctx, Hidden{ID: 1}) // want `the framework never calls the BroadcastOn method of method\.Hidden, since it has a pointer receiver and the event is a value, so a dispatch doesn't broadcast the event: give the method a value receiver$`
 	}},

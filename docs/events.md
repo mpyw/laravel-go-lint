@@ -186,7 +186,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 | Method | Without it |
 | --- | --- |
 | `BroadcastOn() []broadcast.Channel` | The event isn't broadcast |
-| `BroadcastWith() any` | **Every subscriber receives the whole event as JSON** |
+| `BroadcastWith() any` | **The payload is the event itself** |
 | `BroadcastWhen() bool` | The event is broadcast each time |
 | `BroadcastAs() string` | The event has the name of its type |
 | `BroadcastVia() string` | The event goes through the connection of the broadcaster |
@@ -197,7 +197,7 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 | `ShouldQueue() bool`, of a queued listener's job | The listener queues a job for every event |
 
 > [!WARNING]
-> A `BroadcastWith` that Laravel never calls leaks data. Subscribers get the fields that the method was meant to leave out.
+> A `BroadcastWith` that Laravel never calls leaks data. Subscribers get every field that the event's JSON has, also those that the method was meant to leave out. The report says so when the event is a struct with such fields. An event without exported fields, or one that is no struct, can't be a payload, so its broadcast fails instead. One with a `MarshalJSON` of its own sends what that gives.
 
 <table>
 <thead>
@@ -288,7 +288,9 @@ var All = []laravel.Listener{
 </tbody>
 </table>
 
-A method of a broadcast event with the wrong signature is reported where it is declared. The other reports are at the first dispatch of the type in the package, or at the first queued listener of the job.
+A method of a broadcast event with the wrong signature is reported where it is declared. The other reports are at the first dispatch of the type in the package, or at the first queued listener of the job. So is one on a method that the event has from an embedded type.
+
+If you dispatch a value and also give its pointer to `Broadcaster.Event`, remove that call when you give `BroadcastOn` a value receiver. Otherwise the event is broadcast twice.
 
 #### A listener that never runs
 
@@ -335,6 +337,8 @@ var All = []laravel.Listener{
 </table>
 
 ### broadcastchannel
+
+This analyzer checks who may listen on a channel. For what an event sends there, such as a `BroadcastWith` that Laravel ignores, see [A method that Laravel never calls](#a-method-that-laravel-never-calls).
 
 #### A channel pattern that Laravel can't read
 
@@ -626,7 +630,7 @@ var All = []laravel.Listener{
 ```
 
 </td>
-<td>The package dispatches the event itself. A dispatch in another package isn't seen, and there the report is wrong</td>
+<td>The package dispatches the event itself. The same goes for a package that only makes one, since a helper may dispatch it. One in another package isn't seen, and there the report is wrong</td>
 </tr>
 </tbody>
 </table>
