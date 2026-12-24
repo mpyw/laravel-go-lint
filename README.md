@@ -85,7 +85,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A login column that the user model doesn't have |
-| [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run, or run again, or boot, and job options that are ignored |
+| [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or that stop the boot, and job options that are ignored |
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, step names used twice, and workflow options that are ignored |
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses a request or a transaction that is over |
@@ -98,7 +98,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the application from booting |
 | | [`searchquery`](docs/search.md#searchquery) | Searches by a column that the model's `search` tags don't allow |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
-| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that JSON can't store, can't read back, or loses a field of |
+| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that JSON can't store or read back, or that lose a field |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number |
 
@@ -182,7 +182,7 @@ A call with several mistakes panics at the first. So each other mistake also has
 
 | Method | Command | Needs |
 | --- | --- | --- |
-| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.5.7"` | Nothing. Installs the prebuilt binary |
+| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/laravel-go-lint@0.5.8"` | Nothing. Installs the prebuilt binary |
 | `go tool` | `go get -tool github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
 | `go install` | `go install github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest` | Go 1.27+ |
 | Release archive | See below | Nothing |
@@ -200,7 +200,7 @@ Run one analyzer with its flag, as in `laravelgolint -modelcolumn ./...`. Turn o
 
 ```toml
 [tools]
-"github:mpyw/laravel-go-lint" = "0.5.7"
+"github:mpyw/laravel-go-lint" = "0.5.8"
 ```
 
 As a tool dependency in `go.mod`:
@@ -225,7 +225,7 @@ go run github.com/mpyw/laravel-go-lint/cmd/laravelgolint@latest ./...
 From a release archive, verified against the published checksums:
 
 ```bash
-VERSION=0.5.7
+VERSION=0.5.8
 REPO=https://github.com/mpyw/laravel-go-lint
 BASE="${REPO}/releases/download/v${VERSION}"
 curl -LO "${BASE}/laravelgolint_${VERSION}_darwin_arm64.tar.gz"
@@ -241,7 +241,7 @@ version: v2.13.1  # the golangci-lint release to build
 plugins:
   - module: github.com/mpyw/laravel-go-lint
     import: github.com/mpyw/laravel-go-lint/plugin
-    version: v0.5.7
+    version: v0.5.8
 ```
 
 Turn it on in `.golangci.yml`:
