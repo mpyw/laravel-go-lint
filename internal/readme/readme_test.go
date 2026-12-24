@@ -589,6 +589,8 @@ import (
 
 type User struct{ ID int64 }
 
+type Order struct{ ID int64 }
+
 func authorize(*web.Request) (bool, error) { return false, nil }
 
 var (

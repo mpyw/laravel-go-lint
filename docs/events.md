@@ -6,9 +6,9 @@ A notification can compile and still have no way to reach its recipient. An even
 | --- | --- |
 | [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type |
 | [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for a model's event that never runs |
-| [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot |
+| [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, or that no one can subscribe to, and a callback that reads a parameter that its pattern doesn't have |
 
-In the examples, `User` is a model without an address on any channel, `r` is a request, and `authorize` is the callback of a channel.
+In the examples, `User` is a model without an address on any channel, `Order` is another model, `r` is a request, and `authorize` is the callback of a channel.
 
 ## What it reports
 
@@ -390,6 +390,86 @@ func Channels(channel *routing.Channels) {
 </tbody>
 </table>
 
+#### An encrypted channel
+
+Laravel Go has no encrypted channels. It refuses each name that starts with `private-encrypted-`, whatever your callback says. The browser gets a `403`, and the log says that only private and presence channels need authorization.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("encrypted-orders.{order}", authorize)
+}
+```
+
+</td>
+<td><code>no one can subscribe to the private channel encrypted-orders.{order}: the framework refuses each name that starts with private-encrypted-, so its callback never runs</code>. Drop <code>encrypted-</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A parameter that the pattern doesn't have
+
+A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row, which refuses every subscriber. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong.
+
+Without a name, `model.FromRoute` reads the parameter that is called as the model is: `order` for `Order`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func ownOrder(r *web.Request) (bool, error) {
+	_, err := model.FromRoute[Order](r)
+
+	return err == nil, err
+}
+
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("orders.{id}", ownOrder)
+}
+
+var _ = laravel.Options{
+	Routes: laravel.Routes{Channels: Channels},
+}
+```
+
+</td>
+<td><code>the callback of the channel orders.{id} reads the parameter "order", which the pattern doesn't have, so it is always empty</code>. Write <code>orders.{order}</code>, or give <code>FromRoute</code> the name <code>id</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("teams.{team}", func(r *web.Request) (bool, error) {
+		return r.PathValue("id") == "7", nil
+	})
+}
+
+var _ = laravel.Options{
+	Routes: laravel.Routes{Channels: Channels},
+}
+```
+
+</td>
+<td><code>the callback of the channel teams.{team} reads the parameter "id", which the pattern doesn't have, so it is always empty</code></td>
+</tr>
+</tbody>
+</table>
+
+When the function that registers the channels is in another package than `laravel.Routes`, as in a new application, the report is at `Channels: routes.Channels`.
+
 ## When it stays silent
 
 ### Silent cases of `notification`
@@ -656,16 +736,73 @@ func ChannelsOf(channel *routing.Channels, tenant string) {
 </td>
 <td>Only a constant pattern is read</td>
 </tr>
+<tr>
+<td>
+
+```go
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("private-orders.{order}", authorize)
+}
+```
+
+</td>
+<td>The pattern repeats its prefix. It works when the event and the browser do so too, as <code>private-private-orders.42</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func Tenant(channel *routing.Channels) {
+	channel.PrivateRequest("orders", func(r *web.Request) (bool, error) {
+		return r.PathValue("tenant") == "7", nil
+	})
+}
+
+func Routes(route *routing.Router) {
+	channels := &routing.Channels{}
+	Tenant(channels)
+	route.Post("/{tenant}/broadcasting/auth", channels.Authorize)
+}
+```
+
+</td>
+<td>The route has the parameter. So a callback is checked only when its channels are seen to be given to <code>laravel.Routes</code>, or to a package's <code>app.Channels</code>, and to nothing else</td>
+</tr>
+<tr>
+<td>
+
+```go
+func eitherOrder(r *web.Request) (bool, error) {
+	if id := r.PathValue("id"); id != "" {
+		return id == "1", nil
+	}
+
+	return r.PathValue("order") == "1", nil
+}
+
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("orders.{order}", eitherOrder)
+	channel.PrivateRequest("old.orders.{id}", eitherOrder)
+}
+
+var _ = laravel.Options{
+	Routes: laravel.Routes{Channels: Channels},
+}
+```
+
+</td>
+<td>One of the patterns has the parameter. A callback that is a method, that is exported, or that another function calls isn't checked at all</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go) and [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go).
+The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go), [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go), [`subscribed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/subscribed.go), and [`subscribed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/unsure.go).
 
 ## How it is checked
 
 [The oracle](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/event/channel/channel_test.go) holds the list of channels to the framework's source.
 
-[Another](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. Tests hold the lists of methods, of listeners, and of a model's events to the framework's source.
+[Another](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. Tests hold the lists of methods, of listeners, and of a model's events to the framework's source.
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family Z.
 
@@ -673,7 +810,7 @@ The checks every area has are in [How it is checked](../README.md#how-it-is-chec
 
 ## What is still planned
 
-- Broadcast channel names that Laravel refuses, patterns that are registered twice or start with `private-`, and what a channel's callback returns
+- Broadcast channel names that Laravel refuses, patterns that are registered twice, and what a channel's callback returns
 - Mail addresses, phone numbers, and Slack messages that fail each time they are sent
 
 The plan is in [mpyw/laravel-go-lint#4](https://github.com/mpyw/laravel-go-lint/issues/4), which lists every planned check, in order of value.
