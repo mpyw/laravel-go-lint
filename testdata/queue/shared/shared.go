@@ -1,0 +1,35 @@
+// Package shared declares jobs that the fixtures of the queue area dispatch from
+// another package.
+package shared
+
+import (
+	"context"
+
+	"go.laravel.com/queue"
+)
+
+// Called are the names of the optional methods that the framework called, in
+// order.
+var Called []string
+
+// Call notes that the framework called the method called name.
+func Call(name string) { Called = append(Called, name) }
+
+// A Podcast's Handle has a pointer receiver.
+type Podcast struct{ ID int64 }
+
+// Handle runs the job.
+func (*Podcast) Handle(context.Context) error { return nil }
+
+// An Import's JobOptions has a pointer receiver.
+type Import struct{ ID int64 }
+
+// Handle runs the job.
+func (Import) Handle(context.Context) error { return nil }
+
+// JobOptions gives the job five tries.
+func (*Import) JobOptions() queue.Options {
+	Call("JobOptions")
+
+	return queue.Options{Tries: 5}
+}

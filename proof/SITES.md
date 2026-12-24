@@ -1,6 +1,6 @@
 # Sites
 
-This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, and `go.laravel.com/middleware`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, `go.laravel.com/middleware`, and `go.laravel.com/queue`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
 Each site has one row, which says whether an analyzer reports it, and if not, why not.
 `TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
 
@@ -15,7 +15,6 @@ Together they hold all the framework code that a call into a checked package can
 - code that the application supplies, through an interface or a function, such as a database driver or a hook,
 - code of packages that aren't listed, which the root package's implementations and listeners call, such as:
   - `redis`, whose `Connections.Client` errors `laravel/caches.go:79` wraps for `cache.Use("redis")`,
-  - `queue`, whose errors a listener that `laravel.ListenQueued` makes returns to `event.Dispatch`, such as for a job that can't be encoded,
   - `search`, whose listener reports, and doesn't return, a failed sync of the index after a model is written,
   - `ai`, whose embedder a query of `db` calls for the text it compares, such as with an error of the AI provider's,
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
@@ -87,7 +86,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and `queuejob`'s, for which it checks that the dispatch fails or that the method isn't called.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -104,6 +103,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation/rule` | 5 | 3 | 0 | 0 | 8 |
 | `routing` | 8 | 8 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
+| `queue` | 0 | 46 | 18 | 5 | 69 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
@@ -138,7 +138,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 17 | 18 | 20 | 5 | 60 |
-| total | 165 | 533 | 207 | 52 | 957 |
+| total | 165 | 579 | 225 | 57 | 1026 |
 
 ## Sites
 
@@ -355,6 +355,75 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `middleware/session.go:161` | error | `"web: the %s cookie payload is %d bytes, and browsers ignore cookies over %d bytes, so they won't keep it: store less in it, or, for the session cookie, choose another session driver"` | Out of scope | It depends on what the application keeps in the session when it runs. |
 | `middleware/signature.go:26` | error | `"This link has expired."` | Out of scope | It answers a request whose signed URL has expired. |
 | `middleware/signature.go:28` | error | `"Invalid signature."` | Out of scope | It answers a request whose URL doesn't have a valid signature. |
+| `queue/attempt.go:48` | error | `"queue: the job failed"` | Out of scope | `Fail` gives the error to a job that asks to fail without a reason. |
+| `queue/attempt.go:56` | error | `"queue: the job released itself for %s"` | Internal | The worker reads it as a release and never shows its words. |
+| `queue/attempt.go:59` | error | `"queue: the job deleted itself"` | Internal | The worker reads it as a deletion and never shows its words. |
+| `queue/attempt.go:80` | error | `"queue: %s ran longer than its %s timeout"` | Out of scope | It reports a job that ran longer than its timeout. |
+| `queue/attempt.go:99` | error | `"queue: the job panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
+| `queue/attempt.go:131` | panic | `"queue: AttemptOf needs the context of a job's run, which Handle, its middleware, and Failed receive"` | Missed | #14 |
+| `queue/attempt.go:176` | panic | `"queue: AddToBatch needs a job of a batch"` | Missed | MR233 |
+| `queue/attempt.go:186` | panic | `"queue: CancelBatch needs a job of a batch"` | Missed | MR233 |
+| `queue/attempt.go:294` | error | `"queue: %s has run out of its RetryFor, so it won't be retried: %w"` | Out of scope | It reports a failed job whose `RetryFor` ends before its next try, which depends on when it runs. |
+| `queue/batch.go:234` | error | `"queue: a chain in a batch can't hold another batch"` | Missed | #12 |
+| `queue/batch.go:258` | error | `"queue: the batch's %s callback %T has no %s method"` | Missed | #12 |
+| `queue/batch.go:311` | error | `"queue: batches keep their progress in the database, but the application has none: set DATABASE_URL"` | Missed | MR231 |
+| `queue/batch.go:400` | error | `"queue: failed jobs aren't kept, so the batch's failed jobs can't be retried"` | Missed | MR231 |
+| `queue/batch.go:407` | error | ``"queue: no batch has the ID `%s`"`` | Out of scope | It reports a batch ID that the batches table doesn't hold, which is database contents. |
+| `queue/batch.go:409` | error | ``"queue: batch `%s` was cancelled, so its failed jobs can't be retried: dispatch it with `AllowFailures` to retry its failed jobs"`` | Out of scope | It reports a batch that was cancelled, which is database contents. |
+| `queue/batch_store.go:53` | error | `"queue: the batch couldn't be encoded: %w"` | Internal | The options hold callbacks that are encoded already (`queue/queue.go:643`), so they always encode. |
+| `queue/batch_store.go:173` | error | `"queue: the options of the batch %s couldn't be read: %w"` | Out of scope | It reads the options from the row of the batch, which is database contents. |
+| `queue/chain.go:146` | error | `"queue: a chain can't hold another chain: add its jobs with Then"` | Missed | #12 |
+| `queue/driver.go:124` | error | `"%v"` | Internal | It is a call of a driver's `Fail`, which writes no words. The test takes it for `validation`'s `Field.Fail`, by its name. |
+| `queue/failed.go:142` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reads the connection from the row of a failed job, which is database contents. |
+| `queue/failed.go:158` | error | `"queue: another dispatch of %s holds its unique lock"` | Out of scope | It reports a lock that another job holds in the cache. |
+| `queue/failed.go:166` | error | `"queue: another dispatch of %s holds its unique lock"` | Out of scope | It reports a lock that another job holds in the cache. |
+| `queue/fake.go:107` | panic | `"%v"` | Missed | #15 |
+| `queue/fake.go:134` | panic | `"%v"` | Missed | #15 |
+| `queue/job.go:196` | error | `"the job %s needs a positive UniqueFor duration, not %s"` | Missed | MR232 |
+| `queue/job.go:199` | error | `"the job %s can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest"` | Missed | MR232 |
+| `queue/job.go:202` | error | `"the job %s waits at most %s, less than it debounces for"` | Missed | #12 |
+| `queue/job.go:266` | error | `"a job is nil: list a value of each job type, such as jobs.ProcessPodcast{}"` | Missed | #12 |
+| `queue/job.go:296` | error | `"the method %s.%s has the wrong signature: it takes %s and returns an error"` | Missed | #12 |
+| `queue/job.go:308` | error | `"the method %s.Middleware has the wrong signature: it takes no arguments and returns []queue.Middleware"` | Missed | #12 |
+| `queue/job.go:316` | error | `"the method %s.UniqueID has the wrong signature: it takes no arguments and returns a string"` | Missed | MR232 |
+| `queue/job.go:333` | error | `"the job %s has an empty JobName"` | Missed | #12 |
+| `queue/job.go:335` | error | `"%s isn't a job or a callback: give it a method Handle(ctx context.Context) error"` | Missed | #12 |
+| `queue/job.go:337` | error | `"%s is a job and a callback: give its Then, Catch, or Finally to a type of its own"` | Missed | #12 |
+| `queue/job.go:479` | error | `"queue: the job %s couldn't be read back: %v"` | Missed | #15 |
+| `queue/job.go:496` | error | `"queue: no job type is named %v: list it in laravel.Options.Jobs, or give the renamed type a JobName method that returns its old name"` | Out of scope | It reports a job in the queue whose type was renamed or removed since it was dispatched. |
+| `queue/models.go:41` | error | `"queue: the job %s can't run, because no %s has the %s %s any more"` | Out of scope | It reports a model of the job whose row is gone, which is database contents. |
+| `queue/models.go:115` | error | `"the job %s has model fields, so it can't embed %s: give it a field name, tagged json:\",inline\" to keep its fields at the top level"` | Missed | #12 |
+| `queue/models.go:126` | error | `"the field %s.%s has the tag queue:%q: use queue:\"model\", or queue:\"model,connection=name\" for a model in another database"` | Missed | #12 |
+| `queue/models.go:129` | error | `"the model field %s.%s is unexported, so the queue can't store it"` | Missed | #12 |
+| `queue/models.go:141` | error | `"the field %s.%s is tagged queue:\"model\", so it holds a model, a pointer to one, or a slice of them: %w"` | Missed | #12 |
+| `queue/models.go:169` | error | `"queue: the job %s has model fields, which read from the default database, but Config.Databases has none"` | Missed | MR231 |
+| `queue/models.go:172` | error | `"queue: the job %s reads its %s field from the database connection %q, which isn't in config.Database.Connections"` | Missed | MR231 |
+| `queue/models.go:192` | error | `"queue: the job %s's %s field holds a %s with no ID: create it before you dispatch the job"` | Missed | #12 |
+| `queue/payload.go:111` | error | `"queue: the job %s couldn't carry its context: %w"` | Missed | #15 |
+| `queue/payload.go:123` | error | `"queue: the context of the job %s couldn't be read: %w"` | Out of scope | It reads what the queue stored when the job was dispatched, at run time. |
+| `queue/payload.go:137` | error | `"queue: the job %s couldn't be encoded: %w"` | Internal | The payload holds data that is encoded already, so it always encodes. |
+| `queue/payload.go:146` | error | `"queue: a queued job couldn't be read: %w"` | Out of scope | It reads what the queue stored when the job was dispatched, at run time. |
+| `queue/payload.go:149` | error | `"queue: the job %s was queued in payload format %d, which this application can't read"` | Out of scope | It reads what the queue stored when the job was dispatched, at run time. |
+| `queue/queue.go:163` | error | `"queue: %w"` | Missed | #12, MR232 |
+| `queue/queue.go:165` | error | `"queue: %s and %s are both named %s: give one a JobName method"` | Missed | #12 |
+| `queue/queue.go:176` | error | `"laravel: QUEUE_CONNECTION is set to %q, which isn't a queue connection: use one of %v"` | Missed | MR231 |
+| `queue/queue.go:207` | panic | `"queue: there is no queue connection named %q: add it to config.Queue.Connections"` | Missed | MR231 |
+| `queue/queue.go:310` | error | `"queue: the deduplication ID %s would go to %d jobs, and a FIFO queue keeps only the first: dispatch each job with an ID of its own"` | Missed | #12 |
+| `queue/queue.go:346` | error | `"queue: there is no queue connection named %q: add it to config.Queue.Connections"` | Missed | MR231 |
+| `queue/queue.go:552` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
+| `queue/queue.go:569` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
+| `queue/queue.go:607` | error | `"queue: %s is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"` | Missed | MR228 |
+| `queue/queue.go:611` | error | `"queue: the job %s couldn't be encoded: %w"` | Missed | #12, #15 |
+| `queue/queue.go:615` | error | `"queue: %w"` | Missed | #12, MR232 |
+| `queue/queue.go:643` | error | `"queue: the callback %s couldn't be encoded: %w"` | Missed | #12, #15 |
+| `queue/queue.go:652` | error | `"queue: %T isn't a job the application knows: add %T{} to laravel.Options.Jobs"` | Missed | #12, MR228 |
+| `queue/queue.go:695` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reports a stored job whose connection was removed from the configuration since it was dispatched. |
+| `queue/worker.go:74` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
+| `queue/worker.go:156` | error | `"queue: %s has run past its RetryFor"` | Out of scope | It reports a job that ran past its `RetryFor`, which depends on when it runs. |
+| `queue/worker.go:159` | error | `"queue: %s has been attempted more than its %d Tries allow"` | Missed | #12 |
+| `queue/worker.go:166` | error | `"queue: %s stopped its worker, and that was the last of its %d MaxErrors"` | Out of scope | It reports a job that stopped its worker too often, which depends on how it runs. |
+| `queue/worker.go:537` | error | `"queue: a batch can't hold another batch"` | Missed | #12 |
+| `queue/worker.go:544` | error | `"queue: a chain in a batch can't hold another batch"` | Missed | #12 |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |
@@ -869,7 +938,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `internal/translations/replace.go:16` | error | `"give the placeholders as names and values in pairs, such as \"name\", user.Name"` | Missed | MR94, MR99 |
 | `internal/translations/replace.go:20` | error | `"give the placeholders as names and values in pairs, such as \"name\", user.Name: %v is a %T, not a name"` | Missed | MR94, MR99 |
 | `internal/translations/replace.go:119` | error | `"the count must be a number, not %T"` | Missed | MR94 |
-| `internal/values/codec.go:68` | error | `"context values are a JSON %s, not an object"` | Out of scope | `decodeObject` reads the context values that a job or a workflow run stored, read back from the queue or the store at run time. Only `queue` and `workflow` call `values.Restore`, which reaches it, and neither is listed. |
+| `internal/values/codec.go:68` | error | `"context values are a JSON %s, not an object"` | Out of scope | `decodeObject` reads the context values that a job or a workflow run stored, read back from the queue or the store at run time. Only `queue`, whose `payload.go:123` wraps it, and `workflow` call `values.Restore`, which reaches it. |
 | `internal/values/values.go:191` | error | `` "the hidden context value `%s` can't be encoded as JSON: %w" `` | Missed | #15 |
 | `lang/lang.go:70` | panic | `"lang.Get: %v"` | Missed | MR99 |
 | `lang/lang.go:103` | panic | `"lang.Choice: %v"` | Missed | MR99 |

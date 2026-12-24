@@ -3469,6 +3469,164 @@ control "another mistake of a generic type is the one of its type argument" inte
 control "a Rules method that an embedded type of another package gives is at the call" internal/validation/form/form.go \
     's/along\(t, index\[:len\(index\)-1\]\)/along(t, index[:0])/' \
     go test -count=1 ./validationform
+# The jobs that the queue is given: their Handle and optional methods, the queuejob
+# analyzer.
+control "a job has the methods of its pointer" internal/queue/jobtype/jobtype.go \
+    's/types\.NewMethodSet\(t\)/types.NewMethodSet(types.NewPointer(t))/' \
+    go test -count=1 ./queuejob
+control "a Handle method with a type parameter makes a job" internal/queue/jobtype/jobtype.go \
+    's/if sig\.TypeParams\(\)\.Len\(\) > 0/if false/' \
+    go test -count=1 ./queuejob
+control "a method that a value has is only its pointer's" internal/queue/jobtype/jobtype.go \
+    's/if Signature\(t, name\) != "" \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a Handle method of any signature makes a job" internal/queue/jobtype/jobtype.go \
+    's/return Signature\(t, Handle\) == HandleSignature/return Signature(t, Handle) != ""/' \
+    go test -count=1 ./queuejob
+control "an alias of context.Context is another type to a job" internal/queue/jobtype/jobtype.go \
+    's/types\.Unalias\(t\)\.\(type\)/t.(type)/' \
+    go test -count=1 ./queuejob
+control "a callback may take a batch without its pointer" internal/queue/jobtype/jobtype.go \
+    's/return "\*" \+ Spell/return Spell/' \
+    go test -count=1 ./queuejob
+control "a list of middleware is one middleware" internal/queue/jobtype/jobtype.go \
+    's/return "\[\]" \+ Spell/return Spell/' \
+    go test -count=1 ./queuejob
+control "a job method that gives a string gives anything" internal/queue/jobtype/jobtype.go \
+    's/return t\.Name\(\)/return "?"/' \
+    go test -count=1 ./queuejob
+control "a function that takes jobs isn't read" internal/queue/dispatch/dispatch.go \
+    's/\tclient \+ "Bulk": [^\n]*\n//' \
+    go test -count=1 ./internal/queue/dispatch
+control "a slice given to Dispatch is the jobs in it" internal/queue/dispatch/dispatch.go \
+    's/taker\.how == several/taker.how != lists/' \
+    go test -count=1 ./queuejob
+control "a slice given to Bulk is a job" internal/queue/dispatch/dispatch.go \
+    's/if !ok \{\n\t\t\tbreak/if true || !ok {\n\t\t\tbreak/' \
+    go test -count=1 ./queuejob
+control "a slice in a slice given to Bulk is a job" internal/queue/dispatch/dispatch.go \
+    's/\tfor \{\n/\tfor range 1 {\n/' \
+    go test -count=1 ./queuejob
+control "the jobs of a list of any aren't read" internal/queue/dispatch/dispatch.go \
+    's/elements != nil \{/elements != nil \&\& false {/' \
+    go test -count=1 ./queuejob
+control "a job of a list with an index is none" internal/queue/dispatch/dispatch.go \
+    's/element = indexed\.Value/_ = indexed/' \
+    go test -count=1 ./queuejob
+control "each job of a slice of one type is reported" internal/queue/dispatch/dispatch.go \
+    's/!types\.IsInterface\(slice\.Elem\(\)\)/slice == nil/' \
+    go test -count=1 ./queuejob
+control "a test's own schedule dispatches to the queue" internal/queue/dispatch/dispatch.go \
+    's/ \|\| name == schedule\+"Job" && !onParameter\(f\.info, call\)//' \
+    go test -count=1 ./queuejob
+control "a schedule in a variable is a parameter" internal/queue/dispatch/dispatch.go \
+    's/ok && v\.Kind\(\) == types\.ParamVar/ok \&\& v != nil/' \
+    go test -count=1 ./queuejob
+control "a schedule that a call returns is a parameter" internal/queue/dispatch/dispatch.go \
+    's/if !ok \{\n\t\treturn false\n\t\}\n\tv, ok/if !ok {\n\t\treturn true\n\t}\n\tv, ok/' \
+    go test -count=1 ./queuejob
+control "a queued listener's job isn't read" internal/queue/dispatch/dispatch.go \
+    's/name == listener \{/name == listener+"s" {/' \
+    go test -count=1 ./queuejob
+control "a queued listener's event is its job" internal/queue/dispatch/dispatch.go \
+    's/TypeArgs\(\)\.At\(1\)/TypeArgs().At(0)/' \
+    go test -count=1 ./queuejob
+control "a method expression's receiver is a job" internal/queue/dispatch/dispatch.go \
+    's/(args := entry\.Args\(f\.info, call\))/$1\n\targs = call.Args/' \
+    go test -count=1 ./queuejob
+control "one call that gives the arguments of a dispatch has several" internal/queue/dispatch/dispatch.go \
+    's/ \|\| taker\.first >= len\(args\)//' \
+    go test -count=1 ./queuejob
+control "a job in an interface is known" internal/queue/dispatch/dispatch.go \
+    's/types\.IsInterface\(t\) \|\| //' \
+    go test -count=1 ./queuejob
+control "nil is a job that is known" internal/queue/dispatch/dispatch.go \
+    's/t == types\.Typ\[types\.UntypedNil\] \|\| //' \
+    go test -count=1 ./queuejob
+control "a chain in a batch is a job" internal/queue/dispatch/dispatch.go \
+    's/name == "\*"\+queue\+"Chain" \|\| //' \
+    go test -count=1 ./queuejob
+control "a batch in a chain is a job" internal/queue/dispatch/dispatch.go \
+    's/ \|\| name == "\*"\+queue\+"PendingBatch"//' \
+    go test -count=1 ./queuejob
+control "any struct with Jobs lists jobs" internal/queue/dispatch/dispatch.go \
+    's/if jobtype\.Spell\(f\.info\.TypeOf\(lit\)\) != "go\.laravel\.com\.Options" \{/if _, ok := f.info.TypeOf(lit).Underlying().(*types.Struct); !ok {/' \
+    go test -count=1 ./queuejob
+control "any list of laravel.Options lists jobs" internal/queue/dispatch/dispatch.go \
+    's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != "Jobs"//' \
+    go test -count=1 ./queuejob
+control "a job of laravel.Options is dispatched" internal/queue/dispatch/dispatch.go \
+    's/f\.add\(f\.info\.TypeOf\(element\), false, element\)/f.add(f.info.TypeOf(element), true, element)/' \
+    go test -count=1 ./queuejob
+control "a package's listed job is dispatched" internal/queue/dispatch/dispatch.go \
+    's/taker\.how == one, arg/true, arg/' \
+    go test -count=1 ./queuejob
+control "a listed job that can't run is reported as a dispatch" internal/queue/handle/handle.go \
+    's/!job\.Dispatched \|\| //' \
+    go test -count=1 ./queuejob
+control "a Handle method with the wrong signature is none" internal/queue/handle/handle.go \
+    's/case jobtype\.Signature\(t, jobtype\.Handle\) != "":/case false:/' \
+    go test -count=1 ./queuejob
+control "a Handle method of the pointer is none" internal/queue/handle/handle.go \
+    's/case jobtype\.PointerSignature\(t, jobtype\.Handle\) == jobtype\.HandleSignature:/case false:/' \
+    go test -count=1 ./queuejob
+control "a pointer's Handle method may have any signature" internal/queue/handle/handle.go \
+    's/(PointerSignature\(t, jobtype\.Handle\)) == jobtype\.HandleSignature/$1 != ""/' \
+    go test -count=1 ./queuejob
+control "a dispatched callback is no callback" internal/queue/handle/handle.go \
+    's/case isCallback\(t\):/case false:/' \
+    go test -count=1 ./queuejob
+control "a callback has a Then, Catch, or Finally of any signature" internal/queue/handle/handle.go \
+    's/(jobtype\.Signature\(t, name\)) == signature/$1 != "" \&\& signature != ""/' \
+    go test -count=1 ./queuejob
+control "a callback can't take the batch" internal/queue/handle/handle.go \
+    's/, "\(context\.Context, \*go\.laravel\.com\/queue\.Batch\) error"\}/}/' \
+    go test -count=1 ./queuejob
+control "a dispatched slice has no words of its own" internal/queue/handle/handle.go \
+    's/\(\*types\.Slice\); ok \{/(*types.Slice); ok \&\& false {/' \
+    go test -count=1 ./queuejob
+control "a dispatch whose words aren't known is reported" internal/queue/handle/handle.go \
+    's/; words != "" \{/; words != "" || true {/' \
+    go test -count=1 ./queuejob
+control "a job that can't run has a method that is never called" internal/queue/optional/optional.go \
+    's/!jobtype\.IsJob\(job\.Type\) \|\| //' \
+    go test -count=1 ./queuejob
+control "a method that is never called is reported at each job" internal/queue/optional/optional.go \
+    's/seen\.Set\(job\.Type, true\) != nil/seen.Set(job.Type, true) == 1/' \
+    go test -count=1 ./queuejob
+control "an optional method may have any signature" internal/queue/optional/optional.go \
+    's/ != m\.signature \|\|/ == "" ||/' \
+    go test -count=1 ./queuejob
+control "a job without options has an ID" internal/queue/optional/optional.go \
+    's/ \|\| m\.needs != "" && jobtype\.Signature\(job\.Type, m\.needs\) == ""//' \
+    go test -count=1 ./queuejob
+control "the Failed method isn't an optional one" internal/queue/optional/optional.go \
+    's/\t\{"Failed", [^\n]*\n//' \
+    go test -count=1 ./queuejob
+control "a method whose job's words aren't known is reported" internal/queue/optional/optional.go \
+    's/if words != "" \{/if words != "" || true {/' \
+    go test -count=1 ./queuejob
+control --in-place "a dispatch that fails has no want" testdata/queue/handle/handle.go \
+    's/(Dispatch\(ctx, Bare\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADispatchWithoutAHandleMethodFails ./oracle'
+control --in-place "a job that runs has a want" testdata/queue/handle/handle.go \
+    's/\{\[\]any\{Linked\{\}\}, nil, (func[^\n]*\n[^\n]*Linked\{\}\))/{nil, Linked{}, $1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADispatchWithoutAHandleMethodFails ./oracle'
+control --in-place "a listener that boots has a want" testdata/queue/handle/handle.go \
+    's/(laravel\.ListenQueued\(toSend\))/$1 \/* the job *\/ }, \/\/ want `x`\n\tfunc() laravel.Listener { return $1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADispatchWithoutAHandleMethodFails ./oracle'
+control --in-place "a method that the framework calls has a want" testdata/queue/optional/optional.go \
+    's/(queue\.Dispatch\(ctx, Kept\{ID: "a"\}\))/$1 \/\/ want `never calls the Failed method`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle'
+control --in-place "a method that is never called has no want" testdata/queue/optional/optional.go \
+    's/(queue\.Dispatch\(ctx, Retried\{ID: 1\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMethodWithAPointerReceiverIsNeverCalled ./oracle'
+control "the queues page shows a report the analyzer doesn't give" docs/queues.md \
+    's/a slice isn\x27t a job/a list isn\x27t a job/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of queuejob need a row in SITES.md" internal/sites/sites_test.go \
+    's/, "handle", "optional"\}/}/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \
