@@ -1,9 +1,10 @@
 // Package ended finds the functions that fail when the context that they are
-// given has ended, since they run a query or an HTTP request with it. Line
-// numbers are those of go.laravel.com v0.5.0.
+// given has ended, or its transaction has, since they run a query or an HTTP
+// request with it. Line numbers are those of go.laravel.com v0.5.0.
 package ended
 
 import (
+	"cmp"
 	"go/ast"
 	"go/types"
 	"reflect"
@@ -30,10 +31,12 @@ func Is(t types.Type, name string) bool {
 
 // A Need is a parameter of a function that must be a live context, or a request
 // with one. Call is the framework's function that fails when it isn't, such as
-// model.Create.
+// model.Create. Joins says that a query runs on the connection of the context, so
+// that it fails when the transaction of the context has ended (db/tx.go:273).
 type Need struct {
 	Param int
 	Call  string
+	Joins bool
 }
 
 // A Fact holds the needs of a function of the application, so that a package
@@ -104,7 +107,7 @@ func (f *Functions) Needs(fn *types.Func) []Need {
 		return needs
 	}
 	if runs(fn) {
-		f.needs[fn] = []Need{{0, Name(fn)}}
+		f.needs[fn] = []Need{{Call: Name(fn)}}
 
 		return f.needs[fn]
 	}
@@ -117,7 +120,7 @@ func (f *Functions) Needs(fn *types.Func) []Need {
 	params := slices.Collect(fn.Signature().Params().Variables())
 	// One need for each parameter is enough: the first call is the one that fails. One for each call would double, or
 	// more, with each function on the way to the query.
-	calls := make([]string, len(params))
+	calls, joins := make([]string, len(params)), make([]bool, len(params))
 	ast.Inspect(decl.Body, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
@@ -126,16 +129,19 @@ func (f *Functions) Needs(fn *types.Func) []Need {
 			return !literal
 		}
 		for _, given := range f.Given(call) {
-			if i := slices.Index(params, f.Source(decl.Body, given.Arg)); i >= 0 && calls[i] == "" {
-				calls[i] = given.Call
+			i := slices.Index(params, f.Source(decl.Body, given.Arg))
+			if i < 0 {
+				continue
 			}
+			calls[i] = cmp.Or(calls[i], given.Call)
+			joins[i] = joins[i] || given.Joins
 		}
 
 		return true
 	})
 	for i, call := range calls {
 		if call != "" {
-			f.needs[fn] = append(f.needs[fn], Need{i, call})
+			f.needs[fn] = append(f.needs[fn], Need{i, call, joins[i]})
 		}
 	}
 
@@ -158,6 +164,7 @@ func (f *Functions) Given(call *ast.CallExpr) (given []Given) {
 	}
 	args := entry.Args(f.info, call)
 	for _, need := range f.Needs(fn) {
+		need.Joins = need.Joins || runs(fn) && f.joins(fn, call)
 		// One call may give all the arguments, as in save(next()).
 		if need.Param < len(args) {
 			given = append(given, Given{need, args[need.Param], fn})
@@ -165,6 +172,56 @@ func (f *Functions) Given(call *ast.CallExpr) (given []Given) {
 	}
 
 	return given
+}
+
+// joins reports whether call, of a function for which runs is true, runs its query
+// on the connection of its context. One that has a receiver may have a connection
+// of its own: a *db.DB, a query that On gives one (db/query.go:187), and one whose
+// start isn't in the call.
+func (f *Functions) joins(fn *types.Func, call *ast.CallExpr) bool {
+	switch {
+	case fn.Pkg().Path() == "go.laravel.com/httpclient" || fn.Name() == "CreateDatabase":
+		return false
+	case fn.Signature().Recv() == nil:
+		return true
+	}
+
+	return f.unbound(receiver(call))
+}
+
+// starts are the functions that start a query without a connection.
+var starts = []string{"go.laravel.com/db.Table", "go.laravel.com/db.TableSub", "go.laravel.com/model.Query", "go.laravel.com/model.Related"}
+
+// unbound reports whether e is a query that runs on the connection of its context:
+// calls of its methods, from one of starts, without On.
+func (f *Functions) unbound(e ast.Expr) bool {
+	call, ok := ast.Unparen(e).(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	fn := typeutil.StaticCallee(f.info, call)
+	switch {
+	case fn == nil || fn.Name() == "On":
+		return false
+	case fn.Signature().Recv() == nil:
+		return slices.Contains(starts, fn.FullName())
+	}
+
+	return f.unbound(receiver(call))
+}
+
+// receiver returns what a call of a method is on: the first selector's operand,
+// as in q.Get(ctx) and q.Get[Order](ctx).
+func receiver(call *ast.CallExpr) (on ast.Expr) {
+	ast.Inspect(call.Fun, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok && on == nil {
+			on = sel.X
+		}
+
+		return on == nil
+	})
+
+	return on
 }
 
 // unsure are the functions of the packages below that run nothing on some

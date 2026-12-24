@@ -4466,7 +4466,7 @@ control "a function literal of a function that is followed is read" internal/app
     's/return !literal\n/return !literal || n != nil\n/' \
     go test -count=1 ./backgroundctx
 control "a function's context is its first parameter" internal/app/ended/ended.go \
-    's/Need\{i, call\}/Need{i - i, call}/' \
+    's/Need\{i, call, /Need{i - i, call, /' \
     go test -count=1 ./backgroundctx
 control "one call that gives the arguments of a query has several" internal/app/ended/ended.go \
     's/if need\.Param < len\(args\) \{/if true {/' \
@@ -4511,40 +4511,37 @@ control "a cache's Flexible runs no work" internal/app/work/work.go \
     's/\t"\(\*go\.laravel\.com\/cache\.Cache\)\.Flexible": [^\n]*\n//' \
     go test -count=1 ./backgroundctx
 control "db.AfterCommit runs work after the response" internal/app/work/work.go \
-    's/(\t)("go\.laravel\.com\.Background": +\{1, false\},\n)/$1$2$1"go.laravel.com\/db.AfterCommit": {1, false},\n/' \
+    's/(db\.AfterCommit": +\{place: 1), /$1, runs: later, /' \
     go test -count=1 ./backgroundctx
 control "laravel.OnFinish runs work after the response" internal/app/work/work.go \
-    's/(\t)("go\.laravel\.com\.Background": +\{1, false\},\n)/$1$2$1"go.laravel.com.OnFinish": {1, false},\n/' \
+    's/(\t"go\.laravel\.com\.Background": [^\n]*\n)/$1\t"go.laravel.com.OnFinish": {place: 1, runs: later},\n/' \
     go test -count=1 ./backgroundctx
 control "one call that gives the arguments of background work has several" internal/app/work/work.go \
-    's/!ok \|\| taker\.place >= len\(args\)/!ok/' \
+    's/!ok \|\| to\.place >= len\(args\)/!ok/' \
     go test -count=1 ./backgroundctx
 control "work outside any function is read" internal/app/work/work.go \
-    's/if body == nil \{\n(\t+return)/if false \&\& body == nil {\n$1/' \
+    's/if c\.body != nil \{/if c.body != nil || true {/' \
     go test -count=1 ./backgroundctx
 control "a request in the cache's work is reported in a transaction" internal/app/work/work.go \
-    's/if cached \{/if false \&\& cached {/' \
-    go test -count=1 ./backgroundctx
-control "a transaction's function around the cache's work isn't seen" internal/app/work/work.go \
-    's/transaction = n\.Pos\(\)/_ = n/' \
+    's/v == nil \|\| slices\.Contains\(c\.openers, v\)/v == nil/' \
     go test -count=1 ./backgroundctx
 control "a transaction that a context opens is a request's" internal/app/work/work.go \
-    's/return r != nil && ended\.Is\(r\.Type\(\), ended\.Request\)/return r != nil/' \
+    's/slices\.Contains\(c\.openers, v\)/len(c.openers) > 0/' \
     go test -count=1 ./backgroundctx
 control "work that starts in a transaction is inside it" internal/app/work/work.go \
-    's/work == n && !cached \{/false \&\& work == n \&\& !cached {/' \
+    's/if !to\.inside \{/if false \&\& !to.inside {/' \
     go test -count=1 ./backgroundctx
 control "the cache's work in a transaction is outside it" internal/app/work/work.go \
-    's/work == n && !cached \{/work == n || cached {/' \
+    's/if !to\.inside \{/if !to.inside || true {/' \
     go test -count=1 ./backgroundctx
 control "any function with a context is a transaction's" internal/app/work/work.go \
-    's/fn == nil \|\| !strings\.HasPrefix\(fn\.FullName\(\), "[^"]*"\)/fn == nil || strings.HasPrefix(fn.FullName(), "-") || len(call.Args) == 0/' \
+    's/return fn != nil && strings\.HasPrefix\(fn\.FullName\(\), "[^"]*"\)/return fn != nil \&\& !strings.HasPrefix(fn.FullName(), "-") \&\& len(call.Args) > 1/' \
     go test -count=1 ./backgroundctx
 control "a variable of a var declaration isn't followed" internal/app/ended/ended.go \
     's/start = n\.Values\[i\]/_ = i/' \
     go test -count=1 ./backgroundctx
 control "a function's need names its last call" internal/app/ended/ended.go \
-    's/ && calls\[i\] == ""//' \
+    's/cmp\.Or\(calls\[i\], given\.Call\)/cmp.Or(given.Call, calls[i])/' \
     go test -count=1 ./internal/app/ended
 control "one call that starts several variables has a value for each" internal/app/ended/ended.go \
     's/ && len\(n\.Lhs\) == len\(n\.Rhs\)//' \
@@ -4553,7 +4550,7 @@ control "one call that starts several variables of a var has a value for each" i
     's/ && len\(n\.Names\) == len\(n\.Values\)//' \
     go test -count=1 ./backgroundctx
 control "a function has a need for each call" internal/app/ended/ended.go \
-    's/i >= 0 && calls\[i\] == "" \{/i >= 0 {\n\t\t\t\tf.needs[fn] = append(f.needs[fn], Need{i, given.Call})/' \
+    's/(\t+calls\[i\] = cmp\.Or[^\n]*\n)/$1\t\t\tf.needs[fn] = append(f.needs[fn], Need{i, given.Call, true})\n/' \
     go test -count=1 ./internal/app/ended
 control "a function with a context of its own isn't read" internal/app/work/work.go \
     's/c\.run\(n, inner\)\n/_ = inner\n/' \
@@ -4565,10 +4562,10 @@ control "work that work starts is reported twice" internal/app/work/work.go \
     's/if work, _ := given\(info, n\); work != nil \{/if work, _ := given(info, n); false \&\& work != nil {/' \
     go test -count=1 ./backgroundctx
 control "a request that the work declares is the handler's" internal/app/work/work.go \
-    's/ \|\| r\.Pos\(\) > c\.to / /' \
+    's/ \|\| v\.Pos\(\) > c\.start//' \
     go test -count=1 ./backgroundctx
 control "a context around the work is the request's" internal/app/work/work.go \
-    's/ \|\| !ended\.Is\(r\.Type\(\), ended\.Request\)//' \
+    's/case !ended\.Is\(v\.Type\(\), ended\.Request\) \|\| /case /' \
     go test -count=1 ./backgroundctx
 control "a request is reported again in the transaction that it opens" internal/app/work/work.go \
     's/(opened with it\.\n\t+)return false/$1continue/' \
@@ -4583,7 +4580,7 @@ control "a context without a name has one" internal/app/work/work.go \
     's/len\(own\.Names\) == 0 \|\| //' \
     go test -count=1 ./backgroundctx
 control "a function that takes a request can be given a context" internal/app/work/work.go \
-    's/case ended\.Is\(given\.To[^\n]*:\n/case false:\n/' \
+    's/if ended\.Is\(given\.To[^\n]*\{\n/if false {\n/' \
     go test -count=1 ./backgroundctx
 control --in-place "work that fails after the response has no want" testdata/app/background/background.go \
     's/(return model\.Create\(r, &Order\{\}\)) \/\/ want[^\n]*/$1/' \
@@ -4593,6 +4590,90 @@ control --in-place "work that passes after the response has a want" testdata/app
     sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
 control --in-place "a refresh that fails after the response has no want" testdata/app/background/background.go \
     's/(\n\t\t\treturn model\.Query\[Order\]\(\)\.Count\(r\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
+control "db.AfterCommit waits for no commit" internal/app/work/work.go \
+    's/\t"go\.laravel\.com\/db\.AfterCommit": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "laravel.Background waits for no commit" internal/app/work/work.go \
+    's/runs: later, waits: true/runs: later/' \
+    go test -count=1 ./backgroundctx
+control "a refresh of the cache waits for the commit" internal/app/work/work.go \
+    's/("go\.laravel\.com\/cache\.Flexible": +\{place: 4, runs: later)/$1, waits: true/' \
+    go test -count=1 ./backgroundctx
+control "a commit in the work comes before the response" internal/app/work/work.go \
+    's/if to\.runs != "" \{/if true {/' \
+    go test -count=1 ./backgroundctx
+control "the work's start is that of an inner function" internal/app/work/work.go \
+    's/(\t+)if to\.runs != "" \{/$1c.start = work.Pos()\n$1if to.runs != "" {/' \
+    go test -count=1 ./backgroundctx
+control "a savepoint's work waits for its own commit" internal/app/work/work.go \
+    's/\t\ttx = opener\n/\t\ttx, _ = nil, opener\n/' \
+    go test -count=1 ./backgroundctx
+control "any context is that of an ended transaction" internal/app/work/work.go \
+    's/given\.Joins && slices\.Contains\(c\.over, v\)/given.Joins \&\& len(c.over) > 0/' \
+    go test -count=1 ./backgroundctx
+control "a call that joins no transaction fails with it" internal/app/work/work.go \
+    's/case given\.Joins && /case /' \
+    go test -count=1 ./backgroundctx
+control "a function that is no argument is a call's" internal/app/work/work.go \
+    's/!ok \|\| !opensTransaction/!opensTransaction/; s/call, ok := stack\[i-1\]/call, _ := stack[i-1]/' \
+    go test -count=1 ./backgroundctx
+control "any call starts work" internal/app/work/work.go \
+    's/if work == nil \{\n(\t+continue)/if false {\n$1/' \
+    go test -count=1 ./backgroundctx
+control "AfterResponse runs no work" internal/app/work/work.go \
+    's/\t"\(\*go\.laravel\.com\/web\.Request\)\.AfterResponse": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "AfterResponse may run before the response" internal/app/work/work.go \
+    's/runs: cleanup, /runs: later, /' \
+    go test -count=1 ./backgroundctx
+control "a function of AfterResponse in a transaction is outside it" internal/app/work/work.go \
+    's/runs: cleanup, inside: true/runs: cleanup/' \
+    go test -count=1 ./backgroundctx
+control "a function of AfterResponse is given a context" internal/app/work/work.go \
+    's/if own != nil \{/if true {/' \
+    go test -count=1 ./backgroundctx
+control "dbtransaction misses what is left to it" dbtransaction/dbtransaction.go \
+    's/txbypass\.Config\{\}/txbypass.Config{Rules: map[string]bool{"outer-context": false}}/' \
+    go test -count=1 ./backgroundctx
+control "a query with a connection of its own joins the transaction" internal/app/ended/ended.go \
+    's/ \|\| fn\.Name\(\) == "On"//' \
+    go test -count=1 ./backgroundctx
+control "a query in a variable joins the transaction" internal/app/ended/ended.go \
+    's/(call, ok := ast\.Unparen\(e\)\.\(\*ast\.CallExpr\)\n\tif !ok \{\n\t\treturn )false/$1true/' \
+    go test -count=1 ./backgroundctx
+control "any function that gives a query starts it" internal/app/ended/ended.go \
+    's/return slices\.Contains\(starts, fn\.FullName\(\)\)/return true/' \
+    go test -count=1 ./backgroundctx
+control "a function in no variable has a name" internal/app/ended/ended.go \
+    's/case fn == nil \|\| fn\.Name\(\) == "On":/case fn.Name() == "On":/' \
+    go test -count=1 ./backgroundctx
+control "an HTTP request joins a transaction" internal/app/ended/ended.go \
+    's/case fn\.Pkg\(\)\.Path\(\) == "go\.laravel\.com\/httpclient" \|\| /case /' \
+    go test -count=1 ./backgroundctx
+control "db.CreateDatabase joins a transaction" internal/app/ended/ended.go \
+    's/ \|\| fn\.Name\(\) == "CreateDatabase"//' \
+    go test -count=1 ./backgroundctx
+control "a function of model joins no transaction" internal/app/ended/ended.go \
+    's/(case fn\.Signature\(\)\.Recv\(\) == nil:\n\t\treturn )true/$1false/' \
+    go test -count=1 ./backgroundctx
+control "a type argument is what a query is called on" internal/app/ended/ended.go \
+    's/; ok && on == nil \{/; ok {/' \
+    go test -count=1 ./backgroundctx
+control "a function of the application joins no transaction" internal/app/ended/ended.go \
+    's/joins\[i\] = joins\[i\] \|\| given\.Joins/_ = joins/' \
+    go test -count=1 ./backgroundctx
+control "a function of the application joins one by itself" internal/app/ended/ended.go \
+    's/ \|\| runs\(fn\) && / || /' \
+    go test -count=1 ./backgroundctx
+control --in-place "a query on an ended transaction has no want" testdata/app/outlived/outlived.go \
+    's/(return model\.Create\(tx, &Order\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle'
+control --in-place "work after a commit that passes has a want" testdata/app/outlived/outlived.go \
+    's/(return model\.Create\(ctx, &Order\{\}\))\n/$1 \/\/ want `x`\n/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle'
+control --in-place "a cleanup that fails has no want" testdata/app/background/background.go \
+    's/(Cleaned\(model\.Create\(r, &Order\{\}\)\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
 control "the app page shows a report the analyzer doesn't give" docs/app.md \
     's/model\.Create fails: use tx instead/model.Create fails: use ctx instead/' \

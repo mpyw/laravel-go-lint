@@ -28,6 +28,9 @@ type Order struct {
 // each work calls it first, in the function that has its want.
 var Sent = func() {}
 
+// Cleaned is given the error of a function that returns none. The oracle sets it.
+var Cleaned = func(error) {}
+
 // URL answers any HTTP request. The oracle sets it.
 var URL string
 
@@ -261,19 +264,6 @@ var Handlers = []web.Handler{
 
 		return web.NoContent()
 	},
-	// The second r is dbtransaction's to report.
-	func(r *web.Request) *web.Response {
-		r.Background(func(ctx context.Context) error {
-			Sent()
-
-			return db.Transaction(
-				r, // want `^r is canceled once the response is sent, and this work may still run then, so db\.Transaction fails: use ctx instead$`
-				func(tx context.Context) error { return model.Create(r, &Order{}) },
-			)
-		})
-
-		return web.NoContent()
-	},
 	// The work starts more work.
 	func(r *web.Request) *web.Response {
 		r.Background(func(ctx context.Context) error {
@@ -297,6 +287,115 @@ var Handlers = []web.Handler{
 			}
 
 			return create(r.WithContext(ctx))
+		})
+
+		return web.NoContent()
+	},
+	// db.AfterCommit runs its function before the response, but not in the work.
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			return db.Transaction(ctx, func(tx context.Context) error {
+				return db.AfterCommit(tx, func(ctx context.Context) error {
+					Sent()
+
+					return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
+				})
+			})
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			create := func(r *web.Request) error {
+				return db.AfterCommit(r, func(context.Context) error {
+					Sent()
+
+					return model.Create(r, &Order{})
+				})
+			}
+
+			return create(r.WithContext(ctx))
+		})
+
+		return web.NoContent()
+	},
+}
+
+// Cleanups give the request functions to run after the response. Its context is
+// canceled by then, each time.
+var Cleanups = []web.Handler{
+	func(r *web.Request) *web.Response {
+		r.AfterResponse(func() {
+			Sent()
+			Cleaned(model.Create(r, &Order{})) // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		r.AfterResponse(func() {
+			Sent()
+			Cleaned(model.Create(context.WithoutCancel(r), &Order{}))
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		(*web.Request).AfterResponse(r, func() {
+			Sent()
+			Cleaned(webhooks.Send(r.Context(), URL)) // want `^r\.Context\(\) is canceled before this function runs, so httpclient\.Post in webhooks\.Send fails: use context\.WithoutCancel\(r\.Context\(\)\) instead$`
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		r.AfterResponse(func() {
+			Sent()
+			Cleaned(save(1, r)) // want `^r is canceled before this function runs, so model\.Create in background\.save fails: use r\.WithContext\(context\.WithoutCancel\(r\)\) instead$`
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		r.AfterResponse(func() {
+			Sent()
+			Cleaned(save(1, r.WithContext(context.WithoutCancel(r))))
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		r.AfterResponse(func() {
+			Cleaned(db.Transaction(context.WithoutCancel(r), func(tx context.Context) error {
+				Sent()
+
+				return model.Create(r, &Order{}) // want `^r is canceled before this function runs, so model\.Create fails: use tx instead$`
+			}))
+		})
+
+		return web.NoContent()
+	},
+	// This may run at once, when the response is sent first.
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			r.AfterResponse(func() {
+				Sent()
+				Cleaned(model.Create(r, &Order{})) // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
+			})
+
+			return nil
+		})
+
+		return web.NoContent()
+	},
+	func(r *web.Request) *web.Response {
+		r.AfterResponse(func() {
+			r.Background(func(ctx context.Context) error {
+				Sent()
+
+				return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
+			})
 		})
 
 		return web.NoContent()
