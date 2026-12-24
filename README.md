@@ -89,11 +89,11 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, and workflow options that are ignored |
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses the request after the response |
+| [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
 
 These areas are planned. Each page lists what it will check:
 
-- [Events, broadcasting and notifications](docs/events.md)
 - [Search](docs/search.md)
 - [Storage, cache and HTTP client](docs/infra.md)
 - [JSON values](docs/json.md), which cross every area

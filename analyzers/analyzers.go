@@ -16,6 +16,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
+	"github.com/mpyw/laravel-go-lint/notification"
 	"github.com/mpyw/laravel-go-lint/queuejob"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
@@ -48,4 +49,5 @@ var All = []*analysis.Analyzer{
 	authuser.Analyzer,
 	backgroundctx.Analyzer,
 	appcontext.Analyzer,
+	notification.Analyzer,
 }
