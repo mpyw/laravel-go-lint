@@ -1757,6 +1757,131 @@ control "the validation page shows a date rule in words the analyzer doesn't giv
     's/it checks a date\.Date or text, not/it takes a date.Date or text, not/' \
     go test -count=1 ./internal/readme
 
+# The rules of a size, on a field without one or on two that can't be compared.
+control "a size rule isn't read" internal/validation/rules/rules.go \
+    's/c\.size\(name, e, field, other\)/_ = other/' \
+    go test -count=1 ./validationrule
+control "the other field of a size rule isn't read" internal/validation/rules/rules.go \
+    's/other = c\.pointer\(call\.Args\[0\]\)/_ = other; c.pointer(call.Args[0])/' \
+    go test -count=1 ./validationrule
+control "a size rule isn't known" internal/validation/rules/size.go \
+    's/\t"Between": [^\n]*\n//' \
+    go test -count=1 -run TestSizeRulesAreTheFrameworks ./internal/validation/rules
+control "the rule of dates beside GTE is GT's" internal/validation/rules/size.go \
+    's/("GTE": +)"AfterOrEqual"/$1"After"/' \
+    go test -count=1 -run TestSizeRulesAreTheFrameworks ./internal/validation/rules
+control "every rule checks a size" internal/validation/rules/size.go \
+    's/if !ok \|\| field == nil \{/if _ = ok; field == nil {/' \
+    go test -count=1 ./validationrule
+control "a size rule on a field that isn't known is read" internal/validation/rules/size.go \
+    's/if !ok \|\| field == nil \{/if !ok {/' \
+    go test -count=1 ./validationrule
+control "a field without a size has one" internal/validation/rules/size.go \
+    's/case measure == form\.Sizeless:/case false:/' \
+    go test -count=1 ./validationrule
+control "a size is compared with a field that has none" internal/validation/rules/size.go \
+    's/case against == form\.Sizeless:/case false:/' \
+    go test -count=1 ./validationrule
+control "the other field without a size isn't named" internal/validation/rules/size.go \
+    's/ \+ ", which %s\.%s holds"(\n\t\targs = append\(args, other\.Type), c\.form\.Type, other\.Path/$1/' \
+    go test -count=1 ./validationrule
+control "the fix of a size rule without another field is a rule of dates" internal/validation/rules/size.go \
+    's/other != nil && form\.AreDates/form.AreDates/' \
+    go test -count=1 ./validationrule
+control "the fix of a comparison is always a rule of dates" internal/validation/rules/size.go \
+    's/ && form\.AreDates\(field\.Type, other\.Type\)//' \
+    go test -count=1 ./validationrule
+control "the fix of a comparison is never given" internal/validation/rules/size.go \
+    's/if other != nil && form\.AreDates/if false \&\& form.AreDates/' \
+    go test -count=1 ./validationrule
+control "two numbers can't be compared" internal/validation/rules/size.go \
+    's/case measure == against \|\| /case /' \
+    go test -count=1 ./validationrule
+control "a field of an unknown size is compared" internal/validation/rules/size.go \
+    's/ \|\| measure == form\.Unmeasured//' \
+    go test -count=1 ./validationrule
+control "a size is compared with an unknown one" internal/validation/rules/size.go \
+    's/ \|\| against == form\.Unmeasured//' \
+    go test -count=1 ./validationrule
+control "a size rule's field whose text isn't known is given" internal/validation/rules/size.go \
+    's/words != ""/true/' \
+    go test -count=1 ./validationrule
+control "a field of an unknown type is measured" internal/validation/form/measure.go \
+    's/\tif t == nil \{\n\t\treturn Unmeasured\n\t\}\n//' \
+    go test -count=1 ./validationrule
+control "a numeric.Decimal has no size" internal/validation/form/measure.go \
+    's/isDeclared\(t, "go\.laravel\.com\/numeric", "Decimal"\) \|\| //' \
+    go test -count=1 ./validationrule
+control "a big.Int has no size" internal/validation/form/measure.go \
+    's/ \|\| isDeclared\(t, "math\/big", "Int"\)//' \
+    go test -count=1 ./validationrule
+control "a slice isn't measured" internal/validation/form/measure.go \
+    's/case \*types\.Slice, \*types\.Array, \*types\.Map:/case *types.Array, *types.Map:/' \
+    go test -count=1 ./validationrule
+control "an array isn't measured" internal/validation/form/measure.go \
+    's/case \*types\.Slice, \*types\.Array, \*types\.Map:/case *types.Slice, *types.Map:/' \
+    go test -count=1 ./validationrule
+control "a map isn't measured" internal/validation/form/measure.go \
+    's/case \*types\.Slice, \*types\.Array, \*types\.Map:/case *types.Slice, *types.Array:/' \
+    go test -count=1 ./validationrule
+control "a string isn't measured" internal/validation/form/measure.go \
+    's/return Length/return Unmeasured/' \
+    go test -count=1 ./validationrule
+control "an integer isn't measured" internal/validation/form/measure.go \
+    's/types\.IsInteger\|types\.IsFloat/types.IsFloat/' \
+    go test -count=1 ./validationrule
+control "a float isn't measured" internal/validation/form/measure.go \
+    's/types\.IsInteger\|types\.IsFloat/types.IsInteger/' \
+    go test -count=1 ./validationrule
+control "a uintptr is measured" internal/validation/form/measure.go \
+    's/ && u\.Kind\(\) != types\.Uintptr//' \
+    go test -count=1 ./validationrule
+control "a bool may have a size" internal/validation/form/measure.go \
+    's/sizeless = u\.Kind\(\) == types\.Bool/sizeless = false/' \
+    go test -count=1 ./validationrule
+control "a complex number has no size" internal/validation/form/measure.go \
+    's/sizeless = u\.Kind\(\) == types\.Bool/sizeless = true/' \
+    go test -count=1 ./validationrule
+control "a struct that reads text may have a size" internal/validation/form/measure.go \
+    's/sizeless = readsText\(t\)/sizeless = false/' \
+    go test -count=1 ./validationrule
+control "every struct has no size" internal/validation/form/measure.go \
+    's/sizeless = readsText\(t\)/sizeless = true/' \
+    go test -count=1 ./validationrule
+control "a type that a request can't bind has no size" internal/validation/form/measure.go \
+    's/if !sizeless \|\| mayHaveMethod/if _ = sizeless; mayHaveMethod/' \
+    go test -count=1 ./validationrule
+control "a type with the methods of an upload has no size" internal/validation/form/measure.go \
+    's/ \|\| mayHaveMethod\(t, "ContentType"\)//' \
+    go test -count=1 ./validationrule
+control "a rule compares a time with a date" internal/validation/form/measure.go \
+    's/types\.Identical\(t, unwrap\(u\)\) && //' \
+    go test -count=1 ./validationrule
+control "a rule of dates compares any two of a type" internal/validation/form/measure.go \
+    's/ && \(isDeclared\(t, "time", "Time"\)[^\n]*//' \
+    go test -count=1 ./validationrule
+control "no rule compares two times" internal/validation/form/measure.go \
+    's/isDeclared\(t, "time", "Time"\) \|\| //' \
+    go test -count=1 ./validationrule
+control "no rule compares two dates" internal/validation/form/measure.go \
+    's/ \|\| isDeclared\(t, "go\.laravel\.com\/date", "Date"\)//' \
+    go test -count=1 ./validationrule
+control "a pointer to a time is no time" internal/validation/form/measure.go \
+    's/\tt = unwrap\(t\)\n\n\treturn types/\treturn types/' \
+    go test -count=1 ./validationrule
+control "another field's pointer to a time is no time" internal/validation/form/measure.go \
+    's/Identical\(t, unwrap\(u\)\)/Identical(t, u)/' \
+    go test -count=1 ./validationrule
+control --in-place "a size rule that measures a field has a want" testdata/validation/size/size.go \
+    's/(&f\.Count, rule\.Max\([^\n]*)/$1 \/\/ want `fails`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASizeRuleFailsWithoutASize ./oracle'
+control --in-place "a size rule that always fails has no want" testdata/validation/size/size.go \
+    's/(&f\.Flag, rule\.Max[^\n]*?) \/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASizeRuleFailsWithoutASize ./oracle'
+control "the validation page shows a size rule in words the analyzer doesn't give" docs/validation.md \
+    's/it needs a size, and/it takes a size, and/' \
+    go test -count=1 ./internal/readme
+
 # The arguments that a rule is built with: the dates of rule.After and the like.
 control "a rule that compares dates isn't known" internal/validation/argument/moment.go \
     's/\tmomentRules \+ "DateEquals":[^\n]*\n//' \

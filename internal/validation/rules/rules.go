@@ -4,10 +4,11 @@
 // such as a string. It also reports a database rule, such as rule.Exists, on
 // a field that the rule can't compare with a column, such as a list, and an
 // upload rule, such as rule.Image, on a list, both of which fail for every
-// value, and a rule.Distinct outside rule.Each, which never fails. The last is a
+// value, and a rule.Distinct outside rule.Each, which never fails. The last are a
 // date rule, such as rule.After, on a field without a date that it can read or
-// compare, which fails for every value too. Line numbers are those of
-// go.laravel.com v0.5.0.
+// compare, and a size rule, such as rule.Max, on a field without a size, or on
+// two fields that are measured by different things, both of which fail for every
+// value too. Line numbers are those of go.laravel.com v0.5.0.
 package rules
 
 import (
@@ -104,7 +105,7 @@ var copies = map[string]bool{
 
 // Run reports each field pointer and each rule.Each, written in a call that
 // takes a form's rules, that the framework is known to refuse, each database,
-// upload, or date rule there that is known to fail for every value, and each
+// upload, date, or size rule there that is known to fail for every value, and each
 // rule.Distinct there that is known never to fail.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
@@ -233,14 +234,16 @@ func (c *check) rules(list []ast.Expr, field *form.Field) {
 		case "Distinct":
 			c.distinct(e, field)
 		default:
-			var limit *form.Field
+			var other, limit *form.Field
 			if comparisons[name] {
-				limit = c.dateLimit(call.Args[0], c.pointer(call.Args[0]))
+				other = c.pointer(call.Args[0])
+				limit = c.dateLimit(call.Args[0], other)
 			}
 			c.date(name, e, field, limit)
 			if fileRules[name] {
 				c.upload(name, e, field)
 			}
+			c.size(name, e, field, other)
 		}
 	}
 }
