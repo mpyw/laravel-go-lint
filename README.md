@@ -92,6 +92,8 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
 | | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
+| | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
+| | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channel patterns that stop the boot |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
 | [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs that can't be stored as JSON, such as one with a `time.Duration` |
 
@@ -112,6 +114,7 @@ Some analyzers use other words:
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
 | `queuejob`, and `workflow` on starts and methods | The framework ignores the method without a message, or its message depends on what the application lists |
+| `event` | The framework ignores the method or the listener, without a message |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
@@ -146,7 +149,8 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
 | A job or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not |
-| A method that `queuejob` or `workflow` reports | Never call it |
+| A method that `queuejob`, `workflow`, or `event` reports | Never call it |
+| A listener that `event` reports | Never run it |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A job or a callback that `jsontype` reports | Fail to encode it, at the type that the report names |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |

@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, M of its services and prompts, X of the context that every package of the framework takes, Z of the events area's notifications, `go.laravel.com/notification`, and Y of the values that the framework stores as JSON. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, M of its services and prompts, X of the context that every package of the framework takes, Z of the events area: the notifications of `go.laravel.com/notification`, the events of `go.laravel.com/event`, and the broadcast channels of `go.laravel.com/routing`, and Y of the values that the framework stores as JSON. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 223 |
-| Test | 88 |
+| Oracle | 228 |
+| Test | 90 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 376 |
+| Total | 383 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -63,7 +63,7 @@ Each link checks one step from the framework to a report.
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | S0 | Each diagnostic names a check that fails: with the call's other mistakes fixed, every order the framework may take panics with it, in the framework's words. The first diagnostic of a call is the first panic of some run. A later one need not be (`With("a", "b")` with both wrong). When unsure, the analyzer stays silent. A diagnostic of `builderresult` names no failure, since the framework ignores the call without a message. R10 is its contract. One of a database rule names a failure in our words, since the framework's don't tell what is wrong. K22 is its contract. So does one of an upload rule (K27), a date rule (K40), or a size rule (K35), and one of `rule.Distinct` names a rule that never fails (K26). One of a migration file names a warning, and a migration that never runs (Q29). One of `dbtransaction` names a query outside its transaction, in txbypass's words. Q31 is its contract. | Oracle | `Check.genuine_run`, `Check.head_reports_run`, `Check.stopped_genuine`; `Check.s0_too_strong` refutes "every diagnostic is a first panic". `TestFrameworkPanicsExactlyWhereTheAnalyzersReport`, `TestFrameworkPanicsOnExactlyTheTagsReported`, `TestReaderAgreesWithTheFramework`. |
-| S1 | Every panic and fixed error of `model`, `factory`, `schedule`, `task`, `auth`, `validation/rule`, `routing`, `middleware`, the root package `go.laravel.com`, and the `go.laravel.com` packages the first eight import, and of `console`, has one row in `proof/SITES.md`: Reported by analyzers, under rows of this file; Missed, when constants in the user's source can decide it, under issues or items of "Missed reports still open"; Out of scope, when they can't; or Internal, each with its reason. A fixed error includes the words of an error type's `Error` method, and those it builds in a variable that it returns. Each pattern of each want of the fixtures is the words of a row Reported by its analyzer, and a want inside a wrapper's words, such as `the task %s: %s`, counts only when its inner words are too. The wants of the fixture packages `builder`, `database`, `dated`, `distinct`, `upload`, and `size` are in our words (R10, K22, K40, K26, K27, K35), those of `conflict` in the words of `net/http` (R20), those of the packages called `migrations` in the words of a warning (Q29), those of `user` and `registered` in our words too (U8, M1), and those of `transaction` in the words of txbypass (Q31), and are left out. The words inside `routing.Matches: %v` are `regexp`'s (R24), and need no row. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the packages and the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, a Reported row that no want of its analyzer's fixtures gives the words of, and a want pattern that no Reported row gives the words of. `TestEnumerateFindsRecorders` holds the enumeration to recorders, of its own package and of another, holders, error types, and the shapes it must fail on, `TestReadWantsReadsEveryPattern` to every pattern of a want, and `TestUnreportedPeelsWrappers` to a wrapper's inner words. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there", "a want is the words of no row of SITES.md", "the site list leaves out the imported packages", "the site list leaves out the root package", "a recorder's call isn't a site", "a recorder of another package isn't found", "a recorder of a format parameter isn't found", "an Error method's words aren't sites", "a message an Error method returns in a variable isn't a site", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a variable that starts empty isn't a holder", "a verb with words after it takes words", "a recorder's format doesn't wrap an err", "a recorder's wrapper counts without its inner words", "fmt.Errorf or errors.New as a value is allowed", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", "a wrapper's inner words aren't checked", "the reports of builderresult need rows in SITES.md", "the words of regexp inside routing.Matches's need a row in SITES.md". |
+| S1 | Every panic and fixed error of `model`, `factory`, `schedule`, `task`, `auth`, `validation/rule`, `routing`, `middleware`, the root package `go.laravel.com`, and the `go.laravel.com` packages the first eight import, and of `console`, has one row in `proof/SITES.md`: Reported by analyzers, under rows of this file; Missed, when constants in the user's source can decide it, under issues or items of "Missed reports still open"; Out of scope, when they can't; or Internal, each with its reason. A fixed error includes the words of an error type's `Error` method, and those it builds in a variable that it returns. Each pattern of each want of the fixtures is the words of a row Reported by its analyzer, and a want inside a wrapper's words, such as `the task %s: %s`, counts only when its inner words are too. The wants of the fixture packages `builder`, `database`, `dated`, `distinct`, `upload`, and `size` are in our words (R10, K22, K40, K26, K27, K35), those of `conflict` in the words of `net/http` (R20), those of the packages called `migrations` in the words of a warning (Q29), those of `user`, `method`, and `listener` and `registered` in our words too (U8, M1, Z7 to Z11), and those of `transaction` in the words of txbypass (Q31), and are left out. The words inside `routing.Matches: %v` are `regexp`'s (R24), and need no row. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the packages and the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, a Reported row that no want of its analyzer's fixtures gives the words of, and a want pattern that no Reported row gives the words of. `TestEnumerateFindsRecorders` holds the enumeration to recorders, of its own package and of another, holders, error types, and the shapes it must fail on, `TestReadWantsReadsEveryPattern` to every pattern of a want, and `TestUnreportedPeelsWrappers` to a wrapper's inner words. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there", "a want is the words of no row of SITES.md", "the site list leaves out the imported packages", "the site list leaves out the root package", "a recorder's call isn't a site", "a recorder of another package isn't found", "a recorder of a format parameter isn't found", "an Error method's words aren't sites", "a message an Error method returns in a variable isn't a site", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a variable that starts empty isn't a holder", "a verb with words after it takes words", "a recorder's format doesn't wrap an err", "a recorder's wrapper counts without its inner words", "fmt.Errorf or errors.New as a value is allowed", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", "a wrapper's inner words aren't checked", "the reports of builderresult need rows in SITES.md", "the words of regexp inside routing.Matches's need a row in SITES.md". |
 
 ## A. Columns
 
@@ -569,6 +569,18 @@ The events area. The `notification` analyzer reports the notifications of `go.la
 | Z4 | A report on a route says what the framework does with it once a notification has a message on its channel: it panics (`notification/channel.go:73`), since the route must be of the channel's exact type. Without such a message the framework never reads the route, so the words, which are of the route alone, are true, and no send panics. | Oracle | `ondemand/ondemand.go`, `TestARouteIsReadForAMessageOfItsChannel`. Controls "a route in an interface has a type", "a route without a constant name is read", "any map holds routes". |
 | Z5 | The channels are those that every application has. The notifier adds `mail` itself, and `laravel.New` lists `sms.Channel` and `slack.Channel`. Another channel with one of their names or message types stops the start (`notification/notification.go:134`, `:136`). | Test | `TestChannelsAreTheFrameworks` compares each call of `notification.NewChannel` in the framework, and `TestListedAreRegistered` the list in `laravel.New`. Controls "a channel takes another route than the framework's", "a channel that laravel.New registers isn't listed". |
 | Z6 | There is no report on a method that isn't a notification's, on messages that come with an error, on a variable that the method uses in another way, in a function literal, or on a method that the package calls itself outside its tests, as a notification that wraps another does. A call through an interface isn't seen. | Test | `channel/unsure.go`, `channel/channel_test.go`. Controls "a method that takes many notifiables is a notification's", "a function called Messages is a notification's", "a method of another name is a notification's", "a method without a context is a notification's", "a method that returns other messages is a notification's", "a method without an error is a notification's", "messages beside an error are sent", "a function literal's return is the method's", "a variable that another function gets keeps its value", "a function that isn't append appends", "an append to another list keeps the variable's", "a value that is only returned with an error is sent", "a return doesn't end the statements after a value", "a case of a switch has no statements of its own", "a case of a select has no statements of its own", "a list given with ... is a message", "an email in an interface isn't nil", "a method that the package calls is only sent", "a test that calls a method hides its report". |
+
+The `event` and `broadcastchannel` analyzers follow. `event` reports in our words, since the framework says nothing. `internal/event/given` finds the events and the listeners of a package, and `internal/event/optional` and `internal/event/listener` check them. `broadcastchannel` gives the panics of `routing.Channels`, which `internal/event/pattern` mirrors. They need no Lean model either: a report is a lookup of one type, or one pass over the parts of one constant.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| Z7 | A report on the signature of a method means that the framework never calls it, on any event of the type. It asserts the event to an interface with the method alone (`broadcast/broadcast.go:366` to `:394`, `:519`, `event/event.go:297`), which holds only for the exact signature, where an interface without methods is `any`. The assertion fails without a word, and the framework goes on as for an event without the method. Without `BroadcastWith`, the payload is the event itself (`:378`). When it is a struct that `json/v2` encodes as an object of its fields, every subscriber receives those that the method leaves out, and the report says so. An event of another kind is refused (`:484`, `:487`), or writes its own JSON, so its report says only what the payload is. The report is at the method, once, for a `Broadcast` method of a type that has `BroadcastOn() []broadcast.Channel`, as a value or as a pointer. For `BroadcastOn` and `AtDispatch`, and for a method of an embedded type that isn't an event itself, only a dispatch shows that the type is an event, so it is at the first one in the package. | Oracle | `method/method.go`. `TestAnOptionalMethodOfAnEventIsNeverCalled` dispatches each event in a transaction, where alone the framework asks for `AtDispatch`, and notes what it calls. `TestAnIgnoredBroadcastWithSendsTheWholeEvent` reads the payload, or the error, of each of `Shapes`. Controls "an event that json/v2 refuses shows its fields", "any ignored method sends the whole event", "a struct whose marshal method writes it shows its fields", "a list shows its fields", "a struct without exported fields shows them", "a method of a type that an event embeds isn't checked", "a method that an event declares is reported at its dispatch too", "an event that only a pointer broadcasts is none", "a method of the framework's signature is reported", "the signature of AtDispatch isn't checked", "the signature of a method with a pointer receiver isn't checked", "a pointer has the methods of its value only", "two results have no parentheses", "a report names the pointer to an event", "an interface without methods isn't any", "an interface with methods is any", "an ignored method is reported at each dispatch", "an event's method that is never called has no want", "an event's method that is called has a want", "the subscribers of an event get no more than its BroadcastWith gives". |
+| Z8 | A report on a pointer receiver means that a value of the type is given to `event.Dispatch`, to a dispatcher's `Dispatch`, or to a broadcaster's `Event`, whose method set lacks the method, so that the assertion of Z7 fails. A value whose `BroadcastOn` has a pointer receiver isn't broadcast at all, so its other `Broadcast` methods have no report. A broadcaster runs no listener, so it doesn't read `AtDispatch`. The fix is a value receiver, and not a pointer to the event, for which another listener would run. | Oracle | `method/method.go` (`Pointed`, `Hidden`, `Renamed`). Controls "a pointer receiver of AtDispatch isn't reported", "a method has a pointer receiver with any signature", "a type that isn't broadcast has the methods of a broadcast event", "an event that goes to a broadcaster only has listeners", "a call of a variable takes an event", "each call that takes an event has two arguments". |
+| Z9 | The job of a `laravel.ListenQueued` is asked for `ShouldQueue() bool` in the same way (`laravel/listen.go:153`). Without it, the listener queues a job for every event. The report is at the listener. | Oracle | `method/method.go` (`Queued`), which `TestAnOptionalMethodOfAnEventIsNeverCalled` runs. Controls "a queued listener has no job", "a pointer receiver of ShouldQueue isn't reported", "the signature of ShouldQueue isn't checked". |
+| Z10 | There is no report on a method with a purpose of its own: a `Broadcast` method of a type that isn't broadcast, a `BroadcastOn` that gives no `broadcast.Channel`, an `AtDispatch` that gives no `bool`, unless it takes and gives nothing, and a method with another signature that the package calls itself outside its tests. A call in another package, or through an interface, isn't seen. | Test | `method/unsure.go`, `method/method_test.go`. Controls "a method of a type that isn't broadcast is an event's", "a function called BroadcastWith is a method", "a BroadcastOn of any signature is meant for the framework", "an AtDispatch that takes and gives nothing has a purpose of its own", "an AtDispatch that takes a time is meant for the framework", "an AtDispatch that gives a number is meant for the framework", "a method of another purpose is meant for the framework", "a method that the package calls itself is reported", "a call of a generic event's method isn't seen", "a method of a generic event is another than its declaration's", "a test that calls BroadcastWith hides its report". |
+| Z11 | A listener runs only for events of exactly its type, unless that is an interface (`event/event.go:107`). The `model` package dispatches `Created[T]`, `Updated[T]`, and `Deleted[T]`, each as a value, where `T` is the model of the write (`model/write.go:56`, `:411`, `:448`, `:671`), and it panics first when `T` isn't a struct (`model/model.go:229`, `:232`). So a listener for the event of a pointer, or for a pointer to the event, never runs, unless the application dispatches such an event itself. So there is no report when the listener's package dispatches one, or makes one, which a helper may dispatch. With a dispatch in another package the report is false. | Oracle | `listener/listener.go`, which `TestAListenerForAPointersEventNeverRuns` runs, and `TestNoWriteOfAPointerDispatchesAnEvent`. `listener/unsure.go` for the rest. Controls "a literal of an event isn't one that a helper may dispatch", "a pointer to a literal of an event isn't one that a helper may dispatch", "a variable of an event isn't one that a helper may dispatch", "an event that the package dispatches itself has no listener", "a package that dispatches one event dispatches all", "any generic event is the model package's", "any generic function makes a listener", "a listener for a pointer to an event runs", "a pointer to a pointer is no pointer to a model", "an alias of a model's event is another event", "a type parameter is no model", "any type is a model", "a listener for a model's event never runs", "a listener that never runs has no want", "a listener that runs has a want". |
+| Z12 | A constant pattern given to a method of `routing.Channels` is read as `add` reads it (`routing/channels.go:144` to `:159`): each part between dots is a `{parameter}` whose name no other has, or the name of a channel (`broadcast/broadcast.go:141`). The first part that is neither gives the panic, which stops the boot. A route's path has another parser, `routepattern.Parse`, and the two share only what a parameter's name is, which `internal/route/uri` holds (R1). | Oracle | `pattern/pattern.go`, `pattern/unsure.go`. Controls "a call of a variable takes a pattern", "the receiver of a method expression is the pattern", "a type argument hides a method expression", "a pattern that isn't constant is read", "a channel name has any character", "a parameter of a channel needs no closing brace", "a parameter of a channel has any name", "a parameter of a channel may repeat", "a part of a channel may be empty", "a channel name may have 201 bytes", "a channel name can't have 200 bytes", "a channel name can't have a semicolon", "a pattern that stops the boot has no want". |
+| Z13 | The lists are the framework's: the optional methods and their signatures, the functions that take an event, those that make a listener, the events of the `model` package, and the methods that take a pattern. | Test | `TestMethodsAreTheFrameworks`, `TestTakersAreTheFrameworks`, `TestMakersAreTheFrameworks`, `TestModelEventsAreTheFrameworks`, `TestRegistrationsAreTheFrameworks`. Controls "an event's method gives another type than the framework asks for", "a dispatch of an event isn't listed", "a function that makes a listener isn't listed", "the model package dispatches no Deleted", "a method that takes a pattern isn't listed". |
 
 ## Y. JSON values
 
@@ -1351,6 +1363,80 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | generated types pass with an array without elements |
 | generated types pass with each field always there |
 | the Lean model encodes every type |
+| an event that goes to a broadcaster only has listeners |
+| a call of a variable takes an event |
+| each call that takes an event has two arguments |
+| a dispatch of an event isn't listed |
+| a function that makes a listener isn't listed |
+| any generic function makes a listener |
+| a queued listener has no job |
+| an event's method gives another type than the framework asks for |
+| a BroadcastOn of any signature is meant for the framework |
+| an AtDispatch that takes and gives nothing has a purpose of its own |
+| an AtDispatch that takes a time is meant for the framework |
+| an AtDispatch that gives a number is meant for the framework |
+| two results have no parentheses |
+| a type that isn't broadcast has the methods of a broadcast event |
+| an ignored method is reported at each dispatch |
+| a pointer receiver of AtDispatch isn't reported |
+| the signature of AtDispatch isn't checked |
+| a pointer receiver of ShouldQueue isn't reported |
+| the signature of ShouldQueue isn't checked |
+| a function called BroadcastWith is a method |
+| a method of a type that isn't broadcast is an event's |
+| an event that only a pointer broadcasts is none |
+| a pointer has the methods of its value only |
+| a method has a pointer receiver with any signature |
+| the signature of a method with a pointer receiver isn't checked |
+| a method of the framework's signature is reported |
+| a method of another purpose is meant for the framework |
+| a method that the package calls itself is reported |
+| a call of a generic event's method isn't seen |
+| a method of a generic event is another than its declaration's |
+| a test that calls BroadcastWith hides its report |
+| a report names the pointer to an event |
+| an interface without methods isn't any |
+| an interface with methods is any |
+| the model package dispatches no Deleted |
+| an event that the package dispatches itself has no listener |
+| a package that dispatches one event dispatches all |
+| any generic event is the model package's |
+| a listener for a pointer to an event runs |
+| a pointer to a pointer is no pointer to a model |
+| an alias of a model's event is another event |
+| a type parameter is no model |
+| any type is a model |
+| a listener for a model's event never runs |
+| a method that takes a pattern isn't listed |
+| a call of a variable takes a pattern |
+| the receiver of a method expression is the pattern |
+| a pattern that isn't constant is read |
+| a channel name has any character |
+| a parameter of a channel needs no closing brace |
+| a parameter of a channel has any name |
+| a parameter of a channel may repeat |
+| a part of a channel may be empty |
+| a channel name may have 201 bytes |
+| a channel name can't have 200 bytes |
+| a channel name can't have a semicolon |
+| an event's method that is never called has no want |
+| an event's method that is called has a want |
+| an event that json/v2 refuses shows its fields |
+| any ignored method sends the whole event |
+| a struct whose marshal method writes it shows its fields |
+| a list shows its fields |
+| a struct without exported fields shows them |
+| a method of a type that an event embeds isn't checked |
+| a method that an event declares is reported at its dispatch too |
+| a literal of an event isn't one that a helper may dispatch |
+| a pointer to a literal of an event isn't one that a helper may dispatch |
+| a variable of an event isn't one that a helper may dispatch |
+| a type argument hides a method expression |
+| the subscribers of an event get no more than its BroadcastWith gives |
+| a listener that never runs has no want |
+| a listener that runs has a want |
+| a pattern that stops the boot has no want |
+| the events page shows a report that event doesn't give |
 | a site has no row in SITES.md |
 | SITES.md has a row for a site that isn't there |
 | a want is the words of no row of SITES.md |
@@ -2586,3 +2672,8 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR312 | An answer that a test gives a prompt as a constant, with `laraveltest.Answer`, fails the prompt when it doesn't accept it: a text other than yes or no for `Confirm`, one that names none of a menu's constant choices, or an empty one for a prompt with `console.Required`. No analyzer reads them. |
 | MR313 | A nil function given to `Search` fails each call (`console/prompt.go:543`). No analyzer reports it. |
 | MR314 | `Ask`, `Secret`, `Choice`, and `Select` ignore `console.Defaults` without a message, so the prompt has no default, and fails when the command runs unattended (`console/prompt.go:854`). No analyzer reports it. |
+| MR343 | An optional method that the framework never calls isn't reported when it has another signature and the type has it from an embedded type that isn't broadcast itself, unless a package dispatches the event under its own type (Z7). Nor is a method called `BroadcastWith` with a type parameter of its own. |
+| MR344 | A pointer receiver isn't reported where the event is in an interface or of a type parameter, as in a helper `func emit(ctx context.Context, e any) error`, or where `event.Dispatch` is called through a variable (Z8). A `BroadcastOn` or an `AtDispatch` with another signature isn't either (Z7). The events of `inertia.Live`, whose `BroadcastAs` names what the browser listens for (`inertia/props.go:177`), aren't read. |
+| MR345 | An `AtDispatch` isn't reported when it gives anything but a `bool`, such as an error, since its name could be that of another thing, nor is a `BroadcastOn` that gives no `broadcast.Channel`, such as one of `[]string` (Z10). |
+| MR346 | A listener isn't reported when its type is that of another event of the framework with a wrong type argument, such as `auth.LoggedIn[*models.User]`, or when it is for `*events.OrderPlaced` and every dispatch gives a value (Z11). #4 lists the second as not planned. |
+| MR347 | A pattern of a broadcast channel isn't reported when it isn't a constant, as in `prefix + ".{order}"`, or when a function of the application's own gives it to `routing.Channels` (Z12). A pattern that starts with `private-` or `presence-`, which no subscription matches, is planned by #4. |

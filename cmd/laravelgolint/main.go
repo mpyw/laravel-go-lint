@@ -46,6 +46,9 @@
 // or that no channel sends, and no route of the wrong type.
 // It checks that a job, and a callback of a batch or a chain, is of a type that
 // encoding/json/v2 can encode, since the queue stores it as JSON.
+// It checks that an event has no optional method, such as BroadcastWith, that
+// go.laravel.com never calls, that a listener for a model's event can run, and that
+// go.laravel.com/routing can read the pattern of a broadcast channel.
 // And it reports the calls that do nothing, with no message, because the
 // changed copy they return is dropped, such as a router's Middleware.
 package main

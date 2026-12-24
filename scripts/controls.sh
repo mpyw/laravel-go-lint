@@ -5543,6 +5543,228 @@ control "generated types pass with each field always there" internal/json/encode
 control --lean "the Lean model encodes every type" proof/Main.lean \
     's/\| "refused" => return \.refused\n  \| "wraps"/| "refused" => return .leaf\n  | "wraps"/' \
     go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
+control "an event that goes to a broadcaster only has listeners" internal/event/given/given.go \
+    's/fn\.FullName\(\) != broadcaster,/true,/' \
+    go test -count=1 ./event
+control "a call of a variable takes an event" internal/event/given/given.go \
+    's/if fn == nil \|\| !takers/if !takers/' \
+    go test -count=1 ./event
+control "each call that takes an event has two arguments" internal/event/given/given.go \
+    's/if len\(args\) < 2 \{/if len(args) < 1 {/' \
+    go test -count=1 ./event
+control "a dispatch of an event isn't listed" internal/event/given/given.go \
+    's/\t"go\.laravel\.com\/event\.Dispatch": [^\n]*\n//' \
+    go test -count=1 -run TestTakersAreTheFrameworks ./internal/event/given
+control "a function that makes a listener isn't listed" internal/event/given/given.go \
+    's/\t"go\.laravel\.com\/event\.ListenAtDispatch": [^\n]*\n//' \
+    go test -count=1 -run TestMakersAreTheFrameworks ./internal/event/given
+control "any generic function makes a listener" internal/event/given/given.go \
+    's/!makers\[fn\.FullName\(\)\] \{/!makers[fn.FullName()] \&\& false {/' \
+    go test -count=1 ./event
+control "a queued listener has no job" internal/event/given/given.go \
+    's/instance\.TypeArgs\.Len\(\) > 1/instance.TypeArgs.Len() > 2/' \
+    go test -count=1 ./event
+control "an event's method gives another type than the framework asks for" internal/event/optional/optional.go \
+    's/\{"BroadcastProps", "any",/{"BroadcastProps", "string",/' \
+    go test -count=1 -run TestMethodsAreTheFrameworks ./internal/event/optional
+control "a BroadcastOn of any signature is meant for the framework" internal/event/optional/optional.go \
+    's/strings\.HasSuffix\(jobtype\.Spell\(t\), channel\)/jobtype.Spell(t) != ""/' \
+    go test -count=1 ./event
+control "an AtDispatch that takes and gives nothing has a purpose of its own" internal/event/optional/optional.go \
+    's/sig\.Params\(\)\.Len\(\)\+sig\.Results\(\)\.Len\(\) == 0 \|\| //' \
+    go test -count=1 ./event
+control "an AtDispatch that takes a time is meant for the framework" internal/event/optional/optional.go \
+    's/sig\.Params\(\)\.Len\(\)\+sig\.Results/sig.Results/' \
+    go test -count=1 ./event
+control "an AtDispatch that gives a number is meant for the framework" internal/event/optional/optional.go \
+    's/return ok && basic\.Info\(\) == types\.IsBoolean/return ok \&\& basic != nil/' \
+    go test -count=1 ./event
+control "two results have no parentheses" internal/event/optional/optional.go \
+    's/if strings\.Contains\(results, ","\) \{/if strings.Contains(results, ",") \&\& false {/' \
+    go test -count=1 ./event
+control "a type that isn't broadcast has the methods of a broadcast event" internal/event/optional/optional.go \
+    's/if isBroadcast\(e\.Type\) && first/if first/' \
+    go test -count=1 ./event
+control "an ignored method is reported at each dispatch" internal/event/optional/optional.go \
+    's/return !seen/return !seen || true/' \
+    go test -count=1 ./event
+control "a pointer receiver of AtDispatch isn't reported" internal/event/optional/optional.go \
+    's/(first\(e\.Type, m\) \{\n)\t\t\t\treportReceiver\([^\n]*\n(\t\t\t\treportSignature)/$1$2/' \
+    go test -count=1 ./event
+control "the signature of AtDispatch isn't checked" internal/event/optional/optional.go \
+    's/\t\t\t\treportSignature\(pass, e\.Type, m, e\.At\)\n//' \
+    go test -count=1 ./event
+control "a pointer receiver of ShouldQueue isn't reported" internal/event/optional/optional.go \
+    's/\t\t\treportReceiver\(pass, l\.Job, [^\n]*\n//' \
+    go test -count=1 ./event
+control "the signature of ShouldQueue isn't checked" internal/event/optional/optional.go \
+    's/\t\t\treportSignature\(pass, l\.Job, [^\n]*\n//' \
+    go test -count=1 ./event
+control "a function called BroadcastWith is a method" internal/event/optional/optional.go \
+    's/if decl\.Recv == nil \{/if decl.Recv == nil \&\& false {/' \
+    go test -count=1 ./event
+control "a method of a type that isn't broadcast is an event's" internal/event/optional/optional.go \
+    's/if isBroadcast\(addressed\(t\)\) \{/if addressed(t) != nil {/' \
+    go test -count=1 ./event
+control "an event that only a pointer broadcasts is none" internal/event/optional/optional.go \
+    's/if isBroadcast\(addressed\(t\)\) \{/if isBroadcast(t) {/' \
+    go test -count=1 ./event
+control "a pointer has the methods of its value only" internal/event/optional/optional.go \
+    's/(func addressed[^\n]*\n[^\n]*; ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./event
+control "a method has a pointer receiver with any signature" internal/event/optional/optional.go \
+    's/jobtype\.PointerSignature\(t, m\.name\) == m\.signature\(\)/jobtype.PointerSignature(t, m.name) != ""/' \
+    go test -count=1 ./event
+control "the signature of a method with a pointer receiver isn't checked" internal/event/optional/optional.go \
+    's/fn := jobtype\.Method\(addressed\(t\), m\.name\)/fn := jobtype.Method(t, m.name)/' \
+    go test -count=1 ./event
+control "a method of the framework's signature is reported" internal/event/optional/optional.go \
+    's/ \|\| jobtype\.Signature\(addressed\(t\), m\.name\) == m\.signature\(\)//' \
+    go test -count=1 ./event
+control "a method of another purpose is meant for the framework" internal/event/optional/optional.go \
+    's/ \|\| !m\.mistaken\(fn\.Signature\(\)\)//' \
+    go test -count=1 ./event
+control "a method that the package calls itself is reported" internal/event/optional/optional.go \
+    's/ \|\| calls\(pass, fn\.Origin\(\)\)//' \
+    go test -count=1 ./event
+control "a call of a generic event's method isn't seen" internal/event/optional/optional.go \
+    's/used\.Origin\(\) == fn/used == fn/' \
+    go test -count=1 ./event
+control "a method of a generic event is another than its declaration's" internal/event/optional/optional.go \
+    's/calls\(pass, fn\.Origin\(\)\)/calls(pass, fn)/' \
+    go test -count=1 ./event
+control "a test that calls BroadcastWith hides its report" internal/event/optional/optional.go \
+    's/"_test\.go"/"_none.go"/' \
+    go test -count=1 ./event
+control "a report names the pointer to an event" internal/event/optional/optional.go \
+    's/(pointer, ok := types\.Unalias\(t\)\.\(\*types\.Pointer\); ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./event
+control "an interface without methods isn't any" internal/queue/jobtype/jobtype.go \
+    's/if t\.Empty\(\) \{/if t.Empty() \&\& false {/' \
+    go test -count=1 ./event
+control "an interface with methods is any" internal/queue/jobtype/jobtype.go \
+    's/if t\.Empty\(\) \{/if t != nil {/' \
+    go test -count=1 ./event
+control "the model package dispatches no Deleted" internal/event/listener/listener.go \
+    's/\t"go\.laravel\.com\/model\.Deleted": [^\n]*\n//' \
+    go test -count=1 -run TestModelEventsAreTheFrameworks ./internal/event/listener
+control "an event that the package dispatches itself has no listener" internal/event/listener/listener.go \
+    's/\t\tcase own\.At\(l\.Event\) != nil:\n//' \
+    go test -count=1 ./event
+control "a package that dispatches one event dispatches all" internal/event/listener/listener.go \
+    's/case own\.At\(l\.Event\) != nil:/case own.Len() > 0:/' \
+    go test -count=1 ./event
+control "any generic event is the model package's" internal/event/listener/listener.go \
+    's/!modelEvents\[jobtype\.Spell\(event\)\]/!modelEvents[jobtype.Spell(event)] \&\& false/' \
+    go test -count=1 ./event
+control "a listener for a pointer to an event runs" internal/event/listener/listener.go \
+    's/pointee\(l\.Event\)\.\(\*types\.Named\)/types.Unalias(l.Event).(*types.Named)/' \
+    go test -count=1 ./event
+control "a pointer to a pointer is no pointer to a model" internal/event/listener/listener.go \
+    's/t = pointer\.Elem\(\)/return pointer.Elem()/' \
+    go test -count=1 ./event
+control "an alias of a model's event is another event" internal/event/listener/listener.go \
+    's/return types\.Unalias\(t\)/return t/' \
+    go test -count=1 ./event
+control "a type parameter is no model" internal/event/listener/listener.go \
+    's/(t\.\(\*types\.TypeParam\); ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./event
+control "any type is a model" internal/event/listener/listener.go \
+    's/case !mayBeModel\(model\):/case !mayBeModel(model) \&\& false:/' \
+    go test -count=1 ./event
+control "a listener for a model's event never runs" internal/event/listener/listener.go \
+    's/case !types\.Identical\(right, l\.Event\):/case right != nil:/' \
+    go test -count=1 ./event
+control "a method that takes a pattern isn't listed" internal/event/pattern/pattern.go \
+    's/\t"\(\*go\.laravel\.com\/routing\.Channels\)\.PresenceRequest": [^\n]*\n//' \
+    go test -count=1 -run TestRegistrationsAreTheFrameworks ./internal/event/pattern
+control "a call of a variable takes a pattern" internal/event/pattern/pattern.go \
+    's/if fn == nil \|\| !registrations/if !registrations/' \
+    go test -count=1 ./broadcastchannel
+control "the receiver of a method expression is the pattern" internal/event/pattern/pattern.go \
+    's/entry\.Args\(pass\.TypesInfo, call\)\[0\]/append(entry.Args(pass.TypesInfo, call)[:0:0], call.Args...)[0]/' \
+    go test -count=1 ./broadcastchannel
+control "a pattern that isn't constant is read" internal/event/pattern/pattern.go \
+    's/if value == nil \{/if value == nil \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel name has any character" internal/event/pattern/pattern.go \
+    's/if !isChannelName\(part\) \{/if !isChannelName(part) \&\& part == "" {/' \
+    go test -count=1 ./broadcastchannel
+control "a parameter of a channel needs no closing brace" internal/event/pattern/pattern.go \
+    's/if !closed \|\| /if closed == !closed || /' \
+    go test -count=1 ./broadcastchannel
+control "a parameter of a channel has any name" internal/event/pattern/pattern.go \
+    's/ \|\| !uri\.Nameable\(name\)/ || !uri.Nameable("a")/' \
+    go test -count=1 ./broadcastchannel
+control "a parameter of a channel may repeat" internal/event/pattern/pattern.go \
+    's/ \|\| seen\[name\] \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a part of a channel may be empty" internal/event/pattern/pattern.go \
+    's/return name != "" && len/return len/' \
+    go test -count=1 ./broadcastchannel
+control "a channel name may have 201 bytes" internal/event/pattern/pattern.go \
+    's/len\(name\) <= 200/len(name) <= 201/' \
+    go test -count=1 ./broadcastchannel
+control "a channel name can't have 200 bytes" internal/event/pattern/pattern.go \
+    's/len\(name\) <= 200/len(name) < 200/' \
+    go test -count=1 ./broadcastchannel
+control "a channel name can't have a semicolon" internal/event/pattern/pattern.go \
+    's/"_-=@,\.;"/"_-=@,."/' \
+    go test -count=1 ./broadcastchannel
+control --in-place "an event's method that is never called has no want" testdata/event/method/method.go \
+    's/(func \(e Shipped\) BroadcastWith\(\) map\[string\]any \{) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnOptionalMethodOfAnEventIsNeverCalled ./oracle'
+control --in-place "an event's method that is called has a want" testdata/event/method/method.go \
+    's/(func \(e Kept\) BroadcastWith\(\) any [^\n]*)/$1 \/\/ want `the BroadcastWith method of method\\.Kept, x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnOptionalMethodOfAnEventIsNeverCalled ./oracle'
+control "an event that json/v2 refuses shows its fields" internal/event/optional/optional.go \
+    's/m\.name == payload && encode\.Shows\(t\)/m.name == payload \&\& (encode.Shows(t) || true)/' \
+    go test -count=1 ./event
+control "any ignored method sends the whole event" internal/event/optional/optional.go \
+    's/m\.name == payload && encode/encode/' \
+    go test -count=1 ./event
+control "a struct whose marshal method writes it shows its fields" internal/json/encode/encode.go \
+    's/!ok \|\| has\(t, marshalMethods\) \|\| Find/!ok || Find/' \
+    go test -count=1 ./event
+control "a list shows its fields" internal/json/encode/encode.go \
+    's/(t\.Underlying\(\)\.\(\*types\.Struct\); )!ok \|\| has/$1!ok \&\& false || has/' \
+    go test -count=1 ./event
+control "a struct without exported fields shows them" internal/json/encode/encode.go \
+    's/has\(t, marshalMethods\) \|\| Find\(t\) != nil \{/has(t, marshalMethods) {/; s/fields, _ := fieldsOf\(t, ""\)\n\n\treturn len\(fields\) > 0/return true/' \
+    go test -count=1 ./event
+control "a method of a type that an event embeds isn't checked" internal/event/optional/optional.go \
+    's/if !declaredByEvent\(e\.Type, m\) \{/if !declaredByEvent(e.Type, m) \&\& false {/' \
+    go test -count=1 ./event
+control "a method that an event declares is reported at its dispatch too" internal/event/optional/optional.go \
+    's/if !declaredByEvent\(e\.Type, m\) \{/if !declaredByEvent(e.Type, m) || true {/' \
+    go test -count=1 ./event
+control "a literal of an event isn't one that a helper may dispatch" internal/event/listener/listener.go \
+    's/(case \*ast\.CompositeLit:\n)\t\t\town\.Set[^\n]*\n/$1/' \
+    go test -count=1 ./event
+control "a pointer to a literal of an event isn't one that a helper may dispatch" internal/event/listener/listener.go \
+    's/if n\.Op == token\.AND \{/if n.Op == token.AND \&\& false {/' \
+    go test -count=1 ./event
+control "a variable of an event isn't one that a helper may dispatch" internal/event/listener/listener.go \
+    's/(case \*ast\.ValueSpec:\n)\t\t\town\.Set[^\n]*\n/$1/' \
+    go test -count=1 ./event
+control "a type argument hides a method expression" internal/validation/entry/entry.go \
+    's/fun = index\.X\n/_ = index\n/' \
+    go test -count=1 ./broadcastchannel
+control "the subscribers of an event get no more than its BroadcastWith gives" testdata/event/method/method.go \
+    's/func \(e Shipped\) BroadcastWith\(\) map\[string\]any \{/func (e Shipped) BroadcastWith() any {/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnIgnoredBroadcastWithSendsTheWholeEvent ./oracle'
+control --in-place "a listener that never runs has no want" testdata/event/listener/listener.go \
+    's/(return laravel\.Listen\(renamed\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAListenerForAPointersEventNeverRuns ./oracle'
+control --in-place "a listener that runs has a want" testdata/event/listener/listener.go \
+    's/(return laravel\.Listen\(run\[UserCreated\]\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAListenerForAPointersEventNeverRuns ./oracle'
+control --in-place "a pattern that stops the boot has no want" testdata/event/pattern/pattern.go \
+    's/(channel\.PrivateRequest\("", allow\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the events page shows a report that event doesn't give" docs/events.md \
+    's/<code>the listener for model\.Deleted\[any\]/<code>the listener for model.Deleted[User]/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \

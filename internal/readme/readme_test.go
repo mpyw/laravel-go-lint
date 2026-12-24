@@ -573,21 +573,37 @@ const eventsPreamble = `package %s
 
 import (
 	"context"
+	"time"
 
+	"go.laravel.com"
+	"go.laravel.com/broadcast"
+	"go.laravel.com/event"
 	"go.laravel.com/mail"
+	"go.laravel.com/model"
 	"go.laravel.com/notification"
+	"go.laravel.com/routing"
 	"go.laravel.com/slack"
 	"go.laravel.com/sms"
+	"go.laravel.com/web"
 )
 
 type User struct{ ID int64 }
 
+func authorize(*web.Request) (bool, error) { return false, nil }
+
 var (
 	_ context.Context
+	_ time.Time
+	_ laravel.Listener
+	_ broadcast.Channel
+	_ event.Listener
 	_ mail.Message
+	_ model.Change
 	_ notification.Messages
+	_ routing.Channels
 	_ slack.Message
 	_ sms.Text
+	_ = authorize
 )
 `
 
@@ -669,7 +685,7 @@ var (
 	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
 	"json.md":        {jsonPreamble, nil, "func _(r *web.Request) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
-	"events.md":      {eventsPreamble, nil, ""},
+	"events.md":      {eventsPreamble, nil, "func _(r *web.Request) {\n"},
 }
 
 // split cuts an example into the declarations it opens with and the

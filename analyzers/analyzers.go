@@ -8,11 +8,13 @@ import (
 	"github.com/mpyw/laravel-go-lint/appcontext"
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
+	"github.com/mpyw/laravel-go-lint/broadcastchannel"
 	"github.com/mpyw/laravel-go-lint/builderresult"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
+	"github.com/mpyw/laravel-go-lint/event"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/jsontype"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
@@ -56,4 +58,6 @@ var All = []*analysis.Analyzer{
 	appcontext.Analyzer,
 	notification.Analyzer,
 	jsontype.Analyzer,
+	event.Analyzer,
+	broadcastchannel.Analyzer,
 }
