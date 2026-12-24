@@ -5182,7 +5182,7 @@ control --lean "the Lean model encodes every type" proof/Main.lean \
     's/\| "refused" => return \.refused\n  \| "wraps"/| "refused" => return .leaf\n  | "wraps"/' \
     go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
 # The paths that a disk is given, and the texts that are read as a decimal: the
-# storagepath and decimaltext analyzers.
+# storagepath and numeric analyzers.
 control "a method of a disk takes no path" internal/infra/path/path.go \
     's/name, _ = strings\.CutPrefix\(name, method\)/name = method/' \
     go test -count=1 ./storagepath
@@ -5193,10 +5193,10 @@ control "an upload is stored under no directory" internal/infra/path/path.go \
     's/case "\(\*go\.laravel\.com\/web\.Upload\)\.Store", /case /' \
     go test -count=1 ./storagepath
 control "the destination of a copy isn't a path" internal/infra/path/path.go \
-    's/("Copy": +\{\{1, false\}), \{2, false\}/$1/' \
+    's/("Copy": +\{\{1, file\}), \{2, file\}/$1/' \
     go test -count=1 ./internal/infra/path
 control "a list of the root of a disk names no file" internal/infra/path/path.go \
-    's/("Files": +\{\{1, )true/$1false/' \
+    's/("Files": +\{\{1, )orRoot/$1file/' \
     go test -count=1 ./storagepath
 control "one call that gives the arguments of a disk has several" internal/infra/path/path.go \
     's/if path\.at >= len\(args\) \{/if false {/' \
@@ -5246,21 +5246,45 @@ control --in-place "a path that a disk refuses has no want" testdata/infra/disk/
 control --in-place "a path that a disk takes has a want" testdata/infra/disk/disk.go \
     's/(func\(r \*web\.Request\) error \{ return storage\.Put\(r, "avatars\/1\.png", data\) \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestADiskRefusesThePath ./oracle'
+control "the root of a disk is a path to copy a file to" internal/infra/path/path.go \
+    's/path\.takes == orRoot\)/path.takes != file)/' \
+    go test -count=1 ./storagepath
+control "no path to copy a file to names no file" internal/infra/path/path.go \
+    's/if path\.takes == orSame && written == "" \{/if false {/' \
+    go test -count=1 ./storagepath
+control "a test's assertion takes no path" internal/infra/path/path.go \
+    's/case "\(\*go\.laravel\.com\/laraveltest\.Disk\)\.AssertExists", /case /' \
+    go test -count=1 ./storagepath
+control "the reason of an upload's name is its directory's" internal/infra/path/path.go \
+    's/return args\[3\], why/return args[3], own/' \
+    go test -count=1 ./storagepath
+control "a wrong name of an upload is reported at its directory" internal/infra/path/path.go \
+    's/return args\[3\], why/return args[2], why/' \
+    go test -count=1 ./storagepath
+control "an upload without a directory is under the root's slash" internal/infra/path/path.go \
+    's/if directory == "" \|\| /if /' \
+    go test -count=1 ./storagepath
+control --in-place "a test's assertion that fails has no want" testdata/infra/disk/assert.go \
+    's/(files\.AssertMissing\("\/avatars\/1\.png"\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnAssertionOnARefusedPathFails ./oracle'
+control --in-place "a test's assertion that passes has a want" testdata/infra/disk/assert.go \
+    's/(\{ files\.AssertExists\("avatars\/1\.png"\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnAssertionOnARefusedPathFails ./oracle'
 control "numeric.Parse isn't read" internal/infra/decimal/decimal.go \
     's/ && name != "go\.laravel\.com\/numeric\.Parse"//' \
-    go test -count=1 ./decimaltext
+    go test -count=1 ./numeric
 control "any function reads a decimal" internal/infra/decimal/decimal.go \
     's/if name := fn\.FullName\(\); name != /if name := fn.FullName(); false \&\& name != /' \
-    go test -count=1 ./decimaltext
+    go test -count=1 ./numeric
 control "a text that isn't constant is a decimal" internal/infra/decimal/decimal.go \
     's/if value == nil \{/if false {/' \
-    go test -count=1 ./decimaltext
+    go test -count=1 ./numeric
 control "a function in a variable that reads a decimal names one" internal/infra/decimal/decimal.go \
     's/if fn == nil \{/if false {/' \
-    go test -count=1 ./decimaltext
+    go test -count=1 ./numeric
 control "a report of a decimal keeps its prefix" internal/infra/decimal/decimal.go \
     's/"numeric: "\)/"number: ")/' \
-    go test -count=1 ./decimaltext
+    go test -count=1 ./numeric
 control --in-place "a decimal's want isn't what the framework says" testdata/infra/decimal/decimal.go \
     's/such as 19\\\.99`/such as 20`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'

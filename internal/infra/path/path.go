@@ -29,46 +29,57 @@ const (
 type argument struct {
 	// at is its place in the arguments.
 	at int
-	// empty is whether it may name no file: the directory of a list, the path
-	// of Path, which is then the disk's root, and the last argument of
-	// CopyToDisk and MoveToDisk, which is then the path of the file.
-	empty bool
+	// takes is what it may be when it names no file.
+	takes kind
 }
+
+// A kind is what a path that names no file stands for.
+type kind int
+
+const (
+	// file is nothing: the path has to name a file, or a directory below the root.
+	file kind = iota
+	// orRoot is the disk's root: of a list, and of Path.
+	orRoot
+	// orSame is the path of the file on the other disk, when the text is empty: of
+	// CopyToDisk and MoveToDisk (storage/transfer.go:36, :45). "." isn't.
+	orSame
+)
 
 // arguments are the paths of each function of package storage, and of the method
 // of *storage.Disk with the same name and the same parameters, in the order in
 // which the framework checks them. TestArgumentsAreTheFrameworks reads them from
 // its source.
 var arguments = map[string][]argument{
-	"AllDirectories":             {{1, true}},
-	"AllFiles":                   {{1, true}},
-	"Copy":                       {{1, false}, {2, false}},
-	"CopyToDisk":                 {{1, false}, {3, true}},
-	"Delete":                     {{1, false}},
-	"DeleteDirectory":            {{1, false}},
-	"Directories":                {{1, true}},
-	"DirectoryExists":            {{1, false}},
-	"Exists":                     {{1, false}},
-	"Files":                      {{1, true}},
-	"Get":                        {{1, false}},
-	"GetWithLimit":               {{1, false}},
-	"JSON":                       {{1, false}},
-	"LastModified":               {{1, false}},
-	"MakeDirectory":              {{1, false}},
-	"MimeType":                   {{1, false}},
-	"Missing":                    {{1, false}},
-	"Move":                       {{1, false}, {2, false}},
-	"MoveToDisk":                 {{1, false}, {3, true}},
-	"Path":                       {{1, true}},
-	"Put":                        {{1, false}},
-	"ReadStream":                 {{1, false}},
-	"Size":                       {{1, false}},
-	"Stat":                       {{1, false}},
-	"TemporaryURL":               {{1, false}},
-	"TemporaryUploadURL":         {{1, false}},
-	"TemporaryUploadURLWithType": {{1, false}},
-	"URL":                        {{1, false}},
-	"WriteStream":                {{1, false}},
+	"AllDirectories":             {{1, orRoot}},
+	"AllFiles":                   {{1, orRoot}},
+	"Copy":                       {{1, file}, {2, file}},
+	"CopyToDisk":                 {{1, file}, {3, orSame}},
+	"Delete":                     {{1, file}},
+	"DeleteDirectory":            {{1, file}},
+	"Directories":                {{1, orRoot}},
+	"DirectoryExists":            {{1, file}},
+	"Exists":                     {{1, file}},
+	"Files":                      {{1, orRoot}},
+	"Get":                        {{1, file}},
+	"GetWithLimit":               {{1, file}},
+	"JSON":                       {{1, file}},
+	"LastModified":               {{1, file}},
+	"MakeDirectory":              {{1, file}},
+	"MimeType":                   {{1, file}},
+	"Missing":                    {{1, file}},
+	"Move":                       {{1, file}, {2, file}},
+	"MoveToDisk":                 {{1, file}, {3, orSame}},
+	"Path":                       {{1, orRoot}},
+	"Put":                        {{1, file}},
+	"ReadStream":                 {{1, file}},
+	"Size":                       {{1, file}},
+	"Stat":                       {{1, file}},
+	"TemporaryURL":               {{1, file}},
+	"TemporaryUploadURL":         {{1, file}},
+	"TemporaryUploadURLWithType": {{1, file}},
+	"URL":                        {{1, file}},
+	"WriteStream":                {{1, file}},
 }
 
 // Run reports the first path of each call that every disk refuses. The report is
@@ -93,7 +104,9 @@ func Run(pass *analysis.Pass) {
 func refused(info *types.Info, name string, args []ast.Expr) (ast.Expr, error) {
 	switch name {
 	case "go.laravel.com/web.DiskFile", "go.laravel.com/web.DiskDownload":
-		return first(info, args, []argument{{1, false}})
+		return first(info, args, []argument{{1, file}})
+	case "(*go.laravel.com/laraveltest.Disk).AssertExists", "(*go.laravel.com/laraveltest.Disk).AssertMissing", "(*go.laravel.com/laraveltest.Disk).AssertContents":
+		return first(info, args, []argument{{0, file}})
 	case "(*go.laravel.com/web.Upload).Store", "(*go.laravel.com/web.Upload).StoreAs":
 		return stored(info, args)
 	}
@@ -111,7 +124,11 @@ func first(info *types.Info, args []ast.Expr, paths []argument) (ast.Expr, error
 		if path.at >= len(args) {
 			break
 		}
-		if why := reason(text(info, args[path.at], unknown), path.empty); why != nil {
+		written := text(info, args[path.at], unknown)
+		if path.takes == orSame && written == "" {
+			continue
+		}
+		if why := reason(written, path.takes == orRoot); why != nil {
 			return args[path.at], why
 		}
 	}
@@ -120,22 +137,26 @@ func first(info *types.Info, args []ast.Expr, paths []argument) (ast.Expr, error
 }
 
 // stored reads the directory and the name that an upload is stored under, as
-// Upload.StoreAs joins them (web/upload.go:93). Store gives a name of its own.
+// Upload.StoreAs joins them (web/upload.go:93). Store gives a name of its own. The
+// reason is that of the whole path. It is at the directory when that has it too.
 func stored(info *types.Info, args []ast.Expr) (ast.Expr, error) {
 	if len(args) < 3 {
 		return nil, nil
 	}
 	directory := parent(text(info, args[2], unknown), text(info, args[2], ""))
-	if why := reason(directory+unknown, false); why != nil {
-		return args[2], why
-	}
+	name := unknown
 	if len(args) > 3 {
-		if why := reason(directory+text(info, args[3], unknown), false); why != nil {
-			return args[3], why
-		}
+		name = text(info, args[3], unknown)
+	}
+	why := reason(directory+name, false)
+	if why == nil {
+		return nil, nil
+	}
+	if own := reason(directory+unknown, false); own == nil || own.Error() != why.Error() {
+		return args[3], why
 	}
 
-	return nil, nil
+	return args[2], why
 }
 
 // parent is what StoreAs puts before the name for a directory, which is shortest

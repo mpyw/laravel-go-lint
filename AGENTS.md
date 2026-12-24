@@ -25,7 +25,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `notification` | The events area's analyzer of notifications: those that panic when they are sent. It takes the name of the framework's package, and other checks of notifications belong here too. Those of events, broadcasting, and mail go to analyzers of their own |
 | `jsonvalue` | The JSON area's analyzer of the values that the framework stores as JSON, and that `encoding/json/v2` can't encode. The area crosses every other, and one analyzer checks each place that stores a value, so that a user can turn it off once. Today these are the jobs and callbacks of `queue`. Its reports are in our words |
 | `storagepath` | The infrastructure area's analyzer of the paths that a storage disk is given |
-| `decimaltext` | The infrastructure area's analyzer of the constant texts that are read as a decimal number. It is an analyzer of its own since it shares nothing with paths. Checks of locks, HTTP clients, and disks' configuration are to be others |
+| `numeric` | The infrastructure area's analyzer of `go.laravel.com/numeric`, whose name it takes: of the constant texts that are read as a decimal number. A division by a constant zero belongs here too. Checks of locks, HTTP clients, and disks' configuration go to analyzers of their own |
 | `analyzers` | `All`, the list of every analyzer, which `cmd/laravelgolint` and `plugin` use |
 | `internal/model/schema` | A model's schema read from its Go type, mirroring the framework's reflection |
 | `internal/model/calls` | Which argument of each `model` function and `Builder` method is a name, and what it names. Finds the calls of `factory` and `auth` that reach those functions |

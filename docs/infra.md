@@ -5,11 +5,11 @@ Storage paths and decimal numbers are checked today, by an analyzer each. The ot
 | Analyzer | Reports |
 | --- | --- |
 | [`storagepath`](#storagepath) | A [path](#a-path-that-every-disk-refuses) that every disk refuses, such as `/avatars/1.png`, also when [only its start is known](#a-path-that-is-partly-known), and the [directory of an upload](#an-upload) |
-| [`decimaltext`](#decimaltext) | A [constant text](#a-text-that-is-no-decimal) that isn't a decimal number, such as `1,000.00` |
+| [`numeric`](#numeric) | A [constant text](#a-text-that-is-no-decimal) that isn't a decimal number, such as `1,000.00` |
 
 ## What it reports
 
-In the examples, `r` is the `*web.Request` of a handler, `form.Avatar` is an upload, and `team`, `name`, and `id` are variables.
+In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, and `team`, `name`, and `id` are variables.
 
 ### storagepath
 
@@ -86,8 +86,20 @@ _ = web.DiskFile(storage.From(r), "/reports/monthly.pdf")
 </td>
 <td><code>invalid argument: storage paths are relative, with no backslashes or control characters</code><br>The visitor gets a 404.</td>
 </tr>
+<tr>
+<td>
+
+```go
+client.Disk("public").AssertMissing("/avatars/1.png")
+```
+
+</td>
+<td><code>invalid argument: storage paths are relative, with no backslashes or control characters</code><br>The assertion fails, whether the file is there or not.</td>
+</tr>
 </tbody>
 </table>
+
+A test that expects the error on purpose is reported too. To silence it, give the path through a variable. With golangci-lint, a `//nolint:laravelgolint` on the line works too.
 
 #### A path that is partly known
 
@@ -161,7 +173,7 @@ _, _ = form.Avatar.StoreAs(r, storage.From(r), "avatars", "../"+name)
 </tbody>
 </table>
 
-### decimaltext
+### numeric
 
 #### A text that is no decimal
 
@@ -278,7 +290,7 @@ _, _ = storage.From(r).Open("/logo.png")
 </tbody>
 </table>
 
-### Silent cases of `decimaltext`
+### Silent cases of `numeric`
 
 <table>
 <thead>
@@ -319,7 +331,7 @@ The cases are in [`disk.go`](https://github.com/mpyw/laravel-go-lint/blob/main/t
 | [Decimals](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/decimal) | The analyzer asks `numeric.Parse` itself. The oracle runs each case. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
-The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family M.
+The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family SD.
 
 ## What is still planned
 

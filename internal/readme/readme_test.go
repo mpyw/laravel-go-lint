@@ -573,6 +573,7 @@ import (
 	"path"
 	"strings"
 
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/numeric"
 	"go.laravel.com/storage"
 	"go.laravel.com/web"
@@ -581,18 +582,19 @@ import (
 type Form struct{ Avatar *web.Upload }
 
 var (
-	form  Form
-	image []byte
-	team  string
-	name  string
-	id    int64
-	input string
-	_     = fmt.Sprintf
-	_     = path.Join
-	_     = strings.TrimPrefix
-	_     numeric.Decimal
-	_     storage.File
-	_     *web.Request
+	form   Form
+	client *laraveltest.Client
+	image  []byte
+	team   string
+	name   string
+	id     int64
+	input  string
+	_      = fmt.Sprintf
+	_      = path.Join
+	_      = strings.TrimPrefix
+	_      numeric.Decimal
+	_      storage.File
+	_      *web.Request
 )
 `
 

@@ -26,7 +26,7 @@ Together they hold all the framework code that a call into a checked package can
 `notification` checks the messages of `sms`, `slack`, and `mail`. The last is listed since `notification` imports it.
 `jsonvalue` checks the jobs and callbacks given to `queue`, which is listed. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643` go on with the words of `encoding/json/v2`, which vary.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
-`storagepath` checks calls of `storage` and `web`, and `decimaltext` calls of `numeric`. They are listed since the checked packages import them.
+`storagepath` checks calls of `storage` and `web`, and the analyzer `numeric` those of the package `numeric`. They are listed since the checked packages import them. `storagepath` checks the assertions of `laraveltest` too, which isn't listed: they give the error of the disk.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
 
@@ -1098,8 +1098,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `mail/queue.go:107` | error | `"mail: the email can't be queued: %w"` | Missed | #15 |
 | `mail/queue.go:121` | error | `"mail: Queue needs Options.Queue, which laravel.New sets"` | Missed | MR54 |
 | `mail/transport.go:69` | error | `"the %s mailer: %w"` | Missed | MR29 |
-| `numeric/numeric.go:113` | error | `"numeric: %q isn't a decimal number, such as 19.99"` | Reported | decimaltext: M5 |
-| `numeric/numeric.go:121` | panic | `"%v"` | Reported | decimaltext: M5 |
+| `numeric/numeric.go:113` | error | `"numeric: %q isn't a decimal number, such as 19.99"` | Reported | numeric: SD5 |
+| `numeric/numeric.go:121` | panic | `"%v"` | Reported | numeric: SD5 |
 | `numeric/numeric.go:193` | panic | `"numeric: division by zero"` | Missed | #3 |
 | `numeric/numeric.go:363` | error | `"numeric: the column is NULL, which a Decimal can't hold: scan it into a *numeric.Decimal"` | Out of scope | Whether the column is NULL is the value of a row. |
 | `numeric/numeric.go:366` | error | `"numeric: a Decimal can't hold the column's %T"` | Out of scope | The Go type the driver gives for the column is a value at run time. |
@@ -1152,7 +1152,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `storage/storage.go:622` | error | `"storage: the %s disk isn't a local disk, so it has no filesystem path: %w"` | Missed | MR48 |
 | `storage/storage.go:641` | error | `"storage: the %s disk has no mount, so it can't have temporary URLs: %w"` | Missed | MR48 |
 | `storage/storage.go:660` | error | `"storage: the %s disk can't have temporary URLs: %w"` | Internal | Unreachable: `storeOf` and `writeStore` give a `*local`, an `*s3`, or an `unavailable`, and `sign`'s switch returns for each, so no user sees it. |
-| `storage/storage.go:753` | error | `"%w: %s"` | Reported | storagepath: M1 |
+| `storage/storage.go:753` | error | `"%w: %s"` | Reported | storagepath: SD1 |
 | `storage/transfer.go:74` | error | `"%w: a file can't be copied or moved onto itself"` | Missed | MR48 |
 | `urls/signed.go:22` | error | `"urls: invalid signature"` | Missed | MR49 |
 | `urls/signed.go:25` | error | `"urls: signed URL has expired"` | Out of scope | `ErrExpired` reports a link whose signature is right, so a call made it, and whose time has passed, which the clock decides. |

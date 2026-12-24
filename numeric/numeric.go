@@ -1,7 +1,7 @@
-// Package decimaltext defines an analyzer that reports a constant text that is no
-// decimal number, such as "1,000.00", given to numeric.MustParse, which panics, or
-// to numeric.Parse, which returns an error.
-package decimaltext
+// Package numeric defines an analyzer of go.laravel.com/numeric. It reports a
+// constant text that is no decimal number, such as "1,000.00", given to MustParse,
+// which panics, or to Parse, which returns an error.
+package numeric
 
 import (
 	"golang.org/x/tools/go/analysis"
@@ -12,9 +12,9 @@ import (
 
 // Analyzer reports the constant texts that are no decimal number.
 var Analyzer = &analysis.Analyzer{
-	Name:     "decimaltext",
+	Name:     "numeric",
 	Doc:      "report a constant text that numeric.MustParse and numeric.Parse can't read as a decimal number",
-	URL:      "https://mpyw.github.io/laravel-go-lint/infra/#decimaltext",
+	URL:      "https://mpyw.github.io/laravel-go-lint/infra/#numeric",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		decimal.Run(pass)

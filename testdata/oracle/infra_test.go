@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -19,6 +20,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -59,18 +61,7 @@ var infraArea = func() area {
 // path that a disk refuses, whose reason is the want. The rest of that error is
 // the path, which a report leaves out. One without a want must pass.
 func TestADiskRefusesThePath(t *testing.T) {
-	local := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(local, "avatars"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(local, "avatars", "1.png"), []byte("x"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	cfg := appConfig()
-	cfg.Filesystems = config.Filesystems{Default: "local", Disks: map[string]config.Disk{
-		"local":  config.LocalDisk{Root: local},
-		"public": config.LocalDisk{Root: t.TempDir()},
-	}}
+	cfg := diskConfig(t)
 	var handler web.Handler
 	app, err := laravel.New(laravel.Options{
 		Config:  cfg,
@@ -161,4 +152,55 @@ func avatarUpload(t *testing.T) *http.Request {
 	r.Header.Set("Content-Type", form.FormDataContentType())
 
 	return r
+}
+
+// diskConfig configures two local disks, the first with the file avatars/1.png.
+func diskConfig(t *testing.T) *config.Config {
+	t.Helper()
+	local := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(local, "avatars"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(local, "avatars", "1.png"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := appConfig()
+	cfg.Filesystems = config.Filesystems{Default: "local", Disks: map[string]config.Disk{
+		"local":  config.LocalDisk{Root: local},
+		"public": config.LocalDisk{Root: t.TempDir()},
+	}}
+
+	return cfg
+}
+
+// failures is a test that notes its failures in place of failing.
+type failures struct {
+	testing.TB
+	messages []string
+}
+
+func (f *failures) Errorf(format string, args ...any) {
+	f.messages = append(f.messages, fmt.Sprintf(format, args...))
+}
+
+// TestAnAssertionOnARefusedPathFails runs each case of disk.Assertions in a test
+// that notes its failures. One with a want must fail with a message that ends with
+// the disk's error, and one without must pass.
+func TestAnAssertionOnARefusedPathFails(t *testing.T) {
+	noted := &failures{TB: t}
+	client := laraveltest.New(noted, laravel.Options{Config: diskConfig(t), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)})
+	for _, assert := range disk.Assertions {
+		file, line := placeOf(assert)
+		t.Run(fmt.Sprintf("Assertions:%d", line), func(t *testing.T) {
+			noted.messages = nil
+			assert(client.Disk("local"))
+			wants, got := wantsAt(t, file, line), strings.Join(noted.messages, "\n")
+			switch {
+			case len(wants) == 0 && got != "":
+				t.Errorf("no analyzer reports the assertion, but it fails with %q", got)
+			case len(wants) > 0 && !regexp.MustCompile(`: (?:stat|open) [^:]+: (?:`+wants[0].String()+`)$`).MatchString(got):
+				t.Errorf("the assertion fails with %q, which doesn't end with what the analyzer says, %v", got, wants)
+			}
+		})
+	}
 }

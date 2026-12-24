@@ -184,6 +184,12 @@ var Paths = []func(r *web.Request) error{
 	func(r *web.Request) error {
 		return storage.MoveToDisk(r, "a", storage.Use("public"), "../b") // want `invalid argument: storage paths can't climb with \.\.`
 	},
+	func(r *web.Request) error {
+		return storage.CopyToDisk(r, "a", storage.Use("public"), ".") // want `invalid argument: the path names no file`
+	},
+	func(r *web.Request) error {
+		return storage.MoveToDisk(r, "a", storage.Use("public"), "./") // want `invalid argument: the path names no file`
+	},
 
 	// The methods of a disk.
 	func(r *web.Request) error {
@@ -277,6 +283,19 @@ var Uploads = []func(r *web.Request, upload *web.Upload) error{
 	},
 	func(r *web.Request, upload *web.Upload) error {
 		_, err := upload.StoreAs(r, local, "/", "") // want `invalid argument: the path names no file`
+		return err
+	},
+	// The report is at the argument that gives the reason.
+	func(r *web.Request, upload *web.Upload) error {
+		_, err := upload.StoreAs(r, local,
+			"/avatars", // want `invalid argument: storage paths are relative, with no backslashes or control characters`
+			"1.png")
+		return err
+	},
+	func(r *web.Request, upload *web.Upload) error {
+		_, err := upload.StoreAs(r, local,
+			"..",
+			`a\b`) // want `invalid argument: storage paths are relative, with no backslashes or control characters`
 		return err
 	},
 

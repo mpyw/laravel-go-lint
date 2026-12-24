@@ -19,6 +19,7 @@ func unsure(r *web.Request, upload *web.Upload, image ai.GeneratedImage, join fu
 	_ = storage.Put(r, join("/avatars", name), data)
 	put := storage.Put
 	_ = put(r, "/icon.png", data)
+	_ = (*storage.Disk).Put(local, r, "/icon.png", data)
 
 	// Of Sprintf, only the format is read, which other text may follow.
 	_ = storage.Put(r, fmt.Sprintf(icon, name), data)

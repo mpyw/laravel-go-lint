@@ -1,4 +1,4 @@
-package decimaltext_test
+package numeric_test
 
 import (
 	"path/filepath"
@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/mpyw/laravel-go-lint/decimaltext"
+	"github.com/mpyw/laravel-go-lint/numeric"
 )
 
 func TestAnalyzer(t *testing.T) {
@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, decimaltext.Analyzer, "example.com/app/infra/decimal", "example.com/app/infra/rate")
+	analysistest.Run(t, dir, numeric.Analyzer, "example.com/app/infra/decimal", "example.com/app/infra/rate")
 }
