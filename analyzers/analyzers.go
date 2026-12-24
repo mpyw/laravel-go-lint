@@ -9,6 +9,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
 	"github.com/mpyw/laravel-go-lint/builderresult"
+	"github.com/mpyw/laravel-go-lint/consoleprompt"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
@@ -22,6 +23,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
+	"github.com/mpyw/laravel-go-lint/servicetype"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
@@ -49,6 +51,8 @@ var All = []*analysis.Analyzer{
 	workflow.Analyzer,
 	authuser.Analyzer,
 	backgroundctx.Analyzer,
+	servicetype.Analyzer,
+	consoleprompt.Analyzer,
 	appcontext.Analyzer,
 	notification.Analyzer,
 	jsonvalue.Analyzer,

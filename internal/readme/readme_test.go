@@ -460,6 +460,8 @@ var (
 
 // The app preamble declares what the app page's examples use. The request is
 // given to the function around an example.
+// The app preamble declares what the app page's examples use. The request, a
+// context, and the console are given to the function around an example.
 const appPreamble = `package %s
 
 import (
@@ -468,6 +470,8 @@ import (
 
 	"go.laravel.com"
 	"go.laravel.com/cache"
+	"go.laravel.com/config"
+	"go.laravel.com/console"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/model"
@@ -486,6 +490,8 @@ var (
 	_     time.Duration
 	_     laravel.Options
 	_     *cache.Cache
+	_     *config.Config
+	_     *console.Console
 	_     *db.DB
 	_     *httpclient.Client
 	_     model.Model
@@ -659,7 +665,7 @@ var (
 	"validation.md":  {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":    {databasePreamble, nil, ""},
 	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"app.md":         {appPreamble, nil, "func _(r *web.Request) {\n"},
+	"app.md":         {appPreamble, nil, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"},
 	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
 	"json.md":        {jsonPreamble, nil, "func _(r *web.Request) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
