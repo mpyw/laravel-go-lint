@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 255 |
-| Test | 98 |
+| Oracle | 259 |
+| Test | 99 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 418 |
+| Total | 423 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -601,7 +601,7 @@ The `event` and `broadcastchannel` analyzers follow. `event` reports in our word
 
 ## Y. JSON values
 
-The values that the framework stores as JSON with `encoding/json/v2`, in every area. The `jsontype` analyzer reports one of a type that the package can't encode, whatever is in it. Today it reads the jobs and callbacks of `go.laravel.com/queue`. `internal/json/encode` walks the type, and knows nothing of the framework. `internal/json/job` finds the values. A line of `fields.go`, `arshal.go`, or `arshal_*.go` is one of `encoding/json/v2` in Go 1.27.3. Fixture paths are under `testdata/json/`.
+The values that the framework stores as JSON with `encoding/json/v2`, in every area. The `jsontype` analyzer reports one that the package can't encode, one that it encodes and can't decode, and one that loses a field. Today it reads the jobs and callbacks of `go.laravel.com/queue`, and what `go.laravel.com/workflow` stores of a run. `internal/json/encode` and `internal/json/decode` walk the type, and `internal/json/given` the literal in the call. None of the three knows anything of the framework. `internal/json/job` and `internal/json/run` find the values, and `internal/json/stored` writes the reports. A line of `fields.go`, `arshal.go`, or `arshal_*.go` is one of `encoding/json/v2` in Go 1.27.3. Fixture paths are under `testdata/json/`.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -612,6 +612,11 @@ The values that the framework stores as JSON with `encoding/json/v2`, in every a
 | Y5 | A job with a field tagged `queue:"model"` is stored as a struct of its exported fields, with the key of each model (`modelsOf`, `queue/models.go:83`), so neither its `MarshalJSON` nor its unexported fields count. The type of the key isn't read, so nothing is said of the field: a `string` option on it is fine when the key is a number. A job with another `queue` tag, an unexported or embedded model, or an embedded field beside a model stops the boot, and has no report. | Oracle | `Welcome`, `Encoded`, `Keyed`, and `KeyedPointer` of `encode/encode.go`. `encode/unsure.go` for the rest (analysistest only). Controls "a job with a model is encoded as it is", "a job's model is encoded", "the key of a job's model is an interface", "a queue tag may have any words", "a model field may be unexported", "a model field may be embedded", "a job may embed a struct beside a model", "a job with a model keeps its unexported fields". |
 | Y6 | The analyzer reads the jobs of J2 that are dispatched, and the callbacks given to a batch's `Then`, `Catch`, and `Finally` and a chain's `Catch`, which don't take a slice as the callbacks in it. Each call has a report of its own, as for a job that can't run (J1), and it names the first field that fails for a reason of Y3. | Oracle | `TestCallersAreTheFrameworks` finds the methods in the framework's source. `encode/encode.go` has a case of each. Controls "a function that takes callbacks isn't read", "a slice of callbacks is the callbacks in it", "callbacks aren't encoded". |
 | Y7 | There is no report on a job that isn't encoded: one that is only listed, and one that can't run, or a callback that can't be called, which fail first (`queue/queue.go:602-608`). `queuejob` reports a job that can't run, so one mistake is reported at a time. Nor is there on a pointer that may be nil, which is stored as `null` (`arshal.go:229`): any but one written as `&T{}` in the call. Nor on one that J3 leaves out, or whose type's text isn't known (G4). | Test | `encode/unsure.go`. Controls "a listed job is encoded", "a job that can't run is encoded", "a callback that can't be called is encoded", "a job that can't be encoded and whose words aren't known is reported", "a pointer to a job is never nil", "a pointer that a chan gives is never nil", "a pointer to a job isn't read". |
+| Y8 | What `workflow` stores is given to `json.Marshal` as it is, without options, so Y2 and Y3 hold for it: the workflow that is started (`workflow/start.go:268`), the result of a step, once its work is done (`workflow/run.go:400`), the output of a run (`workflow/advance.go:194`), and the value that a run is resumed with (`workflow/start.go:342`, `workflow/url.go:71`). A `queue:"model"` tag does nothing on a workflow. The framework decodes each but the output (`workflow/advance.go:274`, `workflow/run.go:240`, `:748`), so an output has no report on what can't be decoded. A workflow that is only listed isn't stored, and one that can't run fails first, and has the report of `workflow` (J8). A report on a step is at the call, and one on an output at the type that `Handle` returns. | Oracle | `TestAWorkflowThatCantBeStoredFails` runs each start, step, output, and resume of `stepped/stepped.go`. One with a want must fail in the framework's words for that place, at the type that the want names, and each other run must complete. `stepped/unsure.go` for the rest (analysistest only). Controls "no package has workflows", "a listed workflow is encoded", "a workflow that can't run is encoded", "a start through a variable is read", "the step of a task isn't encoded", "the value of a resume URL isn't encoded", "each resume has three arguments", "a step's work is its second parameter", "a function called Handle is a workflow's", "each method of a workflow gives its output", "a workflow that can't run has an output", "what is never read must decode", "a run whose output fails has no want", "a run whose output is stored has a want", "a step that can't be read back has no want". |
+| Y9 | A report that a type can't be decoded means that json/v2 encodes each value of it, unless it fails for another reason, and that it decodes none of what it wrote. A type that writes itself with `MarshalText` or `AppendText`, and has no method for JSON, is stored as a string (`arshal_methods.go:176`, `:204`). `json.Unmarshal` gives a string to a type only through a method, or when the type is a string or a list of bytes (`arshal_default.go:281`, `:424`), or a number in a field with a `string` option. The walk to the type is that of Y2, but for fields that `omitempty` may leave out, since the text may be empty. It has no Lean model of its own: with "can't be decoded" for "refused", it is that of `Json/Encode.lean`. | Test | `TestFindAgreesWithJSON` of `internal/json/decode` gives a type for each rule, and generated ones, to the json/v2 of the Go that runs the test. No value of a reported type may decode, and the first must fail at the type that the report names. The zero value of any other must decode. The jobs of `restored/restored.go` too, which the oracle runs. Controls "a type that writes text for itself decodes", "a type with MarshalJSONTo writes text", "a type with MarshalJSON writes text", "a method that writes text has any signature", "AppendText writes no text", "UnmarshalJSONFrom reads no text", "UnmarshalJSON reads no text", "UnmarshalText reads no text", "a type that decodes itself is read for its fields", "a string takes no text", "a slice of bytes takes no text", "an array of bytes takes no text", "any list takes text", "an array without elements has one to decode", "a field that a value may leave out is decoded", "a field with a string option takes no text", "a report on what can't be decoded names only the last field", "omitempty leaves nothing out of what is decoded", "a type that can't be decoded has no report". |
+| Y10 | A report on a value in an interface means that this call fails, or that what it stores can't be read back. The literal in the call sets the field, so the interface isn't nil. When json/v2 can't encode the type of the value (Y3), the call fails, for a field of type `any` too. When it can, and the interface has methods, the worker or the run fails, since a nil interface with methods takes no value but `null` (`arshal_default.go:1921`). A value is certain not to be written as `null` unless it is a pointer that may be nil, or has a `MarshalJSON` or a `MarshalJSONTo`. The queue fails such a job for good (`queue/job.go:433`, `queue/worker.go:484`), and logs the error of a callback (`queue/batch.go:327`). A run fails before its workflow is read, so its `Failed` isn't called (`workflow/advance.go:94`). The literal is read in the fields that are always stored, in structs, pointers to literals, slices, and arrays. A model of a `queue:"model"` field isn't stored, and isn't read. One call has one report, in the order in which the framework comes to the failures: the type can't be encoded, the value can't, the type can't be decoded, the value can't, a field is lost. | Oracle | `TestAJobThatCantBeReadBackFails` dispatches each case of `restored/restored.go` on the sync connection, which stores the job and reads it back (`queue/worker.go:594`). `TestAWorkflowThatCantBeStoredFails`. `restored/unsure.go` for the rest (analysistest only). Controls "an element is a field of what holds it", "a value in an interface has a field without a name", "a value has a name before its fields", "the key of a job's model holds the model", "a value from a chan is a pointer to a literal", "a pointer in a job isn't read", "a literal of a type that encodes itself is read", "a literal of a type that decodes itself is read", "a slice in a job isn't read", "an array in a job isn't read", "a list with indexes is read", "a field that isn't stored is read", "a field that may be left out is read", "an interface in an interface is a value", "a nil in an interface is a value", "a pointer in an interface is never nil", "a pointer in an interface can't be encoded for what it points to", "a report names the last value that can't be encoded", "a report names the last value that can't be decoded", "an interface without methods can't be decoded", "a value that may write null can't be decoded", "a value that writes text may write null", "an element that can't be decoded is a field", "the elements of a list have one type", "a report tells to declare a type that can't be decoded", "a slice of jobs is a job", "a value that can't be encoded has the report of one that can't be decoded", "a job that can't be read back has no want", "a job that is read back has a want", "a report names another type than the worker fails on", "a job that can't be read back has the words of one that can't be encoded". |
+| Y11 | A report that a call loses a value means that the literal in it sets an unexported field, and that the job, the callback, the workflow, or the value of a resume is read back without it. json/v2 skips such a field without a word (`fields.go:427`). There is none when the value is a zero, when the field has the tag `json:"-"`, which says that it isn't stored, or when the type encodes or decodes itself. A dispatch calls `JobOptions`, `UniqueID`, and `DebounceID` on the job before it is stored (`queue/queue.go:613`, `:620`, `:627`), so there is none for a job with one of these whose receiver has a name. A start calls no method of the workflow. | Oracle | The jobs of `restored/restored.go` and the workflows of `stepped/stepped.go` that return `ErrLost` when they run without the field. Controls "a field that the dispatch reads is lost", "a method without a name for its receiver reads the job", "a method with a blank receiver reads the job", "the dispatch doesn't call JobOptions", "the dispatch doesn't call UniqueID", "the dispatch doesn't call DebounceID", "a field tagged - is lost", "a report names the last field that is lost", "a zero is lost", "an empty list is lost", "a list is a zero", "a field that can't be stored should be exported", "a field that holds an interface with methods should be exported", "a type that can't be encoded is read back", "a type that can't be decoded is read back", "a type that only decodes itself is read back", "what a pointer or a list holds is always stored", "a struct of zeros is lost", "a struct is a zero", "an array of zeros is lost", "an array is a zero", "an interface that holds a zero is nil", "a pointer in a list is a zero", "a nil is lost", "a variable is a zero", "an empty string is lost", "a false is lost", "the number zero is lost", "an embedded struct is a field that is lost", "a job with a tag that isn't read loses a field", "a job that runs with its field loses it". |
+| Y12 | A run isn't replayed with another value than it first had. `Step` and `Go` give what they decode from the journal's text the first time too (`runStep`, `workflow/run.go:234`), so a result that decodes to something else, such as one with an unexported field, is that from the start. So there is no report on a replay that differs. | Oracle | `TestAStepGivesWhatWasStored` |
 
 ## SD. Storage and decimals
 
@@ -1660,6 +1665,102 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | generated types pass with an array without elements |
 | generated types pass with each field always there |
 | the Lean model encodes every type |
+| a type that writes text for itself decodes |
+| a type with MarshalJSONTo writes text |
+| a type with MarshalJSON writes text |
+| a method that writes text has any signature |
+| AppendText writes no text |
+| UnmarshalJSONFrom reads no text |
+| UnmarshalJSON reads no text |
+| UnmarshalText reads no text |
+| a string takes no text |
+| a slice of bytes takes no text |
+| an array of bytes takes no text |
+| any list takes text |
+| an array without elements has one to decode |
+| a field that a value may leave out is decoded |
+| a field with a string option takes no text |
+| omitempty leaves nothing out of what is decoded |
+| a report on what can't be decoded names only the last field |
+| an element is a field of what holds it |
+| a value in an interface has a field without a name |
+| a value has a name before its fields |
+| the key of a job's model holds the model |
+| a value from a chan is a pointer to a literal |
+| a pointer in a job isn't read |
+| a literal of a type that encodes itself is read |
+| a literal of a type that decodes itself is read |
+| a slice in a job isn't read |
+| an array in a job isn't read |
+| a list with indexes is read |
+| a job with a tag that isn't read loses a field |
+| an embedded struct is a field that is lost |
+| a field tagged - is lost |
+| a report names the last field that is lost |
+| a zero is lost |
+| a field that isn't stored is read |
+| a field that may be left out is read |
+| an interface in an interface is a value |
+| a nil in an interface is a value |
+| a pointer in an interface is never nil |
+| a pointer in an interface can't be encoded for what it points to |
+| a report names the last value that can't be encoded |
+| a report names the last value that can't be decoded |
+| an interface without methods can't be decoded |
+| a value that may write null can't be decoded |
+| a value that writes text may write null |
+| an empty list is lost |
+| a list is a zero |
+| a nil is lost |
+| a variable is a zero |
+| an empty string is lost |
+| a false is lost |
+| the number zero is lost |
+| an element that can't be decoded is a field |
+| a report tells to declare a type that can't be decoded |
+| a type that decodes itself is read for its fields |
+| a field that can't be stored should be exported |
+| a field that holds an interface with methods should be exported |
+| a type that can't be encoded is read back |
+| a type that can't be decoded is read back |
+| a type that only decodes itself is read back |
+| what a pointer or a list holds is always stored |
+| a struct of zeros is lost |
+| a struct is a zero |
+| an array of zeros is lost |
+| an array is a zero |
+| an interface that holds a zero is nil |
+| a pointer in a list is a zero |
+| the elements of a list have one type |
+| a slice of jobs is a job |
+| a value that can't be encoded has the report of one that can't be decoded |
+| what is never read must decode |
+| a type that can't be decoded has no report |
+| a field that the dispatch reads is lost |
+| a method without a name for its receiver reads the job |
+| a method with a blank receiver reads the job |
+| the dispatch doesn't call JobOptions |
+| the dispatch doesn't call UniqueID |
+| the dispatch doesn't call DebounceID |
+| no package has workflows |
+| a listed workflow is encoded |
+| a workflow that can't run is encoded |
+| a start through a variable is read |
+| the step of a task isn't encoded |
+| the value of a resume URL isn't encoded |
+| each resume has three arguments |
+| a step's work is its second parameter |
+| a function called Handle is a workflow's |
+| each method of a workflow gives its output |
+| a workflow that can't run has an output |
+| a job that can't be read back has no want |
+| a job that is read back has a want |
+| a job that runs with its field loses it |
+| a report names another type than the worker fails on |
+| a job that can't be read back has the words of one that can't be encoded |
+| a run whose output fails has no want |
+| a run whose output is stored has a want |
+| a step that can't be read back has no want |
 | an event that goes to a broadcaster only has listeners |
 | a call of a variable takes an event |
 | each call that takes an event has two arguments |
@@ -3111,9 +3212,16 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR298 | Constants given to `sms` decide errors that #4 doesn't plan: a sender's name that the application doesn't have (`sms/sms.go:249`), which #4 lists as not planned, a control character in `From` (`sms/channel.go:50`), a text that isn't UTF-8, which can't be queued (`sms/sms.go:320`), and an endpoint of Telnyx's that is no URL, which no request reaches (`sms/telnyx.go:76`). So does configuration written as constants, as MR29 says of other packages: an SMS_SENDER that is no sender stops the start (`sms/sms.go:138`), and a Telnyx sender without a key, or without a number or a profile, fails each send (`sms/telnyx.go:57`, `:66`). |
 | MR299 | Constants given to `slack` decide errors that #4 doesn't plan: a nil in `laravel.Options.SlackActions` (`slack/bot.go:105`), an action whose `JobOptions` make it unique (`:116`), a `Reply` or an `Update` of an `Interaction` that a program makes itself (`slack/action.go:147`), and a webhook that is no URL, which no request reaches (`slack/route.go:138`). So does configuration written as constants, as MR29 says of other packages: without a SLACK_CLIENT_ID, `AuthorizeURL` panics (`slack/install.go:55`) and `Install` fails, as it does without a SLACK_CLIENT_SECRET (`:71`), and without a SLACK_BOT_TOKEN each post to a channel fails (`slack/route.go:99`). |
 | MR300 | A channel of the application's own whose route or message encodes as JSON but doesn't decode, such as one with a field of an interface type, fails each queued delivery (`notification/channel.go:95`). #15 plans only the encoding. |
-| MR301 | A job or a callback fails to encode for its value, and `jsontype` reports only one that fails for its type (Y2, Y3): one with a func, a `time.Duration`, or another such type behind a pointer, in a slice, a map, or an interface, or in a field with `omitzero`, also when the literal in the call sets it. So does one with a NaN, with text that isn't UTF-8, or whose `MarshalJSON` fails. |
+| MR301 | A job, a callback, or what a workflow stores fails to encode for its value, and `jsontype` reports only one that fails for its type (Y2, Y3), or for what an interface in the call's literal holds (Y10): not one with a func, a `time.Duration`, or another such type behind a pointer, in a slice or a map, or in a field with `omitzero`, also when the literal sets it. So does one with a NaN, with text that isn't UTF-8, or whose `MarshalJSON` fails. |
 | MR302 | Neither is one that json/v2 refuses for a tag that it can't parse, or for an embedded type that encodes or decodes itself (Y4), or for a `string` option on a `queue:"model"` field whose key isn't a number, or that is a slice of models (Y5). `go vet` reports some of these tags. |
 | MR303 | Nor is one that `jsontype` doesn't read (Y7): a job or a callback in any of the places of MR229, one that is a pointer in a variable, in a slice of pointers, or from the function of `laravel.ListenQueued`, though such a pointer is rarely nil, and one of a type parameter's. |
+| MR377 | A value in an interface, or in an unexported field, is reported only where the literal is written in the call (Y10, Y11): not in a variable, as in `job := Notify{Sender: s}`, in a slice that `Bulk` or a chain takes the jobs from, in a constructor's result, in an embedded struct, in a map, in a list with indexes, or in a field with `omitzero` or `omitempty`. |
+| MR378 | A value of an interface type, such as an `err` or a parameter, isn't known not to be nil (Y10), also under `if err != nil`, and neither is a pointer that isn't written as `&T{}`, such as the result of `smtp.New()`, though such a value is rarely nil. |
+| MR379 | These are encoded and can't be decoded, and aren't reported (Y9): a type with a `MarshalJSON` and no `UnmarshalJSON`, when it writes what its type doesn't take, a type that writes text in a field with `omitempty` whose text isn't empty, or with a `string` option whose text isn't a number, a type with an `UnmarshalText` and no marshal method, which is written as its fields or its number and takes only a string, and an embedded pointer to an unexported struct that isn't nil (`arshal_default.go:1394`). |
+| MR380 | A value in an `any` is read back as a `map[string]any`, a `[]any`, a `float64`, a string, or a bool, without an error. A `Handle` that asserts its field to another type, as in `j.Data.(Address)`, then fails or skips it in the worker. The call isn't a mistake for certain, and the assertion isn't read. |
+| MR381 | Only the type of a step's result is read (Y8). A step that returns a value in an interface with methods, or that sets an unexported field of its result, has no report. |
+| MR382 | A type that a run waits for and nothing resumes in the program, as with `workflow.WebhookURL` and `workflow.Accept`, isn't read (Y8), nor is `(*workflow.Workflows).Save`, a value of an interface type given to `Resume`, a start through a variable, or a constant in the raw JSON that `workflowtest` replaces a step with. |
+| MR383 | A field that is lost isn't reported in a job whose `JobOptions`, `UniqueID`, or `DebounceID` has a named receiver (Y11), also when the method doesn't read the field. |
 | MR309 | A type that `laravel.ServicesOf` asks for and that nothing registers, such as that of a package that isn't in `laravel.Options.Packages`, isn't reported (`laravel/laravel.go:828`). #11 plans it (APP-3), but it isn't certain: a package that asks may be imported for something else, and two applications of one module, or a test's options, may register other services. |
 | MR310 | `servicetype` reports only `laravel.BuildServices` of a function that returns a pointer. It misses services registered with `Registrar.Services` as a value and asked for as a pointer, or the other way round, a `ServicesOf[T]` of what `BuildServices` keeps as a `*T`, a function in `laravel.Options.Services` that returns a value, a `New` that returns an interface, and a `ServicesOf` in a package that the one that builds the services doesn't import itself. It misses all of a package that has, or imports a package with, a registration of a type that it can't name (M2). |
 | MR311 | `consoleprompt` misses a default or a check of another type when the default or the question isn't a constant, when the default is a float or its type has a method, when the answer is of an interface type that the default doesn't implement, as in `Select[fmt.Stringer]` with `console.Default("a")`, and when the option isn't written in the call, as in `validate := console.Validate(positive)` (M10). |

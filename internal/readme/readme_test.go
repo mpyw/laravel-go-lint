@@ -558,12 +558,14 @@ const jsonPreamble = `package %s
 
 import (
 	"context"
+	"strconv"
 	"sync"
 	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
+	"go.laravel.com/workflow"
 )
 
 type Import struct{}
@@ -574,9 +576,11 @@ var (
 	_    context.Context
 	_    sync.Mutex
 	_    time.Duration
+	_    = strconv.Itoa
 	_    laravel.Options
 	_    queue.Options
 	_    *web.Request
+	_    workflow.Options
 )
 `
 
