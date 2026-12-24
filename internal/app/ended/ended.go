@@ -114,7 +114,10 @@ func (f *Functions) Needs(fn *types.Func) []Need {
 	}
 	// A function that calls itself needs what its other calls do.
 	f.needs[fn] = nil
-	var needs []Need
+	params := slices.Collect(fn.Signature().Params().Variables())
+	// One need for each parameter is enough: the first call is the one that fails. One for each call would double, or
+	// more, with each function on the way to the query.
+	calls := make([]string, len(params))
 	ast.Inspect(decl.Body, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
@@ -123,17 +126,20 @@ func (f *Functions) Needs(fn *types.Func) []Need {
 			return !literal
 		}
 		for _, given := range f.Given(call) {
-			i := slices.Index(slices.Collect(fn.Signature().Params().Variables()), f.Source(decl.Body, given.Arg))
-			if i >= 0 {
-				needs = append(needs, Need{i, given.Call})
+			if i := slices.Index(params, f.Source(decl.Body, given.Arg)); i >= 0 && calls[i] == "" {
+				calls[i] = given.Call
 			}
 		}
 
 		return true
 	})
-	f.needs[fn] = needs
+	for i, call := range calls {
+		if call != "" {
+			f.needs[fn] = append(f.needs[fn], Need{i, call})
+		}
+	}
 
-	return needs
+	return f.needs[fn]
 }
 
 // A Given is an argument of a call that must be a live context, or a request
@@ -224,14 +230,23 @@ func (f *Functions) Source(body *ast.BlockStmt, e ast.Expr) *types.Var {
 	return nil
 }
 
-// start returns what v := e starts v with, or nil.
+// start returns what v := e or var v = e starts v with, or nil.
 func (f *Functions) start(body *ast.BlockStmt, v *types.Var) (start ast.Expr) {
+	starts := func(e ast.Expr) bool {
+		id, ok := e.(*ast.Ident)
+
+		return ok && f.info.Defs[id] == v
+	}
 	ast.Inspect(body, func(n ast.Node) bool {
-		if n, ok := n.(*ast.AssignStmt); ok && len(n.Lhs) == len(n.Rhs) {
-			for i, lhs := range n.Lhs {
-				if id, ok := lhs.(*ast.Ident); ok && f.info.Defs[id] == v {
-					start = n.Rhs[i]
-				}
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			if i := slices.IndexFunc(n.Lhs, starts); i >= 0 && len(n.Lhs) == len(n.Rhs) {
+				start = n.Rhs[i]
+			}
+		case *ast.ValueSpec:
+			i := slices.IndexFunc(n.Names, func(id *ast.Ident) bool { return starts(id) })
+			if i >= 0 && len(n.Names) == len(n.Values) {
+				start = n.Values[i]
 			}
 		}
 

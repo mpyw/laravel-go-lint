@@ -4114,7 +4114,7 @@ control "a function literal of a function that is followed is read" internal/app
     's/return !literal\n/return !literal || n != nil\n/' \
     go test -count=1 ./backgroundctx
 control "a function's context is its first parameter" internal/app/ended/ended.go \
-    's/Need\{i, given\.Call\}/Need{0, given.Call}/' \
+    's/Need\{i, call\}/Need{0, call}/' \
     go test -count=1 ./backgroundctx
 control "one call that gives the arguments of a query has several" internal/app/ended/ended.go \
     's/if need\.Param < len\(args\) \{/if true {/' \
@@ -4174,8 +4174,35 @@ control "a request in the cache's work is reported in a transaction" internal/ap
     's/if cached \{/if false \&\& cached {/' \
     go test -count=1 ./backgroundctx
 control "a transaction's function around the cache's work isn't seen" internal/app/work/work.go \
-    's/if contextOf\(info, typ\) != nil \{/if false {/' \
+    's/transaction = n\.Pos\(\)/_ = n/' \
     go test -count=1 ./backgroundctx
+control "a transaction that a context opens is a request's" internal/app/work/work.go \
+    's/return r != nil && ended\.Is\(r\.Type\(\), ended\.Request\)/return r != nil/' \
+    go test -count=1 ./backgroundctx
+control "work that starts in a transaction is inside it" internal/app/work/work.go \
+    's/work == n && !cached \{/false \&\& work == n \&\& !cached {/' \
+    go test -count=1 ./backgroundctx
+control "the cache's work in a transaction is outside it" internal/app/work/work.go \
+    's/work == n && !cached \{/work == n || cached {/' \
+    go test -count=1 ./backgroundctx
+control "any function with a context is a transaction's" internal/app/work/work.go \
+    's/fn == nil \|\| !strings\.HasPrefix\(fn\.FullName\(\), "[^"]*"\)/fn == nil || strings.HasPrefix(fn.FullName(), "-") || len(call.Args) == 0/' \
+    go test -count=1 ./backgroundctx
+control "a variable of a var declaration isn't followed" internal/app/ended/ended.go \
+    's/start = n\.Values\[i\]/_ = i/' \
+    go test -count=1 ./backgroundctx
+control "a function's need names its last call" internal/app/ended/ended.go \
+    's/ && calls\[i\] == ""//' \
+    go test -count=1 ./internal/app/ended
+control "one call that starts several variables has a value for each" internal/app/ended/ended.go \
+    's/ && len\(n\.Lhs\) == len\(n\.Rhs\)//' \
+    go test -count=1 ./backgroundctx
+control "one call that starts several variables of a var has a value for each" internal/app/ended/ended.go \
+    's/ && len\(n\.Names\) == len\(n\.Values\)//' \
+    go test -count=1 ./backgroundctx
+control "a function has a need for each call" internal/app/ended/ended.go \
+    's/i >= 0 && calls\[i\] == "" \{/i >= 0 {\n\t\t\t\tf.needs[fn] = append(f.needs[fn], Need{i, given.Call})/' \
+    go test -count=1 ./internal/app/ended
 control "a function with a context of its own isn't read" internal/app/work/work.go \
     's/c\.run\(n, inner\)\n/_ = inner\n/' \
     go test -count=1 ./backgroundctx
@@ -4213,7 +4240,7 @@ control --in-place "work that passes after the response has a want" testdata/app
     's/(return model\.Create\(ctx, &Order\{\}\))\n/$1 \/\/ want `x`\n/' \
     sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
 control --in-place "a refresh that fails after the response has no want" testdata/app/background/background.go \
-    's/(return model\.Query\[Order\]\(\)\.Count\(r\)) \/\/ want[^\n]*/$1/' \
+    's/(\n\t\t\treturn model\.Query\[Order\]\(\)\.Count\(r\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
 control "the app page shows a report the analyzer doesn't give" docs/app.md \
     's/model\.Create fails: use tx instead/model.Create fails: use ctx instead/' \

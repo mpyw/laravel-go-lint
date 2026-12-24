@@ -100,6 +100,8 @@ r.Background(func(ctx context.Context) error {
 
 The analyzer reports `r`, `r.Context()`, and a variable that starts as one of them, given to a function of `db`, `model`, or `httpclient` that takes a context and returns an error. It follows them into the functions of your own packages.
 
+It assumes two things. The function that starts the work doesn't wait for it. And the `r` that a function is given has the context that Laravel cancels, not one that the caller made with `context.WithoutCancel`.
+
 ## When it stays silent
 
 <table>
@@ -191,7 +193,7 @@ r.Background(work)
 </tbody>
 </table>
 
-It is silent too on a method called through an interface, on an `r` that the function assigns, and on a context derived from the request's, such as one of `log.With(r, ...)`.
+It is silent too on a method called through an interface, on an `r` that the function assigns, and on a context derived from the request's, such as one of `log.With(r, ...)`. In a transaction that `r` opens, [`dbtransaction`](database.md#dbtransaction) reports the `r` in the function of a `cache.Flexible`, so this analyzer doesn't.
 
 The cases are in [`background.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/background/background.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/background/unsure.go).
 

@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -54,13 +55,13 @@ func Run(pass *analysis.Pass) {
 			return true
 		}
 		// Work that starts a variable of the package is in no function.
-		body, nearest := around(pass.TypesInfo, stack)
+		body, transaction := around(functions, pass.TypesInfo, stack)
 		if body == nil {
 			return true
 		}
 		c := check{pass, functions, body, token.NoPos, work.Pos()}
 		if cached {
-			c.from = nearest.Pos()
+			c.from = transaction
 		}
 		c.run(work, contextOf(pass.TypesInfo, work.Type))
 
@@ -86,29 +87,45 @@ func given(info *types.Info, call *ast.CallExpr) (work *ast.FuncLit, cached bool
 	return work, taker.cache
 }
 
-// around returns the body of the outermost function of stack, and the type of the
-// innermost that is given a context, or of the outermost when none is.
-func around(info *types.Info, stack []ast.Node) (body *ast.BlockStmt, nearest *ast.FuncType) {
-	for _, n := range stack {
-		var typ *ast.FuncType
-		var own *ast.BlockStmt
+// around returns the body of the outermost function of stack, and the place of the
+// innermost function that runs in a transaction opened with a request. That place
+// is token.NoPos when there is none, or when the function starts background work,
+// which is outside the transaction.
+func around(functions *ended.Functions, info *types.Info, stack []ast.Node) (body *ast.BlockStmt, transaction token.Pos) {
+	for i, n := range stack {
 		switch n := n.(type) {
 		case *ast.FuncDecl:
-			typ, own = n.Type, n.Body
+			body = n.Body
 		case *ast.FuncLit:
-			typ, own = n.Type, n.Body
-		default:
-			continue
-		}
-		if body == nil {
-			body, nearest = own, typ
-		}
-		if contextOf(info, typ) != nil {
-			nearest = typ
+			if body == nil {
+				body = n.Body
+			}
+			call, ok := stack[i-1].(*ast.CallExpr)
+			if !ok {
+				continue
+			}
+			if work, cached := given(info, call); work == n && !cached {
+				transaction = token.NoPos
+			}
+			if opensWithRequest(functions, info, body, call) {
+				transaction = n.Pos()
+			}
 		}
 	}
 
-	return body, nearest
+	return body, transaction
+}
+
+// opensWithRequest reports whether call is one of db.Transaction, or a function
+// like it, whose context is a request.
+func opensWithRequest(functions *ended.Functions, info *types.Info, body *ast.BlockStmt, call *ast.CallExpr) bool {
+	fn := typeutil.StaticCallee(info, call)
+	if fn == nil || !strings.HasPrefix(fn.FullName(), "go.laravel.com/db.Transaction") {
+		return false
+	}
+	r := functions.Source(body, call.Args[0])
+
+	return r != nil && ended.Is(r.Type(), ended.Request)
 }
 
 // contextOf returns the parameter of a function that is its context, or nil.
@@ -123,9 +140,9 @@ func contextOf(info *types.Info, typ *ast.FuncType) *ast.Field {
 }
 
 // A check reads one work. Body is that of the outermost function around it. Only
-// a request that is declared after from, and before the work, is reported. In a
-// function given to the cache, from is the innermost function around it that has a
-// context, as that of a transaction has: dbtransaction reports a request there.
+// a request that is declared after from, and before the work, is reported. From is
+// token.NoPos, but for a function given to the cache in a transaction that a
+// request opens: dbtransaction reports the request there.
 type check struct {
 	pass      *analysis.Pass
 	functions *ended.Functions

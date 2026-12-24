@@ -82,6 +82,15 @@ func Unsure(r *web.Request, n notifier, mailable mail.Mailable, order *Order) {
 
 		return err
 	})
+	_ = db.Transaction(r, func(ctx context.Context) error {
+		_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
+			return cache.Flexible(ctx, "count", 0, time.Hour, func(ctx context.Context) (int, error) {
+				return model.Query[Order]().Count(r)
+			})
+		})
+
+		return err
+	})
 	// The request is live when these run.
 	_ = db.AfterCommit(r, func(ctx context.Context) error { return model.Create(r, order) })
 	laravel.OnFinish(r, func(ctx context.Context) error { return model.Create(r, order) })
@@ -102,6 +111,8 @@ func both(r *web.Request) (context.Context, func(context.Context) error) { retur
 
 func next(r *web.Request) (int, *web.Request) { return 1, r }
 
+func pair(r *web.Request) (int, context.Context) { return 1, r }
+
 func store(r *web.Request) error {
 	create := func() error { return model.Create(r, &Order{}) }
 	if r.URL.Path == "/" {
@@ -120,13 +131,18 @@ func Changed(r *web.Request) {
 // Derived starts contexts from the request's. One of them doesn't end with it.
 func Derived(r *web.Request) {
 	detached := context.WithoutCancel(r)
-	var other context.Context = r
+	first, other := pair(r)
+	var second, another = pair(r)
 	r.Background(func(ctx context.Context) error {
 		if err := model.Create(detached, &Order{}); err != nil {
 			return err
 		}
 
-		return model.Create(other, &Order{})
+		if err := model.Create(other, &Order{ID: int64(first)}); err != nil {
+			return err
+		}
+
+		return model.Create(another, &Order{ID: int64(second)})
 	})
 }
 

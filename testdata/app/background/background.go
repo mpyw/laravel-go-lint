@@ -94,9 +94,10 @@ var Handlers = []web.Handler{
 		r.Background(func(context.Context) error {
 			Sent()
 
-			return db.Transaction(ctx, func(ctx context.Context) error { // want `^ctx is canceled once the response is sent, and this work may still run then, so db\.Transaction fails: use the context that the function is given instead$`
-				return model.Create(ctx, &Order{})
-			})
+			return db.Transaction(
+				ctx, // want `^ctx is canceled once the response is sent, and this work may still run then, so db\.Transaction fails: use the context that the function is given instead$`
+				func(ctx context.Context) error { return model.Create(ctx, &Order{}) },
+			)
 		})
 
 		return web.NoContent()
@@ -169,13 +170,11 @@ var Handlers = []web.Handler{
 	},
 	func(r *web.Request) *web.Response {
 		r.Background(func(ctx context.Context) error {
-			create := func() error {
+			return run(func() error {
 				Sent()
 
 				return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
-			}
-
-			return create()
+			})
 		})
 
 		return web.NoContent()
@@ -201,14 +200,76 @@ var Handlers = []web.Handler{
 
 		return web.NoContent()
 	},
+	func(r *web.Request) *web.Response {
+		var first, ctx = 1, r.Context()
+		r.Background(func(context.Context) error {
+			Sent()
+
+			return model.Create(ctx, &Order{ID: int64(first)}) // want `^ctx is canceled once the response is sent, and this work may still run then, so model\.Create fails: use the context that the function is given instead$`
+		})
+
+		return web.NoContent()
+	},
+	// The cache has no value, so it runs its function in the work.
+	func(r *web.Request) *web.Response {
+		laravel.Background(r, func(ctx context.Context) error {
+			_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
+				Sent()
+
+				return model.Query[Order]().Count(r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Builder\.Count fails: use ctx instead$`
+			})
+
+			return err
+		})
+
+		return web.NoContent()
+	},
+	// dbtransaction doesn't report r here, since r doesn't open the transaction.
+	func(r *web.Request) *web.Response {
+		r.Background(func(ctx context.Context) error {
+			return db.Transaction(ctx, func(ctx context.Context) error {
+				_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
+					Sent()
+
+					return model.Query[Order]().Count(r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Builder\.Count fails: use ctx instead$`
+				})
+
+				return err
+			})
+		})
+
+		return web.NoContent()
+	},
+	// Nor here, since the work is outside the transaction.
+	func(r *web.Request) *web.Response {
+		err := db.Transaction(r, func(ctx context.Context) error {
+			laravel.Background(ctx, func(ctx context.Context) error {
+				_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
+					Sent()
+
+					return model.Query[Order]().Count(r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Builder\.Count fails: use ctx instead$`
+				})
+
+				return err
+			})
+
+			return nil
+		})
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		return web.NoContent()
+	},
 	// The second r is dbtransaction's to report.
 	func(r *web.Request) *web.Response {
 		r.Background(func(ctx context.Context) error {
 			Sent()
 
-			return db.Transaction(r, func(tx context.Context) error { // want `^r is canceled once the response is sent, and this work may still run then, so db\.Transaction fails: use ctx instead$`
-				return model.Create(r, &Order{})
-			})
+			return db.Transaction(
+				r, // want `^r is canceled once the response is sent, and this work may still run then, so db\.Transaction fails: use ctx instead$`
+				func(tx context.Context) error { return model.Create(r, &Order{}) },
+			)
 		})
 
 		return web.NoContent()
@@ -283,6 +344,12 @@ var Refreshes = []web.Handler{
 		return web.JSON(n)
 	},
 }
+
+// run calls f. The oracle finds the wants of f by where it starts, which it can't
+// tell when the compiler puts f in the function around it.
+//
+//go:noinline
+func run(f func() error) error { return f() }
 
 // save creates orders with the request's context. It calls itself.
 func save(n int, r *web.Request) error {
