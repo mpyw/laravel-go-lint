@@ -224,9 +224,6 @@ func (g *oracleGen) oracleSource() string {
 	return g.src.String()
 }
 
-// oracleHint is the end of a report that the framework doesn't say.
-var oracleHint = regexp.MustCompile(` \(did you mean "[^"]*"\?\)$`)
-
 // oracleIdle matches the two errors that no analyzer reports, of a tag that does
 // nothing where it is.
 var oracleIdle = regexp.MustCompile(`has a search tag, but it isn't a column: |'s search tag does nothing: move it to `)
@@ -287,7 +284,7 @@ func TestReadAgreesWithTheFramework(t *testing.T) {
 			}
 			var got, errors []string
 			for _, problem := range m.Problems {
-				got = append(got, "search: "+oracleHint.ReplaceAllString(problem, ""))
+				got = append(got, "search: "+problem.Words)
 			}
 			for _, e := range want.Errors {
 				if oracleIdle.MatchString(e) {
@@ -305,7 +302,7 @@ func TestReadAgreesWithTheFramework(t *testing.T) {
 			}
 			for _, column := range oracleColumns {
 				for action, use := range map[string]Use{"filter": Filter, "sort": Sort} {
-					words := oracleHint.ReplaceAllString(m.Refused(column, use), "")
+					words := m.Refused(column, use, "").Words
 					if words != "" {
 						words = "search: " + words
 					}

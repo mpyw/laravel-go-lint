@@ -68,6 +68,28 @@ func neverCalledMethods(t *testing.T, place any) map[string]string {
 	return never
 }
 
+// compareCalled compares the methods of value, or of its pointer, that the framework
+// called with those that never says it never calls.
+func compareCalled(t *testing.T, value any, methods, called []string, never map[string]string) {
+	typ := reflect.TypeOf(value)
+	isPointer := typ.Kind() == reflect.Pointer
+	if !isPointer {
+		typ = reflect.PointerTo(typ)
+	}
+	for _, name := range methods {
+		if _, ok := typ.MethodByName(name); !ok {
+			continue
+		}
+		calls := slices.Contains(called, name)
+		want := never[typ.Elem().String()+"."+name]
+		// A pointer has the methods that a value lacks.
+		reported := want != "" && !(isPointer && strings.Contains(want, "pointer receiver"))
+		if calls == reported {
+			t.Errorf("the framework calls %s: %t, and an analyzer says that it never does: %t", name, calls, reported)
+		}
+	}
+}
+
 // TestAnOptionalMethodOfAnEventIsNeverCalled dispatches each event of package method in
 // a transaction, and an event for each of its queued listeners. The framework must
 // call each optional method that the type, or its pointer, has, but for those that a
@@ -85,23 +107,7 @@ func TestAnOptionalMethodOfAnEventIsNeverCalled(t *testing.T) {
 			if err := db.Transaction(app.Context(t.Context()), run); err != nil {
 				t.Fatal(err)
 			}
-			typ := reflect.TypeOf(value)
-			isPointer := typ.Kind() == reflect.Pointer
-			if !isPointer {
-				typ = reflect.PointerTo(typ)
-			}
-			for _, name := range eventMethods {
-				if _, ok := typ.MethodByName(name); !ok {
-					continue
-				}
-				called := slices.Contains(method.Called, name)
-				want := never[typ.Elem().String()+"."+name]
-				// A pointer has the methods that a value lacks.
-				reported := want != "" && !(isPointer && strings.Contains(want, "pointer receiver"))
-				if called == reported {
-					t.Errorf("the framework calls %s: %t, and an analyzer says that it never does: %t", name, called, reported)
-				}
-			}
+			compareCalled(t, value, eventMethods, method.Called, never)
 		})
 	}
 	for _, c := range method.Dispatches {

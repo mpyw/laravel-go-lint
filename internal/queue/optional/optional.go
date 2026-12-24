@@ -30,17 +30,14 @@ type method struct {
 	fields []string
 }
 
-const (
-	options          = "JobOptions"
-	optionsSignature = "() go.laravel.com/queue.Options"
-)
+const options = "JobOptions"
 
 // methods are the optional methods of a job, which define looks up in the job's
 // type, or in its value (queue/job.go:264), and encode in its value
 // (queue/queue.go:601). The ID methods matter only to a job whose options make it
 // unique or debounced.
 var methods = []method{
-	{options, optionsSignature, "the job gets the default options, such as a single try", nil},
+	{options, "() go.laravel.com/queue.Options", "the job gets the default options, such as a single try", nil},
 	{"Middleware", "() []go.laravel.com/queue.Middleware", "the job runs without its middleware", nil},
 	{jobtype.Failed, jobtype.FailedSignature, "nothing runs when the job fails for good", nil},
 	{"JobName", "() string", "the job is stored under the name of its type", nil},
@@ -91,13 +88,18 @@ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) 
 }
 
 // lacks reports whether the options of a job of type t are known to set none of
-// fields: it has no JobOptions method that the queue calls, or one of this package
-// that does nothing but return a literal without them.
+// fields: it has no JobOptions method that the framework calls, or one of this
+// package that does nothing but return a literal without them.
 func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
-	if jobtype.Signature(t, options) != optionsSignature {
+	method := jobtype.Method(t, options)
+	if method == nil {
 		return true
 	}
-	literal := Returned(pass, jobtype.Method(t, options).Origin())
+	literal := Returned(pass, method.Origin())
+	// The framework never calls one with another signature.
+	if jobtype.Signature(t, options) != methods[0].signature {
+		return true
+	}
 	if literal == nil {
 		return false
 	}
@@ -115,19 +117,30 @@ func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
 // else, or when another package declares it. A return without a value gives the
 // zero value, as an empty literal does.
 func Returned(pass *analysis.Pass, method *types.Func) *ast.CompositeLit {
+	fd := Declared(pass, method)
+	// A method with another signature than the framework's may have an empty body.
+	if fd == nil || len(fd.Body.List) == 0 {
+		return nil
+	}
+	result, ok := fd.Body.List[0].(*ast.ReturnStmt)
+	if !ok {
+		return nil
+	}
+	if len(result.Results) == 0 {
+		return &ast.CompositeLit{}
+	}
+	literal, _ := ast.Unparen(result.Results[0]).(*ast.CompositeLit)
+
+	return literal
+}
+
+// Declared gives the declaration of function, or nil when another package has it, or
+// when it has no body.
+func Declared(pass *analysis.Pass, function *types.Func) *ast.FuncDecl {
 	for _, file := range pass.Files {
 		for _, decl := range file.Decls {
-			fd, ok := decl.(*ast.FuncDecl)
-			if !ok || pass.TypesInfo.Defs[fd.Name] != method || fd.Body == nil {
-				continue
-			}
-			if result, ok := fd.Body.List[0].(*ast.ReturnStmt); ok {
-				if len(result.Results) == 0 {
-					return &ast.CompositeLit{}
-				}
-				literal, _ := ast.Unparen(result.Results[0]).(*ast.CompositeLit)
-
-				return literal
+			if fd, ok := decl.(*ast.FuncDecl); ok && pass.TypesInfo.Defs[fd.Name] == function && fd.Body != nil {
+				return fd
 			}
 		}
 	}

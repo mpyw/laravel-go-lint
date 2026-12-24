@@ -235,7 +235,7 @@ laravel.New(laravel.Options{
 ```
 
 </td>
-<td><code>requests.Post's SearchDocument has the wrong signature: it's func (Post) SearchDocument(ctx context.Context) (PostDocument, error), returning a struct with search tags</code></td>
+<td><code>requests.Post's SearchDocument has the wrong signature: it's func (Post) SearchDocument(ctx context.Context) (PostDocument, error), returning a struct with search tags (declare SearchDocument with this signature, not the one it has now)</code></td>
 </tr>
 <tr>
 <td>
@@ -256,7 +256,7 @@ laravel.New(laravel.Options{
 ```
 
 </td>
-<td><code>requests.Post's SearchIndexed has the wrong signature: it's func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post]</code></td>
+<td><code>requests.Post's SearchIndexed has the wrong signature: it's func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post] (declare SearchIndexed with this signature, not the one it has now)</code></td>
 </tr>
 <tr>
 <td>
@@ -277,7 +277,7 @@ laravel.New(laravel.Options{
 ```
 
 </td>
-<td><code>requests.Post's SearchEmbeddingDimensions has the wrong signature: it's func (Post) SearchEmbeddingDimensions() int</code></td>
+<td><code>requests.Post's SearchEmbeddingDimensions has the wrong signature: it's func (Post) SearchEmbeddingDimensions() int (declare SearchEmbeddingDimensions with this signature, not the one it has now)</code></td>
 </tr>
 <tr>
 <td>
@@ -302,7 +302,7 @@ laravel.New(laravel.Options{
 ```
 
 </td>
-<td><code>requests.Post's SearchEmbeddingInput has the wrong signature: it's func (Post) SearchEmbeddingInput() string</code></td>
+<td><code>requests.Post's SearchEmbeddingInput has the wrong signature: it's func (Post) SearchEmbeddingInput() string (declare SearchEmbeddingInput with this signature, not the one it has now)</code></td>
 </tr>
 <tr>
 <td>
@@ -323,7 +323,7 @@ laravel.New(laravel.Options{
 ```
 
 </td>
-<td><code>requests.Post's SearchNeedsReindex has the wrong signature: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool</code></td>
+<td><code>requests.Post's SearchNeedsReindex has the wrong signature: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool (declare SearchNeedsReindex with this signature, not the one it has now)</code></td>
 </tr>
 </tbody>
 </table>
@@ -355,7 +355,7 @@ laravel.New(laravel.Options{
 ```
 
 </td>
-<td><code>laravel.New panics on requests.Post's SearchNeedsReindex, since its parameter isn't a struct: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool</code></td>
+<td><code>laravel.New panics on requests.Post's SearchNeedsReindex, since its parameter isn't a struct: declare it as func (Post) SearchNeedsReindex(e model.Updated[Post]) bool</code></td>
 </tr>
 </tbody>
 </table>
@@ -451,7 +451,7 @@ search.Query[models.Ticket](terms).
 ```
 
 </td>
-<td><code>`models.Ticket` has no column `created_at`</code></td>
+<td><code>`models.Ticket` has no column `created_at` (give Latest a column, such as "code": without one, it sorts by created_at)</code></td>
 </tr>
 <tr>
 <td>

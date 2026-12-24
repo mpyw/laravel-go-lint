@@ -483,6 +483,10 @@ func createPostsTable(context.Context) error { return nil }
 func createTagsTable(context.Context) error { return nil }
 
 func register(r *web.Request, user *User) error { return model.Create(r, user) }
+
+func retitle(ctx context.Context, post Post) error {
+	return model.Update(ctx, &post, db.Values{"title": "none"})
+}
 `
 
 // The routes preamble declares what the routes page's examples use, but for
@@ -559,12 +563,14 @@ const jsonPreamble = `package %s
 
 import (
 	"context"
+	"strconv"
 	"sync"
 	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
+	"go.laravel.com/workflow"
 )
 
 type Import struct{}
@@ -575,9 +581,11 @@ var (
 	_    context.Context
 	_    sync.Mutex
 	_    time.Duration
+	_    = strconv.Itoa
 	_    laravel.Options
 	_    queue.Options
 	_    *web.Request
+	_    workflow.Options
 )
 `
 
@@ -587,6 +595,10 @@ const appPreamble = `package %s
 
 import (
 	"context"
+	"flag"
+	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"go.laravel.com"
@@ -604,6 +616,12 @@ type Order struct {
 	Path string
 }
 
+type Base struct{}
+
+func (Base) Name() string                                { return "drafts:prune" }
+func (Base) Description() string                         { return "Delete old drafts" }
+func (Base) Run(context.Context, *console.Console) error { return nil }
+
 var (
 	order Order
 	url   string
@@ -617,6 +635,10 @@ var (
 	_     *httpclient.Client
 	_     model.Model
 	_     *web.Request
+	_     *flag.FlagSet
+	_     = strconv.Itoa
+	_     os.Signal
+	_     = strings.Join
 )
 `
 

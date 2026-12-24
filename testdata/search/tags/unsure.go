@@ -118,7 +118,7 @@ var _ = inGeneric[int]
 // Partly has one report: the tag that does nothing has none.
 func Partly() laravel.Options {
 	return laravel.Options{Searchable: []any{
-		hidden{}, // want `tags.hidden.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable \(did you mean "text"\?\)`
+		hidden{}, // want `tags.hidden.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable(?<hint> \(did you mean "text"\?\))$`
 		// A model has its reports once.
 		hidden{},
 	}}

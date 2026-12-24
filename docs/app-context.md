@@ -114,7 +114,7 @@ _, _ = model.Query[User]().OrderByDesc("id").First(context.Background())
 ```
 
 </td>
-<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br>The query of a model runs one of <code>db.Table</code>.</td>
+<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (model.Query makes a db.Table query)</code></td>
 </tr>
 <tr>
 <td>
@@ -158,7 +158,7 @@ _ = db.Transaction(r, func(ctx context.Context) error {
 ```
 
 </td>
-<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br>Pass the callback's <code>ctx</code>.</td>
+<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (pass ctx, the context of the transaction)</code></td>
 </tr>
 </tbody>
 </table>
@@ -194,7 +194,7 @@ _, _ = countUsers(context.Background())
 ```
 
 </td>
-<td><code>laravel.Once needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br>The function of <code>laravel.OnceFor</code> is checked too.</td>
+<td><code>laravel.Once needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (laravel.Once made countUsers)</code><br>The function of <code>laravel.OnceFor</code> is checked too.</td>
 </tr>
 </tbody>
 </table>

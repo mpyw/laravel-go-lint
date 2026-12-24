@@ -24,8 +24,11 @@ Together they hold all the framework code that a call into a checked package can
 `inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
 `backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports on a request are no words of a site, since the error is `context canceled`, of the standard library. Those on a transaction are the words of `db/tx.go:270`.
 `notification` checks the messages of `sms`, `slack`, and `mail`. The last is listed since `notification` imports it.
-`jsontype` checks the jobs and callbacks given to `queue`, which is listed. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643` go on with the words of `encoding/json/v2`, which vary.
+`jsontype` checks the jobs and callbacks given to `queue`, and what `workflow` stores of a run. Both are listed. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643`, and those of `workflow`, go on with the words of `encoding/json/v2`, which vary. So the rows are Missed, and name what has no report.
+`queuejob` has words of its own for a job that releases itself in its only try (J16), since those of `queue/worker.go:159` come later, on a worker. So that row is Missed.
+`dbquery` has words of its own for a slice that raw SQL binds to `in (?)` (Q44 in `INVARIANTS.md`), since what happens then is in the words of each driver, which isn't listed.
 `servicetype` checks calls of `laravel`, which is listed. Its reports are in words of its own (M1 in `INVARIANTS.md`), since those of `laravel/laravel.go:828` don't say that services of nearly the type are registered. So that row is Missed.
+`consolecommand` checks the types of `laravel` and `flag` that a command has, and has words of its own, since the framework says nothing.
 `event` checks the methods and the listeners of `event`, `broadcast`, and `laravel`, which are listed, and has words of its own. `broadcastchannel` checks calls of `routing`, and has words of its own for encrypted channels and for parameters that a pattern doesn't have.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
 `storagepath` checks calls of `storage` and `web`, and the analyzer `numeric` those of the package `numeric`. They are listed since the checked packages import them. `storagepath` checks the assertions of `laraveltest` too, which isn't listed: they give the error of the disk.
@@ -112,8 +115,8 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation/rule` | 5 | 3 | 0 | 0 | 8 |
 | `routing` | 10 | 6 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
-| `queue` | 8 | 38 | 18 | 5 | 69 |
-| `workflow` | 9 | 21 | 29 | 2 | 61 |
+| `queue` | 9 | 37 | 18 | 5 | 69 |
+| `workflow` | 10 | 20 | 29 | 2 | 61 |
 | `notification` | 3 | 14 | 1 | 0 | 18 |
 | `sms` | 0 | 12 | 1 | 0 | 13 |
 | `slack` | 0 | 14 | 11 | 2 | 27 |
@@ -125,7 +128,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 21 | 66 | 49 | 9 | 145 |
+| `db` | 26 | 61 | 49 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -153,7 +156,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 225 | 646 | 291 | 64 | 1226 |
+| total | 232 | 639 | 291 | 64 | 1226 |
 
 ## Sites
 
@@ -404,7 +407,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/job.go:333` | error | `"the job %s has an empty JobName"` | Missed | #12 |
 | `queue/job.go:335` | error | `"%s isn't a job or a callback: give it a method Handle(ctx context.Context) error"` | Reported | queuejob: J12, J13 |
 | `queue/job.go:337` | error | `"%s is a job and a callback: give its Then, Catch, or Finally to a type of its own"` | Reported | queuejob: J12 |
-| `queue/job.go:479` | error | `"queue: the job %s couldn't be read back: %v"` | Missed | #15 |
+| `queue/job.go:479` | error | `"queue: the job %s couldn't be read back: %v"` | Missed | MR377, MR378, MR379, MR383 |
 | `queue/job.go:496` | error | `"queue: no job type is named %v: list it in laravel.Options.Jobs, or give the renamed type a JobName method that returns its old name"` | Out of scope | It reports a job in the queue whose type was renamed or removed since it was dispatched. |
 | `queue/models.go:41` | error | `"queue: the job %s can't run, because no %s has the %s %s any more"` | Out of scope | It reports a model of the job whose row is gone, which is database contents. |
 | `queue/models.go:115` | error | `"the job %s has model fields, so it can't embed %s: give it a field name, tagged json:\",inline\" to keep its fields at the top level"` | Missed | #12 |
@@ -431,21 +434,21 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/queue.go:611` | error | `"queue: the job %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR303 |
 | `queue/queue.go:615` | error | `"queue: %w"` | Missed | #12, MR232, MR335 |
 | `queue/queue.go:643` | error | `"queue: the callback %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR303 |
-| `queue/queue.go:652` | error | `"queue: %T isn't a job the application knows: add %T{} to laravel.Options.Jobs"` | Missed | #12, MR228 |
+| `queue/queue.go:652` | error | `"queue: %T isn't a job the application knows: add %T{} to laravel.Options.Jobs"` | Reported | queuejob: J18 |
 | `queue/queue.go:695` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reports a stored job whose connection was removed from the configuration since it was dispatched. |
 | `queue/worker.go:74` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
 | `queue/worker.go:156` | error | `"queue: %s has run past its RetryFor"` | Out of scope | It reports a job that ran past its `RetryFor`, which depends on when it runs. |
-| `queue/worker.go:159` | error | `"queue: %s has been attempted more than its %d Tries allow"` | Missed | #12 |
+| `queue/worker.go:159` | error | `"queue: %s has been attempted more than its %d Tries allow"` | Missed | MR369, MR370, MR371 |
 | `queue/worker.go:166` | error | `"queue: %s stopped its worker, and that was the last of its %d MaxErrors"` | Out of scope | It reports a job that stopped its worker too often, which depends on how it runs. |
 | `queue/worker.go:537` | error | `"queue: a batch can't hold another batch"` | Missed | #12 |
 | `queue/worker.go:544` | error | `"queue: a chain in a batch can't hold another batch"` | Missed | #12 |
 | `workflow/advance.go:92` | error | `"the workflow %s isn't one the application knows: add a value of its type to laravel.Options.Workflows"` | Out of scope | It reports a stored run whose workflow was renamed, or taken off the list, since it started. |
 | `workflow/advance.go:151` | error | `"the Handle of the workflow %s exited without returning, such as with runtime.Goexit"` | Out of scope | It reports a `Handle` that ended its goroutine, which the application's own code does when it runs. |
 | `workflow/advance.go:184` | error | `"the workflow panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
-| `workflow/advance.go:196` | error | `"the workflow %s returned a value that doesn't encode as JSON: %w"` | Missed | #15 |
+| `workflow/advance.go:196` | error | `"the workflow %s returned a value that doesn't encode as JSON: %w"` | Missed | MR301, MR302 |
 | `workflow/advance.go:234` | error | `"workflow: the status of the run %s couldn't be read after losing its lease: %w"` | Out of scope | It reports a store that fails while a run is in progress. |
 | `workflow/advance.go:242` | error | `"workflow: the lease of the run %s couldn't be renewed: %w"` | Out of scope | It reports a store that fails while a run is in progress. |
-| `workflow/advance.go:275` | error | `"the input of the workflow %s doesn't decode as %s: %w"` | Missed | #15 |
+| `workflow/advance.go:275` | error | `"the input of the workflow %s doesn't decode as %s: %w"` | Missed | MR377, MR378, MR379 |
 | `workflow/advance.go:290` | error | `"the Failed method of the workflow %s panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
 | `workflow/advance.go:392` | error | `"workflow: the run couldn't carry its context: %w"` | Missed | #15 |
 | `workflow/advance.go:408` | error | `"workflow: the run's context values couldn't be read: %w"` | Out of scope | It reads what the store kept when the run started, at run time. |
@@ -454,20 +457,20 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/database.go:294` | error | `` "workflow: the token `%s` changed hands too often to claim" `` | Out of scope | It reports a token that other runs claim at the same time, which is database contents. |
 | `workflow/database.go:381` | error | `` "workflow: the run with the unique key `%s` couldn't be saved" `` | Out of scope | It reports a key that other runs claim at the same time, which is database contents. |
 | `workflow/database.go:536` | error | `` "workflow: the token `%s` got too many resumes at once to number its value" `` | Out of scope | It reports a token that is resumed many times at once, which is database contents. |
-| `workflow/run.go:241` | error | `` "the step `%s` of the workflow %s recorded a value that doesn't decode as %s: %w" `` | Missed | #15 |
+| `workflow/run.go:241` | error | `` "the step `%s` of the workflow %s recorded a value that doesn't decode as %s: %w" `` | Missed | MR379, MR381 |
 | `workflow/run.go:334` | error | `"workflow: step timeout"` | Internal | `attempt` takes it for a timeout, and gives words of its own (`workflow/run.go:391`, `:395`). |
 | `workflow/run.go:371` | error | `"the step panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
 | `workflow/run.go:374` | error | `"the step's work exited without returning"` | Out of scope | It reports a step that ended its goroutine, which the application's own code does when it runs. |
 | `workflow/run.go:391` | error | `"the step ran longer than its timeout of %s"` | Out of scope | It reports a step that ran longer than its timeout. |
 | `workflow/run.go:395` | error | `"the step ran longer than its timeout of %s"` | Out of scope | It reports a step that ran longer than its timeout. |
-| `workflow/run.go:402` | error | `"the step returned a value that doesn't encode as JSON: %w"` | Missed | #15 |
+| `workflow/run.go:402` | error | `"the step returned a value that doesn't encode as JSON: %w"` | Missed | MR301, MR302, MR381 |
 | `workflow/run.go:435` | panic | `"workflow.CurrentStep needs the ctx that a step's work receives, but ctx isn't one: call it inside the work of run.Step"` | Missed | #12 |
 | `workflow/run.go:507` | error | `` "the step `%s` failed: %s" `` | Out of scope | `Error` gives the error that a step of the application returned when it ran. |
 | `workflow/run.go:613` | error | `"the workflow %s sleeps without a name while a task is outstanding: name the sleep, as in run.Sleep(d, workflow.Named(\"..\")), or wait for the task first"` | Missed | #12 |
 | `workflow/run.go:661` | error | `` "the wait for `%s` of the workflow %s has no timeout, but timed out: give it the timeout it had, with run.WaitWithin" `` | Out of scope | It reports a run whose code lost the timeout of a wait after the wait began, which the store tells. |
 | `workflow/run.go:690` | error | `"the workflow %s generates a token while a task is outstanding: wait for the task first"` | Missed | #12 |
 | `workflow/run.go:721` | error | `` "the workflow %s waits for the token `%s`, which the unfinished run %s owns: give each run its own token, such as one with the record's ID" `` | Out of scope | It reports a token that another unfinished run owns, which the store tells. |
-| `workflow/run.go:749` | error | `` "the value resumed for the token `%s` of the workflow %s doesn't decode as %s: %w" `` | Missed | #15 |
+| `workflow/run.go:749` | error | `` "the value resumed for the token `%s` of the workflow %s doesn't decode as %s: %w" `` | Missed | MR377, MR378, MR379, MR382 |
 | `workflow/run.go:794` | error | `` "the inbox read `%s` of the workflow %s has no timeout, but timed out: give it the timeout it had, with NextWithin" `` | Out of scope | It reports a run whose code lost the timeout of a read after the read began, which the store tells. |
 | `workflow/run.go:824` | error | `` "the workflow %s reads the inbox `%s` more than %d times: hand a long conversation to a new run" `` | Missed | MR270 |
 | `workflow/run.go:850` | error | `` "the step `%s` runs twice: give each step its own name" `` | Reported | workflow: J14 |
@@ -477,19 +480,19 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/run.go:858` | error | `"the workflow %s %s"` | Internal | It adds only the workflow's name to the words of `workflow/run.go:850` to `:856`, each of which has a row of its own. |
 | `workflow/start.go:164` | error | `"workflow: StartOnce needs a key, such as expenses.42"` | Missed | #12 |
 | `workflow/start.go:244` | error | `` "workflow: the workflow %s can't claim the token `%s`, which the unfinished run %s owns: %w" `` | Out of scope | It reports a token that another unfinished run owns, which the store tells. |
-| `workflow/start.go:270` | error | `"workflow: the workflow %s couldn't be encoded: %w"` | Missed | #15 |
+| `workflow/start.go:270` | error | `"workflow: the workflow %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR377, MR382 |
 | `workflow/start.go:281` | error | `` "workflow: the queue connection `%s` isn't defined" `` | Missed | MR269 |
-| `workflow/start.go:344` | error | `` "workflow: the value for the token `%s` couldn't be encoded: %w" `` | Missed | #15 |
+| `workflow/start.go:344` | error | `` "workflow: the value for the token `%s` couldn't be encoded: %w" `` | Missed | MR301, MR302, MR377, MR382 |
 | `workflow/store.go:143` | error | `` "the unfinished run %s owns the token `%s`" `` | Out of scope | `Error` names the unfinished run that owns a token, which the store tells. |
 | `workflow/store.go:313` | error | `"workflow: advance lost its lease"` | Out of scope | It tells the context of a step that another worker took the run over, or that the run was cancelled, while it ran. |
-| `workflow/url.go:73` | error | `` "workflow: the value for the token `%s` couldn't be encoded: %w" `` | Missed | #15 |
+| `workflow/url.go:73` | error | `` "workflow: the value for the token `%s` couldn't be encoded: %w" `` | Missed | MR301, MR302, MR377, MR382 |
 | `workflow/url.go:158` | error | `"A HEAD request doesn't resume a workflow."` | Out of scope | It answers a `HEAD` request to a resume URL. |
 | `workflow/url.go:162` | error | `"This link has expired."` | Out of scope | It answers a request whose signed URL has expired. |
 | `workflow/url.go:164` | error | `"Invalid signature."` | Out of scope | It answers a request whose URL doesn't have a valid signature. |
 | `workflow/url.go:174` | error | `"The URL isn't a workflow resume URL."` | Out of scope | It answers a request whose URL isn't that of a resume. |
-| `workflow/url.go:181` | error | `"workflow: the value of the resume URL doesn't decode as %T: %w"` | Missed | #15 |
+| `workflow/url.go:181` | error | `"workflow: the value of the resume URL doesn't decode as %T: %w"` | Missed | MR382 |
 | `workflow/url.go:192` | error | `"Invalid JSON body: %v"` | Out of scope | It answers a request whose body isn't JSON. |
-| `workflow/url.go:196` | error | `"The body doesn't decode as %T."` | Missed | #15 |
+| `workflow/url.go:196` | error | `"The body doesn't decode as %T."` | Missed | MR382 |
 | `workflow/workflow.go:79` | error | `"workflow: %q isn't a status: use pending, running, waiting, completed, failed, or cancelled"` | Missed | MR269 |
 | `workflow/workflow.go:153` | error | `"workflow: %w"` | Reported | workflow: J7 |
 | `workflow/workflow.go:157` | error | `"workflow: %s and %s are both named %s: give one a WorkflowName method"` | Missed | #12 |
@@ -499,7 +502,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/workflow.go:237` | error | `"%s isn't a workflow: give it a method Handle(run *workflow.Run) error"` | Reported | workflow: J7 |
 | `workflow/workflow.go:246` | error | `"the method %s.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error"` | Reported | workflow: J7 |
 | `workflow/workflow.go:253` | error | `"the method %s.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error"` | Reported | workflow: J7 |
-| `workflow/workflow.go:277` | error | `"workflow: %T isn't a workflow the application knows: add %T{} to laravel.Options.Workflows"` | Missed | #12, MR266 |
+| `workflow/workflow.go:277` | error | `"workflow: %T isn't a workflow the application knows: add %T{} to laravel.Options.Workflows"` | Reported | workflow: J18 |
 | `notification/channel.go:73` | panic | `"notification: the %s route in notification.Routes is a %T, but the channel takes a %s"` | Reported | notification: Z4 |
 | `notification/channel.go:95` | error | `"notification: the queued %s message doesn't decode: %w"` | Missed | MR300 |
 | `notification/channel.go:136` | panic | `"notification: %T can't receive the %s channel: implement %s"` | Reported | notification: Z1, Z2 |
@@ -886,13 +889,13 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/db.go:994` | error | `"db: more than one row in %v matched a query that expected one"` | Out of scope | `MultipleRowsError` reports that more than one row matched, which is database contents. |
 | `db/expand.go:22` | error | `"db: In needs a slice, but it was given %T"` | Reported | dbquery: Q8, Q9 |
 | `db/expand.go:24` | error | `"db: In was given an empty slice, which no SQL list can hold: check for one before you run the query"` | Missed | MR26 |
-| `db/expand.go:81` | error | `"db: Rows needs a slice, but it was given %T"` | Missed | #10 |
-| `db/expand.go:84` | error | `"db: Rows needs at least one row and one column"` | Missed | #10 |
+| `db/expand.go:81` | error | `"db: Rows needs a slice, but it was given %T"` | Reported | dbquery: Q42 |
+| `db/expand.go:84` | error | `"db: Rows needs at least one row and one column"` | Reported | dbquery: Q42 |
 | `db/expand.go:119` | error | `"db: Rows was given a nil row"` | Missed | MR26 |
 | `db/expand.go:128` | error | `"db: Rows was given a row without the column %s"` | Missed | MR26 |
-| `db/expand.go:137` | error | `"db: Rows was given %s, which has no field for the column %s"` | Missed | #10 |
+| `db/expand.go:137` | error | `"db: Rows was given %s, which has no field for the column %s"` | Reported | dbquery: Q42 |
 | `db/expand.go:141` | error | `"db: Rows can't read the column %s of %s: %w"` | Missed | MR26 |
-| `db/expand.go:146` | error | `"db: Rows needs rows that are structs or db.Values, but it was given %s"` | Missed | #10 |
+| `db/expand.go:146` | error | `"db: Rows needs rows that are structs or db.Values, but it was given %s"` | Reported | dbquery: Q42 |
 | `db/json.go:32` | error | `"db: the JSON path %s has the key %q: a key may hold only letters, digits, _, and -"` | Missed | #10 |
 | `db/json.go:39` | error | `"db: the JSON path %s has an array index that isn't a number in brackets, such as [0]"` | Missed | #10 |
 | `db/json.go:237` | error | `"db: the value a JSON document should contain can't be JSON: %w"` | Missed | #15 |
@@ -982,7 +985,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/search.go:143` | error | `"db: %q isn't a text search configuration's name: use letters, digits, and _"` | Missed | #10 |
 | `db/search.go:156` | error | `"db: the %s search mode runs on %s, not %s"` | Missed | MR28 |
 | `db/serial.go:79` | error | `"db: a nested transaction on this transaction is still open, and a query would run inside it: run queries inside db.Transaction with the ctx its function receives, and give goroutines of your own db.Concurrent(ctx)"` | Missed | MR193 |
-| `db/serial.go:84` | error | `"db: a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries"` | Missed | #10 |
+| `db/serial.go:84` | error | `"db: a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries"` | Reported | dbquery: Q37 |
 | `db/tx.go:81` | panic | `"%v"` | Internal | It re-raises whatever the callback of `complete` panicked with, after the rollback. The words are those of the panic it forwards: the user's own, or another site's, which has its own row. |
 | `db/tx.go:270` | error | `"db: the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"` | Reported | backgroundctx: O7 |
 | `db/tx.go:293` | error | `"db: Commit needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |

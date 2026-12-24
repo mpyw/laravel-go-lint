@@ -12,6 +12,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 	"github.com/mpyw/laravel-go-lint/internal/search/declared"
@@ -71,7 +72,12 @@ func Run(pass *analysis.Pass) {
 		if model == nil {
 			continue
 		}
-		if words := model.Refused(column, method.use); words != "" {
+		unnamed := ""
+		if len(c.Args) == 0 {
+			unnamed = c.Name
+		}
+		refused := model.Refused(column, method.use, unnamed)
+		if words := hint.Add(refused.Words, refused.Hint); words != "" {
 			pass.ReportRangef(at, "%s", words)
 		}
 	}

@@ -5,6 +5,8 @@ package prompted
 
 import (
 	"context"
+	"strconv"
+	"time"
 
 	"go.laravel.com/console"
 )
@@ -94,32 +96,47 @@ var Prompts = []func(ctx context.Context, c *console.Console) error{
 	},
 	// A check takes the answer's own type.
 	func(ctx context.Context, c *console.Console) error {
-		_, err := c.Ask(ctx, "Which port?", console.Validate(positive)) // want `the prompt "Which port\?" validates its answers as int, but they're string$`
+		_, err := c.Ask(ctx, "Which port?", console.Validate(positive)) // want `the prompt "Which port\?" validates its answers as int, but they're string(?<hint> \(give Validate a func\(string\) error, and parse the number in it\))$`
 
 		return err
 	},
 	func(ctx context.Context, c *console.Console) error {
-		_, err := c.Secret(ctx, "Key?", (console.Validate(anything))) // want `the prompt "Key\?" validates its answers as interface \{\}, but they're string$`
+		_, err := c.Secret(ctx, "Key?", (console.Validate(anything))) // want `the prompt "Key\?" validates its answers as interface \{\}, but they're string(?<hint> \(give Validate a func\(string\) error\))$`
 
 		return err
 	},
 	func(ctx context.Context, c *console.Console) error {
-		_, err := c.Ask(ctx, "Key?", console.Validate[int](nil)) // want `the prompt "Key\?" validates its answers as int, but they're string$`
+		_, err := c.Ask(ctx, "Sure?", console.Validate[bool](nil)) // want `the prompt "Sure\?" validates its answers as bool, but they're string(?<hint> \(give Validate a func\(string\) error\))$`
 
 		return err
 	},
 	func(ctx context.Context, c *console.Console) error {
-		_, err := c.Select(ctx, "Where?", envs, console.Validate(short)) // want `the prompt "Where\?" validates its answers as string, but they're prompted\.Env$`
+		_, err := c.Ask(ctx, "How long?", console.Validate[time.Duration](nil)) // want `the prompt "How long\?" validates its answers as time\.Duration, but they're string(?<hint> \(give Validate a func\(string\) error\))$`
 
 		return err
 	},
 	func(ctx context.Context, c *console.Console) error {
-		_, err := c.MultiSelect(ctx, "Where?", envs, console.Validate(short)) // want `the prompt "Where\?" validates its answers as string, but they're prompted\.Env$`
+		_, err := c.Ask(ctx, "Key?", console.Validate[int](nil)) // want `the prompt "Key\?" validates its answers as int, but they're string(?<hint> \(give Validate a func\(string\) error, and parse the number in it\))$`
 
 		return err
 	},
 	func(ctx context.Context, c *console.Console) error {
-		_, err := c.Search(ctx, "Which port?", find, console.Validate(short)) // want `the prompt "Which port\?" validates its answers as string, but they're int$`
+		_, err := c.Select(ctx, "Where?", envs, console.Validate(short)) // want `the prompt "Where\?" validates its answers as string, but they're prompted\.Env(?<hint> \(give Validate a func\(prompted\.Env\) error\))$`
+
+		return err
+	},
+	func(ctx context.Context, c *console.Console) error {
+		_, err := c.MultiSelect(ctx, "Where?", envs, console.Validate(short)) // want `the prompt "Where\?" validates its answers as string, but they're prompted\.Env(?<hint> \(give Validate a func\(prompted\.Env\) error\))$`
+
+		return err
+	},
+	func(ctx context.Context, c *console.Console) error {
+		_, err := c.Select(ctx, "Where?", envs, console.Validate(positive)) // want `the prompt "Where\?" validates its answers as int, but they're prompted\.Env(?<hint> \(give Validate a func\(prompted\.Env\) error\))$`
+
+		return err
+	},
+	func(ctx context.Context, c *console.Console) error {
+		_, err := c.Search(ctx, "Which port?", find, console.Validate(short)) // want `the prompt "Which port\?" validates its answers as string, but they're int(?<hint> \(give Validate a func\(int\) error\))$`
 
 		return err
 	},
@@ -136,7 +153,7 @@ var Prompts = []func(ctx context.Context, c *console.Console) error{
 	},
 	// Each of two mistakes fails the prompt without the other.
 	func(ctx context.Context, c *console.Console) error {
-		_, err := c.Ask(ctx, "Which port?", console.Default(8080), console.Validate(positive)) // want `the default 8080 of the prompt "Which port\?" is a int, but its answers are string$` `the prompt "Which port\?" validates its answers as int, but they're string$`
+		_, err := c.Ask(ctx, "Which port?", console.Default(8080), console.Validate(positive)) // want `the default 8080 of the prompt "Which port\?" is a int, but its answers are string$` `the prompt "Which port\?" validates its answers as int, but they're string(?<hint> \(give Validate a func\(string\) error, and parse the number in it\))$`
 
 		return err
 	},
@@ -170,6 +187,15 @@ var Prompts = []func(ctx context.Context, c *console.Console) error{
 	// These are right.
 	func(ctx context.Context, c *console.Console) error {
 		_, err := c.Ask(ctx, "Which port?", console.Default("8080"), console.Validate(short))
+
+		return err
+	},
+	func(ctx context.Context, c *console.Console) error {
+		_, err := c.Ask(ctx, "Which port?", console.Default("8080"), console.Validate(func(port string) error {
+			_, err := strconv.Atoi(port)
+
+			return err
+		}))
 
 		return err
 	},

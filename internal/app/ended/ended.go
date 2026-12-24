@@ -186,15 +186,15 @@ func (f *Functions) joins(fn *types.Func, call *ast.CallExpr) bool {
 		return true
 	}
 
-	return f.unbound(receiver(call))
+	return f.Unbound(receiver(call))
 }
 
 // starts are the functions that start a query without a connection.
 var starts = []string{"go.laravel.com/db.Table", "go.laravel.com/db.TableSub", "go.laravel.com/model.Query", "go.laravel.com/model.Related"}
 
-// unbound reports whether e is a query that runs on the connection of its context:
+// Unbound reports whether e is a query that runs on the connection of its context:
 // calls of its methods, from one of starts, without On.
-func (f *Functions) unbound(e ast.Expr) bool {
+func (f *Functions) Unbound(e ast.Expr) bool {
 	call, ok := ast.Unparen(e).(*ast.CallExpr)
 	if !ok {
 		return false
@@ -207,7 +207,7 @@ func (f *Functions) unbound(e ast.Expr) bool {
 		return slices.Contains(starts, fn.FullName())
 	}
 
-	return f.unbound(receiver(call))
+	return f.Unbound(receiver(call))
 }
 
 // receiver returns what a call of a method is on: the first selector's operand,

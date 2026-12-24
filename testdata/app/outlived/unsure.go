@@ -66,3 +66,18 @@ func recent(query *db.Query) *db.Query { return query.OrderBy("id") }
 func Record(ctx context.Context) {
 	laravel.Background(ctx, func(context.Context) error { return model.Create(ctx, &Order{}) })
 }
+
+// Cleanup runs a function after the response that the work after a commit gives. Its
+// report has no hint, since the function is given no context. The oracle doesn't run it:
+// nothing gets the error.
+func Cleanup(r *web.Request) error {
+	return db.Transaction(r, func(tx context.Context) error {
+		return db.AfterCommit(tx, func(context.Context) error {
+			r.AfterResponse(func() {
+				_ = model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+			})
+
+			return nil
+		})
+	})
+}

@@ -91,13 +91,14 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses the request after the response |
 | | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
 | | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
+| | [`consolecommand`](docs/app.md#consolecommand) | Command methods, such as `Flags`, that are ignored, and options that are lost |
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channel patterns that stop the boot |
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the application from booting |
 | | [`searchquery`](docs/search.md#searchquery) | Searches by a column that the model's `search` tags don't allow |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
-| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs that can't be stored as JSON, such as one with a `time.Duration` |
+| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that can't be stored as JSON, or that can't be read back |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number |
 
@@ -107,18 +108,28 @@ The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/l
 
 A report is a panic that the framework would raise, or a fixed error that it would return. It is in the framework's own words. For a migration file that isn't in `All`, it is the warning of `migrate:status`. Where an analyzer can't be sure, it says nothing.
 
+An analyzer may add to the framework's words, which stay whole before it:
+
+| What it adds | When | Example |
+| --- | --- | --- |
+| A hint, in parentheses at the end | The framework's words don't show what to change | `no channel sends *sms.Text: … (remove the &: a channel sends sms.Text)` |
+| A near name, in parentheses at the end | A name is close to one that exists | `(did you mean "title"?)` |
+| The place of the call | `routeurl` reports a call in another package at the route | `, in the call at app/handlers/comments/comments.go:3` |
+
 Some analyzers use other words:
 
 | Analyzer | Why |
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
-| `queuejob` on dispatches and methods, and `workflow` on starts and methods | The framework ignores the method without a message, or its message depends on what the application lists |
+| `queuejob` on dispatches, methods, and releases, and `workflow` on starts and methods | The framework ignores the method or the release without a message there, or its message depends on what the application lists |
 | `event` | The framework ignores the method or the listener, without a message |
+| `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
 | `broadcastchannel`, on parameters and encrypted channels | The log doesn't say what is wrong with the pattern or the callback |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request | The error, `context canceled`, doesn't tell what is wrong |
+| `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
 | `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
@@ -146,19 +157,21 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 
 | Case | What the framework must do |
 | --- | --- |
-| With a report in the framework's words | Panic with the whole message, or return it as an error |
+| With a report in the framework's words | Panic with the whole message, or return it as an error. The oracle takes off the hint, which the `// want` marks, and compares the rest whole |
 | Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
-| A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not |
+| A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
+| A release that `queuejob` reports | Fail the job before it runs again |
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
 | A listener that `event` reports | Never run it |
 | A channel that `broadcastchannel` reports in its own words | Refuse the signed-in user of the case, who may subscribe but for the mistake |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
-| A job or a callback that `jsontype` reports | Fail to encode it, at the type that the report names |
+| A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | Work that `backgroundctx` reports | Fail when it runs after the response, or after the commit |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | Services that `servicetype` reports | Panic when they are asked for as the type in the report |
+| A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 | A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |
 | A migration file that `dbmigrate` reports | Warn of it in `migrate:status`, in the same words |

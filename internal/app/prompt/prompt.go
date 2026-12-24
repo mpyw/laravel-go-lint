@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/printed"
 )
@@ -169,6 +170,19 @@ func (p prompt) validate(call *ast.CallExpr) {
 		return
 	}
 	if words := schema.TypeWords(misvalidate, p.question, checked, p.answer); words != "" {
-		p.ReportRangef(call, "%s", words)
+		p.ReportRangef(call, "%s", hint.Add(words, p.checking(checked)))
 	}
+}
+
+// checking is the hint for a check of the type checked, which says what to give
+// Validate. One that wants a number of a text has to read it. A type with a name
+// may be no number to the user, as time.Duration.
+func (p prompt) checking(checked types.Type) string {
+	fix := "give Validate a func(%v) error"
+	basic, ok := types.Unalias(checked).(*types.Basic)
+	if ok && basic.Info()&types.IsNumeric != 0 && types.Identical(p.answer, types.Typ[types.String]) {
+		fix += ", and parse the number in it"
+	}
+
+	return schema.TypeWords(fix, p.answer)
 }
