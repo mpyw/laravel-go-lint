@@ -135,8 +135,22 @@ type check struct {
 	// Over are the contexts of the transactions that have ended when the work runs.
 	over []*types.Var
 	// Openers are the contexts that open the transactions around the work, as
-	// dbtransaction reads them. It reports a use of one.
-	openers []*types.Var
+	// dbtransaction reads them. It reports most uses of one.
+	openers []opener
+}
+
+// An opener is the context that opens a transaction, and where the function that
+// runs in the transaction starts.
+type opener struct {
+	ended.Origin
+	callback token.Pos
+}
+
+// bypasses reports whether dbtransaction reports a use of o in the transaction, or
+// the call in it that made o. It compares values: a ctx that r.Context() gave before
+// the transaction isn't r.
+func (o opener) bypasses(use ended.Origin) bool {
+	return use == o.Origin || use.Param == o.Param && o.Call == nil && use.Call.Pos() > o.callback
 }
 
 // enter reads the calls and the functions of stack, which ends with the call that
@@ -171,10 +185,10 @@ func (c *check) enter(stack []ast.Node) {
 			if !ok || !opensTransaction(info, call) {
 				continue
 			}
-			opener := c.functions.Source(c.body, call.Args[0])
-			c.openers = append(c.openers, opener)
+			by := c.functions.Origin(c.body, call.Args[0])
+			c.openers = append(c.openers, opener{by, n.Pos()})
 			for _, name := range contextOf(info, n.Type).Names {
-				opened[info.Defs[name].(*types.Var)] = opener
+				opened[info.Defs[name].(*types.Var)] = by.Param
 			}
 		}
 	}
@@ -237,9 +251,12 @@ func (c *check) run(fn *ast.FuncLit, own *ast.Field) {
 
 // message is the report on a call that is given a context that is over, or "".
 func (c *check) message(own *ast.Field, given ended.Given) string {
-	v := c.functions.Source(c.body, given.Arg)
+	from := c.functions.Origin(c.body, given.Arg)
+	v := from.Param
 	switch {
-	case v == nil || slices.Contains(c.openers, v):
+	case v == nil:
+		return ""
+	case !takesRequest(given) && slices.ContainsFunc(c.openers, func(o opener) bool { return o.bypasses(from) }):
 		return ""
 	case given.Joins && slices.Contains(c.over, v):
 		return errTransactionEnded
@@ -260,6 +277,12 @@ func called(given ended.Given) string {
 	return given.Call
 }
 
+// takesRequest reports whether the function called takes a request, not a context.
+// dbtransaction doesn't report what it is given.
+func takesRequest(given ended.Given) bool {
+	return ended.Is(given.To.Signature().Params().At(given.Param).Type(), ended.Request)
+}
+
 // live writes what a call can be given in place of the request.
 func live(own *ast.Field, given ended.Given) string {
 	arg := types.ExprString(given.Arg)
@@ -270,7 +293,7 @@ func live(own *ast.Field, given ended.Given) string {
 		}
 		ctx = own.Names[0].Name
 	}
-	if ended.Is(given.To.Signature().Params().At(given.Param).Type(), ended.Request) {
+	if takesRequest(given) {
 		return arg + ".WithContext(" + ctx + ")"
 	}
 

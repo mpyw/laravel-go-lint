@@ -112,7 +112,7 @@ Some analyzers use other words:
 | `queuejob`, `workflow` | The framework ignores the method without a message, or its message depends on what the application lists |
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions | The message varies |
-| `backgroundctx` | The work fails only once the response is sent |
+| `backgroundctx`, on a request | The error, `context canceled`, doesn't tell what is wrong |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
 > [!NOTE]
@@ -145,7 +145,7 @@ The oracle runs every case of the tests against the framework, on SQLite:
 | A method that `queuejob` or `workflow` reports | Never call it |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
-| Work that `backgroundctx` reports | Fail when it runs after the response |
+| Work that `backgroundctx` reports | Fail when it runs after the response, or after the commit |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 
 A call with several mistakes panics at the first. So each other mistake also has a case of its own.

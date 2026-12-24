@@ -261,30 +261,42 @@ func Name(fn *types.Func) string {
 	return name + fn.Name()
 }
 
-// Source returns the parameter whose context e is: a context or a request, as it
-// is, r.Context(), or a variable that starts as one of these. It returns nil for
-// any other, and for a variable that body may change.
+// An Origin is where a context comes from: a parameter, as it is, or a call of its
+// Context method. Each call gives a value of its own, as txbypass sees it.
+type Origin struct {
+	Param *types.Var
+	Call  *ast.CallExpr
+}
+
+// Source returns the parameter that e comes from, or nil.
 func (f *Functions) Source(body *ast.BlockStmt, e ast.Expr) *types.Var {
+	return f.Origin(body, e).Param
+}
+
+// Origin returns the origin of e: a context or a request, as it is, r.Context(), or
+// a variable that starts as one of these. It is empty for any other, and for a
+// variable that body may change.
+func (f *Functions) Origin(body *ast.BlockStmt, e ast.Expr) Origin {
 	switch e := ast.Unparen(e).(type) {
 	case *ast.Ident:
 		v, ok := f.info.Uses[e].(*types.Var)
 		if !ok || variable.Changed(f.info, body, v) {
-			return nil
+			return Origin{}
 		}
 		if v.Kind() == types.ParamVar {
-			return v
+			return Origin{Param: v}
 		}
 		if start := f.start(body, v); start != nil {
-			return f.Source(body, start)
+			return f.Origin(body, start)
 		}
 	case *ast.CallExpr:
 		fn := typeutil.StaticCallee(f.info, e)
 		if fn != nil && fn.FullName() == "(*net/http.Request).Context" {
-			return f.Source(body, ast.Unparen(e.Fun).(*ast.SelectorExpr).X)
+			return Origin{f.Source(body, ast.Unparen(e.Fun).(*ast.SelectorExpr).X), e}
 		}
 	}
 
-	return nil
+	return Origin{}
 }
 
 // start returns what v := e or var v = e starts v with, or nil.

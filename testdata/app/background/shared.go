@@ -73,3 +73,41 @@ func Shared(r *web.Request, order *Order) {
 		return nil
 	})
 }
+
+// Forms are the uses that dbtransaction leaves out, so that backgroundctx reports
+// them, and those beside them. dbtransaction compares values, not requests, and
+// doesn't report a request that a function takes as one.
+func Forms(r *web.Request, order *Order) {
+	ctx := r.Context()
+	_ = db.Transaction(r, func(tx context.Context) error {
+		inside := r.Context() // want `^r bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
+		r.AfterResponse(func() {
+			_ = save(1, r)                       // want `^r is canceled before this function runs, so model\.Create in background\.save fails: use r\.WithContext\(context\.WithoutCancel\(r\)\) instead$`
+			_ = model.Create(ctx, order)         // want `^ctx is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(ctx\) instead$`
+			_ = model.Create(r.Context(), order) // want `^r bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
+			_ = model.Create(inside, order)
+		})
+		_, err := cache.Flexible(tx, "orders", 0, time.Hour, func(tx context.Context) (int, error) {
+			return 1, save(1, r) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create in background\.save fails: use r\.WithContext\(tx\) instead$`
+		})
+
+		return err
+	})
+	_ = db.Transaction(ctx, func(tx context.Context) error {
+		r.AfterResponse(func() {
+			_ = model.Create(ctx, order)         // want `^ctx bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
+			_ = model.Create(r, order)           // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
+			_ = model.Create(r.Context(), order) // want `^r\.Context\(\) is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\.Context\(\)\) instead$`
+		})
+
+		return nil
+	})
+	_ = db.Transaction(r.Context(), func(tx context.Context) error {
+		r.AfterResponse(func() {
+			_ = model.Create(r, order)           // want `^r is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
+			_ = model.Create(r.Context(), order) // want `^r\.Context\(\) is canceled before this function runs, so model\.Create fails: use context\.WithoutCancel\(r\.Context\(\)\) instead$`
+		})
+
+		return nil
+	})
+}

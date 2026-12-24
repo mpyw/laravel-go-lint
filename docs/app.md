@@ -106,7 +106,7 @@ It assumes two things. The function that starts the work doesn't wait for it. An
 
 `db.AfterCommit` and `laravel.Background` run their function after the commit when their context is a transaction's. A query with that context then fails each time. The function's own `ctx` is outside the transaction, and works. A rollback drops the work.
 
-The report is in the framework's words. The work already runs after the commit, so the fix is to use its own `ctx`.
+The report is in the framework's words. The work already runs after the commit, so the fix is to use its own `ctx`. `db.Outside(tx)`, which the words offer too, is still canceled with the `r` that opened the transaction, so it can fail once the response is sent.
 
 <table>
 <thead>
@@ -283,7 +283,7 @@ r.Background(work)
 </tbody>
 </table>
 
-It is silent too on a method called through an interface, on an `r` that the function assigns, and on a context derived from the request's, such as one of `log.With(r, ...)`. In a transaction that `r` opens, [`dbtransaction`](database.md#dbtransaction) reports the `r` in the function of a `cache.Flexible` or an `r.AfterResponse`, so this analyzer doesn't. A query with a transaction's context has a report only when it is written in the call, from `db.Table` or `model.Query`, since `On` may give it another connection.
+It is silent too on a method called through an interface, on an `r` that the function assigns, and on a context derived from the request's, such as one of `log.With(r, ...)`. In a transaction that `r` opens, [`dbtransaction`](database.md#dbtransaction) reports most uses of that `r` in the function of a `cache.Flexible` or an `r.AfterResponse`, and this analyzer reports only the others. A query with a transaction's context has a report only when it is written in the call, from `db.Table` or `model.Query`, since `On` may give it another connection.
 
 The cases are in [`background`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/background) and [`outlived`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/outlived).
 

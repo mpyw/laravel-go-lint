@@ -4523,10 +4523,10 @@ control "work outside any function is read" internal/app/work/work.go \
     's/if c\.body != nil \{/if c.body != nil || true {/' \
     go test -count=1 ./backgroundctx
 control "a request in the cache's work is reported in a transaction" internal/app/work/work.go \
-    's/v == nil \|\| slices\.Contains\(c\.openers, v\)/v == nil/' \
+    's/case !takesRequest\(given\) && slices/case false \&\& slices/' \
     go test -count=1 ./backgroundctx
 control "a transaction that a context opens is a request's" internal/app/work/work.go \
-    's/slices\.Contains\(c\.openers, v\)/len(c.openers) > 0/' \
+    's/return o\.bypasses\(from\)/return true/' \
     go test -count=1 ./backgroundctx
 control "work that starts in a transaction is inside it" internal/app/work/work.go \
     's/if !to\.inside \{/if false \&\& !to.inside {/' \
@@ -4580,7 +4580,7 @@ control "a context without a name has one" internal/app/work/work.go \
     's/len\(own\.Names\) == 0 \|\| //' \
     go test -count=1 ./backgroundctx
 control "a function that takes a request can be given a context" internal/app/work/work.go \
-    's/if ended\.Is\(given\.To[^\n]*\{\n/if false {\n/' \
+    's/if takesRequest\(given\) \{/if false {/' \
     go test -count=1 ./backgroundctx
 control --in-place "work that fails after the response has no want" testdata/app/background/background.go \
     's/(return model\.Create\(r, &Order\{\}\)) \/\/ want[^\n]*/$1/' \
@@ -4632,6 +4632,18 @@ control "a function of AfterResponse in a transaction is outside it" internal/ap
     go test -count=1 ./backgroundctx
 control "a function of AfterResponse is given a context" internal/app/work/work.go \
     's/if own != nil \{/if true {/' \
+    go test -count=1 ./backgroundctx
+control "dbtransaction reports a request that a function takes" internal/app/work/work.go \
+    's/case !takesRequest\(given\) && /case /' \
+    go test -count=1 ./backgroundctx
+control "dbtransaction takes each context of a request for it" internal/app/work/work.go \
+    's/return use == o\.Origin \|\| [^\n]*/return use.Param == o.Param/' \
+    go test -count=1 ./backgroundctx
+control "a context made in the transaction is reported twice" internal/app/work/work.go \
+    's/(return use == o\.Origin) \|\| [^\n]*/$1/' \
+    go test -count=1 ./backgroundctx
+control "a context made before the transaction is the request" internal/app/work/work.go \
+    's/ && use\.Call\.Pos\(\) > o\.callback//' \
     go test -count=1 ./backgroundctx
 control "dbtransaction misses what is left to it" dbtransaction/dbtransaction.go \
     's/txbypass\.Config\{\}/txbypass.Config{Rules: map[string]bool{"outer-context": false}}/' \
