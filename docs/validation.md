@@ -4,7 +4,7 @@ The `go.laravel.com/validation` package and its rules are checked today, by two 
 
 | Analyzer | Reports |
 | --- | --- |
-| [`validationform`](#validationform) | Mistakes in how a form's struct is built: a [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, and a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call |
+| [`validationform`](#validationform) | Mistakes in how a form's struct is built: a [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call, a [JSON name](#two-fields-of-one-json-name) that two fields have, and one [with a dot](#a-json-name-with-a-dot) |
 | [`validationrule`](#validationrule) | Mistakes in how a form's rules are written: [patterns](#patterns) that don't compile, or that [no text matches](#patterns-that-no-text-matches), a [value](#dates-to-compare-with) that `rule.After` and the like refuse, a [layout](#date-layouts) of `rule.DateFormat` without a date or a time, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list, a [date rule](#a-date-rule-on-another-kind-of-date), such as `rule.Date`, on a field without a date that it can read or compare, and a [size rule](#a-size-rule-on-a-field-without-a-size), such as `rule.Max` or `rule.GT`, on a field without a size, or on two that it can't compare |
 
 ## What it reports
@@ -174,7 +174,133 @@ The report is the framework's panic message, without its `validation: ` prefix.
 | What comes first in a form with several mistakes | In `validation.Validate`, a struct's method comes before the names of its fields and what is in them. A call of `web.Request` first looks for a misplaced `Sometimes` in the whole form |
 
 > [!NOTE]
-> A call of `web.Request` looks at the methods once the request is authorized and its input can be read. Before that, it panics on an `Authorize` method that it can't call, on two fields of one name, and on a field that input can't bind to, such as a `func()`. The analyzer is silent on a form that may have one of these. That includes a form that embeds a struct with a correct `Authorize` method, which the analyzer doesn't follow.
+> A call of `web.Request` looks at the methods once the request is authorized and its input can be read. Before that, it panics on [two fields of one name](#two-fields-of-one-json-name), which are reported, and on an `Authorize` method that it can't call or a field that input can't bind to, such as a `func()`. The analyzer is silent on a form that may have one of the last two. That includes a form that embeds a struct with a correct `Authorize` method, which the analyzer doesn't follow.
+
+#### Two fields of one JSON name
+
+Input gives a value to a field by its JSON name, which is the name in its `json` tag, or its Go name without one. The fields of an embedded struct are the form's own. When two fields at the same depth have one name, neither gets a value, and a call that validates the form panics.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type StoreUser struct {
+	Name     string
+	FullName string `json:"Name"`
+}
+
+r.Validate[StoreUser]()
+```
+
+</td>
+<td><code>struct requests.StoreUser has multiple fields with JSON name "Name"; rename one or tag it json:"-"</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Member struct{ Role string }
+
+type Admin struct{ Role string }
+
+type StoreUser struct {
+	Member
+	Admin
+}
+
+r.Validate[StoreUser]()
+```
+
+</td>
+<td><code>struct requests.StoreUser has multiple fields with JSON name "Role"; rename one or tag it json:"-"</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type OrderLine struct {
+	SKU  string `json:"sku"`
+	Code string `json:"sku"`
+}
+
+type StoreOrder struct {
+	Lines []OrderLine `json:"lines"`
+}
+
+validation.Validate(ctx, &StoreOrder{})
+```
+
+</td>
+<td><code>struct requests.OrderLine has multiple fields with JSON name "sku"; rename one or tag it json:"-"</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's panic message, without its `web: ` or `validation: ` prefix.
+
+| Question | Answer |
+| --- | --- |
+| Which calls are read | The same as for a [`Rules` method](#a-rules-method-that-cant-be-called). `Bind` and `BindInto` don't look at the names |
+| Which structs are looked at | The form, and the structs in its fields, also behind pointers, in lists, arrays, and maps with string keys, and embedded |
+| When two fields have one name | When the names are equal, letter for letter, and both are at the least depth that has the name. A field of the form hides those of its name in the structs it embeds. Two embedded structs that embed one struct by value or by pointer give each of its names twice |
+| Where the report is | At the last field that has the name, or at the last embedded struct that brings it. When another package declares that, at the field that holds the struct, or else at the first call |
+| What comes first in a form with several mistakes | In a call of `web.Request`, a misplaced `Sometimes` anywhere in the form. Then the two names, before a `Rules` method. In `validation.Validate`, a struct's `Rules` method, then its two names, and then what is in its fields |
+| What `go vet` reports | Its `structtag` check also reports two fields whose tags have one name. It doesn't compare a field without a tag, as in the first two examples, and doesn't say that the form panics |
+
+#### A JSON name with a dot
+
+The keys of validation errors and rules are paths, such as `address.city`, and `*` stands for each item of a list. So a field's JSON name can't have a dot, and can't be `*`. A call that validates the form panics on such a name, whether or not a rule is given to the field.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type StoreOrder struct {
+	Email string `json:"billing.email"`
+}
+
+r.Validate[StoreOrder]()
+```
+
+</td>
+<td><code>JSON name "billing.email" in requests.StoreOrder.billing.email contains validation path syntax; use a JSON name without dots or a literal *</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type StoreFlags struct {
+	Any bool `json:"*"`
+}
+
+var form StoreFlags
+validation.Validate(ctx, &form)
+```
+
+</td>
+<td><code>JSON name "*" in requests.StoreFlags.* contains validation path syntax; use a JSON name without dots or a literal *</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's panic message, without its `validation: ` prefix, at the field. To bind an object such as `{"billing": {"email": …}}`, give the form a field `billing` of a struct type.
+
+| Question | Answer |
+| --- | --- |
+| Which calls and structs are read | The same as for [two fields of one name](#two-fields-of-one-json-name) |
+| Which names are fine | One with an asterisk among other characters, such as `any*` |
+| What comes first in a form with several mistakes | The framework looks at the name of a field when it comes to it, after a problem in a field before. A call of `web.Request` first looks for a misplaced `Sometimes` and for two fields of one name in the whole form |
+| When a rule is given to the field | `validation.For` panics on the pointer, which [`validationrule`](#field-pointers) reports |
 
 ### validationrule
 
@@ -1003,17 +1129,54 @@ r.BindInto(form)
 <td>
 
 ```go
-type UpdateProfile struct {
-	City string `json:"address.city"`
-	Tags []validation.Sometimes[string]
+type Person struct{ Name string }
+
+type StoreUser struct {
+	Person
+	Name     string
+	Nickname string `json:"name"`
 }
 
-var form UpdateProfile
-validation.Validate(ctx, &form)
+r.Validate[StoreUser]()
 ```
 
 </td>
-<td><code>validation.Validate</code> panics on another problem of the struct first, here the dot in a name. A call of <code>web.Request</code> doesn't look for it, and is reported.</td>
+<td>The form's <code>Name</code> hides that of <code>Person</code>, and <code>name</code> is another name.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type StoreUser struct {
+	Name     string
+	FullName string `json:"Name"`
+	City     string `json:"address.city"`
+}
+
+r.Bind[StoreUser]()
+```
+
+</td>
+<td>Only a call that validates the form panics on its names. This one leaves out both fields called <code>Name</code>, and says nothing.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Guard struct{}
+
+func (Guard) Authorize(r *web.Request) error { return nil }
+
+type StoreOrder struct {
+	Guard
+	Email string `json:"billing.email"`
+}
+
+r.Validate[StoreOrder]()
+```
+
+</td>
+<td>The analyzer doesn't follow an <code>Authorize</code> method that the form gets from an embedded struct. The framework may panic on it first, though not here.</td>
 </tr>
 <tr>
 <td>
@@ -1085,6 +1248,7 @@ validation.Validate(ctx, &StorePost{})
 | --- | --- |
 | Misplaced `Sometimes` | [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/once.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/unsure.go) |
 | `Rules` methods | [`signature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation/signature) |
+| JSON names | [`naming.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/naming/naming.go), [`once.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/naming/once.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/naming/unsure.go) |
 
 ### Silent cases of `validationrule`
 
@@ -1446,14 +1610,14 @@ func (f *StorePage[T]) Rules() validation.Rules {
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`moment.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/moment/moment.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`moment.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/moment/moment.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`naming.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/naming/naming.go), [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
 | [Database rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/dbrule_test.go) | Each case of [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) runs without a database. A rule with a report must fail all the same, and one without must ask for the database. |
 | [`rule.Distinct` and upload rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/listrule_test.go) | Each case of [`distinct.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/distinct.go) runs with a repeat in its value. A rule with a report must pass all the same, and one without must fail. Each case of [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go) is given a request with images. A rule with a report must fail all the same, and one without must pass. |
 | [Date rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/daterule_test.go) | Each case of [`dated.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/dated/dated.go) is given a request with a good date in every field. A rule with a report must fail all the same, and one without must pass. |
 | [Size rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/size_test.go) | Each case of [`size.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/size/size.go) runs with values of the size 1, 2, and 3. A rule with a report must fail all three, and one without must pass one and fail another. |
 | [Layouts, and patterns that no text matches](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/argument_test.go) | Each case of [`layout.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/layout/layout.go) and [`delimiter.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/delimiter/delimiter.go) is given texts. A `rule.DateFormat` with a report must accept its layouts and none of the dates, in many forms. A `rule.Regex` with a report must fail every text, a `rule.NotRegex` with one must pass them, and each pattern that a report says to write must match. |
 | [Random patterns](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/argument/pattern_test.go) | Go's `regexp` matches patterns made at random with every short text. A pattern that the analyzer reports must match none. |
-| [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes` or the `Rules` method that the analyzer finds, and on none when it finds none. |
+| [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes`, the `Rules` method, or the JSON name that the analyzer finds, and on none when it finds none. |
 | [Random pointers](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/pointer_oracle_test.go) | Pointers to parts of such forms, and of other variables that may lead into them, are given to `validation.For`, which must take each field that the analyzer takes, and refuse the others in the words of the report. |
 | [Lean proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Walk.lean) | A report is the framework's first panic. A form that a binding call accepts has no misplaced `Sometimes` at any depth. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
@@ -1462,6 +1626,6 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 ## What is still planned
 
-- In `validationform`, an embedded type whose `Rules` method the validator can't reach, two fields of one JSON name, and a JSON name with a dot
+- In `validationform`, an embedded type whose `Rules` method the validator can't reach
 
 The plan is in [mpyw/laravel-go-lint#5](https://github.com/mpyw/laravel-go-lint/issues/5), which lists every planned check, in order of value.

@@ -36,5 +36,5 @@ func TestValidationAnalyzersReportOnlyTheWants(t *testing.T) {
 			return nil, nil
 		},
 	}
-	analysistest.Run(t, dir, both, "example.com/app/validation/command", "example.com/app/validation/database", "example.com/app/validation/dated", "example.com/app/validation/delimiter", "example.com/app/validation/distinct", "example.com/app/validation/each", "example.com/app/validation/layout", "example.com/app/validation/moment", "example.com/app/validation/pointer", "example.com/app/validation/regex", "example.com/app/validation/shared", "example.com/app/validation/size", "example.com/app/validation/sometimes", "example.com/app/validation/upload")
+	analysistest.Run(t, dir, both, "example.com/app/validation/command", "example.com/app/validation/database", "example.com/app/validation/dated", "example.com/app/validation/delimiter", "example.com/app/validation/distinct", "example.com/app/validation/each", "example.com/app/validation/layout", "example.com/app/validation/moment", "example.com/app/validation/naming", "example.com/app/validation/pointer", "example.com/app/validation/regex", "example.com/app/validation/shared", "example.com/app/validation/size", "example.com/app/validation/sometimes", "example.com/app/validation/upload")
 }

@@ -106,7 +106,7 @@ var Places = []func(r *web.Request){
 	func(*web.Request) {
 		type form struct {
 			stem
-			shared.Twice
+			shared.Twice // want `struct nested\.form has multiple fields with JSON name "Count"; rename one or tag it json:"-"`
 		}
 		_, _ = validation.Validate(ctx, &form{})
 	},

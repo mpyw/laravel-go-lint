@@ -2,11 +2,12 @@
 // validates. It mirrors, over go/types, how the framework walks a form's
 // type with reflection before it reads any input.
 //
-// Two of the framework's walks refuse a misplaced validation.Sometimes, in
-// the same words. A call of web.Request walks with dot.CheckSometimes, and
-// validation.Validate with checkSchema, which also refuses a Rules method that
-// it can't call. A call of web.Request that validates walks with both, in
-// this order. Line numbers are those of go.laravel.com v0.5.0.
+// Three of the framework's walks refuse a form's type. A call of web.Request
+// walks with dot.CheckSometimes, which refuses a misplaced validation.Sometimes.
+// One that validates walks with checkAuthorizeSchema next, which refuses two
+// fields of one name, and last with checkSchema, as validation.Validate does.
+// That one refuses both, and also a Rules method that it can't call and a name
+// with path syntax. Line numbers are those of go.laravel.com v0.5.0.
 package form
 
 import (
@@ -25,23 +26,46 @@ const (
 )
 
 // A Problem is what the framework refuses in a form's type: a
-// validation.Sometimes that isn't the type of a struct's named field, or a
-// struct's Rules method that it can't call.
+// validation.Sometimes that isn't the type of a struct's named field, a
+// struct's Rules method that it can't call, or a name that input has for the
+// fields of a struct.
 type Problem struct {
 	// Type is the instance of Sometimes, or the struct.
 	Type types.Type
-	// Rules is the struct's method, and nil for a Sometimes.
+	// Rules is the struct's method, or nil.
 	Rules *types.Func
-	// Field is the field whose declared type has the Sometimes or the struct,
-	// or nil when the type that the call gives has it outside any field. The
-	// framework doesn't name it.
-	Field *types.Var
+	// Name is the name, or "". Twice is whether two fields at one depth claim
+	// it. Otherwise it has path syntax.
+	Name  string
+	Twice bool
+	// Places are what the source declares the mistake with, the closest first,
+	// or none when only the call has it. The framework doesn't name them. They
+	// are the Rules method, or the field that has the name, the last of two,
+	// then the embedded structs that lead to it, and last the field whose
+	// declared type has the Sometimes or the struct. A method or a field of a
+	// generic type is the one declared, not an instance's.
+	Places []types.Object
+}
+
+// places returns the places of a problem, given those inside the struct or the
+// Sometimes, and the field that holds it, or nil.
+func places(field *types.Var, inner ...types.Object) []types.Object {
+	if field == nil {
+		return inner
+	}
+
+	return append(inner, field.Origin())
 }
 
 // Words returns the framework's panic, without its prefix, or "" when the text
 // of a type in it isn't known.
 func (p *Problem) Words() string {
-	if p.Rules == nil {
+	switch {
+	case p.Twice:
+		return schema.TypeWords("struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\"", p.Type, p.Name)
+	case p.Name != "":
+		return schema.TypeWords("JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *", p.Name, p.Type, p.Name)
+	case p.Rules == nil:
 		return schema.TypeWords("%s can only be used as a direct struct field", p.Type)
 	}
 	sig := p.Rules.Signature()
@@ -58,13 +82,6 @@ func (p *Problem) Words() string {
 		p.Type, method, p.Type)
 }
 
-// OfCall reports whether the call is the mistake, and not the form: the Rules
-// method is one that web.Request calls, but validation.Validate is given the
-// form.
-func (p *Problem) OfCall() bool {
-	return p.Rules != nil && (&walk{request: true}).calls(p.Rules.Signature())
-}
-
 // Bound returns the misplaced Sometimes that dot.CheckSometimes
 // (internal/dot/struct.go:201) panics on for t, the first it meets, or nil.
 // It looks for nothing else, so no other problem of t comes before.
@@ -76,10 +93,11 @@ func Bound(t types.Type) *Problem {
 }
 
 // Validated returns the problem that checkSchema (validation/structs.go:446)
-// panics on for the struct type t, or nil. That walk also looks for problems
-// that a Problem doesn't hold. Validated returns nil when one of them comes
-// first, or may. given is whether the call gives rules for t itself, which
-// take the place of its own Rules method, so that nothing looks at that.
+// panics on for the struct type t, or nil. That walk also looks for embedded
+// types whose Rules method it can't call, which a Problem doesn't hold.
+// Validated returns nil when one of them comes first, or may. given is whether
+// the call gives rules for t itself, which take the place of its own Rules
+// method, so that nothing looks at that.
 func Validated(t types.Type, given bool) *Problem {
 	w := walk{schema: true, given: given}
 	w.visit(t, false, nil, nil)
@@ -194,6 +212,10 @@ func unwrap(t types.Type) types.Type {
 // schema is set, of checkSchema.
 type walk struct {
 	schema bool
+	// names is whether it is one of checkAuthorizeSchema (web/validate.go:235)
+	// instead, for a type that checkSometimes accepts, and that a requestDoubt
+	// has no doubt on. Two fields of one name are then all that it refuses.
+	names bool
 	// request is whether a call of web.Request makes the walk of checkSchema,
 	// so that a Rules method may take the request.
 	request bool
@@ -210,13 +232,16 @@ type walk struct {
 }
 
 // visit walks t, and reports whether the walk ends there, with found set
-// when the framework is known to refuse a Sometimes or a Rules method. direct
-// is whether t is a named field's type. wraps are the pointers, slices,
-// arrays, and maps around t since the last struct, and field is Problem's.
+// when the framework is known to refuse it. direct is whether t is a named
+// field's type. wraps are the pointers, slices, arrays, and maps around t since
+// the last struct, and field is the one that t is written in, or nil when the
+// type that the call gives has t outside any field.
 func (w *walk) visit(t types.Type, direct bool, wraps []types.Type, field *types.Var) bool {
 	if value := sometimesValue(t); value != nil {
-		if !direct {
-			w.found = &Problem{Type: t, Field: field}
+		// checkSometimes accepts one that is only inside an embedded struct
+		// tagged json:"-", where it doesn't look.
+		if !direct && !w.names {
+			w.found = &Problem{Type: t, Places: places(field)}
 			return true
 		}
 		return w.visit(value, false, wraps, field)
@@ -255,7 +280,13 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 	}
 	if w.schema && (len(w.seen) > 0 || !w.given) {
 		if rules := w.refusedRules(t); rules != nil {
-			w.found = &Problem{t, rules, field}
+			w.found = &Problem{Type: t, Rules: rules}
+			// One that web.Request calls is right. The call that gives the form
+			// to validation.Validate is the mistake.
+			if !(&walk{request: true}).calls(rules.Signature()) {
+				w.found.Places = places(field, rules.Origin())
+			}
+
 			return true
 		}
 	}
@@ -263,17 +294,29 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 		return false
 	}
 	w.seen = append(w.seen, t)
-	fields, duplicate := inputFields(t)
-	if w.schema && (duplicate || slices.ContainsFunc(fields, inputField.hasPathSyntax) || mayRefuseEmbeds(st)) {
+	fields, twice := inputFields(t)
+	if twice != nil && (w.schema || w.names) {
+		w.found = &Problem{Type: t, Name: twice.name, Twice: true, Places: places(field, twice.places(t)...)}
+		return true
+	}
+	if w.schema && mayRefuseEmbeds(st) {
 		return true
 	}
 	for i := range st.NumFields() {
-		f := st.Field(i)
-		if name, ok := fieldName(f, st.Tag(i)); ok && name == "" && w.visit(f.Type(), false, nil, w.holder(f, false, field)) {
+		f, tag := st.Field(i), st.Tag(i)
+		if w.names && jsonName(tag) == "-" {
+			// checkAuthorizeSchema walks an embedded struct with this tag too.
+			tag = ""
+		}
+		if name, ok := fieldName(f, tag); ok && name == "" && w.visit(f.Type(), false, nil, w.holder(f, false, field)) {
 			return true
 		}
 	}
 	for _, f := range fields {
+		if w.schema && f.hasPathSyntax() {
+			w.found = &Problem{Type: t, Name: f.name, Places: places(field, along(t, f.index)...)}
+			return true
+		}
 		if w.visit(f.v.Type(), true, nil, w.holder(f.v, true, field)) {
 			return true
 		}
@@ -291,7 +334,7 @@ func (w *walk) holder(f *types.Var, direct bool, outer *types.Var) *types.Var {
 	if w.declared || f.Origin() == f {
 		return f
 	}
-	d := walk{schema: w.schema, request: w.request, declared: true}
+	d := walk{schema: w.schema, names: w.names, request: w.request, declared: true}
 	d.visit(f.Origin().Type(), direct, nil, nil)
 	if d.found != nil {
 		return f
@@ -367,23 +410,65 @@ func (f inputField) hasPathSyntax() bool {
 	return strings.Contains(f.name, ".") || f.name == "*"
 }
 
+// A twiceNamed is a name that two fields of a struct claim at one depth. first
+// and last lead to the first and the last of them, as an inputField's index does.
+type twiceNamed struct {
+	name        string
+	first, last []int
+}
+
+// places returns the field of the struct type t where the way to the last
+// field leaves the way to the first, which is that field itself unless an
+// embedded struct holds it, and then the embedded structs around both.
+func (n twiceNamed) places(t types.Type) []types.Object {
+	depth := 0
+	for n.first[depth] == n.last[depth] {
+		depth++
+	}
+
+	return along(t, n.last[:depth+1])
+}
+
+// along returns the fields that index leads through from the struct type t,
+// the last first.
+func along(t types.Type, index []int) []types.Object {
+	var way []types.Object
+	for _, i := range index {
+		f := deref(t).Underlying().(*types.Struct).Field(i)
+		way = append(way, f.Origin())
+		t = f.Type()
+	}
+	slices.Reverse(way)
+
+	return way
+}
+
+// lastWay returns the one of ways whose fields are declared last. A way that is
+// nil comes before all others.
+func lastWay(ways ...[]int) []int {
+	return slices.MaxFunc(ways, slices.Compare)
+}
+
 // inputFields mirrors dot.Fields and dot.DuplicateName
 // (internal/dot/struct.go:97): the fields of the struct type t that input
-// names, those of its embedded structs included, and whether two fields at
-// one depth claim one name. Those two are left out.
-func inputFields(t types.Type) (fields []inputField, duplicate bool) {
+// names, those of its embedded structs included, and the first name that two
+// fields at one depth claim, or nil. All such fields are left out.
+func inputFields(t types.Type) (fields []inputField, twice *twiceNamed) {
 	type embedded struct {
-		t       types.Type
-		count   int
-		index   []int
-		pointer bool
+		t types.Type
+		// index leads to the struct, and so does again, the last way, when
+		// another field at this depth embeds it too.
+		index, again []int
+		pointer      bool
 	}
 	hidden := map[string]bool{}
 	var visited []types.Type
-	for level := []embedded{{t: t, count: 1}}; len(level) > 0; {
+	for level := []embedded{{t: t}}; len(level) > 0; {
 		var next []embedded
 		var found []inputField
-		named := map[string]int{}
+		// again leads to the last field of each name found, and is nil when
+		// that is the first.
+		again := map[string][]int{}
 		for _, at := range level {
 			if contains(visited, at.t) {
 				continue
@@ -393,20 +478,26 @@ func inputFields(t types.Type) (fields []inputField, duplicate bool) {
 				f := st.Field(i)
 				name, ok := fieldName(f, st.Tag(i))
 				index := append(slices.Clip(at.index), i)
+				var second []int
+				if at.again != nil {
+					second = append(slices.Clip(at.again), i)
+				}
 				switch {
 				case !ok:
 				case name == "":
 					inner := deref(f.Type())
 					if j := slices.IndexFunc(next, func(e embedded) bool { return types.Identical(e.t, inner) }); j >= 0 {
-						next[j].count = 2
+						next[j].again = lastWay(next[j].again, index, second)
 					} else {
-						next = append(next, embedded{inner, at.count, index, at.pointer || !types.Identical(inner, f.Type())})
+						next = append(next, embedded{inner, index, second, at.pointer || !types.Identical(inner, f.Type())})
 					}
 				case !hidden[name]:
-					if named[name] == 0 {
+					if _, ok := again[name]; ok {
+						again[name] = lastWay(again[name], index, second)
+					} else {
 						found = append(found, inputField{name, f, st.Tag(i), index, at.pointer})
+						again[name] = second
 					}
-					named[name] += at.count
 				}
 			}
 		}
@@ -414,17 +505,17 @@ func inputFields(t types.Type) (fields []inputField, duplicate bool) {
 			visited = append(visited, at.t)
 		}
 		for _, f := range found {
-			if named[f.name] == 1 {
+			if again[f.name] == nil {
 				fields = append(fields, f)
-			} else {
-				duplicate = true
+			} else if twice == nil {
+				twice = &twiceNamed{f.name, f.index, again[f.name]}
 			}
 			hidden[f.name] = true
 		}
 		level = next
 	}
 
-	return fields, duplicate
+	return fields, twice
 }
 
 // fieldName mirrors dot.Name (internal/dot/struct.go:17): the name that input

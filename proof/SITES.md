@@ -134,11 +134,11 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 0 | 31 | 10 | 2 | 43 |
 | `urls` | 2 | 19 | 1 | 0 | 22 |
-| `validation` | 9 | 21 | 3 | 0 | 33 |
+| `validation` | 11 | 19 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
-| `web` | 0 | 35 | 20 | 5 | 60 |
-| total | 146 | 552 | 207 | 52 | 957 |
+| `web` | 1 | 34 | 20 | 5 | 60 |
+| total | 149 | 549 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -984,7 +984,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/for.go:367` | panic | `"validation: field reference on %s cannot be nil"` | Missed | MR32 |
 | `validation/for.go:371` | panic | `"validation: field reference on %s must be a non-nil pointer to a struct field, not %T"` | Missed | MR32 |
 | `validation/for.go:378` | panic | `"validation: field pointer of type %T on %s is ambiguous (multiple zero-sized fields share the same address)"` | Missed | MR21 |
-| `validation/for.go:382` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5, MR76 |
+| `validation/for.go:382` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | MR76 |
 | `validation/for.go:389` | panic | `"validation: cannot reference a field through pointer field %s.%s; define rules on %s or guard with rule.When"` | Reported | validationrule: K14 |
 | `validation/for.go:394` | panic | `"validation: cannot reference subfield inside scalar field %s.%s (%s); validate %s.%s directly"` | Reported | validationrule: K14 |
 | `validation/for.go:398` | panic | `"validation: field pointer of type %T on %s refers to an unexported or json:\"-\" field"` | Reported | validationrule: K14 |
@@ -993,8 +993,8 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/structs.go:385` | panic | `"validation: embedded pointer struct *%s on %s embeds interface %s on %s defining Rules, which cannot run on a nil pointer; embed by value or initialize it before validating"` | Missed | MR32 |
 | `validation/structs.go:452` | panic | `"validation: %s can only be used as a direct struct field"` | Reported | validationform: K4 |
 | `validation/structs.go:472` | panic | `"validation: nested struct %s implements encoding.TextUnmarshaler and defines Rules; TextUnmarshaler types bind as scalar text, so validate the enclosing field instead"` | Missed | #5 |
-| `validation/structs.go:485` | panic | `"validation: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Missed | #5 |
-| `validation/structs.go:494` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Missed | #5 |
+| `validation/structs.go:485` | panic | `"validation: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Reported | validationform: K45 |
+| `validation/structs.go:494` | panic | `"validation: JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *"` | Reported | validationform: K46 |
 | `validation/structs.go:518` | panic | `"validation: unexported embedded struct %s on %s defines Rules, which Laravel cannot invoke; export %s or call it from %s's own Rules method"` | Missed | #5 |
 | `validation/structs.go:521` | panic | `"validation: unexported embedded interface %s on %s defines Rules, which Laravel cannot invoke; export %s or define Rules on %s"` | Missed | #5 |
 | `validation/structs.go:524` | panic | `"validation: unexported embedded type %s on %s defines Rules, which Laravel cannot invoke; define Rules on %s instead"` | Missed | #5 |
@@ -1092,7 +1092,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `web/validate.go:143` | panic | `"web: %s needs a non-nil pointer to a struct, not %T"` | Missed | #8 |
 | `web/validate.go:195` | panic | `"web: embedded interface %s on %s defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto"` | Missed | #8 |
 | `web/validate.go:211` | panic | `"web: embedded pointer struct *%s on %s defines Authorize, which cannot run on a nil pointer; embed %s by value or initialize it before ValidateInto"` | Missed | #8 |
-| `web/validate.go:266` | panic | `"web: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Missed | #8 |
+| `web/validate.go:266` | panic | `"web: struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\""` | Reported | validationform: K45 |
 | `web/validate.go:274` | panic | `"web: the Authorize method of %s has signature %s, so Laravel would ignore it: declare it as func (*%s) Authorize(*web.Request) error"` | Missed | #8 |
 | `web/validate.go:277` | panic | `"web: nested struct %s defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize"` | Missed | #8 |
 | `web/validate.go:295` | panic | `"web: unexported embedded struct %s on %s defines Authorize, which Laravel cannot invoke; export %s or call it from %s's own Authorize method"` | Missed | #8 |

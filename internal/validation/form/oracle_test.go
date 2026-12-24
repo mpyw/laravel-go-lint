@@ -129,7 +129,7 @@ func oracleRun(t *testing.T, dir, src string, out any) {
 }
 
 // oracleWords matches the panics that a Problem holds.
-var oracleWords = regexp.MustCompile(`^validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as func \(\*.*)$`)
+var oracleWords = regexp.MustCompile(`^(validation: (.* can only be used as a direct struct field|the Rules method of .* declare it as func \(\*.*|JSON name .*)|(validation|web): struct .* has multiple fields with JSON name .*)$`)
 
 // oracleWalk is what a call of the framework is held to: the problem that the
 // analyzer finds in t, and whether its walks of t stop before their end.
@@ -146,7 +146,11 @@ func oracleRequest(t types.Type) (*Problem, bool) {
 	if stopped || (&requestDoubt{}).visit(t, true, nil) {
 		return found, true
 	}
-	w := walk{schema: true, request: true}
+	w := walk{names: true}
+	if w.visit(t, false, nil, nil) {
+		return Requested(t, false), true
+	}
+	w = walk{schema: true, request: true}
 
 	return Requested(t, false), w.visit(t, false, nil, nil)
 }
@@ -161,9 +165,9 @@ func oracleValidate(t types.Type) (*Problem, bool) {
 // BindInto and ValidateInto, and to validation.Validate, and holds what the
 // walks find to their panics:
 //
-//   - A Sometimes or a Rules method that they find is the panic, whole. For a
-//     generic form, whose type parameter the walk doesn't know, it is that of
-//     an instance.
+//   - A Sometimes, a Rules method, or a JSON name that they find is the panic,
+//     whole. For a generic form, whose type parameter the walk doesn't know, it
+//     is that of an instance.
 //   - When the walks end without one, BindInto doesn't panic on a Sometimes,
 //     and the other two don't panic at all.
 //   - When a walk stops on a doubt, it reports nothing. Most of these
@@ -204,11 +208,21 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 					// itself, which no call can give without type arguments.
 					kind += " unspelled"
 				case found != nil:
-					kind += " found"
-					if found.Rules != nil {
-						kind = call.name + " refused"
+					prefix := "validation: "
+					switch {
+					case found.Rules != nil:
+						kind += " refused"
+					case found.Twice:
+						kind += " twice"
+						if call.name == "request" {
+							prefix = "web: "
+						}
+					case found.Name != "":
+						kind += " syntax"
+					default:
+						kind += " found"
 					}
-					if want := "validation: " + found.Words(); call.got != want {
+					if want := prefix + found.Words(); call.got != want {
 						t.Errorf("seed %d: %s of %s: the walk finds %q, but the framework says %q", seed, call.name, f.instance, want, call.got)
 					}
 				case !stopped:
@@ -234,7 +248,7 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 			return
 		}
 	}
-	genFloor(t, int(seeds), counts, "bind found", "bind clean", "request found", "request refused", "request clean", "request doubt, and other words",
-		"validate found", "validate refused", "validate clean", "validate doubt, and other words",
+	genFloor(t, int(seeds), counts, "bind found", "bind clean", "request found", "request refused", "request twice", "request clean", "request doubt, and other words",
+		"validate found", "validate refused", "validate twice", "validate syntax", "validate clean", "validate doubt, and other words",
 		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
 }

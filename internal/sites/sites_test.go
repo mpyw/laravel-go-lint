@@ -748,6 +748,7 @@ var fixtures = map[string]string{
 	"task":        "schedule",
 	"regex":       "validationrule",
 	"sometimes":   "validationform",
+	"naming":      "validationform",
 	"signature":   "validationform",
 	"given":       "validationform",
 	"nested":      "validationform",
