@@ -85,7 +85,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A login column that the user model doesn't have |
-| [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run, or run again, or boot, and job options that are ignored |
+| [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or that stop the boot, and job options that are ignored |
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, step names used twice, and workflow options that are ignored |
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses a request or a transaction that is over |
@@ -98,7 +98,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the application from booting |
 | | [`searchquery`](docs/search.md#searchquery) | Searches by a column that the model's `search` tags don't allow |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
-| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that JSON can't store, can't read back, or loses a field of |
+| [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that JSON can't store or read back, or that lose a field |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number |
 
