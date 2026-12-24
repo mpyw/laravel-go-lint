@@ -57,7 +57,7 @@ var workflowArea = func() area {
 }()
 
 // The other cases of the queue area aren't an area of the oracle: queuejob and
-// queueworkflow report them in words of ours. A dispatch that fails has one message
+// workflow report them in words of ours. A dispatch that fails has one message
 // or another, by what laravel.Options.Jobs has, and so has a start, by what
 // laravel.Options.Workflows has. A method that is never called has none.
 //

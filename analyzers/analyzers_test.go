@@ -14,7 +14,7 @@ func TestAllKeepsItsOrder(t *testing.T) {
 	for _, a := range analyzers.All {
 		names = append(names, a.Name)
 	}
-	want := []string{"modelrelation", "modelcolumn", "modeltag", "schedule", "validationform", "validationrule", "dbquery", "dbmigrate", "dbtransaction", "routetable", "builderresult", "routeurl", "webform", "queuejob", "queueworkflow"}
+	want := []string{"modelrelation", "modelcolumn", "modeltag", "schedule", "validationform", "validationrule", "dbquery", "dbmigrate", "dbtransaction", "routetable", "builderresult", "routeurl", "webform", "queuejob", "workflow"}
 	if !slices.Equal(names, want) {
 		t.Errorf("analyzers.All is %v, want %v", names, want)
 	}

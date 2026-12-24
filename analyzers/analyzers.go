@@ -13,13 +13,13 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
 	"github.com/mpyw/laravel-go-lint/queuejob"
-	"github.com/mpyw/laravel-go-lint/queueworkflow"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
+	"github.com/mpyw/laravel-go-lint/workflow"
 )
 
 // All is every analyzer, grouped by area. The order is stable: add a new
@@ -39,5 +39,5 @@ var All = []*analysis.Analyzer{
 	routeurl.Analyzer,
 	webform.Analyzer,
 	queuejob.Analyzer,
-	queueworkflow.Analyzer,
+	workflow.Analyzer,
 }

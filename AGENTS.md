@@ -17,7 +17,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `builderresult` | The route area's analyzer of dropped results, which reports silent no-ops in our words. It is an analyzer of its own since it reads no route table, and checks `middleware`, `web`, and `view` too |
 | `routeurl` | The route area's analyzer of the URLs of named routes. It is an analyzer of its own since a mistake there fails one call, not the boot |
 | `queuejob` | The queue area's analyzer of jobs: those that the queue can't run, and the methods of one that it never calls. Its reports are in our words |
-| `queueworkflow` | The queue area's analyzer of workflows: those that the framework can't run, which stop the boot when they are listed, and the methods of one that it never calls. It is an analyzer of its own since a workflow is no job, and since its checks of steps will read the body of `Handle` |
+| `workflow` | The queue area's analyzer of workflows: those that the framework can't run, which stop the boot when they are listed, and the methods of one that it never calls. It is an analyzer of its own since a workflow is no job, and since its checks of steps will read the body of `Handle` |
 | `analyzers` | `All`, the list of every analyzer, which `cmd/laravelgolint` and `plugin` use |
 | `internal/model/schema` | A model's schema read from its Go type, mirroring the framework's reflection |
 | `internal/model/calls` | Which argument of each `model` function and `Builder` method is a name, and what it names. Finds the calls of `factory` and `auth` that reach those functions |

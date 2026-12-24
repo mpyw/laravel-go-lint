@@ -795,9 +795,9 @@ var fixtures = map[string]string{
 	"target":      "webform",
 	"handle":      "queuejob",
 	"optional":    "queuejob",
-	"listed":      "queueworkflow",
-	"started":     "queueworkflow",
-	"uncalled":    "queueworkflow",
+	"listed":      "workflow",
+	"started":     "workflow",
+	"uncalled":    "workflow",
 }
 
 // silent are the fixture packages whose wants are in our words, since the

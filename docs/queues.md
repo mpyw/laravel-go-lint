@@ -5,7 +5,7 @@ The types of the jobs that `go.laravel.com/queue` is given, and of the workflows
 | Analyzer | Reports |
 | --- | --- |
 | [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls |
-| [`queueworkflow`](#queueworkflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, and an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls |
+| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, and an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls |
 
 ## What it reports
 
@@ -298,7 +298,7 @@ A pointer has all the methods, so it is the other fix. The queue tells a pointer
 
 A `UniqueID` or a `DebounceID` counts only when `JobOptions` sets `Unique` or `UniqueFor`, or `DebounceFor`. The analyzer reads the options when the same package declares `JobOptions` and it returns a literal. When it can't read them, the method is reported all the same.
 
-### queueworkflow
+### workflow
 
 The framework finds a workflow's methods as the queue finds a job's: `workflows.Checkout{}` lacks each method of `func (w *Checkout)`.
 
@@ -511,7 +511,7 @@ Each method has one report in a package, at the first value of its type. A point
 > Once the framework calls a `WorkflowName`, the workflow has another name. The unfinished runs that were saved under the name of its type then fail, since the application no longer knows a workflow of that name.
 
 > [!NOTE]
-> A type has one `Handle` method, so it is a job or a workflow, and never both. A workflow given to `queue.Dispatch` is `queuejob`'s to report, and a job given to `workflow.Start` is `queueworkflow`'s. Both read `Failed`, which has one signature for jobs and workflows, and each only on its own.
+> A type has one `Handle` method, so it is a job or a workflow, and never both. A workflow given to `queue.Dispatch` is `queuejob`'s to report, and a job given to `workflow.Start` is `workflow`'s. Both read `Failed`, which has one signature for jobs and workflows, and each only on its own.
 
 ## When it stays silent
 
@@ -695,7 +695,7 @@ func (*SendMail) JobOptions() queue.Options { return queue.Options{Tries: 5} }
 
 The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods.
 
-### Silent cases of `queueworkflow`
+### Silent cases of `workflow`
 
 <table>
 <thead>
