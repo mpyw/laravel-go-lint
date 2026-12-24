@@ -41,16 +41,20 @@ type Failure struct {
 // with one of two phrases, which it picks at random as the program starts
 // (errorModalVerb, errors.go:328), and names the place as a JSON pointer.
 func (f *Failure) Words() string {
-	at := "it"
+	at, element := "it", strings.HasPrefix(f.path, "[") && !strings.Contains(f.path, ".")
 	if f.path != "" {
-		at = "its field " + f.path + schema.TypeWords(" of type %s", f.typ)
+		kind := "field "
+		if element {
+			kind = "element "
+		}
+		at = "its " + kind + f.path + schema.TypeWords(" of type %s", f.typ)
 	}
 	why := f.reason
 	switch {
 	case why != "":
 	case isDuration(f.typ):
 		why = "use an int64 instead, such as a number of seconds"
-	case f.path == "":
+	case f.path == "" || element:
 		why = "JSON has no form for its type"
 	default:
 		why = `take the field out, or tag it json:"-" to keep it out of the JSON`
@@ -142,7 +146,8 @@ type field struct {
 	name  string
 	// named is whether the tag gives the name.
 	named bool
-	// optional is whether a value may leave the member out, or fail before it.
+	// optional is whether a value may leave the member out, or may fail for another
+	// reason before what is in the field.
 	optional bool
 }
 
@@ -204,12 +209,14 @@ func fieldsOf(t types.Type, path string) (fields []field, refused *Failure) {
 			if !ok {
 				return nil, nil
 			}
-			f := field{v.Type(), strings.TrimPrefix(e.path+"."+v.Name(), "."), append(slices.Clone(e.index), i), o.name, o.name != "", e.optional || o.optional}
+			f := field{v.Type(), strings.TrimPrefix(e.path+"."+v.Name(), "."), append(slices.Clone(e.index), i), o.name, o.name != "", e.optional || o.omitzero}
+			// The option fails a field that isn't a number, before what is in it. A type
+			// without a form fails first.
+			if o.quoted && !isDuration(f.typ) && !hasNoForm(f.typ) {
+				f.optional = true
+			}
 			if v.Embedded() && !f.named {
-				inner, isPointer := types.Unalias(f.typ), false
-				if p, ok := inner.(*types.Pointer); ok {
-					inner, isPointer = p.Elem(), true
-				}
+				inner := indirect(f.typ)
 				if _, ok := inner.Underlying().(*types.Struct); !ok {
 					return nil, refuse("embedded Go struct field %s of non-struct type must be explicitly given a JSON name", v.Name())
 				}
@@ -221,12 +228,22 @@ func fieldsOf(t types.Type, path string) (fields []field, refused *Failure) {
 				}
 				if !e.again {
 					again := seen.Set(inner, true) != nil
-					queue = append(queue, embed{inner, f.path, f.index, again, e.optional || isPointer})
+					queue = append(queue, embed{inner, f.path, f.index, again, e.optional || inner != f.typ})
 				}
 				continue
 			}
-			if o.embed || !v.Exported() {
+			if o.embed {
 				return nil, nil
+			}
+			if !v.Exported() {
+				inner := indirect(f.typ)
+				if _, ok := inner.Underlying().(*types.Struct); !ok {
+					return nil, refuse("Go struct field %s is not exported", v.Name())
+				}
+				// It can't call a method of such a field.
+				if has(inner, marshalMethods) || has(inner, unmarshalMethods) || o.omitzero && has(inner, []string{"IsZero"}) {
+					return nil, nil
+				}
 			}
 			if !f.named {
 				f.name = v.Name()
@@ -249,6 +266,15 @@ func fieldsOf(t types.Type, path string) (fields []field, refused *Failure) {
 	}
 
 	return ordered(fields), nil
+}
+
+// indirect returns the type that t points to, or t when it isn't a pointer.
+func indirect(t types.Type) types.Type {
+	if p, ok := types.Unalias(t).(*types.Pointer); ok {
+		return p.Elem()
+	}
+
+	return t
 }
 
 // ordered returns the fields that no other of their name hides, depth first.
@@ -274,7 +300,9 @@ type options struct {
 	set      bool
 	embed    bool
 	format   bool
-	optional bool
+	omitzero bool
+	// quoted is whether there is a string option, which writes a number in quotes.
+	quoted bool
 }
 
 // identifierRE matches an option, and formatRE one with a format.
@@ -306,9 +334,10 @@ func readTag(tag string) (options, bool) {
 		case "embed":
 			o.embed = true
 			continue
-		case "omitzero", "string":
-			// A string option fails a field that isn't a number, which comes first.
-			o.optional = true
+		case "omitzero":
+			o.omitzero = true
+		case "string":
+			o.quoted = true
 		case "omitempty", "case:ignore", "case:strict":
 			// An empty value of a type that always fails isn't left out: no such type
 			// is one of a string, a list, a pointer, or an interface.

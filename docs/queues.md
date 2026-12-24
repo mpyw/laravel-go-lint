@@ -589,7 +589,7 @@ queue.NewBatch(Import{}).Then(ImportFinished{}).Dispatch(r)
 ```
 
 </td>
-<td>A callback is no job. Only <a href="json.md#jsonvalue"><code>jsonvalue</code></a> reads the callbacks of a batch or a chain.</td>
+<td>A callback is no job. Only <code>jsonvalue</code> reads the callbacks of a batch or a chain.</td>
 </tr>
 <tr>
 <td>

@@ -47,6 +47,15 @@ type (
 	Zero struct {
 		Wait time.Duration `json:",omitzero"`
 	}
+	String struct {
+		Wait time.Duration `json:"wait,string"`
+	}
+	StringThen struct {
+		Then func() `json:",string"`
+	}
+	StringZero struct {
+		Wait time.Duration `json:",omitzero,string"`
+	}
 	Omitted struct {
 		Wait time.Duration `json:",omitempty"`
 	}
@@ -94,9 +103,22 @@ type (
 	EmbedNamedText struct {
 		Text `json:"text"`
 	}
-	EmbedLower struct{ lower }
-	lower      struct{ Wait time.Duration }
-	EmbedSelf  struct {
+	EmbedLower      struct{ lower }
+	EmbedLowerNamed struct {
+		lower `json:"b"`
+	}
+	EmbedLowerPointer struct {
+		*lower `json:"b"`
+	}
+	EmbedLowerZero struct {
+		lower `json:"b,omitzero"`
+	}
+	EmbedLowerText struct {
+		lower2 `json:"b"`
+	}
+	lower2    int
+	lower     struct{ Wait time.Duration }
+	EmbedSelf struct {
 		*EmbedSelf
 		For time.Duration
 	}
@@ -289,10 +311,26 @@ type (
 		Then func()
 	}
 	Missed13 struct {
-		lower2 `json:"x"`
+		byText  `json:"x"`
+		ByText2 `json:"y"`
+		Then    func()
+	}
+	byText   struct{ Name string }
+	Missed17 struct {
+		readsOnly `json:"x"`
+		Then      func()
+	}
+	readsOnly struct{ Name string }
+	Missed18  struct {
+		zeroer `json:"x,omitzero"`
 		Then   func()
 	}
-	lower2   int
+	zeroer struct{ Name string }
+	// The method is of no matter without the option.
+	Zeroer struct {
+		zeroer `json:"x"`
+		Then   func()
+	}
 	Missed14 struct {
 		ByText
 		ByText2
@@ -307,4 +345,7 @@ type (
 	}
 )
 
-func (ByText2) MarshalText() ([]byte, error) { return nil, nil }
+func (ByText2) MarshalText() ([]byte, error)  { return nil, nil }
+func (byText) MarshalText() ([]byte, error)   { return nil, nil }
+func (*readsOnly) UnmarshalText([]byte) error { return nil }
+func (zeroer) IsZero() bool                   { return true }

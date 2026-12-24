@@ -252,6 +252,36 @@ type Run func()
 // Handle runs the job.
 func (Run) Handle(context.Context) error { return nil }
 
+// A Pair is an array.
+type Pair [2]time.Duration
+
+// Handle runs the job.
+func (Pair) Handle(context.Context) error { return nil }
+
+// A Hook is an array of what JSON has no form for.
+type Hook [1]func()
+
+// Handle runs the job.
+func (Hook) Handle(context.Context) error { return nil }
+
+// A Quote asks for its length of time in quotes.
+type Quote struct {
+	Wait time.Duration `json:"wait,string"`
+}
+
+// Handle runs the job.
+func (Quote) Handle(context.Context) error { return nil }
+
+type base struct{ Wait time.Duration }
+
+// A Named embeds a struct under a name.
+type Named struct {
+	base `json:"base"`
+}
+
+// Handle runs the job.
+func (Named) Handle(context.Context) error { return nil }
+
 // A Report is a callback, which every batch and chain can call.
 type Report struct{ Took time.Duration }
 
@@ -474,6 +504,22 @@ var Dispatches = []Case{
 	}},
 	{[]any{Run(nil)}, func(ctx context.Context) error {
 		_, err := queue.Dispatch(ctx, Run(nil)) // want `every dispatch of encode\.Run fails, since encoding/json/v2 can't encode it: JSON has no form for its type$`
+		return err
+	}},
+	{[]any{Pair{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Pair{}) // want `every dispatch of encode\.Pair fails, since encoding/json/v2 can't encode its element \[0\] of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Hook{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Hook{}) // want `every dispatch of encode\.Hook fails, since encoding/json/v2 can't encode its element \[0\] of type func\(\): JSON has no form for its type$`
+		return err
+	}},
+	{[]any{Quote{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Quote{}) // want `every dispatch of encode\.Quote fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Named{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Named{}) // want `every dispatch of encode\.Named fails, since encoding/json/v2 can't encode its field base\.Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
 		return err
 	}},
 

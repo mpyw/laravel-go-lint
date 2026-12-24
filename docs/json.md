@@ -172,6 +172,9 @@ func (j Remind) Handle(ctx context.Context) error {
 }
 ```
 
+> [!NOTE]
+> A later Go may give a `time.Duration` a form. The linter follows the rules of Go 1.27, whichever Go builds the application.
+
 > [!WARNING]
 > A `format` option, as in `json:",format:nano"`, is no fix. In Go 1.27 the option itself fails, on a `time.Time` too, although drafts of `encoding/json/v2` had it. A `time.Time` needs no option: it is stored in the format of RFC 3339.
 
@@ -358,6 +361,8 @@ queue.Dispatch(r, Remind{UserID: 1})
 </tr>
 </tbody>
 </table>
+
+Nor does it report a `string` option on a field that isn't a number, such as `json:",string"` on a `bool`, though that fails each dispatch too.
 
 A job without a `Handle` method that the queue can call has no report here. The queue fails before it encodes one, and [`queuejob`](queues.md#queuejob) reports it.
 
