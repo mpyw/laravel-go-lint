@@ -764,6 +764,7 @@ var fixtures = map[string]string{
 	"destination": "dbquery",
 	"write":       "dbquery",
 	"defaults":    "dbmigrate",
+	"blueprint":   "dbmigrate",
 	"refused":     "dbmigrate",
 	"migrations":  "dbmigrate",
 	"transaction": "dbtransaction",

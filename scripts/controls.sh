@@ -546,10 +546,10 @@ control "a chain in a closure of the schedule function is read" internal/schedul
 control "a deferred chain isn't read" internal/schedule/boot/boot.go \
     's/\t\t\tcase \*ast\.DeferStmt:\n\t\t\t\tcall = n\.Call\n//' \
     go test -count=1 ./schedule
-control "a schedule parameter the function assigns is read" internal/schedule/boot/boot.go \
+control "a schedule parameter the function assigns is read" internal/variable/variable.go \
     's/\n\treturn found\n\}/\n\treturn false\n}/' \
     go test -count=1 ./schedule
-control "a schedule the function overwrites through its parameter is read" internal/schedule/boot/boot.go \
+control "a schedule the function overwrites through its parameter is read" internal/variable/variable.go \
     's/if star, ok := ast\.Unparen\(e\)\.\(\*ast\.StarExpr\); ok \{/if star, ok := ast.Unparen(e).(*ast.StarExpr); ok \&\& false {/' \
     go test -count=1 ./schedule
 control "a function of any two parameters is a schedule function" internal/schedule/chain/chain.go \
@@ -2500,23 +2500,23 @@ control "any function named Raw is db.Raw" internal/database/defaults/defaults.g
 control "a db.Raw in parentheses isn't read" internal/database/defaults/defaults.go \
     's/ast\.Unparen\(value\)\.\(/value.(/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
-control "a column in parentheses isn't read" internal/database/defaults/defaults.go \
+control "a column in parentheses isn't read" internal/database/call/call.go \
     's/ast\.Unparen\(e\)\.\(/e.(/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
-control "a modifier hides the column before it" internal/database/defaults/defaults.go \
-    's/return column\(info, c\.Receiver\)/return "", false/' \
+control "a modifier hides the column before it" internal/database/call/call.go \
+    's/return ColumnOf\(info, c\.Receiver\)/return Call{}, "", false/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
-control "a function of the caller's adds the column it is given" internal/database/defaults/defaults.go \
-    's/c\.Owner != call\.Blueprint \|\| //' \
+control "a function of the caller's adds the column it is given" internal/database/call/call.go \
+    's/c\.Owner != Blueprint \|\| //' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
-control "a column that some databases refuse is checked" internal/database/defaults/defaults.go \
+control "a column that some databases refuse is checked" internal/database/call/call.go \
     's/ \|\| dialectal\[c\.Name\]//' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
-control "a column without a name is read" internal/database/defaults/defaults.go \
+control "a column without a name is read" internal/database/call/call.go \
     's/ \|\| len\(c\.Args\) == 0//' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
-control "a column's name in a variable is given" internal/database/defaults/defaults.go \
-    's/if name == nil \{/if false {/' \
+control "a column's name in a variable is given" internal/database/call/call.go \
+    's/if value == nil \{/if false {/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a refused default is reported at its column" internal/database/defaults/defaults.go \
     's/ReportRangef\(value, typeFormat/ReportRangef(n, typeFormat/' \
@@ -2524,9 +2524,9 @@ control "a refused default is reported at its column" internal/database/defaults
 control "a default with arguments is reported at its column" internal/database/defaults/defaults.go \
     's/ReportRangef\(value, argsFormat/ReportRangef(n, argsFormat/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
-control "a method that reads the dialect isn't known" internal/database/defaults/defaults.go \
+control "a method that reads the dialect isn't known" internal/database/call/call.go \
     's/, "Vector": true//' \
-    go test -count=1 -run TestColumnsAreTheFrameworks ./internal/database/defaults
+    go test -count=1 -run TestColumnsAreTheFrameworks ./internal/database/call
 control "a type that Default writes isn't known" internal/database/defaults/defaults.go \
     's/types\.Int8, //' \
     go test -count=1 -run TestCheckIsTheFrameworks ./internal/database/defaults
@@ -2684,6 +2684,133 @@ control --in-place "a file that the framework warns of has no want" testdata/dat
 control "the words of migrate:status need a row in SITES.md" internal/sites/sites_test.go \
     's/"migrations", "transaction"\}/"transaction"}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The calls of a blueprint, the dbmigrate analyzer's third check.
+control "an Enum with values has none" internal/database/blueprint/blueprint.go \
+    's/len\(c\.Args\) == 1:/len(c.Args) >= 1:/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method named Enum is the blueprint's" internal/database/blueprint/blueprint.go \
+    's/c\.Owner == call\.Blueprint && c\.Name == "Enum"/c.Name == "Enum"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method of a blueprint with one argument is Enum" internal/database/blueprint/blueprint.go \
+    's/ && c\.Name == "Enum"//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an Enum's name in a variable is given" internal/database/blueprint/blueprint.go \
+    's/c\.Args\[0\]\); ok \{\n\t+pass/c.Args[0]); ok || true {\npass/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a Binary column can't be Fixed" internal/database/blueprint/blueprint.go \
+    's/add\.Name != "Binary"/add.Name != ""/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method of a column is Fixed" internal/database/blueprint/blueprint.go \
+    's/case c\.Name == "Fixed":/case c.Owner == call.Column:/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a Fixed is reported at its column" internal/database/blueprint/blueprint.go \
+    's/ReportRangef\(c\.Selector, fixedFormat/ReportRangef(n, fixedFormat/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any function named Create defines a table" internal/database/blueprint/blueprint.go \
+    's/\(c\.Owner == call\.Schema \|\| c\.Owner == call\.SchemaBuilder\) && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "db's schema builder defines no table" internal/database/blueprint/blueprint.go \
+    's/c\.Owner == call\.SchemaBuilder/false/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "package schema defines no table" internal/database/blueprint/blueprint.go \
+    's/c\.Owner == call\.Schema \|\|/false ||/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "every function of the schema takes a function" internal/database/blueprint/blueprint.go \
+    's/ && len\(c\.Args\) == 3:/:/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function in parentheses defines no table" internal/database/blueprint/blueprint.go \
+    's/ast\.Unparen\(define\)\.\(/define.(/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a blueprint that the function replaces is its own" internal/database/blueprint/blueprint.go \
+    's/(lit\.Body, d\.blueprint\)) \{/$1 \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a closure in a definition runs once" internal/database/blueprint/blueprint.go \
+    's/(case \*ast\.FuncLit:\n\t+return) false/$1 true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "the function of After is a closure like others" internal/database/blueprint/blueprint.go \
+    's/case c\.Name == "After" && len/case false \&\& len/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "one call gives After two arguments" internal/database/blueprint/blueprint.go \
+    's/"After" && len\(c\.Args\) == 2/"After"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any blueprint is the function's own" internal/database/blueprint/blueprint.go \
+    's/ok && d\.pass\.TypesInfo\.Uses\[id\] == d\.blueprint/ok \&\& id != nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a blueprint in parentheses isn't read" internal/database/blueprint/blueprint.go \
+    's/ast\.Unparen\(c\.Receiver\)\.\(/c.Receiver.(/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column can't change in Alter" internal/database/blueprint/blueprint.go \
+    's/creating: c\.Name == "Create"/creating: true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method of a new table's column changes it" internal/database/blueprint/blueprint.go \
+    's/c\.Name == "Change" && d\.creating/d.creating/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column of another blueprint changes in Create" internal/database/blueprint/blueprint.go \
+    's/ok && d\.owns\(add\)/ok \&\& add.Name != ""/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an index with columns has none" internal/database/blueprint/blueprint.go \
+    's/indexes\[c\.Name\] && len\(c\.Args\) == 0/indexes[c.Name]/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method without arguments adds an index" internal/database/blueprint/blueprint.go \
+    's/indexes\[c\.Name\] && len/len/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "the name of an index's table is given from a variable" internal/database/blueprint/blueprint.go \
+    's/d\.table\); ok \{/d.table); ok || true {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a foreign key that is kept is dropped" internal/database/blueprint/blueprint.go \
+    's/(case \*ast\.CallExpr:\n)/$1if add, name, ok := d.unreferenced(n); ok {\nd.pass.ReportRangef(add.Selector, foreignFormat, name)\n}\n/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a foreign key in parentheses isn't read" internal/database/blueprint/blueprint.go \
+    's/ast\.Unparen\(e\)\.\(/e.(/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a foreign key that references a table has none" internal/database/blueprint/blueprint.go \
+    's/case c\.Name == "References":/case false:/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a foreign key keeps its conventional name" internal/database/blueprint/blueprint.go \
+    's/if ok && c\.Name == "Name" \{/if false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method of a foreign key names it" internal/database/blueprint/blueprint.go \
+    's/if ok && c\.Name == "Name" \{/if ok {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a foreign key that isn't read takes a name" internal/database/blueprint/blueprint.go \
+    's/if ok && c\.Name == "Name" \{/if c.Name == "Name" {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a foreign key's table has a name in a variable" internal/database/blueprint/blueprint.go \
+    's/(d\.table\)\n\tif )!ok/$1false \&\& !ok/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a foreign key's column has a name in a variable" internal/database/blueprint/blueprint.go \
+    's/column\); !ok \{/column); false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a foreign key's name keeps its capitals" internal/database/blueprint/blueprint.go \
+    's/strings\.ToLower\((table.*"_foreign")\)/$1/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a foreign key's name keeps its dots" internal/database/blueprint/blueprint.go \
+    's/, "\.", "_"\)/)/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a foreign key's name keeps its hyphens" internal/database/blueprint/blueprint.go \
+    's/NewReplacer\("-", "_", /NewReplacer(/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "the analyzer's words of an Enum without values differ from the framework's" internal/database/blueprint/blueprint.go \
+    's/at least one value"/at least a value"/' \
+    go test -count=1 -run TestCallsAreTheFrameworks ./internal/database/blueprint
+control "the analyzer's words of a Fixed column differ from the framework's" internal/database/blueprint/blueprint.go \
+    's/Fixed is for Binary/Fixed is only for Binary/' \
+    go test -count=1 -run TestCallsAreTheFrameworks ./internal/database/blueprint
+control "the analyzer's words of a Change in Create differ from the framework's" internal/database/blueprint/blueprint.go \
+    's/which makes a new table: use Alter"/which makes a table: use Alter"/' \
+    go test -count=1 -run TestCallsAreTheFrameworks ./internal/database/blueprint
+control "the analyzer's words of an index without columns differ from the framework's" internal/database/blueprint/blueprint.go \
+    's/at least one column"/at least a column"/' \
+    go test -count=1 -run TestCallsAreTheFrameworks ./internal/database/blueprint
+control "the analyzer's words of a foreign key without a table differ from the framework's" internal/database/blueprint/blueprint.go \
+    's/: call References or Constrained"/: call References"/' \
+    go test -count=1 -run TestCallsAreTheFrameworks ./internal/database/blueprint
+control "a full-text index fails in one way on every database" internal/database/blueprint/blueprint.go \
+    's/"Index": true\}/"Index": true, "FullText": true}/' \
+    go test -count=1 -run TestIndexesAreTheFrameworks ./internal/database/blueprint
+control --in-place "a blueprint's want isn't what the framework says" testdata/database/blueprint/blueprint.go \
+    's/`users_team_id_foreign`/`users_team_foreign`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
 # The queries outside their transaction, the dbtransaction analyzer.
 control "the analyzer of transactions reports nothing" dbtransaction/dbtransaction.go \
     's/Run:        bypass\.Run,/Run:        func(*analysis.Pass) (any, error) { return nil, nil },/' \

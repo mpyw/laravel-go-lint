@@ -6,7 +6,6 @@ package defaults
 
 import (
 	"go/ast"
-	"go/constant"
 	"go/types"
 	"slices"
 
@@ -26,12 +25,6 @@ const (
 	argsFormat = "the default of `%s` can't have ? placeholders: write its values into the SQL"
 )
 
-// dialectal are the methods of db.Blueprint that refuse their column on some
-// databases. The blueprint keeps its first error, so there the framework
-// never says a word about the default. TestColumnsAreTheFrameworks reads them
-// from the framework's source.
-var dialectal = map[string]bool{"Set": true, "Vector": true}
-
 // Run reports each default that the framework refuses whatever the database
 // is.
 func Run(pass *analysis.Pass) {
@@ -43,7 +36,7 @@ func Run(pass *analysis.Pass) {
 		}
 		// A function named Default has no receiver, and the receiver of any other
 		// method so named adds no column.
-		name, ok := column(pass.TypesInfo, c.Receiver)
+		_, name, ok := call.ColumnOf(pass.TypesInfo, c.Receiver)
 		if !ok {
 			return
 		}
@@ -58,31 +51,6 @@ func Run(pass *analysis.Pass) {
 			pass.ReportRangef(value, typeFormat, name, schema.TypeString(t))
 		}
 	})
-}
-
-// column gives the name of the column that e adds to its blueprint, which the
-// words hold. It gives false when the call that adds it isn't in e, when the
-// name isn't a constant, and for a dialectal column.
-func column(info *types.Info, e ast.Expr) (string, bool) {
-	expr, ok := ast.Unparen(e).(*ast.CallExpr)
-	if !ok {
-		return "", false
-	}
-	c := call.Of(info, expr)
-	switch {
-	case c.Owner == call.Column:
-		// Each method that returns a column returns its own.
-		return column(info, c.Receiver)
-	case c.Owner != call.Blueprint || dialectal[c.Name] || len(c.Args) == 0:
-		// ID takes no name.
-		return "", false
-	}
-	name := info.Types[c.Args[0]].Value
-	if name == nil {
-		return "", false
-	}
-
-	return constant.StringVal(name), true
 }
 
 // kinds are the types that Default writes as a literal, with nil.
