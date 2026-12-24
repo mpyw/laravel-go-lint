@@ -14,12 +14,14 @@ import (
 	"go/ast"
 	"regexp"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 	"github.com/mpyw/laravel-go-lint/internal/route/table"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
@@ -63,7 +65,21 @@ func restricted(pass *analysis.Pass, whole table.Whole, route, name ast.Expr) st
 		return ""
 	}
 
-	return fmt.Sprintf("it restricts the parameter %q, but the route has no such parameter", parameter)
+	return hint.Add(fmt.Sprintf("it restricts the parameter %q, but the route has no such parameter", parameter), bare(pass, call, parameter))
+}
+
+// bare is the hint for a name that is all that the path has between the braces of a
+// parameter, such as post:slug. Where takes the parameter's name alone. It is "" when the
+// call that registers the route doesn't show such a path, or the framework can't read it.
+func bare(pass *analysis.Pass, call *ast.CallExpr, written string) string {
+	r, _ := registration.Of(pass.TypesInfo, call)
+	if uri.Problem(r.Path) != "" || !slices.Contains(strings.Split(r.Path, "/"), "{"+written+"}") {
+		return ""
+	}
+	// What follows the name is a field, a ?, or a "...", since the framework reads the path.
+	end := strings.IndexAny(written, ":?.")
+
+	return fmt.Sprintf("write %q, without the %s", written[:end], written[end:])
 }
 
 // uncompiled is what routing.Matches panics with for a constant pattern, or ""

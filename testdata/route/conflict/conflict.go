@@ -19,7 +19,7 @@ func home(*web.Request) *web.Response { return web.NoContent() }
 var Paths = []table.Case{
 	func(route *routing.Router) {
 		route.Get("/users/{user}", home)
-		route.Get("/users/{id}", home) // want `pattern "GET /users/{id}" conflicts with pattern "GET /users/{user}": GET /users/{id} matches the same requests as GET /users/{user}`
+		route.Get("/users/{id}", home) // want `pattern "GET /users/{id}" conflicts with pattern "GET /users/{user}": GET /users/{id} matches the same requests as GET /users/{user}$`
 	},
 	func(route *routing.Router) {
 		route.Get("/teams/{team}/new", home)
@@ -28,21 +28,61 @@ var Paths = []table.Case{
 	// An optional parameter makes two paths.
 	func(route *routing.Router) {
 		route.Get("/posts", home)
-		route.Get("/posts/{page?}", home) // want `pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts`
+		route.Get("/posts/{page?}", home) // want `pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts(?<hint> \(/posts/{page\?} answers /posts too: write it without a \?, or delete the other route\))$`
 	},
 	func(route *routing.Router) {
 		route.Get("/{page?}", home)
-		route.Get("/", home) // want `pattern "GET /{\$}" conflicts with pattern "GET /{\$}": GET /{\$} matches the same requests as GET /{\$}`
+		route.Get("/", home) // want `pattern "GET /{\$}" conflicts with pattern "GET /{\$}": GET /{\$} matches the same requests as GET /{\$}(?<hint> \(/{page\?} answers / too: write it without a \?, or delete the other route\))$`
 	},
 	// The mux holds the paths of a route up to the first that it refuses.
 	func(route *routing.Router) {
 		route.Get("/posts", home)
-		route.Get("/posts/{page?}", home) // want `pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts`
+		route.Get("/posts/{page?}", home) // want `pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts(?<hint> \(/posts/{page\?} answers /posts too: write it without a \?, or delete the other route\))$`
 		route.Get("/posts/{id}", home)    // want `pattern "GET /posts/{id}" conflicts with pattern "GET /posts/{page}": GET /posts/{id} matches the same requests as GET /posts/{page}`
 	},
 	func(route *routing.Router) {
 		route.Get("/files/{path...}", home)
 		route.Get("/files/{rest...}", home) // want `pattern "GET /files/{rest\.\.\.}" conflicts with pattern "GET /files/{path\.\.\.}": GET /files/{rest\.\.\.} matches the same requests as GET /files/{path\.\.\.}`
+	},
+	// The other route may be the one with the optional parameter, or have fewer methods.
+	func(route *routing.Router) {
+		route.Get("/posts/{page?}", home)
+		route.Get("/posts", home) // want `pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts(?<hint> \(/posts/{page\?} answers /posts too: write it without a \?, or delete the other route\))$`
+	},
+	func(route *routing.Router) {
+		route.Get("/a/{x}", home)
+		route.Prefix("/a").Get("/{b?}/{c?}", home) // want `pattern "GET /a/{b}" conflicts with pattern "GET /a/{x}": GET /a/{b} matches the same requests as GET /a/{x}(?<hint> \(/a/{b\?}/{c\?} answers /a/{b} too: write it without a \?, or delete the other route\))$`
+	},
+	func(route *routing.Router) {
+		route.Match([]string{http.MethodPost, http.MethodGet}, "/posts", home)
+		route.Get("/posts/{page?}", home) // want `pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts$`
+	},
+	// To delete a route that has a ? too would leave its other path without one.
+	func(route *routing.Router) {
+		route.Get("/posts/{page?}", home)
+		route.Get("/posts/{slug}/{tab?}", home) // want `pattern "GET /posts/{slug}" conflicts with pattern "GET /posts/{page}": GET /posts/{slug} matches the same requests as GET /posts/{page}(?<hint> \(/posts/{slug}/{tab\?} answers /posts/{slug} too: write it without a \?\))$`
+	},
+	func(route *routing.Router) {
+		route.Get("/posts/{page?}", home)
+		route.Get("/posts/{slug}/{tab}", home)
+	},
+	// Only the two in conflict have a hint, and only when they are the same without a ?.
+	func(route *routing.Router) {
+		route.Get("/a/{x?}", home)
+		route.Get("/b", home)
+		route.Get("/b", home) // want `pattern "GET /b" conflicts with pattern "GET /b": GET /b matches the same requests as GET /b$`
+	},
+	func(route *routing.Router) {
+		route.Get("/{w}/b", home)
+		route.Get("/a/{x}/{z?}", home) // want `pattern "GET /a/{x}" conflicts with pattern "GET /{w}/b": GET /a/{x} and GET /{w}/b both match some paths, like "/a/b"\. But neither is more specific than the other\. GET /a/{x} matches "/a/x", but GET /{w}/b doesn't\. GET /{w}/b matches "/w/b", but GET /a/{x} doesn't\.$`
+	},
+	// What the hints say.
+	func(route *routing.Router) {
+		route.Get("/posts", home)
+		route.Get("/posts/{page}", home)
+		route.Get("/teams/{page?}", home)
+		route.Get("/a/{x}", home)
+		route.Get("/a/{b}/{c}", home)
 	},
 	// The framework joins the prefixes, and drops the field of a parameter.
 	func(route *routing.Router) {
@@ -102,11 +142,28 @@ var Methods = []table.Case{
 	// One has fewer methods, and the other a more specific path.
 	func(route *routing.Router) {
 		route.Redirect("/old", "/new")
-		route.Get("/{path...}", home) // want `pattern "GET /{path\.\.\.}" conflicts with pattern "/old": GET /{path\.\.\.} matches fewer methods than /old, but has a more general path pattern`
+		route.Get("/{path...}", home) // want `pattern "GET /{path\.\.\.}" conflicts with pattern "/old": GET /{path\.\.\.} matches fewer methods than /old, but has a more general path pattern(?<hint> \(the redirect at /old answers every method, not only GET\))$`
 	},
 	func(route *routing.Router) {
 		route.Get("/posts/{post}", home)
-		route.Any("/posts/new", home) // want `pattern "/posts/new" conflicts with pattern "GET /posts/{post}": /posts/new matches more methods than GET /posts/{post}, but has a more specific path pattern`
+		route.PermanentRedirect("/posts/old", "/posts") // want `pattern "/posts/old" conflicts with pattern "GET /posts/{post}": /posts/old matches more methods than GET /posts/{post}, but has a more specific path pattern(?<hint> \(the redirect at /posts/old answers every method, not only GET\))$`
+	},
+	func(route *routing.Router) {
+		route.Redirect("/a/{x}/new", "/a")
+		route.Get("/a/b/{y}", home) // want `pattern "GET /a/b/{y}" conflicts with pattern "/a/{x}/new": GET /a/b/{y} and /a/{x}/new both match some paths, like "/a/b/new"\. But neither is more specific than the other\. GET /a/b/{y} matches "/a/b/y", but /a/{x}/new doesn't\. /a/{x}/new matches "/a/x/new", but GET /a/b/{y} doesn't\.$`
+	},
+	// A redirect that answers only GET, and a fallback, stand beside the others.
+	func(route *routing.Router) {
+		route.Get("/old", func(*web.Request) *web.Response { return web.Redirect("/new") })
+		route.Get("/{path...}", home)
+	},
+	func(route *routing.Router) {
+		route.Redirect("/old", "/new")
+		route.Fallback(home)
+	},
+	func(route *routing.Router) {
+		route.Get("/posts/{post}", home)
+		route.Any("/posts/new", home) // want `pattern "/posts/new" conflicts with pattern "GET /posts/{post}": /posts/new matches more methods than GET /posts/{post}, but has a more specific path pattern$`
 	},
 	func(route *routing.Router) {
 		route.Match([]string{http.MethodHead}, "/posts/{post}", home)
@@ -183,7 +240,7 @@ var Varying = []table.Case{
 		route.Redirect("/old", "/new")
 		route.Redirect("/older", "/new")
 		route.Redirect("/oldest/of/all", "/new")
-		route.Get("/{path...}", home) // want `pattern "GET /{path\.\.\.}" conflicts with pattern "/old": GET /{path\.\.\.} matches fewer methods than /old, but has a more general path pattern`
+		route.Get("/{path...}", home) // want `pattern "GET /{path\.\.\.}" conflicts with pattern "/old": GET /{path\.\.\.} matches fewer methods than /old, but has a more general path pattern(?<hint> \(the redirect at /old answers every method, not only GET\))$`
 	},
 	// Without a prefix, it names the one with the same first segment.
 	func(route *routing.Router) {

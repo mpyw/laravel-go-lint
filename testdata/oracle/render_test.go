@@ -81,7 +81,7 @@ var renderArea = func() area {
 }()
 
 // failingFunction finds the type of the function in a report of inertiapage.
-var failingFunction = regexp.MustCompile(`(?:with this|which is a) (.+?),? fails`)
+var failingFunction = regexp.MustCompile(`and (?:this|its field \w+) is a (.+?)(?:: (?:use a|declare) .*)?\$$`)
 
 // TestAPropFunctionThatIsntCalledFailsThePage runs each case of package propfunc.
 // The words of a report are ours, since encoding/json/v2 picks one of its own at

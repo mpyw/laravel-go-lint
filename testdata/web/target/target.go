@@ -71,34 +71,53 @@ var Destinations = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		var ids []int
-		_ = r.ValidateInto(&ids) // want `Validate needs a non-nil pointer to a struct, not \*\[\]int`
+		_ = r.ValidateInto(&ids) // want `Validate needs a non-nil pointer to a struct, not \*\[\]int$`
 	},
 	func(r *web.Request) {
 		form := &Form{}
-		_ = r.ValidateInto(&form) // want `Validate needs a non-nil pointer to a struct, not \*\*target\.Form`
+		_ = r.ValidateInto(&form) // want `Validate needs a non-nil pointer to a struct, not \*\*target\.Form(?<hint> \(give it a \*target\.Form that isn't nil, not a pointer to one\))$`
 	},
 	func(r *web.Request) {
 		_ = r.ValidateIntoBag("login", Form{}) // want `Validate needs a non-nil pointer to a struct, not target\.Form`
 	},
 	func(r *web.Request) {
-		_ = r.QueryInto(Form{}) // want `Query needs a non-nil pointer to a struct, not target\.Form`
+		_ = r.QueryInto(Form{}) // want `Query needs a non-nil pointer to a struct, not target\.Form$`
 	},
 	func(r *web.Request) {
-		_ = r.QueryInto(new(string)) // want `Query needs a non-nil pointer to a struct, not \*string`
+		_ = r.QueryInto(new(string)) // want `Query needs a non-nil pointer to a struct, not \*string(?<hint> \(declare a struct with a field for each name in the query\))$`
 	},
 
 	// The call makes a pointer to its type argument.
 	func(r *web.Request) {
-		_, _ = r.Validate[[]Form]() // want `Validate needs a non-nil pointer to a struct, not \*\[\]target\.Form`
+		_, _ = r.Validate[[]Form]() // want `Validate needs a non-nil pointer to a struct, not \*\[\]target\.Form$`
 	},
 	func(r *web.Request) {
-		_, _ = r.ValidateIn[*Form]("login") // want `Validate needs a non-nil pointer to a struct, not \*\*target\.Form`
+		_, _ = r.ValidateIn[*Form]("login") // want `Validate needs a non-nil pointer to a struct, not \*\*target\.Form(?<hint> \(write ValidateIn\[target\.Form\], which makes the pointer itself\))$`
 	},
 	func(r *web.Request) {
-		_, _ = r.Query[any]() // want `Query needs a non-nil pointer to a struct, not \*interface \{\}`
+		_, _ = r.Query[any]() // want `Query needs a non-nil pointer to a struct, not \*interface \{\}(?<hint> \(declare a struct with a field for each name in the query\))$`
+	},
+
+	func(r *web.Request) {
+		_, _ = r.Query[*Form]() // want `Query needs a non-nil pointer to a struct, not \*\*target\.Form(?<hint> \(write Query\[target\.Form\], which makes the pointer itself\))$`
+	},
+	func(r *web.Request) {
+		_, _ = r.Query[**Form]() // want `Query needs a non-nil pointer to a struct, not \*\*\*target\.Form$`
+	},
+	func(r *web.Request) {
+		_ = r.QueryInto(nil) // want `Query needs a non-nil pointer to a struct, not <nil>$`
+	},
+	func(r *web.Request) {
+		_ = r.QueryInto([]int{}) // want `Query needs a non-nil pointer to a struct, not \[\]int(?<hint> \(declare a struct with a field for each name in the query\))$`
 	},
 
 	// The framework takes these.
+	func(r *web.Request) {
+		var form struct {
+			IDs []int64 `json:"ids"`
+		}
+		_ = r.QueryInto(&form)
+	},
 	func(r *web.Request) { _ = r.BindInto(&Form{}) },
 	func(r *web.Request) { _ = r.BindInto(new([]int)) },
 	func(r *web.Request) {
