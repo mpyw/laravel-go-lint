@@ -2454,6 +2454,240 @@ control "an optional value doesn't say whether it is present" internal/database/
 control --in-place "a refused write's want isn't what the framework says" testdata/database/write/write.go \
     's/subquery js, so/subquery j, so/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The rows of db.Rows, dbquery's check of what an insert writes.
+control "rows of an interface type are refused" internal/database/rows/rows.go \
+    's/case \*types\.Array, \*types\.Interface:/case *types.Array:/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an array of rows is refused" internal/database/rows/rows.go \
+    's/case \*types\.Array, \*types\.Interface/case *types.Interface/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "db.Rows without a column is right" internal/database/rows/rows.go \
+    's/if len\(columns\) == 0 \{/if len(columns) == 0 \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a pointer to a struct is no row" internal/database/rows/rows.go \
+    's/row = p\.Elem\(\)/_ = p/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "rows that are maps are refused" internal/database/rows/rows.go \
+    's/case \*types\.Map, \*types\.Interface/case *types.Interface/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "rows of an interface type in a slice are refused" internal/database/rows/rows.go \
+    's/case \*types\.Map, \*types\.Interface/case *types.Map/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a pointer to a pointer to a row is refused" internal/database/rows/rows.go \
+    's/\*types\.Interface, \*types\.Pointer:/*types.Interface:/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a struct whose columns the framework can't read is a row" internal/database/rows/rows.go \
+    's/fields, ok := schema\.ColumnFields\(row\)\n\tif !ok/fields, ok := schema.ColumnFields(row)\n\tif !ok \&\& false/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a column that isn't a constant is skipped" internal/database/rows/rows.go \
+    's/if !ok \{\n\t\t\treturn nil, ""\n\t\t\}\n\t\tif names/if !ok {\n\t\t\tcontinue\n\t\t}\n\t\tif names/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "each column of db.Rows is missing" internal/database/rows/rows.go \
+    's/if names\[name\] \{/if names[name] \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a missing column has no near name" internal/database/rows/rows.go \
+    's/near != "" && message != ""/near != "" \&\& message == ""/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a near name is given without the words" internal/database/rows/rows.go \
+    's/near != "" && message != ""/near != ""/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a missing column is reported at the rows" internal/database/rows/rows.go \
+    's/return column, message/return columns[0], message/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "any function named Rows is db's" internal/database/rows/rows.go \
+    's/c\.Owner != call\.DB \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the analyzer's words of db.Rows differ from the framework's" internal/database/rows/rows.go \
+    's/which has no field for/without a field for/' \
+    go test -count=1 -run TestWordsAreTheFrameworks ./internal/database/rows
+control --in-place "a want of db.Rows isn't what the framework says" testdata/database/rows/rows.go \
+    's/given int64`/given int32`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The slices that raw SQL binds to in (?), dbquery's too.
+control "raw SQL whose arguments one call gives is read" internal/database/bound/bound.go \
+    's/ \|\| place >= len\(c\.Args\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "values given as a slice are read" internal/database/bound/bound.go \
+    's/ \|\| c\.Spread\(\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "SQL with more placeholders than values is read" internal/database/bound/bound.go \
+    's/if len\(args\) != len\(lists\) \{/if len(args) > len(lists) {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a value that isn't a slice is a list" internal/database/bound/bound.go \
+    's/if !ok \|\| types\.NewMethodSet/if types.NewMethodSet/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a list is reported at the SQL" internal/database/bound/bound.go \
+    's/ReportRangef\(arg, /ReportRangef(c.Args[place], /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a slice is refused wherever it is bound" internal/database/bound/bound.go \
+    's/if !lists\[i\] \|\| /if i < 0 || /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a list of two placeholders is in (?)" internal/database/bound/bound.go \
+    's/ && closes\.MatchString\(sql\[i\+1:\]\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a list that starts with a value is in (?)" internal/database/bound/bound.go \
+    's/opens\.MatchString\(sql\[:i\]\) && //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "IN in capitals is no list" internal/database/bound/bound.go \
+    's/\(\?i\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "in (?) has no spaces in it" internal/database/bound/bound.go \
+    's/\\s\*\\\(\\s\*\$/\\s*\\(\$/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a quoted question mark is a placeholder" internal/database/bound/bound.go \
+    's/case quote != 0:/case false:/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the operator ?? is two placeholders" internal/database/bound/bound.go \
+    's/sql\[i\+1\] == '\''\?'\''/sql[i+1] == 0/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a slice with a method is a list" internal/database/bound/bound.go \
+    's/ \|\| types\.NewMethodSet\(types\.NewPointer\(t\)\)\.Len\(\) > 0//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "bytes are a list" internal/database/bound/bound.go \
+    's/ \|\| basic\.Kind\(\) != types\.Uint8/ || basic.Kind() != types.Int/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a list whose type isn't known is named" internal/database/bound/bound.go \
+    's/schema\.TypeWords\(format, (types\.ExprString\(ast\.Unparen\(arg\)\)), t\)/fmt.Sprintf(format, $1, schema.TypeString(t))/; s/import \(\n/import (\n\t"fmt"\n/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a function that takes raw SQL has no place" internal/database/bound/bound.go \
+    's/\"Cursor\": 1,//' \
+    go test -count=1 -run TestQueriesAreTheFrameworks ./internal/database/bound
+control "a method that takes raw SQL has no place" internal/database/bound/bound.go \
+    's/, \"OrWhereRaw\": 0, \"HavingRaw\": 0, \"OrderByRaw\": 0\},\n\}/},\n}/' \
+    go test -count=1 -run TestQueriesAreTheFrameworks ./internal/database/bound
+control "a call without variadic arguments hands them on" internal/framework/framework.go \
+    's/if place >= len\(call\.Args\) \{/if false {/' \
+    go test -count=1 -run TestQueriesAreTheFrameworks ./internal/database/bound
+control --in-place "a slice that the driver refuses has no want" testdata/database/bound/bound.go \
+    's/(byID, ids\)\) \},) +\/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASliceIsBoundAsOneValue ./oracle'
+control --in-place "a list that passes has a want" testdata/database/bound/bound.go \
+    's/(byID, id\)\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASliceIsBoundAsOneValue ./oracle'
+# The queries in the loop of a cursor, dbquery's too.
+control "db.Transaction runs nothing in a transaction" internal/database/cursor/cursor.go \
+    's/strings\.HasPrefix\(c\.Name, "Transaction"\)/strings.HasPrefix(c.Name, "TransactionW")/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "any package's Transaction is db's" internal/database/cursor/cursor.go \
+    's/c\.Owner == call\.DB && strings/strings/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a seeder runs outside a transaction" internal/database/cursor/cursor.go \
+    's/case "go\.laravel\.com\.Seeder":/case "Seeder":/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a migration runs outside a transaction" internal/database/cursor/cursor.go \
+    's/case "go\.laravel\.com\/db\.Migration":/case "Migration":/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a migration with NoTransaction runs in one" internal/database/cursor/cursor.go \
+    's/without == nil \|\| isFalse\(info, without\)/without == nil || true/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "NoTransaction: false takes the transaction away" internal/database/cursor/cursor.go \
+    's/without == nil \|\| isFalse\(info, without\)/without == nil/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a NoTransaction that isn't a constant is false" internal/database/cursor/cursor.go \
+    's/return value != nil && !constant/return value == nil || !constant/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a function given by its name isn't read" internal/database/cursor/cursor.go \
+    's/if decl := r\.decls\[r\.pass\.TypesInfo\.Uses\[e\]\]; decl != nil/if decl := r.decls[nil]; decl != nil/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a function that two seeders share is read twice" internal/database/cursor/cursor.go \
+    's/ \|\| r\.seen\[body\]//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a context without a name has one to a cursor" internal/database/cursor/cursor.go \
+    's/ \|\| len\(typ\.Params\.List\[0\]\.Names\) == 0//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a function literal in a transaction is read as its own" internal/database/cursor/cursor.go \
+    's/return !literal/return !literal || true/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the loop of any cursor holds the transaction" internal/database/cursor/cursor.go \
+    's/r\.functions\.Source\(in\.body, c\.Args\[0\]\) != in\.tx/false/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a loop over any iterator holds the transaction" internal/database/cursor/cursor.go \
+    's/c\.Name != "Cursor" \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "db.Cursor holds no transaction" internal/database/cursor/cursor.go \
+    's/case call\.DB:\n\t\treturn true/case call.DB:\n\t\treturn false/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query's Cursor holds no transaction" internal/database/cursor/cursor.go \
+    's/case call\.Query:\n\t\treturn /case call.Query:\n\t\treturn false \&\& /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a cursor of another connection holds the transaction" internal/database/cursor/cursor.go \
+    's/case call\.Query:\n\t\treturn r\.functions\.Unbound\(c\.Receiver\)/case call.Query:\n\t\treturn true/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a model's cursor of another connection holds the transaction" internal/database/cursor/cursor.go \
+    's/ && r\.functions\.Unbound\(c\.Receiver\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a model's Cursor holds no transaction" internal/database/cursor/cursor.go \
+    's/return m != nil && m\.Usable\(\)/return m == nil \&\& m.Usable()/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a cursor of a model that the framework panics on holds the transaction" internal/database/cursor/cursor.go \
+    's/m\.Usable\(\) && //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a cursor of a join row holds the transaction" internal/database/cursor/cursor.go \
+    's/ && !m\.JoinRow//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a loop that assigns its error is read" internal/database/cursor/cursor.go \
+    's/unsure := loop\.Tok == token\.ASSIGN/unsure := false/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query that runs after the loop is refused" internal/database/cursor/cursor.go \
+    's/case \*ast\.FuncLit, \*ast\.GoStmt, \*ast\.DeferStmt:/case *ast.GoStmt, *ast.DeferStmt:/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query in a goroutine is refused" internal/database/cursor/cursor.go \
+    's/\*ast\.GoStmt, //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query that a defer puts off is refused" internal/database/cursor/cursor.go \
+    's/, \*ast\.DeferStmt//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a loop that uses its error in any way is read" internal/database/cursor/cursor.go \
+    's/unsure = unsure \|\| failure/unsure = unsure \&\& failure/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an assignment to the loop's error is a use of it" internal/database/cursor/cursor.go \
+    's/for _, value := range n\.Rhs/for _, value := range append(n.Lhs, n.Rhs...)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an if of the loop's error hides its start" internal/database/cursor/cursor.go \
+    's/ast\.Inspect\(n\.Init, visit\)/_ = n.Init/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an if of the loop's error hides its else" internal/database/cursor/cursor.go \
+    's/ast\.Inspect\(n\.Else, visit\)/_ = n.Else/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query for the error of the cursor is refused" internal/database/cursor/cursor.go \
+    's/if !r\.isFailure\(n\.Cond, failure\) \{/if true {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "any comparison of the loop's error is with nil" internal/database/cursor/cursor.go \
+    's/ \|\| !r\.pass\.TypesInfo\.Types\[c\.Y\]\.IsNil\(\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "err == nil is a failure" internal/database/cursor/cursor.go \
+    's/ \|\| c\.Op != token\.NEQ//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "any value that isn't nil is a failure" internal/database/cursor/cursor.go \
+    's/return ok && r\.pass\.TypesInfo\.Uses\[id\] == failure/return ok \&\& id != nil/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a loop without an error uses it" internal/database/cursor/cursor.go \
+    's/unsure \|\| failure != nil && /unsure || /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a nested cursor isn't refused" internal/database/cursor/cursor.go \
+    's/queries = append\(queries, n\.X\)//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the loop of a refused cursor is read" internal/database/cursor/cursor.go \
+    's/queries = append\(queries, n\.X\)\n\n\t\t\t\treturn false/queries = append(queries, n.X)/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query on another connection is refused" internal/database/cursor/cursor.go \
+    's/if given\.Joins && r/if r/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a query with any context is refused" internal/database/cursor/cursor.go \
+    's/ && r\.functions\.Source\(in\.body, given\.Arg\) == in\.tx//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "the analyzer's words of a cursor differ from the framework's" internal/database/cursor/cursor.go \
+    's/until its loop ends:/until the loop ends:/' \
+    go test -count=1 -run TestWordsAreTheFrameworks ./internal/database/cursor
+control --in-place "a query that the cursor refuses has no want" testdata/database/cursor/cursor.go \
+    's/(rename\(tx, m\.ID\); err != nil \{) \/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAQueryInTheLoopOfACursorIsRefused ./oracle'
+control --in-place "a query that the cursor lets pass has a want" testdata/database/cursor/cursor.go \
+    's/(return rename\(tx, 2\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAQueryInTheLoopOfACursorIsRefused ./oracle'
+control --in-place "a cursor's want isn't what the framework says" testdata/database/cursor/cursor.go \
+    's/with Select or Get first when/with Get first when/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAQueryInTheLoopOfACursorIsRefused ./oracle'
 # The defaults of columns, the dbmigrate analyzer's check.
 control "any method of a column is given a default" internal/database/defaults/defaults.go \
     's/c\.Name != "Default"/false/' \

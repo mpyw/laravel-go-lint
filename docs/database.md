@@ -4,7 +4,7 @@ The code that uses `go.laravel.com/db` is checked today, by three analyzers. A m
 
 | Analyzer | Reports |
 | --- | --- |
-| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, and [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take |
+| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take, [rows](#rows-that-dbrows-cant-write) that `db.Rows` can't write, a [slice for `in (?)`](#a-slice-bound-to-in-) without `db.In`, and [queries in the loop of a cursor](#queries-in-the-loop-of-a-cursor) |
 | [`dbmigrate`](#dbmigrate) | [Defaults of columns](#column-defaults) that a migration can't take, [calls of a blueprint](#calls-that-a-blueprint-refuses) that make it fail, such as an `Enum` without values, wrong [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all) |
 | [`dbtransaction`](#dbtransaction) | Queries that run outside the transaction around them, such as one given the request inside the callback of `db.Transaction` |
 
@@ -19,6 +19,9 @@ The code that uses `go.laravel.com/db` is checked today, by three analyzers. A m
 | The embedding of `WhereVectorSimilarTo` and `OrderByVectorDistance` | The query builders of `db.Table` and `model.Query` | The same |
 | The destination of rows, as in `GetInto(ctx, &users)` | The query builder of `db.Table`, `db`'s functions, and `*db.DB` | The method panics |
 | An update or delete on a query with joins, groups, an order, or a limit, or on one that reads a subquery | The query builder of `db.Table` and `db.TableSub` | The method returns an error, and writes nothing |
+| The rows and the columns of `db.Rows` | Any call of it | The method that runs the query returns an error |
+| A slice for `in (?)` | Raw SQL that is a constant | The query fails, or doesn't look for the slice's items |
+| A query in the loop of a cursor | A function that runs in a transaction | The query returns an error once the cursor finds a row |
 
 #### Operators
 
@@ -454,6 +457,182 @@ The report is at the method that writes. It is the framework's error without its
 
 > [!TIP]
 > Choose the rows in a subquery, as in `db.Table("jobs").WhereIn("id", db.Table("jobs").Select("id").OrderBy("id").Limit(10)).Delete(ctx)`. MySQL and MariaDB refuse some subqueries of this kind, such as one with a limit. There, read the IDs first.
+
+#### Rows that `db.Rows` can't write
+
+`db.Rows` writes a slice of structs or of `db.Values` as the rows of an insert. The query returns an error, and runs no SQL, when a struct has no field for a column, when the items are of another type, or when no column is named. A field's column is its `db` tag, or its name in snake case.
+
+`users` is a slice of `User`, and `user` is one.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+db.Exec(ctx,
+	"insert into users (name, email) values ?",
+	db.Rows(users, "name", "emial"))
+```
+
+</td>
+<td><code>Rows was given models.User, which has no field for the column emial (did you mean &quot;email&quot;?)</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Rows(ids, "id")
+```
+
+</td>
+<td><code>Rows needs rows that are structs or db.Values, but it was given int64</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Rows(user, "name")
+```
+
+</td>
+<td><code>Rows needs a slice, but it was given models.User</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Rows(users)
+```
+
+</td>
+<td><code>Rows needs at least one row and one column</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's error, without its `db: ` prefix, and with the near name added. It is at the first name that has no field, or at the rows.
+
+> [!NOTE]
+> A slice without rows, and a nil one among pointers, fail too, in words of their own. The framework gives those first.
+
+#### A slice bound to `in (?)`
+
+In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, with one `?` for each item. Without it, the query gets the whole slice as one value.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+db.Select[User](ctx,
+	"select * from users where id in (?)",
+	ids)
+```
+
+</td>
+<td><code>in (?) doesn't get the items of ids, since db binds a []int64 as one value: write db.In(ids) instead of ids</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("users").
+	WhereRaw("id in (?)", ids)
+```
+
+</td>
+<td><code>in (?) doesn't get the items of ids, since db binds a []int64 as one value: write db.In(ids) instead of ids</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the analyzer's own words, at the slice, since what happens next depends on the database:
+
+| Database | What a slice for `in (?)` does |
+| --- | --- |
+| SQLite, MySQL, MariaDB | The driver refuses it, and the query returns an error |
+| PostgreSQL, a nil slice | It binds as NULL, and the query finds nothing |
+| PostgreSQL, any other | The driver refuses it, but for a column that holds an array or JSON. There, the query compares the column with the whole slice |
+
+> [!NOTE]
+> To compare an array column of PostgreSQL with a slice on purpose, write `tags = ?`. `tags in (?)` does the same there, and is reported.
+
+These take raw SQL: `db.Select`, `SelectOne`, `SelectInto`, `SelectOneInto`, `SelectSets`, `Exec`, `Cursor`, and `Raw`, the methods of `*db.DB` with those names, and the builders' `WhereRaw`, `OrWhereRaw`, `HavingRaw`, `OrderByRaw`, and `SelectRaw`.
+
+#### Queries in the loop of a cursor
+
+A transaction has one connection, and a cursor holds it until its loop ends. Another query with the same context fails in the loop, on every database. It fails only once the cursor finds a row. So a migration like the second one passes on an empty database, and fails on the one in production.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+db.Transaction(ctx, func(ctx context.Context) error {
+	for user, err := range db.Cursor[User](ctx, "select * from users") {
+		if err != nil {
+			return err
+		}
+		if err := model.Save(ctx, &user); err != nil {
+			return err
+		}
+	}
+	return nil
+})
+```
+
+</td>
+<td><code>a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func fillTitles(ctx context.Context) error {
+	for post, err := range model.Query[Post]().Cursor(ctx) {
+		if err != nil {
+			return err
+		}
+		if err := retitle(ctx, post); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+var All = []db.Migration{
+	{Name: "2026_11_11_080000_fill_titles", Run: fillTitles},
+}
+```
+
+</td>
+<td><code>a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries</code>. A migration runs in a transaction, unless it has <code>NoTransaction</code>. <code>retitle</code> updates the post with the context that it is given</td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's error, without its `db: ` prefix. It is at the query in the loop.
+
+| | What is read |
+| --- | --- |
+| Transactions | The function given to `db.Transaction`, `TransactionValue`, `TransactionWithAttempts`, or `TransactionValueWithAttempts`, the `Run` of a `laravel.Seeder`, since `db:seed` runs the seeders in one transaction, and the `Run` of a `db.Migration` |
+| Cursors | A `for` loop over `db.Cursor`, or over the `Cursor` of a query from `db.Table` or `model.Query` |
+| Queries | The functions of `db` and `model`, and those of your own that give them their context, in any package |
+
+> [!TIP]
+> Read the rows first, with `db.Select` or `Get`. For many rows, use `LazyByID` or `ChunkByID`, which read a page at a time and hold nothing between two pages.
 
 ### dbmigrate
 
@@ -957,6 +1136,100 @@ db.TableSub(posts, "p").
 </td>
 <td>Of the writes to a subquery, only updates and deletes are checked.</td>
 </tr>
+<tr>
+<td>
+
+```go
+db.Rows(users, column)
+```
+
+</td>
+<td>The name of the column isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Rows([]any{user}, "emial")
+```
+
+</td>
+<td>The rows are of an interface type. Those of a <code>db.Values</code> aren't read either, nor is an array.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("users").
+	WhereRaw("id = any(?)", ids)
+```
+
+</td>
+<td>PostgreSQL takes a slice there. Only <code>in (?)</code> with one placeholder is checked, so not <code>in (?, ?)</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var value any = ids
+db.Table("users").
+	WhereRaw("id in (?)", value)
+```
+
+</td>
+<td>The value's type is an interface, which may hold a <code>db.Expr</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+for user := range db.Cursor[User](ctx, "select * from users") {
+	model.Save(ctx, &user)
+}
+```
+
+</td>
+<td>Nothing here says that the context has a transaction. Without one, each query has a connection of its own, and the loop works. A transaction that calls the function around the loop isn't seen.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(ctx, func(ctx context.Context) error {
+	for user, err := range model.Query[User]().LazyByID(ctx, 100) {
+		if err != nil {
+			return err
+		}
+		if err := model.Save(ctx, &user); err != nil {
+			return err
+		}
+	}
+	return nil
+})
+```
+
+</td>
+<td><code>LazyByID</code> reads a page of rows, and holds nothing while the loop runs. <code>Chunk</code>, <code>ChunkByID</code>, and their like don't either.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(ctx, func(ctx context.Context) error {
+	for user, err := range db.Cursor[User](ctx, "select * from users") {
+		if err != nil {
+			model.Create(ctx, &Post{Title: "failed"})
+			return err
+		}
+		println(user.Name)
+	}
+	return nil
+})
+```
+
+</td>
+<td>The query runs only when the cursor fails, and one whose query failed holds nothing.</td>
+</tr>
 </tbody>
 </table>
 
@@ -972,7 +1245,11 @@ For an update or delete, `GroupBy` and `InOrderOf` count only with values writte
 
 A mistake in an earlier call of the chain comes first, such as an operator that the builder refuses. The framework returns that error, and the one about the update or delete once you fix it.
 
-The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), and [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write).
+Raw SQL isn't read when it isn't a constant, or when its values are a slice given with `...`. It isn't either when it has another number of placeholders than of values. A slice in a pointer, one of bytes, and one whose type has a method, such as a `driver.Valuer`, have no report.
+
+In a transaction, a cursor or a query in a variable isn't read, and neither is a query with a context made from the transaction's, such as `db.Concurrent(ctx)`, which waits for the cursor forever. A query in a function literal, in a goroutine, or in a `defer` isn't read, since it may run after the loop. Queries of `schema`, of factories, and of `CallSeeder` aren't known, nor is a second loop over `LazyByID` in the first. When the loop uses its error in any way but `if err != nil`, it has no report, since the code after that may run for an error only. A pool with one connection, such as that of `sqlite::memory:`, hangs in such a loop outside a transaction too. That isn't reported, since the configuration decides it.
+
+The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), [`rows`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/rows), [`bound`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/bound), and [`cursor`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/cursor).
 
 ### Silent cases of `dbmigrate`
 
@@ -1277,9 +1554,10 @@ The cases are in [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/ma
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), [`rows.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/rows/rows.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| [Cursors and slices](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/cursor_test.go) | The framework runs each case of [`cursor`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/cursor) on a table with two rows: in `db.Transaction`, with `db:seed`, or as a migration. One with a report must fail in its words, and one without must pass. It runs each query of [`bound`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/bound) on SQLite, whose driver must refuse the slice of one with a report. What the drivers of the other databases do comes from reading them. |
 | [Transactions](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
-| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
+| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
 
 ## What is still planned
 

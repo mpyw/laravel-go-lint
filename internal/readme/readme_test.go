@@ -360,6 +360,10 @@ func createPostsTable(context.Context) error { return nil }
 func createTagsTable(context.Context) error { return nil }
 
 func register(r *web.Request, user *User) error { return model.Create(r, user) }
+
+func retitle(ctx context.Context, post Post) error {
+	return model.Update(ctx, &post, db.Values{"title": "none"})
+}
 `
 
 // The routes preamble declares what the routes page's examples use, but for

@@ -25,6 +25,7 @@ Together they hold all the framework code that a call into a checked package can
 `backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports on a request are no words of a site, since the error is `context canceled`, of the standard library. Those on a transaction are the words of `db/tx.go:270`.
 `notification` checks the messages of `sms`, `slack`, and `mail`. The last is listed since `notification` imports it.
 `jsontype` checks the jobs and callbacks given to `queue`, which is listed. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643` go on with the words of `encoding/json/v2`, which vary.
+`dbquery` has words of its own for a slice that raw SQL binds to `in (?)` (Q44 in `INVARIANTS.md`), since what happens then is in the words of each driver, which isn't listed.
 `servicetype` checks calls of `laravel`, which is listed. Its reports are in words of its own (M1 in `INVARIANTS.md`), since those of `laravel/laravel.go:828` don't say that services of nearly the type are registered. So that row is Missed.
 `event` checks the methods and the listeners of `event`, `broadcast`, and `laravel`, which are listed, and has words of its own. `broadcastchannel` checks calls of `routing`.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
@@ -125,7 +126,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 21 | 66 | 49 | 9 | 145 |
+| `db` | 26 | 61 | 49 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -153,7 +154,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 225 | 646 | 291 | 64 | 1226 |
+| total | 230 | 641 | 291 | 64 | 1226 |
 
 ## Sites
 
@@ -886,13 +887,13 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/db.go:994` | error | `"db: more than one row in %v matched a query that expected one"` | Out of scope | `MultipleRowsError` reports that more than one row matched, which is database contents. |
 | `db/expand.go:22` | error | `"db: In needs a slice, but it was given %T"` | Reported | dbquery: Q8, Q9 |
 | `db/expand.go:24` | error | `"db: In was given an empty slice, which no SQL list can hold: check for one before you run the query"` | Missed | MR26 |
-| `db/expand.go:81` | error | `"db: Rows needs a slice, but it was given %T"` | Missed | #10 |
-| `db/expand.go:84` | error | `"db: Rows needs at least one row and one column"` | Missed | #10 |
+| `db/expand.go:81` | error | `"db: Rows needs a slice, but it was given %T"` | Reported | dbquery: Q42 |
+| `db/expand.go:84` | error | `"db: Rows needs at least one row and one column"` | Reported | dbquery: Q42 |
 | `db/expand.go:119` | error | `"db: Rows was given a nil row"` | Missed | MR26 |
 | `db/expand.go:128` | error | `"db: Rows was given a row without the column %s"` | Missed | MR26 |
-| `db/expand.go:137` | error | `"db: Rows was given %s, which has no field for the column %s"` | Missed | #10 |
+| `db/expand.go:137` | error | `"db: Rows was given %s, which has no field for the column %s"` | Reported | dbquery: Q42 |
 | `db/expand.go:141` | error | `"db: Rows can't read the column %s of %s: %w"` | Missed | MR26 |
-| `db/expand.go:146` | error | `"db: Rows needs rows that are structs or db.Values, but it was given %s"` | Missed | #10 |
+| `db/expand.go:146` | error | `"db: Rows needs rows that are structs or db.Values, but it was given %s"` | Reported | dbquery: Q42 |
 | `db/json.go:32` | error | `"db: the JSON path %s has the key %q: a key may hold only letters, digits, _, and -"` | Missed | #10 |
 | `db/json.go:39` | error | `"db: the JSON path %s has an array index that isn't a number in brackets, such as [0]"` | Missed | #10 |
 | `db/json.go:237` | error | `"db: the value a JSON document should contain can't be JSON: %w"` | Missed | #15 |
@@ -982,7 +983,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/search.go:143` | error | `"db: %q isn't a text search configuration's name: use letters, digits, and _"` | Missed | #10 |
 | `db/search.go:156` | error | `"db: the %s search mode runs on %s, not %s"` | Missed | MR28 |
 | `db/serial.go:79` | error | `"db: a nested transaction on this transaction is still open, and a query would run inside it: run queries inside db.Transaction with the ctx its function receives, and give goroutines of your own db.Concurrent(ctx)"` | Missed | MR193 |
-| `db/serial.go:84` | error | `"db: a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries"` | Missed | #10 |
+| `db/serial.go:84` | error | `"db: a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries"` | Reported | dbquery: Q37 |
 | `db/tx.go:81` | panic | `"%v"` | Internal | It re-raises whatever the callback of `complete` panicked with, after the rollback. The words are those of the panic it forwards: the user's own, or another site's, which has its own row. |
 | `db/tx.go:270` | error | `"db: the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit"` | Reported | backgroundctx: O7 |
 | `db/tx.go:293` | error | `"db: Commit needs a transaction, but this DB is a connection pool"` | Out of scope | A pool and a transaction are the same type, `*db.DB`, so which one a receiver holds is a value at run time, most often a parameter, a field, or the ctx's connection. |
