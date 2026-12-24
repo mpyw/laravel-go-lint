@@ -37,7 +37,7 @@ run_test "declscope" declscope ./...
 # The oracle runs every case of the analyzer tests against the framework,
 # and fails where the framework's panic isn't the analyzer's report.
 run_test "oracle" bash -c 'cd testdata && go test -count=1 ./oracle'
-run_test "schema oracle" go test -tags schemaoracle -count=1 ./internal/model/schema ./internal/validation/form
+run_test "schema oracle" go test -tags schemaoracle -count=1 ./internal/model/schema ./internal/validation/form ./internal/search/declared
 run_test "proof" ./proof/verify.sh
 # The docs pages link only to site pages and README sections, and the Pages
 # workflow's unit tests pass. Neither needs MkDocs.

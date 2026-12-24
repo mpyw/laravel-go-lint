@@ -20,6 +20,8 @@ import (
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
+	"github.com/mpyw/laravel-go-lint/searchmodel"
+	"github.com/mpyw/laravel-go-lint/searchquery"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
@@ -48,4 +50,6 @@ var All = []*analysis.Analyzer{
 	authuser.Analyzer,
 	backgroundctx.Analyzer,
 	appcontext.Analyzer,
+	searchmodel.Analyzer,
+	searchquery.Analyzer,
 }

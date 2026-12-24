@@ -1,7 +1,8 @@
 // Package call reads the calls that dbquery and dbmigrate check: those of
 // functions of go.laravel.com/db, go.laravel.com/schema, and
 // go.laravel.com/model, and of the methods of db.DB, of their query and schema
-// builders, and of a table's blueprint and columns.
+// builders, and of a table's blueprint and columns. searchquery reads the calls of
+// a search.Builder with it.
 package call
 
 import (
@@ -84,6 +85,15 @@ func (c Call) Spread() bool {
 	return c.expr.Ellipsis.IsValid()
 }
 
+// Model is the type argument of the builder that c is a method of, such as a
+// model.Builder or a search.Builder.
+func (c Call) Model() types.Type {
+	// The method's own receiver gives the model, also when the Builder is
+	// embedded in the type that the call selects the method from.
+	// typeutil's callee is the generic method, whose receiver holds T.
+	return c.method.Obj().(*types.Func).Signature().Recv().Type().(*types.Pointer).Elem().(*types.Named).TypeArgs().At(0)
+}
+
 // ReachesQuery reports whether the framework is known to get past every name
 // and type that c gives it, so that a db.Query gets c's other arguments.
 // A function or a method of db checks none. A method of model.Builder checks
@@ -96,10 +106,7 @@ func (c Call) ReachesQuery(pass *analysis.Pass, reader *schema.Reader) bool {
 			// FindMany, Having, OrHaving, and WhereSub check no name.
 			return true
 		}
-		// The method's own receiver gives the model, also when the Builder is
-		// embedded in the type that the call selects the method from.
-		// typeutil's callee is the generic method, whose receiver holds T.
-		m.Model = c.method.Obj().(*types.Func).Signature().Recv().Type().(*types.Pointer).Elem().(*types.Named).TypeArgs().At(0)
+		m.Model = c.Model()
 
 		return check.Passes(pass, reader, m)
 	case Model:

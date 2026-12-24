@@ -410,9 +410,12 @@ class ReadmeTableTests(unittest.TestCase):
             self.assertIn("a row isn't", self.errors(self.ONE % "x" + self.TWO + row)[0])
 
     def test_the_readme_has_a_row_for_each_analyzer_of_each_page(self):
-        wanted = d.documented(d.DOCS)
-        self.assertIn(("factories", "modelcolumn"), wanted)
-        self.assertNotIn("search", [page for page, _ in wanted])
+        self.assertIn(("factories", "modelcolumn"), d.documented(d.DOCS))
+
+    def test_a_coming_soon_page_needs_no_row(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "soon.md").write_text(COMING_SOON, encoding="utf-8")
+            self.assertEqual(d.documented(Path(tmp)), [])
 
 
 class DocsLinkTests(unittest.TestCase):

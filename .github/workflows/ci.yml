@@ -124,6 +124,11 @@ jobs:
       - name: Fuzz the walk over a form's type against the framework
         run: go test -tags schemaoracle -count=1 -v ./internal/validation/form
 
+      # Random searchable models, given to search.New and searched by each of
+      # their columns, which must fail with the errors that the reader finds.
+      - name: Fuzz the reader of searchable models against the framework
+        run: go test -tags schemaoracle -count=1 -v ./internal/search/declared
+
   # The proof checks run as parallel jobs, since each needs only the Lean
   # model, which builds in under a minute: the proofs and the diff tests,
   # the two oracles of the Lean model of the framework, and the controls

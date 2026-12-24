@@ -4706,6 +4706,271 @@ control --in-place "a context with the application has a want" testdata/appconte
 control "the application context page shows a report the analyzer doesn't give" docs/app-context.md \
     's/<code>date\.Now needs/<code>date.Today needs/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+# The search area.
+control "a search tag's option may be anything" internal/search/declared/tag.go \
+    's/if n, err := strconv\.Atoi\(weight\); !ok \|\| err != nil \|\| n < 1 \{/if _, err := strconv.Atoi(weight); false \&\& ok \&\& err == nil {/' \
+    go test -count=1 ./searchmodel
+control "a number is a weight without its name" internal/search/declared/tag.go \
+    's/!ok \|\| err != nil/!ok \&\& err != nil/' \
+    go test -count=1 ./searchmodel
+control "a weight that is no int is a weight" internal/search/declared/tag.go \
+    's/!ok \|\| err != nil \|\|/!ok || err != nil \&\& false ||/' \
+    go test -count=1 ./searchmodel
+control "a weight may be 0" internal/search/declared/tag.go \
+    's/n < 1 \{/n < 0 {/' \
+    go test -count=1 ./searchmodel
+control "an option with no near one has a hint" internal/search/declared/tag.go \
+    's/near := suggest\.Nearest\(option, tagOptions\); near != ""/near := suggest.Nearest(option, tagOptions); true/' \
+    go test -count=1 ./searchmodel
+control "the space around an option is a part of it" internal/search/declared/tag.go \
+    's/option = strings\.TrimSpace\(option\)/_ = option/' \
+    go test -count=1 ./searchmodel
+control "a field may match in two ways" internal/search/declared/tag.go \
+    's/if read\.text \{/if false {/' \
+    go test -count=1 ./searchmodel
+control "the key may be matched as text" internal/search/declared/tag.go \
+    's/case key && read\.text:/case false:/' \
+    go test -count=1 ./searchmodel
+control "the key may have no tag" internal/search/declared/tag.go \
+    's/case key && read\.text:/case key:/' \
+    go test -count=1 ./searchmodel
+control "a weight needs no match" internal/search/declared/tag.go \
+    's/case weighted && !read\.text:/case weighted \&\& false:/' \
+    go test -count=1 ./searchmodel
+control "a field of any basic type is matched as text" internal/search/declared/tag.go \
+    's/\(!ok \|\| basic\.Kind\(\) != types\.String\)/(!ok || basic == nil)/' \
+    go test -count=1 ./searchmodel
+control "a pointer to a string isn't matched as text" internal/search/declared/tag.go \
+    's/tagValue\(f\.Type\(\)\)\.Underlying/f.Type().Underlying/' \
+    go test -count=1 ./searchmodel
+control "an index holds any type" internal/search/declared/tag.go \
+    's/case !tagIndexable\(f\.Type\(\)\):/case false:/' \
+    go test -count=1 ./searchmodel
+control "an index holds no pointer to a number" internal/search/declared/tag.go \
+    's/\tt = tagValue\(t\)\n//' \
+    go test -count=1 ./searchmodel
+control "an index holds no type whose pointer marshals to text" internal/search/declared/tag.go \
+    's/ \|\| types\.Implements\(types\.NewPointer\(t\), tagMarshaler\)//' \
+    go test -count=1 ./searchmodel
+control "an index holds no interface that marshals to text" internal/search/declared/tag.go \
+    's/types\.Implements\(t, tagMarshaler\) \|\| //' \
+    go test -count=1 ./searchmodel
+control "an index holds no bool" internal/search/declared/tag.go \
+    's/\|types\.IsBoolean//' \
+    go test -count=1 ./searchmodel
+control "an index holds a uintptr" internal/search/declared/tag.go \
+    's/ && basic\.Kind\(\) != types\.Uintptr//' \
+    go test -count=1 ./searchmodel
+control "a model needs no field that a search matches" internal/search/declared/declared.go \
+    's/if !m\.unread && !searched \{/if false {/' \
+    go test -count=1 ./searchmodel
+control "a problem whose words aren't known is reported" internal/search/declared/declared.go \
+    's/words := schema\.TypeWords\(format, args\.\.\.\); words != ""/words := schema.TypeWords(format, args...); true/' \
+    go test -count=1 ./searchmodel
+control --in-place "a wrong tag's want isn't what the boot says" testdata/search/tags/tags.go \
+    's/(\/\/ want `tags\.Post\.Votes is tagged to match text, but it'\''s a int64: tag a )string field`/$1text field`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheBootRefusesTheSearchableModelsReported ./oracle'
+control --in-place "a wrong tag has no want" testdata/search/tags/tags.go \
+    's/ \/\/ want `tags\.Post\.Wave [^\n]*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheBootRefusesTheSearchableModelsReported ./oracle'
+control "a near name at the end of a want needs a row in SITES.md" internal/sites/sites_test.go \
+    's/nearRE\.ReplaceAllString\(want, ""\)/want/' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "the reader gives the last problem of a tag" internal/search/declared/tag.go \
+    's/case key && read\.text:\n([^\n]*\n)\tcase weighted && !read\.text:\n([^\n]*\n)/case weighted \&\& !read.text:\n$2\tcase key \&\& read.text \&\& false:\n$1/' \
+    go test -tags schemaoracle -count=1 -run TestReadAgreesWithTheFramework ./internal/search/declared
+control "the reader matches the key by its field's name" internal/search/declared/declared.go \
+    's/columns\[at\]\.Column == m\.key\)/f.field.Name() == \"ID\")/' \
+    go test -tags schemaoracle -count=1 -run TestReadAgreesWithTheFramework ./internal/search/declared
+control "the reader sorts by what a filter may use" internal/search/declared/declared.go \
+    's/use == Sort && field\.sorts/use == Sort \&\& field.filters/' \
+    go test -tags schemaoracle -count=1 -run TestReadAgreesWithTheFramework ./internal/search/declared
+control "a struct that embeds itself is read again inside itself" internal/search/declared/visible.go \
+    's/(types\.Identical\(p, t\) \}\) \{\n\t\t)return/$1panic(t)/' \
+    go test -count=1 ./searchmodel
+control "two fields of one name at one depth are both visible" internal/search/declared/visible.go \
+    's/len\(at\) <= len/len(at) < len/' \
+    go test -count=1 ./searchmodel
+control "a field doesn't hide a deeper one before it" internal/search/declared/visible.go \
+    's/w\.fields\[old\]\.hidden = true/_ = old/' \
+    go test -count=1 ./searchmodel
+control "a field after a deeper one of its name isn't visible" internal/search/declared/visible.go \
+    's/!seen \|\| len\(at\) < len\(w\.fields\[old\]\.index\)/!seen/' \
+    go test -count=1 ./searchmodel
+control "a field after a less deep one of its name is visible" internal/search/declared/visible.go \
+    's/!seen \|\| len\(at\) < len\(w\.fields\[old\]\.index\)/!seen || true/' \
+    go test -count=1 ./searchmodel
+control "the fields of a named field are the struct's" internal/search/declared/visible.go \
+    's/if !f\.Embedded\(\) \{/if false {/' \
+    go test -count=1 ./searchmodel
+control "a struct embedded by a pointer has no fields" internal/search/declared/visible.go \
+    's/inner = p\.Elem\(\)/_ = p/' \
+    go test -count=1 ./searchmodel
+control "a tag on no column is no problem of the model" internal/search/declared/declared.go \
+    's/if at < 0 \{\n\t\t\tm\.unread = true\n/if at < 0 {\n/' \
+    go test -count=1 ./searchmodel
+control "a document may leave tags on the model" internal/search/declared/declared.go \
+    's/if m\.document && slices/if false \&\& slices/' \
+    go test -count=1 ./searchmodel
+control "a struct that db.Fields panics on has no columns" internal/model/schema/column.go \
+    's/len\(issues\) > 0 \{/len(issues) < 0 {/' \
+    go test -count=1 ./searchmodel
+control "SearchDocument may take anything" internal/search/declared/method.go \
+    's/jobtype\.Spell\(sig\.Params\(\)\.At\(0\)\.Type\(\)\) == "context\.Context"/jobtype.Spell(sig.Params().At(0).Type()) != ""/' \
+    go test -count=1 ./searchmodel
+control "SearchDocument may return anything after the document" internal/search/declared/method.go \
+    's/jobtype\.Spell\(sig\.Results\(\)\.At\(1\)\.Type\(\)\) == "error"/jobtype.Spell(sig.Results().At(1).Type()) != ""/' \
+    go test -count=1 ./searchmodel
+control "SearchDocument may return a pointer" internal/search/declared/method.go \
+    's/; methodStruct\(doc\) \{/; methodStruct(tagValue(doc)) {\n\t\t\tdoc = tagValue(doc)/' \
+    go test -count=1 ./searchmodel
+control "a method with a pointer receiver isn't found" internal/search/declared/method.go \
+    's/jobtype\.Method\(types\.NewPointer\(m\.typ\), name\)/jobtype.Method(m.typ, name)/' \
+    go test -count=1 ./searchmodel
+control "the model's tags are read in place of a wrong document's" internal/search/declared/declared.go \
+    's/if !m\.unread \{\n\t\tm\.readFields/if true {\n\t\tm.readFields/' \
+    go test -count=1 ./searchmodel
+control "a method that isn't there has a wrong signature" internal/search/declared/method.go \
+    's/if sig == nil \{\n\t\treturn true/if sig == nil {\n\t\treturn false/' \
+    go test -count=1 ./searchmodel
+control "a SearchIndexed without a builder is right" internal/search/declared/method.go \
+    's/if !found \|\| builder/if !found \&\& false || builder/' \
+    go test -count=1 ./searchmodel
+control "a SearchIndexed with the builder of any model is right" internal/search/declared/method.go \
+    's/!types\.Identical\(builder\.Model, s\.Model\)/false/' \
+    go test -count=1 ./searchmodel
+control "a SearchIndexed with the builder of a model that can't be read is wrong" internal/search/declared/method.go \
+    's/builder\.Usable\(\) && //' \
+    go test -count=1 ./searchmodel
+control "a builder in an alias is none" internal/model/schema/scope.go \
+    's/in\.Underlying\(\)\.\(\*types\.Pointer\)/in.(*types.Pointer)/' \
+    go test -count=1 ./searchmodel
+control "a method of a searchable model may take anything" internal/search/declared/method.go \
+    's/sig\.Params\(\)\.Len\(\) != params \|\| //' \
+    go test -count=1 ./searchmodel
+control "a method of a searchable model may return any type" internal/search/declared/method.go \
+    's/return ok && basic\.Kind\(\) == kind/return ok \&\& basic.Kind() != types.Invalid || true/' \
+    go test -count=1 ./searchmodel
+control "SearchNeedsReindex may take any event" internal/search/declared/method.go \
+    's/jobtype\.Spell\(n\) == "go\.laravel\.com\/model\.Updated"/n.TypeArgs().Len() > 0/' \
+    go test -count=1 ./searchmodel
+control "SearchNeedsReindex may take the event of any model" internal/search/declared/method.go \
+    's/ && types\.Identical\(n\.TypeArgs\(\)\.At\(0\), m\.typ\)//' \
+    go test -count=1 ./searchmodel
+control --in-place "a wrong method's want isn't what the boot says" testdata/search/hooks/hooks.go \
+    's/(\/\/ want `hooks\.NoStruct'\''s SearchDocument has )the wrong/$1another/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheBootRefusesTheSearchableModelsReported ./oracle'
+control "a parameter that is no struct is a wrong signature" internal/search/declared/method.go \
+    's/case methodStruct\(sig\.Params\(\)\.At\(0\)\.Type\(\)\):/case true:/' \
+    go test -count=1 ./searchmodel
+control "a parameter that is a struct makes the boot panic" internal/search/declared/method.go \
+    's/case methodStruct\(sig\.Params\(\)\.At\(0\)\.Type\(\)\):/case false:/' \
+    go test -count=1 ./searchmodel
+control --in-place "a parameter that makes the boot panic has no want" testdata/search/reindex/reindex.go \
+    's/ \/\/ want `laravel\.New panics on reindex\.Any'\''s[^\n]*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheBootPanicsOnASearchNeedsReindexWithoutAStruct ./oracle'
+control "the words of searchmodel on a parameter need a row in SITES.md" internal/sites/sites_test.go \
+    's/"background", "reindex", /"background", /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a listed value may be of any type" internal/search/list/list.go \
+    's/(func problems\([^\n]*\n\tif _, ok := t\.Underlying\(\)\.\(\*types\.Struct\); )!ok/$1!ok \&\& reader == nil/' \
+    go test -count=1 ./searchmodel
+control "a value of a type whose text isn't known is reported" internal/search/list/list.go \
+    's/if words == "" \{/if false {/' \
+    go test -count=1 ./searchmodel
+control "a value that is no model has one report for its type" internal/search/list/list.go \
+    's/\n\t\t\tif _, ok := t\.Underlying\(\)\.\(\*types\.Struct\); ok \{/\n\t\t\tif true {/' \
+    go test -count=1 ./searchmodel
+control --in-place "a value that is no model has no want" testdata/search/searchable/searchable.go \
+    's/ \/\/ want `laravel\.Options\.Searchable lists string[^\n]*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheBootRefusesTheSearchableModelsReported ./oracle'
+control "a value in an interface is known" internal/search/list/list.go \
+    's/types\.IsInterface\(t\) \|\| //' \
+    go test -count=1 ./searchmodel
+control "a model has its reports at each list" internal/search/list/list.go \
+    's/ \|\| seen\.At\(t\) != nil//' \
+    go test -count=1 ./searchmodel
+control "any struct with Searchable lists models" internal/search/list/list.go \
+    's/if jobtype\.Spell\(info\.TypeOf\(lit\)\) != "go\.laravel\.com\.Options" \{/if _, ok := info.TypeOf(lit).Underlying().(*types.Struct); !ok || jobtype.Spell(info.TypeOf(lit)) == "" {/' \
+    go test -count=1 ./searchmodel
+control "any list of laravel.Options lists models" internal/search/list/list.go \
+    's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != "Searchable"//' \
+    go test -count=1 ./searchmodel
+control "a list in parentheses isn't read" internal/search/list/list.go \
+    's/ast\.Unparen\(field\.Value\)\.\(/field.Value.(/' \
+    go test -count=1 ./searchmodel
+control "a value with an index isn't read" internal/search/list/list.go \
+    's/value = indexed\.Value/_ = indexed\n\t\t\t\tcontinue/' \
+    go test -count=1 ./searchmodel
+control "a model with its join row is read" internal/search/declared/declared.go \
+    's/ \|\| s\.JoinRow//' \
+    go test -count=1 ./searchmodel
+control "a model that can't be read is read" internal/search/declared/declared.go \
+    's/ \|\| !s\.Usable\(\)//' \
+    go test -count=1 ./searchmodel
+control "a model that isn't known is read" internal/search/declared/declared.go \
+    's/s == nil \|\| //' \
+    go test -count=1 ./searchmodel
+control "a search sorts by what it may filter by" internal/search/declared/declared.go \
+    's/use == Filter && field\.filters/field.filters/' \
+    go test -count=1 ./searchquery
+control "a search filters by what it may sort by" internal/search/declared/declared.go \
+    's/use == Sort && field\.sorts/field.sorts/' \
+    go test -count=1 ./searchquery
+control "a search needs a tag on the key" internal/search/declared/declared.go \
+    's/column == m\.key \|\| //' \
+    go test -count=1 ./searchquery
+control "a column that a search can't use is near" internal/search/declared/declared.go \
+    's/if c\.Column != m\.key && m\.allows\(c\.Column, use\) \{/if c.Column != m.key {/' \
+    go test -count=1 ./searchquery
+control "the key's column is near twice" internal/search/declared/declared.go \
+    's/if c\.Column != m\.key && m\.allows/if m.allows/; s/\tcolumns, ok := schema\.ColumnFields\(m\.tagged\)/\tcolumns, ok := schema.ColumnFields(m.tagged)\n\tm.fields[m.key] = tagField{}/' \
+    go test -count=1 ./searchquery
+control "a column with no near one has a hint" internal/search/declared/declared.go \
+    's/near := suggest\.Nearest\(column, m\.allowed\(use\)\); near != ""/near := suggest.Nearest(column, m.allowed(use)); true/' \
+    go test -count=1 ./searchquery
+control "a column that a document lacks is one that the model lacks" internal/search/declared/declared.go \
+    's/\tif m\.document \{/\tif false {/' \
+    go test -count=1 ./searchquery
+control "Latest sorts by no column of its own" internal/search/column/column.go \
+    's/return m\.fallback, c\.Selector/return \"\", c.Selector/' \
+    go test -count=1 ./searchquery
+control --in-place "a search by a column without its tag has no want" testdata/search/columns/columns.go \
+    's/(WhereGe\("address_city", "a"\)\.Get\(ctx\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASearchFailsOnTheColumnReported ./oracle'
+control --in-place "a search by the key has a want" testdata/search/columns/columns.go \
+    's/(WhereEq\("code", "a"\)\.OrderBy\("code"\)\.Get\(ctx\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASearchFailsOnTheColumnReported ./oracle'
+control "the search page shows a report the analyzer doesn't give" docs/search.md \
+    's/can'\''t filter on `views`/can'\''t sort on `views`/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "a search of a model that stops the boot is reported" internal/search/declared/declared.go \
+    's/if m\.unread \|\| m\.allows/if m.allows/' \
+    go test -count=1 ./searchquery
+control "a wrong tag leaves the other fields to a search" internal/search/declared/declared.go \
+    's/if !ok \{\n\t\t\tm\.unread = true\n\t\t\tcontinue/if !ok {\n\t\t\tcontinue/' \
+    go test -count=1 ./searchquery
+control "a wrong SearchDocument leaves the model to a search" internal/search/declared/method.go \
+    's/\tm\.unread = true\n//' \
+    go test -count=1 ./searchquery
+control "a method that takes a column isn't read" internal/search/column/column.go \
+    's/\t"WhereNotIn": +\{declared\.Filter, ""\},\n//' \
+    go test -count=1 -run TestMethodsAreTheFrameworks ./internal/search/column
+control "a method that sorts filters" internal/search/column/column.go \
+    's/("OrderByDesc": +\{declared\.)Sort/$1Filter/' \
+    go test -count=1 -run TestMethodsAreTheFrameworks ./internal/search/column
+control "a method of any builder searches" internal/search/column/column.go \
+    's/!ok \|\| c\.Owner != builder/!ok || c.Receiver == nil/' \
+    go test -count=1 ./searchquery
+control "Latest sorts by the first of two columns" internal/search/column/column.go \
+    's/case m\.fallback != "" && len\(c\.Args\) > 1:/case false:/' \
+    go test -count=1 ./searchquery
+control "a column that isn't a constant is known" internal/search/column/column.go \
+    's/if !ok \{\n\t\treturn \"\", nil/if !ok \&\& info == nil {\n\t\treturn \"\", nil/' \
+    go test -count=1 ./searchquery
+control "a search of a type that isn't known is read" internal/search/column/column.go \
+    's/if model == nil \{/if false {/' \
+    go test -count=1 ./searchquery
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \
