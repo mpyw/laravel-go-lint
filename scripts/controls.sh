@@ -4635,10 +4635,10 @@ control "a context in a short declaration isn't read" internal/appcontext/root/r
     's/declare\(id, i, n\.Rhs\)/declare(id, i, nil)/' \
     go test -count=1 ./appcontext
 control "a call of a variable function names one" internal/appcontext/entry/entry.go \
-    's/\t\tif fn == nil \{\n\t\t\treturn\n\t\t\}\n//' \
+    's/call\); fn != nil \{\n\t\t\tname/call); true {\n\t\t\tname/' \
     go test -count=1 ./appcontext
 control "the receiver of a method expression isn't an argument" internal/appcontext/entry/entry.go \
-    's/pass\.TypesInfo\.TypeOf\(call\.Fun\)\.\(\*types\.Signature\)\.Params\(\)/fn.Signature().Params()/' \
+    's/params := pass\.TypesInfo\.TypeOf[^\n]*\n/$&\t\tif fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {\n\t\t\tparams = fn.Signature().Params()\n\t\t}\n/' \
     go test -count=1 ./appcontext
 control "each argument has a parameter of its own" internal/appcontext/entry/entry.go \
     's/i < params\.Len\(\) && types/types/' \
@@ -4671,22 +4671,22 @@ control "a value that the framework adds to a context is none" internal/appconte
     's/return \[\]value\{\{kind: derived\}\}, result\{\}/return args[:1], result{}/' \
     go test -count=1 ./internal/appcontext/table
 control "a variable that a function literal assigns keeps its value" internal/appcontext/table/source_test.go \
-    's/for _, v := range w\.assigned\(n\.Body\) \{/for _, v := range w.assigned(n.Type) {/' \
+    's/for _, e := range assigned\(n\.Body\) \{/for _, e := range assigned(n.Type) {/' \
     go test -count=1 ./internal/appcontext/table
 control "a variable that another function may assign by its address keeps its value" internal/appcontext/table/source_test.go \
-    's/ && n\.Op == token\.AND \{/ \&\& n.Op == token.SUB {/' \
+    's/if n\.Op == token\.AND && !returned/if n.Op == token.SUB \&\& !returned/' \
     go test -count=1 ./internal/appcontext/table
 control "a variable that a loop assigns keeps its value" internal/appcontext/table/source_test.go \
-    's/for _, v := range w\.assigned\(stmt\) \{\n\t\tdelete\(w\.vars, v\)/for range w.assigned(stmt) {/' \
+    's/for _, e := range assigned\(stmt\) \{\n\t\tw\.set\(e, value\{\}\)/for range assigned(stmt) {/' \
     go test -count=1 ./internal/appcontext/table
 control "an unknown function leaves its arguments as they were" internal/appcontext/table/source_test.go \
-    's/if recv\.kind == built \|\| slices\.ContainsFunc\(args, [^\n]*\{\n/if recv.kind == built {\n/' \
+    's/\t\tif slices\.ContainsFunc\(args, value\.reaches\) \{\n\t\t\tw\.forget\(\)\n\t\t\}\n//' \
     go test -count=1 ./internal/appcontext/table
 control "a method leaves its receiver as it was" internal/appcontext/table/source_test.go \
-    's/if recv\.kind == built \|\| slices/if slices/' \
+    's/for name := range in\.spoiled \{/for name := range map[string]bool{} {/' \
     go test -count=1 ./internal/appcontext/table
 control "a struct has one variable" internal/appcontext/table/source_test.go \
-    's/\t\tw\.forget\(\)\n\t\tis = value\{\}/\t\tis = value{}/' \
+    's/; !own \{/; !own \&\& false {/' \
     go test -count=1 ./internal/appcontext/table
 control "a type assertion that fails gives nil" internal/appcontext/table/source_test.go \
     's/\{zero\(w\.info\.TypeOf\(e\.Type\)\), \{kind: no\}\}/{{kind: null}, {kind: no}}/' \
@@ -4694,14 +4694,119 @@ control "a type assertion that fails gives nil" internal/appcontext/table/source
 control "a deferred function that recovers leaves the panic" internal/appcontext/table/source_test.go \
     's/ && recovers\(w\.s\.decls\[fn\.Origin\(\)\]\.Body\) \{\n\t\t\tw\.left = true/ \&\& w.left {\n\t\t\tw.left = true/' \
     go test -count=1 ./internal/appcontext/table
-control "a receiver that a function makes has unknown fields" internal/appcontext/table/source_test.go \
-    's/return zero\(sel\.Type\(\)\), r/return value{}, r/' \
+control "a receiver that a function makes has unknown fields" internal/appcontext/table/value_test.go \
+    's/return zero\(t\)\n/return value{}\n/' \
     go test -count=1 ./internal/appcontext/table
 control --in-place "a context without the application has no want" testdata/appcontext/bare/bare.go \
     's/(config\.From\(context\.Background\(\)\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
 control --in-place "a context with the application has a want" testdata/appcontext/bare/fine.go \
     's/(func\(\) \{ _ = config\.From\(Request\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
+control "an address that a function returns is another function's" internal/appcontext/table/source_test.go \
+    's/token\.AND && !returned\[n\] \{/token.AND {\n\t\t\t\t_ = returned/' \
+    go test -count=1 ./internal/appcontext/table
+control "a copy of a struct is the struct" internal/appcontext/table/source_test.go \
+    's/; !own \{/; !own || true {/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function literal can't change the struct that it uses" internal/appcontext/table/source_test.go \
+    's/in: w, holds: holds\}/in: w, holds: holds \&\& false}/' \
+    go test -count=1 ./internal/appcontext/table
+control "what a call changes in one round of a loop isn't so in the next" internal/appcontext/table/source_test.go \
+    's/if len\(w\.spoiled\) == spoiled && w\.all == all \{/if len(w.spoiled) >= spoiled || w.all == all {/' \
+    go test -count=1 ./internal/appcontext/table
+control "a deferred call can't change what is returned" internal/appcontext/table/source_test.go \
+    's/(which may give what it changes\.\n)\t\tw\.forget\(\)\n/$1/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function returns what its first return gives" internal/appcontext/table/source_test.go \
+    's/range w\.gave\[1:\]/range w.gave[len(w.gave):]/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function without source leaves its arguments as they were" internal/appcontext/table/source_test.go \
+    's/case in == nil && \(recv/case in == nil \&\& false \&\& (recv/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function that gives a struct away leaves it as it was" internal/appcontext/table/source_test.go \
+    's/in != nil && in\.all:/in != nil \&\& in.all \&\& false:/' \
+    go test -count=1 ./internal/appcontext/table
+control "a switch on nothing may take any clause" internal/appcontext/table/source_test.go \
+    's/stmt\.Tag == nil && !branches\(stmt\)/stmt.Tag == nil \&\& !branches(stmt) \&\& false/' \
+    go test -count=1 ./internal/appcontext/table
+control "a number that a function refused may be zero" internal/appcontext/table/source_test.go \
+    's/cond\.Op != token\.LEQ/cond.Op != token.LSS/' \
+    go test -count=1 ./internal/appcontext/table
+control "a loop without a condition may not run" internal/appcontext/table/source_test.go \
+    's/ok && loop\.Cond == nil/ok \&\& loop.Cond == nil \&\& false/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function in a parameter isn't followed" internal/appcontext/table/source_test.go \
+    's/if fn = held\.fn; held\.recv != nil/if held.recv != nil/' \
+    go test -count=1 ./internal/appcontext/table
+control "a method in a parameter has no receiver" internal/appcontext/table/source_test.go \
+    's/recv = \*held\.recv/_ = *held.recv/' \
+    go test -count=1 ./internal/appcontext/table
+control "a call that is given nothing known makes nothing" internal/appcontext/table/source_test.go \
+    's/ && !makes\(fn\) \{/ {/' \
+    go test -count=1 ./internal/appcontext/table
+control "the length of nil isn't known" internal/appcontext/table/source_test.go \
+    's/(case \"len\":\n\t\tif args\[0\]\.kind == )null/$1some/' \
+    go test -count=1 ./internal/appcontext/table
+control "a copy of nil isn't nil" internal/appcontext/table/source_test.go \
+    's/\"Clip\", \"Clone\", \"Concat\"/\"Clip\"/' \
+    go test -count=1 ./internal/appcontext/table
+control "a receiver that may have an application is one without" internal/appcontext/table/unbound_test.go \
+    's/both\.kind == built && s\.holds\(st, methods\[of\], both\)/both.kind == built/' \
+    go test -count=1 ./internal/appcontext/table
+control "a constructor that needs a name has any" internal/appcontext/table/unbound_test.go \
+    's/gives\(fn, value\{\}, some\)/gives(fn, value{}, unknown)/' \
+    go test -count=1 ./internal/appcontext/table
+control "a returned function that may return first always panics" internal/appcontext/table/unbound_test.go \
+    's/ok && !w\.left && len\(w\.maybe\) == 0/ok/' \
+    go test -count=1 ./internal/appcontext/table
+control "a constructor of a receiver with fewer needs is in the table" internal/appcontext/table/unbound_test.go \
+    's/other\.of == of && within/other.of == of \&\& false \&\& within/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function that is given a query may change it" internal/appcontext/table/unbound_test.go \
+    's/\t\"go\.laravel\.com\/db\.Query\": +\"a method gives a new query\",\n//' \
+    go test -count=1 ./internal/appcontext/table
+control "the query of a model's schema isn't known" internal/appcontext/table/unbound_test.go \
+    's/\ts\.kept\[field\] = is\n/\t_ = field\n/' \
+    go test -count=1 ./internal/appcontext/table
+control --in-place "the receivers' table lacks a constructor" internal/appcontext/table/unbound.go \
+    's/\t\"go\.laravel\.com\/db\.TableSub\":[^\n]*\n//' \
+    go test -count=1 ./internal/appcontext/table
+control --in-place "the receivers' table has another name than the framework" internal/appcontext/table/unbound.go \
+    's/(Cache\)\.Has\": +)\"cache\.Memo\"/$1\"cache.Has\"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestEachReceiverWithoutAnApplicationPanics ./oracle'
+control --in-place "a method of a receiver isn't called" testdata/oracle/appcontext_unbound_test.go \
+    's/\t\"\(\*go\.laravel\.com\/db\.Query\)\.Distinct\":[^\n]*\n//' \
+    sh -c 'cd testdata && go test -count=1 -run TestEachReceiverWithoutAnApplicationPanics ./oracle'
+control --in-place "the returned functions' table has another name than the framework" internal/appcontext/table/unbound.go \
+    's/\"laravel\.OnceFor\"/\"laravel.Once\"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestEachReturnedFunctionPanics ./oracle'
+control "a receiver in a variable isn't followed" internal/appcontext/receiver/receiver.go \
+    's/return ast\.Unparen\(r\.roots\.Kept\(v\)\)/_ = v\n\n\treturn e/' \
+    go test -count=1 ./appcontext
+control "a constructor with a name that isn't constant has one" internal/appcontext/receiver/receiver.go \
+    's/; ok && r\.named\(call\) \{/; ok {/' \
+    go test -count=1 ./appcontext
+control "an empty name of a store is one" internal/appcontext/receiver/receiver.go \
+    's/constant\.StringVal\(value\) == \"\"/constant.StringVal(value) == \"-\"/' \
+    go test -count=1 ./appcontext
+control "any method gives what it was called on" internal/appcontext/receiver/receiver.go \
+    's/return table\.Unbound\[(r\.state\(calledOn\(call\)\))\]\.Gives\[fn\.FullName\(\)\]/return $1/' \
+    go test -count=1 ./appcontext
+control "a query's method with a type argument has no receiver" internal/appcontext/receiver/receiver.go \
+    's/\t\tfun = index\.X\n/\t\t_ = index.X\n/' \
+    go test -count=1 ./appcontext
+control "a function that laravel.Once returned isn't followed" internal/appcontext/receiver/receiver.go \
+    's/(table\.Returned\[fn\.FullName\(\)\]\n\n\t\treturn name, )ok/$1false/' \
+    go test -count=1 ./appcontext
+control "a method needs the application on any receiver" internal/appcontext/receiver/receiver.go \
+    's/name, ok = table\.Unbound\[r\.state\(calledOn\(call\)\)\]\.Needs\[fn\.FullName\(\)\]/name, ok = table.Unbound[\"go.laravel.com\/db.Table\"].Needs[fn.FullName()]/' \
+    go test -count=1 ./appcontext
+control --in-place "a query without an application has no want" testdata/appcontext/unbound/unbound.go \
+    's/(First\(context\.Background\(\)\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
+control --in-place "a query on a connection of its own has a want" testdata/appcontext/unbound/fine.go \
+    's/(On\(Conn\)\.Count\(context\.Background\(\)\) \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
 control "the application context page shows a report the analyzer doesn't give" docs/app-context.md \
     's/<code>date\.Now needs/<code>date.Today needs/' \

@@ -1,6 +1,7 @@
 // Package appcontext defines an analyzer that reports the calls of
 // go.laravel.com's functions whose context has no application, such as
-// config.From(context.Background()). Such a call panics each time it runs.
+// config.From(context.Background()) or model.Query[User]().First(t.Context()).
+// Such a call panics each time it runs.
 package appcontext
 
 import (

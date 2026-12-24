@@ -21,12 +21,14 @@ import (
 type source struct {
 	decls map[*types.Func]*ast.FuncDecl
 	infos map[*types.Package]*types.Info
+	// kept are the values of the fields that stored names.
+	kept map[*types.Var]value
 	// active are the functions being walked, so that a recursive one ends.
 	active map[*types.Func]bool
 }
 
 func newSource(pkgs []*packages.Package) *source {
-	s := &source{map[*types.Func]*ast.FuncDecl{}, map[*types.Package]*types.Info{}, map[*types.Func]bool{}}
+	s := &source{map[*types.Func]*ast.FuncDecl{}, map[*types.Package]*types.Info{}, map[*types.Var]value{}, map[*types.Func]bool{}}
 	for _, pkg := range pkgs {
 		s.infos[pkg.Types] = pkg.TypesInfo
 		for _, f := range pkg.Syntax {
@@ -39,28 +41,6 @@ func newSource(pkgs []*packages.Package) *source {
 	}
 
 	return s
-}
-
-// A kind is what the source knows of a value.
-type kind int
-
-const (
-	unknown kind = iota
-	null         // nil
-	yes          // true
-	no           // false
-	text         // a string that is known
-	bare         // a context without any value of the framework's
-	derived      // one that the framework added a value to, but no application
-	built        // a struct, or a pointer to one, made on the way
-)
-
-// A value is what the source knows of a value: its kind, the text of a string,
-// and the fields of a struct. A field that isn't there is zero.
-type value struct {
-	kind   kind
-	text   string
-	fields map[string]value
 }
 
 // A result is what a way through the code ends with: a panic, by its words, or
@@ -82,24 +62,40 @@ type walk struct {
 	// comes after only may happen.
 	left bool
 	// loose are the variables that other code may change at any time: a
-	// function literal assigns them, or something has their address.
+	// function literal assigns them, or something has their address. slack are
+	// the fields of which that is true.
 	loose map[types.Object]bool
+	slack map[string]bool
+	// spoiled are the fields of structs that the walk may have changed, which
+	// its caller may hold too. all says that it may be any.
+	spoiled map[string]bool
+	all     bool
+	// gave are the values of each return.
+	gave [][]value
 }
 
 // call walks fn, given a receiver and arguments. It returns the values that fn
 // returns, or the words of the panic that every way through fn ends with. The
 // panics that only some ways end with are added to maybe.
 func (s *source) call(fn *types.Func, recv value, args []value, maybe map[string]bool) result {
+	r, _ := s.walked(fn, recv, args, maybe)
+
+	return r
+}
+
+// walked is call, and the walk of fn, which is nil when nothing is known of what
+// fn does.
+func (s *source) walked(fn *types.Func, recv value, args []value, maybe map[string]bool) (result, *walk) {
 	fn = fn.Origin()
 	fd := s.decls[fn]
 	if fd == nil || s.active[fn] {
-		return result{}
+		return result{}, nil
 	}
 	s.active[fn] = true
 	defer delete(s.active, fn)
-	w := &walk{s: s, info: s.infos[fn.Pkg()], vars: map[types.Object]value{}, maybe: maybe, loose: map[types.Object]bool{}}
+	w := &walk{s: s, info: s.infos[fn.Pkg()], vars: map[types.Object]value{}, maybe: maybe, loose: map[types.Object]bool{}, slack: map[string]bool{}, spoiled: map[string]bool{}}
 	if recovers(fd.Body) {
-		return result{}
+		return result{}, nil
 	}
 	w.loosen(fd.Body)
 	sig := fn.Signature()
@@ -113,90 +109,131 @@ func (s *source) call(fn *types.Func, recv value, args []value, maybe map[string
 	}
 
 	r := w.block(fd.Body.List)
-	if !w.left {
-		return r
+	if r.panics != "" && !w.left {
+		return r, w
 	}
 	if ofContext(r.panics) {
 		maybe[r.panics] = true
 	}
 
-	return result{}
+	return result{returns: w.agreed()}, w
 }
 
-// loosen fills loose from a function's body.
+// agreed is what is known of the values that the function returns, whichever
+// return it comes to.
+func (w *walk) agreed() []value {
+	if len(w.gave) == 0 {
+		return nil
+	}
+	out := slices.Clone(w.gave[0])
+	for _, values := range w.gave[1:] {
+		if len(values) != len(out) {
+			return nil
+		}
+		for i, v := range values {
+			out[i] = meet(out[i], v)
+		}
+	}
+
+	return out
+}
+
+// loosen fills loose and slack from a function's body. A struct whose address is
+// only returned is no other code's until then.
 func (w *walk) loosen(body ast.Node) {
+	returned := map[ast.Expr]bool{}
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncLit:
-			for _, v := range w.assigned(n.Body) {
-				w.loose[v] = true
+			for _, e := range assigned(n.Body) {
+				w.slacken(e)
+			}
+		case *ast.ReturnStmt:
+			for _, e := range n.Results {
+				returned[e] = true
 			}
 		case *ast.UnaryExpr:
-			if id, ok := ast.Unparen(n.X).(*ast.Ident); ok && n.Op == token.AND {
-				w.loose[w.info.ObjectOf(id)] = true
+			if n.Op == token.AND && !returned[n] {
+				w.slacken(n.X)
 			}
 		}
 
 		return true
 	})
+	for name := range w.slack {
+		w.spoil(name)
+	}
 }
 
-// assigned are the variables that code assigns, or a part of which it assigns.
-func (w *walk) assigned(code ast.Node) (vars []types.Object) {
-	add := func(e ast.Expr) {
-		if v := w.variable(e); v != nil {
-			vars = append(vars, v)
-		}
+func (w *walk) slacken(e ast.Expr) {
+	if id, ok := ast.Unparen(e).(*ast.Ident); ok {
+		w.loose[w.info.ObjectOf(id)] = true
 	}
+	for _, name := range selected(e) {
+		w.slack[name] = true
+	}
+}
+
+// assigned are the expressions that code assigns.
+func assigned(code ast.Node) (all []ast.Expr) {
 	ast.Inspect(code, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.AssignStmt:
-			for _, e := range n.Lhs {
-				add(e)
-			}
+			all = append(all, n.Lhs...)
 		case *ast.RangeStmt:
-			add(n.Key)
-			add(n.Value)
+			all = append(all, n.Key, n.Value)
 		case *ast.IncDecStmt:
-			add(n.X)
+			all = append(all, n.X)
 		}
 
 		return true
 	})
 
-	return vars
+	return all
 }
 
-// variable is the one that e is, or is a part of, or nil.
-func (w *walk) variable(e ast.Expr) types.Object {
+// selected are the names of the fields on the way to e, the last first.
+func selected(e ast.Expr) (names []string) {
 	for {
 		switch x := e.(type) {
-		case *ast.Ident:
-			return w.info.ObjectOf(x)
 		case *ast.ParenExpr:
 			e = x.X
 		case *ast.SelectorExpr:
+			names = append(names, x.Sel.Name)
 			e = x.X
 		case *ast.IndexExpr:
 			e = x.X
 		case *ast.StarExpr:
 			e = x.X
 		default:
-			return nil
+			return names
 		}
 	}
 }
 
 // forget drops what is known of every struct made on the way, once code may have
-// changed one of them. Two variables may point to the same.
+// changed any of them.
 func (w *walk) forget() {
-	maps.DeleteFunc(w.vars, func(_ types.Object, v value) bool { return v.kind == built })
+	w.all = true
+	maps.DeleteFunc(w.vars, func(_ types.Object, v value) bool { return v.reaches() })
+}
+
+// spoil drops what is known of a field in every struct, once code may have
+// changed it in one. Two variables may point to the same.
+func (w *walk) spoil(name string) {
+	w.spoiled[name] = true
+	for v, is := range w.vars {
+		w.vars[v] = is.without(name)
+	}
 }
 
 // know notes what v is.
 func (w *walk) know(v types.Object, is value) {
 	if w.loose[v] {
 		is = value{}
+	}
+	for name := range w.slack {
+		is = is.without(name)
 	}
 	w.vars[v] = is
 }
@@ -259,7 +296,8 @@ func (w *walk) stmt(stmt ast.Stmt) result {
 		if r.ended {
 			return r
 		}
-		return result{returns: values, ended: true}
+		w.gave = append(w.gave, values)
+		return over
 	case *ast.IfStmt:
 		return w.branch(stmt)
 	case *ast.DeferStmt:
@@ -267,6 +305,8 @@ func (w *walk) stmt(stmt ast.Stmt) result {
 		if fn := typeutil.StaticCallee(w.info, stmt.Call); fn != nil && w.s.decls[fn.Origin()] != nil && recovers(w.s.decls[fn.Origin()].Body) {
 			w.left = true
 		}
+		// It runs after the return, which may give what it changes.
+		w.forget()
 		return result{}
 	case *ast.GoStmt, *ast.EmptyStmt, *ast.IncDecStmt, *ast.SendStmt:
 		return result{}
@@ -285,6 +325,9 @@ func (w *walk) stmt(stmt ast.Stmt) result {
 	case *ast.SwitchStmt:
 		if r := w.first(stmt.Init, stmt.Tag); r.ended {
 			return r
+		}
+		if stmt.Tag == nil && !branches(stmt) {
+			return w.choice(stmt.Body.List)
 		}
 	case *ast.TypeSwitchStmt:
 		if r := w.first(stmt.Init, nil); r.ended {
@@ -336,7 +379,78 @@ func (w *walk) branch(stmt *ast.IfStmt) result {
 		return w.block(otherwise)
 	}
 
-	return w.either(stmt.Body.List, otherwise)
+	r = w.either(stmt.Body.List, otherwise)
+	if v := w.refused(stmt); v != nil && !r.ended {
+		w.know(v, value{kind: positive})
+	}
+
+	return r
+}
+
+func branches(code ast.Node) bool {
+	found := false
+	ast.Inspect(code, func(n ast.Node) bool {
+		_, ok := n.(*ast.BranchStmt)
+		found = found || ok
+
+		return !found
+	})
+
+	return found
+}
+
+// choice walks the clauses of a switch on nothing: those that may be the first
+// whose condition is true.
+func (w *walk) choice(clauses []ast.Stmt) result {
+	var ways [][]ast.Stmt
+	var otherwise []ast.Stmt
+	for _, clause := range clauses {
+		clause := clause.(*ast.CaseClause)
+		if clause.List == nil {
+			otherwise = clause.Body
+			continue
+		}
+		cond := value{kind: no}
+		for _, e := range clause.List {
+			v, r := w.expr(e)
+			if r.ended {
+				return r
+			}
+			if cond.kind == no || v.kind == yes {
+				cond = v
+			}
+		}
+		if cond.kind != no {
+			ways = append(ways, clause.Body)
+		}
+		if cond.kind == yes {
+			return w.either(ways...)
+		}
+	}
+
+	return w.either(append(ways, otherwise)...)
+}
+
+// refused is the variable that a statement of the form if x <= 0 { panic(...) }
+// leaves only when it is positive, or nil.
+func (w *walk) refused(stmt *ast.IfStmt) types.Object {
+	cond, ok := stmt.Cond.(*ast.BinaryExpr)
+	if !ok || cond.Op != token.LEQ || types.ExprString(cond.Y) != "0" || len(stmt.Body.List) != 1 {
+		return nil
+	}
+	x, ok := cond.X.(*ast.Ident)
+	if !ok {
+		return nil
+	}
+	e, ok := stmt.Body.List[0].(*ast.ExprStmt)
+	if !ok {
+		return nil
+	}
+	if call, ok := e.X.(*ast.CallExpr); !ok || types.ExprString(call.Fun) != "panic" {
+		return nil
+	}
+
+	return w.info.ObjectOf(x)
 }
 
 // either walks several ways that the code may take. A panic for another mistake
@@ -367,16 +481,13 @@ func (w *walk) either(ways ...[]ast.Stmt) result {
 		return over
 	}
 	for v, known := range after[0] {
-		if !slices.ContainsFunc(after, func(vars map[types.Object]value) bool { return !same(vars[v], known) }) {
-			w.vars[v] = known
+		for _, vars := range after[1:] {
+			known = meet(known, vars[v])
 		}
+		w.vars[v] = known
 	}
 
 	return result{}
-}
-
-func same(a, b value) bool {
-	return a.kind == b.kind && a.text == b.text && maps.EqualFunc(a.fields, b.fields, same)
 }
 
 // ofContext reports whether a panic says that ctx lacks something.
@@ -387,8 +498,12 @@ func ofContext(words string) bool {
 // parts walks a loop, a switch, or a select, which may run any part of its body,
 // or none, and in a loop more than once. So nothing is known of what it assigns.
 func (w *walk) parts(stmt ast.Stmt) result {
-	for _, v := range w.assigned(stmt) {
-		delete(w.vars, v)
+	for _, e := range assigned(stmt) {
+		w.set(e, value{})
+	}
+	// A loop without a condition runs at least once.
+	if loop, ok := stmt.(*ast.ForStmt); ok && loop.Cond == nil {
+		return w.either(loop.Body.List)
 	}
 	ways := [][]ast.Stmt{nil}
 	ast.Inspect(stmt, func(n ast.Node) bool {
@@ -412,6 +527,21 @@ func (w *walk) parts(stmt ast.Stmt) result {
 		return true
 	})
 
+	// What a call changes in one round is so in the next.
+	spoiled, all := len(w.spoiled), w.all
+	before := w.vars
+	r := w.either(ways...)
+	if len(w.spoiled) == spoiled && w.all == all {
+		return r
+	}
+	w.vars = maps.Clone(before)
+	for name := range w.spoiled {
+		w.spoil(name)
+	}
+	if w.all {
+		w.forget()
+	}
+
 	return w.either(ways...)
 }
 
@@ -431,18 +561,67 @@ func (w *walk) assign(lhs, rhs []ast.Expr) result {
 	return result{}
 }
 
-// set notes what is assigned to e. An assignment to a part of a variable, such
-// as a field, leaves the variable unknown.
+// set notes what is assigned to e: a variable, or a field, whose struct another
+// variable may point to unless it is the variable's own.
 func (w *walk) set(e ast.Expr, is value) {
-	v := w.variable(e)
-	if v == nil {
+	switch e := e.(type) {
+	case nil:
+		return
+	case *ast.Ident:
+		if v := w.info.ObjectOf(e); v != nil {
+			w.know(v, is)
+		}
+		return
+	case *ast.SelectorExpr:
+		id, ok := e.X.(*ast.Ident)
+		if !ok || w.info.Selections[e] == nil {
+			break
+		}
+		v := w.info.ObjectOf(id)
+		if _, own := v.Type().Underlying().(*types.Struct); !own {
+			w.spoil(e.Sel.Name)
+		}
+		known := w.vars[v]
+		if known.kind != built {
+			break
+		}
+		if len(w.info.Selections[e].Index()) == 1 {
+			w.know(v, known.with(e.Sel.Name, is))
+		} else {
+			w.spoil(e.Sel.Name)
+		}
 		return
 	}
-	if _, whole := ast.Unparen(e).(*ast.Ident); !whole {
-		w.forget()
-		is = value{}
+	names := selected(e)
+	for _, name := range names {
+		w.spoil(name)
 	}
-	w.know(v, is)
+	if id, ok := base(e).(*ast.Ident); ok && len(names) == 0 {
+		delete(w.vars, w.info.ObjectOf(id))
+	}
+	// A struct that is copied isn't the one that other code holds.
+	_, copied := w.info.TypeOf(e).Underlying().(*types.Struct)
+	if _, whole := e.(*ast.StarExpr); whole || is.reaches() && !copied {
+		w.forget()
+	}
+}
+
+// base is what e is a part of.
+func base(e ast.Expr) ast.Expr {
+	for {
+		switch x := e.(type) {
+		case *ast.ParenExpr:
+			e = x.X
+		case *ast.SelectorExpr:
+			e = x.X
+		case *ast.IndexExpr:
+			e = x.X
+		case *ast.StarExpr:
+			e = x.X
+		default:
+			return e
+		}
+	}
 }
 
 // exprs evaluates each of several expressions, or the one that gives several
@@ -490,6 +669,8 @@ func (w *walk) expr(e ast.Expr) (value, result) {
 			return value{kind: text, text: constant.StringVal(tv.Value)}, result{}
 		case constant.Bool:
 			return truth(constant.BoolVal(tv.Value)), result{}
+		case constant.Int:
+			return value{kind: number, text: tv.Value.ExactString()}, result{}
 		}
 		return value{}, result{}
 	} else if tv.IsNil() {
@@ -499,7 +680,18 @@ func (w *walk) expr(e ast.Expr) (value, result) {
 	case *ast.ParenExpr:
 		return w.expr(e.X)
 	case *ast.Ident:
+		if fn, ok := w.info.Uses[e].(*types.Func); ok {
+			return value{kind: function, fn: fn}, result{}
+		}
 		return w.vars[w.info.ObjectOf(e)], result{}
+	case *ast.FuncLit:
+		holds := false
+		ast.Inspect(e, func(n ast.Node) bool {
+			id, ok := n.(*ast.Ident)
+			holds = holds || ok && w.vars[w.info.Uses[id]].reaches()
+			return !holds
+		})
+		return value{kind: closure, lit: e, in: w, holds: holds}, result{}
 	case *ast.CallExpr:
 		values, r := w.callExpr(e)
 		if len(values) == 0 {
@@ -524,6 +716,9 @@ func (w *walk) expr(e ast.Expr) (value, result) {
 	case *ast.CompositeLit:
 		return w.composite(e)
 	case *ast.TypeAssertExpr, *ast.IndexExpr, *ast.SliceExpr, *ast.KeyValueExpr:
+		if ix, ok := e.(*ast.IndexExpr); ok && w.info.Types[ix.Index].IsType() {
+			return w.expr(ix.X)
+		}
 		// Each may hold calls. What it gives isn't known.
 		var r result
 		ast.Inspect(e, func(n ast.Node) bool {
@@ -540,54 +735,34 @@ func (w *walk) expr(e ast.Expr) (value, result) {
 	return value{}, result{}
 }
 
-func truth(b bool) value {
-	if b {
-		return value{kind: yes}
-	}
-
-	return value{kind: no}
-}
-
 func (w *walk) field(e *ast.SelectorExpr) (value, result) {
 	sel := w.info.Selections[e]
 	if sel == nil {
+		if fn, ok := w.info.Uses[e.Sel].(*types.Func); ok {
+			return value{kind: function, fn: fn}, result{}
+		}
 		return value{}, result{}
 	}
 	v, r := w.expr(e.X)
-	if v.kind != built || sel.Kind() != types.FieldVal || len(sel.Index()) != 1 {
+	switch sel.Kind() {
+	case types.MethodVal:
+		return value{kind: function, fn: sel.Obj().(*types.Func), recv: &v}, r
+	case types.MethodExpr:
 		return value{}, r
 	}
-	if f, ok := v.fields[e.Sel.Name]; ok {
-		return f, r
+	if len(sel.Index()) != 1 {
+		return value{}, r
+	}
+	if v.kind == built {
+		return v.field(e.Sel.Name), r
 	}
 
-	return zero(sel.Type()), r
-}
-
-func zero(t types.Type) value {
-	if _, ok := t.(*types.TypeParam); ok {
-		return value{}
-	}
-	switch t := t.Underlying().(type) {
-	case *types.Pointer, *types.Interface, *types.Signature, *types.Map, *types.Slice, *types.Chan:
-		return value{kind: null}
-	case *types.Struct:
-		return value{kind: built}
-	case *types.Basic:
-		switch {
-		case t.Info()&types.IsBoolean != 0:
-			return value{kind: no}
-		case t.Info()&types.IsString != 0:
-			return value{kind: text}
-		}
-	}
-
-	return value{}
+	return w.s.keeps(sel.Obj().(*types.Var).Origin()), r
 }
 
 func (w *walk) composite(e *ast.CompositeLit) (value, result) {
 	t, isStruct := w.info.TypeOf(e).Underlying().(*types.Struct)
-	v := value{kind: built, fields: map[string]value{}}
+	v := value{kind: built, typ: w.info.TypeOf(e), fields: map[string]value{}}
 	for i, elt := range e.Elts {
 		name := ""
 		if kv, ok := elt.(*ast.KeyValueExpr); ok {
@@ -638,16 +813,9 @@ func (w *walk) binary(e *ast.BinaryExpr) (value, result) {
 		if x.kind == text && y.kind == text {
 			return value{kind: text, text: x.text + y.text}, result{}
 		}
-	case token.EQL, token.NEQ:
-		if x.kind == null {
-			x, y = y, x
-		}
-		if y.kind == null && x.kind != unknown {
-			return truth((x.kind == null) == (e.Op == token.EQL)), result{}
-		}
 	}
 
-	return value{}, result{}
+	return compared(e.Op.String(), x, y), result{}
 }
 
 func (w *walk) callExpr(e *ast.CallExpr) ([]value, result) {
@@ -659,7 +827,7 @@ func (w *walk) callExpr(e *ast.CallExpr) ([]value, result) {
 	case *ast.IndexListExpr:
 		fun = ix.X
 	}
-	if sel, ok := fun.(*ast.SelectorExpr); ok && w.info.Selections[sel] != nil {
+	if sel, ok := fun.(*ast.SelectorExpr); ok && w.info.Selections[sel] != nil && w.info.Selections[sel].Kind() == types.MethodVal {
 		v, r := w.expr(sel.X)
 		if r.ended {
 			return nil, r
@@ -670,10 +838,6 @@ func (w *walk) callExpr(e *ast.CallExpr) ([]value, result) {
 	if r.ended {
 		return nil, r
 	}
-	// The call may change what it is given, whether its source is known or not.
-	if recv.kind == built || slices.ContainsFunc(args, func(v value) bool { return v.kind == built }) {
-		defer w.forget()
-	}
 	if tv := w.info.Types[e.Fun]; tv.IsType() {
 		return args, result{}
 	} else if tv.IsBuiltin() {
@@ -681,6 +845,19 @@ func (w *walk) callExpr(e *ast.CallExpr) ([]value, result) {
 	}
 	fn, _ := typeutil.Callee(w.info, e).(*types.Func)
 	if fn == nil {
+		// A variable or a field may hold a function that is known.
+		held, r := w.expr(fun)
+		if r.ended {
+			return nil, r
+		}
+		if fn = held.fn; held.recv != nil {
+			recv = *held.recv
+		}
+	}
+	if fn == nil {
+		if slices.ContainsFunc(args, value.reaches) {
+			w.forget()
+		}
 		return nil, result{}
 	}
 	if recv.kind == bare || recv.kind == derived {
@@ -693,16 +870,38 @@ func (w *walk) callExpr(e *ast.CallExpr) ([]value, result) {
 		}
 		return args[:1], result{}
 	}
-	knows := func(v value) bool { return v.kind == bare || v.kind == derived || v.kind == built || v.kind == text }
-	if !knows(recv) && !slices.ContainsFunc(args, knows) && len(args) > 0 {
+	if fn.Pkg() != nil && fn.Pkg().Path() == "slices" && slices.Contains([]string{"Clip", "Clone", "Concat"}, fn.Name()) {
+		// Each gives nil for nothing but nil.
+		if !slices.ContainsFunc(args, func(v value) bool { return v.kind != null }) {
+			return []value{{kind: null}}, result{}
+		}
 		return nil, result{}
 	}
-	got := w.s.call(fn, recv, args, w.maybe)
+	// A call that is given nothing known may still make a struct.
+	if recv.kind == unknown && !slices.ContainsFunc(args, func(v value) bool { return v.kind != unknown }) && len(args) > 0 && !makes(fn) {
+		return nil, result{}
+	}
+	got, in := w.s.walked(fn, recv, args, w.maybe)
+	switch {
+	case in == nil && (recv.reaches() || slices.ContainsFunc(args, value.reaches)), in != nil && in.all:
+		w.forget()
+	case in != nil:
+		for name := range in.spoiled {
+			w.spoil(name)
+		}
+	}
 	if got.panics != "" {
 		return nil, got
 	}
 
 	return got.returns, result{}
+}
+
+// makes reports whether fn gives one exported struct of the framework.
+func makes(fn *types.Func) bool {
+	results := fn.Signature().Results()
+
+	return results.Len() == 1 && nameOf(results.At(0).Type()) != nil
 }
 
 // lookup is what a method of a context without the application gives. No
@@ -726,7 +925,11 @@ func (w *walk) builtin(e *ast.CallExpr, args []value) ([]value, result) {
 	switch types.ExprString(e.Fun) {
 	case "new":
 		if _, ok := w.info.TypeOf(e.Args[0]).Underlying().(*types.Struct); ok {
-			return []value{{kind: built}}, result{}
+			return []value{{kind: built, typ: w.info.TypeOf(e.Args[0])}}, result{}
+		}
+	case "len":
+		if args[0].kind == null {
+			return []value{{kind: number, text: "0"}}, result{}
 		}
 	case "panic":
 		words := args[0].text
