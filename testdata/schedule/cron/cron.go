@@ -48,15 +48,15 @@ var Cron = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 1,15 jan,DEC ſun") },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0-59/15 */2 L,1 FEB-nov 1-5/2") },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron(expr) },
-	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("*/5 8-17 * *") },                   // want `the task emails:send: the cron expression "\*/5 8-17 \* \*" needs five fields, such as \*/5 8-17 \* \* MON-FRI`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("*/5 8-17 * *") },                   // want `the task emails:send: the cron expression "\*/5 8-17 \* \*" needs five fields, such as \*/5 8-17 \* \* MON-FRI$`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 * * 8") },                      // want `the task emails:send: the cron expression "0 0 \* \* 8": the day of the week "8" isn't from 0 to 7`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0  0 * * 8") },                     // want `the task emails:send: the cron expression "0 0 \* \* 8": the day of the week "8" isn't from 0 to 7`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("*/0 * * * *") },                    // want `the task emails:send: the cron expression "\*/0 \* \* \* \*": the minute step "0" isn't a whole number above zero`
-	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* 17-8 * * *") },                   // want `the task emails:send: the cron expression "\* 17-8 \* \* \*": the hour range "17-8" runs backward`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* 17-8 * * *") },                   // want `the task emails:send: the cron expression "\* 17-8 \* \* \*": the hour range "17-8" runs backward(?<hint> \(to go past 23, write 17-23,0-8\))$`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* * * FOO *") },                    // want `the task emails:send: the cron expression "\* \* \* FOO \*": the month "FOO" isn't from 1 to 12`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* * L,32 * *") },                   // want `the task emails:send: the cron expression "\* \* L,32 \* \*": the day of the month "32" isn't from 1 to 31`
-	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* * * * -1") },                     // want `the task emails:send: the cron expression "\* \* \* \* -1": the day of the week "" isn't from 0 to 7`
-	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* * * * MON-") },                   // want `the task emails:send: the cron expression "\* \* \* \* MON-": the day of the week "" isn't from 0 to 7`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* * * * -1") },                     // want `the task emails:send: the cron expression "\* \* \* \* -1": the day of the week "" isn't from 0 to 7(?<hint> \("-1" is read as a range without a start\))$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* * * * MON-") },                   // want `the task emails:send: the cron expression "\* \* \* \* MON-": the day of the week "" isn't from 0 to 7$`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* * * * 1/x") },                    // want `the task emails:send: the cron expression "\* \* \* \* 1/x": the day of the week step "x" isn't a whole number above zero`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("60 24 * * *") },                    // want `the task emails:send: the cron expression "60 24 \* \* \*": the minute "60" isn't from 0 to 59`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0/9223372036854775807 99 * * *") }, // want `the task emails:send: the cron expression "0/9223372036854775807 99 \* \* \*": the hour "99" isn't from 0 to 23`
@@ -64,6 +64,34 @@ var Cron = []func(Ctx, *Sched){
 	// negative shift before the hour is read. The panic is a runtime
 	// error, not the framework's words, so the analyzer is silent.
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("1/9223372036854775807 99 * * *") },
+	// A range that runs backward is two, up to the end of its field and from its start.
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("50-0 * * * *") },    // want `the task emails:send: the cron expression "50-0 \* \* \* \*": the minute range "50-0" runs backward(?<hint> \(to go past 59, write 50-59,0\))$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("59-10 * * * *") },   // want `the task emails:send: the cron expression "59-10 \* \* \* \*": the minute range "59-10" runs backward(?<hint> \(to go past 59, write 59,0-10\))$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 25-5 * *") },    // want `the task emails:send: the cron expression "0 0 25-5 \* \*": the day of the month range "25-5" runs backward(?<hint> \(to go past 31, write 25-31,1-5\))$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 1 nov-2 *") },   // want `the task emails:send: the cron expression "0 0 1 nov-2 \*": the month range "nov-2" runs backward(?<hint> \(to go past DEC, write nov-DEC,1-2\))$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 1 11-FEB *") },  // want `the task emails:send: the cron expression "0 0 1 11-FEB \*": the month range "11-FEB" runs backward(?<hint> \(to go past 12, write 11-12,JAN-FEB\))$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 * * FRI-MON") }, // want `the task emails:send: the cron expression "0 0 \* \* FRI-MON": the day of the week range "FRI-MON" runs backward(?<hint> \(to go past SAT, write FRI-SAT,SUN-MON\))$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 * * SAT-SUN") }, // want `the task emails:send: the cron expression "0 0 \* \* SAT-SUN": the day of the week range "SAT-SUN" runs backward(?<hint> \(to go past SAT, write SAT,SUN\))$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 * * 7-1") },     // want `the task emails:send: the cron expression "0 0 \* \* 7-1": the day of the week range "7-1" runs backward(?<hint> \(to go past 6, write 7,0-1\))$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 24-5 * * *") },    // want `the task emails:send: the cron expression "0 24-5 \* \* \*": the hour "24" isn't from 0 to 23$`
+	// The steps of the two would start again at midnight.
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 17-8/2 * * *") }, // want `the task emails:send: the cron expression "0 17-8/2 \* \* \*": the hour range "17-8" runs backward$`
+	// The hours after midnight are those of the next day, and the minutes of the next hour.
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* 17-8 * * MON") }, // want `the task emails:send: the cron expression "\* 17-8 \* \* MON": the hour range "17-8" runs backward$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("50-10 17 * * *") }, // want `the task emails:send: the cron expression "50-10 17 \* \* \*": the minute range "50-10" runs backward$`
+	// What the hints say to write.
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("* 17-23,0-8 * * *") },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("50-59,0 * * * *") },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("59,0-10 * * * *") },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 25-31,1-5 * *") },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 1 nov-DEC,1-2 *") },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 1 11-12,JAN-FEB *") },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 * * FRI-SAT,SUN-MON") },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 * * SAT,SUN") },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 * * 7,0-1") },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Days(time.Monday) },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").DaysOfMonth(1) },
+	func(_ Ctx, s *Sched) { s.Command("emails:send # a comment").Hourly() },
 }
 
 // Times are the cases of the methods that take a time of day.
@@ -102,12 +130,12 @@ var Frequencies = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { s.Command("emails:send").QuarterlyOn(31, "23:00").TwiceDailyAt(0, 23, 59) },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").HourlyAt(n) },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").HourlyAt(60) },             // want `the task emails:send: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`
-	func(_ Ctx, s *Sched) { s.Command("emails:send").HourlyAt(-1) },             // want `the task emails:send: the cron expression "-1 \* \* \* \*": the minute "" isn't from 0 to 59`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").HourlyAt(-1) },             // want `the task emails:send: the cron expression "-1 \* \* \* \*": the minute "" isn't from 0 to 59(?<hint> \("-1" is read as a range without a start\))$`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").MonthlyOn(0, "10:00") },    // want `the task emails:send: the cron expression "0 10 0 \* \*": the day of the month "0" isn't from 1 to 31`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").TwiceDaily(9, 24) },        // want `the task emails:send: the cron expression "0 9,24 \* \* \*": the hour "24" isn't from 0 to 23`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").TwiceDailyAt(1, 2, 75) },   // want `the task emails:send: the cron expression "75 1,2 \* \* \*": the minute "75" isn't from 0 to 59`
-	func(_ Ctx, s *Sched) { s.Command("emails:send").Days() },                   // want `the task emails:send: the cron expression "\* \* \* \* " needs five fields, such as \*/5 8-17 \* \* MON-FRI`
-	func(_ Ctx, s *Sched) { s.Command("emails:send").DaysOfMonth() },            // want `the task emails:send: the cron expression "0 0  \* \*" needs five fields, such as \*/5 8-17 \* \* MON-FRI`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Days() },                   // want `the task emails:send: the cron expression "\* \* \* \* " needs five fields, such as \*/5 8-17 \* \* MON-FRI(?<hint> \(give Days a day, such as time\.Monday\))$`
+	func(_ Ctx, s *Sched) { s.Command("emails:send").DaysOfMonth() },            // want `the task emails:send: the cron expression "0 0  \* \*" needs five fields, such as \*/5 8-17 \* \* MON-FRI(?<hint> \(give DaysOfMonth a day, such as 1\))$`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Days(time.Weekday(9)) },    // want `the task emails:send: the cron expression "\* \* \* \* 9": the day of the week "9" isn't from 0 to 7`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").DaysOfMonth(1, 32) },       // want `the task emails:send: the cron expression "0 0 1,32 \* \*": the day of the month "32" isn't from 1 to 31`
 	func(_ Ctx, s *Sched) { s.Command("emails:send").YearlyOn(13, 1, "00:00") }, // want `the task emails:send: the cron expression "0 0 1 13 \*": the month "13" isn't from 1 to 12`
@@ -208,8 +236,8 @@ var Kinds = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { s.Command(`emails:send "unclosed`).HourlyAt(60) },  // want `the task emails:send "unclosed: the command line "emails:send \\"unclosed" has an unmatched quote or escape`
 	func(_ Ctx, s *Sched) { s.Command("emails:send 'unclosed ").HourlyAt(60) }, // want `the task emails:send 'unclosed: the command line "emails:send 'unclosed" has an unmatched quote or escape`
 	func(_ Ctx, s *Sched) { s.Command(`emails:send \`).HourlyAt(60) },          // want `the task emails:send \\: the command line "emails:send \\\\" has an unmatched quote or escape`
-	func(_ Ctx, s *Sched) { s.Command("# a comment").HourlyAt(60) },            // want `the task # a comment: the command line is empty`
-	func(_ Ctx, s *Sched) { s.Command("   ").HourlyAt(60) },                    // want `the task : the command line is empty`
+	func(_ Ctx, s *Sched) { s.Command("# a comment").HourlyAt(60) },            // want `the task # a comment: the command line is empty(?<hint> \(put the command before the #, which starts a comment\))$`
+	func(_ Ctx, s *Sched) { s.Command("   ").HourlyAt(60) },                    // want `the task : the command line is empty$`
 	// An overlap lock needs a lifetime longer than zero. It fails where
 	// it is called, before the kind checks.
 	func(_ Ctx, s *Sched) { s.Call("report", run).WithoutOverlappingFor(0).HourlyAt(60) }, // want `the task report: the overlap lock needs a lifetime longer than zero, but it was given 0s`
@@ -259,7 +287,7 @@ var Chains = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { s.Call("report", run).HourlyAt(60).Hourly() },
 	func(_ Ctx, s *Sched) { s.Call("report", run).HourlyAt(60).At("10:00") },
 	func(_ Ctx, s *Sched) { s.Call("report", run).Cron("0 0 * * 8").Days(1) },
-	func(_ Ctx, s *Sched) { s.Call("report", run).Cron("0 0 * * *").DaysOfMonth() }, // want `the task report: the cron expression "0 0  \* \*" needs five fields, such as \*/5 8-17 \* \* MON-FRI`
+	func(_ Ctx, s *Sched) { s.Call("report", run).Cron("0 0 * * *").DaysOfMonth() }, // want `the task report: the cron expression "0 0  \* \*" needs five fields, such as \*/5 8-17 \* \* MON-FRI(?<hint> \(give DaysOfMonth a day, such as 1\))$`
 	// A method, a constructor, or the schedule in parentheses is the same
 	// call.
 	func(_ Ctx, s *Sched) { (s).Call("report", run).HourlyAt(60) }, // want `the task report: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`

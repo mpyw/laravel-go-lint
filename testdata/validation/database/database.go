@@ -39,6 +39,9 @@ type author struct {
 	Name string
 }
 
+// crew has no field that the rule compares.
+type crew struct{ Names []string }
+
 // stamp is a time without the methods of time.Time.
 type stamp time.Time
 
@@ -98,6 +101,8 @@ type post struct {
 	Any      []any
 	Author   author `json:"author"`
 	Editor   *author
+	Late     validation.Sometimes[author]
+	Crew     crew
 	Authors  []author
 	Pointeds []pointed
 	Odds     []odd
@@ -305,11 +310,24 @@ var Fields = []Case{
 	// A struct is a value even when nothing in it is set.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{}
-		return validation.Validate(ctx, &f, rule.Field(&f.Author, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.author fails for every value, without a query: it can't compare database\.author with a column$`
+		return validation.Validate(ctx, &f, rule.Field(&f.Author, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.author fails for every value, without a query, since it can't compare a struct with a column: give the rule to the field of database\.author whose value the column holds$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Editor: &author{}}
 		return validation.Validate(ctx, &f, rule.Field(&f.Editor, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Editor fails for every value, without a query: it can't compare \*database\.author with a column$`
+	},
+	func(ctx context.Context) (validation.Errors, error) {
+		f := post{Late: validation.Sometimes[author]{Present: true}}
+		return validation.Validate(ctx, &f, rule.Field(&f.Late, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Late fails for every value, without a query: it can't compare validation\.Sometimes\[example\.com/app/validation/database\.author\] with a column$`
+	},
+	func(ctx context.Context) (validation.Errors, error) {
+		f := post{}
+		return validation.Validate(ctx, &f, rule.Field(&f.Crew, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.Crew fails for every value, without a query: it can't compare database\.crew with a column$`
+	},
+	// No pointer leads to a field of an element.
+	func(ctx context.Context) (validation.Errors, error) {
+		f := post{Authors: []author{{}}}
+		return validation.Validate(ctx, &f, rule.Field(&f.Authors, rule.Each(rule.Exists("tags", "id")))) // want `rule\.Exists on database\.post\.Authors\.\* fails for every value, without a query: it can't compare database\.author with a column$`
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Stamp: stamp(time.Now())}
@@ -325,6 +343,10 @@ var Fields = []Case{
 	},
 
 	// These have a value to compare.
+	func(ctx context.Context) (validation.Errors, error) {
+		f := post{Author: author{Name: "a"}}
+		return validation.Validate(ctx, &f, rule.Field(&f.Author.Name, rule.Exists("tags", "name")))
+	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Name: "a"}
 		return validation.Validate(ctx, &f, rule.Field(&f.Name, rule.Exists("tags", "id")))
@@ -446,7 +468,7 @@ var Inputs = []Case{
 	},
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Author: author{Name: "a"}}
-		rules := validation.For(&f, rule.Field(&f.Author, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.author fails for every value, without a query: it can't compare database\.author with a column$`
+		rules := validation.For(&f, rule.Field(&f.Author, rule.Exists("tags", "id"))) // want `rule\.Exists on database\.post\.author fails for every value, without a query, since it can't compare a struct with a column: give the rule to the field of database\.author whose value the column holds$`
 		return validation.Validator{Rules: rules}.Validate(ctx, validation.Input{Target: &f, Data: map[string]any{"author": map[string]any{"Name": "a"}}})
 	},
 	func(ctx context.Context) (validation.Errors, error) {

@@ -54,7 +54,7 @@ var Order = []func(r *web.Request){
 	func(r *web.Request) {
 		type form struct {
 			Row  shared.Listed
-			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+			Tags []validation.Sometimes[string] // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Tags as validation\.Sometimes\[\[\]string\]\))$`
 		}
 		_, _ = r.Validate[form]()
 	},

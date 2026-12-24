@@ -1054,7 +1054,7 @@ func (ch *checker) embedCondition(m *schema.Model, s str) {
 	if operator == "=" {
 		switch {
 		case c.Spec.Gives != "":
-			ch.embedGiven(m, s.value, s.expr, c.Spec.Gives)
+			ch.embedGiven(m, s.value, s.expr, c.Spec.Gives, "the string is the login: set Username to a column that holds it")
 		case c.Spec.Value != 0 && c.Spec.Value < len(c.Expr.Args):
 			ch.embedValue(m, s.value, c.Expr.Args[c.Spec.Value])
 		}
@@ -1160,11 +1160,11 @@ func (ch *checker) embedValue(m *schema.Model, column string, value ast.Expr) bo
 
 // embedGiven reports at at that the embedded struct called column was
 // given a value whose type reflect spells given, unless reflect's spelling
-// of the embed's own type isn't known.
-func (ch *checker) embedGiven(m *schema.Model, column string, at ast.Node, given string) {
+// of the embed's own type isn't known. The hints follow the framework's words.
+func (ch *checker) embedGiven(m *schema.Model, column string, at ast.Node, given string, hints ...string) {
 	want, ok := plainTypeString(embedType(m.Type, column, map[types.Type]bool{}))
 	if ok && ch.cat&Columns != 0 {
-		ch.report(at, "%s's %s is a %s, which spans the columns %s_*, but it was given a %s", m.Name, column, want, column, given)
+		ch.report(at, hint.Add("%s's %s is a %s, which spans the columns %s_*, but it was given a %s", hints...), m.Name, column, want, column, given)
 	}
 }
 
