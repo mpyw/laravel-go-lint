@@ -49,7 +49,10 @@ func judge(t *testing.T, wants []*regexp.Regexp, failure string, lost error, sta
 	if !strings.Contains(want, verb) || !regexp.MustCompile(stage[m[1]]).MatchString(failure) {
 		t.Errorf("the framework fails with %q, but the want is %s", failure, want)
 	}
-	if !strings.Contains(want, regexp.QuoteMeta(m[2])) {
+	// The fix may name the type too, so only the place counts: a field of the type, or the
+	// value itself.
+	typ := regexp.QuoteMeta(m[2])
+	if !strings.Contains(want, " of type "+typ) && (!regexp.MustCompile(verb+`it\b`).MatchString(want) || !strings.Contains(want, typ)) {
 		t.Errorf("json/v2 refuses %s, but the want is %s", m[2], want)
 	}
 	// The report gives the reasons for a struct, and says in words of its own what is
