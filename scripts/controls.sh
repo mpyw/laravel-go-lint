@@ -2821,6 +2821,12 @@ control --in-place "a query outside its transaction has no want" testdata/databa
 control --in-place "a query inside its transaction has a want" testdata/database/transaction/transaction.go \
     's/(return query\(tx\))\n/$1 \/\/ want `x`\n/' \
     sh -c 'cd testdata && go test -count=1 -run TestAQueryWithAnOuterContextRunsOutside ./oracle'
+control --in-place "a request with the outer context has no want" testdata/database/transaction/transaction.go \
+    's/(\tr := r\.WithContext\()ctx\)/$1r)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAQueryWithAnOuterContextRunsOutside ./oracle'
+control --in-place "a missed query runs inside its transaction" testdata/database/transaction/transaction.go \
+    's/query\(made\)/query(made.WithContext(ctx))/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAQueryWithAnOuterContextRunsOutside ./oracle'
 control "the words of txbypass need a row in SITES.md" internal/sites/sites_test.go \
     's/, "transaction"\}/}/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites

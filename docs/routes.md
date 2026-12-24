@@ -466,7 +466,7 @@ The analyzer has to know the route's whole name, and a router may have a prefix 
 > - Two applications in one module share a handler, each has its routes in a package of its own, and both have a route of one name with different parameters.
 > - No application is given the function.
 
-To silence a wrong report on a function that another one calls, give the function another shape, such as `func(*routing.Router)`. The analyzer then leaves its routes alone. With golangci-lint, a `//nolint:routeurl` at the route hides the report of every call of it, also of calls that are wrong. `go vet` has only `-routeurl=false`, which turns the analyzer off.
+To silence a wrong report on a function that another one calls, give the function another shape, such as `func(*routing.Router)`. The analyzer then leaves its routes alone. With golangci-lint, a `//nolint:laravelgolint` at the route hides the report of every call of it, also of calls that are wrong, and what the other analyzers report on that line. `go vet` has only `-routeurl=false`, which turns the analyzer off.
 
 ## When it stays silent
 

@@ -348,6 +348,7 @@ var (
 	score      Score
 	args       []any
 	shared     []db.Migration
+	key        any
 	r          *web.Request
 	conn       *db.DB
 	_          *model.Builder[User]
