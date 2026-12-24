@@ -25,12 +25,13 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/change"
+	"github.com/mpyw/laravel-go-lint/internal/oddcode/race"
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/rewrite"
 )
 
 // batch is how many variants the analyzers get at once. All of the fixtures' would
 // take 12 GB of memory.
-const batch = 800
+const batch = 400
 
 // Check fails for each panic of an analyzer on the packages, which were loaded with
 // packages.LoadAllSyntax, as they are and with the changes, each at every place where
@@ -41,6 +42,9 @@ const batch = 800
 // variants that fail.
 func Check(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Package, share int) {
 	t.Helper()
+	if race.Enabled {
+		t.Skip("the race detector takes many times the memory, and the analyzers' own tests run with it")
+	}
 	known := rewrite.Importer{}
 	packages.Visit(pkgs, func(p *packages.Package) bool {
 		known[p.PkgPath] = p.Types

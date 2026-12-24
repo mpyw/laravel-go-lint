@@ -1,8 +1,3 @@
-//go:build !race
-
-// The race detector finds nothing here that the analyzers' own tests don't show it,
-// and takes several times as long and as much memory.
-
 package oddcode_test
 
 import (
