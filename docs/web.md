@@ -4,7 +4,7 @@ The forms that a `*web.Request` of `go.laravel.com/web` binds and validates are 
 
 | Analyzer | Reports |
 | --- | --- |
-| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), or one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
+| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, or one that it runs [on nil](#an-authorize-method-that-runs-on-nil), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -332,6 +332,60 @@ r.ValidateInto(&StoreToken{})
 
 The report is at the embedded field, or, for a wrong signature, at the method when the package that makes the call declares it.
 
+#### An `Authorize` method that runs on nil
+
+`Validate`, `ValidateIn`, and `Query` make the form, so a pointer or an interface that it embeds is nil. The framework authorizes the request before it binds any input, and panics when it comes to one that has an `Authorize` method. It does so on every request that the form's other methods let through.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Policy struct{}
+
+func (*Policy) Authorize(r *web.Request) error { return nil }
+
+type StorePost struct {
+	*Policy
+	Title string
+}
+
+r.Validate[StorePost]()
+```
+
+</td>
+<td><code>embedded pointer struct *requests.Policy on requests.StorePost defines Authorize, which cannot run on a nil pointer; embed requests.Policy by value or initialize it before ValidateInto</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Policy interface{ Authorize(*web.Request) error }
+
+type StorePost struct {
+	Policy
+	Title string
+}
+
+r.ValidateInto(&StorePost{})
+```
+
+</td>
+<td><code>embedded interface requests.Policy on requests.StorePost defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto</code></td>
+</tr>
+</tbody>
+</table>
+
+| Question | Answer |
+| --- | --- |
+| Which calls are read | `Validate`, `ValidateIn`, and `Query`. Also `ValidateInto`, `ValidateIntoBag`, and `QueryInto` when they are given `&StorePost{}` or `new(StorePost)`, whose pointers are nil too |
+| Which pointers are reported | One to a struct that has an `Authorize` method, with either receiver, or that embeds a type with one. The form may embed the pointer itself, or a struct that does |
+| Where the report is | At the embedded pointer or interface, when the package that makes the call declares it. Otherwise at the field that embeds its struct, or else at the first call |
+
 #### A destination that isn't a pointer to a form
 
 `BindInto` and the like fill what they are given, so they need a pointer. The parameter's type is `any`, so a missing `&` compiles, and the call panics.
@@ -464,11 +518,36 @@ type StorePost struct {
 	Title string
 }
 
+func (f *StorePost) Authorize(r *web.Request) error {
+	f.Guard = &Guard{}
+	return nil
+}
+
 r.Validate[StorePost]()
 ```
 
 </td>
-<td>The framework panics here in other words, since it runs the method on a pointer that is nil. A check of this is planned.</td>
+<td>The form's own method runs first, and may set the pointer, as this one does. The analyzer doesn't read what the method does. One with a value receiver can't set it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Guard struct{}
+
+func (*Guard) Authorize(r *web.Request) error { return nil }
+
+type StorePost struct {
+	*Guard
+	Title string
+}
+
+form := StorePost{Guard: &Guard{}}
+r.ValidateInto(&form)
+```
+
+</td>
+<td>The call is given a form whose pointer is set. The analyzer doesn't follow a variable, so there is no report either on one that leaves the pointer nil.</td>
 </tr>
 <tr>
 <td>
@@ -578,22 +657,21 @@ func (Address) Authorize() bool { return true }
 </tbody>
 </table>
 
-The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, and in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations.
+The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, and in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations.
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web) | The oracle gives each case of [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go) and [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) to the framework. Each report must be its panic, word for word, and a case without a report must not panic in such words. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web) | The oracle gives each case of [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go) and [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) to the framework. Each report must be its panic, word for word, and a case without a report must not panic in such words. |
 | [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
-| Lean proofs, of [fields](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Bind.lean) and of [methods](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Authorize.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know. |
+| Lean proofs, of [fields](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Bind.lean), of [methods](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family W.
 
 ## What is still planned
 
-- An `Authorize` method of an embedded pointer or interface that is nil
 - Inertia props, page heads, live props, and view names that fail when a page is rendered
 
 The plan is in [mpyw/laravel-go-lint#8](https://github.com/mpyw/laravel-go-lint/issues/8), which lists every planned check, in order of value.

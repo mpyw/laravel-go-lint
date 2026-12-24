@@ -355,14 +355,4 @@ var Embedded = []func(r *web.Request){
 		}
 		_, _ = r.Validate[form]()
 	},
-
-	// It panics on these in other words, since it runs a method on nil.
-	func(r *web.Request) {
-		type form struct{ *shared.Desk }
-		_, _ = r.Validate[form]()
-	},
-	func(r *web.Request) {
-		type form struct{ shared.Policy }
-		_, _ = r.Validate[form]()
-	},
 }

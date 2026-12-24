@@ -28,6 +28,8 @@ func validateHidden[T any](r *web.Request) {
 	_, _ = r.Validate[form]()
 }
 
+func newOffice() *shared.Office { return &shared.Office{} }
+
 // Unsure are calls that the analyzer leaves alone. The framework panics on most
 // of them. The oracle doesn't run them, and must not: it never gets out of the
 // types that hold themselves.
@@ -49,6 +51,20 @@ var Unsure = []func(r *web.Request){
 	func(r *web.Request) {
 		validate := r.Validate[shared.Open]
 		_, _ = validate()
+	},
+	// An embedded pointer is nil in each of these. The form's own method runs first,
+	// and could set it.
+	func(r *web.Request) { _, _ = r.Validate[shared.Idle]() },
+	// The call doesn't show that the pointer is nil.
+	func(r *web.Request) {
+		var form struct{ *shared.Desk }
+		_ = r.ValidateInto(&form)
+	},
+	func(r *web.Request) {
+		_ = r.ValidateInto(&shared.Cart[int]{Items: []int{1}})
+	},
+	func(r *web.Request) {
+		_ = r.ValidateInto(newOffice())
 	},
 	// The framework never comes to the method.
 	func(r *web.Request) { _, _ = r.Validate[shared.Tied]() },

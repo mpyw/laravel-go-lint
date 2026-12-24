@@ -371,3 +371,79 @@ type Planted struct {
 	Tree  Tree
 	Guard struct{ Guard }
 }
+
+// Rivals embeds two structs with an Authorize method, so it has none itself.
+type Rivals struct {
+	Guard
+	Desk
+}
+
+// Office embeds a pointer to one.
+type Office struct {
+	*Desk
+	City string
+}
+
+// Floor embeds a struct that does.
+type Floor struct {
+	Office
+	Level int
+}
+
+// Keyring is a generic struct with an Authorize method.
+type Keyring[T any] struct {
+	Keys []T
+}
+
+// Authorize lets everyone in.
+func (Keyring[T]) Authorize(*web.Request) error { return nil }
+
+// Cart is a generic form that embeds a pointer to a struct with one.
+type Cart[T any] struct {
+	Items []T
+	*Desk
+}
+
+// Vouched has a method of its own too, which gets a copy of the form.
+type Vouched struct {
+	*Desk
+	Title string
+}
+
+// Authorize lets everyone in.
+func (Vouched) Authorize(*web.Request) error { return nil }
+
+// Filling has one that sets the pointer.
+type Filling struct {
+	*Desk
+	Title string
+}
+
+// Authorize lets everyone in.
+func (f *Filling) Authorize(*web.Request) error {
+	f.Desk = &Desk{}
+
+	return nil
+}
+
+// Overseen has one that sets the pointer of a struct that it embeds.
+type Overseen struct {
+	Office
+	Title string
+}
+
+// Authorize lets everyone in.
+func (f *Overseen) Authorize(*web.Request) error {
+	f.Desk = &Desk{}
+
+	return nil
+}
+
+// Idle has one that doesn't set the pointer.
+type Idle struct {
+	*Desk
+	Title string
+}
+
+// Authorize lets everyone in.
+func (*Idle) Authorize(*web.Request) error { return nil }

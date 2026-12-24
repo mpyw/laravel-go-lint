@@ -21,11 +21,11 @@ import (
 type formTypes struct {
 	// request is walk's.
 	request bool
-	// authorize is whether the World is that of authorizeWalk's model, and bind
-	// that of bindWalk's.
-	authorize, bind bool
-	types           []types.Type
-	nodes           []map[string]any
+	// authorize is whether the World is that of authorizeWalk's model, bind that of
+	// bindWalk's, and onNil that of authorizeOnNil's.
+	authorize, bind, onNil bool
+	types                  []types.Type
+	nodes                  []map[string]any
 }
 
 // number is t's number. It reads what t holds the first time.
@@ -41,6 +41,10 @@ func (f *formTypes) number(t types.Type) int {
 }
 
 func (f *formTypes) node(t types.Type) map[string]any {
+	if f.onNil {
+		node, _ := f.nilStruct(t)
+		return node
+	}
 	if value := sometimesValue(t); value != nil {
 		return map[string]any{"kind": "sometimes", "of": f.number(value)}
 	}
@@ -148,6 +152,37 @@ func (f *formTypes) authorizeEnd(found *Problem) (kind string, end any) {
 	}
 
 	return "ignored", []any{"ignored", n}
+}
+
+// nilStruct is node for authorizeOnNil's model, which goes to structs alone. fields
+// are those that the node gives as its embeds.
+func (f *formTypes) nilStruct(t types.Type) (node map[string]any, fields []*types.Var) {
+	var pointer any
+	if method, own := methodNamed(t, "Authorize"); own {
+		receiver := method.Signature().Recv().Type()
+		pointer = deref(receiver) != receiver
+	}
+	embeds := []any{}
+	st := t.Underlying().(*types.Struct)
+	for i := range st.NumFields() {
+		v := st.Field(i)
+		inner := deref(v.Type())
+		var embed any
+		switch {
+		case runsInterface(v):
+		case !walksEmbed(v, st.Tag(i)):
+			continue
+		case inner == v.Type():
+			embed = f.number(inner)
+		case !holdsAuthorize(inner, nil):
+			continue
+		default:
+			embed = []int{f.number(inner)}
+		}
+		embeds, fields = append(embeds, embed), append(fields, v)
+	}
+
+	return map[string]any{"own": pointer, "embeds": embeds}, fields
 }
 
 // bindNode is node for bindWalk's model.
@@ -306,6 +341,43 @@ func TestAuthorizeWalkAgreesWithLean(t *testing.T) {
 	}
 	compareWalks(t, requests, want)
 	genFloor(t, 20, counts, "authorize clean", "authorize twice", "authorize ignored", "authorize nested", "authorize embed", "authorize other")
+}
+
+// TestAuthorizeOnNilAgreesWithLean holds authorizeOnNil to the Lean model's,
+// Validation.Nil.analyze, as TestWalkAgreesWithLean does walk, on a new form and on
+// one whose pointers may be set.
+func TestAuthorizeOnNilAgreesWithLean(t *testing.T) {
+	counts := map[string]int{}
+	var requests []map[string]any
+	var want []any
+	for seed := range uint64(20) {
+		g := genSeed(seed, counts)
+		forms := g.write()
+		for _, root := range genModule(t, t.TempDir(), g, forms, "") {
+			for _, fresh := range []bool{true, false} {
+				f := formTypes{onNil: true}
+				f.number(root)
+				kind := "clean"
+				found, ended := authorizeOnNil(root, !fresh)
+				if ended {
+					kind = "other"
+				}
+				var end any = kind
+				if found != nil {
+					_, fields := f.nilStruct(found.Type)
+					kind, end = "found", []any{float64(f.number(found.Type)), float64(slices.Index(fields, found.embed))}
+				}
+				if fresh {
+					kind = "fresh " + kind
+				}
+				counts["nil "+kind]++
+				want = append(want, end)
+				requests = append(requests, map[string]any{"fn": "nilWalk", "types": f.nodes, "fresh": fresh, "steps": 1000000})
+			}
+		}
+	}
+	compareWalks(t, requests, want)
+	genFloor(t, 20, counts, "nil fresh clean", "nil fresh found", "nil fresh other", "nil clean", "nil other")
 }
 
 // TestBindWalkAgreesWithLean holds bindWalk to the Lean model's,
