@@ -5,6 +5,7 @@
 package blueprint
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -27,6 +29,13 @@ const (
 	indexFormat   = "an index on `%s` needs at least one column"
 	foreignFormat = "the foreign key `%s` references no table: call References or Constrained"
 )
+
+// fixedHints follow fixedFormat, by the method that adds the column. A Char has a fixed
+// length without Fixed (db/schema_blueprint.go:203).
+var fixedHints = map[string]string{
+	"String": "for text of a fixed length, use Char without Fixed",
+	"Char":   "remove Fixed: a Char column has a fixed length",
+}
 
 // indexes are the methods of db.Blueprint that add an index on the columns
 // they are given, on every database. FullText and SpatialIndex fail on SQLite
@@ -49,7 +58,7 @@ func Run(pass *analysis.Pass) {
 		case c.Name == "Fixed":
 			// The receiver of any other method so named adds no column.
 			if add, name, ok := call.ColumnOf(pass.TypesInfo, c.Receiver); ok && add.Name != "Binary" {
-				pass.ReportRangef(c.Selector, fixedFormat, name)
+				pass.ReportRangef(c.Selector, "%s", hint.Add(fmt.Sprintf(fixedFormat, name), fixedHints[add.Name]))
 			}
 		case (c.Owner == call.Schema || c.Owner == call.SchemaBuilder) && len(c.Args) == 3:
 			// Only Create and Alter take a function third.

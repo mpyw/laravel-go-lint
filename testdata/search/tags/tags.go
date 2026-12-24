@@ -54,7 +54,7 @@ var Lists = []func() laravel.Options{
 			ID    int64
 			Title string `search:"txt"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable \(did you mean "text"\?\)`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable(?<hint> \(did you mean "text"\?\))$`
 	},
 	func() laravel.Options {
 		type Post struct {
@@ -104,7 +104,7 @@ var Lists = []func() laravel.Options{
 			ID   int64 `search:"text,filtrable,txt"`
 			Body string
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.ID has the search tag option "filtrable", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable \(did you mean "filterable"\?\)`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.ID has the search tag option "filtrable", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable(?<hint> \(did you mean "filterable"\?\))$`
 	},
 	// Two ways to match.
 	func() laravel.Options {
@@ -173,7 +173,7 @@ var Lists = []func() laravel.Options{
 			Title  string   `search:"text"`
 			Labels []string `search:"filterable"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Labels is a \[\]string, which an index can't hold: tag a string, number, bool, or time.Time field`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Labels is a \[\]string, which an index can't hold: tag a string, number, bool, or time.Time field$`
 	},
 	func() laravel.Options {
 		type Post struct {
@@ -181,7 +181,7 @@ var Lists = []func() laravel.Options{
 			Title string          `search:"text"`
 			Extra json.RawMessage `search:"filterable"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Extra is a jsontext.Value, which an index can't hold: tag a string, number, bool, or time.Time field`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Extra is a jsontext.Value, which an index can't hold: tag a string, number, bool, or time.Time field$`
 	},
 	func() laravel.Options {
 		type Post struct {
@@ -189,7 +189,7 @@ var Lists = []func() laravel.Options{
 			Title string     `search:"text"`
 			Wave  complex128 `search:"filterable"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Wave is a complex128, which an index can't hold: tag a string, number, bool, or time.Time field`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Wave is a complex128, which an index can't hold: tag a string, number, bool, or time.Time field$`
 	},
 	func() laravel.Options {
 		type Post struct {
@@ -197,7 +197,7 @@ var Lists = []func() laravel.Options{
 			Title string   `search:"text"`
 			Place *uintptr `search:"sortable"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Place is a \*uintptr, which an index can't hold: tag a string, number, bool, or time.Time field`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Place is a \*uintptr, which an index can't hold: tag a string, number, bool, or time.Time field$`
 	},
 	// No field that the terms match.
 	func() laravel.Options {
@@ -246,14 +246,14 @@ var Lists = []func() laravel.Options{
 			Base
 			Body string `search:"text"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable \(did you mean "text"\?\)`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable(?<hint> \(did you mean "text"\?\))$`
 	},
 	func() laravel.Options {
 		type Post struct {
 			ID int64
 			*Wrong
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Note has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable \(did you mean "text"\?\)`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Note has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable(?<hint> \(did you mean "text"\?\))$`
 	},
 	// The boot gives the errors of every tag.
 	func() laravel.Options {
@@ -262,14 +262,14 @@ var Lists = []func() laravel.Options{
 			Title string `search:"txt"`
 			Votes int64  `search:"text"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable \(did you mean "text"\?\)` `tags.Post.Votes is tagged to match text, but it's a int64: tag a string field`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable(?<hint> \(did you mean "text"\?\))$` `tags.Post.Votes is tagged to match text, but it's a int64: tag a string field`
 	},
 	// A model of another package.
 	func() laravel.Options {
 		return laravel.Options{
 			Searchable: []any{
 				models.Post{},
-				models.Draft{}, // want `models.Draft.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable \(did you mean "text"\?\)`
+				models.Draft{}, // want `models.Draft.Title has the search tag option "txt", which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable(?<hint> \(did you mean "text"\?\))$`
 			},
 		}
 	},

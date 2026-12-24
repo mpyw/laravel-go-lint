@@ -6,7 +6,9 @@ package dispatch
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -121,17 +123,19 @@ type Value struct {
 	At analysis.Range
 }
 
-// Fix is what makes a method with a pointer receiver one that the framework finds
-// on the value. The use is what the program does with it, such as dispatch. A
-// pointer is no fix for the job of laravel.ListenQueued: the boot calls JobName and
-// JobOptions on a nil one (define, queue/job.go:270), which panics for a method
-// with a value receiver.
-func (v Value) Fix(use string) string {
+// Fix is what makes the method called name, which has a pointer receiver, one that the
+// framework finds on the value, or "" when nothing does. The source is the method as the
+// value's type could declare it (jobtype.Fix), and pointer says to use one, such as
+// "list and dispatch a pointer". A pointer is no fix for
+// the job of laravel.ListenQueued: the boot calls JobName and JobOptions on a nil one
+// (define, queue/job.go:270), which panics for a method with a value receiver.
+func (v Value) Fix(pass *analysis.Pass, name, source, pointer string) string {
+	fix := jobtype.Fix(pass, v.Type, name, source, "the method", "give %s a value receiver")
 	if v.How == Heard {
-		return "give the method a value receiver"
+		return fix
 	}
 
-	return "give the method a value receiver, or list and " + use + " a pointer"
+	return jobtype.Or(fix, pointer)
 }
 
 // Jobs returns the jobs of the package, in the order of its source.
@@ -143,6 +147,24 @@ func Callbacks(pass *analysis.Pass) []Value { return find(pass, callers, "") }
 
 // Workflows returns the workflows of the package, in the order of its source.
 func Workflows(pass *analysis.Pass) []Value { return find(pass, starters, "Workflows") }
+
+// Variables returns the values in the lists that variables of the package start as,
+// such as jobs.All, in the order in which the package makes them.
+func Variables(pass *analysis.Pass) []Value {
+	f := finder{info: pass.TypesInfo}
+	for _, set := range pass.TypesInfo.InitOrder {
+		for _, element := range Elements(pass.TypesInfo, set.Rhs) {
+			f.add(pass.TypesInfo.TypeOf(element), Listed, element)
+		}
+	}
+
+	return f.found
+}
+
+// InTest reports whether pos is in a file of a test.
+func InTest(pass *analysis.Pass, pos token.Pos) bool {
+	return strings.HasSuffix(pass.Fset.Position(pos).Filename, "_test.go")
+}
 
 // find returns the values that the package gives to one of takers, or lists in
 // the field of laravel.Options called list, unless that is "".

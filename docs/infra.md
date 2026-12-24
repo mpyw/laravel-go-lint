@@ -11,6 +11,8 @@ Storage paths and decimal numbers are checked today, by an analyzer each. The ot
 
 In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, and `team`, `name`, and `id` are variables.
 
+Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
+
 ### storagepath
 
 A path is relative to the root of its disk. The framework checks it before it looks at the disk, so a wrong one fails each time, on every disk. Most calls return an error. `web.DiskFile` and `web.DiskDownload` answer with a 404, and nothing says why.
@@ -27,50 +29,57 @@ The report is the framework's error without its start, such as `write /avatars/1
 <tr>
 <td>
 
-```go
-_ = storage.Put(r, "/avatars/1.png", image)
+```diff
+-_ = storage.Put(r, "/avatars/1.png", image)
++_ = storage.Put(r, "avatars/1.png", image)
 ```
 
 </td>
-<td><code>invalid argument: storage paths are relative, with no backslashes or control characters</code><br>Write <code>avatars/1.png</code>.</td>
+<td><code>invalid argument: storage paths are relative, with no backslashes or control characters</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-for file, err := range storage.Use("public").Files(r, "/") {
-	fmt.Println(file, err)
-}
+```diff
+ disk := storage.Use("public")
+-for file, err := range disk.Files(r, "/") {
++for file, err := range disk.Files(r, "") {
+ 	fmt.Println(file, err)
+ }
 ```
 
 </td>
-<td><code>invalid argument: storage paths are relative, with no backslashes or control characters</code><br>The root of a disk is <code>""</code>.</td>
+<td><code>invalid argument: storage paths are relative, with no backslashes or control characters (write "" for the root of the disk)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-_, _ = storage.URL(r, "../secret.txt")
+```diff
+ disk := storage.Use("public")
+-_, _ = disk.URL(r, "../public/logo.png")
++_, _ = disk.URL(r, "logo.png")
 ```
 
 </td>
-<td><code>invalid argument: storage paths can't climb with ..</code></td>
+<td><code>invalid argument: storage paths can't climb with ..</code><br>A path starts at the root of the disk. That of the <code>public</code> disk is <code>storage/app/public</code>. The default disk has no public URLs.</td>
 </tr>
 <tr>
 <td>
 
-```go
-_ = storage.DeleteDirectory(r, "")
+```diff
+-_ = storage.DeleteDirectory(r, "")
++_ = storage.DeleteDirectory(r, "avatars")
 ```
 
 </td>
-<td><code>invalid argument: the path names no file</code><br>Only the functions that list a directory, and <code>storage.Path</code>, take the root.</td>
+<td><code>invalid argument: the path names no file (name a directory below the root of the disk)</code><br>Only the functions that list a directory, and <code>storage.Path</code>, take the root.</td>
 </tr>
 <tr>
 <td>
 
-```go
-_ = storage.Delete(r, ".laravel-storage-1")
+```diff
+-_ = storage.Put(r, ".laravel-storage-logo", image)
++_ = storage.Put(r, "logo.png", image)
 ```
 
 </td>
@@ -79,8 +88,10 @@ _ = storage.Delete(r, ".laravel-storage-1")
 <tr>
 <td>
 
-```go
-_ = web.DiskFile(storage.From(r), "/reports/monthly.pdf")
+```diff
+ _ = web.DiskFile(storage.From(r),
+-	"/reports/monthly.pdf")
++	"reports/monthly.pdf")
 ```
 
 </td>
@@ -89,8 +100,10 @@ _ = web.DiskFile(storage.From(r), "/reports/monthly.pdf")
 <tr>
 <td>
 
-```go
-client.Disk("public").AssertMissing("/avatars/1.png")
+```diff
+ client.Disk("public").
+-	AssertMissing("/avatars/1.png")
++	AssertMissing("avatars/1.png")
 ```
 
 </td>
@@ -113,8 +126,9 @@ A path of constants and other values has a report when it is wrong whatever the 
 <tr>
 <td>
 
-```go
-_ = storage.Put(r, "/avatars/"+name, image)
+```diff
+-_ = storage.Put(r, "/avatars/"+name, image)
++_ = storage.Put(r, "avatars/"+name, image)
 ```
 
 </td>
@@ -123,8 +137,10 @@ _ = storage.Put(r, "/avatars/"+name, image)
 <tr>
 <td>
 
-```go
-_, _ = storage.Get(r, fmt.Sprintf("/invoices/%d.pdf", id))
+```diff
+ _, _ = storage.Get(r,
+-	fmt.Sprintf("/invoices/%d.pdf", id))
++	fmt.Sprintf("invoices/%d.pdf", id))
 ```
 
 </td>
@@ -133,12 +149,13 @@ _, _ = storage.Get(r, fmt.Sprintf("/invoices/%d.pdf", id))
 <tr>
 <td>
 
-```go
-_, _ = storage.Get(r, "../"+name)
+```diff
+-_, _ = storage.Get(r, "../"+name)
++_, _ = storage.Use("shared").Get(r, name)
 ```
 
 </td>
-<td><code>invalid argument: storage paths can't climb with ..</code></td>
+<td><code>invalid argument: storage paths can't climb with ..</code><br>A disk reaches no file outside its root. Add a disk with that root to the configuration, here <code>shared</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -153,8 +170,10 @@ _, _ = storage.Get(r, "../"+name)
 <tr>
 <td>
 
-```go
-_, _ = form.Avatar.Store(r, storage.From(r), "/avatars")
+```diff
+ _, _ = form.Avatar.Store(r, storage.From(r),
+-	"/avatars")
++	"avatars")
 ```
 
 </td>
@@ -163,8 +182,10 @@ _, _ = form.Avatar.Store(r, storage.From(r), "/avatars")
 <tr>
 <td>
 
-```go
-_, _ = form.Avatar.StoreAs(r, storage.From(r), "avatars", "../"+name)
+```diff
+ _, _ = form.Avatar.StoreAs(r, storage.From(r),
+-	"avatars", "../"+name)
++	"avatars", name)
 ```
 
 </td>
@@ -187,8 +208,9 @@ _, _ = form.Avatar.StoreAs(r, storage.From(r), "avatars", "../"+name)
 <tr>
 <td>
 
-```go
-_ = numeric.MustParse("1,000.00")
+```diff
+-_ = numeric.MustParse("1,000.00")
++_ = numeric.MustParse("1000.00")
 ```
 
 </td>
@@ -197,8 +219,9 @@ _ = numeric.MustParse("1,000.00")
 <tr>
 <td>
 
-```go
-_, _ = numeric.Parse("$19.99")
+```diff
+-_, _ = numeric.Parse("$19.99")
++_, _ = numeric.Parse("19.99")
 ```
 
 </td>
@@ -207,8 +230,9 @@ _, _ = numeric.Parse("$19.99")
 <tr>
 <td>
 
-```go
-var vat = numeric.MustParse("0,19")
+```diff
+-var vat = numeric.MustParse("0,19")
++var vat = numeric.MustParse("0.19")
 ```
 
 </td>

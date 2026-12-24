@@ -8,7 +8,9 @@ Most functions of Laravel Go find the application in the `ctx` that they are giv
 
 ## What it reports
 
-In the examples, `t` is a `*testing.T`.
+In the examples, `r` is the `*web.Request` of a handler, `app` is what `laravel.New` returned, `t` is a `*testing.T`, and `client` is what `laraveltest.New` returned.
+
+Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. What follows the framework's words in parentheses is a hint of the analyzer's own.
 
 ### appcontext
 
@@ -24,8 +26,9 @@ Pass the context that Laravel gave you: the request, or the `ctx` of a job, a li
 <tr>
 <td>
 
-```go
-queue.Dispatch(context.Background(), SendMail{})
+```diff
+-queue.Dispatch(context.Background(), SendMail{})
++queue.Dispatch(r, SendMail{})
 ```
 
 </td>
@@ -34,28 +37,46 @@ queue.Dispatch(context.Background(), SendMail{})
 <tr>
 <td>
 
-```go
-_ = cache.Put(t.Context(), "k", "v", time.Hour)
+```diff
++client := laraveltest.New(t, options)
+-_ = cache.Put(t.Context(), "k", "v", time.Hour)
++_ = cache.Put(client.Context(), "k", "v", time.Hour)
 ```
 
 </td>
-<td><code>cache.Put needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br>A client of <code>laraveltest</code> leaves <code>t.Context()</code> as it is.</td>
+<td><code>cache.Put needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (client is what laraveltest.New returns)</code><br><code>options</code> is the application's <code>laravel.Options</code>. A client leaves <code>t.Context()</code> as it is.</td>
 </tr>
 <tr>
 <td>
 
-```go
-ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-defer cancel()
+```diff
+-ctx, cancel := context.WithTimeout(
+-	context.Background(), time.Minute)
++ctx, cancel := context.WithTimeout(r, time.Minute)
+ defer cancel()
 
-_ = db.Transaction(ctx, transfer)
+ _ = db.Transaction(ctx, transfer)
 ```
 
 </td>
-<td><code>db.Transaction needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code></td>
+<td><code>db.Transaction needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (ctx starts from context.Background())</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-ctx := context.Background()
++ctx := app.Context(context.Background())
+ _ = config.From(ctx)
+```
+
+</td>
+<td><code>config.From needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (ctx starts from context.Background())</code><br>This is code that starts the application itself.</td>
 </tr>
 </tbody>
 </table>
+
+The report is at the call, and the change is often where the context starts, which the hint names. In the `main` function of a command, the hint is `(in main, pass app.Context(ctx), with the app of laravel.New)`.
 
 The analyzer follows a variable that is given one value and never assigned again, and the functions of the standard library that add to a context: `WithValue`, `WithCancel`, `WithTimeout`, and the others of `context`, and `signal.NotifyContext`. None of them can add an application.
 
@@ -63,7 +84,7 @@ The call can have another report too, such as [`queuejob`](queues.md#queuejob)'s
 
 #### A name that isn't in the code
 
-The panic names the function that looked for the application, which isn't always the one that you called. The report has the same name.
+The panic names the function that looked for the application, which isn't always the one that you called. The report has the same name, and a hint with the one in your code. Pass another context there.
 
 <table>
 <thead>
@@ -73,23 +94,25 @@ The panic names the function that looked for the application, which isn't always
 <tr>
 <td>
 
-```go
-ctx := context.Background()
-_ = date.Today(ctx)
+```diff
+-ctx := context.Background()
+-_ = date.Today(ctx)
++_ = date.Today(r)
 ```
 
 </td>
-<td><code>date.Now needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code></td>
+<td><code>date.Now needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (the call here is date.Today) (ctx starts from context.Background())</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-_, _ = schema.HasTable(context.TODO(), "users")
+```diff
+-_, _ = schema.HasTable(context.TODO(), "users")
++_, _ = schema.HasTable(r, "users")
 ```
 
 </td>
-<td><code>db.From needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code></td>
+<td><code>db.From needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (the call here is schema.HasTable)</code></td>
 </tr>
 </tbody>
 </table>
@@ -109,29 +132,35 @@ A query, a mail, a chain of jobs, and the like take the application of the `ctx`
 <tr>
 <td>
 
-```go
-_, _ = model.Query[User]().OrderByDesc("id").First(context.Background())
+```diff
+ _, _ = model.Query[User]().
+ 	OrderByDesc("id").
+-	First(context.Background())
++	First(r)
 ```
 
 </td>
-<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br>The query of a model runs one of <code>db.Table</code>.</td>
+<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (model.Query makes a db.Table query)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-users := db.Table("users")
-_, _ = users.Where("id", ">", 100).Get[User](t.Context())
+```diff
+ users := db.Table("users")
+ _, _ = users.Where("id", ">", 100).
+-	Get[User](t.Context())
++	Get[User](client.Context())
 ```
 
 </td>
-<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code></td>
+<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (client is what laraveltest.New returns)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-_ = mail.To(customer).Send(context.TODO(), shipped)
+```diff
+-_ = mail.To(customer).Send(context.TODO(), shipped)
++_ = mail.To(customer).Send(r, shipped)
 ```
 
 </td>
@@ -140,8 +169,10 @@ _ = mail.To(customer).Send(context.TODO(), shipped)
 <tr>
 <td>
 
-```go
-_, _, _ = cache.Use("redis").Get[string](context.Background(), "k")
+```diff
+ _, _, _ = cache.Use("redis").
+-	Get[string](context.Background(), "k")
++	Get[string](r, "k")
 ```
 
 </td>
@@ -150,15 +181,17 @@ _, _, _ = cache.Use("redis").Get[string](context.Background(), "k")
 <tr>
 <td>
 
-```go
-_ = db.Transaction(r, func(ctx context.Context) error {
-	_, err := db.Table("users").Count(context.Background())
-	return err
-})
+```diff
+ _ = db.Transaction(r, func(ctx context.Context) error {
+ 	_, err := db.Table("users").
+-		Count(context.Background())
++		Count(ctx)
+ 	return err
+ })
 ```
 
 </td>
-<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br>Pass the callback's <code>ctx</code>.</td>
+<td><code>a db.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (pass ctx, the context of the transaction)</code></td>
 </tr>
 </tbody>
 </table>
@@ -186,15 +219,17 @@ These start such a value. The methods that take a `ctx` are checked on it.
 <tr>
 <td>
 
-```go
-countUsers := laravel.Once(func(ctx context.Context) (int, error) {
-	return model.Query[User]().Count(ctx)
-})
-_, _ = countUsers(context.Background())
+```diff
+ countUsers := laravel.Once(
+ 	func(ctx context.Context) (int, error) {
+ 		return model.Query[User]().Count(ctx)
+ 	})
+-_, _ = countUsers(context.Background())
++_, _ = countUsers(r)
 ```
 
 </td>
-<td><code>laravel.Once needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()</code><br>The function of <code>laravel.OnceFor</code> is checked too.</td>
+<td><code>laravel.Once needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context() (laravel.Once made countUsers)</code><br>The function of <code>laravel.OnceFor</code> is checked too.</td>
 </tr>
 </tbody>
 </table>

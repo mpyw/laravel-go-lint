@@ -20,19 +20,22 @@ import (
 // only when the oracle can't run it.
 var unrun = map[string][]string{
 	"it is generic, so it can't be a case of a group": {
-		"database/defaults.generic", "database/destination.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "event/method.BroadcastWith", "schedule/task.race",
+		"database/defaults.generic", "database/destination.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "app/ignored.Signals", "event/method.BroadcastWith", "queue/released.Handle", "schedule/task.race",
 	},
 	"the framework fails for another reason first": {
 		"database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
 	},
-	"no query returns its error":                  {"database/list.unbound"},
+	"no query returns its error":                  {"app/outlived.Cleanup", "database/list.unbound"},
 	"its panic is recovered, or its call skipped": {"schedule/task.unreached", "validation/regex.unreached"},
 	"no case gives its rules a value":             {"validation/dated.queried", "validation/upload.forms", "validation/upload.queried"},
 	"its call panics only for some arguments":     {"validation/each.unmet"},
+	"it lists a command as another case does":     {"app/ignored.Registered"},
 	"two analyzers report its uses":               {"app/background.Forms", "app/background.Shared"},
+	"its event has a type without a name":         {"event/method.Unnamed"},
+	"its want is in a function inside the case":   {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started"},
 	"it ends the process":                         {"schedule/tick.Main", "infra/rate.VAT"},
-	"no package can import a command":             {"validation/command.form"},
-	"no package can import a test":                {"route/named.Stubs"},
+	"no package can import a command":             {"appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "validation/command.form"},
+	"no package can import a test":                {"app/ignored.Aliases", "route/named.Stubs"},
 	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
 	"it is a handler's, not a case's":             {"route/named/routes.Redirect"},
 	"its report is at a method or a field, or at the first of the calls that share it": {

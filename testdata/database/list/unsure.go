@@ -60,7 +60,7 @@ func generic[T any](value T) []Built {
 		users().WhereIn("id", &row{1}),
 		users().WhereIn("id", id), // want `WhereIn needs a slice or a subquery, but it was given int64`
 		model.Query[T]().WhereIn("id", id),
-		rows(model.Query[T]().FindMany(ctx, id)), // want `WhereIn needs a slice or a subquery, but it was given int64`
+		rows(model.Query[T]().FindMany(ctx, id)), // want `WhereIn needs a slice or a subquery, but it was given int64(?<hint> \(FindMany gives its keys to WhereIn: for one key, use Find\))$`
 		rows(model.FindMany[T](ctx, id)),
 	}
 }

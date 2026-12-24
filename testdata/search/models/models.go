@@ -52,6 +52,13 @@ type Ticket struct {
 	Title string `search:"text"`
 }
 
+// A Dated has the time of its creation in a column of another name.
+type Dated struct {
+	ID      int64
+	Title   string    `search:"text"`
+	Created time.Time `search:"sortable"`
+}
+
 // An Article holds its tags in an ArticleDocument.
 type Article struct {
 	ID     int64

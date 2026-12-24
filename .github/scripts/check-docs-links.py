@@ -18,6 +18,8 @@ heading of its name.
 
 The README's table of analyzers has a row for each, with one short phrase.
 
+No Markdown file that git tracks has the marker of a merge conflict.
+
 Run: `python3 -I .github/scripts/check-docs-links.py` (test_all.sh, the Pages
 workflow and `mise docs-build` run it).
 """
@@ -26,6 +28,7 @@ from __future__ import annotations
 
 import importlib.util
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -261,10 +264,26 @@ def docs_errors(docs: Path) -> tuple[int, list[str]]:
     return len(files), errors
 
 
+def marker_errors(name: str, text: str) -> list[str]:
+    """Every marker of a merge conflict in a file."""
+    return [
+        f"{name}:{number}: a merge conflict isn't resolved"
+        for number, line in enumerate(text.splitlines(), 1)
+        if re.match(r"(<{7}|>{7}|\|{7}) ", line)
+    ]
+
+
+def tracked_markdown() -> list[str]:
+    out = subprocess.run(["git", "ls-files", "*.md"], cwd=REPO, check=True, capture_output=True, text=True)
+    return out.stdout.splitlines()
+
+
 def main() -> int:
     count, errors = docs_errors(DOCS)
     errors += url_errors(DOCS, analyzer_names())
     errors += readme_errors((REPO / "README.md").read_text(encoding="utf-8"), documented(DOCS))
+    for name in tracked_markdown():
+        errors += marker_errors(name, (REPO / name).read_text(encoding="utf-8"))
     for e in errors:
         print(e, file=sys.stderr)
     if errors:

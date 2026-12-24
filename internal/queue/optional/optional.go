@@ -56,19 +56,19 @@ var workflowMethods = []method{
 // Jobs reports each method that the queue never calls on one of jobs. A value that
 // isn't a job itself fails, and package handle reports it when it is dispatched.
 func Jobs(pass *analysis.Pass, jobs []dispatch.Value) {
-	report(pass, jobs, jobtype.IsJob, methods, "the queue never calls the %s method of %s, since it has a pointer receiver and the job is a value, so %s: %s", "dispatch")
+	report(pass, jobs, jobtype.IsJob, methods, "the queue never calls the %s method of %s, since it has a pointer receiver and the job is a value, so %s", "dispatch")
 }
 
 // Workflows reports each method that the framework never calls on one of
 // workflows. A value that isn't a workflow itself is package workflow's to report.
 func Workflows(pass *analysis.Pass, workflows []dispatch.Value) {
-	report(pass, workflows, jobtype.IsWorkflow, workflowMethods, "the framework never calls the %s method of %s, since it has a pointer receiver and the workflow is a value, so %s: %s", "start")
+	report(pass, workflows, jobtype.IsWorkflow, workflowMethods, "the framework never calls the %s method of %s, since it has a pointer receiver and the workflow is a value, so %s", "start")
 }
 
 // report reports each of methods that the framework never calls on one of values,
 // once: at the first of the values of that type that runs says can run. The format
-// takes the method's name, the type, what the framework does without the method,
-// and the fix, in which use is what the program does with the value.
+// takes the method's name, the type, and what the framework does without the method. In
+// the fix after it, use is what the program does with the value.
 func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) bool, methods []method, format, use string) {
 	var seen typeutil.Map
 	for _, value := range values {
@@ -79,23 +79,27 @@ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) 
 			if jobtype.PointerSignature(value.Type, m.name) != m.signature || m.fields != nil && lacks(pass, value.Type, m.fields) {
 				continue
 			}
-			words := schema.TypeWords(format, m.name, value.Type, m.without, value.Fix(use))
+			words := schema.TypeWords(format, m.name, value.Type, m.without)
 			if words != "" {
-				pass.ReportRangef(value.At, "%s", words)
+				pass.ReportRangef(value.At, "%s", jobtype.Because(words, value.Fix(pass, m.name, jobtype.Source(m.name, m.signature), "list and "+use+" a pointer")))
 			}
 		}
 	}
 }
 
 // lacks reports whether the options of a job of type t are known to set none of
-// fields: it has no JobOptions method, or one of this package that does nothing
-// but return a literal without them.
+// fields: it has no JobOptions method that the framework calls, or one of this
+// package that does nothing but return a literal without them.
 func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
 	method := jobtype.Method(t, options)
 	if method == nil {
 		return true
 	}
 	literal := Returned(pass, method.Origin())
+	// The framework never calls one with another signature.
+	if jobtype.Signature(t, options) != methods[0].signature {
+		return true
+	}
 	if literal == nil {
 		return false
 	}
@@ -113,19 +117,30 @@ func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
 // else, or when another package declares it. A return without a value gives the
 // zero value, as an empty literal does.
 func Returned(pass *analysis.Pass, method *types.Func) *ast.CompositeLit {
+	fd := Declared(pass, method)
+	// A method with another signature than the framework's may have an empty body.
+	if fd == nil || len(fd.Body.List) == 0 {
+		return nil
+	}
+	result, ok := fd.Body.List[0].(*ast.ReturnStmt)
+	if !ok {
+		return nil
+	}
+	if len(result.Results) == 0 {
+		return &ast.CompositeLit{}
+	}
+	literal, _ := ast.Unparen(result.Results[0]).(*ast.CompositeLit)
+
+	return literal
+}
+
+// Declared gives the declaration of function, or nil when another package has it, or
+// when it has no body.
+func Declared(pass *analysis.Pass, function *types.Func) *ast.FuncDecl {
 	for _, file := range pass.Files {
 		for _, decl := range file.Decls {
-			fd, ok := decl.(*ast.FuncDecl)
-			if !ok || pass.TypesInfo.Defs[fd.Name] != method || fd.Body == nil {
-				continue
-			}
-			if result, ok := fd.Body.List[0].(*ast.ReturnStmt); ok {
-				if len(result.Results) == 0 {
-					return &ast.CompositeLit{}
-				}
-				literal, _ := ast.Unparen(result.Results[0]).(*ast.CompositeLit)
-
-				return literal
+			if fd, ok := decl.(*ast.FuncDecl); ok && pass.TypesInfo.Defs[fd.Name] == function && fd.Body != nil {
+				return fd
 			}
 		}
 	}

@@ -39,28 +39,36 @@ func New(pass *analysis.Pass, roots *root.Roots) *Receivers {
 
 // Needs is the name that the panic of a call gives, when the call needs the
 // application in its context since what it is called on has none: a receiver, or
-// a function that laravel.Once returned.
-func (r *Receivers) Needs(call *ast.CallExpr) (name string, ok bool) {
+// a function that laravel.Once returned. Why is a hint, for a call whose code doesn't
+// show what name means, or "".
+func (r *Receivers) Needs(call *ast.CallExpr) (name, why string, ok bool) {
 	fn := typeutil.StaticCallee(r.pass.TypesInfo, call)
 	if fn == nil {
 		made, isCall := r.value(call.Fun).(*ast.CallExpr)
 		if !isCall {
-			return "", false
+			return "", "", false
 		}
 		fn = typeutil.StaticCallee(r.pass.TypesInfo, made)
 		if fn == nil {
-			return "", false
+			return "", "", false
 		}
 		name, ok = table.Returned[fn.FullName()]
+		if id, isVariable := ast.Unparen(call.Fun).(*ast.Ident); isVariable {
+			why = name + " made " + id.Name
+		}
 
-		return name, ok
+		return name, why, ok
 	}
 	if !needy[fn.FullName()] {
-		return "", false
+		return "", "", false
 	}
-	name, ok = table.Unbound[r.state(calledOn(call))].Needs[fn.FullName()]
+	state := r.state(calledOn(call))
+	name, ok = table.Unbound[state].Needs[fn.FullName()]
+	if state == "go.laravel.com/model.Query" && name == table.Query {
+		why = "model.Query makes " + name
+	}
 
-	return name, ok
+	return name, why, ok
 }
 
 // value is the expression that gives e its value: e, or the one that a variable

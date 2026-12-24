@@ -75,8 +75,21 @@ jobs:
         working-directory: testdata
         run: go mod download
 
+      # A runner has 16 GB of memory, and is shut down when a step needs more.
+      # With -race, the largest process of a package took 13.8 GB in
+      # internal/sites, 13.6 in internal/readme, 11.9 in analyzers, 6.7 in
+      # internal/appcontext/table, and 3.4 in dbquery, and go test starts four
+      # packages at once. So the first two run only in coverage.sh below,
+      # without -race: they start few goroutines of their own. analyzers runs
+      # alone, since it runs every analyzer at once, which is what the race
+      # detector is for. The others run two at a time. The step fails when go
+      # list does, and when grep leaves no package.
       - name: Run tests
-        run: go test -v -race ./...
+        run: |
+          all=$(go list ./...)
+          others=$(grep -v -E '/(analyzers|internal/sites|internal/readme)$' <<< "$all")
+          go test -v -race ./analyzers/
+          go test -v -race -p 2 $others
 
       # Every statement is covered. The script runs the tests again, without
       # -race, runs the command over testdata, and writes the merged profile
@@ -138,10 +151,10 @@ jobs:
   proof:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    # The jobs take about 12 minutes. A runner that dies leaves its job
-    # running for hours, so this ends it. The tests time out before it, to
-    # print where they hang.
-    timeout-minutes: 30
+    # The jobs take about 12 minutes, but for the controls, whose shards take
+    # up to 24. A runner that dies leaves its job running for hours, so this
+    # ends it. The tests time out before it, to print where they hang.
+    timeout-minutes: ${{ startsWith(matrix.name, 'Controls') && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:

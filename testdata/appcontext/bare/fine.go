@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com"
 	"go.laravel.com/config"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/log"
@@ -31,6 +32,10 @@ var (
 var Fine = []func(){
 	func() { _ = config.From(App.Context(context.Background())) },
 	func() { _ = config.From(Request) },
+	func() {
+		ctx := App.Context(context.Background())
+		_ = date.Today(ctx)
+	},
 	func() { _ = config.From(Client.Context()) },
 	func() {
 		ctx, cancel := context.WithCancel(App.Context(context.Background()))

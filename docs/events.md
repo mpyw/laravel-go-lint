@@ -6,9 +6,11 @@ A notification can compile and still have no way to reach its recipient. An even
 | --- | --- |
 | [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type |
 | [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for a model's event that never runs |
-| [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot |
+| [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, or that no one can subscribe to, and a callback that reads a parameter that its pattern doesn't have |
 
-In the examples, `User` is a model without an address on any channel, `r` is a request, and `authorize` is the callback of a channel.
+In the examples, `User` is a model with an `Email` and a `Phone`, but without an address on any channel. `Order` is another model, with a `Slug`, `r` is a request, and `authorize` is the callback of a channel.
+
+Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ## What it reports
 
@@ -34,66 +36,73 @@ The second parameter of `Messages` is the notifiable. Its type needs a method fo
 <tr>
 <td>
 
-```go
-type InvoicePaid struct{ ID int64 }
+```diff
+ type InvoicePaid struct{ ID int64 }
 
-func (n InvoicePaid) Messages(
-	ctx context.Context, user *User,
-) (notification.Messages, error) {
-	return notification.Messages{
-		Mail: mail.Message{Subject: "Your invoice is paid"},
-	}, nil
-}
+ func (n InvoicePaid) Messages(
+ 	ctx context.Context, user *User,
+ ) (notification.Messages, error) {
+ 	return notification.Messages{
+ 		Mail: mail.Message{Subject: "Your invoice is paid"},
+ 	}, nil
+ }
++
++func (u *User) MailAddress() mail.Address {
++	return mail.Addr(u.Email)
++}
 ```
 
 </td>
-<td><code>*requests.User can't receive the mail channel: implement mail.Recipient</code></td>
+<td><code>*requests.User can't receive the mail channel: implement mail.Recipient (give requests.User a method MailAddress() mail.Address)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type InvoicePaid struct{ ID int64 }
+```diff
+ type InvoicePaid struct{ ID int64 }
 
-func (n InvoicePaid) Messages(
-	ctx context.Context, user *User,
-) (notification.Messages, error) {
-	messages := notification.Messages{}
-	if n.ID > 0 {
-		text := sms.Text{Body: "Your invoice is paid"}
-		messages.Channels = append(messages.Channels, text)
-	}
+ func (n InvoicePaid) Messages(
+ 	ctx context.Context, user *User,
+ ) (notification.Messages, error) {
+ 	messages := notification.Messages{}
+ 	if n.ID > 0 {
+ 		text := sms.Text{Body: "Your invoice is paid"}
+ 		messages.Channels = append(messages.Channels, text)
+ 	}
 
-	return messages, nil
-}
+ 	return messages, nil
+ }
++
++func (u *User) SMSNumber() string { return u.Phone }
 ```
 
 </td>
-<td><code>*requests.User can't receive the sms channel: implement sms.Notifiable</code>. The messages may be built in a variable</td>
+<td><code>*requests.User can't receive the sms channel: implement sms.Notifiable (give requests.User a method SMSNumber() string)</code>. The messages may be built in a variable</td>
 </tr>
 <tr>
 <td>
 
-```go
-type Team struct{ Channel string }
+```diff
+ type Team struct{ Channel string }
 
-func (t *Team) SlackRoute() slack.Route {
-	return slack.Route{Channel: t.Channel}
-}
+ func (t *Team) SlackRoute() slack.Route {
+ 	return slack.Route{Channel: t.Channel}
+ }
 
-type Deployed struct{}
+ type Deployed struct{}
 
-func (Deployed) Messages(
-	ctx context.Context, team Team,
-) (notification.Messages, error) {
-	return notification.Messages{
-		Channels: []any{slack.Message{Text: "Deployed"}},
-	}, nil
-}
+ func (Deployed) Messages(
+-	ctx context.Context, team Team,
++	ctx context.Context, team *Team,
+ ) (notification.Messages, error) {
+ 	return notification.Messages{
+ 		Channels: []any{slack.Message{Text: "Deployed"}},
+ 	}, nil
+ }
 ```
 
 </td>
-<td><code>requests.Team can't receive the slack channel: implement slack.Notifiable</code>. The method has a pointer receiver, and the notifiable is a value</td>
+<td><code>requests.Team can't receive the slack channel: implement slack.Notifiable (take a *requests.Team in Messages, since SlackRoute has a pointer receiver)</code>. The notifiable is a value</td>
 </tr>
 </tbody>
 </table>
@@ -110,20 +119,21 @@ Laravel finds the channel of a message in `Channels` by its exact type.
 <tr>
 <td>
 
-```go
-type Shipped struct{}
+```diff
+ type Shipped struct{}
 
-func (Shipped) Messages(
-	ctx context.Context, to notification.Routes,
-) (notification.Messages, error) {
-	return notification.Messages{
-		Channels: []any{&sms.Text{Body: "Shipped"}},
-	}, nil
-}
+ func (Shipped) Messages(
+ 	ctx context.Context, to notification.Routes,
+ ) (notification.Messages, error) {
+ 	return notification.Messages{
+-		Channels: []any{&sms.Text{Body: "Shipped"}},
++		Channels: []any{sms.Text{Body: "Shipped"}},
+ 	}, nil
+ }
 ```
 
 </td>
-<td><code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels</code>. The channel sends an <code>sms.Text</code>, so drop the <code>&amp;</code>. A <code>*slack.Message</code> and a <code>nil</code> are reported too</td>
+<td><code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> is reported too, and so is a <code>nil</code>, which you can leave out</td>
 </tr>
 </tbody>
 </table>
@@ -140,22 +150,27 @@ A `notification.Routes` holds a `mail.Address` for `"mail"`, a `string` for `"sm
 <tr>
 <td>
 
-```go
-ops := notification.Routes{"mail": "ops@example.com"}
-_ = ops
+```diff
+-ops := notification.Routes{"mail": "ops@example.com"}
++ops := notification.Routes{
++	"mail": mail.Addr("ops@example.com"),
++}
+ _ = ops
 ```
 
 </td>
-<td><code>the mail route in notification.Routes is a string, but the channel takes a mail.Address</code>. Write <code>mail.Addr("ops@example.com")</code></td>
+<td><code>the mail route in notification.Routes is a string, but the channel takes a mail.Address</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Phone string
+```diff
+ type Phone string
 
-ops := notification.Routes{"sms": Phone("+15555550123")}
-_ = ops
+ phone := Phone("+15555550123")
+-ops := notification.Routes{"sms": phone}
++ops := notification.Routes{"sms": string(phone)}
+ _ = ops
 ```
 
 </td>
@@ -164,15 +179,18 @@ _ = ops
 <tr>
 <td>
 
-```go
-ops := notification.Routes{
-	"slack": "https://hooks.slack.com/services/T0/B0/XXXX",
-}
-_ = ops
+```diff
+ ops := notification.Routes{
+-	"slack": "https://hooks.slack.com/services/T0/B0/XXXX",
++	"slack": slack.Route{
++		Webhook: "https://hooks.slack.com/services/T0/B0/XXXX",
++	},
+ }
+ _ = ops
 ```
 
 </td>
-<td><code>the slack route in notification.Routes is a string, but the channel takes a slack.Route</code></td>
+<td><code>the slack route in notification.Routes is a string, but the channel takes a slack.Route (put a webhook's URL in slack.Route{Webhook: ...}, or a channel in slack.Route{Channel: ...})</code></td>
 </tr>
 </tbody>
 </table>
@@ -207,36 +225,38 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 <tr>
 <td>
 
-```go
-type OrderShipped struct {
-	OrderID int64
-	Margin  int64 // for the staff only
-}
+```diff
+ type OrderShipped struct {
+ 	OrderID int64
+ 	Margin  int64 // for the staff only
+ }
 
-func (e OrderShipped) BroadcastOn() []broadcast.Channel {
-	return []broadcast.Channel{broadcast.Public("orders")}
-}
+ func (e OrderShipped) BroadcastOn() []broadcast.Channel {
+ 	return []broadcast.Channel{broadcast.Public("orders")}
+ }
 
-func (e OrderShipped) BroadcastWith() map[string]any {
-	return map[string]any{"order_id": e.OrderID}
-}
+-func (e OrderShipped) BroadcastWith() map[string]any {
++func (e OrderShipped) BroadcastWith() any {
+ 	return map[string]any{"order_id": e.OrderID}
+ }
 ```
 
 </td>
-<td><code>the framework never calls the BroadcastWith method of requests.OrderShipped, since its signature isn't BroadcastWith() any, so every subscriber receives the whole event as JSON, not what the method returns</code>. Return <code>any</code>. Until then, each subscriber gets the <code>Margin</code></td>
+<td><code>the framework never calls the BroadcastWith method of requests.OrderShipped, since it has another signature, so every subscriber receives the whole event as JSON, not what the method returns: declare it as BroadcastWith() any</code>. Until then, each subscriber gets the <code>Margin</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type OrderShipped struct{ OrderID int64 }
+```diff
+ type OrderShipped struct{ OrderID int64 }
 
-func (e *OrderShipped) BroadcastOn() []broadcast.Channel {
-	return []broadcast.Channel{broadcast.Public("orders")}
-}
+-func (e *OrderShipped) BroadcastOn() []broadcast.Channel {
++func (e OrderShipped) BroadcastOn() []broadcast.Channel {
+ 	return []broadcast.Channel{broadcast.Public("orders")}
+ }
 
-err := event.Dispatch(r, OrderShipped{OrderID: 42})
-_ = err
+ err := event.Dispatch(r, OrderShipped{OrderID: 42})
+ _ = err
 ```
 
 </td>
@@ -245,45 +265,48 @@ _ = err
 <tr>
 <td>
 
-```go
-type OrderPlaced struct{ OrderID int64 }
+```diff
+ type OrderPlaced struct{ OrderID int64 }
 
-func (OrderPlaced) AtDispatch() {}
+-func (OrderPlaced) AtDispatch() {}
++func (OrderPlaced) AtDispatch() bool { return true }
 
-err := event.Dispatch(r, OrderPlaced{OrderID: 42})
-_ = err
+ err := event.Dispatch(r, OrderPlaced{OrderID: 42})
+ _ = err
 ```
 
 </td>
-<td><code>the framework never calls the AtDispatch method of requests.OrderPlaced, since its signature isn't AtDispatch() bool, so inside a transaction, its listeners wait for the commit</code></td>
+<td><code>the framework never calls the AtDispatch method of requests.OrderPlaced, since it has another signature, so inside a transaction, its listeners wait for the commit: declare it as AtDispatch() bool</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type OrderPlaced struct{ Total int64 }
+```diff
+ type OrderPlaced struct{ Total int64 }
 
-type SendReceipt struct{ Total int64 }
+ type SendReceipt struct{ Total int64 }
 
-func (j SendReceipt) Handle(ctx context.Context) error {
-	return nil
-}
+ func (j SendReceipt) Handle(ctx context.Context) error {
+ 	return nil
+ }
 
-func (j SendReceipt) ShouldQueue(e OrderPlaced) bool {
-	return e.Total > 0
-}
+-func (j SendReceipt) ShouldQueue(e OrderPlaced) bool {
+-	return e.Total > 0
++func (j SendReceipt) ShouldQueue() bool {
++	return j.Total > 0
+ }
 
-func QueueReceipt(e OrderPlaced) SendReceipt {
-	return SendReceipt{Total: e.Total}
-}
+ func QueueReceipt(e OrderPlaced) SendReceipt {
+ 	return SendReceipt{Total: e.Total}
+ }
 
-var All = []laravel.Listener{
-	laravel.ListenQueued(QueueReceipt),
-}
+ var All = []laravel.Listener{
+ 	laravel.ListenQueued(QueueReceipt),
+ }
 ```
 
 </td>
-<td><code>the framework never calls the ShouldQueue method of requests.SendReceipt, since its signature isn't ShouldQueue() bool, so the listener queues a job for every event</code></td>
+<td><code>the framework never calls the ShouldQueue method of requests.SendReceipt, since it has another signature, so the listener queues a job for every event: declare it as ShouldQueue() bool</code></td>
 </tr>
 </tbody>
 </table>
@@ -304,34 +327,42 @@ After a write, the `model` package dispatches `model.Created[User]`, `model.Upda
 <tr>
 <td>
 
-```go
-func Greet(ctx context.Context, e model.Created[*User]) error {
-	return nil
-}
+```diff
+-func Greet(ctx context.Context, e model.Created[*User]) error {
++func Greet(ctx context.Context, e model.Created[User]) error {
+ 	return nil
+ }
 
-var All = []laravel.Listener{
-	laravel.Listen(Greet),
-}
+ var All = []laravel.Listener{
+ 	laravel.Listen(Greet),
+ }
 ```
 
 </td>
-<td><code>the listener for model.Created[*requests.User] never runs: the model package dispatches model.Created[requests.User]</code></td>
+<td><code>the listener for model.Created[*requests.User] never runs, since the model package dispatches model.Created[requests.User]: declare the listener's event as model.Created[requests.User]</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-func Audit(ctx context.Context, e model.Deleted[any]) error {
-	return nil
-}
+```diff
+-func Audit(ctx context.Context, e model.Deleted[any]) error {
++func AuditUser(ctx context.Context, e model.Deleted[User]) error {
++	return nil
++}
++
++func AuditOrder(ctx context.Context, e model.Deleted[Order]) error {
+ 	return nil
+ }
 
-var All = []laravel.Listener{
-	laravel.Listen(Audit),
-}
+ var All = []laravel.Listener{
+-	laravel.Listen(Audit),
++	laravel.Listen(AuditUser),
++	laravel.Listen(AuditOrder),
+ }
 ```
 
 </td>
-<td><code>the listener for model.Deleted[any] never runs: a model is a struct, so the model package dispatches no such event</code>. Listen for the event of each model</td>
+<td><code>the listener for model.Deleted[any] never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.Deleted[models.User]</code></td>
 </tr>
 </tbody>
 </table>
@@ -354,34 +385,44 @@ A pattern isn't a route's path. Dots separate its parts. Each part is text of AS
 <tr>
 <td>
 
-```go
-func Channels(channel *routing.Channels) {
-	channel.PrivateRequest("orders/{order}", authorize)
-}
+```diff
+ func Channels(channel *routing.Channels) {
+-	channel.PrivateRequest("orders/{order}", authorize)
++	channel.PrivateRequest("orders.{order}", authorize)
+ }
 ```
 
 </td>
-<td><code>the broadcast channel orders/{order} isn't a channel name with {parameters}</code>. Write <code>orders.{order}</code></td>
+<td><code>the broadcast channel orders/{order} isn't a channel name with {parameters} (name it orders.{order} here, in the event, and in the browser)</code>. An event then names <code>orders.42</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-func Channels(channel *routing.Channels) {
-	channel.PrivateRequest("orders.{order:slug}", authorize)
-}
+```diff
+ func showOrder(r *web.Request) (bool, error) {
+-	_, err := model.FromRoute[Order](r)
++	_, err := model.FromRouteBy[Order](r, "order", "slug")
+
+ 	return err == nil, err
+ }
+
+ func Channels(channel *routing.Channels) {
+-	channel.PrivateRequest("orders.{order:slug}", showOrder)
++	channel.PrivateRequest("orders.{order}", showOrder)
+ }
 ```
 
 </td>
-<td><code>the broadcast channel orders.{order:slug} has an invalid or repeated parameter {order:slug}</code>. Only a route's path can name a field</td>
+<td><code>the broadcast channel orders.{order:slug} has an invalid or repeated parameter {order:slug} (write {order}, and find it by slug in the callback)</code>. Only a route's path can name a field</td>
 </tr>
 <tr>
 <td>
 
-```go
-func Channels(channel *routing.Channels) {
-	channel.PrivateRequest("teams.{id}.rooms.{id}", authorize)
-}
+```diff
+ func Channels(channel *routing.Channels) {
+-	channel.PrivateRequest("teams.{id}.rooms.{id}", authorize)
++	channel.PrivateRequest("teams.{team}.rooms.{room}", authorize)
+ }
 ```
 
 </td>
@@ -389,6 +430,89 @@ func Channels(channel *routing.Channels) {
 </tr>
 </tbody>
 </table>
+
+#### An encrypted channel
+
+Laravel Go has no encrypted channels. It refuses each name that starts with `private-encrypted-`, whatever your callback says. The browser gets a `403`, and the log says that only private and presence channels need authorization.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func Channels(channel *routing.Channels) {
+-	channel.PrivateRequest("encrypted-orders.{order}", authorize)
++	channel.PrivateRequest("orders.{order}", authorize)
+ }
+```
+
+</td>
+<td><code>no one can subscribe to the private channel encrypted-orders.{order}, since the framework refuses each name that starts with private-encrypted-: name it orders.{order} here, in the event, and in the browser</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A parameter that the pattern doesn't have
+
+A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row. Most callbacks then refuse everyone. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong.
+
+Without a name, `model.FromRoute` reads the parameter that is called as the model is: `order` for `Order`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func ownOrder(r *web.Request) (bool, error) {
+ 	_, err := model.FromRoute[Order](r)
+
+ 	return err == nil, err
+ }
+
+ func Channels(channel *routing.Channels) {
+-	channel.PrivateRequest("orders.{id}", ownOrder)
++	channel.PrivateRequest("orders.{order}", ownOrder)
+ }
+
+ var _ = laravel.Options{
+ 	Routes: laravel.Routes{Channels: Channels},
+ }
+```
+
+</td>
+<td><code>the callback of the channel orders.{id} always gets an empty "order", since the pattern has only {id}: pass "id" to FromRoute, or name the parameter {order} in the pattern</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func Channels(channel *routing.Channels) {
+ 	channel.PrivateRequest("teams.{team}", func(r *web.Request) (bool, error) {
+-		return r.PathValue("id") == "7", nil
++		return r.PathValue("team") == "7", nil
+ 	})
+ }
+
+ var _ = laravel.Options{
+ 	Routes: laravel.Routes{Channels: Channels},
+ }
+```
+
+</td>
+<td><code>the callback of the channel teams.{team} always gets an empty "id", since the pattern has only {team}: read "team", or name the parameter {id} in the pattern</code></td>
+</tr>
+</tbody>
+</table>
+
+When the function that registers the channels is in another package than `laravel.Routes`, as in a new application, the report is at `Channels: routes.Channels`, and names the file and the line of the read.
 
 ## When it stays silent
 
@@ -561,7 +685,7 @@ func (e OrderShipped) Send(ctx context.Context) error {
 ```
 
 </td>
-<td>The package calls the method itself. A call in a test doesn't count. One in another package, or through an interface, isn't seen, and the report stays</td>
+<td>The package calls the method itself. A call in a test doesn't count. One in another package isn't seen, and the report stays</td>
 </tr>
 <tr>
 <td>
@@ -656,16 +780,73 @@ func ChannelsOf(channel *routing.Channels, tenant string) {
 </td>
 <td>Only a constant pattern is read</td>
 </tr>
+<tr>
+<td>
+
+```go
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("private-orders.{order}", authorize)
+}
+```
+
+</td>
+<td>The pattern repeats its prefix. It works when the event and the browser do so too, as <code>private-private-orders.42</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func Tenant(channel *routing.Channels) {
+	channel.PrivateRequest("orders", func(r *web.Request) (bool, error) {
+		return r.PathValue("tenant") == "7", nil
+	})
+}
+
+func Routes(route *routing.Router) {
+	channels := &routing.Channels{}
+	Tenant(channels)
+	route.Post("/{tenant}/broadcasting/auth", channels.Authorize)
+}
+```
+
+</td>
+<td>The route has the parameter. So a callback is checked only when its channels are seen to be given to <code>laravel.Routes</code>, or to a package's <code>app.Channels</code>, and to nothing else. A middleware can set a parameter too, with <code>r.SetPathValue</code>. So the parameters aren't checked at all in a package that imports any package that calls it, at any depth, such as the router <code>chi</code>. When only another package imports the middleware, a report on its parameter is wrong</td>
+</tr>
+<tr>
+<td>
+
+```go
+func eitherOrder(r *web.Request) (bool, error) {
+	if id := r.PathValue("id"); id != "" {
+		return id == "1", nil
+	}
+
+	return r.PathValue("order") == "1", nil
+}
+
+func Channels(channel *routing.Channels) {
+	channel.PrivateRequest("orders.{order}", eitherOrder)
+	channel.PrivateRequest("old.orders.{id}", eitherOrder)
+}
+
+var _ = laravel.Options{
+	Routes: laravel.Routes{Channels: Channels},
+}
+```
+
+</td>
+<td>One of the patterns has the parameter. A callback that is a method, that is exported, or that another function calls isn't checked at all</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go) and [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go).
+The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go), [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go), [`subscribed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/subscribed.go), and [`subscribed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/unsure.go).
 
 ## How it is checked
 
 [The oracle](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/event/channel/channel_test.go) holds the list of channels to the framework's source.
 
-[Another](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. Tests hold the lists of methods, of listeners, and of a model's events to the framework's source.
+[Another](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. Tests hold the lists of methods, of listeners, and of a model's events to the framework's source.
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family Z.
 
@@ -673,7 +854,7 @@ The checks every area has are in [How it is checked](../README.md#how-it-is-chec
 
 ## What is still planned
 
-- Broadcast channel names that Laravel refuses, patterns that are registered twice or start with `private-`, and what a channel's callback returns
+- Broadcast channel names that Laravel refuses, patterns that are registered twice, and what a channel's callback returns
 - Mail addresses, phone numbers, and Slack messages that fail each time they are sent
 
 The plan is in [mpyw/laravel-go-lint#4](https://github.com/mpyw/laravel-go-lint/issues/4), which lists every planned check, in order of value.

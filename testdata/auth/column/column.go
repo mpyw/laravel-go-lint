@@ -88,7 +88,7 @@ var Logins = []func(){
 		auth.ModelUsers[Member]{Username: "login"}.FindForLogin(ctx, "a") // want `Member has no column "login": its columns are id, handle, email, options, address_street, address_city`
 	},
 	func() {
-		(&auth.ModelUsers[Member]{Username: "handel"}).FindForLogin(ctx, "a") // want `Member has no column "handel": its columns are id, handle, email, options, address_street, address_city \(did you mean "handle"\?\)`
+		(&auth.ModelUsers[Member]{Username: "handel"}).FindForLogin(ctx, "a") // want `Member has no column "handel": its columns are id, handle, email, options, address_street, address_city(?<hint> \(did you mean "handle"\?\))$`
 	},
 	// Where's rules: a column of the model's own table, one with a path
 	// into it, and an embedded struct, which a string can't fill.

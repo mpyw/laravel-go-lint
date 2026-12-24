@@ -7,6 +7,7 @@
 package optional
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
 	"strings"
@@ -104,6 +105,15 @@ func (m method) consequence(t types.Type) string {
 	return m.without
 }
 
+// words are those of a report on m of t, with the cause, and with what jobtype.Fix makes of
+// it and change.
+func (m method) words(pass *analysis.Pass, t types.Type, cause, it, change string) string {
+	return jobtype.Because(
+		fmt.Sprintf("the framework never calls the %s method of %s, since %s, so %s", m.name, given.Name(t), cause, m.consequence(t)),
+		jobtype.Fix(pass, t, m.name, m.source(), it, change),
+	)
+}
+
 // Run reports each optional method that the framework never calls: one with another
 // signature, where the type of a broadcast event declares it, and the others, and one
 // that the event has from a type that it embeds, at the
@@ -167,7 +177,7 @@ func declared(pass *analysis.Pass) {
 				continue
 			}
 			t := pass.TypesInfo.Defs[decl.Name].(*types.Func).Signature().Recv().Type()
-			if isBroadcast(addressed(t)) {
+			if isBroadcast(jobtype.Addressed(t)) {
 				reportSignature(pass, t, m, decl.Name)
 			}
 		}
@@ -177,26 +187,16 @@ func declared(pass *analysis.Pass) {
 // declaredByEvent reports whether the type that declares m of t is broadcast itself, so
 // that declared reports m there. Another type may only be embedded in events.
 func declaredByEvent(t types.Type, m method) bool {
-	fn := jobtype.Method(addressed(t), m.name)
+	fn := jobtype.Method(jobtype.Addressed(t), m.name)
 
-	return fn != nil && isBroadcast(addressed(fn.Origin().Signature().Recv().Type()))
-}
-
-// addressed returns a type with every method of t: t itself when it is a pointer, or
-// the pointer to it.
-func addressed(t types.Type) types.Type {
-	if _, ok := types.Unalias(t).(*types.Pointer); ok {
-		return t
-	}
-
-	return types.NewPointer(t)
+	return fn != nil && isBroadcast(jobtype.Addressed(fn.Origin().Signature().Recv().Type()))
 }
 
 // reportReceiver reports m of t at at when a value of type t lacks it, since it has a
 // pointer receiver. The what says what the value is.
 func reportReceiver(pass *analysis.Pass, t types.Type, m method, what string, at ast.Node) {
 	if jobtype.PointerSignature(t, m.name) == m.signature() {
-		pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has a pointer receiver and the %s is a value, so %s: give the method a value receiver", m.name, given.Name(t), what, m.consequence(t))
+		pass.ReportRangef(at, "%s", m.words(pass, t, "it has a pointer receiver and the "+what+" is a value", "the method", "give %s a value receiver"))
 	}
 }
 
@@ -204,25 +204,12 @@ func reportReceiver(pass *analysis.Pass, t types.Type, m method, what string, at
 // framework asks for, by mistake. One that the package calls itself has a purpose of
 // its own.
 func reportSignature(pass *analysis.Pass, t types.Type, m method, at ast.Node) {
-	fn := jobtype.Method(addressed(t), m.name)
-	if fn == nil || jobtype.Signature(addressed(t), m.name) == m.signature() || !m.mistaken(fn.Signature()) || calls(pass, fn.Origin()) {
+	fn := jobtype.Method(jobtype.Addressed(t), m.name)
+	if fn == nil || jobtype.Signature(jobtype.Addressed(t), m.name) == m.signature() || !m.mistaken(fn.Signature()) || jobtype.Called(pass, fn.Origin()) {
 		return
 	}
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = pointer.Elem()
 	}
-	pass.ReportRangef(at, "the framework never calls the %s method of %s, since its signature isn't %s, so %s", m.name, given.Name(t), m.source(), m.consequence(t))
-}
-
-// calls reports whether the package uses fn itself. A test that does says nothing of
-// what the method is for.
-func calls(pass *analysis.Pass, fn *types.Func) bool {
-	for id, obj := range pass.TypesInfo.Uses {
-		used, ok := obj.(*types.Func)
-		if ok && used.Origin() == fn && !strings.HasSuffix(pass.Fset.Position(id.Pos()).Filename, "_test.go") {
-			return true
-		}
-	}
-
-	return false
+	pass.ReportRangef(at, "%s", m.words(pass, t, "it has another signature", "it", "declare %s as "+m.source()))
 }

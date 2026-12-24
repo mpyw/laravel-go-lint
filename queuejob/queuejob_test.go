@@ -14,5 +14,6 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, queuejob.Analyzer, "example.com/app/queue/boot", "example.com/app/queue/handle", "example.com/app/queue/optional")
+	analysistest.Run(t, dir, queuejob.Analyzer, "example.com/app/queue/boot", "example.com/app/queue/handle", "example.com/app/queue/optional",
+		"example.com/app/queue/released", "example.com/app/queue/unknown/...")
 }

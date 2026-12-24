@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, appcontext.Analyzer, "example.com/app/appcontext/bare", "example.com/app/appcontext/unbound")
+	analysistest.Run(t, dir, appcontext.Analyzer, "example.com/app/appcontext/...")
 }

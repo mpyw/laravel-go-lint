@@ -11,9 +11,11 @@ import (
 	"go/types"
 	"reflect"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/handle"
@@ -23,16 +25,21 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
-// A Fact holds the errors that stop the boot of an application whose jobs, or whose
-// workflows, are those in a variable. A type is a job or a workflow and never both,
-// so nearly every list has errors as one of the two.
-type Fact struct{ Jobs, Workflows []string }
+// A Fact holds the types in the list that a variable starts as, and the errors that
+// stop the boot of an application whose jobs, or whose workflows, they are. A type is a
+// job or a workflow and never both, so nearly every list has errors as one of the two.
+type Fact struct {
+	Jobs, Workflows []string
+	// Listed has the jobtype.Name of each type in the list that has one.
+	Listed []string
+}
 
 // AFact marks Fact as an analysis fact.
 func (*Fact) AFact() {}
 
-// Lists are the variables that hold a list with errors, of a package and of those
-// that it imports.
+// Lists are the variables that hold a list, of a package and of those that it
+// imports. A list of any type that has a name has errors as one of the two, so it is
+// among them.
 type Lists map[*types.Var]*Fact
 
 // Analyzer records the Fact of each variable of a package that starts as a literal
@@ -40,7 +47,7 @@ type Lists map[*types.Var]*Fact
 // but for the few that such a list needs.
 var Analyzer = &analysis.Analyzer{
 	Name:       "laravellists",
-	Doc:        "find the lists of jobs and workflows that stop the boot",
+	Doc:        "find the lists of jobs and workflows, and those that stop the boot",
 	Run:        func(pass *analysis.Pass) (any, error) { return read(pass), nil },
 	FactTypes:  []analysis.Fact{new(Fact)},
 	ResultType: reflect.TypeFor[Lists](),
@@ -60,6 +67,9 @@ func read(pass *analysis.Pass) Lists {
 			}
 			fact.Jobs = append(fact.Jobs, jobs.errors(pass, t)...)
 			fact.Workflows = append(fact.Workflows, workflows.errors(pass, t)...)
+			if name := jobtype.Name(t); name != "" {
+				fact.Listed = append(fact.Listed, name)
+			}
 		}
 		v := set.Lhs[0]
 		changed := func(file *ast.File) bool {
@@ -108,11 +118,15 @@ type kind struct {
 	field string
 	// none is the error for a nil.
 	none string
-	// refusals gives the errors for a value of type t, each with %s for t.
-	refusals func(pass *analysis.Pass, t types.Type) []string
+	// refusals gives the errors for a value of type t.
+	refusals func(pass *analysis.Pass, t types.Type) []refusal
 	// of gives the errors of a list in a variable.
 	of func(fact *Fact) []string
 }
+
+// A refusal is an error that stops the boot, with %s for the type of the value, and what
+// hint.Add adds to it.
+type refusal struct{ words, hint string }
 
 var (
 	jobs = kind{
@@ -124,7 +138,7 @@ var (
 	workflows = kind{
 		"Workflows",
 		"a workflow is nil: list a value of each workflow type, such as workflows.OnboardUser{}",
-		func(_ *analysis.Pass, t types.Type) []string { return workflow.Refusals(t) },
+		refuseWorkflow,
 		func(fact *Fact) []string { return fact.Workflows },
 	}
 )
@@ -135,8 +149,8 @@ func (k kind) errors(pass *analysis.Pass, t types.Type) (all []string) {
 	if t == types.Typ[types.UntypedNil] {
 		return []string{k.none}
 	}
-	for _, format := range k.refusals(pass, t) {
-		if words := schema.TypeWords(format, t); words != "" {
+	for _, r := range k.refusals(pass, t) {
+		if words := hint.Add(schema.TypeWords(r.words, t), r.hint); words != "" {
 			all = append(all, words)
 		}
 	}
@@ -199,25 +213,74 @@ var signatures = []struct {
 // once. An empty JobName and a queue tag that it refuses aren't read. Either comes
 // before the errors of a type that is no job, or a job and a callback, which hold
 // once it is gone.
-func refuseJob(pass *analysis.Pass, t types.Type) (all []string) {
+func refuseJob(pass *analysis.Pass, t types.Type) (all []refusal) {
 	for _, method := range signatures {
 		if signature := jobtype.Signature(t, method.name); signature != "" && !slices.Contains(method.allowed, signature) {
-			all = append(all, "the method %s."+method.name+" has the wrong signature: it takes "+method.takes)
+			all = append(all, refusal{"the method %s." + method.name + " has the wrong signature: it takes " + method.takes, redeclare(pass, t, method.name, method.allowed)})
 		}
 	}
 	job, callback := jobtype.IsJob(t), handle.IsCallback(t)
 	switch {
 	case len(all) > 0:
 	case !job && !callback:
-		all = append(all, "%s isn't a job or a callback: give it a method Handle(ctx context.Context) error")
+		all = append(all, refusal{"%s isn't a job or a callback: give it a method Handle(ctx context.Context) error", unfound(pass, t)})
 	case job && callback:
-		all = append(all, "%s is a job and a callback: give its Then, Catch, or Finally to a type of its own")
+		all = append(all, refusal{"%s is a job and a callback: give its Then, Catch, or Finally to a type of its own", ""})
 	}
 	if set := options(pass, t); (set["Unique"] || set["UniqueFor"]) && set["DebounceFor"] {
-		all = append(all, "the job %s can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest")
+		all = append(all, refusal{"the job %s can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest", ""})
 	}
 
 	return all
+}
+
+// redeclare is the hint for the method called name of t, which has none of the signatures
+// allowed. What the framework says that it takes reads as what it takes now.
+func redeclare(pass *analysis.Pass, t types.Type, name string, allowed []string) string {
+	_, ends := handle.Callbacks[name]
+	switch {
+	case name == jobtype.Handle && jobtype.IsWorkflow(t):
+		return jobtype.Or("list it with the workflows", jobtype.Redeclare(pass, t, name, allowed[0]))
+	// With the right signature too, the boot would refuse a job that is a callback.
+	case name == jobtype.Handle && handle.IsCallback(t), ends && jobtype.Method(t, jobtype.Handle) != nil:
+		return jobtype.Fix(pass, t, name, "", "it", "rename %s, or give it to a type of its own: a job can't be a callback too")
+	}
+	signature := allowed[0]
+	// The method of a callback that takes the batch keeps it.
+	if ends && strings.Contains(jobtype.Signature(t, name), "go.laravel.com/queue.Batch") {
+		signature = allowed[1]
+	}
+
+	return jobtype.Redeclare(pass, t, name, signature)
+}
+
+// unfound is the hint for a t without a method that makes it a job or a callback, when its
+// pointer has one: the user sees the method that the framework asks for.
+func unfound(pass *analysis.Pass, t types.Type) string {
+	for _, method := range signatures {
+		_, ends := handle.Callbacks[method.name]
+		if method.name != jobtype.Handle && !ends || !slices.Contains(method.allowed, jobtype.PointerSignature(t, method.name)) {
+			continue
+		}
+		pointer := "list and dispatch a pointer"
+		if ends {
+			pointer = "list a pointer, and give one to the batch or the chain"
+		}
+
+		return "its " + method.name + " method has a pointer receiver: " + dispatch.Value{Type: t}.Fix(pass, method.name, jobtype.Source(method.name, method.allowed[0]), pointer)
+	}
+
+	return ""
+}
+
+// refuseWorkflow gives the first of the errors that define returns for a workflow.
+func refuseWorkflow(pass *analysis.Pass, t types.Type) []refusal {
+	if workflow.Runs(t) {
+		return nil
+	}
+	refused := workflow.Refuse(pass, dispatch.Value{Type: t})
+
+	return []refusal{{refused.Boot, refused.Hint}}
 }
 
 // options gives the fields of queue.Options that a job of type t is known to set to

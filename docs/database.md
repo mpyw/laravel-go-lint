@@ -4,11 +4,13 @@ The code that uses `go.laravel.com/db` is checked today, by three analyzers. A m
 
 | Analyzer | Reports |
 | --- | --- |
-| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, and [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take |
+| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take, [rows](#rows-that-dbrows-cant-write) that `db.Rows` can't write, a [slice for `in (?)`](#a-slice-bound-to-in-) without `db.In`, and [queries in the loop of a cursor](#queries-in-the-loop-of-a-cursor) |
 | [`dbmigrate`](#dbmigrate) | [Defaults of columns](#column-defaults) that a migration can't take, [calls of a blueprint](#calls-that-a-blueprint-refuses) that make it fail, such as an `Enum` without values, wrong [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all) |
 | [`dbtransaction`](#dbtransaction) | Queries that run outside the transaction around them, such as one given the request inside the callback of `db.Transaction` |
 
 ## What it reports
+
+Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. Most reports are in the framework's words. What follows them in parentheses is a hint of the analyzer's own.
 
 ### dbquery
 
@@ -19,6 +21,9 @@ The code that uses `go.laravel.com/db` is checked today, by three analyzers. A m
 | The embedding of `WhereVectorSimilarTo` and `OrderByVectorDistance` | The query builders of `db.Table` and `model.Query` | The same |
 | The destination of rows, as in `GetInto(ctx, &users)` | The query builder of `db.Table`, `db`'s functions, and `*db.DB` | The method panics |
 | An update or delete on a query with joins, groups, an order, or a limit, or on one that reads a subquery | The query builder of `db.Table` and `db.TableSub` | The method returns an error, and writes nothing |
+| The rows and the columns of `db.Rows` | Any call of it | The method that runs the query returns an error |
+| A slice for `in (?)` | Raw SQL that is a constant | The query fails, or doesn't look for the slice's items |
+| A query in the loop of a cursor | A function that runs in a transaction | The query returns an error once the cursor finds a row |
 
 #### Operators
 
@@ -34,42 +39,22 @@ The operators are `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`, `like`, and `not like`.
 <tr>
 <td>
 
-```go
-db.Table("users").
-	Where("id", "in", ids)
+```diff
+ db.Table("users").
+-	Where("id", "in", ids)
++	WhereIn("id", ids)
 ```
 
 </td>
-<td><code>&quot;in&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
+<td><code>&quot;in&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like (use WhereIn, which takes no operator)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("users").
-	Where("id", "==", 1)
-```
-
-</td>
-<td><code>&quot;==&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-db.Table("users").
-	Where("name", "ILIKE", "a%")
-```
-
-</td>
-<td><code>&quot;ILIKE&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-db.Table("users").
-	Join("posts", "posts.user_id", "==", "users.id")
+```diff
+ db.Table("users").
+-	Where("id", "==", 1)
++	Where("id", "=", 1)
 ```
 
 </td>
@@ -78,9 +63,23 @@ db.Table("users").
 <tr>
 <td>
 
-```go
-db.Table("users").
-	JoinSub(posts, "p", "p.user_id", "==", "users.id")
+```diff
+ db.Table("users").
+-	Where("name", "ILIKE", "a%")
++	WhereLike("name", "a%", false)
+```
+
+</td>
+<td><code>&quot;ILIKE&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like (use WhereLike, with false to ignore case)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ db.Table("users").
+-	Join("posts", "posts.user_id", "==",
++	Join("posts", "posts.user_id", "=",
+ 		"users.id")
 ```
 
 </td>
@@ -89,9 +88,23 @@ db.Table("users").
 <tr>
 <td>
 
-```go
-model.Query[Post]().
-	Where("votes", "=>", 100)
+```diff
+ db.Table("users").
+-	JoinSub(posts, "p", "p.user_id", "==",
++	JoinSub(posts, "p", "p.user_id", "=",
+ 		"users.id")
+```
+
+</td>
+<td><code>&quot;==&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ model.Query[Post]().
+-	Where("votes", "=>", 100)
++	Where("votes", ">=", 100)
 ```
 
 </td>
@@ -100,9 +113,11 @@ model.Query[Post]().
 <tr>
 <td>
 
-```go
-model.Query[User]().
-	WhereRelation("posts", "votes", "=>", 100)
+```diff
+ model.Query[User]().
+-	WhereRelation("posts", "votes", "=>",
++	WhereRelation("posts", "votes", ">=",
+ 		100)
 ```
 
 </td>
@@ -111,10 +126,10 @@ model.Query[User]().
 </tbody>
 </table>
 
-The report is the framework's error, without its `db: ` prefix. It is at the operator.
+The report is the framework's error, without its `db: ` prefix. It is at the operator. A `Where` with `in` and a list, or with `ilike` and a string, has a hint with the method that does the same.
 
 > [!TIP]
-> For a list, use `WhereIn` or `WhereNotIn`. For a NULL, use `WhereNull` or `WhereNotNull`.
+> For a list, use `WhereIn` or `WhereNotIn`. To ignore case, use `WhereLike` or `WhereNotLike` with `false`. For a NULL, use `WhereNull` or `WhereNotNull`.
 
 These methods take an operator:
 
@@ -143,9 +158,10 @@ These methods take an operator:
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereIn("id", id)
+```diff
+ db.Table("users").
+-	WhereIn("id", id)
++	WhereEq("id", id)
 ```
 
 </td>
@@ -154,52 +170,58 @@ db.Table("users").
 <tr>
 <td>
 
-```go
-model.Query[Post]().
-	WhereNotIn("user_id", id)
+```diff
+ model.Query[Post]().
+-	WhereNotIn("user_id", id)
++	WhereNe("user_id", id)
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given int64</code></td>
+<td><code>WhereIn needs a slice or a subquery, but it was given int64 (WhereNotIn takes what WhereIn takes: for one value, use WhereNe)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-model.FindMany[Post](ctx, id)
+```diff
+-model.FindMany[Post](ctx, id)
++model.Find[Post](ctx, id)
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given int64</code></td>
+<td><code>WhereIn needs a slice or a subquery, but it was given int64 (FindMany gives its keys to WhereIn: for one key, use Find)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereIn("id", db.In(ids))
+```diff
+ db.Table("users").
+-	WhereIn("id", db.In(ids))
++	WhereIn("id", ids)
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given db.Expr</code></td>
+<td><code>WhereIn needs a slice or a subquery, but it was given db.Expr (remove db.In: WhereIn takes the list itself)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("posts").
-	WhereIn("user_id", model.Query[User]())
+```diff
+ db.Table("posts").
+ 	WhereIn("user_id",
+-		model.Query[User]())
++		model.Query[User]().Select("id"))
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given *model.Builder[example.com/app/model/models.User]</code></td>
+<td><code>WhereIn needs a slice or a subquery, but it was given *model.Builder[example.com/app/model/models.User] (end it with Select and one column, which makes a subquery)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereRaw("id in (?)", db.In(id))
+```diff
+ db.Table("users").
+-	WhereRaw("id in (?)", db.In(id))
++	WhereRaw("id = ?", id)
 ```
 
 </td>
@@ -208,7 +230,7 @@ db.Table("users").
 </tbody>
 </table>
 
-The report is at the value, and it ends with the value's type. The framework says `WhereIn` for `WhereNotIn` and `FindMany` too.
+The report is at the value, and the framework's words end with the value's type. They say `WhereIn` for `WhereNotIn` and `FindMany` too.
 
 > [!TIP]
 > For one value, use `WhereEq` or `WhereNe`. For a slice, give it to `WhereIn` without `db.In`, which is for raw SQL. For a model's query, choose its column with `Select`, which returns a `*db.Query`.
@@ -230,31 +252,50 @@ The report is at the value, and it ends with the value's type. The framework say
 <tr>
 <td>
 
-```go
-db.Table("documents").
-	WhereVectorSimilarTo("embedding", floats, 0.4)
+```diff
++embedding := make([]float32, len(floats))
++for i, f := range floats {
++	embedding[i] = float32(f)
++}
+ db.Table("documents").
+ 	WhereVectorSimilarTo("embedding",
+-		floats, 0.4)
++		embedding, 0.4)
 ```
 
 </td>
-<td><code>WhereVectorSimilarTo expects a string, db.Vector, or []float32, got []float64</code></td>
+<td><code>WhereVectorSimilarTo expects a string, db.Vector, or []float32, got []float64 (make a new []float32, and convert each number to float32)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("documents").
-	OrderByVectorDistance("embedding", &floats)
+```diff
++embedding := make([]float32, len(floats))
++for i, f := range floats {
++	embedding[i] = float32(f)
++}
+ db.Table("documents").
+ 	OrderByVectorDistance("embedding",
+-		&floats)
++		embedding)
 ```
 
 </td>
-<td><code>OrderByVectorDistance expects a string, db.Vector, or []float32, got *[]float64</code></td>
+<td><code>OrderByVectorDistance expects a string, db.Vector, or []float32, got *[]float64 (make a new []float32, and convert each number to float32)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-model.Query[Post]().
-	OrderByVectorDistance("title", nil)
+```diff
+ type Document struct {
+ 	ID        int64
+ 	Embedding db.Vector
+ }
+
+ model.Query[Document]().
+-	OrderByVectorDistance("embedding", nil)
++	OrderByVectorDistance("embedding",
++		"wineries near Paris")
 ```
 
 </td>
@@ -263,7 +304,7 @@ model.Query[Post]().
 </tbody>
 </table>
 
-The report is at the value, and it ends with the value's type. As with operators, a mistake in an earlier call of the chain comes first.
+The report is at the value, and the framework's words end with the value's type. Go can't convert a `[]float64` to a `[]float32` at once, so each number needs a conversion. For a text, the framework asks the connection's embedder. As with operators, a mistake in an earlier call of the chain comes first.
 
 > [!NOTE]
 > The analyzer doesn't check that the database has vectors, or that the connection has an embedder for a text.
@@ -282,9 +323,10 @@ A method that scans rows into a value needs the value's pointer. `GetInto`, `Sel
 <tr>
 <td>
 
-```go
-db.Table("users").
-	GetInto(ctx, users)
+```diff
+ db.Table("users").
+-	GetInto(ctx, users)
++	GetInto(ctx, &users)
 ```
 
 </td>
@@ -293,20 +335,22 @@ db.Table("users").
 <tr>
 <td>
 
-```go
-db.Table("users").
-	GetInto(ctx, &user)
+```diff
+ db.Table("users").
+-	GetInto(ctx, &user)
++	FirstInto(ctx, &user)
 ```
 
 </td>
-<td><code>scanning rows needs a pointer to a slice, but it was given *models.User</code></td>
+<td><code>scanning rows needs a pointer to a slice, but it was given *models.User (for one row, use FirstInto)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.SelectInto(ctx, users,
-	"select * from users")
+```diff
+-db.SelectInto(ctx, users,
++db.SelectInto(ctx, &users,
+ 	"select * from users")
 ```
 
 </td>
@@ -315,10 +359,11 @@ db.SelectInto(ctx, users,
 <tr>
 <td>
 
-```go
-db.SelectSets(ctx,
-	[]any{&users, comments},
-	"call summary(?)", id)
+```diff
+ db.SelectSets(ctx,
+-	[]any{&users, comments},
++	[]any{&users, &comments},
+ 	"call summary(?)", id)
 ```
 
 </td>
@@ -327,10 +372,11 @@ db.SelectSets(ctx,
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereEq("id", id).
-	SoleInto(ctx, user)
+```diff
+ db.Table("users").
+ 	WhereEq("id", id).
+-	SoleInto(ctx, user)
++	SoleInto(ctx, &user)
 ```
 
 </td>
@@ -339,30 +385,32 @@ db.Table("users").
 <tr>
 <td>
 
-```go
-db.Table("users").
-	FirstInto(ctx, user)
+```diff
+ db.Table("users").
+-	FirstInto(ctx, user)
++	FirstInto(ctx, &user)
 ```
 
 </td>
-<td><code>reflect: call of reflect.Value.Elem on struct Value</code></td>
+<td><code>reflect: call of reflect.Value.Elem on struct Value (FirstInto needs a pointer as its destination)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereEq("id", id).
-	DeleteReturningInto(ctx, users)
+```diff
+ db.Table("users").
+ 	WhereEq("id", id).
+-	DeleteReturningInto(ctx, users)
++	DeleteReturningInto(ctx, &users)
 ```
 
 </td>
-<td><code>reflect: call of reflect.Value.Elem on slice Value</code></td>
+<td><code>reflect: call of reflect.Value.Elem on slice Value (DeleteReturningInto needs a pointer as its destination)</code></td>
 </tr>
 </tbody>
 </table>
 
-The report is at the destination. It is the framework's panic without its `db: ` prefix, or, for the methods that don't check their destination, that of Go's `reflect` package.
+The report is at the destination. It is the framework's panic without its `db: ` prefix, or, for the methods that don't check their destination, that of Go's `reflect` package. Its words name nothing of the call, so the hint does.
 
 | Functions and methods | They need | They panic |
 | --- | --- | --- |
@@ -374,7 +422,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 `SelectInto`, `SelectOneInto`, and `SelectSets` are checked as functions of `db` and as methods of `*db.DB`.
 
 > [!TIP]
-> Give the address of the variable, as in `GetInto(ctx, &users)`. Or use the method that returns the rows, as in `Get[User](ctx)`.
+> Give the address of the variable that you want to fill, as in `GetInto(ctx, &users)`. In a loop or a function that gets a copy, that is the original, not the copy. Or use the method that returns the rows, as in `Get[User](ctx)`.
 
 > [!NOTE]
 > Where the panic comes after the query, it needs a query that succeeds. It doesn't need a row. When the query fails, as a returning clause does on MySQL, the method returns the query's error, and the framework panics once you fix that. `SelectSets` reaches a later destination only when the query returns that many result sets.
@@ -393,11 +441,15 @@ An update or delete can't have joins, groups, a `Having`, an order, a limit, or 
 <tr>
 <td>
 
-```go
-db.Table("jobs").
-	OrderBy("id").
-	Limit(10).
-	Delete(ctx)
+```diff
+ db.Table("jobs").
+-	OrderBy("id").
+-	Limit(10).
++	WhereIn("id", db.Table("jobs").
++		Select("id").
++		OrderBy("id").
++		Limit(10)).
+ 	Delete(ctx)
 ```
 
 </td>
@@ -406,11 +458,15 @@ db.Table("jobs").
 <tr>
 <td>
 
-```go
-db.Table("posts").
-	Join("users", "users.id", "=", "posts.user_id").
-	WhereEq("users.active", false).
-	Update(ctx, db.Values{"hidden": true})
+```diff
+ db.Table("posts").
+-	Join("users",
+-		"users.id", "=", "posts.user_id").
+-	WhereEq("users.active", false).
++	WhereIn("user_id", db.Table("users").
++		Select("id").
++		WhereEq("active", false)).
+ 	Update(ctx, db.Values{"hidden": true})
 ```
 
 </td>
@@ -419,11 +475,11 @@ db.Table("posts").
 <tr>
 <td>
 
-```go
-db.Table("posts").
-	Latest().
-	WhereEq("user_id", id).
-	Increment(ctx, "votes", 1)
+```diff
+ db.Table("posts").
+-	Latest().
+ 	WhereEq("user_id", id).
+ 	Increment(ctx, "votes", 1)
 ```
 
 </td>
@@ -432,14 +488,16 @@ db.Table("posts").
 <tr>
 <td>
 
-```go
-db.TableSub(posts, "p").
-	WhereEq("user_id", id).
-	Delete(ctx)
+```diff
+-db.TableSub(posts, "p").
++db.Table("posts").
++	WhereIn("id", posts.Reselect("id")).
+ 	WhereEq("user_id", id).
+ 	Delete(ctx)
 ```
 
 </td>
-<td><code>the query reads the subquery p, so it can't insert, update, or delete rows</code></td>
+<td><code>the query reads the subquery p, so it can't insert, update, or delete rows (write to a table with db.Table, and filter it by a subquery)</code></td>
 </tr>
 </tbody>
 </table>
@@ -453,7 +511,209 @@ The report is at the method that writes. It is the framework's error without its
 | Take one away | `Reorder` the orders, `WithoutLimit` the limit, and `Offset(0)` the offset |
 
 > [!TIP]
-> Choose the rows in a subquery, as in `db.Table("jobs").WhereIn("id", db.Table("jobs").Select("id").OrderBy("id").Limit(10)).Delete(ctx)`. MySQL and MariaDB refuse some subqueries of this kind, such as one with a limit. There, read the IDs first.
+> Without a limit, an order changes nothing, so take it away. Else choose the rows in a subquery. MySQL and MariaDB refuse some subqueries of this kind, such as one with a limit, and MySQL one that reads the table that the query writes to. There, read the IDs first, with `Pluck`, and give them to `WhereIn`.
+
+#### Rows that `db.Rows` can't write
+
+`db.Rows` writes a slice of structs or of `db.Values` as the rows of an insert. The query returns an error, and runs no SQL, when a struct has no field for a column, when the items are of another type, or when no column is named. A field's column is its `db` tag, or its name in snake case.
+
+`users` is a slice of `User`, and `user` is one.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ db.Exec(ctx,
+ 	"insert into users (name, email) values ?",
+-	db.Rows(users, "name", "emial"))
++	db.Rows(users, "name", "email"))
+```
+
+</td>
+<td><code>Rows was given models.User, which has no field for the column emial (did you mean &quot;email&quot;?)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-tags := []string{"go", "sql"}
++tags := []db.Values{{"name": "go"}, {"name": "sql"}}
+ db.Exec(ctx,
+ 	"insert into tags (name) values ?",
+ 	db.Rows(tags, "name"))
+```
+
+</td>
+<td><code>Rows needs rows that are structs or db.Values, but it was given string</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ db.Exec(ctx,
+ 	"insert into users (name, email) values ?",
+-	db.Rows(user, "name", "email"))
++	db.Rows([]User{user}, "name", "email"))
+```
+
+</td>
+<td><code>Rows needs a slice, but it was given models.User</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ db.Exec(ctx,
+ 	"insert into users (name, email) values ?",
+-	db.Rows(users))
++	db.Rows(users, "name", "email"))
+```
+
+</td>
+<td><code>Rows needs at least one row and one column</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's error, without its `db: ` prefix, and with the near name added. It is at the first name that has no field, or at the rows.
+
+> [!NOTE]
+> A slice without rows, and a nil one among pointers, fail too, in words of their own. The framework gives those first.
+
+#### A slice bound to `in (?)`
+
+In raw SQL, each `?` binds one value. `db.In` is what writes a slice as a list, with one `?` for each item. Without it, the query gets the whole slice as one value. `db.In` refuses an empty slice, so check for one first when the slice can be empty.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ db.Select[User](ctx,
+ 	"select * from users where id in (?)",
+-	ids)
++	db.In(ids))
+```
+
+</td>
+<td><code>in (?) doesn't get the items of ids, since db binds a []int64 as one value: write db.In(ids) instead of ids</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ db.Table("users").
+-	WhereRaw("id in (?)", ids)
++	WhereRaw("id in (?)", db.In(ids))
+```
+
+</td>
+<td><code>in (?) doesn't get the items of ids, since db binds a []int64 as one value: write db.In(ids) instead of ids</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the analyzer's own words, at the slice, since what happens next depends on the database:
+
+| Database | What a slice for `in (?)` does |
+| --- | --- |
+| SQLite, MySQL, MariaDB | The driver refuses it, and the query returns an error |
+| PostgreSQL, a nil slice | It binds as NULL, and the query finds nothing |
+| PostgreSQL, any other | The driver or the database refuses it, or the query finds nothing. For a column that holds an array or JSON, the query compares the column with the whole slice |
+
+> [!NOTE]
+> To compare an array column of PostgreSQL with a slice on purpose, write `tags = ?`. `tags in (?)` does the same there, and is reported.
+
+These take raw SQL: `db.Select`, `SelectOne`, `SelectInto`, `SelectOneInto`, `SelectSets`, `Exec`, `Cursor`, and `Raw`, the methods of `*db.DB` with those names, and the builders' `WhereRaw`, `OrWhereRaw`, `HavingRaw`, `OrderByRaw`, and `SelectRaw`.
+
+#### Queries in the loop of a cursor
+
+A transaction has one connection, and a cursor holds it until its loop ends. Another query with the same context fails in the loop, on every database. It fails only once the cursor finds a row. So a migration like the second one passes on an empty database, and fails on the one in production.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ db.Transaction(ctx, func(ctx context.Context) error {
+-	for user, err := range db.Cursor[User](ctx,
+-		"select * from users") {
+-		if err != nil {
+-			return err
+-		}
++	users, err := db.Select[User](ctx,
++		"select * from users")
++	if err != nil {
++		return err
++	}
++	for _, user := range users {
+ 		user.Name = "none"
+ 		if err := model.Save(ctx, &user); err != nil {
+ 			return err
+ 		}
+ 	}
+ 	return nil
+ })
+```
+
+</td>
+<td><code>a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func fillTitles(ctx context.Context) error {
+-	for post, err := range model.Query[Post]().Cursor(ctx) {
++	for post, err := range model.Query[Post]().
++		LazyByID(ctx, 100) {
+ 		if err != nil {
+ 			return err
+ 		}
+ 		if err := retitle(ctx, post); err != nil {
+ 			return err
+ 		}
+ 	}
+ 	return nil
+ }
+
+ var All = []db.Migration{
+ 	{
+ 		Name: "2026_11_11_080000_fill_titles",
+ 		Run:  fillTitles,
+ 	},
+ }
+```
+
+</td>
+<td><code>a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries</code>. A migration runs in a transaction, unless it has <code>NoTransaction</code>. <code>retitle</code> updates the post with the context that it is given</td>
+</tr>
+</tbody>
+</table>
+
+The report is the framework's error, without its `db: ` prefix. It is at the query in the loop.
+
+| | What is read |
+| --- | --- |
+| Transactions | The function given to `db.Transaction`, `TransactionValue`, `TransactionWithAttempts`, or `TransactionValueWithAttempts`, the `Run` of a `laravel.Seeder`, since `db:seed` runs the seeders in one transaction, and the `Run` of a `db.Migration` |
+| Cursors | A `for` loop over `db.Cursor`, or over the `Cursor` of a query from `db.Table` or `model.Query` |
+| Queries | The functions of `db` and `model`, and those of your own that give them their context, in any package |
+
+> [!TIP]
+> Read the rows first, with `db.Select` or `Get`. For many rows, use `LazyByID` or `ChunkByID`, which read a page at a time and hold nothing between two pages.
 
 ### dbmigrate
 
@@ -478,9 +738,10 @@ The report is at the method that writes. It is the framework's error without its
 <tr>
 <td>
 
-```go
-table.Integer("score").
-	Default(score)
+```diff
+ table.Integer("score").
+-	Default(score)
++	Default(int(score))
 ```
 
 </td>
@@ -489,9 +750,10 @@ table.Integer("score").
 <tr>
 <td>
 
-```go
-table.BigInteger("timeout").
-	Default(30 * time.Second)
+```diff
+ table.BigInteger("timeout").
+-	Default(30 * time.Second)
++	Default(int64(30 * time.Second))
 ```
 
 </td>
@@ -500,9 +762,10 @@ table.BigInteger("timeout").
 <tr>
 <td>
 
-```go
-table.JSON("tags").
-	Default([]string{})
+```diff
+ table.JSON("tags").
+-	Default([]string{})
++	Default("[]")
 ```
 
 </td>
@@ -511,9 +774,10 @@ table.JSON("tags").
 <tr>
 <td>
 
-```go
-table.Integer("seats").
-	Default(db.Raw("(? * 2)", 90))
+```diff
+ table.Integer("seats").
+-	Default(db.Raw("(? * 2)", 90))
++	Default(db.Raw("(90 * 2)"))
 ```
 
 </td>
@@ -542,8 +806,9 @@ Some calls of a blueprint can't work on any database. The blueprint keeps the er
 <tr>
 <td>
 
-```go
-table.Enum("status")
+```diff
+-table.Enum("status")
++table.Enum("status", "draft", "published")
 ```
 
 </td>
@@ -552,21 +817,23 @@ table.Enum("status")
 <tr>
 <td>
 
-```go
-table.String("token").Fixed()
+```diff
+-table.String("token").Fixed()
++table.Char("token").Length(64)
 ```
 
 </td>
-<td><code>Fixed is for Binary columns, but `token` isn't one</code></td>
+<td><code>Fixed is for Binary columns, but `token` isn't one (for text of a fixed length, use Char without Fixed)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-schema.Create(ctx, "posts",
-	func(table *schema.Blueprint) {
-		table.String("title").Change()
-	})
+```diff
+-schema.Create(ctx, "posts",
++schema.Alter(ctx, "posts",
+ 	func(table *schema.Blueprint) {
+ 		table.String("title").Change()
+ 	})
 ```
 
 </td>
@@ -575,11 +842,14 @@ schema.Create(ctx, "posts",
 <tr>
 <td>
 
-```go
-schema.Create(ctx, "posts",
-	func(table *schema.Blueprint) {
-		table.Index()
-	})
+```diff
+ schema.Create(ctx, "posts",
+ 	func(table *schema.Blueprint) {
+ 		table.ID()
+ 		table.String("title")
+-		table.Index()
++		table.Index("title")
+ 	})
 ```
 
 </td>
@@ -588,12 +858,13 @@ schema.Create(ctx, "posts",
 <tr>
 <td>
 
-```go
-schema.Alter(ctx, "posts",
-	func(table *schema.Blueprint) {
-		table.Foreign("user_id").
-			CascadeOnDelete()
-	})
+```diff
+ schema.Alter(ctx, "posts",
+ 	func(table *schema.Blueprint) {
+ 		table.Foreign("user_id").
++			References("users").
+ 			CascadeOnDelete()
+ 	})
 ```
 
 </td>
@@ -624,10 +895,13 @@ A package lists its migrations in `var All = []db.Migration{…}`. The framework
 <tr>
 <td>
 
-```go
-var All = []db.Migration{
-	{Run: createPostsTable},
-}
+```diff
+ var All = []db.Migration{
+ 	{
++		Name: "2026_11_10_120000_create_posts_table",
+ 		Run:  createPostsTable,
+ 	},
+ }
 ```
 
 </td>
@@ -636,10 +910,13 @@ var All = []db.Migration{
 <tr>
 <td>
 
-```go
-var All = []db.Migration{
-	{Name: "2026_11_10_120000_create_posts_table"},
-}
+```diff
+ var All = []db.Migration{
+ 	{
+ 		Name: "2026_11_10_120000_create_posts_table",
++		Run:  createPostsTable,
+ 	},
+ }
 ```
 
 </td>
@@ -648,11 +925,18 @@ var All = []db.Migration{
 <tr>
 <td>
 
-```go
-var All = []db.Migration{
-	{Name: "2026_11_10_120000_create_posts_table", Run: createPostsTable},
-	{Name: "2026_11_10_120000_create_posts_table", Run: createTagsTable},
-}
+```diff
+ var All = []db.Migration{
+ 	{
+ 		Name: "2026_11_10_120000_create_posts_table",
+ 		Run:  createPostsTable,
+ 	},
+ 	{
+-		Name: "2026_11_10_120000_create_posts_table",
++		Name: "2026_11_10_130000_create_tags_table",
+ 		Run:  createTagsTable,
+ 	},
+ }
 ```
 
 </td>
@@ -668,8 +952,25 @@ The report is at the entry, and for a name that is taken, at the later one. It i
 Go can't find the functions of a directory while a program runs, so `migrate` runs only what `All` lists. A file that you add by hand, or that a merge drops from the list, is skipped. The analyzer reports such a file at its `package` clause, in the words of `migrate:status`:
 
 ```text
-The migration in `database/migrations/2026_11_11_080000_create_tags_table.go` isn't in `All`, so `migrate` doesn't run it.
+The migration in `database/migrations/2026_11_11_080000_create_tags_table.go` isn't in `All`, so `migrate` doesn't run it. (to run it, add {Name: "2026_11_11_080000_create_tags_table", Run: createTagsTable} to All)
 ```
+
+The file is right, and the change is in the one that has `All`, which is most often `database/migrations/migrations.go`:
+
+```diff
+ var All = []db.Migration{
+ 	{
+ 		Name: "2026_11_10_120000_create_posts_table",
+ 		Run:  createPostsTable,
+ 	},
++	{
++		Name: "2026_11_11_080000_create_tags_table",
++		Run:  createTagsTable,
++	},
+ }
+```
+
+`migrate` sorts the entries by name, so the place in the list doesn't matter. A file with more than one function that an entry could run has no hint.
 
 It reports a file only when all of these are true:
 
@@ -677,9 +978,6 @@ It reports a file only when all of these are true:
 - No entry of `All` has the file's name.
 - The file declares a function that an entry could run, a `func(context.Context) error`.
 - Nothing in the file is exported, methods included, and the rest of the package uses nothing in it. Tests don't count.
-
-> [!TIP]
-> Add the entry that `make:migration` would, as in `{Name: "2026_11_11_080000_create_tags_table", Run: createTagsTable},`.
 
 ### dbtransaction
 
@@ -697,10 +995,11 @@ This analyzer is [txbypass](https://github.com/mpyw/txbypass), which laravel-go-
 <tr>
 <td>
 
-```go
-db.Transaction(r, func(ctx context.Context) error {
-	return model.Create(r, &user)
-})
+```diff
+ db.Transaction(r, func(ctx context.Context) error {
+-	return model.Create(r, &user)
++	return model.Create(ctx, &user)
+ })
 ```
 
 </td>
@@ -709,12 +1008,14 @@ db.Transaction(r, func(ctx context.Context) error {
 <tr>
 <td>
 
-```go
-db.Transaction(r, func(outer context.Context) error {
-	return db.Transaction(outer, func(ctx context.Context) error {
-		return model.Create(outer, &user)
-	})
-})
+```diff
+ db.Transaction(r, func(outer context.Context) error {
+ 	return db.Transaction(outer,
+ 		func(ctx context.Context) error {
+-			return model.Create(outer, &user)
++			return model.Create(ctx, &user)
+ 		})
+ })
 ```
 
 </td>
@@ -723,14 +1024,15 @@ db.Transaction(r, func(outer context.Context) error {
 <tr>
 <td>
 
-```go
-tx, err := conn.Begin(ctx)
-if err != nil {
-	return
-}
-defer tx.Rollback(ctx)
-conn.Exec(ctx, "delete from users")
-tx.Commit(ctx)
+```diff
+ tx, err := conn.Begin(ctx)
+ if err != nil {
+ 	return
+ }
+ defer tx.Rollback(ctx)
+-conn.Exec(ctx, "delete from users")
++tx.Exec(ctx, "delete from users")
+ tx.Commit(ctx)
 ```
 
 </td>
@@ -957,6 +1259,100 @@ db.TableSub(posts, "p").
 </td>
 <td>Of the writes to a subquery, only updates and deletes are checked.</td>
 </tr>
+<tr>
+<td>
+
+```go
+db.Rows(users, column)
+```
+
+</td>
+<td>The name of the column isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Rows([]any{user}, "emial")
+```
+
+</td>
+<td>The rows are of an interface type. Those of a <code>db.Values</code> aren't read either, nor is an array.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("users").
+	WhereRaw("id = any(?)", ids)
+```
+
+</td>
+<td>PostgreSQL takes a slice there. Only <code>in (?)</code> with one placeholder is checked, so not <code>in (?, ?)</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var value any = ids
+db.Table("users").
+	WhereRaw("id in (?)", value)
+```
+
+</td>
+<td>The value's type is an interface, which may hold a <code>db.Expr</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+for user := range db.Cursor[User](ctx, "select * from users") {
+	model.Save(ctx, &user)
+}
+```
+
+</td>
+<td>Nothing here says that the context has a transaction. Without one, each query has a connection of its own, and the loop works. A transaction that calls the function around the loop isn't seen.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(ctx, func(ctx context.Context) error {
+	for user, err := range model.Query[User]().LazyByID(ctx, 100) {
+		if err != nil {
+			return err
+		}
+		if err := model.Save(ctx, &user); err != nil {
+			return err
+		}
+	}
+	return nil
+})
+```
+
+</td>
+<td><code>LazyByID</code> reads a page of rows, and holds nothing while the loop runs. <code>Chunk</code>, <code>ChunkByID</code>, and their like don't either.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(ctx, func(ctx context.Context) error {
+	for user, err := range db.Cursor[User](ctx, "select * from users") {
+		if err != nil {
+			model.Create(ctx, &Post{Title: "failed"})
+			return err
+		}
+		println(user.Name)
+	}
+	return nil
+})
+```
+
+</td>
+<td>The query runs only when the cursor fails, and one whose query failed holds nothing.</td>
+</tr>
 </tbody>
 </table>
 
@@ -972,7 +1368,11 @@ For an update or delete, `GroupBy` and `InOrderOf` count only with values writte
 
 A mistake in an earlier call of the chain comes first, such as an operator that the builder refuses. The framework returns that error, and the one about the update or delete once you fix it.
 
-The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), and [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write).
+Raw SQL isn't read when it isn't a constant, or when its values are a slice given with `...`. It isn't either when it has another number of placeholders than of values. A slice in a pointer, one of bytes, and one whose type has a method, such as a `driver.Valuer`, have no report. Neither has one of structs, maps, or slices that no driver can bind, since `db.In` binds each item as it is.
+
+In a transaction, a cursor or a query in a variable isn't read, and neither is a query with a context made from the transaction's, such as `db.Concurrent(ctx)`, which waits for the cursor forever. A query in a function literal, in a goroutine, or in a `defer` isn't read, since it may run after the loop. A goroutine in a function that the loop calls is taken for a query of that function, and is reported. When a test in the same package gives a function with such a loop to `db.Transaction`, `go vet` reports the loop in its file, as it reads the package with its tests. Queries of `schema`, of factories, and of `CallSeeder` aren't known, nor is a second loop over `LazyByID` in the first. When the loop uses its error in any way but `if err != nil`, it has no report, since the code after that may run for an error only. A pool with one connection, such as that of `sqlite::memory:`, hangs in such a loop outside a transaction too. That isn't reported, since the configuration decides it.
+
+The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), [`rows`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/rows), [`bound`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/bound), and [`cursor`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/cursor).
 
 ### Silent cases of `dbmigrate`
 
@@ -1277,9 +1677,10 @@ The cases are in [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/ma
 
 | Check | What it shows |
 | --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), [`rows.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/rows/rows.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| [Cursors and slices](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/cursor_test.go) | The framework runs each case of [`cursor`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/cursor) on a table with two rows: in `db.Transaction`, with `db:seed`, or as a migration. One with a report must fail in its words, and one without must pass. It runs each query of [`bound`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/bound) on SQLite, whose driver must refuse the slice of one with a report. What the drivers of the other databases do comes from reading them. |
 | [Transactions](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
-| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
+| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
 
 ## What is still planned
 

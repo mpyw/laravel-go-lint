@@ -36,13 +36,13 @@ func (Right) SearchNeedsReindex(e model.Updated[Right]) bool { return len(e.Chan
 // Lists are the lists of an application.
 var Lists = []func() laravel.Options{
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{Pointer{}}} // want `laravel.New panics on reindex.Pointer's SearchNeedsReindex, since its parameter isn't a struct: it's func \(Pointer\) SearchNeedsReindex\(e model.Updated\[Pointer\]\) bool`
+		return laravel.Options{Searchable: []any{Pointer{}}} // want `laravel.New panics on reindex.Pointer's SearchNeedsReindex, since its parameter isn't a struct: declare it as func \(Pointer\) SearchNeedsReindex\(e model.Updated\[Pointer\]\) bool$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{Spread{}}} // want `laravel.New panics on reindex.Spread's SearchNeedsReindex, since its parameter isn't a struct: it's func \(Spread\) SearchNeedsReindex\(e model.Updated\[Spread\]\) bool`
+		return laravel.Options{Searchable: []any{Spread{}}} // want `laravel.New panics on reindex.Spread's SearchNeedsReindex, since its parameter isn't a struct: declare it as func \(Spread\) SearchNeedsReindex\(e model.Updated\[Spread\]\) bool$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{Any{}}} // want `laravel.New panics on reindex.Any's SearchNeedsReindex, since its parameter isn't a struct: it's func \(Any\) SearchNeedsReindex\(e model.Updated\[Any\]\) bool`
+		return laravel.Options{Searchable: []any{Any{}}} // want `laravel.New panics on reindex.Any's SearchNeedsReindex, since its parameter isn't a struct: declare it as func \(Any\) SearchNeedsReindex\(e model.Updated\[Any\]\) bool$`
 	},
 	func() laravel.Options {
 		return laravel.Options{Searchable: []any{Right{}}}

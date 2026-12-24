@@ -49,9 +49,11 @@ type Comment struct {
 
 ## What it reports
 
+Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
+
 ### searchmodel
 
-`laravel.New` reads each model of `laravel.Options.Searchable`, and returns an error for one that it refuses, so the application doesn't start. The report is at the value in the list, since only a listed model is read, and since the list and the models are often in two packages. A model that several lists of a package have is reported at the first.
+`laravel.New` reads each model of `laravel.Options.Searchable`, and returns an error for one that it refuses, so the application doesn't start. The report is at the value in the list, since only a listed model is read, and since the list and the models are often in two packages. The change is mostly on the type that the report names. A model that several lists of a package have is reported at the first.
 
 #### Search tags
 
@@ -63,15 +65,16 @@ type Comment struct {
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string `search:"txt"`
-}
+```diff
+ type Post struct {
+ 	ID    int64
+-	Title string `search:"txt"`
++	Title string `search:"text"`
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
@@ -80,15 +83,16 @@ laravel.New(laravel.Options{
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string `search:"text,weight=0"`
-}
+```diff
+ type Post struct {
+ 	ID    int64
+-	Title string `search:"text,weight=0"`
++	Title string `search:"text,weight=1"`
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
@@ -97,15 +101,16 @@ laravel.New(laravel.Options{
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID   int64
-	Body string `search:"text,fulltext"`
-}
+```diff
+ type Post struct {
+ 	ID   int64
+-	Body string `search:"text,fulltext"`
++	Body string `search:"fulltext"`
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
@@ -114,15 +119,16 @@ laravel.New(laravel.Options{
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64  `search:"text"`
-	Title string `search:"text"`
-}
+```diff
+ type Post struct {
+-	ID    int64  `search:"text"`
++	ID    int64
+ 	Title string `search:"text"`
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
@@ -131,16 +137,17 @@ laravel.New(laravel.Options{
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string `search:"text"`
-	Slug  string `search:"filterable,weight=2"`
-}
+```diff
+ type Post struct {
+ 	ID    int64
+ 	Title string `search:"text"`
+-	Slug  string `search:"filterable,weight=2"`
++	Slug  string `search:"filterable"`
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
@@ -149,15 +156,17 @@ laravel.New(laravel.Options{
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Votes int64 `search:"text"`
-}
+```diff
+ type Post struct {
+ 	ID    int64
+-	Votes int64 `search:"text"`
++	Title string `search:"text"`
++	Votes int64  `search:"sortable"`
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
@@ -166,16 +175,17 @@ laravel.New(laravel.Options{
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string   `search:"text"`
-	Tags  []string `search:"filterable"`
-}
+```diff
+ type Post struct {
+ 	ID    int64
+ 	Title string   `search:"text"`
+-	Tags  []string `search:"filterable"`
++	Tags  []string
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
@@ -184,15 +194,16 @@ laravel.New(laravel.Options{
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string
-}
+```diff
+ type Post struct {
+ 	ID    int64
+-	Title string
++	Title string `search:"text"`
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
@@ -201,11 +212,11 @@ laravel.New(laravel.Options{
 </tbody>
 </table>
 
-The tags of a model with a `SearchDocument` method are those of the struct that the method returns, and so are the reports.
+A search matches text only, so a number needs another tag, and the model a text field. An index holds one value for a field, so it can't hold a list, and a search can't filter by one. The tags of a model with a `SearchDocument` method are those of the struct that the method returns, and so are the reports.
 
 #### Methods of a searchable model
 
-The framework finds these methods by their names, so a wrong signature compiles.
+The framework finds these methods by their names, so a wrong signature compiles. In the framework's words, what follows `it's` is the signature to write, not the one that the method has. `SearchNeedsReindex` is asked about updates only: a new model always goes into the index.
 
 <table>
 <thead>
@@ -215,115 +226,128 @@ The framework finds these methods by their names, so a wrong signature compiles.
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string
-}
+```diff
+ type Post struct {
+ 	ID    int64
+ 	Title string
+ }
 
-type PostDocument struct {
-	Title string `search:"text"`
-}
+ type PostDocument struct {
+ 	Title string `search:"text"`
+ }
 
-func (p Post) SearchDocument() PostDocument {
-	return PostDocument{Title: p.Title}
-}
+-func (p Post) SearchDocument() PostDocument {
+-	return PostDocument{Title: p.Title}
++func (p Post) SearchDocument(
++	ctx context.Context,
++) (PostDocument, error) {
++	return PostDocument{Title: p.Title}, nil
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
-<td><code>requests.Post's SearchDocument has the wrong signature: it's func (Post) SearchDocument(ctx context.Context) (PostDocument, error), returning a struct with search tags</code></td>
+<td><code>requests.Post's SearchDocument has the wrong signature: it's func (Post) SearchDocument(ctx context.Context) (PostDocument, error), returning a struct with search tags (declare SearchDocument with this signature, not the one it has now)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string `search:"text"`
-}
+```diff
+ type Post struct {
+ 	ID    int64
+ 	Title string `search:"text"`
+ }
 
-func (Post) SearchIndexed(q *db.Query) *db.Query {
-	return q.WhereNotNull("title")
-}
+-func (Post) SearchIndexed(q *db.Query) *db.Query {
++func (Post) SearchIndexed(
++	q *model.Builder[Post],
++) *model.Builder[Post] {
+ 	return q.WhereNotNull("title")
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
-<td><code>requests.Post's SearchIndexed has the wrong signature: it's func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post]</code></td>
+<td><code>requests.Post's SearchIndexed has the wrong signature: it's func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post] (declare SearchIndexed with this signature, not the one it has now)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string `search:"text"`
-}
+```diff
+ type Post struct {
+ 	ID    int64
+ 	Title string `search:"text"`
+ }
 
-func (Post) SearchEmbeddingDimensions() int64 {
-	return 1536
-}
+-func (Post) SearchEmbeddingDimensions() int64 {
++func (Post) SearchEmbeddingDimensions() int {
+ 	return 1536
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
-<td><code>requests.Post's SearchEmbeddingDimensions has the wrong signature: it's func (Post) SearchEmbeddingDimensions() int</code></td>
+<td><code>requests.Post's SearchEmbeddingDimensions has the wrong signature: it's func (Post) SearchEmbeddingDimensions() int (declare SearchEmbeddingDimensions with this signature, not the one it has now)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string `search:"text"`
-}
+```diff
+ type Post struct {
+ 	ID    int64
+ 	Title string `search:"text"`
+ }
 
-func (Post) SearchEmbeddingDimensions() int {
-	return 1536
-}
+ func (Post) SearchEmbeddingDimensions() int {
+ 	return 1536
+ }
 
-func (p Post) SearchEmbeddingInput() []byte {
-	return []byte(p.Title)
-}
+-func (p Post) SearchEmbeddingInput() []byte {
+-	return []byte(p.Title)
++func (p Post) SearchEmbeddingInput() string {
++	return p.Title
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
-<td><code>requests.Post's SearchEmbeddingInput has the wrong signature: it's func (Post) SearchEmbeddingInput() string</code></td>
+<td><code>requests.Post's SearchEmbeddingInput has the wrong signature: it's func (Post) SearchEmbeddingInput() string (declare SearchEmbeddingInput with this signature, not the one it has now)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string `search:"text"`
-}
+```diff
+ type Post struct {
+ 	ID    int64
+ 	Title string `search:"text"`
+ }
 
-func (Post) SearchNeedsReindex(e model.Created[Post]) bool {
-	return true
-}
+-func (Post) SearchNeedsReindex(e model.Created[Post]) bool {
+-	return true
++func (Post) SearchNeedsReindex(e model.Updated[Post]) bool {
++	_, ok := e.Changed("title")
++	return ok
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
-<td><code>requests.Post's SearchNeedsReindex has the wrong signature: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool</code></td>
+<td><code>requests.Post's SearchNeedsReindex has the wrong signature: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool (declare SearchNeedsReindex with this signature, not the one it has now)</code></td>
 </tr>
 </tbody>
 </table>
@@ -338,24 +362,25 @@ laravel.New(laravel.Options{
 <tr>
 <td>
 
-```go
-type Post struct {
-	ID    int64
-	Title string `search:"text"`
-}
+```diff
+ type Post struct {
+ 	ID    int64
+ 	Title string `search:"text"`
+ }
 
-func (Post) SearchNeedsReindex(e *model.Updated[Post]) bool {
-	_, ok := e.Changed("title")
-	return ok
-}
+-func (Post) SearchNeedsReindex(e *model.Updated[Post]) bool {
++func (Post) SearchNeedsReindex(e model.Updated[Post]) bool {
+ 	_, ok := e.Changed("title")
+ 	return ok
+ }
 
-laravel.New(laravel.Options{
-	Searchable: []any{Post{}},
-})
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
 ```
 
 </td>
-<td><code>laravel.New panics on requests.Post's SearchNeedsReindex, since its parameter isn't a struct: it's func (Post) SearchNeedsReindex(e model.Updated[Post]) bool</code></td>
+<td><code>laravel.New panics on requests.Post's SearchNeedsReindex, since its parameter isn't a struct: declare it as func (Post) SearchNeedsReindex(e model.Updated[Post]) bool</code></td>
 </tr>
 </tbody>
 </table>
@@ -370,10 +395,11 @@ laravel.New(laravel.Options{
 <tr>
 <td>
 
-```go
-laravel.New(laravel.Options{
-	Searchable: []any{&models.Post{}},
-})
+```diff
+ laravel.New(laravel.Options{
+-	Searchable: []any{&models.Post{}},
++	Searchable: []any{models.Post{}},
+ })
 ```
 
 </td>
@@ -382,10 +408,11 @@ laravel.New(laravel.Options{
 <tr>
 <td>
 
-```go
-laravel.New(laravel.Options{
-	Searchable: []any{"posts"},
-})
+```diff
+ laravel.New(laravel.Options{
+-	Searchable: []any{"posts"},
++	Searchable: []any{models.Post{}},
+ })
 ```
 
 </td>
@@ -398,7 +425,7 @@ laravel.New(laravel.Options{
 
 #### Columns without a tag
 
-A search may filter only by the columns tagged `filterable`, and sort only by those tagged `sortable`. With any other, each method that runs the search, such as `Get`, returns an error. `Latest` and `Oldest` sort by `created_at` when they are given no column. For a model with a `SearchDocument`, the columns are those of the struct that it returns.
+A search may filter only by the columns tagged `filterable`, and sort only by those tagged `sortable`. With any other, each method that runs the search, such as `Get`, returns an error. `Latest` and `Oldest` sort by `created_at` when they are given no column. For a model with a `SearchDocument`, the columns are those of the struct that it returns. The method has to fill a field that you add there.
 
 <table>
 <thead>
@@ -408,34 +435,49 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 <tr>
 <td>
 
-```go
-search.Query[models.Post](terms).
-	WhereEq("views", 3).
-	Get(r)
+```diff
+ type Post struct {
+ 	ID    int64
+ 	Title string `search:"text"`
+-	Views int64
++	Views int64 `search:"filterable"`
+ }
+
+ search.Query[Post](terms).
+ 	WhereEq("views", 3).
+ 	Get(r)
 ```
 
 </td>
-<td><code>a search of `models.Post` can't filter on `views`, which isn't tagged `search:"filterable"`; add `filterable` to the search tag of `models.Post`'s `Views` field</code></td>
+<td><code>a search of `requests.Post` can't filter on `views`, which isn't tagged `search:"filterable"`; add `filterable` to the search tag of `requests.Post`'s `Views` field</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-search.Query[models.Post](terms).
-	OrderByDesc("user_id").
-	Get(r)
+```diff
+ type Post struct {
+ 	ID     int64
+ 	Title  string `search:"text"`
+-	UserID int64  `search:"filterable"`
++	UserID int64  `search:"filterable,sortable"`
+ }
+
+ search.Query[Post](terms).
+ 	OrderByDesc("user_id").
+ 	Get(r)
 ```
 
 </td>
-<td><code>a search of `models.Post` can't sort on `user_id`, which isn't tagged `search:"sortable"`; add `sortable` to the search tag of `models.Post`'s `UserID` field</code></td>
+<td><code>a search of `requests.Post` can't sort on `user_id`, which isn't tagged `search:"sortable"`; add `sortable` to the search tag of `requests.Post`'s `UserID` field</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-search.Query[models.Post](terms).
-	WhereIn("slgu", []string{"go"}).
-	Get(r)
+```diff
+ search.Query[models.Post](terms).
+-	WhereIn("slgu", []string{"go"}).
++	WhereIn("slug", []string{"go"}).
+ 	Get(r)
 ```
 
 </td>
@@ -444,26 +486,47 @@ search.Query[models.Post](terms).
 <tr>
 <td>
 
-```go
-search.Query[models.Ticket](terms).
-	Latest().
-	Get(r)
+```diff
+ search.Query[models.Ticket](terms).
+-	Latest().
++	Latest("code").
+ 	Get(r)
 ```
 
 </td>
-<td><code>`models.Ticket` has no column `created_at`</code></td>
+<td><code>`models.Ticket` has no column `created_at` (give Latest a column, such as "code": without one, it sorts by created_at)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-search.Query[models.Article](terms).
-	WhereEq("user_id", 1).
-	Get(r)
+```diff
+ type Article struct {
+ 	ID     int64
+ 	UserID int64
+ 	Title  string
+ }
+
+ type ArticleDocument struct {
+ 	Title  string `search:"text"`
++	UserID int64  `search:"filterable"`
+ }
+
+ func (a Article) SearchDocument(
+ 	context.Context,
+ ) (ArticleDocument, error) {
+ 	return ArticleDocument{
+ 		Title:  a.Title,
++		UserID: a.UserID,
+ 	}, nil
+ }
+
+ search.Query[Article](terms).
+ 	WhereEq("user_id", 1).
+ 	Get(r)
 ```
 
 </td>
-<td><code>`models.ArticleDocument` has no field for `user_id`; `models.Article`'s SearchDocument returns a `models.ArticleDocument`, whose fields replace the model's in the index, so add the field to `models.ArticleDocument`, tagged `search:"filterable"`</code></td>
+<td><code>`requests.ArticleDocument` has no field for `user_id`; `requests.Article`'s SearchDocument returns a `requests.ArticleDocument`, whose fields replace the model's in the index, so add the field to `requests.ArticleDocument`, tagged `search:"filterable"`</code></td>
 </tr>
 </tbody>
 </table>

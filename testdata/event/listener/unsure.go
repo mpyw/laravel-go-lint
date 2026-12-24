@@ -65,7 +65,7 @@ var Own = []laravel.Listener{
 func watch[T any]() []laravel.Listener {
 	return []laravel.Listener{
 		laravel.Listen(run[model.Created[T]]),
-		laravel.Listen(run[model.Created[*T]]), // want `the listener for model\.Created\[\*T\] never runs: the model package dispatches model\.Created\[T\]$`
+		laravel.Listen(run[model.Created[*T]]), // want `the listener for model\.Created\[\*T\] never runs, since the model package dispatches model\.Created\[T\]: declare the listener's event as model\.Created\[T\]$`
 	}
 }
 
