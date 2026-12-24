@@ -4,8 +4,8 @@ github.com/golangci/plugin-module-register v0.1.2 h1:e5WM6PO6NIAEcij3B053CohVp3H
 github.com/golangci/plugin-module-register v0.1.2/go.mod h1:1+QGTsKBvAIvPvoY/os+G5eoqxWn70HYDm2uvUyGuVw=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
-github.com/mpyw/txbypass v0.5.0 h1:RRIMSSRi7id0kvcCFJiG1RSGm//oAXeWQAaGLJjfNC4=
-github.com/mpyw/txbypass v0.5.0/go.mod h1:iTWfCd+iDlLcAeESOm331XdJKG47XEGgQJfUV/wC4YE=
+github.com/mpyw/txbypass v0.5.1 h1:MArcGR3QH8zNl7CCSGRy0PDMpQf1Tvz3/+H6KlAUcQQ=
+github.com/mpyw/txbypass v0.5.1/go.mod h1:iTWfCd+iDlLcAeESOm331XdJKG47XEGgQJfUV/wC4YE=
 go.laravel.com v0.5.0 h1:8pAtge+R/mC6fsnNLICR2lWinGjIU8M8cO/s+qmJHE8=
 go.laravel.com v0.5.0/go.mod h1:PQAHNs39pSga2RCkQ/PS/6VRZZao52Ahgo089Vv6UeE=
 golang.org/x/mod v0.44.0 h1:hg0fDBZ88WVX4qybWUskhnZCKlW/QT+FsC6RL0a8DhQ=

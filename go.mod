@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/golangci/plugin-module-register v0.1.2
-	github.com/mpyw/txbypass v0.5.0
+	github.com/mpyw/txbypass v0.5.1
 	go.laravel.com v0.5.0
 	golang.org/x/tools v0.54.0
 )

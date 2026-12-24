@@ -1200,6 +1200,33 @@ db.Transaction(r, func(ctx context.Context) error {
 
 ```go
 db.Transaction(r, func(ctx context.Context) error {
+	r := r.WithContext(ctx)
+	return model.Create(r, &user)
+})
+```
+
+</td>
+<td>The new <code>r</code> has the callback's context, so the query runs inside the transaction. The outer <code>r</code> is still reported beside one with another name, such as <code>tr := r.WithContext(ctx)</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+made := r.WithContext(
+	context.WithValue(r.Context(), key, id))
+db.Transaction(r, func(ctx context.Context) error {
+	return model.Create(made, &user)
+})
+```
+
+</td>
+<td><code>made</code> has a context of its own, and the analyzer doesn't know that it comes from <code>r</code>'s. The query runs outside the transaction. So does one with <code>r</code> in a transaction that <code>made</code> opens, which isn't reported either. Assign the request to <code>r</code> instead, as in <code>r = r.WithContext(…)</code>, and a query with <code>r</code> is reported.</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Transaction(r, func(ctx context.Context) error {
 	return register(r, &user)
 })
 ```
@@ -1251,7 +1278,7 @@ The cases are in [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/ma
 | Check | What it shows |
 | --- | --- |
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
-| [Transactions](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose. |
+| [Transactions](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
 | Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, the words, and the functions that take an operator, a list, an embedding, or a destination are read from the framework's source. |
 
 ## What is still planned
