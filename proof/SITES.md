@@ -106,8 +106,8 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation/rule` | 5 | 3 | 0 | 0 | 8 |
 | `routing` | 8 | 8 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
-| `queue` | 0 | 46 | 18 | 5 | 69 |
-| `workflow` | 5 | 26 | 29 | 1 | 61 |
+| `queue` | 8 | 38 | 18 | 5 | 69 |
+| `workflow` | 9 | 21 | 29 | 2 | 61 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
@@ -142,7 +142,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 185 | 590 | 254 | 58 | 1087 |
+| total | 197 | 577 | 254 | 59 | 1087 |
 
 ## Sites
 
@@ -384,15 +384,15 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/fake.go:107` | panic | `"%v"` | Missed | #15 |
 | `queue/fake.go:134` | panic | `"%v"` | Missed | #15 |
 | `queue/job.go:196` | error | `"the job %s needs a positive UniqueFor duration, not %s"` | Missed | MR232 |
-| `queue/job.go:199` | error | `"the job %s can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest"` | Missed | MR232 |
+| `queue/job.go:199` | error | `"the job %s can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest"` | Reported | queuejob: J12 |
 | `queue/job.go:202` | error | `"the job %s waits at most %s, less than it debounces for"` | Missed | #12 |
-| `queue/job.go:266` | error | `"a job is nil: list a value of each job type, such as jobs.ProcessPodcast{}"` | Missed | #12 |
-| `queue/job.go:296` | error | `"the method %s.%s has the wrong signature: it takes %s and returns an error"` | Missed | #12 |
-| `queue/job.go:308` | error | `"the method %s.Middleware has the wrong signature: it takes no arguments and returns []queue.Middleware"` | Missed | #12 |
-| `queue/job.go:316` | error | `"the method %s.UniqueID has the wrong signature: it takes no arguments and returns a string"` | Missed | MR232 |
+| `queue/job.go:266` | error | `"a job is nil: list a value of each job type, such as jobs.ProcessPodcast{}"` | Reported | queuejob: J12 |
+| `queue/job.go:296` | error | `"the method %s.%s has the wrong signature: it takes %s and returns an error"` | Reported | queuejob: J12 |
+| `queue/job.go:308` | error | `"the method %s.Middleware has the wrong signature: it takes no arguments and returns []queue.Middleware"` | Reported | queuejob: J12 |
+| `queue/job.go:316` | error | `"the method %s.UniqueID has the wrong signature: it takes no arguments and returns a string"` | Reported | queuejob: J12 |
 | `queue/job.go:333` | error | `"the job %s has an empty JobName"` | Missed | #12 |
-| `queue/job.go:335` | error | `"%s isn't a job or a callback: give it a method Handle(ctx context.Context) error"` | Missed | #12 |
-| `queue/job.go:337` | error | `"%s is a job and a callback: give its Then, Catch, or Finally to a type of its own"` | Missed | #12 |
+| `queue/job.go:335` | error | `"%s isn't a job or a callback: give it a method Handle(ctx context.Context) error"` | Reported | queuejob: J12, J13 |
+| `queue/job.go:337` | error | `"%s is a job and a callback: give its Then, Catch, or Finally to a type of its own"` | Reported | queuejob: J12 |
 | `queue/job.go:479` | error | `"queue: the job %s couldn't be read back: %v"` | Missed | #15 |
 | `queue/job.go:496` | error | `"queue: no job type is named %v: list it in laravel.Options.Jobs, or give the renamed type a JobName method that returns its old name"` | Out of scope | It reports a job in the queue whose type was renamed or removed since it was dispatched. |
 | `queue/models.go:41` | error | `"queue: the job %s can't run, because no %s has the %s %s any more"` | Out of scope | It reports a model of the job whose row is gone, which is database contents. |
@@ -408,7 +408,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/payload.go:137` | error | `"queue: the job %s couldn't be encoded: %w"` | Internal | The payload holds data that is encoded already, so it always encodes. |
 | `queue/payload.go:146` | error | `"queue: a queued job couldn't be read: %w"` | Out of scope | It reads what the queue stored when the job was dispatched, at run time. |
 | `queue/payload.go:149` | error | `"queue: the job %s was queued in payload format %d, which this application can't read"` | Out of scope | It reads what the queue stored when the job was dispatched, at run time. |
-| `queue/queue.go:163` | error | `"queue: %w"` | Missed | #12, MR232 |
+| `queue/queue.go:163` | error | `"queue: %w"` | Reported | queuejob: J12 |
 | `queue/queue.go:165` | error | `"queue: %s and %s are both named %s: give one a JobName method"` | Missed | #12 |
 | `queue/queue.go:176` | error | `"laravel: QUEUE_CONNECTION is set to %q, which isn't a queue connection: use one of %v"` | Missed | MR231 |
 | `queue/queue.go:207` | panic | `"queue: there is no queue connection named %q: add it to config.Queue.Connections"` | Missed | MR231 |
@@ -418,7 +418,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/queue.go:569` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
 | `queue/queue.go:607` | error | `"queue: %s is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"` | Missed | MR228 |
 | `queue/queue.go:611` | error | `"queue: the job %s couldn't be encoded: %w"` | Missed | #12, #15 |
-| `queue/queue.go:615` | error | `"queue: %w"` | Missed | #12, MR232 |
+| `queue/queue.go:615` | error | `"queue: %w"` | Missed | #12, MR232, MR335 |
 | `queue/queue.go:643` | error | `"queue: the callback %s couldn't be encoded: %w"` | Missed | #12, #15 |
 | `queue/queue.go:652` | error | `"queue: %T isn't a job the application knows: add %T{} to laravel.Options.Jobs"` | Missed | #12, MR228 |
 | `queue/queue.go:695` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reports a stored job whose connection was removed from the configuration since it was dispatched. |
@@ -459,11 +459,11 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/run.go:749` | error | `` "the value resumed for the token `%s` of the workflow %s doesn't decode as %s: %w" `` | Missed | #15 |
 | `workflow/run.go:794` | error | `` "the inbox read `%s` of the workflow %s has no timeout, but timed out: give it the timeout it had, with NextWithin" `` | Out of scope | It reports a run whose code lost the timeout of a read after the read began, which the store tells. |
 | `workflow/run.go:824` | error | `` "the workflow %s reads the inbox `%s` more than %d times: hand a long conversation to a new run" `` | Missed | MR270 |
-| `workflow/run.go:850` | error | `` "the step `%s` runs twice: give each step its own name" `` | Missed | #12 |
-| `workflow/run.go:852` | error | `` "the sleep `%s` is reached twice: give each sleep its own name" `` | Missed | #12 |
-| `workflow/run.go:854` | error | `` "the token `%s` is waited for twice: give each wait its own token" `` | Missed | #12 |
-| `workflow/run.go:856` | error | `` "the inbox read `%s` is reached twice: read each token's inbox once" `` | Missed | #12 |
-| `workflow/run.go:858` | error | `"the workflow %s %s"` | Missed | #12 |
+| `workflow/run.go:850` | error | `` "the step `%s` runs twice: give each step its own name" `` | Reported | workflow: J14 |
+| `workflow/run.go:852` | error | `` "the sleep `%s` is reached twice: give each sleep its own name" `` | Reported | workflow: J14 |
+| `workflow/run.go:854` | error | `` "the token `%s` is waited for twice: give each wait its own token" `` | Reported | workflow: J14 |
+| `workflow/run.go:856` | error | `` "the inbox read `%s` is reached twice: read each token's inbox once" `` | Reported | workflow: J14 |
+| `workflow/run.go:858` | error | `"the workflow %s %s"` | Internal | It adds only the workflow's name to the words of `workflow/run.go:850` to `:856`, each of which has a row of its own. |
 | `workflow/start.go:164` | error | `"workflow: StartOnce needs a key, such as expenses.42"` | Missed | #12 |
 | `workflow/start.go:244` | error | `` "workflow: the workflow %s can't claim the token `%s`, which the unfinished run %s owns: %w" `` | Out of scope | It reports a token that another unfinished run owns, which the store tells. |
 | `workflow/start.go:270` | error | `"workflow: the workflow %s couldn't be encoded: %w"` | Missed | #15 |

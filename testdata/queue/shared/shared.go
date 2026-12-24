@@ -4,6 +4,7 @@ package shared
 
 import (
 	"context"
+	"time"
 
 	"go.laravel.com/queue"
 	"go.laravel.com/workflow"
@@ -73,3 +74,20 @@ func (*Remind) WorkflowOptions() workflow.Options {
 
 	return workflow.Options{Queue: "slow"}
 }
+
+// Both is a job that is unique and debounced, as only this package shows.
+type Both struct{}
+
+// Handle runs the job.
+func (Both) Handle(context.Context) error { return nil }
+
+// JobOptions asks for both.
+func (Both) JobOptions() queue.Options {
+	return queue.Options{Unique: true, DebounceFor: time.Minute}
+}
+
+// Jobs and Workflows are lists that an application gets from this package.
+var (
+	Jobs      = []any{Podcast{}, &Podcast{}}
+	Workflows = []any{Approve{}, &Approve{}}
+)

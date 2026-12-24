@@ -799,9 +799,11 @@ var fixtures = map[string]string{
 	"title":       "inertiapage",
 	"handle":      "queuejob",
 	"optional":    "queuejob",
+	"boot":        "queuejob",
 	"listed":      "workflow",
 	"started":     "workflow",
 	"uncalled":    "workflow",
+	"repeated":    "workflow",
 	"user":        "authuser",
 	"bare":        "appcontext",
 }

@@ -85,8 +85,8 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A login column that the user model doesn't have |
-| [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run, and job options that are ignored |
-| | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, and workflow options that are ignored |
+| [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or that stop the boot, and job options that are ignored |
+| | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, step names used twice, and workflow options that are ignored |
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses the request after the response |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
@@ -109,7 +109,7 @@ Some analyzers use other words:
 | Analyzer | Why |
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
-| `queuejob`, and `workflow` on starts and methods | The framework ignores the method without a message, or its message depends on what the application lists |
+| `queuejob` on dispatches and methods, and `workflow` on starts and methods | The framework ignores the method without a message, or its message depends on what the application lists |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions | The message varies |
@@ -142,8 +142,8 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | With a report in the framework's words | Panic with the whole message, or return it as an error |
 | Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
-| A job or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not |
-| A method that `queuejob` or `workflow` reports | Never call it |
+| A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not |
+| A method that `queuejob` or `workflow` says is never called | Never call it |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | Work that `backgroundctx` reports | Fail when it runs after the response |
