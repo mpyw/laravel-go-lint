@@ -383,6 +383,38 @@ COMING_SOON = (
 )
 
 
+class ReadmeTableTests(unittest.TestCase):
+    HEAD = "## What it checks\n\n| Area | Analyzer | What it finds |\n| --- | --- | --- |\n"
+    ONE = "| [A](docs/a.md) | [`one`](docs/a.md#one) | %s |\n"
+    TWO = "| | [`one`](docs/b.md#one) | Short |\n"
+    WANTED = [("a", "one"), ("b", "one")]
+
+    def errors(self, rows: str) -> list[str]:
+        return d.readme_errors(self.HEAD + rows + "\n## Next\n", self.WANTED)
+
+    def test_short_phrases_of_every_analyzer_pass(self):
+        self.assertEqual(self.errors(self.ONE % ("x" * d.PHRASE_MAX) + self.TWO), [])
+
+    def test_the_target_of_a_link_has_no_length(self):
+        self.assertEqual(self.errors(self.ONE % ("[x](https://example.com/" + "y" * 90 + ")") + self.TWO), [])
+
+    def test_a_long_phrase_fails(self):
+        for phrase in ("x" * (d.PHRASE_MAX + 1), "x" * d.PHRASE_MAX + r"\|"):
+            self.assertIn("the phrase of one has", self.errors(self.ONE % phrase + self.TWO)[0])
+
+    def test_an_analyzer_has_a_row_for_each_page(self):
+        self.assertEqual(self.errors(self.ONE % "x"), ["README.md: What it checks has no row for one of docs/b.md"])
+
+    def test_a_row_of_another_form_fails(self):
+        for row in ("| | one | Short |\n", "| |[`one`](docs/b.md#one) | Short |\n", "| | [`one`](docs/b.md#two) | Short |\n"):
+            self.assertIn("a row isn't", self.errors(self.ONE % "x" + self.TWO + row)[0])
+
+    def test_the_readme_has_a_row_for_each_analyzer_of_each_page(self):
+        wanted = d.documented(d.DOCS)
+        self.assertIn(("factories", "modelcolumn"), wanted)
+        self.assertNotIn("search", [page for page, _ in wanted])
+
+
 class DocsLinkTests(unittest.TestCase):
     PAGES = {"models.md", "routes.md"}
 
