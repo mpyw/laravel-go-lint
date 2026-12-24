@@ -86,7 +86,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and `queuejob`'s, for which it checks that the dispatch fails or that the method isn't called.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and `queuejob`'s, for which it checks that the dispatch fails or that the method isn't called.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -133,12 +133,12 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `rate` | 0 | 2 | 2 | 0 | 4 |
 | `session` | 0 | 2 | 0 | 0 | 2 |
 | `storage` | 0 | 31 | 10 | 2 | 43 |
-| `urls` | 2 | 19 | 1 | 0 | 22 |
+| `urls` | 6 | 15 | 1 | 0 | 22 |
 | `validation` | 11 | 19 | 3 | 0 | 33 |
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 172 | 572 | 225 | 57 | 1026 |
+| total | 176 | 568 | 225 | 57 | 1026 |
 
 ## Sites
 
@@ -1039,12 +1039,12 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `urls/urls.go:318` | error | `"urls: route %q: %w"` | Missed | #7, MR49, MR103 |
 | `urls/urls.go:322` | error | `"urls: route %q: %w"` | Missed | #7 |
 | `urls/urls.go:329` | error | `"urls: route %q: %w"` | Missed | MR16 |
-| `urls/urls.go:341` | error | `"urls: route %q: %w"` | Missed | #7 |
-| `urls/urls.go:348` | error | `"urls: route %q: %w"` | Missed | #7, MR49 |
+| `urls/urls.go:341` | error | `"urls: route %q: %w"` | Reported | routeurl: R25 |
+| `urls/urls.go:348` | error | `"urls: route %q: %w"` | Reported | routeurl: R25 |
 | `urls/urls.go:375` | error | `"the %q parameter: %w"` | Missed | MR16 |
-| `urls/urls.go:450` | error | `"missing the %q parameter"` | Missed | #7 |
+| `urls/urls.go:450` | error | `"missing the %q parameter"` | Reported | routeurl: R25 |
 | `urls/urls.go:452` | error | `"%q is given, but %q before it isn't"` | Missed | #7 |
-| `urls/urls.go:479` | error | `"missing the %q parameter"` | Missed | #7 |
+| `urls/urls.go:479` | error | `"missing the %q parameter"` | Reported | routeurl: R25 |
 | `urls/urls.go:482` | error | `"the domain parameter %q must be one host label, such as acme, not %q"` | Missed | MR49 |
 | `validation/for.go:55` | panic | `"validation: For requires a non-nil pointer to a struct, not %T"` | Missed | #5 |
 | `validation/for.go:59` | panic | `"validation: For requires a pointer to a struct, not %T"` | Missed | #5 |

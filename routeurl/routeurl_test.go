@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, routeurl.Analyzer, "example.com/app/route/params")
+	analysistest.Run(t, dir, routeurl.Analyzer, "example.com/app/route/params", "example.com/app/route/named/...")
 }

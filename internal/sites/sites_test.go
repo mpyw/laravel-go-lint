@@ -782,6 +782,14 @@ var fixtures = map[string]string{
 	"layout":      "validationrule",
 	"delimiter":   "validationrule",
 	"params":      "routeurl",
+	"named":       "routeurl",
+	"bootstrap":   "routeurl",
+	"feature":     "routeurl",
+	"twice":       "routeurl",
+	"routes":      "routeurl",
+	"shop":        "routeurl",
+	"open":        "routeurl",
+	"start":       "routeurl",
 	"authorize":   "webform",
 	"binding":     "webform",
 	"target":      "webform",
@@ -795,8 +803,10 @@ var fixtures = map[string]string{
 // wants of conflict are in the words of net/http, which routing/table.go:234
 // forwards, and its row has only "%v". Those of migrations are in the words of
 // a warning that migrate:status prints, which is no error, so it has no row. The
-// oracle compares both. Those of transaction are in the words of txbypass.
-var silent = []string{"builder", "handle", "optional", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "conflict", "migrations", "transaction"}
+// oracle compares both. Those of transaction are in the words of txbypass. Those
+// of routes have a call's place after the framework's words, whose rows the wants
+// of named account for.
+var silent = []string{"builder", "handle", "optional", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "conflict", "migrations", "transaction"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".

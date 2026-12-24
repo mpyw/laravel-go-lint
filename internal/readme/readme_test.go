@@ -359,7 +359,9 @@ import (
 	"context"
 	"net/http"
 
+	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/config"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/urls"
@@ -386,6 +388,8 @@ var (
 	_        auth.Authenticate
 	_        = view.Share
 	_        = urls.Route
+	_        laravel.Routes
+	_        config.Config
 )
 `
 

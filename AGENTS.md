@@ -15,7 +15,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `webform` | The web area's analyzer of the forms that a request binds and validates |
 | `routetable` | The route area's analyzer of the route table |
 | `builderresult` | The route area's analyzer of dropped results, which reports silent no-ops in our words. It is an analyzer of its own since it reads no route table, and checks `middleware`, `web`, and `view` too |
-| `routeurl` | The route area's analyzer of the URLs of named routes. It is an analyzer of its own since a mistake there fails one call, not the boot, and it reads no route table |
+| `routeurl` | The route area's analyzer of the URLs of named routes. It is an analyzer of its own since a mistake there fails one call, not the boot |
 | `queuejob` | The queue area's analyzer of jobs: those that the queue can't run, and the methods of one that it never calls. Its reports are in our words. An analyzer of workflows will be one of its own, since it reads the body of `Handle` |
 | `analyzers` | `All`, the list of every analyzer, which `cmd/laravelgolint` and `plugin` use |
 | `internal/model/schema` | A model's schema read from its Go type, mirroring the framework's reflection |
@@ -45,7 +45,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/route/constraint` | The check of a route's `Where` on a parameter that it is certain to lack, and of the patterns of `routing.Matches` |
 | `internal/route/uri` | The framework's parser of a route's path and domain, and its registration in a mux, copied. A test compares it with the framework's source |
 | `internal/route/builder` | The functions that return a changed copy and do nothing else, and the statements that drop one. Its `source.go.golden` is their source in the framework, which a test compares with it |
-| `internal/route/params` | The check of the parameters that `urls.Route` and the functions like it are given |
+| `internal/route/params` | The check of the parameters that `urls.Route` and the functions like it are given, and the names of those that a call gives |
+| `internal/route/named` | An analyzer that finds, across packages, the named routes that an application registers, and the calls that build their URLs, and reports a call that leaves out a parameter that its route needs, at the call or at the route |
 | `internal/queue/jobtype` | The methods of a job's type as the framework finds them: in the method set of the exact type. The analyzer of workflows will share it |
 | `internal/queue/dispatch` | Which calls and lists give the queue a job, and the type of each |
 | `internal/queue/handle` | The check that a dispatched job has a `Handle` method that the queue can call |
