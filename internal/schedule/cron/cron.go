@@ -40,6 +40,8 @@ type Problem struct {
 	Field int
 	// Text is the step, the value, the range, or the time.
 	Text string
+	// Hint is what hint.Add adds to the message, or "".
+	Hint string
 }
 
 // The framework's words, which TestScheduleMessagesAreTheFrameworks reads
@@ -122,6 +124,9 @@ func (f field) low(span string) (int, *Problem) {
 
 		return l, nil
 	}
+	if from == "" {
+		return 0, &Problem{Kind: Value, Hint: fmt.Sprintf("%q is read as a range without a start", span)}
+	}
 	l, ok := f.value(from)
 	if !ok {
 		return 0, &Problem{Kind: Value, Text: from}
@@ -131,10 +136,36 @@ func (f field) low(span string) (int, *Problem) {
 		return 0, &Problem{Kind: Value, Text: to}
 	}
 	if l > h {
-		return 0, &Problem{Kind: Backward, Text: span}
+		return 0, &Problem{Kind: Backward, Text: span, Hint: f.wrapped(from, to, l, h)}
 	}
 
 	return l, nil
+}
+
+// wrapped is the hint for the range from-to, of the values l and h, that runs backward: the
+// two ranges that go on from the field's end to its start. The user may have swapped the
+// ends instead, so it says what the two are for.
+func (f field) wrapped(from, to string, l, h int) string {
+	first, last, end := strconv.Itoa(f.min), strconv.Itoa(f.max), f.max
+	if f.names != nil {
+		// The day of the week goes to 7, which is Sunday again.
+		end = f.min + len(f.names) - 1
+		last = strconv.Itoa(end)
+		if _, err := strconv.Atoi(from); err != nil {
+			last = f.names[len(f.names)-1]
+		}
+		if _, err := strconv.Atoi(to); err != nil {
+			first = f.names[0]
+		}
+	}
+	if l < end {
+		from += "-" + last
+	}
+	if h > f.min {
+		to = first + "-" + to
+	}
+
+	return fmt.Sprintf("to go past %s, write %s,%s", last, from, to)
 }
 
 // item checks one item of a field's list: its step, then its span.
@@ -150,6 +181,11 @@ func (f field) item(item string) (*Problem, error) {
 	}
 	l, p := f.low(span)
 	if p != nil {
+		if stepped && p.Kind == Backward {
+			// The second range would start its steps again.
+			p.Hint = ""
+		}
+
 		return p, nil
 	}
 	if step > math.MaxInt-l {
@@ -208,6 +244,10 @@ func Expression(texts [5]string) (at int, p *Problem, ok bool) {
 		}
 		if p != nil {
 			p.Expr = expr
+			if p.Kind == Backward && i < 3 && strings.Trim(strings.Join(texts[i+1:], ""), "*") != "" {
+				// The end of 17-8 on MON is on Tuesday, which two ranges don't say.
+				p.Hint = ""
+			}
 
 			return i, p, true
 		}

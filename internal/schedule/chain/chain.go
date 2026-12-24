@@ -19,6 +19,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/schedule/boot"
 	"github.com/mpyw/laravel-go-lint/internal/schedule/cron"
 )
@@ -46,7 +47,7 @@ func check(pass *analysis.Pass, s *types.Var, call *ast.CallExpr) {
 		return
 	}
 	if at, name, p, ok := analyze(pass.TypesInfo, calls); ok {
-		pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, p.message())
+		pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, hint.Add(p.message(), p.hint()))
 	}
 }
 
@@ -202,7 +203,7 @@ type problem struct {
 	kind problemKind
 	// cron is the problem of a cron field or a time, for cronProblem.
 	cron cron.Problem
-	// line is the trimmed command line, for lineProblem.
+	// line is the trimmed command line, for lineProblem and emptyLineProblem.
 	line string
 	// d is the lifetime in nanoseconds, for overlapProblem.
 	d int64
@@ -220,6 +221,23 @@ func (p problem) message() string {
 	}
 
 	return kindMessages[p.kind]
+}
+
+// hint is what hint.Add adds to the message, or "".
+func (p problem) hint() string {
+	// Only a comment has no words, once the spaces around the line are gone.
+	if p.kind == emptyLineProblem && p.line != "" {
+		return "put the command before the #, which starts a comment"
+	}
+
+	return p.cron.Hint
+}
+
+// emptied are the hints for the two fields that a method writes a list of days into, which
+// is empty when it is given none.
+var emptied = map[int]string{
+	2: "give DaysOfMonth a day, such as 1",
+	4: "give Days a day, such as time.Monday",
 }
 
 // A maybe is a value the analyzer may not know.
@@ -468,6 +486,9 @@ func (st *state) report() (int, string, problem, bool) {
 	if !ok || p == nil {
 		return 0, "", problem{}, false
 	}
+	if p.Kind == cron.Fields {
+		p.Hint = emptied[at]
+	}
 
 	return st.fields[at].call, st.name.v, problem{cron: *p}, true
 }
@@ -565,7 +586,7 @@ func start(a args, call *ast.CallExpr) state {
 		case !ok:
 			st.fail, st.problem = oursFail, problem{kind: lineProblem, line: l}
 		case len(words) == 0:
-			st.fail, st.problem = oursFail, problem{kind: emptyLineProblem}
+			st.fail, st.problem = oursFail, problem{kind: emptyLineProblem, line: l}
 		default:
 			st.command = known(words[0])
 		}
