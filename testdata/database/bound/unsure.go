@@ -36,6 +36,16 @@ var Unsure = []func(ctx context.Context) error{
 	func(ctx context.Context) error {
 		return only(tags().WhereRaw("id in (?)", []box[struct{ X int }]{}).Exists(ctx))
 	},
+	// Items that no driver binds, so that db.In doesn't help.
+	func(ctx context.Context) error {
+		return only(tags().WhereRaw("name in (?)", []Tag{{Name: "a"}}).Exists(ctx))
+	},
+	func(ctx context.Context) error {
+		return only(tags().WhereRaw("(id, id) in (?)", [][]int64{{1, 1}}).Exists(ctx))
+	},
+	func(ctx context.Context) error {
+		return only(tags().WhereRaw("id in (?)", []map[string]int{{"id": 1}}).Exists(ctx))
+	},
 	// A question mark in quotes is no placeholder. One in a comment is one to the
 	// framework, and not to SQLite.
 	func(ctx context.Context) error { return only(tags().WhereRaw("name = 'in (?)'", ids).Exists(ctx)) },

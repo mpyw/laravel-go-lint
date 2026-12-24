@@ -2514,7 +2514,7 @@ control "SQL with more placeholders than values is read" internal/database/bound
     's/if len\(args\) != len\(lists\) \{/if len(args) > len(lists) {/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a value that isn't a slice is a list" internal/database/bound/bound.go \
-    's/if !ok \|\| types\.NewMethodSet/if types.NewMethodSet/' \
+    's/if !ok \|\| types\.NewMethodSet/if !ok \&\& false || types.NewMethodSet/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a list is reported at the SQL" internal/database/bound/bound.go \
     's/ReportRangef\(arg, /ReportRangef(c.Args[place], /' \
@@ -2544,7 +2544,19 @@ control "a slice with a method is a list" internal/database/bound/bound.go \
     's/ \|\| types\.NewMethodSet\(types\.NewPointer\(t\)\)\.Len\(\) > 0//' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "bytes are a list" internal/database/bound/bound.go \
-    's/ \|\| basic\.Kind\(\) != types\.Uint8/ || basic.Kind() != types.Int/' \
+    's/!isBytes\(t\) && isItem/isItem/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a list of what no driver binds is reported" internal/database/bound/bound.go \
+    's/ && isItem\(slice\.Elem\(\)\)/ \&\& (true || isItem(slice.Elem()))/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "bytes are no item" internal/database/bound/bound.go \
+    's/return isBytes\(t\) \|\| methods/return methods/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a type with a value of its own is no item" internal/database/bound/bound.go \
+    's/methods\.Lookup\(nil, "Value"\) != nil \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a type with a text of its own is no item" internal/database/bound/bound.go \
+    's/ \|\| methods\.Lookup\(nil, "MarshalText"\) != nil//' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a list whose type isn't known is named" internal/database/bound/bound.go \
     's/schema\.TypeWords\(format, (types\.ExprString\(ast\.Unparen\(arg\)\)), t\)/fmt.Sprintf(format, $1, schema.TypeString(t))/; s/import \(\n/import (\n\t"fmt"\n/' \

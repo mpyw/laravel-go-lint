@@ -9,6 +9,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"strings"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -21,6 +22,8 @@ type (
 	bytes  []byte
 	// A csv binds as one text.
 	csv []string
+	// A code binds as its number.
+	code struct{ n int64 }
 	// A Tag is a model, and a row of the table bound_tags.
 	Tag struct {
 		ID   int64
@@ -33,6 +36,8 @@ func (Tag) TableName() string { return "bound_tags" }
 
 func (c csv) Value() (driver.Value, error) { return strings.Join(c, ","), nil }
 
+func (c code) Value() (driver.Value, error) { return c.n, nil }
+
 // Select isn't db's.
 func Select(context.Context, string, ...any) error { return nil }
 
@@ -43,6 +48,9 @@ var (
 	ids          = []int64{1, 2}
 	names        = []string{"a", "b"}
 	values       = []any{1, 2}
+	texts        = [][]byte{[]byte("a")}
+	days         = []time.Time{{}}
+	codes        = []code{{1}}
 )
 
 func tags() *db.Query { return db.Table("bound_tags") }
@@ -102,7 +110,13 @@ var Queries = []func(ctx context.Context) error{
 		return only(tags().WhereRaw("name in (?)", []status{"a"}).Exists(ctx)) // want `^in \(\?\) doesn't get the items of \[\]status\{…\}, since db binds a \[\]bound\.status as one value: write db\.In\(\[\]status\{…\}\) instead of \[\]status\{…\}$`
 	},
 	func(ctx context.Context) error {
-		return only(tags().WhereRaw("name in (?)", []Tag{{Name: "a"}}).Exists(ctx)) // want `^in \(\?\) doesn't get the items of \[\]Tag\{…\}, since db binds a \[\]bound\.Tag as one value: write db\.In\(\[\]Tag\{…\}\) instead of \[\]Tag\{…\}$`
+		return only(tags().WhereRaw("name in (?)", texts).Exists(ctx)) // want `^in \(\?\) doesn't get the items of texts, since db binds a \[\]\[\]uint8 as one value: write db\.In\(texts\) instead of texts$`
+	},
+	func(ctx context.Context) error {
+		return only(tags().WhereRaw("name in (?)", days).Exists(ctx)) // want `^in \(\?\) doesn't get the items of days, since db binds a \[\]time\.Time as one value: write db\.In\(days\) instead of days$`
+	},
+	func(ctx context.Context) error {
+		return only(tags().WhereRaw("id in (?)", codes).Exists(ctx)) // want `^in \(\?\) doesn't get the items of codes, since db binds a \[\]bound\.code as one value: write db\.In\(codes\) instead of codes$`
 	},
 	func(ctx context.Context) error {
 		return only(tags().WhereRaw("id in (?) or id in (?)", db.In(ids), ids).Exists(ctx)) // want `^in \(\?\) doesn't get the items of ids, since db binds a \[\]int64 as one value: write db\.In\(ids\) instead of ids$`

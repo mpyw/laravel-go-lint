@@ -99,15 +99,38 @@ func placeholders(sql string) (lists []bool) {
 	return lists
 }
 
-// isList reports whether t is a slice that no driver takes for one of its items.
-// Bytes are one value. A type with a method may choose what it binds as, such as
-// a driver.Valuer or a json.RawMessage.
+// isList reports whether t is a slice that db.In can give an in (?). Bytes are one
+// value. A slice with a method may choose what it binds as, such as a
+// driver.Valuer or a json.RawMessage.
 func isList(t types.Type) bool {
 	slice, ok := t.Underlying().(*types.Slice)
 	if !ok || types.NewMethodSet(types.NewPointer(t)).Len() > 0 {
 		return false
 	}
+
+	return !isBytes(t) && isItem(slice.Elem())
+}
+
+// isItem reports whether a value of type t can be bound, as each item that db.In
+// is given is: a basic value, bytes, and a type that gives its own value, such as
+// a time.Time or a uuid.UUID. A driver refuses any other struct, map, or slice, so
+// db.In is no fix for a slice of them.
+func isItem(t types.Type) bool {
+	switch t.Underlying().(type) {
+	case *types.Basic, *types.Interface:
+		return true
+	}
+	methods := types.NewMethodSet(t)
+
+	return isBytes(t) || methods.Lookup(nil, "Value") != nil || methods.Lookup(nil, "MarshalText") != nil
+}
+
+func isBytes(t types.Type) bool {
+	slice, ok := t.Underlying().(*types.Slice)
+	if !ok {
+		return false
+	}
 	basic, ok := slice.Elem().Underlying().(*types.Basic)
 
-	return !ok || basic.Kind() != types.Uint8
+	return ok && basic.Kind() == types.Uint8
 }
