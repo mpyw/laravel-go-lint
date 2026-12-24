@@ -4,9 +4,11 @@ package restored
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"net/http"
 	"reflect"
 	"strconv"
 	"sync"
@@ -416,6 +418,18 @@ func (s Sealed) MarshalJSON() ([]byte, error) { return json.Marshal(s.key) }
 // UnmarshalJSON reads it.
 func (s *Sealed) UnmarshalJSON(data []byte) error { return json.Unmarshal(data, &s.key) }
 
+// A Rated is one that can't be decoded.
+type Rated struct{ Level Level }
+
+// Send sends nothing.
+func (Rated) Send(string) error { return nil }
+
+// A Search has an interface in a struct that the application can't edit.
+type Search struct{ Arg sql.NamedArg }
+
+// Handle runs the job.
+func (Search) Handle(context.Context) error { return nil }
+
 // A Broken fails, so that the callbacks of its chain run.
 type Broken struct{}
 
@@ -449,7 +463,7 @@ type Case struct {
 var Dispatches = []Case{
 	// The value in the call can't be encoded.
 	{[]any{Notify{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Notify{Sender: Client{host: "a"}}) // want `this dispatch of restored\.Notify fails, since encoding/json/v2 can't encode its field Sender of type restored\.Client: Go struct has no exported fields$`
+		_, err := queue.Dispatch(ctx, Notify{Sender: Client{host: "a"}}) // want `this dispatch of restored\.Notify fails, since encoding/json/v2 can't encode its field Sender of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
 		return err
 	}},
 	{[]any{Payload{}}, func(ctx context.Context) error {
@@ -464,9 +478,29 @@ var Dispatches = []Case{
 		_, err := queue.Dispatch(ctx, Payload{Data: [2]time.Duration{}}) // want `this dispatch of restored\.Payload fails, since encoding/json/v2 can't encode its field Data\[0\] of type time\.Duration: use an int64 instead, such as a number of seconds$`
 		return err
 	}},
+	{[]any{Payload{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Payload{Data: http.Client{}}) // want `this dispatch of restored\.Payload fails, since encoding/json/v2 can't encode its field Data\.CheckRedirect of type func\(\*http\.Request, \[\]\*http\.Request\) error: take the field Data out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Search{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Search{Arg: sql.NamedArg{Name: "a", Value: work}}) // want `this dispatch of restored\.Search fails, since encoding/json/v2 can't encode its field Arg\.Value of type func\(\): take the field Arg out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Payload{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Payload{Data: sql.DBStats{}}) // want `this dispatch of restored\.Payload fails, since encoding/json/v2 can't encode its field Data\.WaitDuration of type time\.Duration: take the field Data out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Search{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Search{Arg: sql.NamedArg{Name: "a", Value: time.Second}}) // want `this dispatch of restored\.Search fails, since encoding/json/v2 can't encode its field Arg\.Value of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
 	// That comes before what the worker can't decode.
 	{[]any{Fanout{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Fanout{Senders: []Sender{Mail{}}, Pair: [2]Sender{Client{}, Client{}}}) // want `this dispatch of restored\.Fanout fails, since encoding/json/v2 can't encode its field Pair\[0\] of type restored\.Client: Go struct has no exported fields$`
+		_, err := queue.Dispatch(ctx, Fanout{Senders: []Sender{Mail{}}, Pair: [2]Sender{Client{}, Client{}}}) // want `this dispatch of restored\.Fanout fails, since encoding/json/v2 can't encode its field Pair\[0\] of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Fanout{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Fanout{Backup: &Route{Client{}}}) // want `this dispatch of restored\.Fanout fails, since encoding/json/v2 can't encode its field Backup\.Via of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
 		return err
 	}},
 
@@ -486,6 +520,10 @@ var Dispatches = []Case{
 	{[]any{Notify{}}, func(ctx context.Context) error {
 		pager := Pager{number: 1}
 		_, err := queue.Dispatch(ctx, Notify{Sender: &pager}) // want `the queue can't read restored\.Notify back, since encoding/json/v2 can't decode its field Sender of type restored\.Sender, an interface with methods: make the value in Handle$`
+		return err
+	}},
+	{[]any{Notify{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Notify{Sender: Rated{Level: 1}}) // want `the queue can't read restored\.Notify back, since encoding/json/v2 can't decode its field Sender of type restored\.Sender, an interface with methods: make the value in Handle$`
 		return err
 	}},
 	{[]any{Fanout{}}, func(ctx context.Context) error {
@@ -622,7 +660,7 @@ var Dispatches = []Case{
 
 	// These are callbacks, whose errors the queue logs.
 	{[]any{Broken{}, Escalate{}}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Broken{}).Catch(Escalate{Sender: Client{}}).Dispatch(ctx) // want `this dispatch with the callback restored\.Escalate fails, since encoding/json/v2 can't encode its field Sender of type restored\.Client: Go struct has no exported fields$`
+		_, err := queue.NewChain(Broken{}).Catch(Escalate{Sender: Client{}}).Dispatch(ctx) // want `this dispatch with the callback restored\.Escalate fails, since encoding/json/v2 can't encode its field Sender of type restored\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
 		return err
 	}},
 	{[]any{Broken{}, Escalate{}}, func(ctx context.Context) error {

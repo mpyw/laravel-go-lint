@@ -5,6 +5,7 @@ package repeated
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"go.laravel.com/workflow"
@@ -155,7 +156,7 @@ var Cases = []func(run *workflow.Run) error{
 		if _, _, err := run.Inbox(votes).NextWithin(0); err != nil {
 			return err
 		}
-		_, err := run.Inbox(votes).Next() // want "the inbox read `orders.1.votes #1` is reached twice: read each token's inbox once"
+		_, err := run.Inbox(votes).Next() // want "the inbox read `orders.1.votes #1` is reached twice: read each token's inbox once(?<hint> \\(open the inbox once, before any loop, and read each value from it\\))$"
 
 		return err
 	},
@@ -163,7 +164,7 @@ var Cases = []func(run *workflow.Run) error{
 	// A loop is certain to run twice.
 	func(run *workflow.Run) error {
 		for range 2 {
-			if err := run.Do("send", work); err != nil { // want "the step `send` runs twice: give each step its own name"
+			if err := run.Do("send", work); err != nil { // want "the step `send` runs twice: give each step its own name(?<hint> \\(it is in a loop: put the index of each loop around it in the name\\))$"
 				return err
 			}
 		}
@@ -175,14 +176,29 @@ var Cases = []func(run *workflow.Run) error{
 			if err := check(); err != nil {
 				continue
 			}
-			_ = run.Do("send", work) // want "the step `send` runs twice: give each step its own name"
+			_ = run.Do("send", work) // want "the step `send` runs twice: give each step its own name(?<hint> \\(it is in a loop: put the index of each loop around it in the name\\))$"
 		}
 
 		return nil
 	},
 	func(run *workflow.Run) error {
 		for range 3 {
-			_, _, _ = run.Inbox(votes).NextWithin(0) // want "the inbox read `orders.1.votes #1` is reached twice: read each token's inbox once"
+			_, _, _ = run.Inbox(votes).NextWithin(0) // want "the inbox read `orders.1.votes #1` is reached twice: read each token's inbox once(?<hint> \\(open the inbox once, before any loop, and read each value from it\\))$"
+		}
+
+		return nil
+	},
+
+	func(run *workflow.Run) error {
+		for range 2 {
+			_ = run.Sleep(0, workflow.Named("grace")) // want "the sleep `grace` is reached twice: give each sleep its own name(?<hint> \\(it is in a loop: put the index of each loop around it in the name\\))$"
+		}
+
+		return nil
+	},
+	func(run *workflow.Run) error {
+		for range 2 {
+			_, _, _ = run.WaitWithin(approved, 0) // want "the token `orders\\.1\\.approved` is waited for twice: give each wait its own token(?<hint> \\(it is in a loop: put the index of each loop around it in the token, here and where the run is resumed\\))$"
 		}
 
 		return nil
@@ -224,6 +240,18 @@ var Cases = []func(run *workflow.Run) error{
 	func(run *workflow.Run) error {
 		for _, name := range []string{"first", "second"} {
 			_ = run.Do(name, work)
+		}
+
+		return nil
+	},
+
+	func(run *workflow.Run) error {
+		for day := range 2 {
+			for i := range 2 {
+				_ = run.Do(fmt.Sprintf("send-%d-%d", day, i), work)
+				_ = run.Sleep(0, workflow.Named(fmt.Sprintf("grace-%d-%d", day, i)))
+				_, _, _ = run.WaitWithin(workflow.Token[string](fmt.Sprintf("%s.%d.%d", approved, day, i)), 0)
+			}
 		}
 
 		return nil

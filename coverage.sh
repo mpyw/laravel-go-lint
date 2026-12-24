@@ -19,7 +19,11 @@ profile=$work/profile
 # they ship nothing and aren't measured.
 module=$(go list -m)
 packages=$(go list ./... | grep -v -x -e "$module/internal/leanmodel" -e "$module/internal/oddcode.*" | paste -sd, -)
-go test -count=1 -coverpkg="$packages" -coverprofile="$profile" ./... > /dev/null || exit 1
+go test -count=1 -coverpkg="$packages" -coverprofile="$profile" ./... > "$work/tests" || {
+	# CI runs some packages only here, so this says which test failed.
+	cat "$work/tests"
+	exit 1
+}
 
 # The command exits 3 when it reports, as it must on the model column fixtures.
 deps=$(go list -deps ./cmd/laravelgolint | grep "^$module" | paste -sd, -)

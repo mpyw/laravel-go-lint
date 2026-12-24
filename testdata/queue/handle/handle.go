@@ -3,6 +3,7 @@ package handle
 
 import (
 	"context"
+	"log/slog"
 
 	"go.laravel.com"
 	"go.laravel.com/queue"
@@ -90,6 +91,17 @@ func (Mapped) Handle(map[string]any) error { return nil }
 // Handle returns a value too.
 func (*Answered) Handle(context.Context) (int, error) { return 0, nil }
 
+// A Bared has a Handle method for a purpose of its own.
+type Bared interface{ Handle() error }
+
+// These get their Handle method from another type: one of this package, an interface, and
+// one that the application can't edit.
+type (
+	Nested struct{ Bare }
+	Picked struct{ Bared }
+	Relay  struct{ slog.Handler }
+)
+
 // A Typed has a generic Handle method, which reflect doesn't list.
 type Typed struct{}
 
@@ -169,7 +181,7 @@ var Dispatches = []Case{
 		return queue.DispatchSync(ctx, job) // want `every dispatch of shared\.Podcast fails, since its Handle method has a pointer receiver .*`
 	}},
 	{nil, Holder{}, func(ctx context.Context) error {
-		_, err := queue.OnQueue("high").Dispatch(ctx, Holder{}) // want `every dispatch of handle\.Holder fails, since its Handle method has a pointer receiver .*`
+		_, err := queue.OnQueue("high").Dispatch(ctx, Holder{}) // want `every dispatch of handle\.Holder fails, since its Handle method has a pointer receiver and the job is a value: give the Handle method of handle\.Pointed a value receiver, or list and dispatch a pointer$`
 		return err
 	}},
 	{nil, Hidden{}, func(ctx context.Context) error {
@@ -243,31 +255,47 @@ var Dispatches = []Case{
 
 	// These have a method called Handle, and not the one that a job has.
 	{nil, Bare{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Bare{}) // want `every dispatch of handle\.Bare fails, since its Handle method has the wrong signature: it takes \(ctx context\.Context\) and returns an error`
+		_, err := queue.Dispatch(ctx, Bare{}) // want `every dispatch of handle\.Bare fails, since its Handle method has another signature than the queue's: declare it as Handle\(ctx context\.Context\) error$`
 		return err
 	}},
 	{nil, &Bare{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, &Bare{}) // want `every dispatch of \*handle\.Bare fails, since its Handle method has the wrong signature: .*`
+		_, err := queue.Dispatch(ctx, &Bare{}) // want `every dispatch of \*handle\.Bare fails, since its Handle method has another signature than the queue's: declare it as Handle\(ctx context\.Context\) error$`
 		return err
 	}},
 	{nil, Silent{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Silent{}) // want `every dispatch of handle\.Silent fails, since its Handle method has the wrong signature: .*`
+		_, err := queue.Dispatch(ctx, Silent{}) // want `every dispatch of handle\.Silent fails, since its Handle method has another signature than the queue's: declare it as Handle\(ctx context\.Context\) error$`
 		return err
 	}},
 	{nil, Spread{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Spread{}) // want `every dispatch of handle\.Spread fails, since its Handle method has the wrong signature: .*`
+		_, err := queue.Dispatch(ctx, Spread{}) // want `every dispatch of handle\.Spread fails, since its Handle method has another signature than the queue's: declare it as Handle\(ctx context\.Context\) error$`
 		return err
 	}},
 	{nil, Told{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Told{}) // want `every dispatch of handle\.Told fails, since its Handle method has the wrong signature: .*`
+		_, err := queue.Dispatch(ctx, Told{}) // want `every dispatch of handle\.Told fails, since its Handle method has another signature than the queue's: declare it as Handle\(ctx context\.Context\) error$`
 		return err
 	}},
 	{nil, shared.Remind{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, shared.Remind{}) // want `every dispatch of shared\.Remind fails, since its Handle method has the wrong signature: .*`
+		_, err := queue.Dispatch(ctx, shared.Remind{}) // want `every dispatch of shared\.Remind fails, since its Handle method is a workflow's: start it with workflow\.Start, or declare it as Handle\(ctx context\.Context\) error$`
+		return err
+	}},
+	{nil, Nested{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Nested{}) // want `every dispatch of handle\.Nested fails, since its Handle method has another signature than the queue's: declare the Handle method of handle\.Bare as Handle\(ctx context\.Context\) error$`
+		return err
+	}},
+	{nil, Picked{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Picked{}) // want `every dispatch of handle\.Picked fails, since its Handle method has another signature than the queue's: declare Handle\(ctx context\.Context\) error on handle\.Picked$`
+		return err
+	}},
+	{nil, Relay{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Relay{}) // want `every dispatch of handle\.Relay fails, since its Handle method has another signature than the queue's: declare Handle\(ctx context\.Context\) error on handle\.Relay$`
+		return err
+	}},
+	{nil, &slog.JSONHandler{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, &slog.JSONHandler{}) // want `every dispatch of \*slog\.JSONHandler fails, since its Handle method has another signature than the queue's$`
 		return err
 	}},
 	{nil, Mapped{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Mapped{}) // want `every dispatch of handle\.Mapped fails, since its Handle method has the wrong signature: .*`
+		_, err := queue.Dispatch(ctx, Mapped{}) // want `every dispatch of handle\.Mapped fails, since its Handle method has another signature than the queue's: declare it as Handle\(ctx context\.Context\) error$`
 		return err
 	}},
 
@@ -301,7 +329,7 @@ var Dispatches = []Case{
 		return err
 	}},
 	{[]any{Send{}}, Sends{}, func(ctx context.Context) error {
-		_, err := queue.Bulk(ctx, Sends{{To: "a"}}) // want `every dispatch of handle\.Sends fails, since the queue takes a slice as the jobs in it only when its type has no name: convert it to one such as \[\]jobs\.ProcessPodcast`
+		_, err := queue.Bulk(ctx, Sends{{To: "a"}}) // want `every dispatch of handle\.Sends fails, since the queue takes a slice as the jobs in it only when its type has no name: convert it to \[\]handle\.Send$`
 		return err
 	}},
 	{[]any{Send{}}, Mixed{}, func(ctx context.Context) error {
@@ -414,6 +442,7 @@ var Plans = []Plan{
 type Paid struct{ Order int64 }
 
 func toPointed(p Paid) Pointed { return Pointed{ID: p.Order} }
+func toHolder(Paid) Holder     { return Holder{} }
 func toSend(Paid) Send         { return Send{} }
 
 // Listeners are the cases of laravel.ListenQueued, which dispatches a job for
@@ -421,6 +450,9 @@ func toSend(Paid) Send         { return Send{} }
 var Listeners = []func() laravel.Listener{
 	func() laravel.Listener {
 		return laravel.ListenQueued(toPointed) // want `every dispatch of handle\.Pointed fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver$`
+	},
+	func() laravel.Listener {
+		return laravel.ListenQueued(toHolder) // want `every dispatch of handle\.Holder fails, since its Handle method has a pointer receiver and the job is a value: give the Handle method of handle\.Pointed a value receiver$`
 	},
 	func() laravel.Listener { return laravel.ListenQueued(toSend) },
 }

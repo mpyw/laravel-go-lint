@@ -6,6 +6,7 @@
 package list
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
 
@@ -14,6 +15,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 )
@@ -67,8 +69,71 @@ func Run(pass *analysis.Pass) {
 		if given[expr] || !c.ReachesQuery(pass, reader) {
 			return
 		}
-		pass.ReportRangef(value, format, name)
+		pass.ReportRangef(value, "%s", hint.Add(fmt.Sprintf(format, name), fix(pass.TypesInfo, c, value)))
 	})
+}
+
+// fix is the hint for value, which c refuses: what to do with a value that is nearly a
+// list or a subquery, or what c has to do with WhereIn, which the words name for each
+// method. It is "" when the words say what is wrong.
+func fix(info *types.Info, c call.Call, value ast.Expr) string {
+	if c.Owner == call.DB {
+		return ""
+	}
+	t := info.TypeOf(value)
+	if expr, ok := ast.Unparen(value).(*ast.CallExpr); ok {
+		if in := call.Of(info, expr); in.Owner == call.DB && in.Name == "In" {
+			t = info.TypeOf(in.Args[0])
+			if isQuery(t) {
+				return "remove db.In: " + c.Name + " takes the subquery itself"
+			}
+			if _, wrong := refused(info.Types[in.Args[0]], false); !wrong {
+				return "remove db.In: " + c.Name + " takes the list itself"
+			}
+		}
+	}
+	switch {
+	case isPointerTo(info.TypeOf(value), call.Model, "Builder"):
+		return "end it with Select and one column, which makes a subquery"
+	case !isOne(t):
+		return ""
+	case c.Name == "FindMany":
+		return "FindMany gives its keys to WhereIn: for one key, use Find"
+	case c.Name == "WhereNotIn":
+		return "WhereNotIn takes what WhereIn takes: for one value, use WhereNe"
+	}
+
+	return ""
+}
+
+// isOne reports whether t is certain to be the type of one value of a column: a number, a
+// text, or a bool, or a pointer to one. A pointer to a list or a map isn't, nor is SQL.
+func isOne(t types.Type) bool {
+	if p, ok := t.Underlying().(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	b, ok := t.Underlying().(*types.Basic)
+
+	return ok && b.Info()&types.IsConstType != 0
+}
+
+// Holds reports whether t is certain to be a list or a subquery that WhereIn takes. It
+// is false for bytes, which WhereIn takes as a list of numbers.
+func Holds(t types.Type) bool {
+	switch t := t.Underlying().(type) {
+	case *types.Slice:
+		return !isByte(t.Elem())
+	case *types.Array:
+		return !isByte(t.Elem())
+	}
+
+	return isQuery(t)
+}
+
+func isByte(t types.Type) bool {
+	b, ok := t.Underlying().(*types.Basic)
+
+	return ok && b.Kind() == types.Uint8
 }
 
 // refused mirrors elements (db/expand.go:32), which takes a value whose kind
@@ -91,12 +156,15 @@ func refused(value types.TypeAndValue, subquery bool) (string, bool) {
 }
 
 // isQuery reports whether t is *db.Query itself, and not a type defined as it.
-func isQuery(t types.Type) bool {
+func isQuery(t types.Type) bool { return isPointerTo(t, call.DB, "Query") }
+
+// isPointerTo reports whether t is a pointer to the type of that package and name itself.
+func isPointerTo(t types.Type, pkg, name string) bool {
 	p, ok := types.Unalias(t).(*types.Pointer)
 	if !ok {
 		return false
 	}
 	n, ok := types.Unalias(p.Elem()).(*types.Named)
 
-	return ok && n.Obj().Name() == "Query" && n.Obj().Pkg().Path() == call.DB
+	return ok && n.Obj().Name() == name && n.Obj().Pkg().Path() == pkg
 }

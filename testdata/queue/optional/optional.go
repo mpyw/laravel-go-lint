@@ -375,7 +375,7 @@ var Dispatches = []Case{
 		return err
 	}},
 	{Embedding{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Embedding{}) // want `the queue never calls the JobOptions method of optional\.Embedding, .*`
+		_, err := queue.Dispatch(ctx, Embedding{}) // want `the queue never calls the JobOptions method of optional\.Embedding, .*: give the JobOptions method of optional\.Patient a value receiver, or list and dispatch a pointer$`
 		return err
 	}},
 	{Hiding{}, func(ctx context.Context) error {

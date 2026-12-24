@@ -17,6 +17,8 @@ import (
 	"slices"
 	"strings"
 
+	"golang.org/x/tools/go/types/typeutil"
+
 	"github.com/mpyw/laravel-go-lint/internal/json/decode"
 	"github.com/mpyw/laravel-go-lint/internal/json/encode"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
@@ -134,7 +136,7 @@ func (r *reader) fields(t types.Type, literal *ast.CompositeLit, path string) {
 		case !field.Exported():
 			if reflect.StructTag(tag).Get("json") != "-" && r.found.Lost == nil && !r.zero(field.Type(), value) {
 				fix := "set it in " + r.place
-				if keeps(field.Type()) {
+				if Keeps(field.Type()) {
 					fix = "export the field, or " + fix
 				}
 				r.found.Lost = &Lost{at, field.Type(), fix}
@@ -175,7 +177,7 @@ func (r *reader) held(t types.Type, e ast.Expr, path string) {
 	}
 	if failure := encode.Find(concrete); failure != nil {
 		if r.found.Encode == nil {
-			r.found.Encode = failure.Under(path)
+			r.found.Encode = failure.Under(path, concrete)
 		}
 		return
 	}
@@ -199,25 +201,32 @@ func returns(t types.Type) bool {
 	return encode.Find(t) == nil && decode.Find(t) == nil && encode.Itself(t) == decode.Itself(t)
 }
 
-// keeps reports whether an exported field of type t could be stored and read back with
-// something in it, whatever holds that: a pointer, a list, or a map.
-func keeps(t types.Type) bool {
-	// A type may hold itself.
-	for range 9 {
-		if i, ok := t.Underlying().(*types.Interface); ok {
-			return i.Empty()
-		}
-		if !returns(t) {
-			return false
-		}
-		holder, ok := t.Underlying().(interface{ Elem() types.Type })
-		if !ok {
-			break
-		}
-		t = holder.Elem()
+// Keeps reports whether an exported field of type t could be stored and read back with
+// something in it, whatever holds that: a pointer, a list, a map, or a field of a struct.
+func Keeps(t types.Type) bool { return keeps(t, new(typeutil.Map)) }
+
+// keeps is Keeps for a t inside the types that seen has, any of which may hold itself.
+func keeps(t types.Type, seen *typeutil.Map) bool {
+	if seen.Set(t, true) != nil {
+		return true
+	}
+	if i, ok := t.Underlying().(*types.Interface); ok {
+		return i.Empty()
+	}
+	if !returns(t) {
+		return false
+	}
+	if encode.Itself(t) {
+		return true
+	}
+	if holder, ok := t.Underlying().(interface{ Elem() types.Type }); ok {
+		return keeps(holder.Elem(), seen)
+	}
+	if _, ok := t.Underlying().(*types.Struct); !ok {
+		return true
 	}
 
-	return true
+	return !slices.ContainsFunc(encode.Fields(t), func(f encode.Field) bool { return !keeps(f.Type, seen) })
 }
 
 // zero reports whether e, which a t holds, is certain to be a zero value, or an empty

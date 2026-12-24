@@ -58,11 +58,11 @@ var later = []func() Built{
 	func() Built {
 		return users().
 			WhereIn("id", 1).      // want `WhereIn needs a slice or a subquery, but it was given int`
-			Where("id", "in", ids) // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+			Where("id", "in", ids) // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
 	},
 	func() Built {
 		return model.Query[Post]().
 			Where("vots", "=", 1).
-			Where("votes", "in", ids) // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like`
+			Where("votes", "in", ids) // want `"in" isn't an operator: use one of =, <>, !=, <, <=, >, >=, like, not like(?<hint> \(use WhereIn, which takes no operator\))$`
 	},
 }

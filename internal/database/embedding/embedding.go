@@ -5,6 +5,7 @@
 package embedding
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
 
@@ -13,6 +14,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 )
@@ -46,8 +48,22 @@ func Run(pass *analysis.Pass) {
 		if types.IsInterface(t) || embeds(t) || !schema.TypeSpellable(t) || !c.ReachesQuery(pass, reader) {
 			return
 		}
-		pass.ReportRangef(c.Args[place], embeddingFormat, c.Name, schema.TypeString(t))
+		pass.ReportRangef(c.Args[place], "%s", hint.Add(fmt.Sprintf(embeddingFormat, c.Name, schema.TypeString(t)), convert(t)))
 	})
+}
+
+// convert is the hint for a []float64, or a pointer to one, which Go can't convert to a
+// []float32 at once. It is "" for any other type.
+func convert(t types.Type) string {
+	if p, ok := t.Underlying().(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	s, ok := t.Underlying().(*types.Slice)
+	if !ok || !types.Identical(s.Elem().Underlying(), types.Typ[types.Float64]) {
+		return ""
+	}
+
+	return "make a new []float32, and convert each number to float32"
 }
 
 // embeds mirrors the type switch of coerceVectorInput (db/vector.go:144),

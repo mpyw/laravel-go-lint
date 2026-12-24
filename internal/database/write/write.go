@@ -8,6 +8,7 @@
 package write
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/token"
@@ -19,6 +20,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 )
 
 // A clause is a set of the parts of a query that an update or delete can't
@@ -117,6 +119,9 @@ const (
 	subqueryFormat = "the query reads the subquery %s, so it can't insert, update, or delete rows"
 )
 
+// tableHint follows subqueryFormat, which doesn't say what can write.
+const tableHint = "write to a table with db.Table, and filter it by a subquery"
+
 // Run reports each update and delete that the framework refuses for its
 // query. An update without values does nothing, or fails in words of its own,
 // so one is reported only when its values are known to hold one.
@@ -140,7 +145,7 @@ func Run(pass *analysis.Pass) {
 		// The framework looks for a subquery first.
 		if q.subquery {
 			if q.alias != nil {
-				pass.ReportRangef(c.Selector, subqueryFormat, constant.StringVal(q.alias))
+				pass.ReportRangef(c.Selector, "%s", hint.Add(fmt.Sprintf(subqueryFormat, constant.StringVal(q.alias)), tableHint))
 			}
 			return
 		}

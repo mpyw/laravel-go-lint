@@ -56,19 +56,19 @@ var workflowMethods = []method{
 // Jobs reports each method that the queue never calls on one of jobs. A value that
 // isn't a job itself fails, and package handle reports it when it is dispatched.
 func Jobs(pass *analysis.Pass, jobs []dispatch.Value) {
-	report(pass, jobs, jobtype.IsJob, methods, "the queue never calls the %s method of %s, since it has a pointer receiver and the job is a value, so %s: %s", "dispatch")
+	report(pass, jobs, jobtype.IsJob, methods, "the queue never calls the %s method of %s, since it has a pointer receiver and the job is a value, so %s", "dispatch")
 }
 
 // Workflows reports each method that the framework never calls on one of
 // workflows. A value that isn't a workflow itself is package workflow's to report.
 func Workflows(pass *analysis.Pass, workflows []dispatch.Value) {
-	report(pass, workflows, jobtype.IsWorkflow, workflowMethods, "the framework never calls the %s method of %s, since it has a pointer receiver and the workflow is a value, so %s: %s", "start")
+	report(pass, workflows, jobtype.IsWorkflow, workflowMethods, "the framework never calls the %s method of %s, since it has a pointer receiver and the workflow is a value, so %s", "start")
 }
 
 // report reports each of methods that the framework never calls on one of values,
 // once: at the first of the values of that type that runs says can run. The format
-// takes the method's name, the type, what the framework does without the method,
-// and the fix, in which use is what the program does with the value.
+// takes the method's name, the type, and what the framework does without the method. In
+// the fix after it, use is what the program does with the value.
 func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) bool, methods []method, format, use string) {
 	var seen typeutil.Map
 	for _, value := range values {
@@ -79,9 +79,9 @@ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) 
 			if jobtype.PointerSignature(value.Type, m.name) != m.signature || m.fields != nil && lacks(pass, value.Type, m.fields) {
 				continue
 			}
-			words := schema.TypeWords(format, m.name, value.Type, m.without, value.Fix(use))
+			words := schema.TypeWords(format, m.name, value.Type, m.without)
 			if words != "" {
-				pass.ReportRangef(value.At, "%s", words)
+				pass.ReportRangef(value.At, "%s", jobtype.Because(words, value.Fix(pass, m.name, jobtype.Source(m.name, m.signature), "list and "+use+" a pointer")))
 			}
 		}
 	}

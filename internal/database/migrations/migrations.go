@@ -5,6 +5,7 @@
 package migrations
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/token"
@@ -18,6 +19,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 )
 
 // The framework's words (db/migrate.go:267, :269, :271, laravel/migrate.go:477),
@@ -62,13 +64,14 @@ func Run(pass *analysis.Pass) {
 		return
 	}
 	run := all.Type().Underlying().(*types.Slice).Elem().Underlying().(*types.Struct).Field(runField).Type()
-	holds := map[string]bool{}
+	// The functions of each file that an entry could run.
+	holds := map[string][]string{}
 	scope := pass.Pkg.Scope()
 	for _, name := range scope.Names() {
 		obj := scope.Lookup(name)
 		at := fileAt(pass, obj.Pos())
 		if fn, ok := obj.(*types.Func); ok && types.Identical(fn.Type(), run) {
-			holds[at] = true
+			holds[at] = append(holds[at], name)
 		}
 		// Another package may use an exported name.
 		if obj.Exported() {
@@ -79,13 +82,24 @@ func Run(pass *analysis.Pass) {
 		at := fileAt(pass, f.FileStart)
 		dir, base := path.Split(filepath.ToSlash(at))
 		name := strings.TrimSuffix(base, ".go")
-		if _, listed := names[name]; listed || !holds[at] || used[at] || test(at) {
+		if _, listed := names[name]; listed || len(holds[at]) == 0 || used[at] || test(at) {
 			continue
 		}
 		if strings.HasSuffix(dir, "/"+directory+"/") && file.MatchString(base) {
-			pass.ReportRangef(f.Name, unlistedFormat, name)
+			pass.ReportRangef(f.Name, "%s", hint.Add(fmt.Sprintf(unlistedFormat, name), listing(name, holds[at])))
 		}
 	}
+}
+
+// listing is the hint that gives the entry of a file's migration, or "" when the file has
+// more than one function that it could run. The framework sorts the entries by name, so
+// the place in the list doesn't matter (db/migrate.go:255).
+func listing(name string, functions []string) string {
+	if len(functions) != 1 {
+		return ""
+	}
+
+	return `to run it, add {Name: "` + name + `", Run: ` + functions[0] + "} to All"
 }
 
 // declared gives the package's variable All when it is a []db.Migration, and

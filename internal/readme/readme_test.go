@@ -537,6 +537,8 @@ const queuesPreamble = `package %s
 
 import (
 	"context"
+	"fmt"
+	"strconv"
 	"time"
 
 	"go.laravel.com"
@@ -548,6 +550,8 @@ import (
 
 var (
 	_ context.Context
+	_ = fmt.Sprintf
+	_ = strconv.FormatInt
 	_ time.Duration
 	_ laravel.Options
 	_ queue.Options
@@ -577,7 +581,13 @@ type Import struct{}
 
 func (Import) Handle(ctx context.Context) error { return nil }
 
+func sendAfter(context.Context, time.Duration) error { return nil }
+
+func exported(path string) {}
+
 var (
+	_    = sendAfter
+	_    = exported
 	_    context.Context
 	_    sync.Mutex
 	_    time.Duration
@@ -657,6 +667,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
@@ -688,6 +699,8 @@ func (User) AuthRememberToken() string { return "" }
 
 var (
 	app      *laravel.App
+	client   *laraveltest.Client
+	options  laravel.Options
 	conn     *db.DB
 	form     struct{ Name string }
 	transfer func(context.Context) error
@@ -730,9 +743,16 @@ import (
 	"go.laravel.com/web"
 )
 
-type User struct{ ID int64 }
+type User struct {
+	ID    int64
+	Email string
+	Phone string
+}
 
-type Order struct{ ID int64 }
+type Order struct {
+	ID   int64
+	Slug string
+}
 
 func authorize(*web.Request) (bool, error) { return false, nil }
 
@@ -914,7 +934,7 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
 			strings.HasPrefix(line, "var vat = "),
-			strings.HasPrefix(line, ") ("), // the results of a function whose parameters have lines of their own
+			strings.HasPrefix(line, ") "), // the results of a function whose parameters have lines of their own
 			strings.HasPrefix(line, "}"):
 			continue
 		}

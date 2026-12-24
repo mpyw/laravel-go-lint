@@ -8,7 +8,9 @@ A notification can compile and still have no way to reach its recipient. An even
 | [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for a model's event that never runs |
 | [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, or that no one can subscribe to, and a callback that reads a parameter that its pattern doesn't have |
 
-In the examples, `User` is a model without an address on any channel, `Order` is another model, `r` is a request, and `authorize` is the callback of a channel.
+In the examples, `User` is a model with an `Email` and a `Phone`, but without an address on any channel. `Order` is another model, with a `Slug`, `r` is a request, and `authorize` is the callback of a channel.
+
+Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ## What it reports
 
@@ -34,16 +36,20 @@ The second parameter of `Messages` is the notifiable. Its type needs a method fo
 <tr>
 <td>
 
-```go
-type InvoicePaid struct{ ID int64 }
+```diff
+ type InvoicePaid struct{ ID int64 }
 
-func (n InvoicePaid) Messages(
-	ctx context.Context, user *User,
-) (notification.Messages, error) {
-	return notification.Messages{
-		Mail: mail.Message{Subject: "Your invoice is paid"},
-	}, nil
-}
+ func (n InvoicePaid) Messages(
+ 	ctx context.Context, user *User,
+ ) (notification.Messages, error) {
+ 	return notification.Messages{
+ 		Mail: mail.Message{Subject: "Your invoice is paid"},
+ 	}, nil
+ }
++
++func (u *User) MailAddress() mail.Address {
++	return mail.Addr(u.Email)
++}
 ```
 
 </td>
@@ -52,20 +58,22 @@ func (n InvoicePaid) Messages(
 <tr>
 <td>
 
-```go
-type InvoicePaid struct{ ID int64 }
+```diff
+ type InvoicePaid struct{ ID int64 }
 
-func (n InvoicePaid) Messages(
-	ctx context.Context, user *User,
-) (notification.Messages, error) {
-	messages := notification.Messages{}
-	if n.ID > 0 {
-		text := sms.Text{Body: "Your invoice is paid"}
-		messages.Channels = append(messages.Channels, text)
-	}
+ func (n InvoicePaid) Messages(
+ 	ctx context.Context, user *User,
+ ) (notification.Messages, error) {
+ 	messages := notification.Messages{}
+ 	if n.ID > 0 {
+ 		text := sms.Text{Body: "Your invoice is paid"}
+ 		messages.Channels = append(messages.Channels, text)
+ 	}
 
-	return messages, nil
-}
+ 	return messages, nil
+ }
++
++func (u *User) SMSNumber() string { return u.Phone }
 ```
 
 </td>
@@ -74,22 +82,23 @@ func (n InvoicePaid) Messages(
 <tr>
 <td>
 
-```go
-type Team struct{ Channel string }
+```diff
+ type Team struct{ Channel string }
 
-func (t *Team) SlackRoute() slack.Route {
-	return slack.Route{Channel: t.Channel}
-}
+ func (t *Team) SlackRoute() slack.Route {
+ 	return slack.Route{Channel: t.Channel}
+ }
 
-type Deployed struct{}
+ type Deployed struct{}
 
-func (Deployed) Messages(
-	ctx context.Context, team Team,
-) (notification.Messages, error) {
-	return notification.Messages{
-		Channels: []any{slack.Message{Text: "Deployed"}},
-	}, nil
-}
+ func (Deployed) Messages(
+-	ctx context.Context, team Team,
++	ctx context.Context, team *Team,
+ ) (notification.Messages, error) {
+ 	return notification.Messages{
+ 		Channels: []any{slack.Message{Text: "Deployed"}},
+ 	}, nil
+ }
 ```
 
 </td>
@@ -110,20 +119,21 @@ Laravel finds the channel of a message in `Channels` by its exact type.
 <tr>
 <td>
 
-```go
-type Shipped struct{}
+```diff
+ type Shipped struct{}
 
-func (Shipped) Messages(
-	ctx context.Context, to notification.Routes,
-) (notification.Messages, error) {
-	return notification.Messages{
-		Channels: []any{&sms.Text{Body: "Shipped"}},
-	}, nil
-}
+ func (Shipped) Messages(
+ 	ctx context.Context, to notification.Routes,
+ ) (notification.Messages, error) {
+ 	return notification.Messages{
+-		Channels: []any{&sms.Text{Body: "Shipped"}},
++		Channels: []any{sms.Text{Body: "Shipped"}},
+ 	}, nil
+ }
 ```
 
 </td>
-<td><code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> and a <code>nil</code> are reported too</td>
+<td><code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> is reported too, and so is a <code>nil</code>, which you can leave out</td>
 </tr>
 </tbody>
 </table>
@@ -140,22 +150,27 @@ A `notification.Routes` holds a `mail.Address` for `"mail"`, a `string` for `"sm
 <tr>
 <td>
 
-```go
-ops := notification.Routes{"mail": "ops@example.com"}
-_ = ops
+```diff
+-ops := notification.Routes{"mail": "ops@example.com"}
++ops := notification.Routes{
++	"mail": mail.Addr("ops@example.com"),
++}
+ _ = ops
 ```
 
 </td>
-<td><code>the mail route in notification.Routes is a string, but the channel takes a mail.Address</code>. Write <code>mail.Addr("ops@example.com")</code></td>
+<td><code>the mail route in notification.Routes is a string, but the channel takes a mail.Address</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Phone string
+```diff
+ type Phone string
 
-ops := notification.Routes{"sms": Phone("+15555550123")}
-_ = ops
+ phone := Phone("+15555550123")
+-ops := notification.Routes{"sms": phone}
++ops := notification.Routes{"sms": string(phone)}
+ _ = ops
 ```
 
 </td>
@@ -164,11 +179,14 @@ _ = ops
 <tr>
 <td>
 
-```go
-ops := notification.Routes{
-	"slack": "https://hooks.slack.com/services/T0/B0/XXXX",
-}
-_ = ops
+```diff
+ ops := notification.Routes{
+-	"slack": "https://hooks.slack.com/services/T0/B0/XXXX",
++	"slack": slack.Route{
++		Webhook: "https://hooks.slack.com/services/T0/B0/XXXX",
++	},
+ }
+ _ = ops
 ```
 
 </td>
@@ -207,19 +225,20 @@ Laravel looks for an optional method of an event by its exact signature. When yo
 <tr>
 <td>
 
-```go
-type OrderShipped struct {
-	OrderID int64
-	Margin  int64 // for the staff only
-}
+```diff
+ type OrderShipped struct {
+ 	OrderID int64
+ 	Margin  int64 // for the staff only
+ }
 
-func (e OrderShipped) BroadcastOn() []broadcast.Channel {
-	return []broadcast.Channel{broadcast.Public("orders")}
-}
+ func (e OrderShipped) BroadcastOn() []broadcast.Channel {
+ 	return []broadcast.Channel{broadcast.Public("orders")}
+ }
 
-func (e OrderShipped) BroadcastWith() map[string]any {
-	return map[string]any{"order_id": e.OrderID}
-}
+-func (e OrderShipped) BroadcastWith() map[string]any {
++func (e OrderShipped) BroadcastWith() any {
+ 	return map[string]any{"order_id": e.OrderID}
+ }
 ```
 
 </td>
@@ -228,15 +247,16 @@ func (e OrderShipped) BroadcastWith() map[string]any {
 <tr>
 <td>
 
-```go
-type OrderShipped struct{ OrderID int64 }
+```diff
+ type OrderShipped struct{ OrderID int64 }
 
-func (e *OrderShipped) BroadcastOn() []broadcast.Channel {
-	return []broadcast.Channel{broadcast.Public("orders")}
-}
+-func (e *OrderShipped) BroadcastOn() []broadcast.Channel {
++func (e OrderShipped) BroadcastOn() []broadcast.Channel {
+ 	return []broadcast.Channel{broadcast.Public("orders")}
+ }
 
-err := event.Dispatch(r, OrderShipped{OrderID: 42})
-_ = err
+ err := event.Dispatch(r, OrderShipped{OrderID: 42})
+ _ = err
 ```
 
 </td>
@@ -245,13 +265,14 @@ _ = err
 <tr>
 <td>
 
-```go
-type OrderPlaced struct{ OrderID int64 }
+```diff
+ type OrderPlaced struct{ OrderID int64 }
 
-func (OrderPlaced) AtDispatch() {}
+-func (OrderPlaced) AtDispatch() {}
++func (OrderPlaced) AtDispatch() bool { return true }
 
-err := event.Dispatch(r, OrderPlaced{OrderID: 42})
-_ = err
+ err := event.Dispatch(r, OrderPlaced{OrderID: 42})
+ _ = err
 ```
 
 </td>
@@ -260,26 +281,28 @@ _ = err
 <tr>
 <td>
 
-```go
-type OrderPlaced struct{ Total int64 }
+```diff
+ type OrderPlaced struct{ Total int64 }
 
-type SendReceipt struct{ Total int64 }
+ type SendReceipt struct{ Total int64 }
 
-func (j SendReceipt) Handle(ctx context.Context) error {
-	return nil
-}
+ func (j SendReceipt) Handle(ctx context.Context) error {
+ 	return nil
+ }
 
-func (j SendReceipt) ShouldQueue(e OrderPlaced) bool {
-	return e.Total > 0
-}
+-func (j SendReceipt) ShouldQueue(e OrderPlaced) bool {
+-	return e.Total > 0
++func (j SendReceipt) ShouldQueue() bool {
++	return j.Total > 0
+ }
 
-func QueueReceipt(e OrderPlaced) SendReceipt {
-	return SendReceipt{Total: e.Total}
-}
+ func QueueReceipt(e OrderPlaced) SendReceipt {
+ 	return SendReceipt{Total: e.Total}
+ }
 
-var All = []laravel.Listener{
-	laravel.ListenQueued(QueueReceipt),
-}
+ var All = []laravel.Listener{
+ 	laravel.ListenQueued(QueueReceipt),
+ }
 ```
 
 </td>
@@ -304,14 +327,15 @@ After a write, the `model` package dispatches `model.Created[User]`, `model.Upda
 <tr>
 <td>
 
-```go
-func Greet(ctx context.Context, e model.Created[*User]) error {
-	return nil
-}
+```diff
+-func Greet(ctx context.Context, e model.Created[*User]) error {
++func Greet(ctx context.Context, e model.Created[User]) error {
+ 	return nil
+ }
 
-var All = []laravel.Listener{
-	laravel.Listen(Greet),
-}
+ var All = []laravel.Listener{
+ 	laravel.Listen(Greet),
+ }
 ```
 
 </td>
@@ -320,14 +344,21 @@ var All = []laravel.Listener{
 <tr>
 <td>
 
-```go
-func Audit(ctx context.Context, e model.Deleted[any]) error {
-	return nil
-}
+```diff
+-func Audit(ctx context.Context, e model.Deleted[any]) error {
++func AuditUser(ctx context.Context, e model.Deleted[User]) error {
++	return nil
++}
++
++func AuditOrder(ctx context.Context, e model.Deleted[Order]) error {
+ 	return nil
+ }
 
-var All = []laravel.Listener{
-	laravel.Listen(Audit),
-}
+ var All = []laravel.Listener{
+-	laravel.Listen(Audit),
++	laravel.Listen(AuditUser),
++	laravel.Listen(AuditOrder),
+ }
 ```
 
 </td>
@@ -354,34 +385,44 @@ A pattern isn't a route's path. Dots separate its parts. Each part is text of AS
 <tr>
 <td>
 
-```go
-func Channels(channel *routing.Channels) {
-	channel.PrivateRequest("orders/{order}", authorize)
-}
+```diff
+ func Channels(channel *routing.Channels) {
+-	channel.PrivateRequest("orders/{order}", authorize)
++	channel.PrivateRequest("orders.{order}", authorize)
+ }
 ```
 
 </td>
-<td><code>the broadcast channel orders/{order} isn't a channel name with {parameters}</code>. Write <code>orders.{order}</code></td>
+<td><code>the broadcast channel orders/{order} isn't a channel name with {parameters} (name it orders.{order} here, in the event, and in the browser)</code>. An event then names <code>orders.42</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-func Channels(channel *routing.Channels) {
-	channel.PrivateRequest("orders.{order:slug}", authorize)
-}
+```diff
+ func showOrder(r *web.Request) (bool, error) {
+-	_, err := model.FromRoute[Order](r)
++	_, err := model.FromRouteBy[Order](r, "order", "slug")
+
+ 	return err == nil, err
+ }
+
+ func Channels(channel *routing.Channels) {
+-	channel.PrivateRequest("orders.{order:slug}", showOrder)
++	channel.PrivateRequest("orders.{order}", showOrder)
+ }
 ```
 
 </td>
-<td><code>the broadcast channel orders.{order:slug} has an invalid or repeated parameter {order:slug}</code>. Only a route's path can name a field</td>
+<td><code>the broadcast channel orders.{order:slug} has an invalid or repeated parameter {order:slug} (write {order}, and find it by slug in the callback)</code>. Only a route's path can name a field</td>
 </tr>
 <tr>
 <td>
 
-```go
-func Channels(channel *routing.Channels) {
-	channel.PrivateRequest("teams.{id}.rooms.{id}", authorize)
-}
+```diff
+ func Channels(channel *routing.Channels) {
+-	channel.PrivateRequest("teams.{id}.rooms.{id}", authorize)
++	channel.PrivateRequest("teams.{team}.rooms.{room}", authorize)
+ }
 ```
 
 </td>
@@ -402,10 +443,11 @@ Laravel Go has no encrypted channels. It refuses each name that starts with `pri
 <tr>
 <td>
 
-```go
-func Channels(channel *routing.Channels) {
-	channel.PrivateRequest("encrypted-orders.{order}", authorize)
-}
+```diff
+ func Channels(channel *routing.Channels) {
+-	channel.PrivateRequest("encrypted-orders.{order}", authorize)
++	channel.PrivateRequest("orders.{order}", authorize)
+ }
 ```
 
 </td>
@@ -428,20 +470,21 @@ Without a name, `model.FromRoute` reads the parameter that is called as the mode
 <tr>
 <td>
 
-```go
-func ownOrder(r *web.Request) (bool, error) {
-	_, err := model.FromRoute[Order](r)
+```diff
+ func ownOrder(r *web.Request) (bool, error) {
+ 	_, err := model.FromRoute[Order](r)
 
-	return err == nil, err
-}
+ 	return err == nil, err
+ }
 
-func Channels(channel *routing.Channels) {
-	channel.PrivateRequest("orders.{id}", ownOrder)
-}
+ func Channels(channel *routing.Channels) {
+-	channel.PrivateRequest("orders.{id}", ownOrder)
++	channel.PrivateRequest("orders.{order}", ownOrder)
+ }
 
-var _ = laravel.Options{
-	Routes: laravel.Routes{Channels: Channels},
-}
+ var _ = laravel.Options{
+ 	Routes: laravel.Routes{Channels: Channels},
+ }
 ```
 
 </td>
@@ -450,16 +493,17 @@ var _ = laravel.Options{
 <tr>
 <td>
 
-```go
-func Channels(channel *routing.Channels) {
-	channel.PrivateRequest("teams.{team}", func(r *web.Request) (bool, error) {
-		return r.PathValue("id") == "7", nil
-	})
-}
+```diff
+ func Channels(channel *routing.Channels) {
+ 	channel.PrivateRequest("teams.{team}", func(r *web.Request) (bool, error) {
+-		return r.PathValue("id") == "7", nil
++		return r.PathValue("team") == "7", nil
+ 	})
+ }
 
-var _ = laravel.Options{
-	Routes: laravel.Routes{Channels: Channels},
-}
+ var _ = laravel.Options{
+ 	Routes: laravel.Routes{Channels: Channels},
+ }
 ```
 
 </td>

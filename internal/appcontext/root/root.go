@@ -17,10 +17,12 @@ import (
 // the application's own, whose Context gives that of a client. The context that laraveltest gives is
 // that of its Client, and it leaves the test's as it is.
 var starts = map[string]bool{
-	"context.Background":        true,
-	"context.TODO":              true,
-	"(*testing.common).Context": true,
+	"context.Background": true,
+	"context.TODO":       true,
+	testContext:          true,
 }
+
+const testContext = "(*testing.common).Context"
 
 // wrappers are the functions of the standard library that give the context of
 // their first argument with something added, as the first of their results. None
@@ -48,21 +50,33 @@ func New(pass *analysis.Pass) *Roots {
 	return &Roots{pass, map[*types.Var]ast.Expr{}}
 }
 
-// Bare reports whether e is certain to be a context without an application: a
-// start, one in wrappers, or a variable that is given one and never changes.
-func (r *Roots) Bare(e ast.Expr) bool {
+// Bare gives the call that e starts from when e is certain to be a context without an
+// application: a start, one in wrappers, or a variable that is given one and never
+// changes. It gives nil for any other. Holder is the variable that has it in e, or "".
+func (r *Roots) Bare(e ast.Expr) (start *ast.CallExpr, holder string) {
 	switch e := ast.Unparen(e).(type) {
 	case *ast.Ident:
-		v, ok := r.pass.TypesInfo.Uses[e].(*types.Var)
+		if v, ok := r.pass.TypesInfo.Uses[e].(*types.Var); ok {
+			start, _ = r.Bare(r.Kept(v))
+		}
 
-		return ok && r.Bare(r.Kept(v))
+		return start, e.Name
 	case *ast.CallExpr:
-		fn := typeutil.StaticCallee(r.pass.TypesInfo, e)
-
-		return fn != nil && (starts[fn.FullName()] || wrappers[fn.FullName()] && r.Bare(e.Args[0]))
+		switch fn := typeutil.StaticCallee(r.pass.TypesInfo, e); {
+		case fn == nil:
+		case starts[fn.FullName()]:
+			return e, ""
+		case wrappers[fn.FullName()]:
+			return r.Bare(e.Args[0])
+		}
 	}
 
-	return false
+	return nil, ""
+}
+
+// OfTest reports whether start, which Bare gave, is the context of a test.
+func (r *Roots) OfTest(start *ast.CallExpr) bool {
+	return typeutil.StaticCallee(r.pass.TypesInfo, start).FullName() == testContext
 }
 
 // Kept is the expression that gives v its value, or nil when v may have another.

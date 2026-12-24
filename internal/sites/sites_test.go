@@ -829,6 +829,8 @@ var fixtures = map[string]string{
 	"decimal":     "numeric",
 	"rate":        "numeric",
 	"unbound":     "appcontext",
+	"library":     "appcontext",
+	"program":     "appcontext",
 	"channel":     "notification",
 	"ondemand":    "notification",
 	"ownchannel":  "notification",

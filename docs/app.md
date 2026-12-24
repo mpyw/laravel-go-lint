@@ -57,7 +57,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>r.Context() is canceled once the response is sent, and this work may still run then, so httpclient.Post fails: use the context that the function is given instead</code></td>
+<td><code>r.Context() is canceled once the response is sent, and this work may still run then, so httpclient.Post fails: name the context of this function literal, such as ctx, and use it instead</code></td>
 </tr>
 <tr>
 <td>

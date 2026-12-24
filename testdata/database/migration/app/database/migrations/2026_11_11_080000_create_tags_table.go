@@ -1,4 +1,4 @@
-package migrations // want "The migration in `database/migrations/2026_11_11_080000_create_tags_table.go` isn't in `All`, so `migrate` doesn't run it\\."
+package migrations // want "The migration in `database/migrations/2026_11_11_080000_create_tags_table.go` isn't in `All`, so `migrate` doesn't run it\\.$"
 
 import "context"
 

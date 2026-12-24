@@ -10,6 +10,8 @@ The code that uses `go.laravel.com/db` is checked today, by three analyzers. A m
 
 ## What it reports
 
+Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. Most reports are in the framework's words. What follows them in parentheses is a hint of the analyzer's own.
+
 ### dbquery
 
 | What it checks | Where | What a mistake does |
@@ -37,42 +39,22 @@ The operators are `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`, `like`, and `not like`.
 <tr>
 <td>
 
-```go
-db.Table("users").
-	Where("id", "in", ids)
+```diff
+ db.Table("users").
+-	Where("id", "in", ids)
++	WhereIn("id", ids)
 ```
 
 </td>
-<td><code>&quot;in&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
+<td><code>&quot;in&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like (use WhereIn, which takes no operator)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("users").
-	Where("id", "==", 1)
-```
-
-</td>
-<td><code>&quot;==&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-db.Table("users").
-	Where("name", "ILIKE", "a%")
-```
-
-</td>
-<td><code>&quot;ILIKE&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
-</tr>
-<tr>
-<td>
-
-```go
-db.Table("users").
-	Join("posts", "posts.user_id", "==", "users.id")
+```diff
+ db.Table("users").
+-	Where("id", "==", 1)
++	Where("id", "=", 1)
 ```
 
 </td>
@@ -81,9 +63,23 @@ db.Table("users").
 <tr>
 <td>
 
-```go
-db.Table("users").
-	JoinSub(posts, "p", "p.user_id", "==", "users.id")
+```diff
+ db.Table("users").
+-	Where("name", "ILIKE", "a%")
++	WhereLike("name", "a%", false)
+```
+
+</td>
+<td><code>&quot;ILIKE&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like (use WhereLike, with false to ignore case)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ db.Table("users").
+-	Join("posts", "posts.user_id", "==",
++	Join("posts", "posts.user_id", "=",
+ 		"users.id")
 ```
 
 </td>
@@ -92,9 +88,23 @@ db.Table("users").
 <tr>
 <td>
 
-```go
-model.Query[Post]().
-	Where("votes", "=>", 100)
+```diff
+ db.Table("users").
+-	JoinSub(posts, "p", "p.user_id", "==",
++	JoinSub(posts, "p", "p.user_id", "=",
+ 		"users.id")
+```
+
+</td>
+<td><code>&quot;==&quot; isn't an operator: use one of =, &lt;&gt;, !=, &lt;, &lt;=, &gt;, &gt;=, like, not like</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ model.Query[Post]().
+-	Where("votes", "=>", 100)
++	Where("votes", ">=", 100)
 ```
 
 </td>
@@ -103,9 +113,11 @@ model.Query[Post]().
 <tr>
 <td>
 
-```go
-model.Query[User]().
-	WhereRelation("posts", "votes", "=>", 100)
+```diff
+ model.Query[User]().
+-	WhereRelation("posts", "votes", "=>",
++	WhereRelation("posts", "votes", ">=",
+ 		100)
 ```
 
 </td>
@@ -114,10 +126,10 @@ model.Query[User]().
 </tbody>
 </table>
 
-The report is the framework's error, without its `db: ` prefix. It is at the operator.
+The report is the framework's error, without its `db: ` prefix. It is at the operator. A `Where` with `in` and a list, or with `ilike` and a string, has a hint with the method that does the same.
 
 > [!TIP]
-> For a list, use `WhereIn` or `WhereNotIn`. For a NULL, use `WhereNull` or `WhereNotNull`.
+> For a list, use `WhereIn` or `WhereNotIn`. To ignore case, use `WhereLike` or `WhereNotLike` with `false`. For a NULL, use `WhereNull` or `WhereNotNull`.
 
 These methods take an operator:
 
@@ -146,9 +158,10 @@ These methods take an operator:
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereIn("id", id)
+```diff
+ db.Table("users").
+-	WhereIn("id", id)
++	WhereEq("id", id)
 ```
 
 </td>
@@ -157,52 +170,58 @@ db.Table("users").
 <tr>
 <td>
 
-```go
-model.Query[Post]().
-	WhereNotIn("user_id", id)
+```diff
+ model.Query[Post]().
+-	WhereNotIn("user_id", id)
++	WhereNe("user_id", id)
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given int64</code></td>
+<td><code>WhereIn needs a slice or a subquery, but it was given int64 (WhereNotIn takes what WhereIn takes: for one value, use WhereNe)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-model.FindMany[Post](ctx, id)
+```diff
+-model.FindMany[Post](ctx, id)
++model.Find[Post](ctx, id)
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given int64</code></td>
+<td><code>WhereIn needs a slice or a subquery, but it was given int64 (FindMany gives its keys to WhereIn: for one key, use Find)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereIn("id", db.In(ids))
+```diff
+ db.Table("users").
+-	WhereIn("id", db.In(ids))
++	WhereIn("id", ids)
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given db.Expr</code></td>
+<td><code>WhereIn needs a slice or a subquery, but it was given db.Expr (remove db.In: WhereIn takes the list itself)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("posts").
-	WhereIn("user_id", model.Query[User]())
+```diff
+ db.Table("posts").
+ 	WhereIn("user_id",
+-		model.Query[User]())
++		model.Query[User]().Select("id"))
 ```
 
 </td>
-<td><code>WhereIn needs a slice or a subquery, but it was given *model.Builder[example.com/app/model/models.User]</code></td>
+<td><code>WhereIn needs a slice or a subquery, but it was given *model.Builder[example.com/app/model/models.User] (end it with Select and one column, which makes a subquery)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereRaw("id in (?)", db.In(id))
+```diff
+ db.Table("users").
+-	WhereRaw("id in (?)", db.In(id))
++	WhereRaw("id = ?", id)
 ```
 
 </td>
@@ -211,7 +230,7 @@ db.Table("users").
 </tbody>
 </table>
 
-The report is at the value, and it ends with the value's type. The framework says `WhereIn` for `WhereNotIn` and `FindMany` too.
+The report is at the value, and the framework's words end with the value's type. They say `WhereIn` for `WhereNotIn` and `FindMany` too.
 
 > [!TIP]
 > For one value, use `WhereEq` or `WhereNe`. For a slice, give it to `WhereIn` without `db.In`, which is for raw SQL. For a model's query, choose its column with `Select`, which returns a `*db.Query`.
@@ -233,31 +252,50 @@ The report is at the value, and it ends with the value's type. The framework say
 <tr>
 <td>
 
-```go
-db.Table("documents").
-	WhereVectorSimilarTo("embedding", floats, 0.4)
+```diff
++embedding := make([]float32, len(floats))
++for i, f := range floats {
++	embedding[i] = float32(f)
++}
+ db.Table("documents").
+ 	WhereVectorSimilarTo("embedding",
+-		floats, 0.4)
++		embedding, 0.4)
 ```
 
 </td>
-<td><code>WhereVectorSimilarTo expects a string, db.Vector, or []float32, got []float64</code></td>
+<td><code>WhereVectorSimilarTo expects a string, db.Vector, or []float32, got []float64 (make a new []float32, and convert each number to float32)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("documents").
-	OrderByVectorDistance("embedding", &floats)
+```diff
++embedding := make([]float32, len(floats))
++for i, f := range floats {
++	embedding[i] = float32(f)
++}
+ db.Table("documents").
+ 	OrderByVectorDistance("embedding",
+-		&floats)
++		embedding)
 ```
 
 </td>
-<td><code>OrderByVectorDistance expects a string, db.Vector, or []float32, got *[]float64</code></td>
+<td><code>OrderByVectorDistance expects a string, db.Vector, or []float32, got *[]float64 (make a new []float32, and convert each number to float32)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-model.Query[Post]().
-	OrderByVectorDistance("title", nil)
+```diff
+ type Document struct {
+ 	ID        int64
+ 	Embedding db.Vector
+ }
+
+ model.Query[Document]().
+-	OrderByVectorDistance("embedding", nil)
++	OrderByVectorDistance("embedding",
++		"wineries near Paris")
 ```
 
 </td>
@@ -266,7 +304,7 @@ model.Query[Post]().
 </tbody>
 </table>
 
-The report is at the value, and it ends with the value's type. As with operators, a mistake in an earlier call of the chain comes first.
+The report is at the value, and the framework's words end with the value's type. Go can't convert a `[]float64` to a `[]float32` at once, so each number needs a conversion. For a text, the framework asks the connection's embedder. As with operators, a mistake in an earlier call of the chain comes first.
 
 > [!NOTE]
 > The analyzer doesn't check that the database has vectors, or that the connection has an embedder for a text.
@@ -285,9 +323,10 @@ A method that scans rows into a value needs the value's pointer. `GetInto`, `Sel
 <tr>
 <td>
 
-```go
-db.Table("users").
-	GetInto(ctx, users)
+```diff
+ db.Table("users").
+-	GetInto(ctx, users)
++	GetInto(ctx, &users)
 ```
 
 </td>
@@ -296,20 +335,22 @@ db.Table("users").
 <tr>
 <td>
 
-```go
-db.Table("users").
-	GetInto(ctx, &user)
+```diff
+ db.Table("users").
+-	GetInto(ctx, &user)
++	FirstInto(ctx, &user)
 ```
 
 </td>
-<td><code>scanning rows needs a pointer to a slice, but it was given *models.User</code></td>
+<td><code>scanning rows needs a pointer to a slice, but it was given *models.User (for one row, use FirstInto)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.SelectInto(ctx, users,
-	"select * from users")
+```diff
+-db.SelectInto(ctx, users,
++db.SelectInto(ctx, &users,
+ 	"select * from users")
 ```
 
 </td>
@@ -318,10 +359,11 @@ db.SelectInto(ctx, users,
 <tr>
 <td>
 
-```go
-db.SelectSets(ctx,
-	[]any{&users, comments},
-	"call summary(?)", id)
+```diff
+ db.SelectSets(ctx,
+-	[]any{&users, comments},
++	[]any{&users, &comments},
+ 	"call summary(?)", id)
 ```
 
 </td>
@@ -330,10 +372,11 @@ db.SelectSets(ctx,
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereEq("id", id).
-	SoleInto(ctx, user)
+```diff
+ db.Table("users").
+ 	WhereEq("id", id).
+-	SoleInto(ctx, user)
++	SoleInto(ctx, &user)
 ```
 
 </td>
@@ -342,30 +385,32 @@ db.Table("users").
 <tr>
 <td>
 
-```go
-db.Table("users").
-	FirstInto(ctx, user)
+```diff
+ db.Table("users").
+-	FirstInto(ctx, user)
++	FirstInto(ctx, &user)
 ```
 
 </td>
-<td><code>reflect: call of reflect.Value.Elem on struct Value</code></td>
+<td><code>reflect: call of reflect.Value.Elem on struct Value (FirstInto needs a pointer as its destination)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-db.Table("users").
-	WhereEq("id", id).
-	DeleteReturningInto(ctx, users)
+```diff
+ db.Table("users").
+ 	WhereEq("id", id).
+-	DeleteReturningInto(ctx, users)
++	DeleteReturningInto(ctx, &users)
 ```
 
 </td>
-<td><code>reflect: call of reflect.Value.Elem on slice Value</code></td>
+<td><code>reflect: call of reflect.Value.Elem on slice Value (DeleteReturningInto needs a pointer as its destination)</code></td>
 </tr>
 </tbody>
 </table>
 
-The report is at the destination. It is the framework's panic without its `db: ` prefix, or, for the methods that don't check their destination, that of Go's `reflect` package.
+The report is at the destination. It is the framework's panic without its `db: ` prefix, or, for the methods that don't check their destination, that of Go's `reflect` package. Its words name nothing of the call, so the hint does.
 
 | Functions and methods | They need | They panic |
 | --- | --- | --- |
@@ -377,7 +422,7 @@ The report is at the destination. It is the framework's panic without its `db: `
 `SelectInto`, `SelectOneInto`, and `SelectSets` are checked as functions of `db` and as methods of `*db.DB`.
 
 > [!TIP]
-> Give the address of the variable, as in `GetInto(ctx, &users)`. Or use the method that returns the rows, as in `Get[User](ctx)`.
+> Give the address of the variable that you want to fill, as in `GetInto(ctx, &users)`. In a loop or a function that gets a copy, that is the original, not the copy. Or use the method that returns the rows, as in `Get[User](ctx)`.
 
 > [!NOTE]
 > Where the panic comes after the query, it needs a query that succeeds. It doesn't need a row. When the query fails, as a returning clause does on MySQL, the method returns the query's error, and the framework panics once you fix that. `SelectSets` reaches a later destination only when the query returns that many result sets.
@@ -396,11 +441,15 @@ An update or delete can't have joins, groups, a `Having`, an order, a limit, or 
 <tr>
 <td>
 
-```go
-db.Table("jobs").
-	OrderBy("id").
-	Limit(10).
-	Delete(ctx)
+```diff
+ db.Table("jobs").
+-	OrderBy("id").
+-	Limit(10).
++	WhereIn("id", db.Table("jobs").
++		Select("id").
++		OrderBy("id").
++		Limit(10)).
+ 	Delete(ctx)
 ```
 
 </td>
@@ -409,11 +458,15 @@ db.Table("jobs").
 <tr>
 <td>
 
-```go
-db.Table("posts").
-	Join("users", "users.id", "=", "posts.user_id").
-	WhereEq("users.active", false).
-	Update(ctx, db.Values{"hidden": true})
+```diff
+ db.Table("posts").
+-	Join("users",
+-		"users.id", "=", "posts.user_id").
+-	WhereEq("users.active", false).
++	WhereIn("user_id", db.Table("users").
++		Select("id").
++		WhereEq("active", false)).
+ 	Update(ctx, db.Values{"hidden": true})
 ```
 
 </td>
@@ -422,11 +475,11 @@ db.Table("posts").
 <tr>
 <td>
 
-```go
-db.Table("posts").
-	Latest().
-	WhereEq("user_id", id).
-	Increment(ctx, "votes", 1)
+```diff
+ db.Table("posts").
+-	Latest().
+ 	WhereEq("user_id", id).
+ 	Increment(ctx, "votes", 1)
 ```
 
 </td>
@@ -435,14 +488,16 @@ db.Table("posts").
 <tr>
 <td>
 
-```go
-db.TableSub(posts, "p").
-	WhereEq("user_id", id).
-	Delete(ctx)
+```diff
+-db.TableSub(posts, "p").
++db.Table("posts").
++	WhereIn("id", posts.Reselect("id")).
+ 	WhereEq("user_id", id).
+ 	Delete(ctx)
 ```
 
 </td>
-<td><code>the query reads the subquery p, so it can't insert, update, or delete rows</code></td>
+<td><code>the query reads the subquery p, so it can't insert, update, or delete rows (write to a table with db.Table, and filter it by a subquery)</code></td>
 </tr>
 </tbody>
 </table>
@@ -456,7 +511,7 @@ The report is at the method that writes. It is the framework's error without its
 | Take one away | `Reorder` the orders, `WithoutLimit` the limit, and `Offset(0)` the offset |
 
 > [!TIP]
-> Choose the rows in a subquery, as in `db.Table("jobs").WhereIn("id", db.Table("jobs").Select("id").OrderBy("id").Limit(10)).Delete(ctx)`. MySQL and MariaDB refuse some subqueries of this kind, such as one with a limit. There, read the IDs first.
+> Without a limit, an order changes nothing, so take it away. Else choose the rows in a subquery. MySQL and MariaDB refuse some subqueries of this kind, such as one with a limit, and MySQL one that reads the table that the query writes to. There, read the IDs first, with `Pluck`, and give them to `WhereIn`.
 
 #### Rows that `db.Rows` can't write
 
@@ -683,9 +738,10 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 <tr>
 <td>
 
-```go
-table.Integer("score").
-	Default(score)
+```diff
+ table.Integer("score").
+-	Default(score)
++	Default(int(score))
 ```
 
 </td>
@@ -694,9 +750,10 @@ table.Integer("score").
 <tr>
 <td>
 
-```go
-table.BigInteger("timeout").
-	Default(30 * time.Second)
+```diff
+ table.BigInteger("timeout").
+-	Default(30 * time.Second)
++	Default(int64(30 * time.Second))
 ```
 
 </td>
@@ -705,9 +762,10 @@ table.BigInteger("timeout").
 <tr>
 <td>
 
-```go
-table.JSON("tags").
-	Default([]string{})
+```diff
+ table.JSON("tags").
+-	Default([]string{})
++	Default("[]")
 ```
 
 </td>
@@ -716,9 +774,10 @@ table.JSON("tags").
 <tr>
 <td>
 
-```go
-table.Integer("seats").
-	Default(db.Raw("(? * 2)", 90))
+```diff
+ table.Integer("seats").
+-	Default(db.Raw("(? * 2)", 90))
++	Default(db.Raw("(90 * 2)"))
 ```
 
 </td>
@@ -747,8 +806,9 @@ Some calls of a blueprint can't work on any database. The blueprint keeps the er
 <tr>
 <td>
 
-```go
-table.Enum("status")
+```diff
+-table.Enum("status")
++table.Enum("status", "draft", "published")
 ```
 
 </td>
@@ -757,21 +817,23 @@ table.Enum("status")
 <tr>
 <td>
 
-```go
-table.String("token").Fixed()
+```diff
+-table.String("token").Fixed()
++table.Char("token").Length(64)
 ```
 
 </td>
-<td><code>Fixed is for Binary columns, but `token` isn't one</code></td>
+<td><code>Fixed is for Binary columns, but `token` isn't one (for text of a fixed length, use Char without Fixed)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-schema.Create(ctx, "posts",
-	func(table *schema.Blueprint) {
-		table.String("title").Change()
-	})
+```diff
+-schema.Create(ctx, "posts",
++schema.Alter(ctx, "posts",
+ 	func(table *schema.Blueprint) {
+ 		table.String("title").Change()
+ 	})
 ```
 
 </td>
@@ -780,11 +842,14 @@ schema.Create(ctx, "posts",
 <tr>
 <td>
 
-```go
-schema.Create(ctx, "posts",
-	func(table *schema.Blueprint) {
-		table.Index()
-	})
+```diff
+ schema.Create(ctx, "posts",
+ 	func(table *schema.Blueprint) {
+ 		table.ID()
+ 		table.String("title")
+-		table.Index()
++		table.Index("title")
+ 	})
 ```
 
 </td>
@@ -793,12 +858,13 @@ schema.Create(ctx, "posts",
 <tr>
 <td>
 
-```go
-schema.Alter(ctx, "posts",
-	func(table *schema.Blueprint) {
-		table.Foreign("user_id").
-			CascadeOnDelete()
-	})
+```diff
+ schema.Alter(ctx, "posts",
+ 	func(table *schema.Blueprint) {
+ 		table.Foreign("user_id").
++			References("users").
+ 			CascadeOnDelete()
+ 	})
 ```
 
 </td>
@@ -829,10 +895,13 @@ A package lists its migrations in `var All = []db.Migration{…}`. The framework
 <tr>
 <td>
 
-```go
-var All = []db.Migration{
-	{Run: createPostsTable},
-}
+```diff
+ var All = []db.Migration{
+ 	{
++		Name: "2026_11_10_120000_create_posts_table",
+ 		Run:  createPostsTable,
+ 	},
+ }
 ```
 
 </td>
@@ -841,10 +910,13 @@ var All = []db.Migration{
 <tr>
 <td>
 
-```go
-var All = []db.Migration{
-	{Name: "2026_11_10_120000_create_posts_table"},
-}
+```diff
+ var All = []db.Migration{
+ 	{
+ 		Name: "2026_11_10_120000_create_posts_table",
++		Run:  createPostsTable,
+ 	},
+ }
 ```
 
 </td>
@@ -853,11 +925,18 @@ var All = []db.Migration{
 <tr>
 <td>
 
-```go
-var All = []db.Migration{
-	{Name: "2026_11_10_120000_create_posts_table", Run: createPostsTable},
-	{Name: "2026_11_10_120000_create_posts_table", Run: createTagsTable},
-}
+```diff
+ var All = []db.Migration{
+ 	{
+ 		Name: "2026_11_10_120000_create_posts_table",
+ 		Run:  createPostsTable,
+ 	},
+ 	{
+-		Name: "2026_11_10_120000_create_posts_table",
++		Name: "2026_11_10_130000_create_tags_table",
+ 		Run:  createTagsTable,
+ 	},
+ }
 ```
 
 </td>
@@ -873,8 +952,25 @@ The report is at the entry, and for a name that is taken, at the later one. It i
 Go can't find the functions of a directory while a program runs, so `migrate` runs only what `All` lists. A file that you add by hand, or that a merge drops from the list, is skipped. The analyzer reports such a file at its `package` clause, in the words of `migrate:status`:
 
 ```text
-The migration in `database/migrations/2026_11_11_080000_create_tags_table.go` isn't in `All`, so `migrate` doesn't run it.
+The migration in `database/migrations/2026_11_11_080000_create_tags_table.go` isn't in `All`, so `migrate` doesn't run it. (to run it, add {Name: "2026_11_11_080000_create_tags_table", Run: createTagsTable} to All)
 ```
+
+The file is right, and the change is in the one that has `All`, which is most often `database/migrations/migrations.go`:
+
+```diff
+ var All = []db.Migration{
+ 	{
+ 		Name: "2026_11_10_120000_create_posts_table",
+ 		Run:  createPostsTable,
+ 	},
++	{
++		Name: "2026_11_11_080000_create_tags_table",
++		Run:  createTagsTable,
++	},
+ }
+```
+
+`migrate` sorts the entries by name, so the place in the list doesn't matter. A file with more than one function that an entry could run has no hint.
 
 It reports a file only when all of these are true:
 
@@ -882,9 +978,6 @@ It reports a file only when all of these are true:
 - No entry of `All` has the file's name.
 - The file declares a function that an entry could run, a `func(context.Context) error`.
 - Nothing in the file is exported, methods included, and the rest of the package uses nothing in it. Tests don't count.
-
-> [!TIP]
-> Add the entry that `make:migration` would, as in `{Name: "2026_11_11_080000_create_tags_table", Run: createTagsTable},`.
 
 ### dbtransaction
 
@@ -902,10 +995,11 @@ This analyzer is [txbypass](https://github.com/mpyw/txbypass), which laravel-go-
 <tr>
 <td>
 
-```go
-db.Transaction(r, func(ctx context.Context) error {
-	return model.Create(r, &user)
-})
+```diff
+ db.Transaction(r, func(ctx context.Context) error {
+-	return model.Create(r, &user)
++	return model.Create(ctx, &user)
+ })
 ```
 
 </td>
@@ -914,12 +1008,14 @@ db.Transaction(r, func(ctx context.Context) error {
 <tr>
 <td>
 
-```go
-db.Transaction(r, func(outer context.Context) error {
-	return db.Transaction(outer, func(ctx context.Context) error {
-		return model.Create(outer, &user)
-	})
-})
+```diff
+ db.Transaction(r, func(outer context.Context) error {
+ 	return db.Transaction(outer,
+ 		func(ctx context.Context) error {
+-			return model.Create(outer, &user)
++			return model.Create(ctx, &user)
+ 		})
+ })
 ```
 
 </td>
@@ -928,14 +1024,15 @@ db.Transaction(r, func(outer context.Context) error {
 <tr>
 <td>
 
-```go
-tx, err := conn.Begin(ctx)
-if err != nil {
-	return
-}
-defer tx.Rollback(ctx)
-conn.Exec(ctx, "delete from users")
-tx.Commit(ctx)
+```diff
+ tx, err := conn.Begin(ctx)
+ if err != nil {
+ 	return
+ }
+ defer tx.Rollback(ctx)
+-conn.Exec(ctx, "delete from users")
++tx.Exec(ctx, "delete from users")
+ tx.Commit(ctx)
 ```
 
 </td>
