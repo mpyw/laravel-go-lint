@@ -215,12 +215,12 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 						prefix = "web: "
 					case found.Rules != nil:
 						kind += " refused"
-					case found.Twice:
+					case found.twice:
 						kind += " twice"
 						if call.name == "request" {
 							prefix = "web: "
 						}
-					case found.Name != "":
+					case found.name != "":
 						kind += " syntax"
 					default:
 						kind += " found"

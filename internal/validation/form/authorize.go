@@ -84,7 +84,7 @@ func (w *authorizeWalk) visitStruct(t types.Type, st *types.Struct, at authorize
 	w.seen = append(w.seen, authorizeSeen{t, at.nested})
 	fields, twice := inputFields(t)
 	if twice != nil {
-		w.found = &Problem{Type: t, Name: twice.name, Twice: true, Places: places(at.field, twice.places(t)...)}
+		w.found = &Problem{Type: t, name: twice.name, twice: true, Places: places(at.field, twice.places(t)...)}
 		return true
 	}
 	// A method that t has from a type that it embeds counts only when the

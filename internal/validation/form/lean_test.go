@@ -134,7 +134,7 @@ func (f *formTypes) embeds(t types.Type) (embeds []any, fields []*types.Var) {
 func (f *formTypes) authorizeEnd(found *Problem) (kind string, end any) {
 	n := float64(f.number(found.Type))
 	switch {
-	case found.Twice:
+	case found.twice:
 		return "twice", []any{"twice", n}
 	case found.embed != nil:
 		_, fields := f.embeds(found.Type)
@@ -153,11 +153,11 @@ func (f *formTypes) end(found *Problem) (kind string, end any) {
 	switch {
 	case found.Rules != nil:
 		return "refused", []any{n}
-	case found.Twice:
+	case found.twice:
 		return "twice", []any{"twice", n}
-	case found.Name != "":
+	case found.name != "":
 		fields, _ := inputFields(found.Type)
-		at := slices.IndexFunc(fields, func(field inputField) bool { return field.name == found.Name })
+		at := slices.IndexFunc(fields, func(field inputField) bool { return field.name == found.name })
 		return "syntax", []any{"syntax", n, float64(at)}
 	}
 

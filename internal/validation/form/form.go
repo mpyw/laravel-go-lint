@@ -36,10 +36,10 @@ type Problem struct {
 	Type types.Type
 	// Rules is the struct's method, or nil.
 	Rules *types.Func
-	// Name is the name, or "". Twice is whether two fields at one depth claim
+	// name is the name, or "". twice is whether two fields at one depth claim
 	// it. Otherwise it has path syntax.
-	Name  string
-	Twice bool
+	name  string
+	twice bool
 	// Authorize is the format of the panic on an Authorize method of the struct,
 	// or of a type that it embeds, and "" for any other problem. embed is the
 	// embedded field, or nil, and args are what the format takes.
@@ -71,10 +71,10 @@ func (p *Problem) Words() string {
 	switch {
 	case p.Authorize != "":
 		return schema.TypeWords(p.Authorize, p.args...)
-	case p.Twice:
-		return schema.TypeWords("struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\"", p.Type, p.Name)
-	case p.Name != "":
-		return schema.TypeWords("JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *", p.Name, p.Type, p.Name)
+	case p.twice:
+		return schema.TypeWords("struct %s has multiple fields with JSON name %q; rename one or tag it json:\"-\"", p.Type, p.name)
+	case p.name != "":
+		return schema.TypeWords("JSON name %q in %s.%s contains validation path syntax; use a JSON name without dots or a literal *", p.name, p.Type, p.name)
 	case p.Rules == nil:
 		return schema.TypeWords("%s can only be used as a direct struct field", p.Type)
 	}
@@ -305,7 +305,7 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 	w.seen = append(w.seen, t)
 	fields, twice := inputFields(t)
 	if twice != nil && w.schema {
-		w.found = &Problem{Type: t, Name: twice.name, Twice: true, Places: places(field, twice.places(t)...)}
+		w.found = &Problem{Type: t, name: twice.name, twice: true, Places: places(field, twice.places(t)...)}
 		return true
 	}
 	if w.schema && mayRefuseEmbeds(st) {
@@ -319,7 +319,7 @@ func (w *walk) visitStruct(t types.Type, st *types.Struct, field *types.Var) boo
 	}
 	for _, f := range fields {
 		if w.schema && f.hasPathSyntax() {
-			w.found = &Problem{Type: t, Name: f.name, Places: places(field, along(t, f.index)...)}
+			w.found = &Problem{Type: t, name: f.name, Places: places(field, along(t, f.index)...)}
 			return true
 		}
 		if w.visit(f.v.Type(), true, nil, w.holder(f.v, true, field)) {

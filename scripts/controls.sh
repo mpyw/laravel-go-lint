@@ -1215,10 +1215,10 @@ control "a call of web.Request goes on past two fields of one name" internal/val
     's/if a\.visit\(t, nil, authorizeAt\{\}\) \|\| /if a.visit(t, nil, authorizeAt{}) \&\& false || /' \
     go test -count=1 ./validationform
 control "a name that two fields have has path syntax" internal/validation/form/form.go \
-    's/case p\.Twice:/case false:/' \
+    's/case p\.twice:/case false:/' \
     go test -count=1 ./validationform
 control "a name with path syntax is a misplaced Sometimes" internal/validation/form/form.go \
-    's/case p\.Name != "":/case false:/' \
+    's/case p\.name != "":/case false:/' \
     go test -count=1 ./validationform
 control "two fields of one struct never have one name" internal/validation/form/form.go \
     's/if _, ok := again\[name\]; ok \{/if false {/' \
