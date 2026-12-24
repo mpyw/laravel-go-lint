@@ -776,6 +776,7 @@ var fixtures = map[string]string{
 	"dated":       "validationrule",
 	"distinct":    "validationrule",
 	"upload":      "validationrule",
+	"size":        "validationrule",
 	"moment":      "validationrule",
 	"layout":      "validationrule",
 	"delimiter":   "validationrule",
@@ -789,7 +790,7 @@ var fixtures = map[string]string{
 // forwards, and its row has only "%v". Those of migrations are in the words of
 // a warning that migrate:status prints, which is no error, so it has no row. The
 // oracle compares both. Those of transaction are in the words of txbypass.
-var silent = []string{"builder", "database", "dated", "distinct", "upload", "layout", "delimiter", "conflict", "migrations", "transaction"}
+var silent = []string{"builder", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "conflict", "migrations", "transaction"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".

@@ -27,6 +27,11 @@
 // on a field without a date that it can read or compare, such as a rule.Date on a
 // time.Time, which fails for every value too.
 //
+// The eighth is a rule that checks the field's size, such as rule.Max, there on
+// a field that has none, such as a bool or a time, or one that compares two
+// fields that are measured by different things, such as rule.GT with a number and
+// a text. It fails for every value.
+//
 // The others are of the argument that a rule is built with. rule.After and the
 // like panic on one that is no field pointer, date, or time, such as text.
 // rule.DateFormat given a layout that Go finds no date or time in, such as
@@ -61,11 +66,12 @@ const rulePath = "go.laravel.com/validation/rule"
 // date or a time, values that rule.After and the like refuse, field pointers
 // that validation.For refuses, each rule.Each on a field that holds no items,
 // each database rule on a field that it can't compare with a column, each
-// rule.Distinct outside rule.Each, each rule of an upload on a list, and each
-// rule of a date on a field without one that it can read or compare.
+// rule.Distinct outside rule.Each, each rule of an upload on a list, each rule
+// of a date on a field without one that it can read or compare, and each rule of
+// a size on a field that has none, or on two that can't be compared.
 var Analyzer = &analysis.Analyzer{
 	Name:     "validationrule",
-	Doc:      "report go.laravel.com/validation/rule's Regex and NotRegex given a constant pattern that doesn't compile, which panic when the rule is built, a pointer given to rule.Field or a comparison such as rule.Same that isn't of a field of the form that input can name, and rule.Each on a field that isn't a slice, an array, or a map with string keys, both of which validation.For panics on, rule.Exists, rule.Unique, model.Exists, and model.Unique on a list, a map, or a struct, which they fail without a query, and rule.Distinct outside rule.Each, which never fails, and rule.File, rule.Image, rule.Mimes, and rule.Extensions on a list, an array, or a map, which they always fail, rule.Date on a time.Time, rule.DateTime on a date.Date, rule.DateFormat on a field that isn't text, a comparison such as rule.After between a date.Date and a time.Time, and any of these rules on a field without a date, which always fail too, rule.After, rule.AfterOrEqual, rule.Before, rule.BeforeOrEqual, and rule.DateEquals given anything but a field pointer, a date, or a time, which panic, rule.DateFormat given only layouts that Go finds no date or time in, such as \"Y-m-d\", and Regex and NotRegex given a pattern that no text matches, such as \"/^a$/\"",
+	Doc:      "report go.laravel.com/validation/rule's Regex and NotRegex given a constant pattern that doesn't compile, which panic when the rule is built, a pointer given to rule.Field or a comparison such as rule.Same that isn't of a field of the form that input can name, and rule.Each on a field that isn't a slice, an array, or a map with string keys, both of which validation.For panics on, rule.Exists, rule.Unique, model.Exists, and model.Unique on a list, a map, or a struct, which they fail without a query, and rule.Distinct outside rule.Each, which never fails, and rule.File, rule.Image, rule.Mimes, and rule.Extensions on a list, an array, or a map, which they always fail, rule.Date on a time.Time, rule.DateTime on a date.Date, rule.DateFormat on a field that isn't text, a comparison such as rule.After between a date.Date and a time.Time, and any of these rules on a field without a date, which always fail too, rule.Min, rule.Max, rule.Between, rule.Size, rule.GT, rule.GTE, rule.LT, and rule.LTE on a field without a size, such as a bool or a time.Time, or on a number and a text, which they always fail too, rule.After, rule.AfterOrEqual, rule.Before, rule.BeforeOrEqual, and rule.DateEquals given anything but a field pointer, a date, or a time, which panic, rule.DateFormat given only layouts that Go finds no date or time in, such as \"Y-m-d\", and Regex and NotRegex given a pattern that no text matches, such as \"/^a$/\"",
 	URL:      "https://mpyw.github.io/laravel-go-lint/validation/#validationrule",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {

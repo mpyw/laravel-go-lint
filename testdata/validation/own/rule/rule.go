@@ -19,6 +19,9 @@ func Each(...validation.Rule) validation.Rule { return nil }
 // Exists gives no rule.
 func Exists(table, column string) validation.Rule { return nil }
 
+// Max gives no rule.
+func Max(int) validation.Rule { return nil }
+
 // After gives no rule.
 func After(any) validation.Rule { return nil }
 
