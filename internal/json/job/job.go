@@ -68,11 +68,13 @@ func stored(value dispatch.Value) types.Type {
 // keyed returns the type that the queue encodes a job of the struct type t as. One
 // with fields tagged queue:"model" is stored as a struct of its exported fields, in
 // which each of those holds the key of its model (modelsOf, queue/models.go:83). The
-// key's type isn't read here, so it is any. The boot refuses a job with such a field
+// key's type isn't read here, so a type parameter stands for it, of which encode.Find
+// knows nothing. An interface wouldn't do: json/v2 refuses a string option on one, and
+// takes it on a key that is a number. The boot refuses a job with such a field
 // that is unexported or has another tag, or with an embedded field beside it, and says
 // so in other words.
 func keyed(t types.Type, s *types.Struct) types.Type {
-	unknown := types.NewInterfaceType(nil, nil)
+	unknown := types.NewTypeParam(types.NewTypeName(token.NoPos, nil, "Key", nil), types.NewInterfaceType(nil, nil))
 	var fields []*types.Var
 	var tags []string
 	models, embeds := false, false

@@ -5495,6 +5495,9 @@ control "a job with a model is encoded as it is" internal/json/job/job.go \
 control "a job's model is encoded" internal/json/job/job.go \
     's/f\.Name\(\), unknown, false/f.Name(), f.Type(), false/' \
     go test -count=1 ./jsontype
+control "the key of a job's model is an interface" internal/json/job/job.go \
+    's/unknown := types\.NewTypeParam\([^\n]*/unknown := types.NewInterfaceType(nil, nil)/' \
+    go test -count=1 ./jsontype
 control "a queue tag may have any words" internal/json/job/job.go \
     's/what != "model" \|\|/what == "" ||/' \
     go test -count=1 ./jsontype
