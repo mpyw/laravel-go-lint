@@ -845,9 +845,8 @@ var fixtures = map[string]string{
 // a warning that migrate:status prints, which is no error, so it has no row. The
 // oracle compares both. Those of transaction are in the words of txbypass. Those
 // of routes have a call's place after the framework's words, whose rows the wants
-// of named account for, and so do those of listing and roster, whose rows the wants
-// of unknown and unstarted do.
-var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "method", "listener", "reindex", "released", "listing", "roster", "conflict", "migrations", "transaction"}
+// of named account for.
+var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "method", "listener", "reindex", "released", "conflict", "migrations", "transaction"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
@@ -855,8 +854,8 @@ var (
 	patternRE = regexp.MustCompile("`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"")
 	wantRE    = regexp.MustCompile(`// want ((?:(?:` + patternRE.String() + `)[ \t]*)+)`)
 	// nearRE matches the end of a pattern that isn't the framework's words: the
-	// near name that an analyzer adds, or the mark of the message's end.
-	nearRE = regexp.MustCompile(`(?: \\\(did you mean "[^"]*"\\\?\\\)|\$)$`)
+	// near name or the hint that an analyzer adds, or the mark of the message's end.
+	nearRE = regexp.MustCompile(`(?: \\\(did you mean "[^"]*"\\\?\\\)| \\\(the list has .*\\\)|\$)$`)
 )
 
 // readWants gives each pattern of each analyzer's wants in testdata, but for

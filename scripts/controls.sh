@@ -4303,10 +4303,10 @@ control "options that only a pointer has are none" internal/queue/release/releas
     's/return jobtype\.PointerSignature\(t, options\) == ""/return true/' \
     go test -count=1 ./queuejob
 control "options that aren't a literal are read" internal/queue/release/release.go \
-    's/if literal == nil \|\| jobtype\.Signature/if jobtype.Signature/' \
+    's/if literal == nil \{\n\t\treturn false/if literal == nil {\n\t\treturn true/' \
     go test -count=1 ./queuejob
 control "a JobOptions of any type sets the tries" internal/queue/release/release.go \
-    's/ \|\| jobtype\.Signature\(t, options\) != "[^"]*"//' \
+    's/if jobtype\.Signature\(t, options\) != [^\n]*\{/if false {/' \
     go test -count=1 ./queuejob
 control "a job with three tries has one" internal/queue/release/release.go \
     's/constant\.Compare\(value, token\.LEQ, constant\.MakeInt64\(1\)\)/true/' \
@@ -4365,6 +4365,24 @@ control "an error with a name changes by itself" internal/queue/release/release.
 control "a job without a JobOptions method is told to change it" internal/queue/release/release.go \
     's/\t\t\twhy = none\n/\t\t\t_ = none\n/' \
     go test -count=1 ./queuejob
+control "a release in a test is reported" internal/queue/release/release.go \
+    's/ \|\| dispatch\.InTest\(pass, at\.Pos\(\)\)//' \
+    go test -count=1 ./queuejob
+control "a Middleware of any type is the framework's" internal/queue/release/release.go \
+    's/if jobtype\.Signature\(t, middleware\) != [^\n]*\{/if false {/' \
+    go test -count=1 ./queuejob
+control "the fix for a generic job is in its instance" internal/queue/release/release.go \
+    's/named\.TypeArgs\(\)\.Len\(\) == 0/named != nil/' \
+    go test -count=1 ./queuejob
+control "the fix for a pointer to a generic job names a value" internal/queue/release/release.go \
+    's/star, elem = "\*", types/elem = types/' \
+    go test -count=1 ./queuejob
+control "a method without statements returns something" internal/queue/optional/optional.go \
+    's/ \|\| len\(fd\.Body\.List\) == 0//' \
+    go test -count=1 ./queuejob
+control "options that the framework doesn't call may ask for an ID" internal/queue/optional/optional.go \
+    's/if jobtype\.Signature\(t, options\) != methods\[0\]\.signature \{/if false {/' \
+    go test -count=1 ./queuejob
 control "a job in a variable's list isn't read for its release" queuejob/queuejob.go \
     's/append\(jobs, dispatch\.Variables\(pass\)\.\.\.\)/jobs/' \
     go test -count=1 ./queuejob
@@ -4375,7 +4393,7 @@ control --in-place "a release that the job survives has a want" testdata/queue/r
     's/(func \(Retried\) Handle[^\n]*)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestAReleaseIsTheEnd ./oracle'
 control "the words of a release need a row in SITES.md" internal/sites/sites_test.go \
-    's/"released", "listing"/"listing"/' \
+    's/"released", "conflict"/"conflict"/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # A job or a workflow in a form that the application doesn't know, both analyzers.
 control "what a package dispatches isn't a fact" internal/queue/known/known.go \
@@ -4409,10 +4427,10 @@ control "a workflow's name is a job's" internal/queue/known/known.go \
     's/"WorkflowName"/"JobName"/' \
     go test -count=1 ./workflow
 control "a test lists the application's jobs" internal/queue/known/known.go \
-    's/; !ok && !inTest\(pass, place\.Pos\(\)\)/; !ok/' \
+    's/; !ok && !dispatch\.InTest\(pass, place\.Pos\(\)\)/; !ok/' \
     go test -count=1 ./queuejob
 control "a test dispatches the application's jobs" internal/queue/known/known.go \
-    's/; ok && !inTest\(pass, value\.At\.Pos\(\)\)/; ok/' \
+    's/; ok && !dispatch\.InTest\(pass, value\.At\.Pos\(\)\)/; ok/' \
     go test -count=1 ./queuejob
 control "the job of a queued listener is in no list" internal/queue/known/known.go \
     's/(case dispatch\.Heard:\n)[^\n]*\n/$1/' \
@@ -4451,11 +4469,23 @@ control --in-place "a dispatch in a known form has a want" testdata/queue/unknow
     's/(queue\.Dispatch\(ctx, Import\{ID: 1\}\))/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestAnApplicationKnowsOneForm ./oracle'
 control --in-place "a report at a list has another place than the dispatch" testdata/queue/unknown/listing/listing.go \
-    's/sender\\\.go:42/sender\\.go:43/' \
+    's/sender\\\.go:46/sender\\.go:47/' \
     sh -c 'cd testdata && go test -count=1 -run TestTheListHasTheDispatchesOfItsImports ./oracle'
-control "a report at a list has the words of a row in SITES.md" internal/sites/sites_test.go \
-    's/"listing", "roster", //' \
+control "the hint at a report needs a row in SITES.md" internal/sites/sites_test.go \
+    's/\| \\\\\\\(the list has \.\*\\\\\\\)//' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a callback is dispatched" internal/queue/known/known.go \
+    's/\t\tdo = "give"\n//' \
+    go test -count=1 ./queuejob
+control "a list that has a pointer has a value" internal/queue/known/known.go \
+    's/other, address := "\*"\+name, "&"/other, address := "*"+name, ""/' \
+    go test -count=1 ./queuejob
+control "a report has each place" internal/queue/known/known.go \
+    's/more > 0 \{/more > 99 {/' \
+    go test -count=1 ./queuejob
+control "one place is a list of places" internal/queue/known/known.go \
+    's/if last == 0 \{/if last < 0 {/' \
+    go test -count=1 ./queuejob
 # The names that a run of a workflow reaches twice, the workflow analyzer.
 control "a step that Go starts has no name" internal/queue/repeat/repeat.go \
     's/\trun \+ "Go": [^\n]*\n//' \

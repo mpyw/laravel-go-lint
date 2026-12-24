@@ -27,6 +27,9 @@ type (
 	Aside    struct{}
 	Through  struct{}
 	Unlisted struct{}
+	Voided   struct{}
+	Emptied  struct{}
+	Argued   struct{}
 )
 
 // Handle runs the job.
@@ -125,9 +128,36 @@ func (Through) Handle(context.Context) error { return release(soon()) }
 // Handle runs the job.
 func (Unlisted) Handle(context.Context) error { return queue.Release(soon()) }
 
+// Handle runs the job.
+func (Voided) Handle(context.Context) error { return queue.Release(soon()) }
+
+// Middleware gives nothing, which stops the boot of an application that lists the job.
+func (Voided) Middleware() {}
+
+// Handle runs the job.
+func (Emptied) Handle(context.Context) error { return queue.Release(soon()) }
+
+// JobOptions gives nothing.
+func (Emptied) JobOptions() {}
+
+// Handle runs the job.
+func (Argued) Handle(context.Context) error { return nil }
+
+// Middleware takes a context, which stops the boot too.
+func (Argued) Middleware(context.Context) []queue.Middleware { return []queue.Middleware{hold} }
+
+// A Gen is generic. Its fix is in its declaration.
+type Gen[T any] struct{ Value T }
+
+// Handle runs the job.
+func (*Gen[T]) Handle(context.Context) error {
+	return queue.Release(soon()) // want `^the queue never runs \*released\.Gen\[int\] again after this release, since it has no JobOptions method, and so a single try: declare JobOptions\(\) queue\.Options on \*released\.Gen\[T\], and return a RetryFor, such as time\.Hour, or a Tries of 2 or more$`
+}
+
 // Unsure is a list of them, but for one that nothing here gives the queue.
 var Unsure = []any{
 	Tuned{}, Guarded{}, Styled{}, Mended{}, Second{}, Unread{}, Mapped{}, Stored{}, Foreign{}, Bare{}, Nothing{}, Far{}, FarHeld{}, Aside{}, Through{},
+	Voided{}, Emptied{}, Argued{}, &Gen[int]{},
 	User{},
 }
 

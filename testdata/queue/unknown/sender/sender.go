@@ -15,6 +15,7 @@ type (
 	Fine   struct{ ID int64 }
 	Mixed  struct{ ID int64 }
 	Shared struct{ ID int64 }
+	Often  struct{ ID int64 }
 )
 
 // Handle runs the job.
@@ -32,6 +33,9 @@ func (Mixed) Handle(context.Context) error { return nil }
 // Handle runs the job.
 func (Shared) Handle(context.Context) error { return nil }
 
+// Handle runs the job.
+func (Often) Handle(context.Context) error { return nil }
+
 // All is a list as make:job writes it.
 var All = []any{Digest{}, Fine{}}
 
@@ -41,6 +45,11 @@ var Cases = []func(ctx context.Context) error{
 	func(ctx context.Context) error { return second(queue.Bulk(ctx, &Digest{ID: 2}, &Digest{ID: 3})) },
 	func(ctx context.Context) error { return queue.DispatchSync(ctx, Alert{ID: 1}) },
 	func(ctx context.Context) error { return queue.DispatchSync(ctx, Fine{ID: 1}) },
+	func(ctx context.Context) error { return queue.DispatchSync(ctx, &Often{ID: 1}) },
+	func(ctx context.Context) error { return queue.DispatchSync(ctx, &Often{ID: 2}) },
+	func(ctx context.Context) error { return queue.DispatchSync(ctx, &Often{ID: 3}) },
+	func(ctx context.Context) error { return queue.DispatchSync(ctx, &Often{ID: 4}) },
+	func(ctx context.Context) error { return queue.DispatchSync(ctx, &Often{ID: 5}) },
 }
 
 func second[T any](_ T, err error) error { return err }

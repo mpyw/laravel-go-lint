@@ -15,7 +15,6 @@ package known
 
 import (
 	"fmt"
-	"go/token"
 	"go/types"
 	"maps"
 	"path/filepath"
@@ -58,7 +57,9 @@ type Side struct {
 type Given struct {
 	// Type is its jobtype.Name, and Other that of the other form.
 	Type, Other string
-	// Words are those of the framework when the application doesn't know Type.
+	// Words are those of the framework when the application doesn't know Type, and
+	// the start of a hint after them: to add Type to a list that has Other stops the
+	// boot. What ends the hint are the places in another package, if any.
 	Words string
 	// Place is its package, file, and line, on any machine.
 	Place string
@@ -115,8 +116,8 @@ type kind struct {
 	name string
 	// words are the framework's, with %s for the type twice.
 	words string
-	// place comes before the places of the values of another package.
-	place string
+	// do is what the program does with a value.
+	do string
 	// values gives those that a package lists and gives.
 	values func(pass *analysis.Pass) []dispatch.Value
 	// runs reports whether a value of type t can run where it is given.
@@ -130,7 +131,7 @@ var (
 		list:  "Jobs",
 		name:  "JobName",
 		words: "%s isn't a job the application knows: add %s{} to laravel.Options.Jobs",
-		place: ", in the dispatch at ",
+		do:    "dispatch",
 		values: func(pass *analysis.Pass) []dispatch.Value {
 			return slices.Concat(dispatch.Jobs(pass), dispatch.Callbacks(pass))
 		},
@@ -143,7 +144,7 @@ var (
 		list:   "Workflows",
 		name:   "WorkflowName",
 		words:  "%s isn't a workflow the application knows: add %s{} to laravel.Options.Workflows",
-		place:  ", in the start at ",
+		do:     "start",
 		values: dispatch.Workflows,
 		runs:   func(t types.Type, _ dispatch.How) bool { return jobtype.IsWorkflow(t) },
 		side:   func(p *Package) *Side { return &p.Workflows },
@@ -196,7 +197,7 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 	at := map[string]analysis.Range{}
 	list := func(name string, place analysis.Range) {
 		side.Listed = append(side.Listed, name)
-		if _, ok := at[name]; !ok && !inTest(pass, place.Pos()) {
+		if _, ok := at[name]; !ok && !dispatch.InTest(pass, place.Pos()) {
 			at[name] = place
 		}
 	}
@@ -207,7 +208,7 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 		case dispatch.Heard:
 			side.Listed = append(side.Listed, jobtype.Name(value.Type))
 		default:
-			if given, ok := k.given(pass, value); ok && !inTest(pass, value.At.Pos()) {
+			if given, ok := k.given(pass, value); ok && !dispatch.InTest(pass, value.At.Pos()) {
 				side.Given = append(side.Given, given)
 			}
 		}
@@ -240,7 +241,7 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 	}
 	for _, given := range side.Given {
 		if unknown(given) != nil {
-			add(given.at, given.Words, given.Other)
+			add(given.at, given.Words+")", given.Other)
 		}
 	}
 	places := map[string][]string{}
@@ -257,10 +258,23 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 		}
 	}
 	for _, given := range below {
-		add(at[given.Other], given.Words+k.place+strings.Join(slices.Compact(places[given.Type]), ", and at "), given.Other)
+		add(at[given.Other], given.Words+" at "+listOf(slices.Compact(places[given.Type]))+")", given.Other)
 	}
 
 	return found
+}
+
+// listOf writes places in a sentence, the first three of them and how many more.
+func listOf(places []string) string {
+	if more := len(places) - 3; more > 0 {
+		places = append(slices.Clone(places[:3]), fmt.Sprintf("%d more", more))
+	}
+	last := len(places) - 1
+	if last == 0 {
+		return places[0]
+	}
+
+	return strings.Join(places[:last], ", ") + " and " + places[last]
 }
 
 // given reads a value that a package gives, or returns false for one whose other form
@@ -269,24 +283,24 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 func (k kind) given(pass *analysis.Pass, value dispatch.Value) (Given, bool) {
 	t := value.Type
 	name := jobtype.Name(t)
-	other := "*" + name
+	other, address := "*"+name, "&"
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
-		t, other = pointer.Elem(), strings.TrimPrefix(name, "*")
+		t, other, address = pointer.Elem(), strings.TrimPrefix(name, "*"), ""
 	}
 	if !k.runs(t, value.How) || jobtype.PointerSignature(t, k.name) != "" {
 		return Given{}, false
+	}
+	do := k.do
+	if value.How == dispatch.Called {
+		do = "give"
 	}
 	place := pass.Fset.Position(value.At.Pos())
 
 	return Given{
 		Type:  name,
 		Other: other,
-		Words: schema.TypeWords(k.words, value.Type, value.Type),
+		Words: schema.TypeWords(k.words+" (the list has "+address+"%s{}, and can't have both: "+do+" that", value.Type, value.Type, t),
 		Place: fmt.Sprintf("%s/%s:%d", pass.Pkg.Path(), filepath.Base(place.Filename), place.Line),
 		at:    value.At,
 	}, true
-}
-
-func inTest(pass *analysis.Pass, pos token.Pos) bool {
-	return strings.HasSuffix(pass.Fset.Position(pos).Filename, "_test.go")
 }

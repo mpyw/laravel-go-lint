@@ -463,7 +463,7 @@ A `UniqueID` or a `DebounceID` counts only when `JobOptions` sets `Unique` or `U
 
 #### A job in a form that the application doesn't know
 
-The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.SendMail{}` have two. When the list has one, a dispatch of the other fails each time, with this error. It names the type that the list doesn't have. Don't add that beside the one that is there, since two types with one name stop the boot. List and dispatch the same form:
+The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.SendMail{}` have two. When the list has one, a dispatch of the other fails each time, with this error. It says to add the type that the list doesn't have. Beside the one that is there, that stops the boot, since both have one name. So the report ends with a hint of the linter's, in parentheses. List and dispatch the same form:
 
 ```diff
 -queue.Dispatch(r, &jobs.SendMail{To: to})
@@ -491,7 +491,7 @@ queue.Dispatch(r, &SendMail{To: "a@example.com"})
 ```
 
 </td>
-<td><code>*requests.SendMail isn't a job the application knows: add *requests.SendMail{} to laravel.Options.Jobs</code></td>
+<td><code>*requests.SendMail isn't a job the application knows: add *requests.SendMail{} to laravel.Options.Jobs (the list has requests.SendMail{}, and can't have both: dispatch that)</code></td>
 </tr>
 <tr>
 <td>
@@ -511,7 +511,7 @@ s.Job(SendMail{To: "a@example.com"}).Daily()
 ```
 
 </td>
-<td><code>requests.SendMail isn't a job the application knows: add requests.SendMail{} to laravel.Options.Jobs</code></td>
+<td><code>requests.SendMail isn't a job the application knows: add requests.SendMail{} to laravel.Options.Jobs (the list has &amp;requests.SendMail{}, and can't have both: dispatch that)</code></td>
 </tr>
 <tr>
 <td>
@@ -533,14 +533,20 @@ queue.NewBatch(Import{}).Then(&ImportFinished{}).Dispatch(r)
 ```
 
 </td>
-<td><code>*requests.ImportFinished isn't a job the application knows: add *requests.ImportFinished{} to laravel.Options.Jobs</code></td>
+<td><code>*requests.ImportFinished isn't a job the application knows: add *requests.ImportFinished{} to laravel.Options.Jobs (the list has requests.ImportFinished{}, and can't have both: give that)</code></td>
 </tr>
 </tbody>
 </table>
 
-Most applications list their jobs in the package `jobs`, give the list to `laravel.Options` in `bootstrap`, and dispatch in others. Then the report is where the list is given, as in `Jobs: jobs.All`, and ends with the places of the dispatches: `..., in the dispatch at example.com/app/handlers/orders.go:12`.
+Most applications list their jobs in the package `jobs`, give the list to `laravel.Options` in `bootstrap`, and dispatch in others. Then the report is where the list is given, as in `Jobs: jobs.All`, and its hint has the places of the dispatches, at most three: `dispatch that at example.com/app/handlers/orders.go:12`.
 
-The analyzer reads the calls and the lists above, and the callbacks of a batch or a chain. What a test lists or dispatches isn't compared. A job in the wrong form has no report for a [method that the queue never calls](#a-method-that-the-queue-never-calls) until the form is right.
+The analyzer reads the calls and the lists above, and the callbacks of a batch or a chain. What a test lists or dispatches has no report. A job in the wrong form has no report for a [method that the queue never calls](#a-method-that-the-queue-never-calls) until the form is right.
+
+> [!NOTE]
+> A test that lists the other form can hide a report on its own package. `go vet` checks a package again with its tests, and the linter then takes the list for that of another application.
+
+> [!WARNING]
+> A program with two applications can get a wrong report, when one lists the value and the other the pointer, and a package sees only one of the lists and a dispatch for the other.
 
 #### A job that never runs again
 
@@ -602,7 +608,7 @@ queue.Dispatch(r, SyncContacts{})
 
 Only `JobOptions` sets the tries of a job. No flag of `queue:work`, no connection, and no configuration changes them. A `RetryFor` replaces `Tries`, and suits a job that waits for something. `MaxErrors` counts errors, not releases, and gives no more tries.
 
-The analyzer reads a job that its package dispatches, or lists in any `[]any{...}` of a variable or of `laravel.Options`. A method, or a middleware, has one report, at its first release.
+The analyzer reads a job that its package dispatches, or lists in any `[]any{...}` of a variable or of `laravel.Options`. A method, or a middleware, has one report, at its first release. A release in a `_test.go` file has none.
 
 ### workflow
 
@@ -963,7 +969,7 @@ workflow.Start(r, &Checkout{OrderID: 1})
 ```
 
 </td>
-<td><code>*requests.Checkout isn't a workflow the application knows: add *requests.Checkout{} to laravel.Options.Workflows</code></td>
+<td><code>*requests.Checkout isn't a workflow the application knows: add *requests.Checkout{} to laravel.Options.Workflows (the list has requests.Checkout{}, and can't have both: start that)</code></td>
 </tr>
 </tbody>
 </table>

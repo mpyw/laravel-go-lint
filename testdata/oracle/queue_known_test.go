@@ -2,11 +2,12 @@ package oracle_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -158,21 +159,32 @@ func failureOn(options laravel.Options, run func(ctx context.Context) error) (st
 	return "", nil
 }
 
+// hinted gives the framework's words in a want, and the analyzer's hint after them.
+func hinted(want *regexp.Regexp) (words, hint string) {
+	words, hint, _ = strings.Cut(strings.ReplaceAll(want.String(), `\`, ""), " (the list has ")
+
+	return words, hint
+}
+
 // TestAnApplicationKnowsOneForm runs each case of the packages unknown and unstarted.
-// One with a want must fail with its words, whole, and one without must run. No
+// One with a want must fail with its words, whole but for the hint, and one without must run. No
 // application can know both forms of a type that a report is on.
 func TestAnApplicationKnowsOneForm(t *testing.T) {
 	check := func(name string, list func() laravel.Options, both func(forms []any) laravel.Options, bad any, run func(context.Context) error) {
 		file, at := placeOf(run)
 		t.Run(fmt.Sprintf("%s:%d", name, at), func(t *testing.T) {
-			wants := wantsAt(t, file, at)
+			var wants []string
+			for _, want := range wantsAt(t, file, at) {
+				words, _ := hinted(want)
+				wants = append(wants, words)
+			}
 			got, err := failureOn(list(), run)
 			switch {
 			case err != nil:
 				t.Fatal(err)
 			case len(wants) == 0 && got != "":
 				t.Errorf("no analyzer reports the case, but it fails with %q", got)
-			case len(wants) > 0 && matching(wants, got) == nil:
+			case len(wants) > 0 && !slices.Contains(wants, got):
 				t.Errorf("the case fails with %q, but the wants are %v", got, wants)
 			}
 			if bad == nil {
@@ -214,11 +226,12 @@ func TestTheListHasTheDispatchesOfItsImports(t *testing.T) {
 	// The value is given on the line of its function, or below it.
 	check := func(options func() laravel.Options, dir string, below int, runs ...func(context.Context) error) {
 		file, at := placeOf(options)
-		var wants []string
+		hints := map[string]string{}
 		for _, want := range wantsAt(t, file, at) {
-			wants = append(wants, strings.Trim(strings.ReplaceAll(want.String(), `\`, ""), "^$"))
+			words, hint := hinted(want)
+			hints[words] = hint
 		}
-		failed := 0
+		failed := map[string]int{}
 		for _, run := range runs {
 			got, err := failureOn(options(), run)
 			if err != nil {
@@ -227,32 +240,23 @@ func TestTheListHasTheDispatchesOfItsImports(t *testing.T) {
 			if got == "" {
 				continue
 			}
-			failed++
+			failed[got]++
 			file, at := placeOf(run)
-			place := fmt.Sprintf(" at %s/%s:%d", dir, filepath.Base(file), at+below)
-			if err := holds(wants, got+", in the ", place); err != nil {
-				t.Error(err)
+			place := fmt.Sprintf("%s/%s:%d", dir, filepath.Base(file), at+below)
+			// A hint has the first three places.
+			if failed[got] <= 3 && !strings.Contains(hints[got], place) {
+				t.Errorf("%s fails with %q, and the hint after that is %q", place, got, hints[got])
 			}
 		}
-		places := 0
-		for _, want := range wants {
-			places += strings.Count(want, ".go:")
+		if len(failed) == 0 || len(failed) != len(hints) {
+			t.Errorf("the values fail with %v, but the wants are %v", failed, hints)
 		}
-		if failed == 0 || failed != places {
-			t.Errorf("%d of the values fail, and the wants have %d places: %q", failed, places, wants)
+		for words, n := range failed {
+			if places := strings.Count(hints[words], ".go:"); places != min(n, 3) || n > 3 && !strings.HasSuffix(hints[words], fmt.Sprintf(" and %d more)", n-3)) {
+				t.Errorf("%d values fail with %q, but the hint after that is %q", n, words, hints[words])
+			}
 		}
 	}
 	check(listing.Options, reflect.TypeFor[sender.Digest]().PkgPath(), 0, sender.Cases...)
 	check(roster.Options, reflect.TypeFor[starter.Trial]().PkgPath(), 1, starter.Start)
-}
-
-// holds fails unless one of wants starts with words and has place.
-func holds(wants []string, words, place string) error {
-	for _, want := range wants {
-		if strings.HasPrefix(want, words) && strings.Contains(want+",", place+",") {
-			return nil
-		}
-	}
-
-	return errors.New("no want has " + words + "..." + place)
 }

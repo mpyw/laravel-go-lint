@@ -88,14 +88,18 @@ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) 
 }
 
 // lacks reports whether the options of a job of type t are known to set none of
-// fields: it has no JobOptions method, or one of this package that does nothing
-// but return a literal without them.
+// fields: it has no JobOptions method that the framework calls, or one of this
+// package that does nothing but return a literal without them.
 func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
 	method := jobtype.Method(t, options)
 	if method == nil {
 		return true
 	}
 	literal := Returned(pass, method.Origin())
+	// The framework never calls one with another signature.
+	if jobtype.Signature(t, options) != methods[0].signature {
+		return true
+	}
 	if literal == nil {
 		return false
 	}
@@ -114,7 +118,8 @@ func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
 // zero value, as an empty literal does.
 func Returned(pass *analysis.Pass, method *types.Func) *ast.CompositeLit {
 	fd := Declared(pass, method)
-	if fd == nil {
+	// A method with another signature than the framework's may have an empty body.
+	if fd == nil || len(fd.Body.List) == 0 {
 		return nil
 	}
 	result, ok := fd.Body.List[0].(*ast.ReturnStmt)

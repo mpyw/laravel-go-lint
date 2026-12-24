@@ -9,5 +9,5 @@ import (
 
 // Options has the application's workflows.
 func Options() laravel.Options {
-	return laravel.Options{Workflows: []any{starter.Trial{}}} // want `^\*starter\.Trial isn't a workflow the application knows: add \*starter\.Trial\{\} to laravel\.Options\.Workflows, in the start at example\.com/app/queue/unstarted/starter/starter\.go:18$`
+	return laravel.Options{Workflows: []any{starter.Trial{}}} // want `\*starter\.Trial isn't a workflow the application knows: add \*starter\.Trial\{\} to laravel\.Options\.Workflows \(the list has starter\.Trial\{\}, and can't have both: start that at example\.com/app/queue/unstarted/starter/starter\.go:18\)`
 }

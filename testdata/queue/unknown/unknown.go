@@ -99,42 +99,42 @@ type Case struct {
 // Cases are the dispatches.
 var Cases = []Case{
 	{inLiteral, &Mail{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, &Mail{ID: 1}) // want `\*unknown\.Mail isn't a job the application knows: add \*unknown\.Mail\{\} to laravel\.Options\.Jobs`
+		_, err := queue.Dispatch(ctx, &Mail{ID: 1}) // want `\*unknown\.Mail isn't a job the application knows: add \*unknown\.Mail\{\} to laravel\.Options\.Jobs \(the list has unknown\.Mail\{\}, and can't have both: dispatch that\)`
 		return err
 	}},
 	{inLiteral, &Mail{}, func(ctx context.Context) error {
-		_, err := queue.Bulk(ctx, []*Mail{{ID: 1}, {ID: 2}}) // want `\*unknown\.Mail isn't a job the application knows: add \*unknown\.Mail\{\} to laravel\.Options\.Jobs`
+		_, err := queue.Bulk(ctx, []*Mail{{ID: 1}, {ID: 2}}) // want `\*unknown\.Mail isn't a job the application knows: add \*unknown\.Mail\{\} to laravel\.Options\.Jobs \(the list has unknown\.Mail\{\}, and can't have both: dispatch that\)`
 		return err
 	}},
 	{inLiteral, Letter{}, func(ctx context.Context) error {
-		return queue.DispatchSync(ctx, Letter{}) // want `unknown\.Letter isn't a job the application knows: add unknown\.Letter\{\} to laravel\.Options\.Jobs`
+		return queue.DispatchSync(ctx, Letter{}) // want `unknown\.Letter isn't a job the application knows: add unknown\.Letter\{\} to laravel\.Options\.Jobs \(the list has &unknown\.Letter\{\}, and can't have both: dispatch that\)`
 	}},
 	{inLiteral, &Tuned{}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Mail{}, &Tuned{}).Dispatch(ctx) // want `\*unknown\.Tuned isn't a job the application knows: add \*unknown\.Tuned\{\} to laravel\.Options\.Jobs`
+		_, err := queue.NewChain(Mail{}, &Tuned{}).Dispatch(ctx) // want `\*unknown\.Tuned isn't a job the application knows: add \*unknown\.Tuned\{\} to laravel\.Options\.Jobs \(the list has unknown\.Tuned\{\}, and can't have both: dispatch that\)`
 		return err
 	}},
 	{inLiteral, &Report{}, func(ctx context.Context) error {
-		_, err := queue.NewBatch(Mail{}).Then(&Report{}).Dispatch(ctx) // want `\*unknown\.Report isn't a job the application knows: add \*unknown\.Report\{\} to laravel\.Options\.Jobs`
+		_, err := queue.NewBatch(Mail{}).Then(&Report{}).Dispatch(ctx) // want `\*unknown\.Report isn't a job the application knows: add \*unknown\.Report\{\} to laravel\.Options\.Jobs \(the list has unknown\.Report\{\}, and can't have both: give that\)`
 		return err
 	}},
 	{inLiteral, &Report{}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Mail{}).Catch(&Report{}).Dispatch(ctx) // want `\*unknown\.Report isn't a job the application knows: add \*unknown\.Report\{\} to laravel\.Options\.Jobs`
+		_, err := queue.NewChain(Mail{}).Catch(&Report{}).Dispatch(ctx) // want `\*unknown\.Report isn't a job the application knows: add \*unknown\.Report\{\} to laravel\.Options\.Jobs \(the list has unknown\.Report\{\}, and can't have both: give that\)`
 		return err
 	}},
 	{inVariable, &Push{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, &Push{ID: 1}) // want `\*unknown\.Push isn't a job the application knows: add \*unknown\.Push\{\} to laravel\.Options\.Jobs`
+		_, err := queue.Dispatch(ctx, &Push{ID: 1}) // want `\*unknown\.Push isn't a job the application knows: add \*unknown\.Push\{\} to laravel\.Options\.Jobs \(the list has unknown\.Push\{\}, and can't have both: dispatch that\)`
 		return err
 	}},
 	{inVariable, Sms{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Sms{ID: 1}) // want `unknown\.Sms isn't a job the application knows: add unknown\.Sms\{\} to laravel\.Options\.Jobs`
+		_, err := queue.Dispatch(ctx, Sms{ID: 1}) // want `unknown\.Sms isn't a job the application knows: add unknown\.Sms\{\} to laravel\.Options\.Jobs \(the list has &unknown\.Sms\{\}, and can't have both: dispatch that\)`
 		return err
 	}},
 	{inPackage, &Fax{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, &Fax{ID: 1}) // want `\*unknown\.Fax isn't a job the application knows: add \*unknown\.Fax\{\} to laravel\.Options\.Jobs`
+		_, err := queue.Dispatch(ctx, &Fax{ID: 1}) // want `\*unknown\.Fax isn't a job the application knows: add \*unknown\.Fax\{\} to laravel\.Options\.Jobs \(the list has unknown\.Fax\{\}, and can't have both: dispatch that\)`
 		return err
 	}},
 	{inPackage, &Call{}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, &Call{ID: 1}) // want `\*unknown\.Call isn't a job the application knows: add \*unknown\.Call\{\} to laravel\.Options\.Jobs`
+		_, err := queue.Dispatch(ctx, &Call{ID: 1}) // want `\*unknown\.Call isn't a job the application knows: add \*unknown\.Call\{\} to laravel\.Options\.Jobs \(the list has unknown\.Call\{\}, and can't have both: dispatch that\)`
 		return err
 	}},
 

@@ -6,7 +6,9 @@ package dispatch
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -155,6 +157,11 @@ func Variables(pass *analysis.Pass) []Value {
 	}
 
 	return f.found
+}
+
+// InTest reports whether pos is in a file of a test.
+func InTest(pass *analysis.Pass, pos token.Pos) bool {
+	return strings.HasSuffix(pass.Fset.Position(pos).Filename, "_test.go")
 }
 
 // find returns the values that the package gives to one of takers, or lists in

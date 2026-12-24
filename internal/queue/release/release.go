@@ -15,6 +15,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
@@ -39,7 +40,8 @@ const (
 
 // Run reports the first release of each Handle method and of each middleware that a
 // job with a single try runs, once for all the jobs that share it. The package must
-// declare the method or the middleware.
+// declare the method or the middleware. A test declares such a job to see what a
+// release does, so a release in one has no report.
 func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 	seen := map[token.Pos]bool{}
 	for _, job := range jobs {
@@ -47,18 +49,37 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 			continue
 		}
 		at, what := released(pass, job.Type)
-		if at == nil || seen[at.Pos()] {
+		if at == nil || seen[at.Pos()] || dispatch.InTest(pass, at.Pos()) {
 			continue
 		}
 		why := low
 		if jobtype.Method(job.Type, options) == nil {
 			why = none
 		}
-		if words := schema.TypeWords(never+what+why, job.Type, job.Type); words != "" {
+		if words := schema.TypeWords(never+what+why, job.Type, declared(job.Type)); words != "" {
 			seen[at.Pos()] = true
 			pass.ReportRangef(at, "%s", words)
 		}
 	}
+}
+
+// declared is what a fix calls t, whose methods are those of its declaration: the text
+// jobs.Sync[T] for a jobs.Sync[int], and t itself for any other type.
+func declared(t types.Type) any {
+	star, elem := "", types.Unalias(t)
+	if pointer, ok := elem.(*types.Pointer); ok {
+		star, elem = "*", types.Unalias(pointer.Elem())
+	}
+	named, ok := elem.(*types.Named)
+	if !ok || named.TypeArgs().Len() == 0 {
+		return t
+	}
+	var params []string
+	for param := range named.TypeParams().TypeParams() {
+		params = append(params, param.Obj().Name())
+	}
+
+	return star + named.Obj().Pkg().Name() + "." + named.Obj().Name() + "[" + strings.Join(params, ", ") + "]"
 }
 
 // once reports whether the options of a job of type t are known to allow one try: it
@@ -70,8 +91,11 @@ func once(pass *analysis.Pass, t types.Type) bool {
 	if method == nil {
 		return jobtype.PointerSignature(t, options) == ""
 	}
+	if jobtype.Signature(t, options) != "() go.laravel.com/queue.Options" {
+		return false
+	}
 	literal := optional.Returned(pass, method.Origin())
-	if literal == nil || jobtype.Signature(t, options) != "() go.laravel.com/queue.Options" {
+	if literal == nil {
 		return false
 	}
 	for _, element := range literal.Elts {
@@ -104,6 +128,9 @@ func single(field string, value constant.Value) bool {
 // worker, or one of Handle when the job has no middleware.
 func released(pass *analysis.Pass, t types.Type) (at ast.Node, what string) {
 	if method := jobtype.Method(t, middleware); method != nil {
+		if jobtype.Signature(t, middleware) != "() []go.laravel.com/queue.Middleware" {
+			return nil, ""
+		}
 		literal := optional.Returned(pass, method.Origin())
 		if literal == nil || len(literal.Elts) == 0 || releaseOf(pass.TypesInfo, functionOf(pass, literal.Elts[0])) == nil {
 			return nil, ""
@@ -111,11 +138,11 @@ func released(pass *analysis.Pass, t types.Type) (at ast.Node, what string) {
 
 		return literal.Elts[0], "this middleware releases it"
 	}
-	declared := optional.Declared(pass, jobtype.Method(t, jobtype.Handle).Origin())
-	if declared == nil || jobtype.PointerSignature(t, middleware) != "" {
+	handle := optional.Declared(pass, jobtype.Method(t, jobtype.Handle).Origin())
+	if handle == nil || jobtype.PointerSignature(t, middleware) != "" {
 		return nil, ""
 	}
-	if release := releaseOf(pass.TypesInfo, &ast.FuncLit{Type: declared.Type, Body: declared.Body}); release != nil {
+	if release := releaseOf(pass.TypesInfo, &ast.FuncLit{Type: handle.Type, Body: handle.Body}); release != nil {
 		return release, "this release"
 	}
 
@@ -136,14 +163,14 @@ func functionOf(pass *analysis.Pass, e ast.Expr) *ast.FuncLit {
 		return e
 	case *ast.Ident:
 		function, _ := pass.TypesInfo.Uses[e].(*types.Func)
-		declared := optional.Declared(pass, function)
-		if declared == nil {
+		decl := optional.Declared(pass, function)
+		if decl == nil {
 			return nil
 		}
 		if !called {
-			return &ast.FuncLit{Type: declared.Type, Body: declared.Body}
+			return &ast.FuncLit{Type: decl.Type, Body: decl.Body}
 		}
-		if result, ok := declared.Body.List[0].(*ast.ReturnStmt); ok && len(result.Results) == 1 {
+		if result, ok := decl.Body.List[0].(*ast.ReturnStmt); ok && len(result.Results) == 1 {
 			literal, _ := ast.Unparen(result.Results[0]).(*ast.FuncLit)
 
 			return literal
