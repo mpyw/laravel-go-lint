@@ -64,7 +64,7 @@ Each message is the framework's own panic message, without its `model: ` prefix,
 
 ## What it checks
 
-Each area of Laravel Go has a page. It shows every report of the area's analyzers, and the code that they leave alone.
+Each area of Laravel Go has a page. The page of a checked area shows every report of its analyzers, and the code that they leave alone.
 
 | Area | Analyzer | What it finds |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Each area of Laravel Go has a page. It shows every report of the area's analyzer
 | | [`modelcolumn`](docs/models.md#modelcolumn) | Column names that the model doesn't have |
 | | [`modeltag`](docs/models.md#modeltag) | Wrong `model` and `db` struct tags |
 | [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
-| | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that isn't a model |
+| | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
 | [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the query builder refuses |
 | | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, or that never run |
 | | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
@@ -81,19 +81,19 @@ Each area of Laravel Go has a page. It shows every report of the area's analyzer
 | | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped |
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
 | | [`inertiapage`](docs/web.md#inertiapage) | Inertia pages that fail each time they render |
-| [Validation](docs/validation.md) | [`validationform`](docs/validation.md#validationform) | Forms whose struct validation can't read |
-| | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always fail |
+| [Validation](docs/validation.md) | [`validationform`](docs/validation.md#validationform) | Mistakes in a form's fields, or in its `Rules` method |
+| | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A login column that the user model doesn't have |
 | [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run, and job options that are ignored |
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, and workflow options that are ignored |
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses the request after the response |
-| [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | A context without the application, such as `context.Background()` |
+| [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
+| [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
 
 These areas are planned. Each page lists what it will check:
 
-- [Events, broadcasting and notifications](docs/events.md)
 - [Search](docs/search.md)
 - [Storage, cache and HTTP client](docs/infra.md)
 - [JSON values](docs/json.md), which cross every area
@@ -102,14 +102,15 @@ The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/l
 
 ## How it is checked
 
-A report is a panic that the framework would raise, or a fixed error that it would return. It is in the framework's own words. Where an analyzer can't be sure, it says nothing.
+A report is a panic that the framework would raise, or a fixed error that it would return. It is in the framework's own words. For a migration file that isn't in `All`, it is the warning of `migrate:status`. Where an analyzer can't be sure, it says nothing.
 
 Some analyzers use other words:
 
 | Analyzer | Why |
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
-| `queuejob`, `workflow` | The framework ignores the method without a message, or its message depends on what the application lists |
+| `queuejob`, and `workflow` on starts and methods | The framework ignores the method without a message, or its message depends on what the application lists |
+| `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions | The message varies |
 | `backgroundctx`, on a request | The error, `context canceled`, doesn't tell what is wrong |
@@ -123,9 +124,9 @@ These checks keep the reports correct:
 | Check | What it shows |
 | --- | --- |
 | [`analysistest`](https://pkg.go.dev/golang.org/x/tools/go/analysis/analysistest) over [`testdata`](testdata) | Each analyzer reports exactly the `// want` comments, against the real `go.laravel.com` module |
-| The [oracle](#the-oracle), [`testdata/oracle`](testdata/oracle) | The framework itself does what each report says, and has no failure on code without one |
+| The [oracle](#the-oracle), [`testdata/oracle`](testdata/oracle) | The framework itself does what each report says, and doesn't fail in the words of a report on a case without one |
 | Lean proofs, [`proof`](proof) | <ul><li>A report is a check that fails. It stays one when the call's other mistakes are fixed.</li><li>With every model readable, every panic of the modeled checks is reported.</li><li>[`INVARIANTS.md`](proof/INVARIANTS.md) lists what each invariant is checked by.</li></ul> |
-| The site list, [`SITES.md`](proof/SITES.md) | <ul><li>Every panic and fixed error of the checked packages has a row. It says whether an analyzer reports it, and if not, why not.</li><li>[`internal/sites`](internal/sites) finds them in the source, and fails on one without a row.</li><li>It also fails on a report in the framework's words that no row has.</li></ul> |
+| The site list, [`SITES.md`](proof/SITES.md) | <ul><li>Every panic and fixed error of the checked packages has a row. It says whether an analyzer reports it, and if not, why not.</li><li>[`internal/sites`](internal/sites) finds them in the source, and fails on one without a row.</li><li>It also fails on a report in the framework's words that no row has, but for those that `SITES.md` names.</li></ul> |
 | Differential tests, `-tags leanmodel` | Lean's copy of a Go algorithm and the Go code give the same answer on generated inputs |
 | [`internal/readme`](internal/readme) | Each example in this README and in the area pages reports what it shows |
 
@@ -134,12 +135,12 @@ These checks keep the reports correct:
 
 ### The oracle
 
-The oracle runs every case of the tests against the framework, on SQLite:
+The oracle runs the cases of the tests against the framework, on SQLite. It leaves out those that it can't run, or where the analyzers are unsure:
 
 | Case | What the framework must do |
 | --- | --- |
 | With a report in the framework's words | Panic with the whole message, or return it as an error |
-| Without a report | Neither |
+| Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
 | A job or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not |
 | A method that `queuejob` or `workflow` reports | Never call it |
@@ -147,6 +148,8 @@ The oracle runs every case of the tests against the framework, on SQLite:
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | Work that `backgroundctx` reports | Fail when it runs after the response, or after the commit |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
+| A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |
+| A migration file that `dbmigrate` reports | Warn of it in `migrate:status`, in the same words |
 
 A call with several mistakes panics at the first. So each other mistake also has a case of its own.
 

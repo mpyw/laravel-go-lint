@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, and X of the context that every package of the framework takes. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, X of the context that every package of the framework takes, and Z of the events area's notifications, `go.laravel.com/notification`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -17,7 +17,7 @@ The families A to N are of the model area, `go.laravel.com/model`, P of the fact
 | Open | Nothing checks it. The row says what would. |
 
 A row's evidence column names every check that applies. The status is the strongest one.
-Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in family O under `testdata/app/`, and in family X under `testdata/appcontext/`.
+Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in family O under `testdata/app/`, in family X under `testdata/appcontext/`, and in family Z under `testdata/event/`.
 
 > [!NOTE]
 > `relation.go:226-241` is `OrderUnsure`.
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 38 |
-| Oracle | 208 |
-| Test | 78 |
+| Oracle | 212 |
+| Test | 80 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 350 |
+| Total | 356 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -535,6 +535,19 @@ The context that a function of any package of the framework is given. The `appco
 | X3 | A context has no application when it starts with `context.Background`, `context.TODO`, or the `Context` method of a `testing.T`, `B`, or `F`, and passes only through the functions of `context`, `signal.NotifyContext`, and variables that nothing assigns again. The key of the application is a type of `internal/scope`, so no other code can add it. A client of `laraveltest` doesn't change the context of its test. | Oracle | `TestAContextWithoutTheApplicationPanics` runs each case of `bare/bare.go`, with a client. Only `analysistest` checks the case of a fuzz test. Controls "context.TODO isn't a start of a context", "a test's context isn't a start", "context.WithValue isn't followed", "signal.NotifyContext isn't followed", "a context in a var declaration isn't read", "a context in a short declaration isn't read", "a context without the application has no want". |
 | X4 | There is no report on a context that may have the application: that of a `testing.TB`, which may be a test of the application's own whose `Context` gives a client's, a parameter, a field, the result of any other call, such as `(*laravel.App).Context`, `(*laraveltest.Client).Context`, or `(*db.DB).Context`, and a variable that is assigned again, whose address is taken, or that is exported by a package. Nor is there on a function that works without one, such as `validation.Validate`. | Oracle | The oracle runs `bare/fine.go`, and `bare/unsure.go` is for `analysistest` only. Controls "the context of a testing.TB has no application", "a wrapper of any context has no application", "a context that is assigned again keeps its first value", "a context in a variable that another package may assign is read", "the package's variable of a context is read in its declaration only", "any argument is the call's context", "a context with the application has a want". |
 | X5 | The context is the argument for the parameter of type `context.Context`, also in a method expression, in a method of a generic type, and when it isn't the first. | Oracle | `bare/bare.go` (`Names`, `Attempt`), `bare/unsure.go`. Controls "a call of a variable function names one", "the receiver of a method expression isn't an argument", "each argument has a parameter of its own". |
+
+## Z. Events, broadcasting and notifications
+
+The events area. The `notification` analyzer reports the notifications of `go.laravel.com/notification` that panic when they are sent, in the framework's words. `prepare` (`notification/notification.go:301`) looks up the channel of each message, and then the notifiable's route on it, before anything is sent. `internal/event/message` reads what a `Messages` method returns, `internal/event/route` the literals of `notification.Routes`, and `internal/event/channel` holds the channels. Fixture paths are under `testdata/event/`. There is no Lean model: each check is a lookup of one type, and no report depends on another call.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| Z1 | A report on a notifiable means that the framework panics when it has the message to send to one (`notification/channel.go:136`). It asserts the notifiable to the channel's interface, so the method counts only with its exact signature, in the method set of the exact type: a value lacks one with a pointer receiver, and one with a type parameter counts for none. A `notification.Routes` passes, and an interface isn't decided. `Mail` comes before `Channels`, and each later report is the next panic once the ones before are fixed. | Oracle | `channel/channel.go`. Controls "a notifiable in an interface can't receive a channel", "a notification.Routes can't receive a channel", "a method of a notifiable counts with any signature", "a notification that can't be delivered has no want", "a notification that is sent has a want". |
+| Z2 | The messages are those that a method `Messages(context.Context, N) (notification.Messages, error)` returns beside a nil error, in a literal or in a variable of its own. A value in the variable counts until a later statement replaces it, and only when a return with a nil error may follow it. An `Email` of an interface type may be nil. | Oracle | `channel/channel.go` (`Chosen` to `Named`, `NoMail` to `Restarted`), `channel/unsure.go` for what isn't followed. Controls "a value in a list with an index isn't read", "a variable's declaration isn't read", "an email that is replaced is sent", "a list that is replaced is sent", "messages that start again keep their first values", "an email that is nil is sent". |
+| Z3 | A message in `Channels` whose exact type no channel has panics for each notifiable (`notification/notification.go:319`). That is certain for a nil. A pointer to an `sms.Text` or a `slack.Message` has a channel only when the application makes one for the pointer. The analyzer sees that in the notification's package only, so there a report could be false. Any other type may have a channel, a `string` and a `mail.Message` included. | Oracle | `channel/channel.go` (`Pointed` to `Missing`), `ownchannel/ownchannel.go`. Controls "a nil has a channel", "a pointer to a message has the message's channel", "a channel of the package for a pointer isn't seen", "a channel for one pointer sends another", "any generic function makes a channel". |
+| Z4 | A report on a route says what the framework does with it once a notification has a message on its channel: it panics (`notification/channel.go:73`), since the route must be of the channel's exact type. Without such a message the framework never reads the route, so the words, which are of the route alone, are true, and no send panics. | Oracle | `ondemand/ondemand.go`, `TestARouteIsReadForAMessageOfItsChannel`. Controls "a route in an interface has a type", "a route without a constant name is read", "any map holds routes". |
+| Z5 | The channels are those that every application has. The notifier adds `mail` itself, and `laravel.New` lists `sms.Channel` and `slack.Channel`. Another channel with one of their names or message types stops the start (`notification/notification.go:134`, `:136`). | Test | `TestChannelsAreTheFrameworks` compares each call of `notification.NewChannel` in the framework, and `TestListedAreRegistered` the list in `laravel.New`. Controls "a channel takes another route than the framework's", "a channel that laravel.New registers isn't listed". |
+| Z6 | There is no report on a method that isn't a notification's, on messages that come with an error, on a variable that the method uses in another way, in a function literal, or on a method that the package calls itself outside its tests, as a notification that wraps another does. A call through an interface isn't seen. | Test | `channel/unsure.go`, `channel/channel_test.go`. Controls "a method that takes many notifiables is a notification's", "a function called Messages is a notification's", "a method of another name is a notification's", "a method without a context is a notification's", "a method that returns other messages is a notification's", "a method without an error is a notification's", "messages beside an error are sent", "a function literal's return is the method's", "a variable that another function gets keeps its value", "a function that isn't append appends", "an append to another list keeps the variable's", "a value that is only returned with an error is sent", "a return doesn't end the statements after a value", "a case of a switch has no statements of its own", "a case of a select has no statements of its own", "a list given with ... is a message", "an email in an interface isn't nil", "a method that the package calls is only sent", "a test that calls a method hides its report". |
 
 ## Violations found
 
@@ -1056,6 +1069,47 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a context without the application has no want |
 | a context with the application has a want |
 | the application context page shows a report the analyzer doesn't give |
+| a notifiable in an interface can't receive a channel |
+| a notification.Routes can't receive a channel |
+| a method of a notifiable counts with any signature |
+| a channel takes another route than the framework's |
+| a channel that laravel.New registers isn't listed |
+| a method that takes many notifiables is a notification's |
+| a function called Messages is a notification's |
+| a method of another name is a notification's |
+| a method without a context is a notification's |
+| a method that returns other messages is a notification's |
+| a method without an error is a notification's |
+| a value in a list with an index isn't read |
+| messages beside an error are sent |
+| a function literal's return is the method's |
+| messages that start again keep their first values |
+| an email that is replaced is sent |
+| a list that is replaced is sent |
+| a function that isn't append appends |
+| an append to another list keeps the variable's |
+| a variable's declaration isn't read |
+| a value that is only returned with an error is sent |
+| a return doesn't end the statements after a value |
+| a case of a switch has no statements of its own |
+| a case of a select has no statements of its own |
+| a list given with ... is a message |
+| a variable that another function gets keeps its value |
+| an email that is nil is sent |
+| an email in an interface isn't nil |
+| a nil has a channel |
+| a pointer to a message has the message's channel |
+| a channel of the package for a pointer isn't seen |
+| a channel for one pointer sends another |
+| any generic function makes a channel |
+| a method that the package calls is only sent |
+| a test that calls a method hides its report |
+| a route in an interface has a type |
+| a route without a constant name is read |
+| any map holds routes |
+| a notification that can't be delivered has no want |
+| a notification that is sent has a want |
+| the events page shows a report the analyzer doesn't give |
 | a site has no row in SITES.md |
 | SITES.md has a row for a site that isn't there |
 | a want is the words of no row of SITES.md |
@@ -2270,3 +2324,11 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR250 | Nor is one of a function whose panic has one name or another, by its other arguments or its type: `workflow.ResumeURL`, `workflow.WebhookURL`, and most functions of `model`, such as `model.Create`, which panics as `db.Transaction` when the model has a `Creating` method. Nor is one that may do nothing instead, such as `model.InsertMany`, which returns first for an empty slice (X2). |
 | MR251 | A context without the application isn't seen in a variable that is assigned again, though each value has none, as in `ctx, cancel := context.WithTimeout(ctx, d)` after `ctx := context.Background()`, in one that is declared without a value, in a parameter, or in the result of a function, such as `auth.WithUser(context.Background(), u)` (X4). |
 | MR252 | The context of a `testing.TB` isn't reported, though it has no application when the test is a plain `*testing.T`, as in a helper `func setUp(t testing.TB)` that calls `config.From(t.Context())` (X4). |
+| MR293 | A message that the framework can't deliver isn't reported (Z2) in a list that is a variable, in the result of a function, such as a helper that builds the messages, in a variable that the method gives to a function or reads, as in `len(messages.Channels)`, after a named result's bare `return`, or in an email of an interface type. Nor is one in messages that the method returns only with an error in a variable, as in `return messages, err`, also when the error is nil, an email that a branch later in the source replaces, though it is sent when that branch doesn't run, or one that is returned early and then replaced. |
+| MR294 | Neither is one for a notifiable of an interface type or of a type parameter (Z1), such as a `Notification[any]` sent to a `*models.User` without an address. The send names the type, and the analyzer doesn't read it. |
+| MR295 | A message of any other type that no channel sends isn't reported (Z3), such as a `mail.Message` or a `string` in `Channels`, or a type of the application's own. The application may list a channel for it, most often in another package. |
+| MR296 | A route of the wrong type isn't reported (Z4) in `routes["mail"] = "ops@example.com"`, under a name that isn't a constant, in an interface, or on a channel of the application's own. |
+| MR297 | A notifier, a texter, or a bot that a program makes or calls itself has errors that #4 doesn't plan: a `notification.New` without a mailer (`notification/mail.go:21`), with two channels of one name or message type in `Channels`, or with a zero `Channel` (`notification/notification.go:132`, `:134`, `:136`), one or an `sms.New` without a queue (`notification/queue.go:99`, `sms/sms.go:316`), and `Deliver` or `Run` given a name that isn't registered, or data that doesn't decode (`notification/queue.go:87`, `sms/sms.go:335`, `:339`, `slack/action.go:190`, `:205`). |
+| MR298 | Constants given to `sms` decide errors that #4 doesn't plan: a sender's name that the application doesn't have (`sms/sms.go:249`), which #4 lists as not planned, a control character in `From` (`sms/channel.go:50`), a text that isn't UTF-8, which can't be queued (`sms/sms.go:320`), and an endpoint of Telnyx's that is no URL, which no request reaches (`sms/telnyx.go:76`). So does configuration written as constants, as MR29 says of other packages: an SMS_SENDER that is no sender stops the start (`sms/sms.go:138`), and a Telnyx sender without a key, or without a number or a profile, fails each send (`sms/telnyx.go:57`, `:66`). |
+| MR299 | Constants given to `slack` decide errors that #4 doesn't plan: a nil in `laravel.Options.SlackActions` (`slack/bot.go:105`), an action whose `JobOptions` make it unique (`:116`), a `Reply` or an `Update` of an `Interaction` that a program makes itself (`slack/action.go:147`), and a webhook that is no URL, which no request reaches (`slack/route.go:138`). So does configuration written as constants, as MR29 says of other packages: without a SLACK_CLIENT_ID, `AuthorizeURL` panics (`slack/install.go:55`) and `Install` fails, as it does without a SLACK_CLIENT_SECRET (`:71`), and without a SLACK_BOT_TOKEN each post to a channel fails (`slack/route.go:99`). |
+| MR300 | A channel of the application's own whose route or message encodes as JSON but doesn't decode, such as one with a field of an interface type, fails each queued delivery (`notification/channel.go:95`). #15 plans only the encoding. |
