@@ -71,6 +71,25 @@ func Shadowed() {
 	})
 }
 
+// Started runs its query beside the function of a transaction, which may end first, and
+// Changed has another context in the variable of a transaction's.
+func Started() {
+	_ = db.Transaction(Request, func(ctx context.Context) error {
+		go active.Count(bare) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
+
+		return ctx.Err()
+	})
+}
+
+func Changed() {
+	_ = db.Transaction(Request, func(ctx context.Context) error {
+		ctx = context.WithoutCancel(bare)
+		_, _ = active.Count(bare) // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
+
+		return ctx.Err()
+	})
+}
+
 // Counted counts in a function of the package.
 func Counted() { _, _ = active.Count(bare) } // want `a db\.Table query needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)$`
 

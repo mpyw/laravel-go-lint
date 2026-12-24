@@ -253,7 +253,7 @@ func (c checker) variable(body *ast.BlockStmt, v *types.Var) (b built) {
 func (c checker) check(b built) {
 	info := c.pass.TypesInfo
 	if b.mail != nil && !info.Types[b.mail].IsNil() && !types.IsInterface(info.TypeOf(b.mail)) {
-		c.report(b.mail, channel.Mail.Refuses(c.notifiable))
+		c.report(b.mail, channel.Mail.Refuses(c.pass, c.notifiable))
 	}
 	for _, e := range b.channels {
 		c.report(e, c.listed(e))
@@ -270,7 +270,7 @@ func (c checker) listed(e ast.Expr) string {
 	spelled := jobtype.Spell(message.Type)
 	for _, ch := range channel.Listed {
 		if spelled == ch.Message {
-			return ch.Refuses(c.notifiable)
+			return ch.Refuses(c.pass, c.notifiable)
 		}
 		if message.IsNil() || spelled == "*"+ch.Message && !c.hasChannel(spelled) {
 			return hint.Add(schema.TypeWords("no channel sends %s: register the channel's package, or add the channel to Options.NotificationChannels", message.Type), unsent(e, message))
@@ -287,7 +287,7 @@ func unsent(e ast.Expr, message types.TypeAndValue) string {
 		return "remove the nil"
 	}
 	fix := "put a * before it"
-	if _, ok := ast.Unparen(e).(*ast.UnaryExpr); ok {
+	if address, ok := ast.Unparen(e).(*ast.UnaryExpr); ok && address.Op == token.AND {
 		fix = "remove the &"
 	}
 

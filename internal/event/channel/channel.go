@@ -6,6 +6,8 @@ import (
 	"go/types"
 	"path"
 
+	"golang.org/x/tools/go/analysis"
+
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
@@ -46,18 +48,19 @@ var Listed = []Channel{
 // notification.Routes has a route or skips the channel. TypeWords gives nothing for a
 // type that mentions a type parameter. The framework asserts t to an interface, which
 // looks in the same method set as the reflection that jobtype follows.
-func (c Channel) Refuses(t types.Type) string {
+func (c Channel) Refuses(pass *analysis.Pass, t types.Type) string {
 	if types.IsInterface(t) || jobtype.Spell(t) == Notification+".Routes" || jobtype.Signature(t, c.Method) == "() "+c.Route {
 		return ""
 	}
 
-	return hint.Add(schema.TypeWords("%s can't receive the %s channel: implement %s", t, c.Name, c.Notifiable), c.fix(t))
+	return hint.Add(schema.TypeWords("%s can't receive the %s channel: implement %s", t, c.Name, c.Notifiable), c.fix(pass, t))
 }
 
 // fix returns the hint that says how a notifiable of type t can receive c, or "" when
 // its type can't have the method: only a type with a name can, and no pointer or
-// interface, and none with a field of the method's name.
-func (c Channel) fix(t types.Type) string {
+// interface, and none with a field of the method's name. The user can't give a type of
+// another module a method, but can send to a notification.Routes in its place.
+func (c Channel) fix(pass *analysis.Pass, t types.Type) string {
 	if jobtype.PointerSignature(t, c.Method) == "() "+c.Route {
 		return schema.TypeWords("take a *%s in Messages, since %s has a pointer receiver", t, c.Method)
 	}
@@ -68,6 +71,9 @@ func (c Channel) fix(t types.Type) string {
 	named, ok := declared.(*types.Named)
 	if !ok {
 		return ""
+	}
+	if !hint.Editable(pass, named) {
+		return "take a notification.Routes in Messages, which holds the " + c.Name + " route"
 	}
 	switch named.Underlying().(type) {
 	case *types.Pointer, *types.Interface:

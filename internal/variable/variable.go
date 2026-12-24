@@ -7,6 +7,8 @@ import (
 	"go/token"
 	"go/types"
 	"slices"
+
+	"golang.org/x/tools/go/analysis"
 )
 
 // Changed reports whether code, such as a function's body, assigns v, assigns
@@ -39,4 +41,14 @@ func Changed(info *types.Info, code ast.Node, v *types.Var) bool {
 	})
 
 	return found
+}
+
+// Names reports whether the name of the parameter id, written at pos in code, stands for
+// what the parameter was given: it has a name that can be used, no other variable has
+// that name there, and code doesn't change it.
+func Names(pass *analysis.Pass, code ast.Node, id *ast.Ident, pos token.Pos) bool {
+	v := pass.TypesInfo.Defs[id].(*types.Var)
+	_, seen := pass.Pkg.Scope().Innermost(pos).LookupParent(id.Name, pos)
+
+	return seen == v && !Changed(pass.TypesInfo, code, v)
 }

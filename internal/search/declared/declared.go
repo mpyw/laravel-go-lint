@@ -7,6 +7,7 @@
 package declared
 
 import (
+	"cmp"
 	"fmt"
 	"go/types"
 	"reflect"
@@ -139,15 +140,16 @@ func (m *Model) Refused(column string, use Use, unnamed string) Problem {
 	if at := slices.IndexFunc(m.columns, func(c schema.ColumnField) bool { return c.Column == column }); at >= 0 {
 		return Problem{Words: schema.TypeWords("a search of `%s` can't %s on `%s`, which isn't tagged `search:%q`; add `%[4]s` to the search tag of `%[6]s`'s `%[5]s` field", m.typ, use.action, column, use.option, m.columns[at].Field.Name(), m.tagged)}
 	}
-	near := suggest.Hint(suggest.Nearest(column, m.allowed(use)))
+	near := suggest.Nearest(column, m.allowed(use))
 	if m.document {
-		return Problem{schema.TypeWords("`%s` has no field for `%s`; `%s`'s SearchDocument returns a `%[1]s`, whose fields replace the model's in the index, so add the field to `%[1]s`, tagged `search:%[4]q`", m.tagged, column, m.typ, use.option), near}
+		return Problem{schema.TypeWords("`%s` has no field for `%s`; `%s`'s SearchDocument returns a `%[1]s`, whose fields replace the model's in the index, so add the field to `%[1]s`, tagged `search:%[4]q`", m.tagged, column, m.typ, use.option), suggest.Hint(near)}
 	}
+	fix := suggest.Hint(near)
 	if unnamed != "" {
-		near = fmt.Sprintf("give %s a column, such as %q: without one, it sorts by %s", unnamed, m.key, column)
+		fix = fmt.Sprintf("give %s a column, such as %q: without one, it sorts by %s", unnamed, cmp.Or(near, m.key), column)
 	}
 
-	return Problem{schema.TypeWords("`%s` has no column `%s`", m.tagged, column), near}
+	return Problem{schema.TypeWords("`%s` has no column `%s`", m.tagged, column), fix}
 }
 
 // allows reports whether a search may use column so. The key's needs no tag.

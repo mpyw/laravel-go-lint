@@ -16,6 +16,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/root"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/table"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
 // Run reports each context that has no application and is given to a function
@@ -60,6 +61,10 @@ func joined(pass *analysis.Pass, call inspector.Cursor, name string, arg ast.Exp
 		if _, ok := at.Node().(*ast.FuncLit); ok {
 			break
 		}
+		// The transaction may end before a goroutine's query.
+		if _, ok := at.Node().(*ast.GoStmt); ok {
+			return ""
+		}
 		at = at.Parent()
 	}
 	work, ok := at.Node().(*ast.FuncLit)
@@ -75,12 +80,7 @@ func joined(pass *analysis.Pass, call inspector.Cursor, name string, arg ast.Exp
 		return ""
 	}
 	own := work.Type.Params.List[0].Names
-	if len(own) == 0 {
-		return ""
-	}
-	// Another variable may have its name there.
-	_, seen := pass.Pkg.Scope().Innermost(arg.Pos()).LookupParent(own[0].Name, arg.Pos())
-	if seen != pass.TypesInfo.Defs[own[0]] {
+	if len(own) == 0 || !variable.Names(pass, work.Body, own[0], arg.Pos()) {
 		return ""
 	}
 

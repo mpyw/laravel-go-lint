@@ -327,7 +327,7 @@ control "a nil has a message to send" internal/event/message/message.go \
     's/(func unsent[^\n]*\n\t)if message\.IsNil\(\) \{/$1if false {/' \
     go test -count=1 ./notification
 control "a pointer in a variable has an & to remove" internal/event/message/message.go \
-    's/(\.\(\*ast\.UnaryExpr\); ok) \{/$1 || fix != "" {/' \
+    's/if address, ok := [^\n]* \{/if fix != "" {/' \
     go test -count=1 ./notification
 control "a text with a type of its own goes in a slack.Route" internal/event/route/route.go \
     's/ && jobtype\.Spell\(t\) == "string"//' \
@@ -336,7 +336,7 @@ control "the text of any route goes in a slack.Route" internal/event/route/route
     's/c\.Name == "slack" && //' \
     go test -count=1 ./notification
 control "a report on a method names only the event that embeds it" internal/event/optional/optional.go \
-    's/if types\.Identical\(declarer, t\) \{/if declarer != nil {/' \
+    's/case types\.Identical\(declarer, t\) &&/case declarer != nil \&\&/' \
     go test -count=1 ./event
 control "a pointer declares the methods with a pointer receiver" internal/queue/jobtype/jobtype.go \
     's/(func Declarer[^\n]*\n[^\n]*\n[^\n]*; ok) \{/$1 \&\& false {/' \
@@ -372,7 +372,7 @@ control "a check of an interface is one of a basic type" internal/app/prompt/pro
     's/if ok && basic\.Info/if (ok || true) \&\& basic.Info/' \
     go test -count=1 ./consoleprompt
 control "a function without a context has one to use" internal/app/work/work.go \
-    's/case own == nil:\n\t\treturn ""\n//' \
+    's/case own == nil \|\| /case /' \
     go test -count=1 ./backgroundctx
 control "the context of work has a name" internal/app/work/work.go \
     's/case unnamed\(own\):/case false:/' \
@@ -405,11 +405,68 @@ control "a function that is called at once is given to one" internal/appcontext/
     's/if fn == nil \|\| !strings/if !strings/' \
     go test -count=1 ./appcontext
 control "a transaction's context without a name can be passed" internal/appcontext/entry/entry.go \
-    's/if len\(own\) == 0 \{/if false {/' \
+    's/if len\(own\) == 0 \|\| /if /' \
     go test -count=1 ./appcontext
-control "a variable of the name of a transaction's context is it" internal/appcontext/entry/entry.go \
-    's/if seen != pass\.TypesInfo\.Defs\[own\[0\]\] \{/if seen == nil {/' \
+control "a variable of the name of a transaction's context is it" internal/variable/variable.go \
+    's/return seen == v && /return seen != nil \&\& /' \
     go test -count=1 ./appcontext
+control "a context that a function passes on has no transaction" internal/app/work/work.go \
+    's/ \|\| !c\.lent\[own\.Pos\(\)\]:/:/' \
+    go test -count=1 ./backgroundctx
+control "the cache takes the transaction out of its context" internal/app/work/work.go \
+    's/slices\.Contains\(c\.over, from\) \|\| //' \
+    go test -count=1 ./backgroundctx
+control "a transaction in the work lends no context" internal/app/work/work.go \
+    's/; opens \|\| to\.inside \{/; to.inside {/' \
+    go test -count=1 ./backgroundctx
+control "a request has an ended transaction" internal/app/work/work.go \
+    's/ && !ended\.Is\(from\.Type\(\), ended\.Request\) \{/ {/' \
+    go test -count=1 ./backgroundctx
+control "a work's context has its name anywhere" internal/app/work/work.go \
+    's/case (!variable\.Names\([^\n]*):/case $1 \&\& false:/' \
+    go test -count=1 ./backgroundctx
+control "a context that is assigned is the one that was given" internal/variable/variable.go \
+    's/ && !Changed\(pass\.TypesInfo, code, v\)\n\}\n$/\n}\n/' \
+    go test -count=1 ./backgroundctx
+control "a goroutine ends before its transaction" internal/appcontext/entry/entry.go \
+    's/(\.\(\*ast\.GoStmt\); ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./appcontext
+control "a message from a channel has an & to remove" internal/event/message/message.go \
+    's/ && address\.Op == token\.AND \{/ \&\& address != nil {/' \
+    go test -count=1 ./notification
+control "a type of another module can have a method" internal/event/channel/channel.go \
+    's/if !hint\.Editable\(pass, named\) \{/if false {/' \
+    go test -count=1 ./notification
+control "an interface without a name can be edited" internal/event/optional/optional.go \
+    's/case hint\.Editable\(pass, declarer\):/case true:/' \
+    go test -count=1 ./event
+control "an event without a name can declare a method" internal/event/optional/optional.go \
+    's/(\n\t)case hint\.Editable\(pass, t\):/$1case t != nil:/' \
+    go test -count=1 ./event
+control "a type of any module is the user's" internal/hint/hint.go \
+    's/return path == module \|\| strings\.HasPrefix\(path, module\+"\/"\)/return path != "" || strings.HasPrefix(path, module)/' \
+    go test -count=1 ./internal/hint
+control "a module whose name starts with the user's is the user's" internal/hint/hint.go \
+    's/module\+"\/"/module/' \
+    go test -count=1 ./internal/hint
+control "a type that Go declares has a package" internal/hint/hint.go \
+    's/ \|\| named\.Obj\(\)\.Pkg\(\) == nil \{/ {/' \
+    go test -count=1 ./internal/hint
+control "a pass without a module has one" internal/hint/hint.go \
+    's/if pass\.Module != nil && /if /' \
+    go test -count=1 ./internal/hint
+control "a duration is a number to parse" internal/app/prompt/prompt.go \
+    's/types\.Unalias\(checked\)\.\(\*types\.Basic\)/checked.Underlying().(*types.Basic)/' \
+    go test -count=1 ./consoleprompt
+control "a document that is no struct has another signature" internal/search/declared/method.go \
+    's/fix = schema\.TypeWords\("make %s a struct", doc\)/_ = doc/' \
+    go test -count=1 ./searchmodel
+control "a document of another package can be a struct" internal/search/declared/method.go \
+    's/ok && doc\.Obj\(\)\.Pkg\(\) == sig\.Recv\(\)\.Pkg\(\) \{/ok {/' \
+    go test -count=1 ./searchmodel
+control "Latest has no near column" internal/search/declared/declared.go \
+    's/cmp\.Or\(near, m\.key\)/cmp.Or(m.key, near)/' \
+    go test -count=1 ./searchquery
 control "the models page shows a report the analyzer doesn't give" docs/models.md \
     's/its relationships are user, comments \(did you mean "comments"\?\)<\/code>/its relationships are user, comments<\/code>/' \
     go test -count=1 ./internal/readme

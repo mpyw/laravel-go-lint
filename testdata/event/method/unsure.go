@@ -146,3 +146,12 @@ func Unsure(ctx context.Context) error {
 
 	return nil
 }
+
+// Unnamed dispatches an event of a type without a name, whose method is of another one.
+// No declaration can be changed, so the report has no fix.
+func Unnamed(ctx context.Context) error {
+	return event.Dispatch(ctx, struct{ Asker }{}) // want `the framework never calls the AtDispatch method of struct\{method\.Asker\}, since it has another signature, so inside a transaction, its listeners wait for the commit$`
+}
+
+// An Asker is the type of an interface without a name.
+type Asker = interface{ AtDispatch() (bool, error) }

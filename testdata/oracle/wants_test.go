@@ -30,7 +30,7 @@ var unrun = map[string][]string{
 	"no case gives its rules a value":             {"validation/dated.queried", "validation/upload.forms", "validation/upload.queried"},
 	"its call panics only for some arguments":     {"validation/each.unmet"},
 	"two analyzers report its uses":               {"app/background.Forms", "app/background.Shared"},
-	"its want is in a function inside the case":   {"appcontext/unbound.Shadowed"},
+	"its want is in a function inside the case":   {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started"},
 	"it ends the process":                         {"schedule/tick.Main", "infra/rate.VAT"},
 	"no package can import a command":             {"validation/command.form"},
 	"no package can import a test":                {"route/named.Stubs"},

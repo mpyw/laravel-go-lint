@@ -7,6 +7,7 @@
 package optional
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/event/given"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/json/encode"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
@@ -104,15 +106,23 @@ func (m method) consequence(t types.Type) string {
 	return m.without
 }
 
-// named returns what a report calls m of t where it says what to change: short, or
-// the method of the type that declares it, when t only embeds that type.
-func (m method) named(short string, t types.Type) string {
+// fix is the end of a report on m of t: a colon, and change, whose %s is what changes. That
+// is it, or, when t only embeds the type that declares m, that type's method. When the user
+// can't edit that type, t can declare a method of its own. When t isn't editable either,
+// there is no fix.
+func (m method) fix(pass *analysis.Pass, t types.Type, it, change string) string {
 	declarer := jobtype.Declarer(jobtype.Method(addressed(t), m.name))
-	if types.Identical(declarer, t) {
-		return short
+	switch {
+	case types.Identical(declarer, t) && hint.Editable(pass, t):
+	case hint.Editable(pass, declarer):
+		it = "the " + m.name + " method of " + given.Name(declarer)
+	case hint.Editable(pass, t):
+		return ": declare " + m.source() + " on " + given.Name(t)
+	default:
+		return ""
 	}
 
-	return "the " + m.name + " method of " + given.Name(declarer)
+	return ": " + fmt.Sprintf(change, it)
 }
 
 // Run reports each optional method that the framework never calls: one with another
@@ -207,7 +217,7 @@ func addressed(t types.Type) types.Type {
 // pointer receiver. The what says what the value is.
 func reportReceiver(pass *analysis.Pass, t types.Type, m method, what string, at ast.Node) {
 	if jobtype.PointerSignature(t, m.name) == m.signature() {
-		pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has a pointer receiver and the %s is a value, so %s: give %s a value receiver", m.name, given.Name(t), what, m.consequence(t), m.named("the method", t))
+		pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has a pointer receiver and the %s is a value, so %s%s", m.name, given.Name(t), what, m.consequence(t), m.fix(pass, t, "the method", "give %s a value receiver"))
 	}
 }
 
@@ -222,7 +232,7 @@ func reportSignature(pass *analysis.Pass, t types.Type, m method, at ast.Node) {
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = pointer.Elem()
 	}
-	pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has another signature, so %s: declare %s as %s", m.name, given.Name(t), m.consequence(t), m.named("it", t), m.source())
+	pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has another signature, so %s%s", m.name, given.Name(t), m.consequence(t), m.fix(pass, t, "it", "declare %s as "+m.source()))
 }
 
 // calls reports whether the package uses fn itself. A test that does says nothing of

@@ -30,6 +30,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/app/ended"
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
+	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
 // A moment is when work runs, as a report on a request says it. It is empty for
@@ -82,7 +83,7 @@ func Run(pass *analysis.Pass) {
 		if work == nil {
 			return true
 		}
-		c := check{pass: pass, functions: functions}
+		c := check{pass: pass, functions: functions, lent: map[token.Pos]bool{}}
 		c.enter(stack)
 		// Work that starts a variable of the package is in no function.
 		if c.body != nil {
@@ -138,6 +139,9 @@ type check struct {
 	// Openers are the contexts that open the transactions around the work, as
 	// dbtransaction reads them. It reports most uses of one.
 	openers []opener
+	// Lent holds where each parameter starts that is a context without an ended
+	// transaction, given by the framework to a function around a call or in the work.
+	lent map[token.Pos]bool
 }
 
 // An opener is the context that opens a transaction, and where the function that
@@ -165,6 +169,11 @@ func (c *check) enter(stack []ast.Node) {
 		case *ast.FuncDecl:
 			c.body = n.Body
 		case *ast.CallExpr:
+			// A call outside any function is in no transaction.
+			if c.body == nil {
+				continue
+			}
+			c.lend(n)
 			work, to := given(info, n)
 			if work == nil {
 				continue
@@ -192,6 +201,32 @@ func (c *check) enter(stack []ast.Node) {
 				opened[info.Defs[name].(*types.Var)] = by.Param
 			}
 		}
+	}
+}
+
+// lend notes the context that call gives its function literal, when that has no ended
+// transaction. The framework takes the transaction out of the context of work that waits
+// for a commit, and of a request's. A transaction, and a function of the cache, which may
+// run at once, pass on the context that they are given: it has to be a lent one, or a
+// request. A context given to any other function may be passed on too, and isn't lent.
+func (c *check) lend(call *ast.CallExpr) {
+	info := c.pass.TypesInfo
+	work, to := given(info, call)
+	if opens := opensTransaction(info, call); opens || to.inside {
+		args := entry.Args(info, call)
+		from := c.functions.Source(c.body, args[0])
+		if from == nil || slices.Contains(c.over, from) || !c.lent[from.Pos()] && !ended.Is(from.Type(), ended.Request) {
+			return
+		}
+		if opens {
+			work, _ = ast.Unparen(args[len(args)-1]).(*ast.FuncLit)
+		}
+	}
+	if work == nil {
+		return
+	}
+	if own := contextOf(info, work.Type); own != nil {
+		c.lent[own.Pos()] = true
 	}
 }
 
@@ -236,6 +271,7 @@ func (c *check) run(fn *ast.FuncLit, own *ast.Field) {
 			if work, _ := given(info, n); work != nil {
 				return false
 			}
+			c.lend(n)
 			for _, given := range c.functions.Given(n) {
 				if message := c.message(own, given); message != "" {
 					c.pass.ReportRangef(given.Arg, "%s", message)
@@ -260,7 +296,7 @@ func (c *check) message(own *ast.Field, given ended.Given) string {
 	case !takesRequest(given) && slices.ContainsFunc(c.openers, func(o opener) bool { return o.bypasses(from) }):
 		return ""
 	case given.Joins && slices.Contains(c.over, v):
-		return hint.Add(errTransactionEnded, outlives(own, given.Arg))
+		return hint.Add(errTransactionEnded, c.outlives(own, given.Arg))
 	case !ended.Is(v.Type(), ended.Request) || v.Pos() > c.start:
 		return ""
 	}
@@ -270,14 +306,17 @@ func (c *check) message(own *ast.Field, given ended.Given) string {
 
 // outlives is the hint for arg, the context of a transaction that has ended, in work
 // that runs after the commit: the context that the work can use. The framework says to
-// run the work after the commit, which it does. A function of AfterResponse is given no
-// context, and gets no hint.
-func outlives(own *ast.Field, arg ast.Expr) string {
+// run the work after the commit, which it does. There is no hint when own is nil, as in a
+// function of AfterResponse, when it may have the ended transaction too, or when its name
+// stands for another context at arg.
+func (c *check) outlives(own *ast.Field, arg ast.Expr) string {
 	switch {
-	case own == nil:
+	case own == nil || !c.lent[own.Pos()]:
 		return ""
 	case unnamed(own):
 		return "name the context of this function literal, and use it instead of " + types.ExprString(arg)
+	case !variable.Names(c.pass, c.body, own.Names[0], arg.Pos()):
+		return ""
 	}
 
 	return "use " + own.Names[0].Name + " instead of " + types.ExprString(arg) + ", whose transaction has ended"

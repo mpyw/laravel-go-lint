@@ -173,7 +173,7 @@ var Lists = []func() laravel.Options{
 			Title  string   `search:"text"`
 			Labels []string `search:"filterable"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Labels is a \[\]string, which an index can't hold: tag a string, number, bool, or time.Time field(?<hint> \(remove the search tag of Labels\))$`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Labels is a \[\]string, which an index can't hold: tag a string, number, bool, or time.Time field$`
 	},
 	func() laravel.Options {
 		type Post struct {
@@ -181,7 +181,7 @@ var Lists = []func() laravel.Options{
 			Title string          `search:"text"`
 			Extra json.RawMessage `search:"filterable"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Extra is a jsontext.Value, which an index can't hold: tag a string, number, bool, or time.Time field(?<hint> \(remove the search tag of Extra\))$`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Extra is a jsontext.Value, which an index can't hold: tag a string, number, bool, or time.Time field$`
 	},
 	func() laravel.Options {
 		type Post struct {
@@ -189,7 +189,7 @@ var Lists = []func() laravel.Options{
 			Title string     `search:"text"`
 			Wave  complex128 `search:"filterable"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Wave is a complex128, which an index can't hold: tag a string, number, bool, or time.Time field(?<hint> \(remove the search tag of Wave\))$`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Wave is a complex128, which an index can't hold: tag a string, number, bool, or time.Time field$`
 	},
 	func() laravel.Options {
 		type Post struct {
@@ -197,7 +197,7 @@ var Lists = []func() laravel.Options{
 			Title string   `search:"text"`
 			Place *uintptr `search:"sortable"`
 		}
-		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Place is a \*uintptr, which an index can't hold: tag a string, number, bool, or time.Time field(?<hint> \(remove the search tag of Place\))$`
+		return laravel.Options{Searchable: []any{Post{}}} // want `tags.Post.Place is a \*uintptr, which an index can't hold: tag a string, number, bool, or time.Time field$`
 	},
 	// No field that the terms match.
 	func() laravel.Options {

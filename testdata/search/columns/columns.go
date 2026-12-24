@@ -100,6 +100,14 @@ var Searches = []func(ctx context.Context) error{
 		_, err := search.Query[models.Ticket]("go").Oldest().Get(ctx) // want "`models.Ticket` has no column `created_at`(?<hint> \\(give Oldest a column, such as \"code\": without one, it sorts by created_at\\))$"
 		return err
 	},
+	func(ctx context.Context) error {
+		_, err := search.Query[models.Dated]("go").Latest().Get(ctx) // want "`models.Dated` has no column `created_at`(?<hint> \\(give Latest a column, such as \"created\": without one, it sorts by created_at\\))$"
+		return err
+	},
+	func(ctx context.Context) error {
+		_, err := search.Query[models.Dated]("go").Latest("created").Get(ctx)
+		return err
+	},
 	// The fields of a document take the place of the model's.
 	func(ctx context.Context) error {
 		_, err := search.Query[models.Article]("go").WhereEq("notes", "a").Get(ctx) // want "a search of `models.Article` can't filter on `notes`, which isn't tagged `search:\"filterable\"`; add `filterable` to the search tag of `models.ArticleDocument`'s `Notes` field"

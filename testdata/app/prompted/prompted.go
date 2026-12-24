@@ -6,6 +6,7 @@ package prompted
 import (
 	"context"
 	"strconv"
+	"time"
 
 	"go.laravel.com/console"
 )
@@ -106,6 +107,11 @@ var Prompts = []func(ctx context.Context, c *console.Console) error{
 	},
 	func(ctx context.Context, c *console.Console) error {
 		_, err := c.Ask(ctx, "Sure?", console.Validate[bool](nil)) // want `the prompt "Sure\?" validates its answers as bool, but they're string(?<hint> \(give Validate a func\(string\) error\))$`
+
+		return err
+	},
+	func(ctx context.Context, c *console.Console) error {
+		_, err := c.Ask(ctx, "How long?", console.Validate[time.Duration](nil)) // want `the prompt "How long\?" validates its answers as time\.Duration, but they're string(?<hint> \(give Validate a func\(string\) error\))$`
 
 		return err
 	},

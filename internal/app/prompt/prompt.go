@@ -175,10 +175,11 @@ func (p prompt) validate(call *ast.CallExpr) {
 }
 
 // checking is the hint for a check of the type checked, which says what to give
-// Validate. One that wants a number of a text has to read it.
+// Validate. One that wants a number of a text has to read it. A type with a name
+// may be no number to the user, as time.Duration.
 func (p prompt) checking(checked types.Type) string {
 	fix := "give Validate a func(%v) error"
-	basic, ok := checked.Underlying().(*types.Basic)
+	basic, ok := types.Unalias(checked).(*types.Basic)
 	if ok && basic.Info()&types.IsNumeric != 0 && types.Identical(p.answer, types.Typ[types.String]) {
 		fix += ", and parse the number in it"
 	}

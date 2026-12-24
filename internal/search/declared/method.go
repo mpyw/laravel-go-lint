@@ -17,6 +17,7 @@ func (m *Model) readDocumentMethod(name string) {
 	if sig == nil {
 		return
 	}
+	fix := methodHint("SearchDocument")
 	// The type of a variadic parameter is a slice.
 	if sig.Params().Len() == 1 && jobtype.Spell(sig.Params().At(0).Type()) == "context.Context" &&
 		sig.Results().Len() == 2 && jobtype.Spell(sig.Results().At(1).Type()) == "error" {
@@ -24,9 +25,13 @@ func (m *Model) readDocumentMethod(name string) {
 			m.tagged, m.document = doc, true
 			return
 		}
+		// The method has the signature already, but for what its document is.
+		if doc, ok := types.Unalias(sig.Results().At(0).Type()).(*types.Named); ok && doc.Obj().Pkg() == sig.Recv().Pkg() {
+			fix = schema.TypeWords("make %s a struct", doc)
+		}
 	}
 	m.unread = true
-	m.problem(methodHint("SearchDocument"), "%s's SearchDocument has the wrong signature: it's func (%s) SearchDocument(ctx context.Context) (%[2]sDocument, error), returning a struct with search tags", m.typ, name)
+	m.problem(fix, "%s's SearchDocument has the wrong signature: it's func (%s) SearchDocument(ctx context.Context) (%[2]sDocument, error), returning a struct with search tags", m.typ, name)
 }
 
 // readMethods mirrors the checks of the other methods (search/search.go:215). s is

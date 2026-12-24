@@ -179,7 +179,7 @@ laravel.New(laravel.Options{
 ```
 
 </td>
-<td><code>requests.Post.Tags is a []string, which an index can't hold: tag a string, number, bool, or time.Time field (remove the search tag of Tags)</code></td>
+<td><code>requests.Post.Tags is a []string, which an index can't hold: tag a string, number, bool, or time.Time field</code></td>
 </tr>
 <tr>
 <td>

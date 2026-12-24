@@ -5,6 +5,7 @@ package outlived
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"go.laravel.com"
@@ -271,6 +272,78 @@ var Handlers = []func(r *web.Request) error{
 			})
 
 			return nil
+		})
+	},
+	// The function of the cache is given what the cache is given, the ended transaction.
+	func(r *web.Request) error {
+		return db.Transaction(r, func(tx context.Context) error {
+			return db.AfterCommit(tx, func(context.Context) error {
+				_, err := cache.Remember(tx, "count", time.Hour, func(ctx context.Context) (int, error) {
+					Ran()
+
+					return model.Query[Order]().Count(tx) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+				})
+
+				return err
+			})
+		})
+	},
+	func(r *web.Request) error {
+		return db.Transaction(r, func(tx context.Context) error {
+			return db.AfterCommit(tx, func(ctx context.Context) error {
+				_, err := cache.Flexible(tx, "fresh", time.Hour, time.Hour, func(ctx context.Context) (int, error) {
+					Ran()
+
+					return model.Query[Order]().Count(tx) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+				})
+
+				return err
+			})
+		})
+	},
+	func(r *web.Request) error {
+		return db.Transaction(r, func(tx context.Context) error {
+			return db.AfterCommit(tx, func(ctx context.Context) error {
+				return db.Transaction(ctx, func(inner context.Context) error {
+					Ran()
+
+					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use inner instead of tx, whose transaction has ended\))$`
+				})
+			})
+		})
+	},
+	func(r *web.Request) error {
+		return db.Transaction(r, func(tx context.Context) error {
+			return db.AfterCommit(tx, func(context.Context) error {
+				return db.Transaction(r, func(inner context.Context) error {
+					Ran()
+
+					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use inner instead of tx, whose transaction has ended\))$`
+				})
+			})
+		})
+	},
+	// The name of the work's context stands for another one.
+	func(r *web.Request) error {
+		return db.Transaction(r, func(tx context.Context) error {
+			return db.AfterCommit(tx, func(ctx context.Context) error {
+				Ran()
+				ctx = tx
+
+				return errors.Join(ctx.Err(), model.Create(tx, &Order{})) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+			})
+		})
+	},
+	func(r *web.Request) error {
+		return db.Transaction(r, func(tx context.Context) error {
+			return db.AfterCommit(tx, func(ctx context.Context) error {
+				Ran()
+				if ctx := tx; ctx != nil {
+					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+				}
+
+				return ctx.Err()
+			})
 		})
 	},
 }

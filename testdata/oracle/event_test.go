@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"regexp"
 	"strings"
 	"testing"
@@ -14,6 +15,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/notification"
 	"go.laravel.com/notificationtest"
+	"go.laravel.com/sms"
 
 	"example.com/app/event/channel"
 	"example.com/app/event/ondemand"
@@ -53,6 +55,8 @@ func notifying(t *testing.T, channels ...notification.Channel) context.Context {
 // analyzer is silent on them, and the framework panics on some.
 func TestANotificationThatCantBeDeliveredPanics(t *testing.T) {
 	user, member := &channel.User{ID: 1}, &channel.Member{}
+	sent := make(chan *sms.Text, 1)
+	sent <- &sms.Text{Body: "Paid"}
 	cases := []sending{
 		sendingOf(channel.Paid.Messages, channel.Paid{}, user),
 		sendingOf((*channel.Received).Messages, &channel.Received{}, user),
@@ -66,6 +70,7 @@ func TestANotificationThatCantBeDeliveredPanics(t *testing.T) {
 		sendingOf(channel.ShopPaid.Messages, channel.ShopPaid{}, channel.Shop{}),
 		sendingOf(channel.BossTexted.Messages, channel.BossTexted{}, channel.Boss{}),
 		sendingOf(channel.CardTexted.Messages, channel.CardTexted{}, channel.Card{}),
+		sendingOf(channel.LinkPaid.Messages, channel.LinkPaid{}, &url.URL{}),
 		sendingOf(channel.AllPaid.Messages, channel.AllPaid{}, []channel.User{*user}),
 		sendingOf(channel.PointerPaid.Messages, channel.PointerPaid{}, channel.UserPointer(user)),
 		sendingOf(channel.ReachablePaid.Messages, channel.ReachablePaid{}, new(channel.Reachable)),
@@ -78,6 +83,7 @@ func TestANotificationThatCantBeDeliveredPanics(t *testing.T) {
 		sendingOf(channel.Switched.Messages, channel.Switched{}, user),
 		sendingOf(channel.Pointed.Messages, channel.Pointed{}, member),
 		sendingOf(channel.Held.Messages, channel.Held{}, member),
+		sendingOf(channel.Sent.Messages, channel.Sent{Texts: sent}, member),
 		sendingOf(channel.Copied.Messages, channel.Copied{}, member),
 		sendingOf[any](channel.PointedPost.Messages, channel.PointedPost{}, member),
 		sendingOf(channel.Missing.Messages, channel.Missing{}, notification.Routes{}),

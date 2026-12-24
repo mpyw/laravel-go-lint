@@ -281,6 +281,15 @@ func (*Titled) BroadcastAs() string {
 // BroadcastOn gives the event's channels.
 func (Listed) BroadcastOn() []broadcast.Channel { return orders() }
 
+// A Mixer is embedded in an event for its method, and its type has no name.
+type (
+	Mixer = interface{ BroadcastVia() int }
+	Fused struct{ Mixer }
+)
+
+// BroadcastOn gives the event's channels.
+func (Fused) BroadcastOn() []broadcast.Channel { return orders() }
+
 // A Dispatch gives the framework an event.
 type Dispatch struct {
 	Event any
@@ -318,6 +327,9 @@ var Dispatches = []Dispatch{
 	}},
 	{Listed{}, func(ctx context.Context) error {
 		return event.Dispatch(ctx, Listed{Titled{ID: 1}}) // want `the framework never calls the BroadcastAs method of method\.Listed, since it has a pointer receiver and the event is a value, so the event is broadcast under the name of its type: give the BroadcastAs method of method\.Titled a value receiver$`
+	}},
+	{Fused{}, func(ctx context.Context) error {
+		return event.Dispatch(ctx, Fused{}) // want `the framework never calls the BroadcastVia method of method\.Fused, since it has another signature, so the event doesn't choose its connection: declare BroadcastVia\(\) string on method\.Fused$`
 	}},
 }
 

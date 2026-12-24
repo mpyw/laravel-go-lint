@@ -64,7 +64,7 @@ func (m *Model) readTag(f *types.Var, tag string, key bool) (tagField, bool) {
 	case read.text && (!ok || basic.Kind() != types.String):
 		return refuse("", " is tagged to match text, but it's a %s: tag a string field", f.Type())
 	case !tagIndexable(f.Type()):
-		return refuse("remove the search tag of "+f.Name(), " is a %s, which an index can't hold: tag a string, number, bool, or time.Time field", f.Type())
+		return refuse("", " is a %s, which an index can't hold: tag a string, number, bool, or time.Time field", f.Type())
 	}
 
 	return read, true

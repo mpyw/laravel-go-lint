@@ -83,7 +83,7 @@ func TestTheBootRefusesTheSearchableModelsReported(t *testing.T) {
 // TestASearchFailsOnTheColumnReported runs each search on an application that lists its
 // model. One with a want fails with exactly that error.
 func TestASearchFailsOnTheColumnReported(t *testing.T) {
-	app, err := searchApp(laravel.Options{Searchable: []any{models.Post{}, models.Ticket{}, models.Article{}}})
+	app, err := searchApp(laravel.Options{Searchable: []any{models.Post{}, models.Ticket{}, models.Dated{}, models.Article{}}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -138,6 +138,7 @@ Keep the docs and the analyzers' behavior in sync: each report the README and th
 - Words of ours have the shape `<what fails or never happens>, since <the one cause>: <what to change, by name, and what to write there>`. When no fix is certain, leave out the colon and what follows it.
 - Words of the framework stay as they are, whole. When they mislead, or don't show the cause, add a hint with `hint.Add` of `internal/hint`: a few words of ours in parentheses, such as `(remove the &: a channel sends sms.Text)`. Prefer a command. Aim for less than 80 characters.
 - Add a hint only when the analyzer knows the cause. Read in the framework's source that the fix works, and add a case with the fix applied, which has no report and passes the oracle.
+- Follow the hint in odd code too: does it work then, and does no other analyzer ask for the opposite? Never tell the user to edit a type that `hint.Editable` refuses, or to use a name that stands for something else there. When you aren't sure, add no hint.
 - Mark the hint in the want as the last group, with a `$` after it: `` // want `the framework's words(?<hint> \(remove the &\))$` ``. The oracle and `internal/sites` compare what is before the group. `TestNoWantLeavesOutAHint` fails for a want without the hint of its report.
 - Name the type that declares a method, not one that embeds it, when the fix is at the method.
 

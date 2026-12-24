@@ -5,6 +5,7 @@ package channel
 import (
 	"context"
 	"errors"
+	"net/url"
 
 	"go.laravel.com/mail"
 	"go.laravel.com/notification"
@@ -189,6 +190,14 @@ func (CardTexted) Messages(context.Context, Card) (notification.Messages, error)
 	return notification.Messages{Channels: []any{sms.Text{Body: "Paid"}}}, nil // want `channel\.Card can't receive the sms channel: implement sms\.Notifiable$`
 }
 
+// LinkPaid emails a type of another module.
+type LinkPaid struct{}
+
+// Messages builds the email.
+func (LinkPaid) Messages(context.Context, *url.URL) (notification.Messages, error) {
+	return notification.Messages{Mail: Receipt{Number: "1"}}, nil // want `\*url\.URL can't receive the mail channel: implement mail\.Recipient(?<hint> \(take a notification\.Routes in Messages, which holds the mail route\))$`
+}
+
 // AllPaid emails several users as one notifiable.
 type AllPaid struct{}
 
@@ -305,6 +314,14 @@ func (Held) Messages(context.Context, *Member) (notification.Messages, error) {
 	text := &sms.Text{Body: "Paid"}
 
 	return notification.Messages{Channels: []any{text}}, nil // want `no channel sends \*sms\.Text: register the channel's package, or add the channel to Options\.NotificationChannels(?<hint> \(put a \* before it: a channel sends sms\.Text\))$`
+}
+
+// Received​Text takes its text from a channel.
+type Sent struct{ Texts chan *sms.Text }
+
+// Messages builds the text.
+func (n Sent) Messages(context.Context, *Member) (notification.Messages, error) {
+	return notification.Messages{Channels: []any{<-n.Texts}}, nil // want `no channel sends \*sms\.Text: register the channel's package, or add the channel to Options\.NotificationChannels(?<hint> \(put a \* before it: a channel sends sms\.Text\))$`
 }
 
 // Copied has the text that a pointer points to.
