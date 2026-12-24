@@ -5,7 +5,7 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 | Analyzer | Reports |
 | --- | --- |
 | [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), and [constraints that stop the boot](#constraints-that-stop-the-boot) |
-| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as `route.Middleware(auth.Authenticate{})` as a statement of its own |
+| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`log.With(r, "tenant", id)`](#a-dropped-context) as a statement of its own |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
 
 ## What it reports
@@ -295,6 +295,8 @@ A report leaves out what the function can't see. When its router has a prefix, s
 
 ### builderresult
 
+#### A dropped router
+
 A router's `Middleware` doesn't change the router. It returns a new router with the middleware, and the old one stays as it was. When the program drops the new router, the routes registered after the call don't have the middleware, and nothing says so. `builderresult` reports each such call.
 
 To fix a report, use the value that the call returns. In the examples, `throttle` is a `middleware.Throttle`.
@@ -368,9 +370,93 @@ A result is dropped when the call is a statement of its own, is assigned to `_`,
 | `middleware.Throttle` | `Globally`, `WithBucket`, `WithKey`, `WithLimits` |
 | `middleware.FeatureRequirement` | `For`, `Otherwise` |
 | `web.Handler` | `Through`, `Within` |
-| `*web.Request` | `WithHTTP` |
+| `*web.Request` | `WithContext`, `WithHTTP` |
 | `web` | `Capture`, `LogHandler` |
 | `view` | `Share` |
+
+#### A dropped context
+
+A context never changes. `log.With` returns a new one with the value, and only what is given that context sees it. In Laravel for PHP, `Context::add` changes the context of the whole request, so a call of `log.With` on a line of its own looks right. It does nothing, and no log line has the value.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func identify(r *web.Request, next web.Handler) *web.Response {
+-	log.With(r, "tenant", team)
+-
+-	return next(r)
++	return next(r.WithContext(log.With(r, "tenant", team)))
+ }
+```
+
+</td>
+<td><code>With returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func identify(r *web.Request, next web.Handler) *web.Response {
+-	r.WithContext(log.With(r, "tenant", team))
+-
+-	return next(r)
++	return next(r.WithContext(log.With(r, "tenant", team)))
+ }
+```
+
+</td>
+<td><code>WithContext returns a new request and leaves the old one as it was, so this call has no effect: use the request it returns</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func sales(ctx context.Context) (int, error) {
+-	db.Connection(ctx, "reporting")
+-
+-	return db.Table("sales").Count(ctx)
++	return db.Table("sales").Count(db.Connection(ctx, "reporting"))
+ }
+```
+
+</td>
+<td><code>Connection returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code>. The query runs on the default connection</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func signUp(ctx context.Context, e SignedUp) error {
+-	broadcast.ToOthers(ctx)
+-
+-	return event.Dispatch(ctx, e)
++	return event.Dispatch(broadcast.ToOthers(ctx), e)
+ }
+```
+
+</td>
+<td><code>ToOthers returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code></td>
+</tr>
+</tbody>
+</table>
+
+These are all the functions and methods of the framework that are given a context first and return a changed one, but for `db.ReadFromWriter` and `lang.WithLocale`:
+
+| Of | Functions and methods |
+| --- | --- |
+| `log` | `With`, `WithHidden`, `Without`, `WithoutHidden` |
+| `auth`, `auth/social` | `WithUser`, `Fake`, `FakeDenied` |
+| `db` | `Concurrent`, `Connection`, `Outside`, `TrackWrites`, `Writer` |
+| `broadcast` | `ExceptSocket`, `ToOthers`, `WithRequestSocket` |
+| `event`, `search` | `Muted` |
+| `factory`, `head`, `vite` | `WithFaker`, `NewContext`, `WithCSPNonce` |
+| `*laravel.App`, `*db.DB` | `Context` |
 
 ### routeurl
 
@@ -825,18 +911,28 @@ prefix("/admin")
 <td>
 
 ```go
-r.WithContext(ctx)
+db.ReadFromWriter(r)
 ```
 
 </td>
-<td>It returns a copy too, but it panics for a nil context, so the call isn't without effect every time.</td>
+<td>This marks the request itself, so its later queries read from the writer without the result.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = db.Connection(r, "reporting")
+```
+
+</td>
+<td>The call panics when the connection isn't configured, so it may be a check. <code>db.Writer</code> is left alone in the same way.</td>
 </tr>
 </tbody>
 </table>
 
 The functions of other packages that return a changed copy aren't checked yet, such as `Optional` and `OrSession` of `auth`'s `RequestGuard`.
 
-The cases are in [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/unsure.go).
+The cases are in [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go), [`contexts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/contexts.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/unsure.go).
 
 ### Silent cases of `routeurl`
 
@@ -970,7 +1066,7 @@ The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main
 | [Proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Route/Path.lean) | A Lean model of the parser proves that a reported path is rejected under every prefix, and in the same words under a prefix that is fine and shares no parameter with it. A differential test holds the model to the Go code. |
 | [Two routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_table_test.go) | The framework compiles the routes of each case of [`conflict.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/conflict/conflict.go) and [`table.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/table.go), on a router that adds nothing and on one with a domain, a prefix, and a prefix of names. The routes that it rejects both times for a conflict or a name must be those with a report, in its words. |
 | [Constraints](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_constraint_test.go) | The framework compiles the routes of each case of [`constraint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/constraint.go). A case that is given its router is compiled on three: one that adds nothing, one whose prefix has a parameter, and one whose domain has. The routes that it rejects on every one must be those with a report, in its words. It also makes each constraint of [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/pattern.go), and must panic with the report. |
-| [Dropped results](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. |
+| [Dropped results](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. For each case of [`contexts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/contexts.go), it compares what the context holds. |
 | [The list of functions](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/builder/builder_test.go) | A test compares the functions that `builderresult` reads, and their source, with the framework's. |
 | [URLs of named routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
 | [Parameters that a route needs](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_named_test.go) | The framework boots an application with the routes of each package of [`named`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/named), and builds the URL of each case. Each report must be its error, word for word, and a case without a report must have a URL. |

@@ -525,13 +525,19 @@ import (
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/broadcast"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/event"
+	"go.laravel.com/log"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/urls"
 	"go.laravel.com/view"
 	"go.laravel.com/web"
 )
+
+type SignedUp struct{ Name string }
 
 var (
 	ctx      context.Context
@@ -552,6 +558,10 @@ var (
 	_        auth.Authenticate
 	_        = view.Share
 	_        = urls.Route
+	_        = broadcast.ToOthers
+	_        db.Values
+	_        = event.Muted
+	_        = log.With
 	_        laravel.Routes
 	_        config.Config
 )
@@ -632,6 +642,7 @@ const appPreamble = `package %s
 import (
 	"context"
 	"flag"
+	"log/slog"
 	"os"
 	"strconv"
 	"strings"
@@ -643,8 +654,11 @@ import (
 	"go.laravel.com/console"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
+	"go.laravel.com/log"
 	"go.laravel.com/model"
+	"go.laravel.com/tracing"
 	"go.laravel.com/web"
+	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 )
 
 type Order struct {
@@ -661,6 +675,7 @@ func (Base) Run(context.Context, *console.Console) error { return nil }
 var (
 	order Order
 	url   string
+	id    string
 	_     context.Context
 	_     time.Duration
 	_     laravel.Options
@@ -675,6 +690,10 @@ var (
 	_     = strconv.Itoa
 	_     os.Signal
 	_     = strings.Join
+	_     = slog.Int
+	_     = log.With
+	_     tracing.Span
+	_     = semconv.UserIDKey
 )
 `
 
