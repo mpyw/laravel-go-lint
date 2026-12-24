@@ -36,6 +36,11 @@ var Contexts = []Case{
 		})
 	},
 	func(ctx context.Context, query Query) error {
+		return db.Transaction(ctx, func(context.Context) error {
+			return query(ctx) // want `^ctx bypasses the transaction opened with db\.Transaction; name the callback's context parameter and use it instead \[outer-context\]$`
+		})
+	},
+	func(ctx context.Context, query Query) error {
 		return db.TransactionWithAttempts(ctx, 3, func(tx context.Context) error {
 			return query(ctx) // want `^ctx bypasses the transaction opened with db\.TransactionWithAttempts; use tx instead \[outer-context\]$`
 		})

@@ -61,7 +61,7 @@ var takers = map[string]taker{
 	"go.laravel.com/db.AfterCommit":               {place: 1, waits: true},
 	"go.laravel.com.Background":                   {place: 1, runs: later, waits: true},
 	"(*go.laravel.com/web.Request).Background":    {place: 0, runs: later},
-	"(*go.laravel.com/web.Request).AfterResponse": {place: 0, runs: cleanup, inside: true},
+	"(*go.laravel.com/web.Request).AfterResponse": {place: 0, runs: cleanup},
 	"go.laravel.com/cache.Flexible":               {place: 4, runs: later, inside: true},
 	"(*go.laravel.com/cache.Cache).Flexible":      {place: 4, runs: later, inside: true},
 }
