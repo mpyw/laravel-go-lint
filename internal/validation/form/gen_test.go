@@ -27,6 +27,7 @@ const (
 	genForms    = 60
 	genGenerics = 10
 	genTrees    = 5
+	genDotted   = 6
 )
 
 // genDecls declares what the generated types use, besides one another.
@@ -245,6 +246,21 @@ func (g *gen) write() []genForm {
 		g.genFields(genForms, "")
 		g.src.WriteString("}\n\n")
 		forms = append(forms, genForm{name, name, true})
+	}
+	// A name with path syntax is rare in the fields above, and another problem
+	// often comes first.
+	for i := range genDotted {
+		name, field := fmt.Sprintf("D%d", i), "\tDotted string `json:\"dotted.name\"`\n"
+		fmt.Fprintf(&g.src, "type %s struct {\n", name)
+		if i%2 == 0 {
+			g.src.WriteString(field)
+		}
+		g.genFields(genForms, "")
+		if i%2 == 1 {
+			g.src.WriteString(field)
+		}
+		g.src.WriteString("}\n\n")
+		forms = append(forms, genForm{name, name, false})
 	}
 
 	return forms
