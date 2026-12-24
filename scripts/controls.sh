@@ -7290,7 +7290,7 @@ control "a FromRoute of no model reads a parameter" internal/event/parameter/par
     's/!m\.Usable\(\) \{/!m.Usable() \&\& false {/' \
     go test -count=1 ./broadcastchannel
 control "a type parameter is a model" internal/event/parameter/parameter.go \
-    's/if schema\.HasTypeParam\(t\) \{/if schema.HasTypeParam(t) \&\& false {/' \
+    's/if m == nil \|\| /if /' \
     go test -count=1 ./broadcastchannel
 control "the events page shows a report that event doesn't give" docs/events.md \
     's/<code>the listener for model\.Deleted\[any\]/<code>the listener for model.Deleted[User]/' \
