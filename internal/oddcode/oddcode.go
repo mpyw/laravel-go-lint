@@ -97,9 +97,6 @@ func report(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Packa
 		t.Fatal(err)
 	}
 	for i, p := range panics {
-		if strings.Contains(p.words, reported) {
-			continue
-		}
 		v := of[p.pkg]
 		if v == nil {
 			t.Errorf("%s panics on %s: %s", p.analyzer, p.pkg.Path(), p.words)
@@ -117,10 +114,6 @@ func report(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Packa
 		t.Errorf("%s panics on %s with %s, as written in %s: %s", p.analyzer, p.pkg.Path(), v.Change, dir, p.words)
 	}
 }
-
-// reported is where broadcastchannel takes the first argument of a method expression
-// that is given the results of one call. #119 fixes it: take this out then.
-const reported = "internal/event/pattern/pattern.go:39"
 
 // panicked is what an analyzer did on a package.
 type panicked struct {

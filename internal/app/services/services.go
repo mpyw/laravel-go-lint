@@ -97,6 +97,7 @@ func Run(pass *analysis.Pass) {
 // A built is a laravel.BuildServices whose function returns a pointer.
 type built struct {
 	at      *ast.Ident
+	build   string // the function, as words has it
 	pointer *types.Pointer
 }
 
@@ -124,18 +125,44 @@ func check(pass *analysis.Pass) (reports Reports) {
 	for _, b := range builds {
 		name, _ := nameOf(b.pointer)
 		if slices.Contains(fact.Asked, name) && !slices.Contains(fact.Asked, "*"+name) && !slices.Contains(fact.Registered, name) {
-			reports = append(reports, analysis.Diagnostic{Pos: b.at.Pos(), End: b.at.End(), Message: words(b.pointer)})
+			reports = append(reports, analysis.Diagnostic{Pos: b.at.Pos(), End: b.at.End(), Message: words(b.build, b.pointer)})
 		}
 	}
 
 	return reports
 }
 
-// words says that ServicesOf doesn't find what BuildServices keeps, and the fix.
-// The types have names, so their text is known.
-func words(pointer *types.Pointer) string {
-	return schema.TypeWords("the application holds its services as %s, so laravel.ServicesOf[%s] panics: laravel.BuildServices keeps a pointer to what its function returns, so return %s",
-		types.NewPointer(pointer), pointer, pointer.Elem())
+// words says why ServicesOf doesn't find what BuildServices keeps, and gives the
+// fix. The types have names, so their text is known.
+func words(build string, pointer *types.Pointer) string {
+	return schema.TypeWords("laravel.ServicesOf[%s] panics, since %s returns a pointer and laravel.BuildServices adds another, which makes a %s: declare %s to return %s, not %s",
+		pointer, build, types.NewPointer(pointer), build, pointer.Elem(), pointer)
+}
+
+// builderOf is what words calls the function that a laravel.BuildServices is
+// given: its name as the call has it, when it has one, without the types that it
+// is instantiated with.
+func builderOf(info *types.Info, given ast.Expr) string {
+	given = ast.Unparen(given)
+	switch index := given.(type) {
+	case *ast.IndexExpr:
+		// The index of a slice of functions is a value.
+		if info.Types[index.Index].IsType() {
+			given = index.X
+		}
+	case *ast.IndexListExpr:
+		given = index.X
+	}
+	switch given := given.(type) {
+	case *ast.Ident:
+		return given.Name
+	case *ast.SelectorExpr:
+		if base, ok := given.X.(*ast.Ident); ok {
+			return base.Name + "." + given.Sel.Name
+		}
+	}
+
+	return "the function"
 }
 
 // read finds what a package asks for and registers.
@@ -144,6 +171,9 @@ func read(pass *analysis.Pass) (fact Fact, builds []built) {
 	// where what they are given is read. Any other use of them may register
 	// anything.
 	known := map[*ast.Ident]bool{}
+	// given is what each laravel.BuildServices is given, by its name in the call.
+	// The call comes first.
+	given := map[*ast.Ident]ast.Expr{}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.KeyValueExpr)(nil), (*ast.AssignStmt)(nil), (*ast.CallExpr)(nil), (*ast.Ident)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
@@ -159,6 +189,15 @@ func read(pass *analysis.Pass) (fact Fact, builds []built) {
 				}
 			}
 		case *ast.CallExpr:
+			if buildsServices(pass.TypesInfo, n) {
+				ast.Inspect(n.Fun, func(part ast.Node) bool {
+					if id, ok := part.(*ast.Ident); ok {
+						given[id] = n.Args[0]
+					}
+
+					return true
+				})
+			}
 			fn := typeutil.StaticCallee(pass.TypesInfo, n)
 			if fn == nil || fn.FullName() != registrar {
 				return
@@ -187,7 +226,7 @@ func read(pass *analysis.Pass) (fact Fact, builds []built) {
 					returned := argumentOf(pass.TypesInfo, n)
 					fact.register(types.NewPointer(returned))
 					if pointer, ok := types.Unalias(returned).(*types.Pointer); ok {
-						builds = append(builds, built{n, pointer})
+						builds = append(builds, built{n, builderOf(pass.TypesInfo, given[n]), pointer})
 					}
 				case name == registrar || mayBeRegistrars(obj):
 					fact.Unknown = true

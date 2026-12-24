@@ -114,6 +114,7 @@ Some analyzers use other words:
 | `builderresult` | The framework ignores the call, without a message |
 | `queuejob` on dispatches and methods, and `workflow` on starts and methods | The framework ignores the method without a message, or its message depends on what the application lists |
 | `event` | The framework ignores the method or the listener, without a message |
+| `broadcastchannel`, on parameters and encrypted channels | The log doesn't say what is wrong with the pattern or the callback |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
@@ -134,7 +135,7 @@ These checks keep the reports correct:
 | Lean proofs, [`proof`](proof) | <ul><li>A report is a check that fails. It stays one when the call's other mistakes are fixed.</li><li>With every model readable, every panic of the modeled checks is reported.</li><li>[`INVARIANTS.md`](proof/INVARIANTS.md) lists what each invariant is checked by.</li></ul> |
 | The site list, [`SITES.md`](proof/SITES.md) | <ul><li>Every panic and fixed error of the checked packages has a row. It says whether an analyzer reports it, and if not, why not.</li><li>[`internal/sites`](internal/sites) finds them in the source, and fails on one without a row.</li><li>It also fails on a report in the framework's words that no row has, but for those that `SITES.md` names.</li></ul> |
 | Differential tests, `-tags leanmodel` | Lean's copy of a Go algorithm and the Go code give the same answer on generated inputs |
-| [`internal/readme`](internal/readme) | Each example in this README and in the area pages reports what it shows |
+| [`internal/readme`](internal/readme) | Each example in this README and in the area pages reports what it shows, and the fix that a diff shows has no report |
 
 > [!NOTE]
 > The Lean proofs are about a model of the checks. The differential tests tie Lean's copies of the analyzers' algorithms to the Go code, and the oracle ties the Go code to the framework, case by case. Lean's model of the framework is tied to it only by reading its code.
@@ -151,6 +152,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not |
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
 | A listener that `event` reports | Never run it |
+| A channel that `broadcastchannel` reports in its own words | Refuse the signed-in user of the case, who may subscribe but for the mistake |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A job or a callback that `jsontype` reports | Fail to encode it, at the type that the report names |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |

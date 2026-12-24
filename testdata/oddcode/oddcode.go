@@ -8,8 +8,10 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
+	"go.laravel.com/routing"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
 
 	. "example.com/app/model/models"
 )
@@ -20,11 +22,16 @@ func queried() (*model.Builder[Post], any, string) { return model.Query[Post](),
 
 func ignoring() (model.UniqueRule[User], any) { return model.Unique[User]("email"), 1 }
 
+func channeled() (*routing.Channels, string, func(*web.Request) (bool, error)) {
+	return nil, "pages", nil
+}
+
 // One call gives all the arguments, and the receiver of a method expression.
 func several() {
 	model.Associate(authored())
 	_ = (*model.Builder[Post]).WhereBelongsTo(queried())
 	_ = model.UniqueRule[User].Ignore(ignoring())
+	(*routing.Channels).PrivateRequest(channeled())
 }
 
 // Import has a JobOptions that the queue never calls, whose literal has no fields.
@@ -61,3 +68,20 @@ type Listed struct {
 }
 
 var _ = laravel.Options{Searchable: []any{Listed{}}}
+
+// Page is a model whose name has type arguments.
+type Page[T any] struct {
+	ID   int64
+	Data T
+}
+
+var _ = laravel.Routes{Channels: func(channel *routing.Channels) {
+	channel.PrivateRequest("pages.{id}", func(r *web.Request) (bool, error) {
+		_, err := model.FromRoute[Page[int]](r)
+
+		return err == nil, err
+	})
+	channel.PrivateRequest(subscribed())
+}}
+
+func subscribed() (string, func(*web.Request) (bool, error)) { return "pages", nil }

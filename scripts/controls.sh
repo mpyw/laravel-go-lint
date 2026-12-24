@@ -295,6 +295,33 @@ control "the scheduling page shows two spaces as one" docs/scheduling.md \
 control "a page writes two spaces that HTML shows as one" docs/scheduling.md \
     's/"0 0 &nbsp;\* \*" needs five fields/"0 0  * *" needs five fields/' \
     go test -count=1 ./internal/readme
+control "the fix that a diff shows still has the report" docs/app.md \
+    's/(\+\t_, err := httpclient\.Post\()ctx,/$1r.Context(),/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the fix that a diff shows doesn't build" docs/app.md \
+    's/\+\treturn Services\{\}/+\treturn \&Services{}/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the new side of a diff isn't an example" internal/readme/readme_test.go \
+    's/, example\{page, newSide, after, ""\}\)/)\n\t\t\t\t_ = after/' \
+    go test -count=1 -run TestExamplesOfAPage ./internal/readme
+control "a line of a diff without a mark is of both sides" internal/readme/readme_test.go \
+    's/\t\tcase \x27 \x27:/\t\tcase \x27 \x27, \x27\\t\x27:/' \
+    go test -count=1 -run TestExamplesOfAPage ./internal/readme
+control "a diff may change nothing" internal/readme/readme_test.go \
+    's/if before == after \{/if false {/' \
+    go test -count=1 -run TestExamplesOfAPage ./internal/readme
+control "a silent example may be a diff" internal/readme/readme_test.go \
+    's/if language != "go" \{/if false {/' \
+    go test -count=1 -run TestExamplesOfAPage ./internal/readme
+control "a report in the preamble of a new side doesn't count" internal/readme/readme_test.go \
+    's/return inExample \|\| side == newSide \&\& /return inExample || false \&\& /' \
+    go test -count=1 -run TestCounts ./internal/readme
+control "a diff may take all the code away" internal/readme/readme_test.go \
+    's/if strings\.TrimSpace\(after\) == "" \{/if false {/' \
+    go test -count=1 -run TestExamplesOfAPage ./internal/readme
+control "an analyzer that fails is silent" internal/readme/readme_test.go \
+    's/if act\.Err != nil \{/if false {/' \
+    go test -count=1 -run TestAnalyzeGivesTheErrorOfAnAnalyzer ./internal/readme
 control "the README names another framework version" README.md \
     's/mirror `go\.laravel\.com` `v0\.5\.0`/mirror `go.laravel.com` `v0.3.0`/' \
     go test -count=1 -run Version ./internal/readme
@@ -2843,6 +2870,9 @@ control "a JobOptions of any signature returns the options" internal/queue/optio
 control "a form with a type parameter has a size" internal/validation/form/pointer.go \
     's/ \|\| schema\.HasTypeParam\(at\.around\[0\]\)//' \
     go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "a model with type arguments has a name" internal/event/parameter/parameter.go \
+    's/if m == nil \|\| /if /' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \
     's/ContainsAny\(uri, " \\t"\)/ContainsAny(uri, "\\t")/' \
@@ -5013,19 +5043,40 @@ control "the instances of a generic type are one" internal/app/services/services
     's/name \+= "\[" \+ text \+ "\]"/name += text[:0]/' \
     go test -count=1 ./servicetype
 control --in-place "services that are found have a want" testdata/app/registered/registered.go \
-    's/(return laravel\.BuildServices\(newShelf\))/$1 \/\/ want `the application holds its services as \\*registered\\.Shelf, so laravel\\.ServicesOf\\[\\*registered\\.Shelf\\] panics: x`/' \
+    's/(return laravel\.BuildServices\(newShelf\))/$1 \/\/ want `laravel\\.ServicesOf\\[\\*registered\\.Shelf\\] panics, since newShelf returns a pointer and laravel\\.BuildServices adds another, which makes a \\*registered\\.Shelf: declare newShelf to return registered\\.Shelf, not \\*registered\\.Shelf\$`/' \
     sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
 control --in-place "services that aren't found have no want" testdata/app/registered/registered.go \
     's/(return laravel\.BuildServices\(newBooks\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
 control --in-place "a want names another type than the application holds" testdata/app/registered/registered.go \
-    's/holds its services as \\\*\\\*registered\\\.Books/holds its services as \\*registered\\.Books/' \
+    's/makes a \\\*\\\*registered\\\.Books/makes a \\*registered\\.Books/' \
     sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
 control --in-place "a want names another type than the one asked for" testdata/app/registered/registered.go \
     's/(ServicesOf\\\[)\\\*registered\\\.Books/$1registered\\.Books/' \
     sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control --in-place "a want has a fix that doesn't give the type asked for" testdata/app/registered/registered.go \
+    's/to return registered\\\.Books/to return \\*registered\\.Books/' \
+    sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control "a function that has no name is given one" internal/app/services/services.go \
+    's/return "the function"/return "New"/' \
+    go test -count=1 ./servicetype
+control "the name of the function isn't given" internal/app/services/services.go \
+    's/given\[id\] = n\.Args\[0\]/given[id] = nil/' \
+    go test -count=1 ./servicetype
+control "an instantiated function has no name" internal/app/services/services.go \
+    's/\t\t\tgiven = index\.X\n/\t\t\tgiven = nil\n/' \
+    go test -count=1 ./servicetype
+control "a function with several type parameters has no name" internal/app/services/services.go \
+    's/(IndexListExpr:\n\t\tgiven = )index\.X/$1nil/' \
+    go test -count=1 ./servicetype
+control "an element of a slice has the slice's name" internal/app/services/services.go \
+    's/if info\.Types\[index\.Index\]\.IsType\(\) \{/if true {/' \
+    go test -count=1 ./servicetype
+control "a method of any value has a name" internal/app/services/services.go \
+    's/if base, ok := given\.X\.\(\*ast\.Ident\); ok \{\n\t\t\treturn base\.Name/if true {\n\t\t\treturn types.ExprString(given.X)/' \
+    go test -count=1 ./servicetype
 control "the app page shows services in words the analyzer doesn't give" docs/app.md \
-    's/so return requests\.Services/so return *requests.Services/' \
+    's/declare New to return requests\.Services/declare New to return *requests.Services/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of servicetype need a row in SITES.md" internal/sites/sites_test.go \
     's/"background", "registered", /"background", /' \
@@ -5901,10 +5952,10 @@ control "a call of a variable takes a pattern" internal/event/pattern/pattern.go
     's/if fn == nil \|\| !registrations/if !registrations/' \
     go test -count=1 ./broadcastchannel
 control "the receiver of a method expression is the pattern" internal/event/pattern/pattern.go \
-    's/entry\.Args\(pass\.TypesInfo, call\)\[0\]/append(entry.Args(pass.TypesInfo, call)[:0:0], call.Args...)[0]/' \
+    's/args := entry\.Args\(info, call\)/_ = entry.Args\n\targs := call.Args/' \
     go test -count=1 ./broadcastchannel
 control "a pattern that isn't constant is read" internal/event/pattern/pattern.go \
-    's/if value == nil \{/if value == nil \&\& false {/' \
+    's/value != nil \{/value != nil || value == nil {/' \
     go test -count=1 ./broadcastchannel
 control "a channel name has any character" internal/event/pattern/pattern.go \
     's/if !isChannelName\(part\) \{/if !isChannelName(part) \&\& part == "" {/' \
@@ -5981,6 +6032,156 @@ control --in-place "a listener that runs has a want" testdata/event/listener/lis
 control --in-place "a pattern that stops the boot has no want" testdata/event/pattern/pattern.go \
     's/(channel\.PrivateRequest\("", allow\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "a private pattern may start with encrypted-" internal/event/pattern/pattern.go \
+    's/if r\.private && strings/if r.private \&\& false \&\& strings/' \
+    go test -count=1 ./broadcastchannel
+control "a presence pattern can't start with encrypted-" internal/event/pattern/pattern.go \
+    's/if r\.private && /if /' \
+    go test -count=1 ./broadcastchannel
+control --in-place "a pattern that no one can subscribe to has no want" testdata/event/subscribed/subscribed.go \
+    's/(channel\.PrivateRequest\("encrypted-orders[^\n]*\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
+control --in-place "a pattern that repeats the prefix has a want" testdata/event/subscribed/subscribed.go \
+    's/(channel\.PrivateRequest\("private-orders[^\n]*\}\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
+control "a function that reads a parameter isn't listed" internal/event/parameter/parameter.go \
+    's/\t"\(\*go\.laravel\.com\/web\.Request\)\.PathInt": [^\n]*\n//' \
+    go test -count=1 -run TestReadersAreTheFrameworks ./internal/event/parameter
+control "the channels of a package aren't read" internal/event/parameter/parameter.go \
+    's/\.Registrar\)\.Channels"/.Registrar).Channel"/' \
+    go test -count=1 ./broadcastchannel
+control "the channels of laravel.Routes aren't read" internal/event/parameter/parameter.go \
+    's/== "Channels" \{/== "Channel" {/' \
+    go test -count=1 ./broadcastchannel
+control "the parameter that FromRoute infers isn't known" internal/event/parameter/parameter.go \
+    's/return str\.Snake\(m\.Name\)/return str.Snake("")/' \
+    go test -count=1 ./broadcastchannel
+control "a model's route key hides its parameter" internal/event/parameter/parameter.go \
+    's/return "id", true/return "", false/' \
+    go test -count=1 ./broadcastchannel
+control "a report on a function's channels stays in its package" internal/event/parameter/parameter.go \
+    's/pass\.ExportObjectFact\(fn, fact\)/_ = fn/' \
+    go test -count=1 ./broadcastchannel
+control "a channel is named encrypted- twice" internal/event/pattern/pattern.go \
+    's/for strings\.HasPrefix\(name, encrypted\) \{/if strings.HasPrefix(name, encrypted) {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel is given a name that stops the boot" internal/event/pattern/pattern.go \
+    's/if problem\(name\) != "" \{/if problem(name) != "" \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a pattern's one parameter isn't named" internal/event/parameter/parameter.go \
+    's/braced, quoted = append\(braced, "\{"\+name\+"\}"\), /braced, quoted = append(braced, name), /' \
+    go test -count=1 ./broadcastchannel
+control "a name that FromRoute infers is read" internal/event/parameter/parameter.go \
+    's/if l\.inferred \{/if l.inferred \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a pattern without parameters has one" internal/event/parameter/parameter.go \
+    's/has = "no parameters"/_ = has/' \
+    go test -count=1 ./broadcastchannel
+control "a pattern can have a parameter of any name" internal/event/parameter/parameter.go \
+    's/case !uri\.Nameable\(l\.name\):/case !uri.Nameable(l.name) \&\& false:/' \
+    go test -count=1 ./broadcastchannel
+control "a callback that reads the pattern's parameter means that one" internal/event/parameter/parameter.go \
+    's/\t\t\treads = true\n/\t\t\t_ = reads\n/' \
+    go test -count=1 ./broadcastchannel
+control "a package imports what its tests do" internal/event/parameter/parameter.go \
+    's/if inTest\(pass, file\) \{/if inTest(pass, file) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "one of several parameters is renamed" internal/event/parameter/parameter.go \
+    's/case len\(quoted\) == 1 && /case len(quoted) > 0 \&\& /' \
+    go test -count=1 ./broadcastchannel
+control "a report in another package doesn't say where the read is" internal/event/parameter/parameter.go \
+    's/l\.words\(fmt\.Sprintf\("([^"]*)", ([^\n]*)\)\)\)\n/l.words(fmt.Sprintf("$1", $2)[:0]))\n/' \
+    go test -count=1 ./broadcastchannel
+control --in-place "a parameter that no pattern has has no want" testdata/event/subscribed/subscribed.go \
+    's/(channel\.Private\("orders[^\n]*\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
+control --in-place "a parameter that the pattern has has a want" testdata/event/subscribed/subscribed.go \
+    's/(channel\.PrivateRequest\("orders\.\{slug\}"[^\n]*\}\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
+control --in-place "a function's channels in another package have no want" testdata/event/authorized/authorized.go \
+    's/(Channels: subscribed\.Orders\}\} \}\},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestNoOneSubscribesToAReportedChannel ./oracle'
+control "a field of any type registers channels" internal/event/parameter/parameter.go \
+    's/if types\.TypeString\((types\.Unalias\([^\n]*), nil\) != laravel\+"\.Routes" \{/if types.TypeString($1, nil) == "" {/' \
+    go test -count=1 ./broadcastchannel
+control "any field of laravel.Routes registers channels" internal/event/parameter/parameter.go \
+    's/; ok && pair\.Key\.\(\*ast\.Ident\)\.Name == "Channels" \{/; ok {/' \
+    go test -count=1 ./broadcastchannel
+control "a function of another package registers the channels of an application only" internal/event/parameter/parameter.go \
+    's/ \|\| len\(places\) != c\.uses\[fn\] \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a function of the package registers the channels of an application only" internal/event/parameter/parameter.go \
+    's/decl\.Body == nil \|\| len\(served\[fn\]\) != c\.uses\[fn\]/decl.Body == nil/' \
+    go test -count=1 ./broadcastchannel
+control "a package that sets a parameter doesn't" internal/event/parameter/parameter.go \
+    's/Request\)\.SetPathValue"/Request).SetPathValues"/' \
+    go test -count=1 ./broadcastchannel
+control "a package without channels has some" internal/event/parameter/parameter.go \
+    's/if !imports\(imported\(pass\), laravel, /if imports(imported(pass), laravel, /' \
+    go test -count=1 ./broadcastchannel
+control "a package that imports one that sets a parameter doesn't" internal/event/parameter/parameter.go \
+    's/if slices\.ContainsFunc\(packages, (func\(p \*types\.Package\) bool \{ return pass[^\n]*)\) \{/if slices.ContainsFunc(packages, $1) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a middleware's package isn't read" internal/event/parameter/parameter.go \
+    's/laravel\+"\/web"\) \{/laravel+"\/webs") {/' \
+    go test -count=1 ./broadcastchannel
+control "a test that sets a parameter hides a report" internal/event/parameter/parameter.go \
+    's/SetPathValue" && !inTest\(pass, id\)/SetPathValue" \&\& id != nil/' \
+    go test -count=1 ./broadcastchannel
+control "a test that calls a callback hides its report" internal/event/parameter/parameter.go \
+    's/ok && !inTest\(pass, id\) \{\n\t\t\tc\.uses/ok \&\& id != nil {\n\t\t\tc.uses/' \
+    go test -count=1 ./broadcastchannel
+control "a test serves the channels of the program" internal/event/parameter/parameter.go \
+    's/if inTest\(pass, n\) \{/if inTest(pass, n) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a parameter that is read twice has two reports in another package" internal/event/parameter/parameter.go \
+    's/if said\[\[2\]string\{l\.pattern, l\.name\}\] \{/if said[[2]string{l.pattern, l.name}] \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a call gives a package's channels as its first argument" internal/event/parameter/parameter.go \
+    's/; len\(args\) > 0 \{/; len(args) >= 0 {/' \
+    go test -count=1 ./broadcastchannel
+control "a call gives a FromRoute its request as its first argument" internal/event/parameter/parameter.go \
+    's/if !ok \|\| at > len\(args\) \{/if !ok {/' \
+    go test -count=1 ./broadcastchannel
+control "a function that no application is seen to get is given to one" internal/event/parameter/parameter.go \
+    's/\} else if len\(own\) > 0 \{/} else if reports = append(reports, here(own)...); len(own) > 0 {/' \
+    go test -count=1 ./broadcastchannel
+control "an exported callback has no other caller" internal/event/parameter/parameter.go \
+    's/ && !fn\.Exported\(\)//' \
+    go test -count=1 ./broadcastchannel
+control "a callback that the package calls has no other caller" internal/event/parameter/parameter.go \
+    's/ && len\(shared\[fn\]\) == c\.uses\[fn\] \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a callback of two patterns has only the first" internal/event/parameter/parameter.go \
+    's/slices\.ContainsFunc\(patterns, func/slices.ContainsFunc(patterns[:1], func/' \
+    go test -count=1 ./broadcastchannel
+control "a method is a callback of its registrations only" internal/event/parameter/parameter.go \
+    's/ \|\| fn\.Signature\(\)\.Recv\(\) != nil \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "any channels are the application's" internal/event/parameter/parameter.go \
+    's/ \|\| !c\.is\(receiver\(call\), channel\) \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a callback of a pattern that isn't constant is read" internal/event/parameter/parameter.go \
+    's/!r\.Constant \|\| //' \
+    go test -count=1 ./broadcastchannel
+control "a callback that never runs reads a parameter" internal/event/parameter/parameter.go \
+    's/r\.Problem\(\) != "" \|\| //' \
+    go test -count=1 ./broadcastchannel
+control "a changed request or channels is the one given" internal/event/parameter/parameter.go \
+    's/if variable\.Changed\(c\.info, body, v\) \{/if variable.Changed(c.info, body, v) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "another request is the callback's" internal/event/parameter/parameter.go \
+    's/case !c\.is\(from, request\):/case !c.is(from, request) \&\& false:/' \
+    go test -count=1 ./broadcastchannel
+control "a FromRoute with two names reads the first" internal/event/parameter/parameter.go \
+    's/case fn\.Name\(\) == "FromRoute" && /case fn.Name() == "" \&\& /' \
+    go test -count=1 ./broadcastchannel
+control "a FromRoute of no model reads a parameter" internal/event/parameter/parameter.go \
+    's/if !m\.Usable\(\) \{/if !m.Usable() \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a type parameter is a model" internal/event/parameter/parameter.go \
+    's/if schema\.HasTypeParam\(t\) \{/if schema.HasTypeParam(t) \&\& false {/' \
+    go test -count=1 ./broadcastchannel
 control "the events page shows a report that event doesn't give" docs/events.md \
     's/<code>the listener for model\.Deleted\[any\]/<code>the listener for model.Deleted[User]/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme

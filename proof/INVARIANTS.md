@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 245 |
-| Test | 96 |
+| Oracle | 247 |
+| Test | 97 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 406 |
+| Total | 409 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -224,7 +224,7 @@ Each link checks one step from the framework to a report.
 | I1 | A call reads schemas in the framework's order: T, the hop models along the path, then R. | Oracle | `relation.go:207`, `column.go:125-139`. `relation.go:235-239` are analysistest only. |
 | I2 | A report assumes the run reaches the check. | Out of scope | It depends on values at run time: `model.Update` returns early on a zero ID. The analyzer reads no value, only the static type of an embed's value (E14, E15). |
 | I3 | Analyzers in one pass don't share Readers. | Test | `TestReadersShareNothing` (unit test): two Readers keep their own caches and constants. Each analyzer makes its own in its run (`check.go:40`, `modeltag.go:34`), tied by reading. |
-| I4 | No analyzer panics, or loops, on code that compiles. An index into the arguments, the results, or the first statement of a function is within them: one call may give all the arguments, that of a method expression gives the receiver too, and a method that the framework never calls may return anything. Code that doesn't compile reaches none of the analyzers, since none sets `RunDespiteErrors`. A panic ends `laravelgolint`, and in golangci-lint it takes the reports of every linter that runs beside it. | Test | `TestNoAnalyzerPanicsOnTheFixtures` changes every fixture package in some 70 ways, such as calls of a call with several results, method expressions, and empty bodies, and `TestDocsExamplesReportWhatTheDocsSay` each example of the docs in one or two. `TestNoAnalyzerPanicsAgain` runs `oddcode/oddcode.go`, which has the smallest code of each panic that was found. Controls "the parent of a relationship is one of the arguments", "the target of Ignore is one of the arguments", "a JobOptions of any signature returns the options", "a form with a type parameter has a size". The endless pointer there has none, since its bug never returns. |
+| I4 | No analyzer panics, or loops, on code that compiles. An index into the arguments, the results, or the first statement of a function is within them: one call may give all the arguments, that of a method expression gives the receiver too, and a method that the framework never calls may return anything. Code that doesn't compile reaches none of the analyzers, since none sets `RunDespiteErrors`. A panic ends `laravelgolint`, and in golangci-lint it takes the reports of every linter that runs beside it. | Test | `TestNoAnalyzerPanicsOnTheFixtures` changes every fixture package in 74 ways, such as calls of a call with several results, method expressions, and empty bodies, and `TestDocsExamplesReportWhatTheDocsSay` each example of the docs in one or two. `TestNoAnalyzerPanicsAgain` runs `oddcode/oddcode.go`, which has the smallest code of each panic that was found. Controls "the parent of a relationship is one of the arguments", "the target of Ignore is one of the arguments", "a JobOptions of any signature returns the options", "a form with a type parameter has a size", "a model with type arguments has a name". The endless pointer there has none, since its bug never returns. |
 
 ## N. Rows from the fixes and proofs
 
@@ -241,7 +241,7 @@ Each link checks one step from the framework to a report.
 | N8 | FindMorph reports a type argument that isn't an interface. | Oracle | `relation/cover_calls.go`. |
 | N9 | modeltag reports a morph_to without its `_type` or `_id` field, and a has_one or has_many `foreign_key=` the related model has no field for. | Oracle | `tag/cover_keys.go`. |
 | N10 | modeltag reports a tag on an embed with several type arguments, and a scope that names a generic method, which reflect doesn't see. | Oracle | `tag/cover_tag.go` CoverPairEmbed, CoverGenericScope. |
-| N11 | Each example in the README and the docs pages reports what the page shows, and the README names the framework version both modules require. | Test | `internal/readme`. Controls "the models page shows a report the analyzer doesn't give", "the models page lists a silent example that reports", "the factories page shows a report the analyzer doesn't give", "the README's Overview shows another column", "the README names another framework version", "testdata requires another framework version". |
+| N11 | Each example in the README and the docs pages reports what the page shows. Where it is a diff, that is so of its old side, and its new side builds and has no report. The README names the framework version both modules require. | Test | `internal/readme`. Controls "the models page shows a report the analyzer doesn't give", "the models page lists a silent example that reports", "the fix that a diff shows still has the report", "the fix that a diff shows doesn't build", "the new side of a diff isn't an example", "a line of a diff without a mark is of both sides", "a diff may change nothing", "a silent example may be a diff", "a report in the preamble of a new side doesn't count", "a diff may take all the code away", "an analyzer that fails is silent", "the factories page shows a report the analyzer doesn't give", "the README's Overview shows another column", "the README names another framework version", "testdata requires another framework version". |
 | N12 | A rule's `Where` with a constant nil value on an embedded struct's name gets the column message, since the framework checks the name as a column (`model/rule.go:242-247`). A nil in a variable is silent. | Oracle | `column/cover_rule.go`, through `Spec.NilValue`. `Column.soundRuleWhere`, `Column.completeRuleWhere`, `Column.ruleWhere_nil_embed`, `Column.ruleWhere_nil_variable`. |
 
 ## P. Factories
@@ -536,7 +536,7 @@ The application area, `go.laravel.com` and `go.laravel.com/console`. The `servic
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
-| M1 | A report of `servicetype` means that `laravel.ServicesOf` panics each time it asks an application with these services for the type that the report names. `laravel.BuildServices` keeps a pointer to what its function returns (`laravel/laravel.go:805-807`), so a function that returns a `*T` gives a `**T`. `ServicesOf` takes the first of the services that a type assertion to its type argument accepts (`:823-827`), and only a `*T` passes one to `*T`. The words are ours, since the framework says to build the services, which the application does. | Oracle | `TestServicesOfAnotherTypeAreNotFound` builds an application with each case of `registered/registered.go`, asks it for the services, and compares both types in the report with the framework's. Controls "services that are found have a want", "services that aren't found have no want", "a want names another type than the application holds", "a want names another type than the one asked for", "the ServicesOf and BuildServices of any package are laravel's". |
+| M1 | A report of `servicetype` means that `laravel.ServicesOf` panics each time it asks an application with these services for the type that the report names. `laravel.BuildServices` keeps a pointer to what its function returns (`laravel/laravel.go:805-807`), so a function that returns a `*T` gives a `**T`. `ServicesOf` takes the first of the services that a type assertion to its type argument accepts (`:823-827`), and only a `*T` passes one to `*T`. The words are ours, since the framework says to build the services, which the application does. | Oracle | `TestServicesOfAnotherTypeAreNotFound` builds an application with each case of `registered/registered.go`, asks it for the services, and compares the types in the report with the framework's. A pointer to what the report says to return must be of the type asked for. Controls "services that are found have a want", "services that aren't found have no want", "a want names another type than the application holds", "a want names another type than the one asked for", "a want has a fix that doesn't give the type asked for", "a function that has no name is given one", "the name of the function isn't given", "an instantiated function has no name", "a function with several type parameters has no name", "an element of a slice has the slice's name", "a method of any value has a name", "the ServicesOf and BuildServices of any package are laravel's". |
 | M2 | An application gets a service in one of four ways: from `(*laravel.Registrar).Services` (`laravel/package.go:442-460`), from `laravel.Builder`, which gives a pointer to its type argument (`:166-183`, `:704-713`), from the function in `laravel.Options.Services` (`laravel/laravel.go:724`), and from the framework, which adds a `*workflow.Workflows`, a `*search.Searcher`, and the social drivers (`:685`). The analyzer reads each. One of a type that it can't name may be of any type: a method value of `Registrar.Services`, a call through an interface with such a method, a function in `Options.Services` that isn't a call of `BuildServices`, and a type parameter. | Test | `registered/registered.go` (`Registered`, `Assigned`, `Listed`, `Unrelated`), whose cases the oracle runs, `registered/unsure/unsure.go`, and the packages of `registered/loose`. Controls "BuildServices registers what its function returns", "what Registrar.Services is given isn't read", "a method expression registers its registrar", "the services of laravel.Builder aren't read", "any call in laravel.Options.Services is of BuildServices", "a function literal in laravel.Options.Services is of BuildServices", "any other function in laravel.Options.Services registers nothing", "BuildServices in a literal of laravel.Options may register anything", "BuildServices assigned to laravel.Options.Services may register anything", "one call that gives several variables has a value for the services", "the Services field of any struct is laravel.Options's", "any field of laravel.Options registers services", "a call of Registrar.Services may register anything", "a method value of Registrar.Services registers nothing", "an interface's Services registers nothing", "the Services of any type registers services", "a function named Services has a receiver", "a Services that is given nothing registers services", "any method of an interface registers services", "services whose type isn't known are none", "an application has no services of the framework's", "services of an interface type are known". |
 | M3 | What is asked for and registered is read in the package that builds the services and in those that it imports itself, from a fact of each. A driver gives a package only the facts of its direct imports. A `ServicesOf` further away has no report (MR310). A registration further away isn't seen, so a report assumes that the application whose code asks for the `*T` is the one that keeps the `**T`. An application that keeps one, and that is never asked for it, has no use for its services. | Test | `registered/billing/billing.go`, whose `From` is read for a report in `registered/registered.go`. `TestFactPrintsItsTypes`. Control "what an imported package asks for isn't read". |
 | M4 | There is no report when one of those packages registers the `*T`, may register one (M2), or asks for the `**T`. The code that asks for the `*T` may then run in another application, such as a test's. | Test | `registered/unsure/unsure.go` and the packages of `registered/loose`. Controls "services that are also registered as asked for are reported", "what an imported package registers isn't read", "the unknown services of an imported package are none", "services that are asked for as they are held are reported". |
@@ -575,7 +575,7 @@ The events area. The `notification` analyzer reports the notifications of `go.la
 | Z5 | The channels are those that every application has. The notifier adds `mail` itself, and `laravel.New` lists `sms.Channel` and `slack.Channel`. Another channel with one of their names or message types stops the start (`notification/notification.go:134`, `:136`). | Test | `TestChannelsAreTheFrameworks` compares each call of `notification.NewChannel` in the framework, and `TestListedAreRegistered` the list in `laravel.New`. Controls "a channel takes another route than the framework's", "a channel that laravel.New registers isn't listed". |
 | Z6 | There is no report on a method that isn't a notification's, on messages that come with an error, on a variable that the method uses in another way, in a function literal, or on a method that the package calls itself outside its tests, as a notification that wraps another does. A call through an interface isn't seen. | Test | `channel/unsure.go`, `channel/channel_test.go`. Controls "a method that takes many notifiables is a notification's", "a function called Messages is a notification's", "a method of another name is a notification's", "a method without a context is a notification's", "a method that returns other messages is a notification's", "a method without an error is a notification's", "messages beside an error are sent", "a function literal's return is the method's", "a variable that another function gets keeps its value", "a function that isn't append appends", "an append to another list keeps the variable's", "a value that is only returned with an error is sent", "a return doesn't end the statements after a value", "a case of a switch has no statements of its own", "a case of a select has no statements of its own", "a list given with ... is a message", "an email in an interface isn't nil", "a method that the package calls is only sent", "a test that calls a method hides its report". |
 
-The `event` and `broadcastchannel` analyzers follow. `event` reports in our words, since the framework says nothing. `internal/event/given` finds the events and the listeners of a package, and `internal/event/optional` and `internal/event/listener` check them. `broadcastchannel` gives the panics of `routing.Channels`, which `internal/event/pattern` mirrors. They need no Lean model either: a report is a lookup of one type, or one pass over the parts of one constant.
+The `event` and `broadcastchannel` analyzers follow. `event` reports in our words, since the framework says nothing. `internal/event/given` finds the events and the listeners of a package, and `internal/event/optional` and `internal/event/listener` check them. `broadcastchannel` gives the panics of `routing.Channels`, which `internal/event/pattern` mirrors, and has words of its own for an encrypted channel, and for a parameter that a pattern doesn't have, which `internal/event/parameter` finds. They need no Lean model either: a report is a lookup of one type, or one pass over the parts of one constant.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -586,6 +586,9 @@ The `event` and `broadcastchannel` analyzers follow. `event` reports in our word
 | Z11 | A listener runs only for events of exactly its type, unless that is an interface (`event/event.go:107`). The `model` package dispatches `Created[T]`, `Updated[T]`, and `Deleted[T]`, each as a value, where `T` is the model of the write (`model/write.go:56`, `:411`, `:448`, `:671`), and it panics first when `T` isn't a struct (`model/model.go:229`, `:232`). So a listener for the event of a pointer, or for a pointer to the event, never runs, unless the application dispatches such an event itself. So there is no report when the listener's package dispatches one, or makes one, which a helper may dispatch. With a dispatch in another package the report is false. | Oracle | `listener/listener.go`, which `TestAListenerForAPointersEventNeverRuns` runs, and `TestNoWriteOfAPointerDispatchesAnEvent`. `listener/unsure.go` for the rest. Controls "a literal of an event isn't one that a helper may dispatch", "a pointer to a literal of an event isn't one that a helper may dispatch", "a variable of an event isn't one that a helper may dispatch", "an event that the package dispatches itself has no listener", "a package that dispatches one event dispatches all", "any generic event is the model package's", "any generic function makes a listener", "a listener for a pointer to an event runs", "a pointer to a pointer is no pointer to a model", "an alias of a model's event is another event", "a type parameter is no model", "any type is a model", "a listener for a model's event never runs", "a listener that never runs has no want", "a listener that runs has a want". |
 | Z12 | A constant pattern given to a method of `routing.Channels` is read as `add` reads it (`routing/channels.go:144` to `:159`): each part between dots is a `{parameter}` whose name no other has, or the name of a channel (`broadcast/broadcast.go:141`). The first part that is neither gives the panic, which stops the boot. A route's path has another parser, `routepattern.Parse`, and the two share only what a parameter's name is, which `internal/route/uri` holds (R1). | Oracle | `pattern/pattern.go`, `pattern/unsure.go`. Controls "a call of a variable takes a pattern", "the receiver of a method expression is the pattern", "a type argument hides a method expression", "a pattern that isn't constant is read", "a channel name has any character", "a parameter of a channel needs no closing brace", "a parameter of a channel has any name", "a parameter of a channel may repeat", "a part of a channel may be empty", "a channel name may have 201 bytes", "a channel name can't have 200 bytes", "a channel name can't have a semicolon", "a pattern that stops the boot has no want". |
 | Z13 | The lists are the framework's: the optional methods and their signatures, the functions that take an event, those that make a listener, the events of the `model` package, and the methods that take a pattern. | Test | `TestMethodsAreTheFrameworks`, `TestTakersAreTheFrameworks`, `TestMakersAreTheFrameworks`, `TestModelEventsAreTheFrameworks`, `TestRegistrationsAreTheFrameworks`. Controls "an event's method gives another type than the framework asks for", "a dispatch of an event isn't listed", "a function that makes a listener isn't listed", "the model package dispatches no Deleted", "a method that takes a pattern isn't listed". |
+| Z14 | A report on a private channel whose pattern starts with `encrypted-` means that its callback never runs. `(*routing.Channels).authorize` refuses each name that starts with `private-encrypted-` before it looks for a pattern (`routing/channels.go:206`, `:211`), and nothing else reads the patterns. A presence channel's name isn't refused. The words are ours: the log says that only private and presence channels need authorization. A pattern that starts with `private-` or `presence-` isn't reported, since it works when the event and the browser repeat the prefix too. | Oracle | `subscribed/subscribed.go`, whose channels `TestNoOneSubscribesToAReportedChannel` subscribes to. Controls "a private pattern may start with encrypted-", "a presence pattern can't start with encrypted-", "a channel is named encrypted- twice", "a channel is given a name that stops the boot", "a pattern that no one can subscribe to has no want", "a pattern that repeats the prefix has a want". |
+| Z15 | A report on a parameter means that what the callback reads is always empty. `authorize` sets only the parameters of the pattern (`routing/channels.go:223`), and the framework serves the channels of an application at `/broadcasting/auth`, which has none (`router.go:52` to `:61`). `PathValue` gives `""`, `PathInt` a 404, and `FromRoute` and `FromRouteBy` a `*db.NotFoundError`, or a query for an empty key (`model/route.go:139`). A 404 becomes a 403 (`routing/channels.go:259`). A `FromRoute` without a name reads that of its model in snake case (`model/route.go:95`), whatever the model's `RouteKeyName` returns. The report is at the read, or, for channels that a function of another package registers, where the application is given that function, and then it gives the file and the line of the read. It names the parameters that the pattern has, tells to read one unless the callback does so already, and offers to add one to the pattern only when a pattern can have it. | Oracle | `subscribed/subscribed.go`, `authorized/authorized.go`, by the same test, and `TestReadersAreTheFrameworks`. Controls "a function that reads a parameter isn't listed", "the channels of a package aren't read", "the channels of laravel.Routes aren't read", "the parameter that FromRoute infers isn't known", "a model's route key hides its parameter", "a report on a function's channels stays in its package", "a pattern's one parameter isn't named", "a name that FromRoute infers is read", "a pattern without parameters has one", "a pattern can have a parameter of any name", "a callback that reads the pattern's parameter means that one", "one of several parameters is renamed", "a report in another package doesn't say where the read is", "a parameter that no pattern has has no want", "a parameter that the pattern has has a want", "a function's channels in another package have no want". |
+| Z16 | There is no report when the parameter may be there: when an application may serve the channels on a route with parameters of its own, as at `/{tenant}/broadcasting/auth`, which holds for a function that a package gives channels itself, and for one that no application is seen to get; when the package that gives the application its channels calls `SetPathValue`, or imports one that does, at any depth; and when a function serves two patterns of which one has the parameter, or may be called by another. Nor when the pattern, the name, or the request isn't known, or when the framework panics first. A middleware that this package doesn't import isn't seen, and there the report is false. What a test does with a callback or a parameter counts for nothing, since `go vet` reads a package with its tests. | Test | `subscribed/unsure.go`, `authorized/authorized.go`, `rerouted/rerouted.go`, `tenanted/tenanted.go`, `subscribed/subscribed_test.go`, `authorized/authorized_test.go`. The oracle runs channels on such routes, and behind such a middleware (`TestAMiddlewareGivesAChannelItsParameter`). Controls "a field of any type registers channels", "any field of laravel.Routes registers channels", "a function of another package registers the channels of an application only", "a function of the package registers the channels of an application only", "a package that sets a parameter doesn't", "a package without channels has some", "a package that imports one that sets a parameter doesn't", "a middleware's package isn't read", "a package imports what its tests do", "a test that sets a parameter hides a report", "a test that calls a callback hides its report", "a test serves the channels of the program", "a parameter that is read twice has two reports in another package", "a call gives a package's channels as its first argument", "a call gives a FromRoute its request as its first argument", "a function that no application is seen to get is given to one", "an exported callback has no other caller", "a callback that the package calls has no other caller", "a callback of two patterns has only the first", "a method is a callback of its registrations only", "any channels are the application's", "a callback of a pattern that isn't constant is read", "a callback that never runs reads a parameter", "a changed request or channels is the one given", "another request is the callback's", "a FromRoute with two names reads the first", "a FromRoute of no model reads a parameter", "a type parameter is a model". |
 
 ## Y. JSON values
 
@@ -693,6 +696,15 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the scheduling page lists a silent example that reports |
 | the scheduling page shows two spaces as one |
 | a page writes two spaces that HTML shows as one |
+| the fix that a diff shows still has the report |
+| the fix that a diff shows doesn't build |
+| the new side of a diff isn't an example |
+| a line of a diff without a mark is of both sides |
+| a diff may change nothing |
+| a silent example may be a diff |
+| a report in the preamble of a new side doesn't count |
+| a diff may take all the code away |
+| an analyzer that fails is silent |
 | the README names another framework version |
 | testdata requires another framework version |
 | a second want has no case of its own |
@@ -1223,6 +1235,13 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | services that aren't found have no want |
 | a want names another type than the application holds |
 | a want names another type than the one asked for |
+| a want has a fix that doesn't give the type asked for |
+| a function that has no name is given one |
+| the name of the function isn't given |
+| an instantiated function has no name |
+| a function with several type parameters has no name |
+| an element of a slice has the slice's name |
+| a method of any value has a name |
 | the app page shows services in words the analyzer doesn't give |
 | the words of servicetype need a row in SITES.md |
 | a prompt isn't read |
@@ -1579,6 +1598,56 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a listener that never runs has no want |
 | a listener that runs has a want |
 | a pattern that stops the boot has no want |
+| a private pattern may start with encrypted- |
+| a presence pattern can't start with encrypted- |
+| a pattern that no one can subscribe to has no want |
+| a pattern that repeats the prefix has a want |
+| a function that reads a parameter isn't listed |
+| the channels of a package aren't read |
+| the channels of laravel.Routes aren't read |
+| the parameter that FromRoute infers isn't known |
+| a model's route key hides its parameter |
+| a report on a function's channels stays in its package |
+| a channel is named encrypted- twice |
+| a channel is given a name that stops the boot |
+| a pattern's one parameter isn't named |
+| a name that FromRoute infers is read |
+| a pattern without parameters has one |
+| a pattern can have a parameter of any name |
+| a callback that reads the pattern's parameter means that one |
+| a package imports what its tests do |
+| one of several parameters is renamed |
+| a report in another package doesn't say where the read is |
+| a parameter that no pattern has has no want |
+| a parameter that the pattern has has a want |
+| a function's channels in another package have no want |
+| a field of any type registers channels |
+| any field of laravel.Routes registers channels |
+| a function of another package registers the channels of an application only |
+| a function of the package registers the channels of an application only |
+| a package that sets a parameter doesn't |
+| a package without channels has some |
+| a package that imports one that sets a parameter doesn't |
+| a middleware's package isn't read |
+| a test that sets a parameter hides a report |
+| a test that calls a callback hides its report |
+| a test serves the channels of the program |
+| a parameter that is read twice has two reports in another package |
+| a call gives a package's channels as its first argument |
+| a call gives a FromRoute its request as its first argument |
+| a function that no application is seen to get is given to one |
+| an exported callback has no other caller |
+| a callback that the package calls has no other caller |
+| a callback of two patterns has only the first |
+| a method is a callback of its registrations only |
+| any channels are the application's |
+| a callback of a pattern that isn't constant is read |
+| a callback that never runs reads a parameter |
+| a changed request or channels is the one given |
+| another request is the callback's |
+| a FromRoute with two names reads the first |
+| a FromRoute of no model reads a parameter |
+| a type parameter is a model |
 | the events page shows a report that event doesn't give |
 | a search tag's option may be anything |
 | a number is a weight without its name |
@@ -2721,6 +2790,7 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the target of Ignore is one of the arguments |
 | a JobOptions of any signature returns the options |
 | a form with a type parameter has a size |
+| a model with type arguments has a name |
 
 ## Missed reports still open
 
@@ -2918,7 +2988,13 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR344 | A pointer receiver isn't reported where the event is in an interface or of a type parameter, as in a helper `func emit(ctx context.Context, e any) error`, or where `event.Dispatch` is called through a variable (Z8). A `BroadcastOn` or an `AtDispatch` with another signature isn't either (Z7). The events of `inertia.Live`, whose `BroadcastAs` names what the browser listens for (`inertia/props.go:177`), aren't read. |
 | MR345 | An `AtDispatch` isn't reported when it gives anything but a `bool`, such as an error, since its name could be that of another thing, nor is a `BroadcastOn` that gives no `broadcast.Channel`, such as one of `[]string` (Z10). |
 | MR346 | A listener isn't reported when its type is that of another event of the framework with a wrong type argument, such as `auth.LoggedIn[*models.User]`, or when it is for `*events.OrderPlaced` and every dispatch gives a value (Z11). #4 lists the second as not planned. |
-| MR347 | A pattern of a broadcast channel isn't reported when it isn't a constant, as in `prefix + ".{order}"`, or when a function of the application's own gives it to `routing.Channels` (Z12). A pattern that starts with `private-` or `presence-`, which no subscription matches, is planned by #4. |
+| MR347 | A pattern of a broadcast channel isn't reported when it isn't a constant, as in `prefix + ".{order}"`, or when a function of the application's own gives it to `routing.Channels` (Z12). |
+| MR361 | A pattern or a name that repeats its prefix, as in `broadcast.Private("private-orders.42")`, isn't reported (Z14). #4 plans it (EVENTS-10), but it isn't certain: `private-private-orders.42` is a channel like any other, and works when the pattern, the event, and the browser all have it. The browser's name isn't in Go. |
+| MR362 | A `broadcast.Private` of a name that starts with `encrypted-` isn't reported, though no pattern can let anyone subscribe (Z14). An application may grant the subscription itself, with `(*broadcast.Broadcaster).Authorize`. |
+| MR363 | A callback that reads a parameter that its pattern doesn't have isn't reported when it is a method, exported, of another package, or in a variable, when it is called by another function, or when it hands the request to a function that reads the parameter (Z16). |
+| MR364 | Nor is one of channels that another function registers for the one that the application is given, or of a function that is assigned, as in `options.Routes.Channels = routes.Channels` (Z16). |
+| MR365 | A pattern that an earlier one of its kind always matches first, such as `orders.latest` after `orders.{order}`, isn't reported, though its callback never runs (`routing/channels.go:280`). Laravel Go matches a package's patterns before the application's. |
+| MR366 | A handler that reads a parameter that its route doesn't have isn't reported, though the read is as empty as that of a channel's callback (Z15). |
 | MR317 | A path that every disk refuses isn't reported in a variable, such as `path := "/avatars/" + name`, in a value of another function, such as `path.Join("/avatars", name)`, or as an argument of `fmt.Sprintf`, whose verb may change it, nor in a call through a variable, or by a method expression, as in `(*storage.Disk).Put(disk, r, "/icon.png", data)` (`storage/storage.go:753`, SD4). |
 | MR318 | Nor is a name that `fs.ValidPath` refuses, such as `/logo.png`, given to a disk's `Open`, to a function of `io/fs` with a disk, or to `mail.AttachDisk` (`storage/file.go:72`). The framework says only `invalid argument`. |
 | MR319 | Nor is a path with `..` or a backslash that the images and the audio of `ai` are stored under, whose slashes at the start the framework drops (`ai/media.go:58`), or one given to `ai.FromStorage`, which fails once the prompt is sent (`ai/message.go:312`). |

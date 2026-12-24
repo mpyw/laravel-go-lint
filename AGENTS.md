@@ -29,7 +29,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `notification` | The events area's analyzer of notifications: those that panic when they are sent. It takes the name of the framework's package, and other checks of notifications belong here too. Those of events, broadcasting, and mail go to analyzers of their own |
 | `jsontype` | The JSON area's analyzer of the types of the values that the framework stores as JSON: those that `encoding/json/v2` can't encode, whatever the value. The area crosses every other, and one analyzer checks each place that stores a value, so that a user can turn it off once. Today these are the jobs and callbacks of `queue`. Its reports are in our words |
 | `event` | The events area's analyzer of events and their listeners: the optional methods that the framework never calls, and the listeners that never run. Its reports are in our words. Checks of what an event broadcasts belong here too |
-| `broadcastchannel` | The events area's analyzer of broadcast channels: the patterns that stop the boot. It is an analyzer of its own since its reports are the framework's panics, and are about the application's routes, not about an event. Checks of channel names and of the callbacks belong here too |
+| `broadcastchannel` | The events area's analyzer of broadcast channels: the patterns that stop the boot, those that no one can subscribe to, and the callbacks that read a parameter that their pattern doesn't have. It is an analyzer of its own since its reports are about the application's routes, not about an event. The first are the framework's panics, and the others are in our words. Checks of channel names and of what a callback returns belong here too |
 | `storagepath` | The infrastructure area's analyzer of the paths that a storage disk is given |
 | `numeric` | The infrastructure area's analyzer of `go.laravel.com/numeric`, whose name it takes: of the constant texts that are read as a decimal number. A division by a constant zero belongs here too. Checks of locks, HTTP clients, and disks' configuration go to analyzers of their own |
 | `analyzers` | `All`, the list of every analyzer, which `cmd/laravelgolint` and `plugin` use |
@@ -91,16 +91,21 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/event/given` | The events that a package dispatches or broadcasts, and the listeners that it makes |
 | `internal/event/optional` | The check of the optional methods of an event, and of `ShouldQueue`, that the framework never calls, since they have another signature or a pointer receiver. It reads the methods with `internal/queue/jobtype` |
 | `internal/event/listener` | The check of the listeners for an event of the `model` package that it never dispatches |
-| `internal/event/pattern` | The check of the patterns that `routing.Channels` refuses |
+| `internal/event/pattern` | The check of the patterns that `routing.Channels` refuses, and of those that no subscription reaches |
+| `internal/event/parameter` | An analyzer that finds, across packages, the functions that register an application's channels, and reports a callback that reads a parameter that its pattern doesn't have |
 | `internal/infra/path` | The framework's check of a path, copied, which a test compares with its source, and the functions that are given one |
 | `internal/infra/decimal` | The check of the texts given to `numeric.MustParse` and `numeric.Parse`. It calls the framework's `Parse`, which reads nothing but the text |
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |
 | `internal/printed` | What the framework's words hold for a constant, for any area |
 | `internal/variable` | Whether code may change a variable that a check takes for the value it started with, for any area |
+<<<<<<< HEAD
 | `internal/oddcode` | Writes the fixtures and the docs' examples in forms that hardly anyone uses, for the tests that no analyzer panics on. Add a change there when a panic is found that none of them shows, and its smallest code to `testdata/oddcode` |
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/call`, `internal/database/defaults`, `internal/database/blueprint`, `internal/database/migrations`, `internal/event/channel`, `internal/event/given`, `internal/event/optional`, `internal/event/listener`, `internal/event/pattern`, and `internal/appcontext/table` with the framework |
+=======
+| `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/call`, `internal/database/defaults`, `internal/database/blueprint`, `internal/database/migrations`, `internal/event/channel`, `internal/event/given`, `internal/event/optional`, `internal/event/listener`, `internal/event/pattern`, `internal/event/parameter`, and `internal/appcontext/table` with the framework |
+>>>>>>> origin/main
 | `internal/leanmodel` | Runs the Lean model for the differential tests |
-| `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output |
+| `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output, and that the fix of each diff leaves none |
 | `internal/sites` | Holds each panic and fixed error of the checked framework packages, the framework packages they import, and the root package `go.laravel.com` to a row of `proof/SITES.md` |
 | `testdata/model` | The model area's fixtures, in the `example.com/app` module |
 | `testdata/factory` | The fixtures of factory relationships |
@@ -131,6 +136,29 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 When the framework changes a rule, change the mirror in `internal/model/schema` or `internal/model/calls`, then add a case with a `// want` comment. The want holds the framework's whole message, quoted for regexp. The oracle fails when a want matches only a part of it.
 
 Keep the docs and the analyzers' behavior in sync: each report the README and the docs pages show is the output of `laravelgolint`. `internal/readme` runs every row of every `Code`/`Report` and `Code`/`Why it isn't checked` table, and each page with such tables needs its source in `settings` there. The README holds what is true of every area, and one example. Its tables stay short: one row for each analyzer in "What it checks", with one phrase of at most 90 characters, and no list of cases. A new check of an analyzer that has a row changes the area's page, and not the README, unless it reports in words of its own: then the tables in "How it is checked" change too. `check-docs-links.py` checks the length. Each area's reports and silent cases go on its docs page.
+
+## Writing a report and its example
+
+A reader must see at once what to change.
+
+An example of a report on a docs page is a ` ```diff ` block, as in `docs/app.md`, which shows the mistake and the fix that you would recommend:
+
+- It changes as little as it can, and keeps the unchanged lines that show where it is. Where two fixes are common, show the usual one, and name the other in a sentence above the table.
+- Each line starts with a space, `-`, or `+`. An empty line needs no mark.
+- `internal/readme` runs both sides. The old side, with the space and `-` lines, must give exactly the report shown. The new side, with the space and `+` lines, must build and give no report of any analyzer, in the preamble either. A line of a preamble that has a report on purpose ends in `// reported on purpose`.
+- No report doesn't prove a fix. Read the framework's source, and check that the new side isn't one of the page's silent cases.
+- An import goes in the page's preamble in `settings`, not in the diff. One that only one side uses needs a use in the preamble, such as `_ = strconv.Itoa`.
+- A key of `standalone` in `settings` is looked for in each side alone, so the two sides may get different sources.
+- Older pages still have ` ```go ` blocks, which only show the mistake. Turn those of a page into diffs when you change it. A silent example has no fix, so it stays a ` ```go ` block.
+
+A report in our own words has this shape: `<what fails or never happens>, since <the one cause>: <what to change>`, as in `internal/app/services`.
+
+- There is one colon, and the fix is all after it.
+- The fix is a command. It names the declaration to change, and gives the new code, such as "declare New to return requests.Services".
+- When no fix is certain, there is no colon. Don't write a guess.
+- The first words name what the reader sees at the report's position, or say where it is.
+
+A report in the framework's words stays word for word. The diff shows its fix.
 
 ## Running the checks
 
