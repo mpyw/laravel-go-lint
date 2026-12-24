@@ -35,12 +35,13 @@ func TestAnOptionalMethodOfACommandIsNeverCalled(t *testing.T) {
 	}()
 	for _, command := range ignored.Commands() {
 		t.Run(fmt.Sprintf("%T", command), func(t *testing.T) {
+			// The framework asks for some of the methods as the application boots.
+			called.Names = nil
 			app, err := queueApp(laravel.Options{Commands: []laravel.Command{command}})
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer func() { _ = app.Close() }()
-			called.Names = nil
 			os.Args = []string{"app", command.Name()}
 			if err := app.Run(t.Context()); err != nil {
 				t.Fatal(err)

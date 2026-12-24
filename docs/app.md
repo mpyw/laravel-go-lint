@@ -718,7 +718,7 @@ func (p *Prune) Usage() string {
 ```
 
 </td>
-<td>The package calls the method itself, or the same method of an interface. A call in a test doesn't count, and one in another package isn't seen.</td>
+<td>The package calls the method itself, or the same method of an interface. A call in a test doesn't count, and one in another package isn't seen. A method that the command has from a type of another package isn't reported, since that package may call it.</td>
 </tr>
 <tr>
 <td>

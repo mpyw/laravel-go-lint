@@ -5170,35 +5170,44 @@ control "a method takes any number of values as it takes a slice" internal/queue
 control "another name of a command is another command" internal/app/command/command.go \
     's/!declared\.IsAlias\(\) && //' \
     go test -count=1 ./consolecommand
-control "a method of another package is reported there" internal/app/command/command.go \
-    's/if fn\.Pkg\(\) != c\.Pkg \{/if false {/' \
-    go test -count=1 ./consolecommand
 control "the receiver to change is the command that embeds it" internal/app/command/command.go \
     's/nameOf\(fn\.Origin\(\)\.Signature\(\)\.Recv\(\)\.Type\(\)\)/name/' \
+    go test -count=1 ./consolecommand
+control "a method of another package is read" internal/app/command/command.go \
+    's/ \|\| fn\.Pkg\(\) != c\.Pkg//' \
+    go test -count=1 ./consolecommand
+control "a test's command names a report outside the tests" internal/app/command/command.go \
+    's/ \|\| c\.inTest\(declared\) && !c\.inTest\(fn\)//' \
+    go test -count=1 ./consolecommand
+control "a test's command has no report" internal/app/command/command.go \
+    's/c\.inTest\(declared\) && !c\.inTest\(fn\)/c.inTest(declared)/' \
+    go test -count=1 ./consolecommand
+control "a generic command is named with its constraints" internal/app/command/command.go \
+    's/named\.TypeParams\(\)\.Len\(\) > 0/named.TypeParams().Len() > 9/' \
+    go test -count=1 ./consolecommand
+control "a value's method that asks for nothing is reported" internal/app/command/command.go \
+    's/m\.signature != "\(\) bool" \|\| c\.asks\([^\n]* \{/true {/' \
     go test -count=1 ./consolecommand
 control "a method that two commands embed is reported twice" internal/app/command/command.go \
     's/if !c\.reported\[at\.Pos\(\)\] \{/if true {/' \
     go test -count=1 ./consolecommand
 control "a command that isn't long-running may ask for ticks" internal/app/command/command.go \
-    's/if jobtype\.Method\(t, longRunning\) == nil && asks/if false \&\& asks/' \
+    's/if jobtype\.Method\(t, longRunning\) == nil && c/if false \&\& c/' \
     go test -count=1 ./consolecommand
 control "a long-running command can't ask for ticks" internal/app/command/command.go \
-    's/if jobtype\.Method\(t, longRunning\) == nil && asks/if asks/' \
+    's/if jobtype\.Method\(t, longRunning\) == nil && c/if c/' \
     go test -count=1 ./consolecommand
 control "a command that asks for no ticks is reported" internal/app/command/command.go \
-    's/ && asks\(c\.TypesInfo, decl\)//' \
+    's/ && c\.asks\(fn\)//' \
     go test -count=1 ./consolecommand
 control "a command that computes whether it asks for ticks asks for none" internal/app/command/command.go \
     's/value == nil \|\| value\.ExactString/value != nil \&\& value.ExactString/' \
-    go test -count=1 ./consolecommand
-control "a method of another package has a declaration" internal/app/command/command.go \
-    's/case !own:/case !own \&\& false:/' \
     go test -count=1 ./consolecommand
 control "a method of an interface has a declaration" internal/app/command/command.go \
     's/_, ok = decl\.Node\(\)\.\(\*ast\.FuncDecl\)/_, ok = decl.Node().(ast.Node)/' \
     go test -count=1 ./consolecommand
 control "a command's method with a pointer receiver has any signature" internal/app/command/command.go \
-    's/(jobtype\.PointerSignature\(t, m\.name\)) == m\.signature/$1 != ""/' \
+    's/(jobtype\.PointerSignature\(t, m\.name\)) != m\.signature/$1 == ""/' \
     go test -count=1 ./consolecommand
 control "an ignored method is reported at each list of its command" internal/app/command/command.go \
     's/if read\.Set\(t, true\) != nil \{/if read.Set(t, true) != nil \&\& false {/' \

@@ -11,7 +11,6 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/console"
 
-	"example.com/app/app/ignored/base"
 	"example.com/app/app/ignored/called"
 )
 
@@ -33,7 +32,6 @@ func Commands() []laravel.Command {
 		&Wrong{},
 		&Bare{},
 		&Mixed{},
-		&Borrowed{},
 		&Idle{},
 		Kept{&Pointed{}},
 		&Kept{&Pointed{}},
@@ -150,10 +148,6 @@ type (
 	Second struct {
 		runs
 		aside
-	}
-	Borrowed struct { // want `the framework never calls the Arguments method of ignored\.Borrowed, since it has another signature, so the command accepts no arguments: declare Arguments\(\) \[\]laravel\.Argument on ignored\.Borrowed$`
-		runs
-		base.Listed
 	}
 )
 

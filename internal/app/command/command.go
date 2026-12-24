@@ -50,9 +50,9 @@ const (
 	withTicks   = "WithTicks"
 )
 
-// methods are the optional methods of a command: Flags (command.go:525), Arguments
-// (:421), Isolation (:229), Signals (:107), Aliases (:655), LongRunning (:950), and
-// WithTicks (:958), which counts only for a command that is long-running (:207).
+// methods are the optional methods of a command: Flags (command.go:516), Arguments
+// (:421), Isolation (:234), Signals (:107), Aliases (:655), LongRunning (:950), and
+// WithTicks (:958), which counts only for a command that is long-running (:214).
 var methods = []method{
 	{
 		flags, "(*flag.FlagSet) ", "Flags(flags *flag.FlagSet)",
@@ -145,36 +145,39 @@ type checker struct {
 }
 
 // command checks the methods of the command that declared names, those that it has from
-// a type that it embeds included.
+// a type that it embeds included. It leaves out a method of another package, which may
+// call it itself. A command of a test is no reason to report code outside the tests.
 func (c checker) command(declared *types.TypeName) {
 	t := types.NewPointer(declared.Type())
+	name := nameOf(declared.Type())
 	for _, m := range methods {
 		fn := jobtype.Method(t, m.name)
-		if fn == nil {
+		if fn == nil || fn.Pkg() != c.Pkg || c.inTest(declared) && !c.inTest(fn) {
 			continue
 		}
-		name := nameOf(declared.Type())
-		at, fix := object{fn}, "declare it as "+m.source
-		if fn.Pkg() != c.Pkg {
-			at, fix = object{declared}, "declare "+m.source+" on "+name
-		}
-		decl, own := c.declaration(fn)
 		switch {
 		case jobtype.Signature(t, m.name) != m.signature:
 			if m.mistaken(fn.Signature()) && !jobtype.Called(c.Pass, fn.Origin()) {
-				c.once(at, "the framework never calls the %s method of %s, since it has another signature, so %s: %s", m.name, name, m.without, fix)
+				c.once(object{fn}, "the framework never calls the %s method of %s, since it has another signature, so %s: declare it as %s", m.name, name, m.without, m.source)
 			}
-		case !own:
 		case m.name == withTicks:
-			if jobtype.Method(t, longRunning) == nil && asks(c.TypesInfo, decl) {
-				c.once(at, "the framework never calls the %s method of %s, since the command has no LongRunning method, so %s: declare LongRunning() bool on %s, and return true", m.name, name, m.without, name)
+			if jobtype.Method(t, longRunning) == nil && c.asks(fn) {
+				c.once(object{fn}, "the framework never calls the %s method of %s, since the command has no LongRunning method, so %s: declare LongRunning() bool on %s, and return true", m.name, name, m.without, name)
 			}
 		case m.name == flags:
+			decl, ok := c.declaration(fn)
+			if !ok {
+				continue
+			}
 			if field := binding.Lost(c.TypesInfo, decl); field != nil {
 				c.once(field, "Run never sees the option in %s, since the Flags method of %s has a value receiver and fills a copy: change the receiver of Flags to *%s, and list a pointer to the command", types.ExprString(field), name, nameOf(fn.Origin().Signature().Recv().Type()))
 			}
 		}
 	}
+}
+
+func (c checker) inTest(o types.Object) bool {
+	return strings.HasSuffix(c.Fset.Position(o.Pos()).Filename, "_test.go")
 }
 
 // declaration returns the declaration of fn. There is none for a method of another
@@ -190,12 +193,16 @@ func (c checker) declaration(fn *types.Func) (decl inspector.Cursor, ok bool) {
 	return decl, ok
 }
 
-// asks reports whether a method that gives a bool returns anything but a constant
-// false. One that doesn't asks for what the framework does without it.
-func asks(info *types.Info, decl inspector.Cursor) bool {
+// asks reports whether fn, which gives a bool, is known to return anything but a
+// constant false. One that doesn't asks for what the framework does without it.
+func (c checker) asks(fn *types.Func) bool {
+	decl, ok := c.declaration(fn)
+	if !ok {
+		return false
+	}
 	for cur := range decl.Preorder((*ast.ReturnStmt)(nil)) {
 		for _, result := range cur.Node().(*ast.ReturnStmt).Results {
-			if value := info.Types[result].Value; value == nil || value.ExactString() != "false" {
+			if value := c.TypesInfo.Types[result].Value; value == nil || value.ExactString() != "false" {
 				return true
 			}
 		}
@@ -215,7 +222,10 @@ func (c checker) listed() {
 				continue
 			}
 			for _, m := range methods {
-				if jobtype.PointerSignature(t, m.name) == m.signature {
+				if jobtype.PointerSignature(t, m.name) != m.signature {
+					continue
+				}
+				if m.signature != "() bool" || c.asks(jobtype.Method(types.NewPointer(t), m.name)) {
 					c.ReportRangef(value, "the framework never calls the %s method of %s, since it has a pointer receiver and the command is a value, so %s: list a *%s instead", m.name, nameOf(t), m.without, nameOf(t))
 				}
 			}
@@ -256,5 +266,17 @@ type object struct{ types.Object }
 
 func (o object) End() token.Pos { return o.Pos() + token.Pos(len(o.Name())) }
 
-// nameOf writes t for a report, with the name of its package.
-func nameOf(t types.Type) string { return types.TypeString(t, (*types.Package).Name) }
+// nameOf writes t for a report, with the name of its package. A generic type has only
+// the names of its type parameters, as in commands.Prune[T].
+func nameOf(t types.Type) string {
+	if named, ok := t.(*types.Named); ok && named.TypeArgs() == nil && named.TypeParams().Len() > 0 {
+		var args []types.Type
+		for param := range named.TypeParams().TypeParams() {
+			args = append(args, param)
+		}
+		// Without validation, it returns no error.
+		t, _ = types.Instantiate(nil, named, args, false)
+	}
+
+	return types.TypeString(t, (*types.Package).Name)
+}

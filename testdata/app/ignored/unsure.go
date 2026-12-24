@@ -2,6 +2,7 @@ package ignored
 
 import (
 	"flag"
+	"os"
 	"time"
 
 	"go.laravel.com"
@@ -10,8 +11,8 @@ import (
 	"example.com/app/app/ignored/base"
 )
 
-// The oracle runs nothing of this file. But for one in Registered, no command here has a
-// report: the type is no command, the method has a purpose of its own, or the
+// The oracle runs nothing of this file. But for Boxed and one in Registered, no command here
+// has a report: the type is no command, the method has a purpose of its own, or the
 // analyzer isn't sure.
 
 // A Table is no command.
@@ -70,7 +71,7 @@ type (
 func (Used) Arguments() []string { return nil }
 
 // Again is another name of a command that has its report.
-type Again = Borrowed
+type Again = Bare
 
 // Arguments gives the argument.
 func (Described) Arguments() (laravel.Argument, error) { return laravel.Argument{}, nil }
@@ -90,6 +91,15 @@ type (
 		runs
 		base.Ticking
 	}
+	Borrowed struct {
+		runs
+		base.Listed
+	}
+	Working struct {
+		runs
+		base.Working
+	}
+	Off    struct{ runs }
 	Hidden struct {
 		runs
 		ticking
@@ -98,6 +108,18 @@ type (
 	ticking   interface{ WithTicks() bool }
 	declaring interface{ Flags(*flag.FlagSet) }
 )
+
+// LongRunning says that the command ends by itself.
+func (*Off) LongRunning() bool { return false }
+
+// WithTicks asks for none.
+func (*Off) WithTicks() bool { return false }
+
+// A Boxed is a command of any type.
+type Boxed[T any] struct{ runs }
+
+// Signals gives one signal.
+func (Boxed[T]) Signals() os.Signal { return os.Interrupt } // want `the framework never calls the Signals method of ignored\.Boxed\[T\], since it has another signature, `
 
 // WithTicks asks for none.
 func (Quiet) WithTicks() bool { return false }
@@ -109,7 +131,7 @@ func Registered(app *laravel.Registrar, more []laravel.Command) []laravel.Comman
 	app.Commands(several())
 	app.Commands(hidden)
 	(*laravel.Registrar).Commands(app, Told{}, &Told{}) // want `the framework never calls the Aliases method of ignored\.Told, since it has a pointer receiver and the command is a value, so the command has no other name: list a \*ignored\.Told instead$`
-	app.Commands(Told{})
+	app.Commands(Told{}, Off{}, Working{})
 	_ = []any{Late{}}
 	own := func(...laravel.Command) {}
 	own(Late{})
