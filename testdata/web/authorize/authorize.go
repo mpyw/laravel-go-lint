@@ -112,6 +112,12 @@ var Nested = []func(r *web.Request){
 		}
 		_, _ = r.Validate[form]()
 	},
+	func(r *web.Request) {
+		type form struct {
+			Doors []shared.Shut // want `the Authorize method of shared\.Shut has signature func\(\*shared\.Shut\) error, so Laravel would ignore it: declare it as func \(\*shared\.Shut\) Authorize\(\*web\.Request\) error`
+		}
+		_, _ = r.Validate[form]()
+	},
 
 	// The struct that has the method is inside the form since Address is.
 	func(r *web.Request) {
@@ -269,17 +275,25 @@ var Embedded = []func(r *web.Request){
 	},
 	func(r *web.Request) {
 		type form struct {
-			shared.BadTokens
-			Policy shared.Policy `json:"-"`
+			shared.BadTokens               // want `the Authorize method of authorize\.form has signature func\(\*authorize\.form\) error, so Laravel would ignore it: declare it as func \(\*authorize\.form\) Authorize\(\*web\.Request\) error`
+			Policy           shared.Policy `json:"-"`
 		}
-		_, _ = r.Validate[form]() // want `the Authorize method of authorize\.form has signature func\(\*authorize\.form\) error, so Laravel would ignore it: declare it as func \(\*authorize\.form\) Authorize\(\*web\.Request\) error`
+		_, _ = r.Validate[form]()
+	},
+	// Another form with the same mistake panics too, and names itself.
+	func(r *web.Request) {
+		type form struct {
+			shared.BadTokens // want `the Authorize method of authorize\.form has signature func\(\*authorize\.form\) error, so Laravel would ignore it: declare it as func \(\*authorize\.form\) Authorize\(\*web\.Request\) error`
+			Title            string
+		}
+		_, _ = r.Validate[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			shared.Slips
-			Guard shared.Guard
+			shared.Slips // want `the Authorize method of authorize\.form has signature func\(\*authorize\.form\) error, so Laravel would ignore it: declare it as func \(\*authorize\.form\) Authorize\(\*web\.Request\) error`
+			Guard        shared.Guard
 		}
-		_, _ = r.Validate[form]() // want `the Authorize method of authorize\.form has signature func\(\*authorize\.form\) error, so Laravel would ignore it: declare it as func \(\*authorize\.form\) Authorize\(\*web\.Request\) error`
+		_, _ = r.Validate[form]()
 	},
 	func(r *web.Request) {
 		type form struct {

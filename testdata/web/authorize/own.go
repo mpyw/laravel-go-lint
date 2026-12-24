@@ -44,6 +44,22 @@ type StoreNote struct {
 	policyMixin // want `unexported embedded struct authorize\.policyMixin on authorize\.StoreNote defines Authorize, which Laravel cannot invoke; export authorize\.policyMixin or call it from authorize\.StoreNote's own Authorize method`
 }
 
+// Scopes isn't a struct, and two forms embed it.
+type Scopes []string
+
+// Authorize takes nothing.
+func (Scopes) Authorize() error { return nil } // want `the Authorize method of authorize\.StoreToken has signature func\(\*authorize\.StoreToken\) error, so Laravel would ignore it: declare it as func \(\*authorize\.StoreToken\) Authorize\(\*web\.Request\) error`
+
+// StoreToken embeds it.
+type StoreToken struct {
+	Scopes
+}
+
+// StoreKey does too.
+type StoreKey struct {
+	Scopes
+}
+
 // Batch has the mistake for each of its instances.
 type Batch[T any] struct {
 	Items []T
@@ -103,6 +119,8 @@ var Once = []func(r *web.Request){
 	func(r *web.Request) { _, _ = r.Validate[StoreOrder]() },
 	func(r *web.Request) { _, _ = r.Validate[StoreCart]() },
 	func(r *web.Request) { _, _ = r.Validate[StoreNote]() },
+	func(r *web.Request) { _, _ = r.Validate[StoreToken]() },
+	func(r *web.Request) { _, _ = r.Validate[StoreKey]() },
 	func(r *web.Request) { _, _ = r.Validate[Batch[int]]() },
 	func(r *web.Request) { _, _ = r.Validate[Batch[string]]() },
 	func(r *web.Request) { _, _ = r.Validate[Table[int]]() },

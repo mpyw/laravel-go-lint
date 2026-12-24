@@ -87,7 +87,7 @@ The report is the framework's panic message, without its `validation: ` prefix. 
 | --- | --- |
 | Which calls are read | `Bind`, `BindInto`, `Validate`, `ValidateInto`, `ValidateIn`, `ValidateIntoBag`, `Query`, and `QueryInto` of `web.Request`, and `validation.Validate` |
 | Where the report is | At the field, when the package that makes the call declares it. Otherwise at the first call |
-| How many reports a mistake gets | One for each package, however many calls bind the form |
+| How many reports a mistake gets | One for each place in a package, however many calls bind the form. A mistake in another package's type is reported at each field that holds it |
 | Which mistake is reported when a form has several | The one that the framework panics on, which is the first it meets. The next is reported once that one is fixed |
 
 > [!NOTE]
@@ -169,7 +169,7 @@ The report is the framework's panic message, without its `validation: ` prefix.
 | Which calls are read | `Validate`, `ValidateInto`, `ValidateIn`, `ValidateIntoBag`, `Query`, and `QueryInto` of `web.Request`, and `validation.Validate`. `Bind` and `BindInto` read no rules |
 | Which structs are looked at | The form, and the structs in its fields, also behind pointers, in lists, arrays, and maps with string keys, and embedded. When the call gives rules, they take the place of the form's own method, so that one isn't looked at |
 | Where the report is | At the method's name, when the package that makes the call declares it. Otherwise at the field that holds the struct, or else at the first call. A method that takes the request is right for `web.Request`, so the call of `validation.Validate` is reported |
-| How many reports a method gets | One for each package. For a method that takes the request, one for each form that `validation.Validate` is given |
+| How many reports a method gets | One for each package, or one at each field that holds the struct when another package declares the method. For a method that takes the request, one for each form that `validation.Validate` is given |
 | What an embedded struct's method is to the form | The report names the embedded struct. When input can't name the struct, as when it is unexported, the report names the form, which has the method too |
 | What comes first in a form with several mistakes | In `validation.Validate`, a struct's method comes before the names of its fields and what is in them. A call of `web.Request` first looks for a misplaced `Sometimes` in the whole form |
 

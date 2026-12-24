@@ -105,10 +105,13 @@ func Of(info *types.Info, call *ast.CallExpr) (Given, bool) {
 // first call that meets it. Without a place, as for
 // []validation.Sometimes[string], the form's type itself has the mistake, or the
 // call does, as one that gives validation.Validate a form whose Rules method
-// takes the request. Then the first such call for each form is reported.
+// takes the request. Then the first such call for each form is reported. A
+// mistake of another package that this one brings into its forms in two places
+// is reported at both.
 func Run(pass *analysis.Pass, reports func(*form.Problem) bool) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	// The closest places of the problems that are reported.
+	// The places that are reported, or the closest one of a problem that this
+	// package has no place of.
 	reported := map[types.Object]bool{}
 	var forms typeutil.Map
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
@@ -129,18 +132,18 @@ func Run(pass *analysis.Pass, reports func(*form.Problem) bool) {
 		if words == "" {
 			return
 		}
+		var at analysis.Range = call
 		var mistake types.Object
-		if len(found.Places) > 0 {
+		if i := slices.IndexFunc(found.Places, func(o types.Object) bool { return o.Pkg() == pass.Pkg }); i >= 0 {
+			mistake = found.Places[i]
+			at = name{mistake}
+		} else if len(found.Places) > 0 {
 			mistake = found.Places[0]
 		}
 		if mistake == nil && forms.Set(t, true) != nil || reported[mistake] {
 			return
 		}
 		reported[mistake] = mistake != nil
-		var at analysis.Range = call
-		if i := slices.IndexFunc(found.Places, func(o types.Object) bool { return o.Pkg() == pass.Pkg }); i >= 0 {
-			at = name{found.Places[i]}
-		}
 		pass.ReportRangef(at, "%s", words)
 	})
 }

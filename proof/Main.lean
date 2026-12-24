@@ -448,15 +448,15 @@ def formWalk (j : Json) : Except String Json := do
     | .other => "other"
     | .stuck => "stuck"
 
-/-- A field that a struct embeds, `authorizeTypes` in the same test: the type that
-the walk goes to, whether an interface's method is right, or null. -/
+/-- A field that a struct embeds, `formTypes.embeds` in `lean_test.go`: the type
+that the walk goes to, whether an interface's method is right, or null. -/
 def authorizeEmbed : Json → Except String Validation.Authorize.Embed
   | .null => return .refused
   | .bool right => return .interface right
   | j => return .walked (← j.getNat?)
 
-/-- A type of a form, `authorizeTypes` in the same test. The `method` of a struct
-is null when the walk doesn't ask about it. -/
+/-- A type of a form, `formTypes.authorizeNode` in `lean_test.go`. The `method` of a
+struct is null when the walk doesn't ask about it. -/
 def authorizeNode (j : Json) : Except String Validation.Authorize.Node := do
   match (← j.getObjValAs? String "kind") with
   | "leaf" => return .leaf

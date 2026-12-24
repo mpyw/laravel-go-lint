@@ -65,8 +65,8 @@ The report is the framework's panic message, without its `web: ` prefix.
 | --- | --- |
 | Which calls are read | `Validate`, `ValidateInto`, `ValidateIn`, `ValidateIntoBag`, `Query`, and `QueryInto` of `web.Request`. `Bind`, `BindInto`, and `validation.Validate` don't look at the method |
 | Which receivers are read | A value and a pointer. The message writes a pointer for both |
-| Where the report is | At the method's name, when the package that makes the call declares it. Otherwise at the field that holds the struct, or else at the first call |
-| How many reports a mistake gets | One for each package, however many calls give the form |
+| Where the report is | At the method's name, when the package that makes the call declares it. Otherwise at the field that embeds or holds the type with the method, or else at the first call |
+| How many reports a mistake gets | One for each place in a package, however many calls give the form. A wrong method of another package's type is reported at each field that brings it into a form |
 | Which mistake is reported when a form has several | The one that the framework panics on, which is the first it meets. The next is reported once that one is fixed. [`validationform`](validation.md#validationform) reports one of its own in the same way, so a form never gets a report from both for one call |
 
 #### An `Authorize` method inside the form
@@ -184,7 +184,7 @@ r.ValidateInto(&StoreToken{})
 </tbody>
 </table>
 
-The report is at the embedded field, or at a method with a wrong signature.
+The report is at the embedded field, or, for a wrong signature, at the method when the package that makes the call declares it.
 
 #### A destination that isn't a pointer to a form
 

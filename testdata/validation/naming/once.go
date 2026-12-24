@@ -41,6 +41,11 @@ type Shipment struct {
 	To   shared.Clashing
 }
 
+// Return holds one too, which is a mistake of its own here.
+type Return struct {
+	From shared.Clashing // want `struct shared\.Clashing has multiple fields with JSON name "Name"; rename one or tag it json:"-"`
+}
+
 // Export isn't a form. No call gives it to the framework.
 type Export struct {
 	City string `json:"address.city"`
@@ -59,6 +64,7 @@ var Once = []func(r *web.Request){
 	func(*web.Request) { _, _ = validation.Validate(ctx, &Table[int]{}) },
 	func(*web.Request) { _, _ = validation.Validate(ctx, &Table[string]{}) },
 	func(r *web.Request) { _, _ = r.Validate[Shipment]() },
+	func(r *web.Request) { _, _ = r.Validate[Return]() },
 	func(r *web.Request) { _, _ = r.Bind[Export]() },
 	func(r *web.Request) {
 		_, _ = r.Validate[shared.Doubled]() // want `struct shared\.Doubled has multiple fields with JSON name "Name"; rename one or tag it json:"-"`

@@ -3249,7 +3249,13 @@ control "a nested struct is reported where it is embedded" internal/validation/f
     's/Authorize: nestedMethod, Places: places\(at\.named\)/Authorize: nestedMethod, Places: places(at.field)/' \
     go test -count=1 ./webform
 control "a generic type's Authorize method is reported for each instance" internal/validation/form/authorize.go \
-    's/places\(at\.field, method\.Origin\(\)\)\}, t/places(at.field, method)}, t/' \
+    's/\{method\.Origin\(\)\}, embedsOf/{method}, embedsOf/' \
+    go test -count=1 ./webform
+control "a method that an embedded type of another package gives is at the call" internal/validation/form/authorize.go \
+    's/, embedsOf\(t\)\.\.\.\)/, embedsOf(t)[:0]...)/' \
+    go test -count=1 ./webform
+control "a mistake of another package is reported at one of its places" internal/validation/entry/entry.go \
+    's/at = name\{mistake\}/at, mistake = name{mistake}, found.Places[0]/' \
     go test -count=1 ./webform
 control "an embedded struct with a name in its tag authorizes the request" internal/validation/form/authorize.go \
     's/isStruct && \(name == "" \|\| name == "-"\)/isStruct \&\& name != "no"/' \

@@ -91,7 +91,7 @@ func (w *authorizeWalk) visitStruct(t types.Type, st *types.Struct, at authorize
 	// framework doesn't come to that type.
 	if method, own := methodNamed(t, "Authorize"); method != nil && (own || !runsAuthorize(t, nil)) {
 		if !authorizes(method) {
-			return w.refuse(&Problem{Type: t, Authorize: ignoredMethod, Places: places(at.field, method.Origin())}, t, pointerMethod(t, method.Signature()), t)
+			return w.refuse(&Problem{Type: t, Authorize: ignoredMethod, Places: places(at.field, append([]types.Object{method.Origin()}, embedsOf(t)...)...)}, t, pointerMethod(t, method.Signature()), t)
 		}
 		if at.nested {
 			return w.refuse(&Problem{Type: t, Authorize: nestedMethod, Places: places(at.named)}, t)
@@ -177,6 +177,14 @@ func walksEmbed(f *types.Var, tag string) bool {
 	_, isStruct := deref(f.Type()).Underlying().(*types.Struct)
 
 	return f.Embedded() && f.Exported() && isStruct && (name == "" || name == "-")
+}
+
+// embedsOf returns the embedded fields that give t its Authorize method, the
+// closest to the method first, or none when t declares it itself.
+func embedsOf(t types.Type) []types.Object {
+	_, index, _ := types.LookupFieldOrMethod(t, true, nil, "Authorize")
+
+	return along(t, index[:len(index)-1])
 }
 
 // authorizes reports whether an Authorize method is one that the framework
