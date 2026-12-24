@@ -44,7 +44,7 @@ type area struct {
 }
 
 // areas is every area whose cases the oracle runs.
-var areas = []area{modelArea, factoryArea, scheduleArea, taskArea, authArea, validationArea, databaseArea, routeArea, routeParamsArea, routeNamedArea, webArea, workflowArea}
+var areas = []area{modelArea, factoryArea, scheduleArea, taskArea, authArea, validationArea, databaseArea, routeArea, routeParamsArea, routeNamedArea, webArea, workflowArea, renderArea}
 
 // panicOutcome is the outcome of a case of go.laravel.com/model: its
 // panic, which is the model's or the database's when it has their prefix.
