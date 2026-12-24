@@ -21,10 +21,10 @@ import (
 // (encode, queue/queue.go:606). A report says what is true of all three.
 func Run(pass *analysis.Pass, jobs []dispatch.Job) {
 	for _, job := range jobs {
-		if !job.Dispatched || jobtype.IsJob(job.Type) {
+		if job.How == dispatch.Listed || jobtype.IsJob(job.Type) {
 			continue
 		}
-		if words := schema.TypeWords("every dispatch of %s fails, since "+reason(job.Type), job.Type); words != "" {
+		if words := schema.TypeWords("every dispatch of %s fails, since "+reason(job), job.Type); words != "" {
 			pass.ReportRangef(job.At, "%s", words)
 		}
 	}
@@ -38,21 +38,31 @@ var callbacks = map[string][]string{
 	"Finally": {"(context.Context) error", "(context.Context, *go.laravel.com/queue.Batch) error"},
 }
 
-// reason says why the framework can't run a value of type t, and the fix.
-func reason(t types.Type) string {
+// reason says why the framework can't run job, and the fix.
+func reason(job dispatch.Job) string {
+	t := job.Type
+	_, unnamed := types.Unalias(t).(*types.Slice)
 	switch {
 	case jobtype.Signature(t, jobtype.Handle) != "":
 		return "its Handle method has the wrong signature: it takes (ctx context.Context) and returns an error"
 	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
-		return "its Handle method has a pointer receiver and the job is a value: give the method a value receiver, or list and dispatch a pointer"
+		return "its Handle method has a pointer receiver and the job is a value: " + job.Fix()
 	case isCallback(t):
 		return "it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"
-	}
-	if _, ok := types.Unalias(t).(*types.Slice); ok {
-		return "a slice isn't a job: dispatch each job in it"
+	case !unnamed && !holdsJobs(t):
+		return "it isn't a job: give it a method Handle(ctx context.Context) error"
+	case job.How == dispatch.Several:
+		return "the queue takes a slice as the jobs in it only when its type has no name: convert it to one such as []jobs.ProcessPodcast"
 	}
 
-	return "it isn't a job: give it a method Handle(ctx context.Context) error"
+	return "a slice isn't a job: dispatch each job in it"
+}
+
+// holdsJobs reports whether t is a slice of jobs, or of values that may be jobs.
+func holdsJobs(t types.Type) bool {
+	slice, ok := t.Underlying().(*types.Slice)
+
+	return ok && (types.IsInterface(slice.Elem()) || jobtype.IsJob(slice.Elem()))
 }
 
 func isCallback(t types.Type) bool {

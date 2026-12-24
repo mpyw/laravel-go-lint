@@ -139,6 +139,26 @@ func TestADispatchWithoutAHandleMethodFails(t *testing.T) {
 	}
 }
 
+// A receipt is the job of a listener that returns a pointer to it.
+type receipt struct{ order int64 }
+
+func (*receipt) Handle(context.Context) error { return nil }
+
+func (r receipt) JobOptions() queue.Options { return queue.Options{Tries: int(r.order)} }
+
+// TestAPointerIsNoFixForAListenersJob shows why the reports on the job of
+// laravel.ListenQueued don't suggest one: the boot calls the job's methods on a
+// nil pointer.
+func TestAPointerIsNoFixForAListenersJob(t *testing.T) {
+	got := panicOf(func() {
+		listener := laravel.ListenQueued(func(handle.Paid) *receipt { return &receipt{1} })
+		_, _ = queueApp(laravel.Options{Listeners: []laravel.Listener{listener}})
+	})
+	if got == "" {
+		t.Error("the application boots with a listener whose job is a pointer")
+	}
+}
+
 // optionalMethods are the methods that the framework may call on a job, besides
 // Handle.
 var optionalMethods = []string{"JobOptions", "Middleware", "Failed", "JobName", "UniqueID", "DebounceID"}

@@ -81,7 +81,7 @@ laravel.ListenQueued(queueReceipt)
 ```
 
 </td>
-<td><code>every dispatch of requests.SendReceipt fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>every dispatch of requests.SendReceipt fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver</code></td>
 </tr>
 <tr>
 <td>
@@ -137,6 +137,22 @@ queue.Dispatch(r, []Resize{{ID: 1}, {ID: 2}})
 </td>
 <td><code>every dispatch of []requests.Resize fails, since a slice isn't a job: dispatch each job in it</code></td>
 </tr>
+<tr>
+<td>
+
+```go
+type Resize struct{ ID int64 }
+
+func (Resize) Handle(ctx context.Context) error { return nil }
+
+type Resizes []Resize
+
+queue.Bulk(r, Resizes{{ID: 1}, {ID: 2}})
+```
+
+</td>
+<td><code>every dispatch of requests.Resizes fails, since the queue takes a slice as the jobs in it only when its type has no name: convert it to one such as []jobs.ProcessPodcast</code></td>
+</tr>
 </tbody>
 </table>
 
@@ -148,7 +164,7 @@ The analyzer reads the jobs given to these:
 | `schedule` | `Job` of the `*schedule.Schedule` that a function gets |
 | `laravel` | `ListenQueued`, whose job is what its function returns |
 
-`Bulk`, chains, and batches take a slice such as `[]jobs.ImportChunk` as the jobs in it.
+`Bulk`, chains, and batches take a slice such as `[]jobs.ImportChunk` as the jobs in it. They do so only when the slice's type has no name: a `type Chunks []ImportChunk` is one value, and no job.
 
 #### A method that the queue never calls
 
@@ -211,7 +227,7 @@ queue.Dispatch(r, Charge{})
 ```
 
 </td>
-<td><code>the queue never calls the Failed method of requests.Charge, since it has a pointer receiver and the job is a value, so the job fails without it: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>the queue never calls the Failed method of requests.Charge, since it has a pointer receiver and the job is a value, so nothing runs when the job fails for good: give the method a value receiver, or list and dispatch a pointer</code></td>
 </tr>
 <tr>
 <td>
@@ -275,6 +291,11 @@ queue.Dispatch(r, UpdateIndex{PostID: "1"})
 Besides the calls above, the analyzer reads a job that is only listed, in `laravel.Options{Jobs: []any{...}}` or `(*laravel.Registrar).Jobs`. Each method has one report in a package, at the first value of its type.
 
 A pointer has all the methods, so it is the other fix. The queue tells a pointer from a value, so then list `&jobs.ProcessPodcast{}` in `laravel.Options.Jobs` too, and dispatch a pointer everywhere.
+
+> [!WARNING]
+> A pointer is no fix for the job of `laravel.ListenQueued`. The listener lists the job itself, as a nil pointer, and the boot calls `JobName` and `JobOptions` on it. It panics when one of them has a value receiver, or reads a field. So a report on such a job suggests only the value receiver.
+
+A `UniqueID` or a `DebounceID` counts only when `JobOptions` sets `Unique` or `UniqueFor`, or `DebounceFor`. The analyzer reads the options when the same package declares `JobOptions` and it returns a literal. When it can't read them, the method is reported all the same.
 
 ## When it stays silent
 
@@ -400,7 +421,7 @@ queue.Dispatch(r, SendMail{})
 ```
 
 </td>
-<td>Only the options make a job unique, and this one has no <code>JobOptions</code> method.</td>
+<td>Only the options make a job unique, and this one has none. A <code>JobOptions</code> that returns a literal without <code>Unique</code> and <code>UniqueFor</code> is the same.</td>
 </tr>
 <tr>
 <td>

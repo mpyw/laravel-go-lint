@@ -15,20 +15,33 @@ const (
 	HandleSignature = "(context.Context) error"
 )
 
-// Signature returns the signature of the method called name in the method set of
-// t, or "" when t has none. It writes only the types, each with its package's
+// Method returns the method called name in the method set of t, or nil when t has
+// none.
+func Method(t types.Type, name string) *types.Func {
+	selection := types.NewMethodSet(t).Lookup(nil, name)
+	if selection == nil {
+		return nil
+	}
+	method := selection.Obj().(*types.Func)
+	// Reflect lists no method with type parameters of its own.
+	if method.Signature().TypeParams().Len() > 0 {
+		return nil
+	}
+
+	return method
+}
+
+// Signature returns the signature of the Method called name, or "" when t has
+// none. It writes only the types, each with its package's
 // path, as in (context.Context) error, so that two signatures are the same text
 // when the framework takes them as the same.
 func Signature(t types.Type, name string) string {
-	selection := types.NewMethodSet(t).Lookup(nil, name)
-	if selection == nil {
+	method := Method(t, name)
+	if method == nil {
 		return ""
 	}
-	sig := selection.Obj().(*types.Func).Signature()
-	// Reflect lists no method with type parameters of its own.
-	if sig.TypeParams().Len() > 0 {
-		return ""
-	}
+	sig := method.Signature()
+
 	return "(" + list(sig.Params()) + ") " + list(sig.Results())
 }
 

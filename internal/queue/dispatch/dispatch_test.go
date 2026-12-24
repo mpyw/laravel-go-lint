@@ -36,9 +36,9 @@ func TestTakersAreTheFrameworks(t *testing.T) {
 		}
 	}
 	want := maps.Clone(takers)
-	want[client+"Attempt"] = taker{1, one}
+	want[client+"Attempt"] = taker{1, One}
 	// Its name doesn't say that it only lists the jobs.
-	want["(*go.laravel.com.Registrar).Jobs"] = taker{0, several}
+	want["(*go.laravel.com.Registrar).Jobs"] = taker{0, Several}
 	if !maps.Equal(got, want) {
 		t.Errorf("the framework takes jobs in\n%v\nbut takers holds\n%v", got, want)
 	}
@@ -46,16 +46,16 @@ func TestTakersAreTheFrameworks(t *testing.T) {
 
 // jobsParameter gives the place of the parameter that takes jobs, each parameter
 // of which has a name of its own type.
-func jobsParameter(params []*ast.Field) (int, how, bool) {
+func jobsParameter(params []*ast.Field) (int, How, bool) {
 	place := 0
 	for _, field := range params {
 		for _, name := range field.Names {
 			if name.Name == "job" || name.Name == "jobs" {
 				switch types.ExprString(field.Type) {
 				case "any":
-					return place, one, true
+					return place, One, true
 				case "...any":
-					return place, several, true
+					return place, Several, true
 				}
 			}
 			place++

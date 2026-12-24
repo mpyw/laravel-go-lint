@@ -77,6 +77,66 @@ func (u *Unique) UniqueID() string {
 	return u.ID
 }
 
+// A Held is unique for an hour.
+type Held struct{ ID string }
+
+// Handle runs the job.
+func (Held) Handle(context.Context) error { return nil }
+
+// JobOptions makes the job unique.
+func (Held) JobOptions() queue.Options {
+	shared.Call("JobOptions")
+	options := queue.Options{Tries: 5}
+	options.UniqueFor = time.Hour
+
+	return options
+}
+
+// UniqueID tells the jobs apart.
+func (h *Held) UniqueID() string {
+	shared.Call("UniqueID")
+
+	return h.ID
+}
+
+// A Locked is unique for a minute.
+type Locked[T any] struct{ Value T }
+
+// Handle runs the job.
+func (Locked[T]) Handle(context.Context) error { return nil }
+
+// JobOptions makes the job unique.
+func (Locked[T]) JobOptions() queue.Options {
+	return (queue.Options{Tries: 5, UniqueFor: time.Minute})
+}
+
+// UniqueID tells the jobs apart.
+func (*Locked[T]) UniqueID() string {
+	shared.Call("UniqueID")
+
+	return "a"
+}
+
+// A Named has its options in the name of its result.
+type Named struct{}
+
+// Handle runs the job.
+func (Named) Handle(context.Context) error { return nil }
+
+// JobOptions makes the job unique.
+func (Named) JobOptions() (options queue.Options) {
+	defer func() { options.Unique = true }()
+
+	return
+}
+
+// UniqueID tells the jobs apart.
+func (*Named) UniqueID() string {
+	shared.Call("UniqueID")
+
+	return "a"
+}
+
 // A Debounced runs once for the last of its dispatches with one ID.
 type Debounced struct{ ID string }
 
@@ -274,11 +334,27 @@ var Dispatches = []Case{
 		return err
 	}},
 	{Watched{}, func(ctx context.Context) error {
-		_, err := queue.NewChain(Watched{ID: 1}).Dispatch(ctx) // want `the queue never calls the Middleware method of optional\.Watched, .*, so the job runs without its middleware: .*` `the queue never calls the Failed method of optional\.Watched, .*, so the job fails without it: .*` `the queue never calls the JobName method of optional\.Watched, .*, so the job is stored under the name of its type: .*`
+		_, err := queue.NewChain(Watched{ID: 1}).Dispatch(ctx) // want `the queue never calls the Middleware method of optional\.Watched, .*, so the job runs without its middleware: .*` `the queue never calls the Failed method of optional\.Watched, .*, so nothing runs when the job fails for good: .*` `the queue never calls the JobName method of optional\.Watched, .*, so the job is stored under the name of its type: .*`
 		return err
 	}},
 	{Unique{}, func(ctx context.Context) error {
 		_, err := queue.Dispatch(ctx, Unique{ID: "a"}) // want `the queue never calls the UniqueID method of optional\.Unique, .*, so a unique job has one lock for all its values: .*`
+		return err
+	}},
+	{Held{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Held{ID: "a"}) // want `the queue never calls the UniqueID method of optional\.Held, .*`
+		return err
+	}},
+	{Named{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Named{}) // want `the queue never calls the UniqueID method of optional\.Named, .*`
+		return err
+	}},
+	{Locked[int]{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Locked[int]{}) // want `the queue never calls the UniqueID method of optional\.Locked\[int\], .*`
+		return err
+	}},
+	{shared.Sync{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, shared.Sync{ID: "a"}) // want `the queue never calls the UniqueID method of shared\.Sync, .*`
 		return err
 	}},
 	{Debounced{}, func(ctx context.Context) error {
@@ -367,7 +443,7 @@ var Lists = []List{
 	}},
 	{Packaged{}, func() laravel.Options { return packaged(func(app *laravel.Registrar) { app.Jobs(Packaged{}) }) }}, // want `the queue never calls the JobOptions method of optional\.Packaged, .*`
 	{Heard{}, func() laravel.Options {
-		return laravel.Options{Listeners: []laravel.Listener{laravel.ListenQueued(toHeard)}} // want `the queue never calls the JobOptions method of optional\.Heard, .*`
+		return laravel.Options{Listeners: []laravel.Listener{laravel.ListenQueued(toHeard)}} // want `the queue never calls the JobOptions method of optional\.Heard, .*: give the method a value receiver`
 	}},
 	{Kept{}, func() laravel.Options { return laravel.Options{Jobs: []any{0: Kept{}}} }},
 	{&Listed{}, func() laravel.Options { return laravel.Options{Jobs: []any{&Listed{}}} }},

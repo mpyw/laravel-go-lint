@@ -360,7 +360,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/attempt.go:59` | error | `"queue: the job deleted itself"` | Internal | The worker reads it as a deletion and never shows its words. |
 | `queue/attempt.go:80` | error | `"queue: %s ran longer than its %s timeout"` | Out of scope | It reports a job that ran longer than its timeout. |
 | `queue/attempt.go:99` | error | `"queue: the job panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
-| `queue/attempt.go:131` | panic | `"queue: AttemptOf needs the context of a job's run, which Handle, its middleware, and Failed receive"` | Missed | #14 |
+| `queue/attempt.go:131` | panic | `"queue: AttemptOf needs the context of a job's run, which Handle, its middleware, and Failed receive"` | Missed | MR233 |
 | `queue/attempt.go:176` | panic | `"queue: AddToBatch needs a job of a batch"` | Missed | MR233 |
 | `queue/attempt.go:186` | panic | `"queue: CancelBatch needs a job of a batch"` | Missed | MR233 |
 | `queue/attempt.go:294` | error | `"queue: %s has run out of its RetryFor, so it won't be retried: %w"` | Out of scope | It reports a failed job whose `RetryFor` ends before its next try, which depends on when it runs. |

@@ -33,3 +33,23 @@ func (*Import) JobOptions() queue.Options {
 
 	return queue.Options{Tries: 5}
 }
+
+// A Sync's UniqueID has a pointer receiver.
+type Sync struct{ ID string }
+
+// Handle runs the job.
+func (Sync) Handle(context.Context) error { return nil }
+
+// JobOptions makes the job unique.
+func (Sync) JobOptions() queue.Options {
+	Call("JobOptions")
+
+	return queue.Options{Unique: true}
+}
+
+// UniqueID tells the jobs apart.
+func (s *Sync) UniqueID() string {
+	Call("UniqueID")
+
+	return s.ID
+}

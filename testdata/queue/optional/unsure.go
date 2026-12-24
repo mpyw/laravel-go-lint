@@ -2,6 +2,7 @@ package optional
 
 import (
 	"context"
+	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/queue"
@@ -31,6 +32,69 @@ func (Plain) Handle(context.Context) error { return nil }
 
 // UniqueID tells the jobs apart.
 func (*Plain) UniqueID() string { return "a" }
+
+// A Timed has IDs, and options that ask for none.
+type Timed struct{}
+
+// Handle runs the job.
+func (Timed) Handle(context.Context) error { return nil }
+
+// JobOptions gives the job five tries.
+func (Timed) JobOptions() queue.Options { return queue.Options{Tries: 5} }
+
+// UniqueID tells the jobs apart.
+func (*Timed) UniqueID() string { return "a" }
+
+// DebounceID tells the jobs apart.
+func (*Timed) DebounceID() string { return "a" }
+
+// The options of these ask for the ID that they don't have.
+type (
+	Expiring struct{}
+	Waiting  struct{}
+)
+
+// Handle runs the job.
+func (Expiring) Handle(context.Context) error { return nil }
+
+// JobOptions makes the job unique.
+func (Expiring) JobOptions() queue.Options { return queue.Options{Unique: true} }
+
+// DebounceID tells the jobs apart.
+func (*Expiring) DebounceID() string { return "a" }
+
+// Handle runs the job.
+func (Waiting) Handle(context.Context) error { return nil }
+
+// JobOptions debounces the job.
+func (Waiting) JobOptions() queue.Options { return queue.Options{DebounceFor: time.Minute} }
+
+// UniqueID tells the jobs apart.
+func (*Waiting) UniqueID() string { return "a" }
+
+// These have IDs that their options don't ask for either.
+type (
+	Shelf[T any] struct{ Value T }
+	Zero         struct{}
+)
+
+// Handle runs the job.
+func (Shelf[T]) Handle(context.Context) error { return nil }
+
+// JobOptions gives the job five tries.
+func (Shelf[T]) JobOptions() queue.Options { return queue.Options{Tries: 5} }
+
+// UniqueID tells the jobs apart.
+func (*Shelf[T]) UniqueID() string { return "a" }
+
+// Handle runs the job.
+func (Zero) Handle(context.Context) error { return nil }
+
+// JobOptions gives the job no options.
+func (Zero) JobOptions() (options queue.Options) { return }
+
+// UniqueID tells the jobs apart.
+func (*Zero) UniqueID() string { return "a" }
 
 // A Broken can't run.
 type Broken struct{}
@@ -65,6 +129,11 @@ func generic[T any](ctx context.Context) {
 func Unsure(ctx context.Context, app *laravel.Registrar) {
 	_, _ = queue.Dispatch(ctx, Renamed{})
 	_, _ = queue.Dispatch(ctx, Plain{})
+	_, _ = queue.Dispatch(ctx, Timed{})
+	_, _ = queue.Dispatch(ctx, Expiring{})
+	_, _ = queue.Dispatch(ctx, Waiting{})
+	_, _ = queue.Dispatch(ctx, Shelf[int]{})
+	_, _ = queue.Dispatch(ctx, Zero{})
 
 	// Dispatches has the report of this type.
 	_, _ = queue.Dispatch(ctx, Retried{ID: 2})

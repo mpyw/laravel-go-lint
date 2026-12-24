@@ -3475,7 +3475,7 @@ control "a job has the methods of its pointer" internal/queue/jobtype/jobtype.go
     's/types\.NewMethodSet\(t\)/types.NewMethodSet(types.NewPointer(t))/' \
     go test -count=1 ./queuejob
 control "a Handle method with a type parameter makes a job" internal/queue/jobtype/jobtype.go \
-    's/if sig\.TypeParams\(\)\.Len\(\) > 0/if false/' \
+    's/if method\.Signature\(\)\.TypeParams\(\)\.Len\(\) > 0/if false/' \
     go test -count=1 ./queuejob
 control "a method that a value has is only its pointer's" internal/queue/jobtype/jobtype.go \
     's/if Signature\(t, name\) != "" \{/if false {/' \
@@ -3499,7 +3499,7 @@ control "a function that takes jobs isn't read" internal/queue/dispatch/dispatch
     's/\tclient \+ "Bulk": [^\n]*\n//' \
     go test -count=1 ./internal/queue/dispatch
 control "a slice given to Dispatch is the jobs in it" internal/queue/dispatch/dispatch.go \
-    's/taker\.how == several/taker.how != lists/' \
+    's/taker\.how == Several/taker.how != Listed/' \
     go test -count=1 ./queuejob
 control "a slice given to Bulk is a job" internal/queue/dispatch/dispatch.go \
     's/if !ok \{\n\t\t\tbreak/if true || !ok {\n\t\t\tbreak/' \
@@ -3556,13 +3556,13 @@ control "any list of laravel.Options lists jobs" internal/queue/dispatch/dispatc
     's/ \|\| field\.Key\.\(\*ast\.Ident\)\.Name != "Jobs"//' \
     go test -count=1 ./queuejob
 control "a job of laravel.Options is dispatched" internal/queue/dispatch/dispatch.go \
-    's/f\.add\(f\.info\.TypeOf\(element\), false, element\)/f.add(f.info.TypeOf(element), true, element)/' \
+    's/f\.add\(f\.info\.TypeOf\(element\), Listed, element\)/f.add(f.info.TypeOf(element), One, element)/' \
     go test -count=1 ./queuejob
 control "a package's listed job is dispatched" internal/queue/dispatch/dispatch.go \
-    's/taker\.how == one, arg/true, arg/' \
+    's/taker\.how, arg/One, arg/' \
     go test -count=1 ./queuejob
 control "a listed job that can't run is reported as a dispatch" internal/queue/handle/handle.go \
-    's/!job\.Dispatched \|\| //' \
+    's/job\.How == dispatch\.Listed \|\| //' \
     go test -count=1 ./queuejob
 control "a Handle method with the wrong signature is none" internal/queue/handle/handle.go \
     's/case jobtype\.Signature\(t, jobtype\.Handle\) != "":/case false:/' \
@@ -3583,7 +3583,7 @@ control "a callback can't take the batch" internal/queue/handle/handle.go \
     's/, "\(context\.Context, \*go\.laravel\.com\/queue\.Batch\) error"\}/}/' \
     go test -count=1 ./queuejob
 control "a dispatched slice has no words of its own" internal/queue/handle/handle.go \
-    's/\(\*types\.Slice\); ok \{/(*types.Slice); ok \&\& false {/' \
+    's/case !unnamed && /case true || !unnamed \&\& /' \
     go test -count=1 ./queuejob
 control "a dispatch whose words aren't known is reported" internal/queue/handle/handle.go \
     's/; words != "" \{/; words != "" || true {/' \
@@ -3598,13 +3598,43 @@ control "an optional method may have any signature" internal/queue/optional/opti
     's/ != m\.signature \|\|/ == "" ||/' \
     go test -count=1 ./queuejob
 control "a job without options has an ID" internal/queue/optional/optional.go \
-    's/ \|\| m\.needs != "" && jobtype\.Signature\(job\.Type, m\.needs\) == ""//' \
+    's/if method == nil \{\n\t\treturn true/if method == nil {\n\t\treturn false/' \
     go test -count=1 ./queuejob
 control "the Failed method isn't an optional one" internal/queue/optional/optional.go \
     's/\t\{"Failed", [^\n]*\n//' \
     go test -count=1 ./queuejob
 control "a method whose job's words aren't known is reported" internal/queue/optional/optional.go \
     's/if words != "" \{/if words != "" || true {/' \
+    go test -count=1 ./queuejob
+control "a queued listener's job may be a pointer" internal/queue/dispatch/dispatch.go \
+    's/if j\.How == Heard \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a slice of a named type is a job without a Handle method" internal/queue/handle/handle.go \
+    's/!unnamed && !holdsJobs\(t\)/!unnamed/' \
+    go test -count=1 ./queuejob
+control "a slice of anything holds jobs" internal/queue/handle/handle.go \
+    's/return ok && \(types\.IsInterface\(slice\.Elem\(\)\) \|\| jobtype\.IsJob\(slice\.Elem\(\)\)\)/return ok \&\& slice != nil/' \
+    go test -count=1 ./queuejob
+control "a list of any holds no jobs" internal/queue/handle/handle.go \
+    's/types\.IsInterface\(slice\.Elem\(\)\) \|\| //' \
+    go test -count=1 ./queuejob
+control "Dispatch takes a slice as the jobs in it" internal/queue/handle/handle.go \
+    's/case job\.How == dispatch\.Several:/case true:/' \
+    go test -count=1 ./queuejob
+control "options without a field for an ID ask for it" internal/queue/optional/optional.go \
+    's/!ok \|\| slices/!ok || true || slices/' \
+    go test -count=1 ./queuejob
+control "options with a field for an ID ask for none" internal/queue/optional/optional.go \
+    's/!ok \|\| slices/!ok || false \&\& slices/' \
+    go test -count=1 ./queuejob
+control "options that aren't a literal ask for no ID" internal/queue/optional/optional.go \
+    's/if literal == nil \{\n\t\treturn false/if literal == nil {\n\t\treturn true/' \
+    go test -count=1 ./queuejob
+control "the options of a generic job aren't found" internal/queue/optional/optional.go \
+    's/, method\.Origin\(\)\)/, method)/' \
+    go test -count=1 ./queuejob
+control "a return without a value gives unknown options" internal/queue/optional/optional.go \
+    's/return &ast\.CompositeLit\{\}/return nil/' \
     go test -count=1 ./queuejob
 control --in-place "a dispatch that fails has no want" testdata/queue/handle/handle.go \
     's/(Dispatch\(ctx, Bare\{\}\)) \/\/ want[^\n]*/$1/' \
@@ -3625,7 +3655,7 @@ control "the queues page shows a report the analyzer doesn't give" docs/queues.m
     's/a slice isn\x27t a job/a list isn\x27t a job/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of queuejob need a row in SITES.md" internal/sites/sites_test.go \
-    's/, "handle", "optional"\}/}/' \
+    's/"handle", "optional", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.

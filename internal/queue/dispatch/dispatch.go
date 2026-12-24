@@ -16,24 +16,28 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
-// A how is the way in which a function takes jobs.
-type how int
+// A How is the way in which the framework takes a job.
+type How int
 
 const (
-	// one takes one job, and dispatches it.
-	one how = iota
-	// several takes any number of jobs, and dispatches them. It takes a slice as
-	// the jobs in it (flattenJobs, queue/queue.go:436).
-	several
-	// lists takes any number of jobs, which the application then knows.
-	lists
+	// One is the job of a function that takes one, and dispatches it.
+	One How = iota
+	// Several is a job of a function that takes any number, and dispatches them.
+	// It takes a slice whose type has no name as the jobs in it (flattenJobs,
+	// queue/queue.go:436).
+	Several
+	// Listed is a job that the application then knows, and nothing dispatches.
+	Listed
+	// Heard is the job of laravel.ListenQueued, which dispatches one for each
+	// event, and lists the zero value of its type itself (laravel/listen.go:180).
+	Heard
 )
 
 // A taker is the place of the first job in a function's arguments, and how the
 // function takes the jobs.
 type taker struct {
 	first int
-	how   how
+	how   How
 }
 
 const (
@@ -52,26 +56,26 @@ const (
 // callbacks of a batch and a chain are no jobs, so the functions that take one
 // aren't here.
 var takers = map[string]taker{
-	queue + "Dispatch":                 {1, one},
-	queue + "DispatchSync":             {1, one},
-	queue + "Bulk":                     {1, several},
-	queue + "NewChain":                 {0, several},
-	queue + "NewBatch":                 {0, several},
-	client + "Dispatch":                {1, one},
-	client + "DispatchSync":            {1, one},
-	client + "Bulk":                    {1, several},
-	client + "Chain":                   {0, several},
-	client + "Batch":                   {0, several},
-	pending + "Dispatch":               {1, one},
-	pending + "Bulk":                   {1, several},
-	pending + "Chain":                  {0, several},
-	pending + "Batch":                  {0, several},
-	chain + "Then":                     {0, several},
-	attempt + "PrependToChain":         {0, several},
-	attempt + "AppendToChain":          {0, several},
-	attempt + "AddToBatch":             {0, several},
-	schedule + "Job":                   {0, one},
-	"(*go.laravel.com.Registrar).Jobs": {0, lists},
+	queue + "Dispatch":                 {1, One},
+	queue + "DispatchSync":             {1, One},
+	queue + "Bulk":                     {1, Several},
+	queue + "NewChain":                 {0, Several},
+	queue + "NewBatch":                 {0, Several},
+	client + "Dispatch":                {1, One},
+	client + "DispatchSync":            {1, One},
+	client + "Bulk":                    {1, Several},
+	client + "Chain":                   {0, Several},
+	client + "Batch":                   {0, Several},
+	pending + "Dispatch":               {1, One},
+	pending + "Bulk":                   {1, Several},
+	pending + "Chain":                  {0, Several},
+	pending + "Batch":                  {0, Several},
+	chain + "Then":                     {0, Several},
+	attempt + "PrependToChain":         {0, Several},
+	attempt + "AppendToChain":          {0, Several},
+	attempt + "AddToBatch":             {0, Several},
+	schedule + "Job":                   {0, One},
+	"(*go.laravel.com.Registrar).Jobs": {0, Listed},
 }
 
 // A Job is a value that a package gives the queue as a job.
@@ -79,12 +83,22 @@ type Job struct {
 	// Type is the type of the value. It is never an interface, or a type
 	// parameter, whose values have a type that isn't known.
 	Type types.Type
-	// Dispatched is whether the package dispatches the value, and doesn't only
-	// list it.
-	Dispatched bool
+	How  How
 	// At is the place of the value, or of the function that makes it for
 	// laravel.ListenQueued.
 	At analysis.Range
+}
+
+// Fix is what makes a method with a pointer receiver one that the queue finds on
+// the value. A pointer is no fix for the job of laravel.ListenQueued: the boot
+// calls JobName and JobOptions on a nil one (define, queue/job.go:270), which
+// panics for a method with a value receiver.
+func (j Job) Fix() string {
+	if j.How == Heard {
+		return "give the method a value receiver"
+	}
+
+	return "give the method a value receiver, or list and dispatch a pointer"
 }
 
 // Jobs returns the jobs of the package, in the order of its source.
@@ -117,7 +131,7 @@ func (f *finder) call(call *ast.CallExpr) {
 	if name == listener {
 		// The call gives a laravel.QueuedListener[E, J], which dispatches a J.
 		event := f.info.TypeOf(call).(*types.Named)
-		f.add(event.TypeArgs().At(1), true, call.Args[0])
+		f.add(event.TypeArgs().At(1), Heard, call.Args[0])
 		return
 	}
 	taker, ok := takers[name]
@@ -127,10 +141,10 @@ func (f *finder) call(call *ast.CallExpr) {
 		return
 	}
 	for _, arg := range args[taker.first:] {
-		if taker.how == several {
+		if taker.how == Several {
 			f.flatten(arg)
 		} else {
-			f.add(f.info.TypeOf(arg), taker.how == one, arg)
+			f.add(f.info.TypeOf(arg), taker.how, arg)
 		}
 	}
 }
@@ -165,7 +179,7 @@ func (f *finder) flatten(e ast.Expr) {
 		}
 		t = slice.Elem()
 	}
-	f.add(t, true, e)
+	f.add(t, Several, e)
 }
 
 // options adds the jobs that lit lists, when it is a laravel.Options.
@@ -179,7 +193,7 @@ func (f *finder) options(lit *ast.CompositeLit) {
 			continue
 		}
 		for _, element := range anyElements(f.info, field.Value) {
-			f.add(f.info.TypeOf(element), false, element)
+			f.add(f.info.TypeOf(element), Listed, element)
 		}
 	}
 }
@@ -208,10 +222,10 @@ func anyElements(info *types.Info, e ast.Expr) []ast.Expr {
 
 // add adds a value of type t, unless what the queue gets isn't known from t, or
 // is no job: nil, or a chain or a batch, which other jobs may be beside.
-func (f *finder) add(t types.Type, dispatched bool, at ast.Expr) {
+func (f *finder) add(t types.Type, how How, at ast.Expr) {
 	name := jobtype.Spell(t)
 	if types.IsInterface(t) || t == types.Typ[types.UntypedNil] || name == "*"+queue+"Chain" || name == "*"+queue+"PendingBatch" {
 		return
 	}
-	f.found = append(f.found, Job{t, dispatched, at})
+	f.found = append(f.found, Job{t, how, at})
 }

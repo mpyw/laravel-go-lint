@@ -105,6 +105,15 @@ type Batch []Send
 // Handle runs the job.
 func (Batch) Handle(context.Context) error { return nil }
 
+// Sends is a list of jobs, and no job itself.
+type Sends []Send
+
+// Words is a list of something else.
+type Words []string
+
+// Mixed is a list of what may be jobs.
+type Mixed []any
+
 // These are callbacks.
 type (
 	Then         struct{}
@@ -283,6 +292,22 @@ var Dispatches = []Case{
 		_, err := queue.Dispatch(ctx, []Send{{To: "a"}}) // want `every dispatch of \[\]handle\.Send fails, since a slice isn't a job: dispatch each job in it`
 		return err
 	}},
+	{[]any{Send{}}, Sends{}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Sends{{To: "a"}}) // want `every dispatch of handle\.Sends fails, since a slice isn't a job: .*`
+		return err
+	}},
+	{[]any{Send{}}, Sends{}, func(ctx context.Context) error {
+		_, err := queue.Bulk(ctx, Sends{{To: "a"}}) // want `every dispatch of handle\.Sends fails, since the queue takes a slice as the jobs in it only when its type has no name: convert it to one such as \[\]jobs\.ProcessPodcast`
+		return err
+	}},
+	{[]any{Send{}}, Mixed{}, func(ctx context.Context) error {
+		_, err := queue.NewChain(Mixed{Send{}}).Dispatch(ctx) // want `every dispatch of handle\.Mixed fails, since the queue takes a slice as the jobs in it only .*`
+		return err
+	}},
+	{nil, Words{}, func(ctx context.Context) error {
+		_, err := queue.Bulk(ctx, Words{"a"}) // want `every dispatch of handle\.Words fails, since it isn't a job: .*`
+		return err
+	}},
 
 	// A callback is no job.
 	{nil, Then{}, func(ctx context.Context) error {
@@ -344,6 +369,10 @@ var Dispatches = []Case{
 		return err
 	}},
 	{[]any{Send{}}, nil, func(ctx context.Context) error {
+		_, err := queue.Bulk(ctx, []Send(Sends{{To: "a"}}))
+		return err
+	}},
+	{[]any{Send{}}, nil, func(ctx context.Context) error {
 		_, err := queue.Bulk(ctx, []Send{{To: "a"}}, []any{Send{}})
 		return err
 	}},
@@ -387,7 +416,7 @@ func toSend(Paid) Send         { return Send{} }
 // each event, and lists the job itself.
 var Listeners = []func() laravel.Listener{
 	func() laravel.Listener {
-		return laravel.ListenQueued(toPointed) // want `every dispatch of handle\.Pointed fails, since its Handle method has a pointer receiver .*`
+		return laravel.ListenQueued(toPointed) // want `every dispatch of handle\.Pointed fails, since its Handle method has a pointer receiver and the job is a value: give the method a value receiver`
 	},
 	func() laravel.Listener { return laravel.ListenQueued(toSend) },
 }
