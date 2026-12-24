@@ -507,6 +507,9 @@ workflow.StartOnce(r, "orders.1", Checkout{OrderID: 1})
 
 Each method has one report in a package, at the first value of its type. A pointer is the other fix, as for a job: list `&workflows.Checkout{}`, and start a pointer everywhere.
 
+> [!WARNING]
+> Once the framework calls a `WorkflowName`, the workflow has another name. The unfinished runs that were saved under the name of its type then fail, since the application no longer knows a workflow of that name.
+
 > [!NOTE]
 > A type has one `Handle` method, so it is a job or a workflow, and never both. A workflow given to `queue.Dispatch` is `queuejob`'s to report, and a job given to `workflow.Start` is `queueworkflow`'s. Both read `Failed`, which has one signature for jobs and workflows, and each only on its own.
 
@@ -605,6 +608,25 @@ func options() laravel.Options {
 
 </td>
 <td>A list in a variable isn't followed. A dispatch of the job is reported.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type SendMail struct{}
+
+func (*SendMail) Handle(ctx context.Context) error { return nil }
+
+func (*SendMail) Failed(ctx context.Context, err error) error { return nil }
+
+func options() (o laravel.Options) {
+	o.Jobs = []any{SendMail{}}
+	return o
+}
+```
+
+</td>
+<td>Only a list in a <code>laravel.Options{...}</code> literal is read, not one that is assigned to the field, or one in a literal without its type, as in <code>[]*laravel.Options{{...}}</code>. A dispatch of the job is reported.</td>
 </tr>
 <tr>
 <td>
@@ -753,6 +775,25 @@ func options() laravel.Options {
 ```go
 type Checkout struct{}
 
+func (*Checkout) Handle(run *workflow.Run) error { return nil }
+
+func (*Checkout) Failed(ctx context.Context, err error) error { return nil }
+
+func options() (o laravel.Options) {
+	o.Workflows = []any{Checkout{}}
+	return o
+}
+```
+
+</td>
+<td>Only a list in a <code>laravel.Options{...}</code> literal is read, not one that is assigned to the field, or one in a literal without its type, as in <code>[]*laravel.Options{{...}}</code>. A start of the workflow is reported.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Checkout struct{}
+
 func (Checkout) Handle(run *workflow.Run) error { return nil }
 
 func (*Checkout) Failed(err error) error { return nil }
@@ -792,7 +833,7 @@ The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/te
 | [Listed workflows that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) | The oracle boots an application with each. It must fail with the words of the report, whole, and boot in each case without one. |
 | [Starts of workflows that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) | The oracle starts each on an application that doesn't list it, and boots one that does. Both must fail with an error of its type. Each case without a report must start. |
 | Optional methods, of [jobs](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/optional) and [workflows](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) | The oracle runs each job and each workflow. The framework must call every optional method that the type or its pointer has, but for those with a report. |
-| [The functions that take jobs and workflows](https://github.com/mpyw/laravel-go-lint/blob/main/internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of the framework with a parameter for jobs or workflows, but for the one that a test runs a job with, and the one that a test saves a run with. |
+| [The functions that take jobs and workflows](https://github.com/mpyw/laravel-go-lint/blob/main/internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of `queue`, `schedule`, `workflow`, and the root package with a parameter for jobs or workflows, but for `(*queue.Queue).Attempt`, which runs a job in a test, and `(*workflow.Workflows).Save`, which saves a run for one. They don't read the packages for tests either, such as `workflowtest.Start`, which starts a workflow. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family J.

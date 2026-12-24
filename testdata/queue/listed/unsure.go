@@ -36,6 +36,9 @@ func Unsure(app *laravel.Registrar, value any, runner Runner, workflows []any) {
 	_ = laravel.Options{Workflows: All}
 	_ = laravel.Options{Workflows: append(All, Pointed{})}
 	_ = laravel.Options{Workflows: nil}
+	_ = []*laravel.Options{{Workflows: []any{Pointed{}}}}
+	var options laravel.Options
+	options.Workflows = []any{Pointed{}}
 
 	// These are no workflows.
 	_ = laravel.Options{Jobs: []any{Pointed{}, nil}}
