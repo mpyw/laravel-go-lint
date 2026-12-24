@@ -144,6 +144,8 @@ laravel.New(laravel.Options{
 
 The report is at `laravel.BuildServices`. The code that asks is often in another package, such as the `From` function of a `services` package. The analyzer finds it in the package that builds the services and in those that the package imports itself.
 
+It assumes that the code that asks runs in the application that builds these services. It doesn't see a registration in a package that is imported only indirectly.
+
 ### consoleprompt
 
 #### A default or a check of another type
@@ -417,6 +419,8 @@ laravel.New(laravel.Options{
 </table>
 
 It is silent too when it sees another registration, in the package or in one that it imports, that is of the type asked for or that may be, such as `app.Services(v)` with an `any`. The code that asks may then run in another application. The same holds when something asks for the pointer to the pointer.
+
+Two common ways to write `laravel.Options.Services` silence it for the package and for those that import it directly: a plain function, and a `laravel.BuildServices(New)` that is kept in a variable first.
 
 The cases are in [`registered.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/registered.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/app/registered/unsure/unsure.go), and [`loose`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/registered/loose).
 
