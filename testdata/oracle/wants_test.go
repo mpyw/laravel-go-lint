@@ -23,11 +23,11 @@ var unrun = map[string][]string{
 		"database/defaults.generic", "database/destination.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "schedule/task.race",
 	},
 	"the framework fails for another reason first": {
-		"database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "validation/database.later",
+		"database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "validation/database.later", "validation/dated.later",
 	},
 	"no query returns its error":                  {"database/list.unbound"},
 	"its panic is recovered, or its call skipped": {"schedule/task.unreached", "validation/regex.unreached"},
-	"no case gives its rules a value":             {"validation/upload.forms", "validation/upload.queried"},
+	"no case gives its rules a value":             {"validation/dated.queried", "validation/upload.forms", "validation/upload.queried"},
 	"its call panics only for some arguments":     {"validation/each.unmet"},
 	"it ends the process":                         {"schedule/tick.Main"},
 	"no package can import a command":             {"validation/command.form"},

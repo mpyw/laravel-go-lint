@@ -1,11 +1,11 @@
 # Validation
 
-The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Most of the mistakes panic on every request to the route, and the analyzers report that panic before the program runs. The rest don't panic. A [database rule](#a-database-rule-on-a-list-a-map-or-a-struct) or an [upload rule](#an-upload-rule-on-a-list) on a wrong field fails every value it is given, with a message that doesn't tell why, and a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each` never fails. A [pattern](#patterns-that-no-text-matches) or a [date layout](#date-layouts) written as PHP writes it matches no text, or only itself.
+The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Most of the mistakes panic on every request to the route, and the analyzers report that panic before the program runs. The rest don't panic. A [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), an [upload rule](#an-upload-rule-on-a-list), or a [date rule](#a-date-rule-on-another-kind-of-date) on a wrong field fails every value it is given, with a message that doesn't tell why, and a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each` never fails. A [pattern](#patterns-that-no-text-matches) or a [date layout](#date-layouts) written as PHP writes it matches no text, or only itself.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`validationform`](#validationform) | Mistakes in how a form's struct is built: a [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call, a [JSON name](#two-fields-of-one-json-name) that two fields have, and one [with a dot](#a-json-name-with-a-dot) |
-| [`validationrule`](#validationrule) | Mistakes in how a form's rules are written: [patterns](#patterns) that don't compile, or that [no text matches](#patterns-that-no-text-matches), a [value](#dates-to-compare-with) that `rule.After` and the like refuse, a [layout](#date-layouts) of `rule.DateFormat` without a date or a time, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, and an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list |
+| [`validationrule`](#validationrule) | Mistakes in how a form's rules are written: [patterns](#patterns) that don't compile, or that [no text matches](#patterns-that-no-text-matches), a [value](#dates-to-compare-with) that `rule.After` and the like refuse, a [layout](#date-layouts) of `rule.DateFormat` without a date or a time, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list, and a [date rule](#a-date-rule-on-another-kind-of-date), such as `rule.Date`, on a field without a date that it can read or compare |
 
 ## What it reports
 
@@ -889,6 +889,106 @@ rule.Field(&form.Photos, rule.Max(10), rule.Each(rule.Image, rule.Max(2048)))
 | Which types are reported | A slice, an array, and a map, of any elements, also behind a pointer or in a `validation.Sometimes`. A field that is missing or null has no value, so the rule doesn't run |
 | When the report names `rule.Each` | When a request can bind an upload to each element: in a `[]*web.Upload`, and in a map of `*web.Upload` with string keys. A request with a list of uploads for an array, or for a list type of your own, is refused before the rules run: use a `[]*web.Upload`. Calls of `QueryInto` and `validation.Validate` have no uploads that the rules can read, so it isn't named there |
 
+#### A date rule on another kind of date
+
+A `date.Date` is a day, and a `time.Time` is a moment. A form's fields are filled before its rules run, so the rule for a `time.Time` field gets a `time.Time`, not the text of the request. `rule.Date` reads only days there, and `rule.DateTime` only moments. `rule.After` and the like read both, but never compare one with the other. On the wrong kind of field these rules fail for every value, and the user sees a message such as `The starts at field must be a valid date.` for a date that is valid.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type StoreEvent struct {
+	StartsAt time.Time `json:"starts_at"`
+}
+
+var form StoreEvent
+r.ValidateInto(&form,
+	rule.Field(&form.StartsAt, rule.Required, rule.Date),
+)
+```
+
+</td>
+<td><code>rule.Date on requests.StoreEvent.starts_at fails for every value: it checks a date.Date or text, not time.Time; use rule.DateTime</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type StoreLease struct {
+	SignedAt time.Time `json:"signed_at"`
+	StartsOn date.Date `json:"starts_on"`
+}
+
+var form StoreLease
+r.ValidateInto(&form,
+	rule.Field(&form.StartsOn, rule.AfterOrEqual(&form.SignedAt)),
+)
+```
+
+</td>
+<td><code>rule.AfterOrEqual on requests.StoreLease.starts_on fails for every value: it can't compare date.Date with time.Time, which requests.StoreLease.signed_at holds</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ EndsOn date.Date }
+validation.For(&form,
+	rule.Field(&form.EndsOn, rule.After(time.Now())),
+)
+```
+
+</td>
+<td><code>rule.After on struct { EndsOn date.Date }.EndsOn fails for every value: it can't compare date.Date with time.Time</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Birthday date.Date }
+validation.For(&form,
+	rule.Field(&form.Birthday, rule.DateFormat("02/01/2006")),
+)
+```
+
+</td>
+<td><code>rule.DateFormat on struct { Birthday date.Date }.Birthday fails for every value: it checks text, not date.Date</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Holidays []date.Date }
+validation.For(&form,
+	rule.Field(&form.Holidays, rule.TodayOrAfter),
+)
+```
+
+</td>
+<td><code>rule.TodayOrAfter on struct { Holidays []date.Date }.Holidays fails for every value: it checks a date.Date, a time.Time, or text, not []date.Date; use rule.Each to check each element</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is in the linter's own words, at the rule. To compare a day with a moment, make both of one type, such as `date.Today(r)` for a `date.Date`:
+
+```go
+rule.Field(&form.EndsOn, rule.After(date.Today(r)))
+```
+
+| Question | Answer |
+| --- | --- |
+| Which fields each rule reads | `rule.Date` a `date.Date`, `rule.DateTime` a `time.Time`, and `rule.DateFormat` neither. `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, `rule.DateEquals`, `rule.AfterToday`, `rule.TodayOrAfter`, `rule.BeforeToday`, and `rule.TodayOrBefore` read both. All of them read a `string`, also of a named type. A pointer or a `validation.Sometimes` counts as the type inside |
+| What of a type of your own | `type Stamp time.Time`, or a struct that embeds a `time.Time`, is another type. No date rule reads it |
+| Which comparisons are reported | One of a `date.Date` with a `time.Time`, whether the rule is given a field or a value, and one with a field that never holds a date, such as an `int`. The rules on today's date compare the day of both kinds |
+| What a field without a value does | The framework doesn't check one that is missing, null, or blank |
+| Whether a `date.Date` or a `time.Time` needs `rule.Date` or `rule.DateTime` | No. The framework refuses any other text before the rules run |
+
 ## When it stays silent
 
 ### Silent cases of `validationform`
@@ -1264,6 +1364,47 @@ validation.For(&form, rule.Field(&form.Photos, image))
 <td>
 
 ```go
+var form struct {
+	StartsAt time.Time
+	EndsOn   string
+}
+validation.For(&form,
+	rule.Field(&form.EndsOn, rule.After(&form.StartsAt)),
+)
+```
+
+</td>
+<td>The text may be a date with a time.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ StartsOn any }
+validation.For(&form, rule.Field(&form.StartsOn, rule.Date))
+```
+
+</td>
+<td>The field may hold text.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ StartsOn date.Date }
+var launch any = time.Now()
+validation.For(&form,
+	rule.Field(&form.StartsOn, rule.After(launch)),
+)
+```
+
+</td>
+<td>The interface may hold a <code>date.Date</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
 type StoreOrder struct {
 	Shipping struct{ City string }
 }
@@ -1336,6 +1477,7 @@ func (f *StorePage[T]) Rules() validation.Rules {
 | Database rules | [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/unsure.go) |
 | `rule.Distinct` | [`distinct.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/distinct.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/unsure.go) |
 | Upload rules | [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/unsure.go) |
+| Date rules | [`dated.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/dated/dated.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/dated/unsure.go) |
 
 ## How it is checked
 
@@ -1344,6 +1486,7 @@ func (f *StorePage[T]) Rules() validation.Rules {
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`moment.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/moment/moment.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`naming.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/naming/naming.go), [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
 | [Database rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/dbrule_test.go) | Each case of [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) runs without a database. A rule with a report must fail all the same, and one without must ask for the database. |
 | [`rule.Distinct` and upload rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/listrule_test.go) | Each case of [`distinct.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/distinct.go) runs with a repeat in its value. A rule with a report must pass all the same, and one without must fail. Each case of [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go) is given a request with images. A rule with a report must fail all the same, and one without must pass. |
+| [Date rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/daterule_test.go) | Each case of [`dated.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/dated/dated.go) is given a request with a good date in every field. A rule with a report must fail all the same, and one without must pass. |
 | [Layouts, and patterns that no text matches](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/argument_test.go) | Each case of [`layout.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/layout/layout.go) and [`delimiter.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/delimiter/delimiter.go) is given texts. A `rule.DateFormat` with a report must accept its layouts and none of the dates, in many forms. A `rule.Regex` with a report must fail every text, a `rule.NotRegex` with one must pass them, and each pattern that a report says to write must match. |
 | [Random patterns](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/argument/pattern_test.go) | Go's `regexp` matches patterns made at random with every short text. A pattern that the analyzer reports must match none. |
 | [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes`, the `Rules` method, or the JSON name that the analyzer finds, and on none when it finds none. |
