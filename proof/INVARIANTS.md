@@ -241,7 +241,7 @@ Each link checks one step from the framework to a report.
 | N7 | `Unique[T].Ignore` reports a struct other than T and its key type, in the framework's words, which end in "not string" whatever the type, since its `%T` follows an explicit `%[1]s`. | Oracle | `column/cover_calls.go` Rules. |
 | N8 | FindMorph reports a type argument that isn't an interface. | Oracle | `relation/cover_calls.go`. |
 | N9 | modeltag reports a morph_to without its `_type` or `_id` field, and a has_one or has_many `foreign_key=` the related model has no field for. | Oracle | `tag/cover_keys.go`. |
-| N10 | modeltag reports a tag on an embed with several type arguments, and a scope that names a generic method, which reflect doesn't see. | Oracle | `tag/cover_tag.go` CoverPairEmbed, CoverGenericScope. |
+| N10 | modeltag reports a tag on an embed with several type arguments, and a scope that names a generic method, which reflect doesn't see. A hook, a `TableName`, and a `RouteKeyName` with type parameters are none either. | Oracle | `tag/cover_tag.go` CoverPairEmbed, CoverGenericScope. `column/generic.go`. |
 | N11 | Each example in the README and the docs pages reports what the page shows. Where it is a diff, that is so of its old side, and its new side builds and has no report. The README names the framework version both modules require. | Test | `internal/readme`. Controls "the models page shows a report the analyzer doesn't give", "the models page lists a silent example that reports", "the fix that a diff shows still has the report", "the fix that a diff shows doesn't build", "the new side of a diff isn't an example", "a line of a diff without a mark is of both sides", "a diff may change nothing", "a silent example may be a diff", "a report in the preamble of a new side doesn't count", "a diff may take all the code away", "an analyzer that fails is silent", "the factories page shows a report the analyzer doesn't give", "the README's Overview shows another column", "the README names another framework version", "testdata requires another framework version". |
 | N12 | A rule's `Where` with a constant nil value on an embedded struct's name gets the column message, since the framework checks the name as a column (`model/rule.go:242-247`). A nil in a variable is silent. | Oracle | `column/cover_rule.go`, through `Spec.NilValue`. `Column.soundRuleWhere`, `Column.completeRuleWhere`, `Column.ruleWhere_nil_embed`, `Column.ruleWhere_nil_variable`. |
 
@@ -774,6 +774,8 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a module whose name starts with the user's is the user's |
 | a type that Go declares has a package |
 | a pass without a module has one |
+| a hook may have type parameters |
+| a method that names a table may have type parameters |
 | a WithRequired is a With |
 | a path past a morph_to relationship filters by another method |
 | the values of an UpdateJoinRow have a column |

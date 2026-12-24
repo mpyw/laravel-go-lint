@@ -86,7 +86,8 @@ func readStringMethod(t types.Type, name string) *types.Func {
 		return nil
 	}
 	sig := fn.Signature()
-	if sig.Params().Len() != 0 || sig.Results().Len() != 1 || types.Unalias(sig.Results().At(0).Type()) != types.Typ[types.String] {
+	// A method with type parameters implements no interface.
+	if sig.TypeParams().Len() > 0 || sig.Params().Len() != 0 || sig.Results().Len() != 1 || types.Unalias(sig.Results().At(0).Type()) != types.Typ[types.String] {
 		return nil
 	}
 

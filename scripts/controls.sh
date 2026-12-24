@@ -470,6 +470,12 @@ control "a type that Go declares has a package" internal/hint/hint.go \
 control "a pass without a module has one" internal/hint/hint.go \
     's/if pass\.Module != nil && /if /' \
     go test -count=1 ./internal/hint
+control "a hook may have type parameters" internal/model/schema/hook.go \
+    's/sig\.TypeParams\(\)\.Len\(\) > 0 \|\| //' \
+    go test -count=1 ./modelcolumn
+control "a method that names a table may have type parameters" internal/model/schema/read.go \
+    's/sig\.TypeParams\(\)\.Len\(\) > 0 \|\| //' \
+    go test -count=1 ./modelcolumn
 # What the reports on models and factories say to change.
 control "a WithRequired is a With" internal/model/fix/fix.go \
     's/s\.Call\.Name == "With"/strings.HasPrefix(s.Call.Name, "With")/' \

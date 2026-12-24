@@ -41,7 +41,8 @@ func checkHooks(t types.Type) (name, problem string, spelled bool) {
 			continue
 		}
 		sig := sel.Obj().(*types.Func).Signature()
-		if h.implementedBy(sig) {
+		// reflect's MethodByName finds no method with type parameters.
+		if sig.TypeParams().Len() > 0 || h.implementedBy(sig) {
 			continue
 		}
 		// reflect gives a method of *t the receiver as its first
