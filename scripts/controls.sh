@@ -4927,7 +4927,7 @@ control "a recorder's call isn't a site" internal/sites/sites_test.go \
     's/if i < len\(n\.Args\) \{/if false \&\& i < len(n.Args) {/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a recorder of another package isn't found" internal/sites/sites_test.go \
-    's/wordsOf\(append\(slices\.Clone\(pkgs\), imported\(root, seen\)\.\.\.\)\)/wordsOf(pkgs)/' \
+    's/(s, w, e := enumerate\(pkg, words\))/words = wordsOf([]*packages.Package{pkg})\n\t\t$1/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a recorder of a format parameter isn't found" internal/sites/sites_test.go \
     's/formatters = \[\]string\{[^}]*\}/formatters = []string{}/' \
