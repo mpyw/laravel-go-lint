@@ -55,12 +55,13 @@ The report is the framework's error without its start, such as `write /avatars/1
 <td>
 
 ```diff
--_, _ = storage.URL(r, "../public/logo.png")
-+_, _ = storage.URL(r, "logo.png")
+ disk := storage.Use("public")
+-_, _ = disk.URL(r, "../public/logo.png")
++_, _ = disk.URL(r, "logo.png")
 ```
 
 </td>
-<td><code>invalid argument: storage paths can't climb with ..</code><br>A path starts at the root of the disk, not at that of the application.</td>
+<td><code>invalid argument: storage paths can't climb with ..</code><br>A path starts at the root of the disk. That of the <code>public</code> disk is <code>storage/app/public</code>. The default disk has no public URLs.</td>
 </tr>
 <tr>
 <td>

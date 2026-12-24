@@ -507,13 +507,40 @@ control "a slice of anything has numbers to convert" internal/database/embedding
     's/!types\.Identical\(s\.Elem\(\)\.Underlying\(\), types\.Typ\[types\.Float64\]\)/s == nil/' \
     go test -count=1 ./dbquery
 control "the words of reflect show their cause" internal/database/destination/destination.go \
-    's/if formats\[needed\] == elemFormat \{\n\t\treturn name/if needed == sets {\n\t\treturn name/' \
+    's/if formats\[needed\] == elemFormat \{/if needed == sets {/' \
     go test -count=1 ./dbquery
 control "a pointer to anything is one row's" internal/database/destination/destination.go \
     's/if _, ok := p\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\); !ok \{/if p == nil {/' \
     go test -count=1 ./dbquery
 control "SelectSets has a method for one row" internal/database/destination/destination.go \
     's/ \|\| single\[name\] == "" \{/ {/' \
+    go test -count=1 ./dbquery
+control "a db.In of a subquery has no subquery to take" internal/database/list/list.go \
+    's/\t\t\tif isQuery\(t\) \{/\t\t\tif false {/' \
+    go test -count=1 ./dbquery
+control "a list in a pointer is one value" internal/database/list/list.go \
+    's/case !isOne\(t\):/case false:/' \
+    go test -count=1 ./dbquery
+control "a pointer to a number isn't one value" internal/database/list/list.go \
+    's/\t\tt = p\.Elem\(\)\n\t\}\n\tb, ok/\t\t_ = p\n\t}\n\tb, ok/' \
+    go test -count=1 ./dbquery
+control "a nil is one value" internal/database/list/list.go \
+    's/return ok && b\.Info\(\)&types\.IsConstType != 0/return ok \&\& b != nil/' \
+    go test -count=1 ./dbquery
+control "a slice of rows is one row's destination" internal/database/destination/destination.go \
+    's/if needed == row && /if needed == sets \&\& /' \
+    go test -count=1 ./dbquery
+control "a slice that a write fills has a method for every row" internal/database/destination/destination.go \
+    's/if needed == row && /if /' \
+    go test -count=1 ./dbquery
+control "bytes are rows" internal/database/destination/destination.go \
+    's/ && !types\.Identical\(u\.Elem\(\)\.Underlying\(\), types\.Typ\[types\.Uint8\]\) \{/ \&\& u != nil {/' \
+    go test -count=1 ./dbquery
+control "FindInto has a method for every row" internal/database/destination/destination.go \
+    's/if every\[name\] == "" \{/if name == "" {/' \
+    go test -count=1 ./dbquery
+control "a map holds one column" internal/database/destination/destination.go \
+    's/(case \*types\.Struct, \*types\.Basic:\n\t\t)default:\n\t\t\treturn ""/$1default:/' \
     go test -count=1 ./dbquery
 control "a write to a subquery has no hint" internal/database/write/write.go \
     's/, tableHint\)\)/, \"\"))/' \

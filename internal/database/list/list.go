@@ -80,8 +80,13 @@ func fix(info *types.Info, c call.Call, value ast.Expr) string {
 	if c.Owner == call.DB {
 		return ""
 	}
+	t := info.TypeOf(value)
 	if expr, ok := ast.Unparen(value).(*ast.CallExpr); ok {
 		if in := call.Of(info, expr); in.Owner == call.DB && in.Name == "In" {
+			t = info.TypeOf(in.Args[0])
+			if isQuery(t) {
+				return "remove db.In: " + c.Name + " takes the subquery itself"
+			}
 			if _, wrong := refused(info.Types[in.Args[0]], false); !wrong {
 				return "remove db.In: " + c.Name + " takes the list itself"
 			}
@@ -90,6 +95,8 @@ func fix(info *types.Info, c call.Call, value ast.Expr) string {
 	switch {
 	case isPointerTo(info.TypeOf(value), call.Model, "Builder"):
 		return "end it with Select and one column, which makes a subquery"
+	case !isOne(t):
+		return ""
 	case c.Name == "FindMany":
 		return "FindMany gives its keys to WhereIn: for one key, use Find"
 	case c.Name == "WhereNotIn":
@@ -97,6 +104,17 @@ func fix(info *types.Info, c call.Call, value ast.Expr) string {
 	}
 
 	return ""
+}
+
+// isOne reports whether t is certain to be the type of one value of a column: a number, a
+// text, or a bool, or a pointer to one. A pointer to a list or a map isn't, nor is SQL.
+func isOne(t types.Type) bool {
+	if p, ok := t.Underlying().(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	b, ok := t.Underlying().(*types.Basic)
+
+	return ok && b.Info()&types.IsConstType != 0
 }
 
 // Holds reports whether t is certain to be a list or a subquery that WhereIn takes. It

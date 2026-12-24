@@ -52,7 +52,7 @@ var Unsure = []func(T) C{
 // fixed.
 var Later = []func(T) C{
 	func(t T) C { return t.Enum("plan").Default(draft) },              // want "the enum column `plan` needs at least one value" "the default of `plan` is a defaults\\.status: use a string, a number, a bool, or db\\.Raw"
-	func(t T) C { return t.String("status").Fixed().Default(draft) },  // want "Fixed is for Binary columns, but `status` isn't one(?<hint> \\(for text of a fixed length, use Char\\))$" "the default of `status` is a defaults\\.status: use a string, a number, a bool, or db\\.Raw"
+	func(t T) C { return t.String("status").Fixed().Default(draft) },  // want "Fixed is for Binary columns, but `status` isn't one(?<hint> \\(for text of a fixed length, use Char without Fixed\\))$" "the default of `status` is a defaults\\.status: use a string, a number, a bool, or db\\.Raw"
 	func(t T) C { return t.String("status").Change().Default(draft) }, // want "the default of `status` is a defaults\\.status: use a string, a number, a bool, or db\\.Raw"
 }
 

@@ -66,7 +66,7 @@ func generic[T any, L []T, P *[]T | *[]string](one T, list L, into P) []Built {
 		ran{members().GetInto(ctx, into)},
 		ran{members().SoleInto(ctx, one)},
 		ran{members().FirstInto(ctx, one)},
-		ran{members().FirstInto(ctx, []T{one})}, // want `reflect: call of reflect\.Value\.Elem on slice Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
+		ran{members().FirstInto(ctx, []T{one})}, // want `reflect: call of reflect\.Value\.Elem on slice Value(?<hint> \(to read every row, use GetInto with a pointer to the slice\))$`
 	}
 }
 

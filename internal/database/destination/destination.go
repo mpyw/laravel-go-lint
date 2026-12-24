@@ -84,15 +84,35 @@ func Run(pass *analysis.Pass) {
 	})
 }
 
+// every holds the function or method that reads every row, for each that reads one of the
+// rows that its query finds. FindInto reads the row of one ID.
+var every = map[string]string{"FirstInto": "GetInto", "SelectOneInto": "SelectInto"}
+
 // single holds the function or method that reads one row, for each that reads every row
 // into its one destination.
 var single = map[string]string{"GetInto": "FirstInto", "SelectInto": "SelectOneInto"}
 
 // fix is the hint for a destination of type t, which the function or method name refuses.
-// The words of reflect say nothing of the call. The other words don't say how to read one
-// row into a pointer to a struct. It is "" when the words show what to change.
+// The words of reflect say nothing of the call, and a pointer to what can hold no column,
+// such as a slice of rows, fails in the driver instead. The other words don't say how to
+// read one row into a pointer to a struct. It is "" when the words show what to change, or
+// when no fix is certain.
 func fix(name string, needed need, t types.Type) string {
 	if formats[needed] == elemFormat {
+		switch u := t.Underlying().(type) {
+		case *types.Slice:
+			if needed == row && !types.Identical(u.Elem().Underlying(), types.Typ[types.Uint8]) {
+				if every[name] == "" {
+					return ""
+				}
+
+				return "to read every row, use " + every[name] + " with a pointer to the slice"
+			}
+		case *types.Struct, *types.Basic:
+		default:
+			return ""
+		}
+
 		return name + " needs a pointer as its destination"
 	}
 	p, ok := t.Underlying().(*types.Pointer)

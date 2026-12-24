@@ -33,7 +33,7 @@ const (
 // fixedHints follow fixedFormat, by the method that adds the column. A Char has a fixed
 // length without Fixed (db/schema_blueprint.go:203).
 var fixedHints = map[string]string{
-	"String": "for text of a fixed length, use Char",
+	"String": "for text of a fixed length, use Char without Fixed",
 	"Char":   "remove Fixed: a Char column has a fixed length",
 }
 

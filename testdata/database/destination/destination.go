@@ -130,11 +130,13 @@ var Queries = []func() Built{
 	func() Built { return ran{nobody().FirstInto(ctx, one)} },                   // want `reflect: call of reflect\.Value\.Elem on struct Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
 	func() Built { return ran{members().FindInto(ctx, one, 1)} },                // want `reflect: call of reflect\.Value\.Elem on struct Value(?<hint> \(FindInto needs a pointer as its destination\))$`
 	func() Built { return ran{members().FirstInto(ctx, nil)} },                  // want `reflect: call of reflect\.Value\.Elem on zero Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
-	func() Built { return ran{members().FirstInto(ctx, people)} },               // want `reflect: call of reflect\.Value\.Elem on slice Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
-	func() Built { return ran{members().FirstInto(ctx, pair)} },                 // want `reflect: call of reflect\.Value\.Elem on array Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
-	func() Built { return ran{members().FirstInto(ctx, set)} },                  // want `reflect: call of reflect\.Value\.Elem on map Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
-	func() Built { return ran{members().FirstInto(ctx, stream)} },               // want `reflect: call of reflect\.Value\.Elem on chan Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
-	func() Built { return ran{members().FirstInto(ctx, load)} },                 // want `reflect: call of reflect\.Value\.Elem on func Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
+	func() Built { return ran{members().FirstInto(ctx, people)} },               // want `reflect: call of reflect\.Value\.Elem on slice Value(?<hint> \(to read every row, use GetInto with a pointer to the slice\))$`
+	func() Built { return ran{members().FindInto(ctx, people, 1)} },             // want `reflect: call of reflect\.Value\.Elem on slice Value$`
+	func() Built { return ran{members().Select("name").FirstInto(ctx, raw)} },   // want `reflect: call of reflect\.Value\.Elem on slice Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
+	func() Built { return ran{members().FirstInto(ctx, pair)} },                 // want `reflect: call of reflect\.Value\.Elem on array Value$`
+	func() Built { return ran{members().FirstInto(ctx, set)} },                  // want `reflect: call of reflect\.Value\.Elem on map Value$`
+	func() Built { return ran{members().FirstInto(ctx, stream)} },               // want `reflect: call of reflect\.Value\.Elem on chan Value$`
+	func() Built { return ran{members().FirstInto(ctx, load)} },                 // want `reflect: call of reflect\.Value\.Elem on func Value$`
 	func() Built { return ran{members().FirstInto(ctx, one.ID)} },               // want `reflect: call of reflect\.Value\.Elem on int64 Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
 	func() Built { return ran{members().FirstInto(ctx, one.Name)} },             // want `reflect: call of reflect\.Value\.Elem on string Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
 	func() Built { return ran{members().FirstInto(ctx, letter)} },               // want `reflect: call of reflect\.Value\.Elem on uint8 Value(?<hint> \(FirstInto needs a pointer as its destination\))$`
@@ -150,6 +152,7 @@ var Queries = []func() Built{
 	func() Built { return ran{members().FirstInto(ctx, anything)} },
 	func() Built { return ran{members().Select("id").FirstInto(ctx, &one.ID)} },
 	func() Built { return ran{members().FindInto(ctx, &one, 1)} },
+	func() Built { return ran{members().Select("name").FirstInto(ctx, &raw)} },
 	// An error of database/sql, and no panic.
 	func() Built { return ran{members().FirstInto(ctx, &people)} },
 
@@ -185,6 +188,7 @@ var Queries = []func() Built{
 var Conns = []func() Built{
 	func() Built { return ran{db.SelectInto(ctx, people, all)} },       // want `scanning rows needs a pointer to a slice, but it was given \[\]destination\.member`
 	func() Built { return ran{conn.SelectInto(ctx, &one, all)} },       // want `scanning rows needs a pointer to a slice, but it was given \*destination\.member(?<hint> \(for one row, use SelectOneInto\))$`
+	func() Built { return ran{db.SelectOneInto(ctx, people, all)} },    // want `reflect: call of reflect\.Value\.Elem on slice Value(?<hint> \(to read every row, use SelectInto with a pointer to the slice\))$`
 	func() Built { return ran{db.SelectOneInto(ctx, one, all)} },       // want `reflect: call of reflect\.Value\.Elem on struct Value(?<hint> \(SelectOneInto needs a pointer as its destination\))$`
 	func() Built { return ran{conn.SelectOneInto(ctx, one, all)} },     // want `reflect: call of reflect\.Value\.Elem on struct Value(?<hint> \(SelectOneInto needs a pointer as its destination\))$`
 	func() Built { return ran{store{conn}.SelectInto(ctx, one, all)} }, // want `scanning rows needs a pointer to a slice, but it was given destination\.member`

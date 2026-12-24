@@ -449,7 +449,7 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 ```
 
 </td>
-<td><code>a search of `requests.Post` can&#x27;t filter on `views`, which isn&#x27;t tagged `search:&quot;filterable&quot;`; add `filterable` to the search tag of `requests.Post`&#x27;s `Views` field</code></td>
+<td><code>a search of `requests.Post` can't filter on `views`, which isn't tagged `search:"filterable"`; add `filterable` to the search tag of `requests.Post`'s `Views` field</code></td>
 </tr>
 <tr>
 <td>
@@ -468,7 +468,7 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 ```
 
 </td>
-<td><code>a search of `requests.Post` can&#x27;t sort on `user_id`, which isn&#x27;t tagged `search:&quot;sortable&quot;`; add `sortable` to the search tag of `requests.Post`&#x27;s `UserID` field</code></td>
+<td><code>a search of `requests.Post` can't sort on `user_id`, which isn't tagged `search:"sortable"`; add `sortable` to the search tag of `requests.Post`'s `UserID` field</code></td>
 </tr>
 <tr>
 <td>
@@ -526,7 +526,7 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 ```
 
 </td>
-<td><code>`requests.ArticleDocument` has no field for `user_id`; `requests.Article`&#x27;s SearchDocument returns a `requests.ArticleDocument`, whose fields replace the model&#x27;s in the index, so add the field to `requests.ArticleDocument`, tagged `search:&quot;filterable&quot;`</code></td>
+<td><code>`requests.ArticleDocument` has no field for `user_id`; `requests.Article`'s SearchDocument returns a `requests.ArticleDocument`, whose fields replace the model's in the index, so add the field to `requests.ArticleDocument`, tagged `search:"filterable"`</code></td>
 </tr>
 </tbody>
 </table>

@@ -93,12 +93,12 @@ var Columns = []func() error{
 	func() error { return schema.Create(c, "posts", func(t T) { t.Enum("status").Default("draft") }) },      // want "the enum column `status` needs at least one value"
 	func() error { return schema.Create(c, "posts", func(t T) { table{t}.Enum("status") }) },                // want "the enum column `status` needs at least one value"
 	func() error { return schema.Create(c, "posts", func(t T) { (*schema.Blueprint).Enum(t, "status") }) },  // want "the enum column `status` needs at least one value"
-	func() error { return schema.Create(c, "posts", func(t T) { t.String("token").Fixed() }) },              // want "Fixed is for Binary columns, but `token` isn't one(?<hint> \\(for text of a fixed length, use Char\\))$"
+	func() error { return schema.Create(c, "posts", func(t T) { t.String("token").Fixed() }) },              // want "Fixed is for Binary columns, but `token` isn't one(?<hint> \\(for text of a fixed length, use Char without Fixed\\))$"
 	func() error { return schema.Alter(c, "users", func(t T) { t.UUID("token").Fixed() }) },                 // want "Fixed is for Binary columns, but `token` isn't one$"
 	func() error { return schema.Create(c, "posts", func(t T) { t.Char("token").Length(16).Fixed() }) },     // want "Fixed is for Binary columns, but `token` isn't one(?<hint> \\(remove Fixed: a Char column has a fixed length\\))$"
 	func() error { return schema.Create(c, "posts", func(t T) { t.Enum("status", "draft").Fixed() }) },      // want "Fixed is for Binary columns, but `status` isn't one$"
-	func() error { return schema.Create(c, "posts", func(t T) { (*db.Column).Fixed(t.String("token")) }) },  // want "Fixed is for Binary columns, but `token` isn't one(?<hint> \\(for text of a fixed length, use Char\\))$"
-	func() error { return schema.Create(c, "posts", func(t T) { func() { t.String("token").Fixed() }() }) }, // want "Fixed is for Binary columns, but `token` isn't one(?<hint> \\(for text of a fixed length, use Char\\))$"
+	func() error { return schema.Create(c, "posts", func(t T) { (*db.Column).Fixed(t.String("token")) }) },  // want "Fixed is for Binary columns, but `token` isn't one(?<hint> \\(for text of a fixed length, use Char without Fixed\\))$"
+	func() error { return schema.Create(c, "posts", func(t T) { func() { t.String("token").Fixed() }() }) }, // want "Fixed is for Binary columns, but `token` isn't one(?<hint> \\(for text of a fixed length, use Char without Fixed\\))$"
 	func() error { return schema.Create(c, "posts", func(t T) { t.Enum("status", "draft") }) },
 	func() error { return schema.Create(c, "posts", func(t T) { t.Enum("status", plans...) }) },
 	func() error { return schema.Create(c, "posts", func(t T) { t.Enum(named()) }) },
@@ -121,7 +121,7 @@ var Helpers = []func(T){
 	func(t T) {
 		t.String("token").
 			Length(16).
-			Fixed(). // want "Fixed is for Binary columns, but `token` isn't one(?<hint> \\(for text of a fixed length, use Char\\))$"
+			Fixed(). // want "Fixed is for Binary columns, but `token` isn't one(?<hint> \\(for text of a fixed length, use Char without Fixed\\))$"
 			Nullable()
 	},
 }

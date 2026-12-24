@@ -823,7 +823,7 @@ Some calls of a blueprint can't work on any database. The blueprint keeps the er
 ```
 
 </td>
-<td><code>Fixed is for Binary columns, but `token` isn't one (for text of a fixed length, use Char)</code></td>
+<td><code>Fixed is for Binary columns, but `token` isn't one (for text of a fixed length, use Char without Fixed)</code></td>
 </tr>
 <tr>
 <td>
