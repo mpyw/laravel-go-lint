@@ -443,6 +443,12 @@ func along(t types.Type, index []int) []types.Object {
 	return way
 }
 
+// lastWay returns the one of ways whose fields are declared last. A way that is
+// nil comes before all others.
+func lastWay(ways ...[]int) []int {
+	return slices.MaxFunc(ways, slices.Compare)
+}
+
 // inputFields mirrors dot.Fields and dot.DuplicateName
 // (internal/dot/struct.go:97): the fields of the struct type t that input
 // names, those of its embedded structs included, and the first name that two
@@ -450,8 +456,8 @@ func along(t types.Type, index []int) []types.Object {
 func inputFields(t types.Type) (fields []inputField, twice *twiceNamed) {
 	type embedded struct {
 		t types.Type
-		// index leads to the struct, and so does again when another field at
-		// this depth embeds it too.
+		// index leads to the struct, and so does again, the last way, when
+		// another field at this depth embeds it too.
 		index, again []int
 		pointer      bool
 	}
@@ -481,13 +487,13 @@ func inputFields(t types.Type) (fields []inputField, twice *twiceNamed) {
 				case name == "":
 					inner := deref(f.Type())
 					if j := slices.IndexFunc(next, func(e embedded) bool { return types.Identical(e.t, inner) }); j >= 0 {
-						next[j].again = index
+						next[j].again = lastWay(next[j].again, index, second)
 					} else {
 						next = append(next, embedded{inner, index, second, at.pointer || !types.Identical(inner, f.Type())})
 					}
 				case !hidden[name]:
 					if _, ok := again[name]; ok {
-						again[name] = index
+						again[name] = lastWay(again[name], index, second)
 					} else {
 						found = append(found, inputField{name, f, st.Tag(i), index, at.pointer})
 						again[name] = second

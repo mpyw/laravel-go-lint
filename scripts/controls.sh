@@ -930,7 +930,7 @@ control "a field that an outer one hides is the form's" internal/validation/form
     's/case !hidden\[name\]:/default:/' \
     go test -count=1 ./validationform
 control "a struct embedded twice claims its names once" internal/validation/form/form.go \
-    's/next\[j\]\.again = index/next[j].again = nil/' \
+    's/next\[j\]\.again = lastWay\(.*\)/next[j].again = nil/' \
     go test -count=1 ./validationform
 control "one of two fields of one name is the form's" internal/validation/form/form.go \
     's/if again\[f\.name\] == nil \{/if true {/' \
@@ -1026,7 +1026,7 @@ control --lean "the Lean model walks into a field that reads text" proof/Main.le
     's/text := ← j\.getObjValAs\? Bool "text", refuses/text := (← j.getObjValAs? Bool "text") \&\& false, refuses/' \
     go test -tags leanmodel -count=1 -run TestWalkAgreesWithLean ./internal/validation/form
 control "generated forms pass with a struct embedded twice claiming its names once" internal/validation/form/form.go \
-    's/next\[j\]\.again = index/next[j].again = nil/' \
+    's/next\[j\]\.again = lastWay\(.*\)/next[j].again = nil/' \
     go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
 control --in-place "a misplaced Sometimes's want isn't what the framework says" testdata/validation/sometimes/sometimes.go \
     's/Sometimes\\\[bool\\\] can only be used/Sometimes\\[bool\\] may only be used/' \
@@ -1255,6 +1255,18 @@ control "the last name that two fields have is reported" internal/validation/for
     go test -count=1 ./validationform
 control "the first of two fields of one name has the mistake" internal/validation/form/form.go \
     's/along\(t, n\.last\[:depth\+1\]\)/along(t, n.first[:depth+1])/' \
+    go test -count=1 ./validationform
+control "the first way to a struct embedded twice leads to the last field" internal/validation/form/form.go \
+    's/again\[name\] = lastWay\(again\[name\], index, second\)/again[name] = lastWay(again[name], index)/' \
+    go test -count=1 ./validationform
+control "the last struct that is read has the last field" internal/validation/form/form.go \
+    's/again\[name\] = lastWay\(again\[name\], index, second\)/again[name] = lastWay(index, second)/' \
+    go test -count=1 ./validationform
+control "the first way to a struct embedded twice leads to the last struct in it" internal/validation/form/form.go \
+    's/next\[j\]\.again = lastWay\(next\[j\]\.again, index, second\)/next[j].again = lastWay(next[j].again, index)/' \
+    go test -count=1 ./validationform
+control "the last struct that is read has the last struct in it" internal/validation/form/form.go \
+    's/next\[j\]\.again = lastWay\(next\[j\]\.again, index, second\)/next[j].again = lastWay(index, second)/' \
     go test -count=1 ./validationform
 control "a field inside one of two embedded structs has the mistake" internal/validation/form/form.go \
     's/along\(t, n\.last\[:depth\+1\]\)/along(t, n.last)/' \

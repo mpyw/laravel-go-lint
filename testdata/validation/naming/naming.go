@@ -107,6 +107,62 @@ var Twice = []func(r *web.Request){
 		}
 		_, _ = validation.Validate(ctx, &form{})
 	},
+	// Of three embedded structs with the name, the last has the mistake, also when
+	// it embeds the same struct as another.
+	func(*web.Request) {
+		type Other struct{ ID int }
+		type Base struct{ ID int }
+		type Left struct{ Base }
+		type Right struct{ Base }
+		type Middle struct{ Other }
+		type form struct {
+			Middle
+			Left
+			Right // want `struct naming\.form has multiple fields with JSON name "ID"; rename one or tag it json:"-"`
+		}
+		_, _ = validation.Validate(ctx, &form{})
+	},
+	func(*web.Request) {
+		type Other struct{ ID int }
+		type Base struct{ ID int }
+		type Left struct{ Base }
+		type Right struct{ Base }
+		type Middle struct{ Other }
+		type form struct {
+			Left
+			Middle
+			Right // want `struct naming\.form has multiple fields with JSON name "ID"; rename one or tag it json:"-"`
+		}
+		_, _ = validation.Validate(ctx, &form{})
+	},
+	func(*web.Request) {
+		type Root struct{ ID int }
+		type Base struct{ Root }
+		type Other struct{ Root }
+		type Left struct{ Base }
+		type Right struct{ Base }
+		type Middle struct{ Other }
+		type form struct {
+			Middle
+			Left
+			Right // want `struct naming\.form has multiple fields with JSON name "ID"; rename one or tag it json:"-"`
+		}
+		_, _ = validation.Validate(ctx, &form{})
+	},
+	func(*web.Request) {
+		type Root struct{ ID int }
+		type Base struct{ Root }
+		type Other struct{ Root }
+		type Left struct{ Base }
+		type Right struct{ Base }
+		type Middle struct{ Other }
+		type form struct {
+			Left
+			Middle
+			Right // want `struct naming\.form has multiple fields with JSON name "ID"; rename one or tag it json:"-"`
+		}
+		_, _ = validation.Validate(ctx, &form{})
+	},
 	// The names of the form come first, then those of what it embeds.
 	func(*web.Request) {
 		type Base struct {
