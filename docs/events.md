@@ -409,14 +409,14 @@ func Channels(channel *routing.Channels) {
 ```
 
 </td>
-<td><code>no one can subscribe to the private channel encrypted-orders.{order}: the framework refuses each name that starts with private-encrypted-, so its callback never runs</code>. Drop <code>encrypted-</code></td>
+<td><code>no one can subscribe to the private channel encrypted-orders.{order}, since the framework refuses each name that starts with private-encrypted-: name it orders.{order} here, in the event, and in the browser</code></td>
 </tr>
 </tbody>
 </table>
 
 #### A parameter that the pattern doesn't have
 
-A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row, which refuses every subscriber. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong.
+A callback can read the parameters of its own pattern only. Any other one is empty. So `r.PathValue` gives `""`, and `model.FromRoute` finds no row. Most callbacks then refuse everyone. The browser gets a `403`, and the log gives the reason that the callback refused, not the name that is wrong.
 
 Without a name, `model.FromRoute` reads the parameter that is called as the model is: `order` for `Order`.
 
@@ -445,7 +445,7 @@ var _ = laravel.Options{
 ```
 
 </td>
-<td><code>the callback of the channel orders.{id} reads the parameter "order", which the pattern doesn't have, so it is always empty</code>. Write <code>orders.{order}</code>, or give <code>FromRoute</code> the name <code>id</code></td>
+<td><code>the callback of the channel orders.{id} always gets an empty "order", since the pattern has only {id}: pass "id" to FromRoute, or name the parameter {order} in the pattern</code></td>
 </tr>
 <tr>
 <td>
@@ -463,12 +463,12 @@ var _ = laravel.Options{
 ```
 
 </td>
-<td><code>the callback of the channel teams.{team} reads the parameter "id", which the pattern doesn't have, so it is always empty</code></td>
+<td><code>the callback of the channel teams.{team} always gets an empty "id", since the pattern has only {team}: read "team", or name the parameter {id} in the pattern</code></td>
 </tr>
 </tbody>
 </table>
 
-When the function that registers the channels is in another package than `laravel.Routes`, as in a new application, the report is at `Channels: routes.Channels`.
+When the function that registers the channels is in another package than `laravel.Routes`, as in a new application, the report is at `Channels: routes.Channels`, and names the file and the line of the read.
 
 ## When it stays silent
 
@@ -766,7 +766,7 @@ func Routes(route *routing.Router) {
 ```
 
 </td>
-<td>The route has the parameter. So a callback is checked only when its channels are seen to be given to <code>laravel.Routes</code>, or to a package's <code>app.Channels</code>, and to nothing else</td>
+<td>The route has the parameter. So a callback is checked only when its channels are seen to be given to <code>laravel.Routes</code>, or to a package's <code>app.Channels</code>, and to nothing else. The same goes for a parameter that a middleware sets with <code>r.SetPathValue</code>: nothing is reported where the application's package imports it. When only another package does, a report on that parameter is wrong</td>
 </tr>
 <tr>
 <td>

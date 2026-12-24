@@ -3,6 +3,7 @@ package parameter
 import (
 	"go/ast"
 	"maps"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -12,11 +13,12 @@ import (
 )
 
 // A driver keeps only the facts that an analyzer lists.
-func TestAnalyzerListsItsFact(t *testing.T) {
-	fact := new(Fact)
-	fact.AFact()
-	if !slices.ContainsFunc(Analyzer.FactTypes, func(f analysis.Fact) bool { _, ok := f.(*Fact); return ok }) {
-		t.Errorf("the analyzer lists the facts %v, without its own", Analyzer.FactTypes)
+func TestAnalyzerListsItsFacts(t *testing.T) {
+	for _, fact := range []analysis.Fact{new(Fact), new(Sets)} {
+		fact.AFact()
+		if !slices.ContainsFunc(Analyzer.FactTypes, func(f analysis.Fact) bool { return reflect.TypeOf(f) == reflect.TypeOf(fact) }) {
+			t.Errorf("the analyzer lists the facts %v, without %T", Analyzer.FactTypes, fact)
+		}
 	}
 }
 

@@ -16,8 +16,11 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/types"
+	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
+	"strings"
 
 	"go.laravel.com/str"
 	"golang.org/x/tools/go/analysis"
@@ -27,6 +30,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/event/pattern"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/route/uri"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
@@ -40,6 +44,13 @@ type Fact struct{ Reports []string }
 // AFact marks Fact as an analysis fact.
 func (*Fact) AFact() {}
 
+// Sets is the fact of a package that sets a parameter of a request, as a middleware may,
+// or that imports such a package.
+type Sets struct{}
+
+// AFact marks Sets as an analysis fact.
+func (*Sets) AFact() {}
+
 // Reports are the reports on a package.
 type Reports []analysis.Diagnostic
 
@@ -50,7 +61,7 @@ var Analyzer = &analysis.Analyzer{
 	Doc:        "find the callbacks of broadcast channels that read a parameter that their pattern doesn't have",
 	Requires:   []*analysis.Analyzer{inspect.Analyzer},
 	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
-	FactTypes:  []analysis.Fact{new(Fact)},
+	FactTypes:  []analysis.Fact{new(Fact), new(Sets)},
 	ResultType: reflect.TypeFor[Reports](),
 }
 
@@ -63,13 +74,28 @@ func Run(pass *analysis.Pass) {
 }
 
 func check(pass *analysis.Pass) (reports Reports) {
-	c := &checker{info: pass.TypesInfo, uses: map[*types.Func]int{}, declared: map[*types.Func]*ast.FuncDecl{}}
-	if !c.reads(pass.Pkg) {
+	if sets(pass) {
+		// A callback may read a parameter that no pattern has.
+		pass.ExportPackageFact(new(Sets))
+
 		return nil
+	}
+	if !imports(pass.Pkg, laravel, laravel+"/routing") {
+		return nil
+	}
+	c := &checker{info: pass.TypesInfo, uses: map[*types.Func]int{}, declared: map[*types.Func]*ast.FuncDecl{}}
+	for id, obj := range c.info.Uses {
+		if fn, ok := obj.(*types.Func); ok && !inTest(pass, id) {
+			c.uses[fn]++
+		}
 	}
 	served := map[*types.Func][]ast.Expr{}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.CompositeLit)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
+		// A test may serve the channels in a way of its own, and call a callback.
+		if inTest(pass, n) {
+			return
+		}
 		if decl, ok := n.(*ast.FuncDecl); ok {
 			c.declared[c.info.Defs[decl.Name].(*types.Func)] = decl
 
@@ -85,7 +111,7 @@ func check(pass *analysis.Pass) (reports Reports) {
 		}
 	})
 	for _, literal := range c.literals {
-		reports = append(reports, c.channels(literal.Type, literal.Body)...)
+		reports = append(reports, here(c.channels(literal.Type, literal.Body))...)
 	}
 	for fn, places := range served {
 		// A function that the package calls itself, too, may register the channels of
@@ -106,11 +132,18 @@ func check(pass *analysis.Pass) (reports Reports) {
 		}
 		own := c.channels(decl.Type, decl.Body)
 		if len(served[fn]) > 0 {
-			reports = append(reports, own...)
+			reports = append(reports, here(own)...)
 		} else if len(own) > 0 {
 			fact := &Fact{}
-			for _, d := range own {
-				fact.Reports = append(fact.Reports, d.Message)
+			said := map[[2]string]bool{}
+			for _, l := range own {
+				// The reports have one place, so one for each parameter is enough.
+				if said[[2]string{l.pattern, l.name}] {
+					continue
+				}
+				said[[2]string{l.pattern, l.name}] = true
+				at := pass.Fset.Position(l.call.Pos())
+				fact.Reports = append(fact.Reports, l.words(fmt.Sprintf(" at %s/%s:%d", pass.Pkg.Path(), filepath.Base(at.Filename), at.Line)))
 			}
 			pass.ExportObjectFact(fn, fact)
 		}
@@ -122,33 +155,44 @@ func check(pass *analysis.Pass) (reports Reports) {
 	return reports
 }
 
+// sets reports whether a package, or one that it imports, sets a parameter of a request
+// outside its tests. The framework does so only for the patterns of its routes and
+// channels.
+func sets(pass *analysis.Pass) bool {
+	if pass.Pkg.Path() == laravel || strings.HasPrefix(pass.Pkg.Path(), laravel+"/") {
+		return false
+	}
+	if slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool { return pass.ImportPackageFact(p, new(Sets)) }) {
+		return true
+	}
+	// Reading each package that a program is built from would take long.
+	if !imports(pass.Pkg, "net/http", laravel+"/web") {
+		return false
+	}
+	for id, obj := range pass.TypesInfo.Uses {
+		if fn, ok := obj.(*types.Func); ok && fn.FullName() == "(*net/http.Request).SetPathValue" && !inTest(pass, id) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// imports reports whether pkg imports one of paths itself.
+func imports(pkg *types.Package, paths ...string) bool {
+	return slices.ContainsFunc(pkg.Imports(), func(p *types.Package) bool { return slices.Contains(paths, p.Path()) })
+}
+
+func inTest(pass *analysis.Pass, n ast.Node) bool {
+	return strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go")
+}
+
 type checker struct {
 	info *types.Info
 	// uses counts the uses of each function in the package.
 	uses     map[*types.Func]int
 	declared map[*types.Func]*ast.FuncDecl
 	literals []*ast.FuncLit
-}
-
-// reads counts the uses of the package's functions. It returns false for a package that
-// has no channels, and for one that sets a parameter itself, so that a callback may read
-// one that no pattern has.
-func (c *checker) reads(pkg *types.Package) bool {
-	if !slices.ContainsFunc(pkg.Imports(), func(p *types.Package) bool { return p.Path() == laravel || p.Path() == laravel+"/routing" }) {
-		return false
-	}
-	for _, obj := range c.info.Uses {
-		fn, ok := obj.(*types.Func)
-		if !ok {
-			continue
-		}
-		if fn.FullName() == "(*net/http.Request).SetPathValue" {
-			return false
-		}
-		c.uses[fn]++
-	}
-
-	return true
 }
 
 // given returns what n gives an application to register its channels: the field Channels
@@ -166,7 +210,10 @@ func (c *checker) given(n ast.Node) ast.Expr {
 		}
 	case *ast.CallExpr:
 		if fn := typeutil.StaticCallee(c.info, n); fn != nil && fn.FullName() == "(*"+laravel+".Registrar).Channels" {
-			return entry.Args(c.info, n)[0]
+			// One call may give all the arguments of a method expression.
+			if args := entry.Args(c.info, n); len(args) > 0 {
+				return args[0]
+			}
 		}
 	}
 
@@ -211,13 +258,13 @@ func (c *checker) is(e ast.Expr, v *types.Var) bool {
 	return ok && c.info.Uses[id] == v
 }
 
-// channels gives the reports on the channels that a function registers on the
-// *routing.Channels that it is given.
+// channels gives what the callbacks lack of the channels that a function registers on
+// the *routing.Channels that it is given.
 //
 // A callback that is a function of the package may serve many patterns, and handle the
 // parameter that some lack. So it counts only when each of its uses is a registration
 // here, and none of the patterns has the parameter.
-func (c *checker) channels(fn *ast.FuncType, body *ast.BlockStmt) (reports []analysis.Diagnostic) {
+func (c *checker) channels(fn *ast.FuncType, body *ast.BlockStmt) (lacks []lack) {
 	channel := c.parameter(fn, body)
 	if channel == nil {
 		return nil
@@ -234,7 +281,7 @@ func (c *checker) channels(fn *ast.FuncType, body *ast.BlockStmt) (reports []ana
 			return true
 		}
 		if literal, ok := ast.Unparen(r.Callback).(*ast.FuncLit); ok {
-			reports = append(reports, c.callback(literal.Type, literal.Body, r.Text)...)
+			lacks = append(lacks, c.callback(literal.Type, literal.Body, r.Text)...)
 		} else if fn := c.function(r.Callback); fn != nil {
 			if shared[fn] == nil {
 				order = append(order, fn)
@@ -246,11 +293,11 @@ func (c *checker) channels(fn *ast.FuncType, body *ast.BlockStmt) (reports []ana
 	})
 	for _, fn := range order {
 		if decl := c.declared[fn]; decl != nil && decl.Body != nil && !fn.Exported() && len(shared[fn]) == c.uses[fn] {
-			reports = append(reports, c.callback(decl.Type, decl.Body, shared[fn]...)...)
+			lacks = append(lacks, c.callback(decl.Type, decl.Body, shared[fn]...)...)
 		}
 	}
 
-	return reports
+	return lacks
 }
 
 // receiver returns what a method is called on, or its type for a method expression's
@@ -264,9 +311,9 @@ func receiver(call *ast.CallExpr) ast.Expr {
 	return fun.(*ast.SelectorExpr).X
 }
 
-// callback gives a report on each parameter that a callback reads from its request and
-// that none of its patterns has.
-func (c *checker) callback(fn *ast.FuncType, body *ast.BlockStmt, patterns ...string) (reports []analysis.Diagnostic) {
+// callback gives each parameter that a callback reads from its request and that none of
+// its patterns has.
+func (c *checker) callback(fn *ast.FuncType, body *ast.BlockStmt, patterns ...string) (lacks []lack) {
 	request := c.parameter(fn, body)
 	if request == nil {
 		return nil
@@ -276,19 +323,66 @@ func (c *checker) callback(fn *ast.FuncType, body *ast.BlockStmt, patterns ...st
 		if !ok {
 			return true
 		}
-		name := c.read(call, request)
+		name, inferred := c.read(call, request)
 		if name == "" || slices.ContainsFunc(patterns, func(p string) bool { return slices.Contains(pattern.Parameters(p), name) }) {
 			return true
 		}
-		reports = append(reports, analysis.Diagnostic{
-			Pos: call.Pos(), End: call.End(),
-			Message: fmt.Sprintf("the callback of the channel %s reads the parameter %q, which the pattern doesn't have, so it is always empty", patterns[0], name),
-		})
+		lacks = append(lacks, lack{call, patterns[0], name, inferred})
 
 		return true
 	})
 
+	return lacks
+}
+
+// A lack is a read of a parameter that the callback's pattern doesn't have. It is
+// inferred when FromRoute gets the name from its model.
+type lack struct {
+	call          *ast.CallExpr
+	pattern, name string
+	inferred      bool
+}
+
+// here gives the reports on reads of the package itself.
+func here(lacks []lack) (reports []analysis.Diagnostic) {
+	for _, l := range lacks {
+		reports = append(reports, analysis.Diagnostic{Pos: l.call.Pos(), End: l.call.End(), Message: l.words("")})
+	}
+
 	return reports
+}
+
+// words is the report on a read. The place says where it is, when the report isn't there.
+func (l lack) words(place string) string {
+	var braced, quoted []string
+	for _, name := range pattern.Parameters(l.pattern) {
+		braced, quoted = append(braced, "{"+name+"}"), append(quoted, strconv.Quote(name))
+	}
+	read := "read " + strings.Join(quoted, " or ")
+	if l.inferred {
+		read = "pass " + strings.Join(quoted, " or ") + " to FromRoute"
+	}
+	has := "only " + strings.Join(braced, " and ")
+	var fixes []string
+	if len(quoted) == 0 {
+		has = "no parameters"
+	} else {
+		fixes = append(fixes, read)
+	}
+	switch {
+	case !uri.Nameable(l.name):
+		// A pattern can't have it.
+	case len(quoted) == 1:
+		fixes = append(fixes, fmt.Sprintf("name the parameter {%s} in the pattern", l.name))
+	default:
+		fixes = append(fixes, fmt.Sprintf("add {%s} to the pattern", l.name))
+	}
+	fix := ""
+	if len(fixes) > 0 {
+		fix = ": " + strings.Join(fixes, ", or ")
+	}
+
+	return fmt.Sprintf("the callback of the channel %s always gets an empty %q%s, since the pattern has %s%s", l.pattern, l.name, place, has, fix)
 }
 
 // readers are the functions that read a parameter of a request, with the place of its
@@ -303,17 +397,19 @@ var readers = map[string]int{
 	"(*go.laravel.com/model.Builder[T]).FromRouteBy": 1,
 }
 
-// read returns the name of the parameter that call reads from request, or "".
-func (c *checker) read(call *ast.CallExpr, request *types.Var) string {
+// read returns the name of the parameter that call reads from request, or "", and
+// whether the name is that of FromRoute's model.
+func (c *checker) read(call *ast.CallExpr, request *types.Var) (name string, inferred bool) {
 	fn := typeutil.StaticCallee(c.info, call)
 	if fn == nil {
-		return ""
+		return "", false
 	}
 	at, ok := readers[fn.Origin().FullName()]
-	if !ok {
-		return ""
-	}
 	args := entry.Args(c.info, call)
+	// One call may give all the arguments of a method expression.
+	if !ok || at > len(args) {
+		return "", false
+	}
 	var from ast.Expr
 	if at == 0 {
 		from = receiver(call)
@@ -322,19 +418,19 @@ func (c *checker) read(call *ast.CallExpr, request *types.Var) string {
 	}
 	switch {
 	case !c.is(from, request):
-		return ""
+		return "", false
 	case len(args) == at:
 		// The first result of a FromRoute is the model.
-		return parameterOf(c.info.TypeOf(call).(*types.Tuple).At(0).Type())
+		return parameterOf(c.info.TypeOf(call).(*types.Tuple).At(0).Type()), true
 	case fn.Name() == "FromRoute" && len(args) > at+1:
 		// It panics for two names.
-		return ""
+		return "", false
 	}
 	if value := c.info.Types[args[at]].Value; value != nil {
-		return constant.StringVal(value)
+		return constant.StringVal(value), false
 	}
 
-	return ""
+	return "", false
 }
 
 // parameterOf returns the name of the parameter that FromRoute reads for a model that

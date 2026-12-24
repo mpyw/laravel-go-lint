@@ -1,7 +1,8 @@
-// Package broadcastchannel defines an analyzer that reports broadcast channels that no
-// one can subscribe to: a pattern, such as "orders/{order}", that go.laravel.com/routing
-// can't read, which stops the boot, one of an encrypted channel, which it refuses, and a
-// callback that reads a parameter that its pattern doesn't have.
+// Package broadcastchannel defines an analyzer that reports mistakes in how an application
+// registers its broadcast channels: a pattern, such as "orders/{order}", that
+// go.laravel.com/routing can't read, which stops the boot, one of an encrypted channel,
+// which no one can subscribe to, and a callback that reads a parameter that its pattern
+// doesn't have, which is always empty.
 package broadcastchannel
 
 import (

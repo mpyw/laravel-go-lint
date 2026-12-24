@@ -11,16 +11,17 @@ import (
 	"slices"
 	"testing"
 
+	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
-
-	"go.laravel.com"
+	"go.laravel.com/webtest"
 
 	"example.com/app/event/authorized"
 	"example.com/app/event/subscribed"
+	"example.com/app/event/tenanted"
 )
 
 // subscriptionReported reports whether a case has a want: in its Options, in a function
@@ -62,29 +63,52 @@ func subscriptionReported(t *testing.T, c subscribed.Case) bool {
 	return reported
 }
 
+// subscribe asks an application to authorize a signed-in user on a channel. The order and
+// the article 1, whose slug is first, are there.
+func subscribe(t *testing.T, options laravel.Options, path, channel string) *webtest.Response {
+	t.Helper()
+	options.Config = appConfig()
+	options.Config.Broadcasting.Connection = "reverb"
+	reverb := options.Config.Broadcasting.Connections["reverb"]
+	reverb.AppID, reverb.Key, reverb.Secret = "app", "key", "secret"
+	options.Config.Broadcasting.Connections["reverb"] = reverb
+	options.Drivers = []db.Driver{sqlite.Driver}
+	options.Logger = slog.New(slog.DiscardHandler)
+	more := options.Middleware
+	options.Middleware = func(m *laravel.Middleware, cfg *config.Config) {
+		m.Web.Append(auth.Session[subscribed.User]{})
+		if more != nil {
+			more(m, cfg)
+		}
+	}
+	client := laraveltest.New(t, options)
+	for _, table := range []string{"orders", "articles"} {
+		for _, statement := range []string{"create table " + table + " (id integer primary key, slug text not null)", "insert into " + table + " values (1, 'first')"} {
+			if _, err := db.Exec(client.Context(), statement); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	return client.ActingAs(&subscribed.User{ID: 1}).Post(path, url.Values{"socket_id": {"123.456"}, "channel_name": {channel}})
+}
+
+// TestAMiddlewareGivesAChannelItsParameter shows why package tenanted has no report.
+func TestAMiddlewareGivesAChannelItsParameter(t *testing.T) {
+	for i, options := range tenanted.Applications() {
+		channel := []string{"private-rooms", "private-orders"}[i]
+		if res := subscribe(t, options, "/broadcasting/auth", channel); res.Status != http.StatusOK {
+			t.Errorf("a subscription to %s gets the status %d: %s", channel, res.Status, res.Body)
+		}
+	}
+}
+
 // TestNoOneSubscribesToAReportedChannel subscribes a signed-in user to the channel of
 // each case. One with a want must be refused, though its order is there, and one without
 // must be granted.
 func TestNoOneSubscribesToAReportedChannel(t *testing.T) {
 	for i, c := range slices.Concat(subscribed.Cases, authorized.Cases) {
 		t.Run(fmt.Sprintf("%d:%s", i, c.Subscribe), func(t *testing.T) {
-			options := c.Options()
-			options.Config = appConfig()
-			options.Config.Broadcasting.Connection = "reverb"
-			reverb := options.Config.Broadcasting.Connections["reverb"]
-			reverb.AppID, reverb.Key, reverb.Secret = "app", "key", "secret"
-			options.Config.Broadcasting.Connections["reverb"] = reverb
-			options.Drivers = []db.Driver{sqlite.Driver}
-			options.Logger = slog.New(slog.DiscardHandler)
-			options.Middleware = func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[subscribed.User]{}) }
-			client := laraveltest.New(t, options)
-			for _, table := range []string{"orders", "articles"} {
-				for _, statement := range []string{"create table " + table + " (id integer primary key, slug text not null)", "insert into " + table + " values (1, 'first')"} {
-					if _, err := db.Exec(client.Context(), statement); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
 			path := "/broadcasting/auth"
 			if c.Path != "" {
 				path = c.Path
@@ -93,8 +117,7 @@ func TestNoOneSubscribesToAReportedChannel(t *testing.T) {
 			if subscriptionReported(t, c) {
 				want = http.StatusForbidden
 			}
-			res := client.ActingAs(&subscribed.User{ID: 1}).Post(path, url.Values{"socket_id": {"123.456"}, "channel_name": {c.Subscribe}})
-			if res.Status != want {
+			if res := subscribe(t, c.Options(), path, c.Subscribe); res.Status != want {
 				t.Errorf("a subscription to %s gets the status %d, and the reports say %d: %s", c.Subscribe, res.Status, want, res.Body)
 			}
 		})

@@ -29,7 +29,7 @@ var registrations = map[string]bool{
 
 // A Registration is a call that authorizes a channel by a pattern.
 type Registration struct {
-	Pattern  ast.Expr
+	pattern  ast.Expr
 	Callback ast.Expr
 	// Text is the pattern, when it is Constant.
 	Text     string
@@ -48,8 +48,8 @@ func Of(info *types.Info, call *ast.CallExpr) (r Registration, ok bool) {
 	if len(args) < 2 {
 		return r, false
 	}
-	r = Registration{Pattern: args[0], Callback: args[1], private: strings.HasPrefix(fn.Name(), "Private")}
-	if value := info.Types[r.Pattern].Value; value != nil {
+	r = Registration{pattern: args[0], Callback: args[1], private: strings.HasPrefix(fn.Name(), "Private")}
+	if value := info.Types[r.pattern].Value; value != nil {
 		r.Text, r.Constant = constant.StringVal(value), true
 	}
 
@@ -69,7 +69,15 @@ func (r Registration) Problem() string {
 	// (*routing.Channels).authorize refuses the name before it looks for a pattern
 	// (routing/channels.go:206).
 	if r.private && strings.HasPrefix(r.Text, encrypted) {
-		return fmt.Sprintf("no one can subscribe to the private channel %s: the framework refuses each name that starts with private-%s, so its callback never runs", r.Text, encrypted)
+		name := r.Text
+		for strings.HasPrefix(name, encrypted) {
+			name = strings.TrimPrefix(name, encrypted)
+		}
+		if problem(name) != "" {
+			name = "otherwise"
+		}
+
+		return fmt.Sprintf("no one can subscribe to the private channel %s, since the framework refuses each name that starts with private-%s: name it %s here, in the event, and in the browser", r.Text, encrypted, name)
 	}
 
 	return ""
@@ -85,7 +93,7 @@ func Run(pass *analysis.Pass) {
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		if r, ok := Of(pass.TypesInfo, n.(*ast.CallExpr)); ok {
 			if words := r.Problem(); words != "" {
-				pass.ReportRangef(r.Pattern, "%s", words)
+				pass.ReportRangef(r.pattern, "%s", words)
 			}
 		}
 	})

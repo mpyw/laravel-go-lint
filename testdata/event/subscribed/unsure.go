@@ -46,6 +46,24 @@ type key struct{ context.Context }
 
 func (key) PathValue(string) string { return "1" }
 
+func queried(r *web.Request) (*model.Builder[Order], *web.Request) { return model.Query[Order](), r }
+
+func registered(app *laravel.Registrar) (*laravel.Registrar, func(channel *routing.Channels)) {
+	return app, func(channel *routing.Channels) {
+		channel.PrivateRequest("orders", func(r *web.Request) (bool, error) { return r.PathValue("id") == "1", nil })
+	}
+}
+
+// Pack gives the method and its receiver by one call.
+type Pack struct{}
+
+// Register gives the application its channels.
+func (Pack) Register(app *laravel.Registrar) error {
+	(*laravel.Registrar).Channels(registered(app))
+
+	return nil
+}
+
 // Unsure are options whose callbacks read a parameter that may be there, or in a way that
 // isn't followed.
 func Unsure(name, slug string, names []string, other *web.Request) []laravel.Routes {
@@ -78,6 +96,9 @@ func Unsure(name, slug string, names []string, other *web.Request) []laravel.Rou
 			channel.PrivateRequest("d", func(r *web.Request) (bool, error) { return found(model.FromRoute[Order](r, "id", "slug")) })
 			channel.PrivateRequest("e", func(r *web.Request) (bool, error) { return found(model.FromRoute[Order](key{r})) })
 			channel.PrivateRequest("f", func(r *web.Request) (bool, error) { return found(model.FromRoute[Keyless](r)) })
+			channel.PrivateRequest("i", func(r *web.Request) (bool, error) {
+				return found((*model.Builder[Order]).FromRoute(queried(r)))
+			})
 			channel.PrivateRequest("g", func(r *web.Request) (bool, error) {
 				read := r.PathValue
 
