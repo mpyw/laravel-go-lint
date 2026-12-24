@@ -20,9 +20,10 @@
 // string keys.
 // It checks the operators that go.laravel.com/db's query builder refuses, the
 // values that it can't read as a list, and the destinations that it can't scan
-// rows into. It checks the defaults of a migration's columns, and the list of
-// migrations, which migrate refuses for a wrong entry, and which may leave out a
-// file that migrate then skips. It reports the queries that run outside the
+// rows into. It checks the defaults of a migration's columns, the calls of its
+// blueprint that fail on every database, such as an Enum without values, and
+// the list of migrations, which migrate refuses for a wrong entry, and which may
+// leave out a file that migrate then skips. It reports the queries that run outside the
 // transaction around them, as github.com/mpyw/txbypass does.
 // It checks the paths of go.laravel.com/routing routes, one of which stops the
 // boot when the router can't read it.

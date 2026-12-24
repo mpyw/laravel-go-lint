@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, dbmigrate.Analyzer, "example.com/app/database/defaults", "example.com/app/database/migration/...")
+	analysistest.Run(t, dir, dbmigrate.Analyzer, "example.com/app/database/blueprint", "example.com/app/database/defaults", "example.com/app/database/migration/...")
 }

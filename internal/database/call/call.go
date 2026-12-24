@@ -1,10 +1,12 @@
 // Package call reads the calls that dbquery and dbmigrate check: those of
-// functions of go.laravel.com/db and go.laravel.com/model, and of the methods
-// of db.DB, of their query builders, and of a table's blueprint and columns.
+// functions of go.laravel.com/db, go.laravel.com/schema, and
+// go.laravel.com/model, and of the methods of db.DB, of their query and schema
+// builders, and of a table's blueprint and columns.
 package call
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/types"
 	"strings"
 
@@ -19,13 +21,15 @@ import (
 // The owners of the functions and methods that dbquery and dbmigrate check: a
 // package, or a method's receiver as types.Func.FullName writes it.
 const (
-	DB        = "go.laravel.com/db"
-	Conn      = "(*go.laravel.com/db.DB)"
-	Query     = "(*go.laravel.com/db.Query)"
-	Blueprint = "(*go.laravel.com/db.Blueprint)"
-	Column    = "(*go.laravel.com/db.Column)"
-	Model     = "go.laravel.com/model"
-	Builder   = "(*go.laravel.com/model.Builder[T])"
+	DB            = "go.laravel.com/db"
+	Conn          = "(*go.laravel.com/db.DB)"
+	Query         = "(*go.laravel.com/db.Query)"
+	Schema        = "go.laravel.com/schema"
+	SchemaBuilder = "(*go.laravel.com/db.SchemaBuilder)"
+	Blueprint     = "(*go.laravel.com/db.Blueprint)"
+	Column        = "(*go.laravel.com/db.Column)"
+	Model         = "go.laravel.com/model"
+	Builder       = "(*go.laravel.com/model.Builder[T])"
 )
 
 // A Call is a call that names its function or method.
@@ -106,4 +110,44 @@ func (c Call) ReachesQuery(pass *analysis.Pass, reader *schema.Reader) bool {
 	}
 
 	return true
+}
+
+// dialectal are the methods of db.Blueprint that refuse their column on some
+// databases. The blueprint keeps its first error, so there the framework
+// never says a word about what is wrong with the column.
+// TestColumnsAreTheFrameworks reads them from the framework's source.
+var dialectal = map[string]bool{"Set": true, "Vector": true}
+
+// ColumnOf reads e, a column and its modifiers, such as
+// table.String("name").Nullable(). It gives the call that adds the column to
+// its blueprint, and the column's name, which the framework's words hold. It
+// gives false when that call isn't in e, when the name isn't a constant, and
+// for a dialectal column.
+func ColumnOf(info *types.Info, e ast.Expr) (add Call, name string, ok bool) {
+	expr, ok := ast.Unparen(e).(*ast.CallExpr)
+	if !ok {
+		return Call{}, "", false
+	}
+	c := Of(info, expr)
+	switch {
+	case c.Owner == Column:
+		// Each method that returns a column returns its own.
+		return ColumnOf(info, c.Receiver)
+	case c.Owner != Blueprint || dialectal[c.Name] || len(c.Args) == 0:
+		// ID takes no name.
+		return Call{}, "", false
+	}
+	name, ok = Text(info, c.Args[0])
+
+	return c, name, ok
+}
+
+// Text is the constant string e.
+func Text(info *types.Info, e ast.Expr) (string, bool) {
+	value := info.Types[e].Value
+	if value == nil {
+		return "", false
+	}
+
+	return constant.StringVal(value), true
 }

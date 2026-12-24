@@ -334,13 +334,14 @@ var (
 	values     db.Values
 	narrow     func(*db.Query) *db.Query
 	table      *schema.Blueprint
+	statuses   []string
 	score      Score
 	args       []any
 	shared     []db.Migration
 	r          *web.Request
 	conn       *db.DB
 	_          *model.Builder[User]
-	_          = []any{ctx, id, ids, posts, op, column, name, user, users, comments, floats, offset, values, narrow, table, score, args, shared, r, conn, time.Second}
+	_          = []any{ctx, id, ids, posts, op, column, name, user, users, comments, floats, offset, values, narrow, table, statuses, score, args, shared, r, conn, time.Second}
 )
 
 func createPostsTable(context.Context) error { return nil }
