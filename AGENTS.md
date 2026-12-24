@@ -68,7 +68,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/route/builder` | The functions that return a changed copy and do nothing else, and the statements that drop one. Its `source.go.golden` is their source in the framework, which a test compares with it |
 | `internal/route/params` | The check of the parameters that `urls.Route` and the functions like it are given, and the names of those that a call gives |
 | `internal/route/named` | An analyzer that finds, across packages, the named routes that an application registers, and the calls that build their URLs, and reports a call that leaves out a parameter that its route needs, at the call or at the route |
-| `internal/queue/jobtype` | The methods of a job's, a workflow's, an event's, or a command's type as the framework finds them: in the method set of the exact type |
+| `internal/queue/jobtype` | The methods of a job's, a workflow's, an event's, or a command's type as the framework finds them: in the method set of the exact type. It also says how to change a method, at the type that declares it |
 | `internal/queue/dispatch` | Which calls and lists give the framework a job or a workflow, and the type of each |
 | `internal/queue/handle` | The check that a dispatched job has a `Handle` method that the queue can call |
 | `internal/queue/workflow` | The check that a started workflow is one that the framework can run, and the errors of a listed one |

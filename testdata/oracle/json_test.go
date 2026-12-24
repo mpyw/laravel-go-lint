@@ -38,12 +38,13 @@ func TestAJobThatCantEncodeFails(t *testing.T) {
 			if callback := strings.HasPrefix(err.Error(), "queue: the callback"); callback != strings.Contains(want, "the callback") {
 				t.Errorf("the queue fails with %q, but the want is %s", err, want)
 			}
-			// A want on a field names its type, and one on the job itself the job's.
+			// A want on a field names its type, and one on the job itself the job's. The
+			// reason is whole in parentheses.
 			reason := ""
 			if refused.Err != nil && refused.Err.Error() != "no default representation" {
 				reason = refused.Err.Error()
 			}
-			if !strings.Contains(want, regexp.QuoteMeta(refused.GoType.String())) || !strings.HasSuffix(want, regexp.QuoteMeta(reason)+"$") {
+			if !strings.Contains(want, regexp.QuoteMeta(refused.GoType.String())) || reason != "" && !strings.Contains(want, regexp.QuoteMeta(" ("+reason+")")) {
 				t.Errorf("json/v2 refuses %s for %v, but the want is %s", refused.GoType, refused.Err, want)
 			}
 		})

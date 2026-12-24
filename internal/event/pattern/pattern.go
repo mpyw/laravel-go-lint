@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
@@ -119,18 +120,58 @@ func problem(pattern string) string {
 		name, isParameter := strings.CutPrefix(part, "{")
 		if !isParameter {
 			if !isChannelName(part) {
-				return fmt.Sprintf("the broadcast channel %s isn't a channel name with {parameters}", pattern)
+				return hint.Add(fmt.Sprintf("the broadcast channel %s isn't a channel name with {parameters}", pattern), misread(pattern, part))
 			}
 			continue
 		}
 		name, closed := strings.CutSuffix(name, "}")
 		if !closed || !uri.Nameable(name) || seen[name] {
-			return fmt.Sprintf("the broadcast channel %s has an invalid or repeated parameter %s", pattern, part)
+			words := fmt.Sprintf("the broadcast channel %s has an invalid or repeated parameter %s", pattern, part)
+			if field, by, ok := strings.Cut(name, ":"); ok && closed && uri.Nameable(field) && uri.Nameable(by) && !seen[field] {
+				fix := "write {" + field + "}"
+				// A type is no column.
+				if types.Universe.Lookup(by) == nil && by != "integer" && by != "number" {
+					fix += ", and find it by " + by + " in the callback"
+				}
+
+				return hint.Add(words, fix)
+			}
+
+			return hint.Add(words, misread(pattern, part))
 		}
 		seen[name] = true
 	}
 
 	return ""
+}
+
+// misread is the hint for a pattern that is written as something else, of which part is the
+// first part that the framework can't read, or "" when the cause isn't known: a route's
+// path, with slashes, or a parameter with something beside it.
+func misread(pattern, part string) string {
+	dotted := strings.ReplaceAll(strings.Trim(pattern, "/"), "/", ".")
+	switch _, rest, ok := strings.Cut(part, "{"); {
+	case !paired(pattern):
+	case dotted != pattern && problem(dotted) == "":
+		return "name it " + dotted + " here, in the event, and in the browser"
+	case ok && strings.Contains(strings.TrimSuffix(rest, "}"), "}"), ok && !strings.HasPrefix(part, "{") && strings.Contains(rest, "}"):
+		return "give each {parameter} a part of its own, between dots"
+	}
+
+	return ""
+}
+
+// paired reports whether each brace of pattern has its other one, and none is in others.
+func paired(pattern string) bool {
+	open := false
+	for _, r := range pattern {
+		if r == '{' && open || r == '}' && !open {
+			return false
+		}
+		open = r == '{' || open && r != '}'
+	}
+
+	return !open
 }
 
 // isChannelName reports whether the framework takes name as that of a public channel

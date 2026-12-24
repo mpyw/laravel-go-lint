@@ -537,6 +537,8 @@ const queuesPreamble = `package %s
 
 import (
 	"context"
+	"fmt"
+	"strconv"
 	"time"
 
 	"go.laravel.com"
@@ -548,6 +550,8 @@ import (
 
 var (
 	_ context.Context
+	_ = fmt.Sprintf
+	_ = strconv.FormatInt
 	_ time.Duration
 	_ laravel.Options
 	_ queue.Options
@@ -577,7 +581,13 @@ type Import struct{}
 
 func (Import) Handle(ctx context.Context) error { return nil }
 
+func sendAfter(context.Context, time.Duration) error { return nil }
+
+func exported(path string) {}
+
 var (
+	_    = sendAfter
+	_    = exported
 	_    context.Context
 	_    sync.Mutex
 	_    time.Duration
@@ -733,9 +743,16 @@ import (
 	"go.laravel.com/web"
 )
 
-type User struct{ ID int64 }
+type User struct {
+	ID    int64
+	Email string
+	Phone string
+}
 
-type Order struct{ ID int64 }
+type Order struct {
+	ID   int64
+	Slug string
+}
 
 func authorize(*web.Request) (bool, error) { return false, nil }
 

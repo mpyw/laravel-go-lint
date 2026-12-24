@@ -4,9 +4,13 @@ package stepped
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"net/http"
 	"strconv"
+	"strings"
 	"time"
+	"unsafe"
 
 	"go.laravel.com/workflow"
 )
@@ -127,7 +131,7 @@ var Starts = []Case{
 		return err
 	}},
 	{Approve{}, func(ctx context.Context) error {
-		_, err := workflow.Start(ctx, Approve{Sender: Client{}}) // want `this start of stepped\.Approve fails, since encoding/json/v2 can't encode its field Sender of type stepped\.Client: Go struct has no exported fields$`
+		_, err := workflow.Start(ctx, Approve{Sender: Client{}}) // want `this start of stepped\.Approve fails, since encoding/json/v2 can't encode its field Sender of type stepped\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
 		return err
 	}},
 	{Approve{}, func(ctx context.Context) error {
@@ -160,6 +164,29 @@ func wait(context.Context) (time.Duration, error) { return time.Hour, nil }
 
 func charge(context.Context) (Receipt, error) { return Receipt{ID: 1}, nil }
 
+func text(context.Context) (strings.Builder, error) { return strings.Builder{}, nil }
+
+func client(context.Context) (http.Client, error) { return http.Client{}, nil }
+
+func undo(context.Context) (func(), error) { return nil, nil }
+
+func address(context.Context) (unsafe.Pointer, error) { return nil, nil }
+
+// These have no exported fields.
+type (
+	wired struct{ db *sql.DB }
+	mixed struct {
+		id int64
+		db *sql.DB
+	}
+)
+
+func service(context.Context) (wired, error) { return wired{}, nil }
+
+func both(context.Context) (mixed, error) { return mixed{}, nil }
+
+func stats(context.Context) (sql.DBStats, error) { return sql.DBStats{}, nil }
+
 func rank(context.Context) (Level, error) { return 1, nil }
 
 // Steps are what a workflow does. A run of one with a want fails.
@@ -180,6 +207,34 @@ var Steps = []func(run *workflow.Run) error{
 	},
 	func(run *workflow.Run) error {
 		_, err := run.Step("rank", rank) // want `a run can't read the stepped\.Level of a step back, since encoding/json/v2 can't decode it from the text that its own method writes: give stepped\.Level an UnmarshalText method$`
+		return err
+	},
+	func(run *workflow.Run) error {
+		_, err := run.Step("load", text) // want `every step that returns strings\.Builder fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\)$`
+		return err
+	},
+	func(run *workflow.Run) error {
+		_, err := run.Step("load", client) // want `every step that returns http\.Client fails, since encoding/json/v2 can't encode its field CheckRedirect of type func\(\*http\.Request, \[\]\*http\.Request\) error$`
+		return err
+	},
+	func(run *workflow.Run) error {
+		_, err := run.Step("load", undo) // want `every step that returns func\(\) fails, since encoding/json/v2 can't encode it \(JSON has no form for a func\)$`
+		return err
+	},
+	func(run *workflow.Run) error {
+		_, err := run.Step("load", address) // want `every step that returns unsafe\.Pointer fails, since encoding/json/v2 can't encode it \(JSON has no form for an unsafe\.Pointer\)$`
+		return err
+	},
+	func(run *workflow.Run) error {
+		_, err := run.Step("load", service) // want `every step that returns stepped\.wired fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): take the field db out$`
+		return err
+	},
+	func(run *workflow.Run) error {
+		_, err := run.Step("load", both) // want `every step that returns stepped\.mixed fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the field id$`
+		return err
+	},
+	func(run *workflow.Run) error {
+		_, err := run.Step("load", stats) // want `every step that returns sql\.DBStats fails, since encoding/json/v2 can't encode its field WaitDuration of type time\.Duration$`
 		return err
 	},
 
@@ -293,7 +348,7 @@ var Resumes = []Case{
 		return err
 	}},
 	{Ask[Approve]{}, func(ctx context.Context) error {
-		_, err := workflow.Resume(ctx, "answer", Approve{Sender: Client{}}) // want `this resume with stepped\.Approve fails, since encoding/json/v2 can't encode its field Sender of type stepped\.Client: Go struct has no exported fields$`
+		_, err := workflow.Resume(ctx, "answer", Approve{Sender: Client{}}) // want `this resume with stepped\.Approve fails, since encoding/json/v2 can't encode its field Sender of type stepped\.Client \(Go struct has no exported fields\): take the field out, or tag it json:"-" to keep it out of the JSON$`
 		return err
 	}},
 	{Ask[*Approve]{}, func(ctx context.Context) error {

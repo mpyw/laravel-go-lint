@@ -87,6 +87,12 @@ func (Asked) Handle(*workflow.Run) (int, bool) { return 0, false }
 // Handle returns two values too.
 func (Triple) Handle(*workflow.Run) (int, bool, error) { return 0, false, nil }
 
+// A Tallied returns a value too, but takes no run.
+type Tallied struct{}
+
+// Handle takes no run.
+func (Tallied) Handle() (Onboard, error) { return Onboard{}, nil }
+
 // A Typed has a generic Handle method, which reflect doesn't list.
 type Typed struct{}
 
@@ -154,18 +160,18 @@ func packaged(r register) laravel.Options {
 // Lists are the cases: each gives an application its workflows.
 var Lists = []func() laravel.Options{
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Pointed{}}} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
+		return laravel.Options{Workflows: []any{Pointed{}}} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Onboard{}, 1: Holder{}}} // want `listed\.Holder isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
+		return laravel.Options{Workflows: []any{Onboard{}, 1: Holder{}}} // want `listed\.Holder isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the Handle method of listed\.Pointed a value receiver, or list and start a pointer\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Box[int]{}}} // want `listed\.Box\[int\] isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
+		return laravel.Options{Workflows: []any{Box[int]{}}} // want `listed\.Box\[int\] isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{shared.Approve{}}} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
+		return laravel.Options{Workflows: []any{shared.Approve{}}} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
 	},
-	func() laravel.Options { return packaged(func(app *registrar) { app.Workflows(Onboard{}, Pointed{}) }) }, // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
+	func() laravel.Options { return packaged(func(app *registrar) { app.Workflows(Onboard{}, Pointed{}) }) }, // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
 	func() laravel.Options { return packaged(func(app *registrar) { (*registrar).Workflows(app, User{}) }) }, // want `listed\.User isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
 
 	// These have no Handle method that reflect lists.
@@ -185,47 +191,50 @@ var Lists = []func() laravel.Options{
 
 	// These have one that isn't a workflow's.
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Bare{}}} // want `the method listed\.Bare\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error`
+		return laravel.Options{Workflows: []any{Bare{}}} // want `the method listed\.Bare\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{&Bare{}}} // want `the method \*listed\.Bare\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error`
+		return laravel.Options{Workflows: []any{&Bare{}}} // want `the method \*listed\.Bare\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Silent{}}} // want `the method listed\.Silent\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error`
+		return laravel.Options{Workflows: []any{Silent{}}} // want `the method listed\.Silent\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Spread{}}} // want `the method listed\.Spread\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error`
+		return laravel.Options{Workflows: []any{Spread{}}} // want `the method listed\.Spread\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Told{}}} // want `the method listed\.Told\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error`
+		return laravel.Options{Workflows: []any{Told{}}} // want `the method listed\.Told\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Job{}}} // want `the method listed\.Job\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error`
+		return laravel.Options{Workflows: []any{Job{}}} // want `the method listed\.Job\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error, or list it with the jobs\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Asked{}}} // want `the method listed\.Asked\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error`
+		return laravel.Options{Workflows: []any{Asked{}}} // want `the method listed\.Asked\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) \(int, error\)\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Triple{}}} // want `the method listed\.Triple\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error`
+		return laravel.Options{Workflows: []any{Triple{}}} // want `the method listed\.Triple\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Mute{}}} // want `the method listed\.Mute\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error`
+		return laravel.Options{Workflows: []any{Tallied{}}} // want `the method listed\.Tallied\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) \(listed\.Onboard, error\)\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Workflows: []any{Mute{}}} // want `the method listed\.Mute\.Handle has the wrong signature: it takes \(run \*workflow\.Run\) and returns an error, or a value and an error(?<hint> \(declare it as Handle\(run \*workflow\.Run\) error\))$`
 	},
 
 	// These have a Failed method that the framework can't call.
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{Terse{}}} // want `the method listed\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
+		return laravel.Options{Workflows: []any{Terse{}}} // want `the method listed\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: []any{&Quiet{}}} // want `the method \*listed\.Quiet\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
+		return laravel.Options{Workflows: []any{&Quiet{}}} // want `the method \*listed\.Quiet\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
 	},
 
 	// The list is in a variable, of this package and of another.
 	func() laravel.Options {
-		return laravel.Options{Workflows: All} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
+		return laravel.Options{Workflows: All} // want `listed\.Pointed isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Workflows: shared.Workflows} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error`
+		return laravel.Options{Workflows: shared.Workflows} // want `shared\.Approve isn't a workflow: give it a method Handle\(run \*workflow\.Run\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer\))$`
 	},
 
 	// An application boots with these.

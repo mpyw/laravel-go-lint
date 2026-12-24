@@ -8,11 +8,13 @@ Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That packag
 
 ## What it reports
 
-In the examples, `r` is a `*web.Request`, and `Import` is a job.
+In the examples, `r` is a `*web.Request`, and `Import` is a job. `sendAfter` and `exported` are functions of the package.
+
+Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
 ### jsontype
 
-The reports are in the analyzer's own words. The framework's error goes on with the words of `encoding/json/v2`, which vary from run to run: it picks between "cannot" and "unable to" as the program starts. For a struct whose fields it refuses, the report ends with the reason that it gives, which doesn't vary.
+The reports are in the analyzer's own words. The framework's error goes on with the words of `encoding/json/v2`, which vary from run to run: it picks between "cannot" and "unable to" as the program starts. When it refuses a struct for its fields, it gives a reason, which doesn't vary. The report has that in parentheses, and then what to change.
 
 #### A job that JSON can't hold
 
@@ -24,15 +26,23 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 <tr>
 <td>
 
-```go
-type Remind struct {
-	UserID int64
-	Wait   time.Duration
-}
+```diff
+ type Remind struct {
+-	UserID int64
+-	Wait   time.Duration
++	UserID      int64
++	WaitSeconds int64
+ }
 
-func (Remind) Handle(ctx context.Context) error { return nil }
+ func (j Remind) Handle(ctx context.Context) error {
+-	return sendAfter(ctx, j.Wait)
++	wait := time.Duration(j.WaitSeconds) * time.Second
++
++	return sendAfter(ctx, wait)
+ }
 
-queue.Dispatch(r, Remind{UserID: 1, Wait: time.Hour})
+-queue.Dispatch(r, Remind{UserID: 1, Wait: time.Hour})
++queue.Dispatch(r, Remind{UserID: 1, WaitSeconds: 3600})
 ```
 
 </td>
@@ -41,17 +51,18 @@ queue.Dispatch(r, Remind{UserID: 1, Wait: time.Hour})
 <tr>
 <td>
 
-```go
-type Window struct{ Open, Close time.Duration }
+```diff
+-type Window struct{ Open, Close time.Duration }
++type Window struct{ OpenMinute, CloseMinute int64 }
 
-type Book struct {
-	RoomID int64
-	Window Window
-}
+ type Book struct {
+ 	RoomID int64
+ 	Window Window
+ }
 
-func (Book) Handle(ctx context.Context) error { return nil }
+ func (Book) Handle(ctx context.Context) error { return nil }
 
-queue.Bulk(r, []Book{{RoomID: 1}})
+ queue.Bulk(r, []Book{{RoomID: 1}})
 ```
 
 </td>
@@ -60,32 +71,39 @@ queue.Bulk(r, []Book{{RoomID: 1}})
 <tr>
 <td>
 
-```go
-type Publish struct {
-	PostID int64     `json:"post_id"`
-	At     time.Time `json:"at,format:RFC3339"`
-}
+```diff
+ type Publish struct {
+ 	PostID int64     `json:"post_id"`
+-	At     time.Time `json:"at,format:RFC3339"`
++	At     time.Time `json:"at"`
+ }
 
-func (Publish) Handle(ctx context.Context) error { return nil }
+ func (Publish) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, Publish{PostID: 1})
+ queue.Dispatch(r, Publish{PostID: 1})
 ```
 
 </td>
-<td><code>every dispatch of requests.Publish fails, since encoding/json/v2 can't encode it: Go struct field At has unsupported `format` tag option</code></td>
+<td><code>every dispatch of requests.Publish fails, since encoding/json/v2 can't encode it (Go struct field At has unsupported `format` tag option): remove the format option from the json tag of At</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Export struct {
-	Path string
-	Done func(path string)
-}
+```diff
+ type Export struct {
+ 	Path string
+-	Done func(path string)
+ }
 
-func (Export) Handle(ctx context.Context) error { return nil }
+ func (j Export) Handle(ctx context.Context) error {
+-	j.Done(j.Path)
++	exported(j.Path)
 
-queue.Dispatch(r, Export{Path: "users.csv"})
+ 	return nil
+ }
+
+-queue.Dispatch(r, Export{Path: "users.csv", Done: exported})
++queue.Dispatch(r, Export{Path: "users.csv"})
 ```
 
 </td>
@@ -94,77 +112,84 @@ queue.Dispatch(r, Export{Path: "users.csv"})
 <tr>
 <td>
 
-```go
-type Ping struct{ url string }
+```diff
+-type Ping struct{ url string }
++type Ping struct{ URL string }
 
-func (Ping) Handle(ctx context.Context) error { return nil }
+ func (Ping) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, Ping{url: "https://example.com"})
+-queue.Dispatch(r, Ping{url: "https://example.com"})
++queue.Dispatch(r, Ping{URL: "https://example.com"})
 ```
 
 </td>
-<td><code>every dispatch of requests.Ping fails, since encoding/json/v2 can't encode it: Go struct has no exported fields</code></td>
+<td><code>every dispatch of requests.Ping fails, since encoding/json/v2 can't encode it (Go struct has no exported fields): export the field url</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Sync struct {
-	ID   int64
-	Lock sync.Mutex
-}
+```diff
+ type Sync struct {
+ 	ID   int64
+-	Lock sync.Mutex
++	Lock sync.Mutex `json:"-"`
+ }
 
-func (*Sync) Handle(ctx context.Context) error { return nil }
+ func (*Sync) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, &Sync{ID: 1})
+ queue.Dispatch(r, &Sync{ID: 1})
 ```
 
 </td>
-<td><code>every dispatch of *requests.Sync fails, since encoding/json/v2 can't encode its field Lock of type sync.Mutex: Go struct has no exported fields</code></td>
+<td><code>every dispatch of *requests.Sync fails, since encoding/json/v2 can't encode its field Lock of type sync.Mutex (Go struct has no exported fields): take the field out, or tag it json:"-" to keep it out of the JSON</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Move struct {
-	From int64 `json:"id"`
-	To   int64 `json:"id"`
-}
+```diff
+ type Move struct {
+-	From int64 `json:"id"`
+-	To   int64 `json:"id"`
++	From int64 `json:"from_id"`
++	To   int64 `json:"to_id"`
+ }
 
-func (Move) Handle(ctx context.Context) error { return nil }
+ func (Move) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, Move{From: 1, To: 2})
+ queue.Dispatch(r, Move{From: 1, To: 2})
 ```
 
 </td>
-<td><code>every dispatch of requests.Move fails, since encoding/json/v2 can't encode it: Go struct fields From and To conflict over JSON object name "id"</code></td>
+<td><code>every dispatch of requests.Move fails, since encoding/json/v2 can't encode it (Go struct fields From and To conflict over JSON object name "id"): give From or To another name in its json tag</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Invoice struct {
-	ID   int64 `json:"id,string"`
-	Paid bool  `json:"paid,string"`
-}
+```diff
+ type Invoice struct {
+ 	ID   int64 `json:"id,string"`
+-	Paid bool  `json:"paid,string"`
++	Paid bool  `json:"paid"`
+ }
 
-func (Invoice) Handle(ctx context.Context) error { return nil }
+ func (Invoice) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, Invoice{ID: 1})
+ queue.Dispatch(r, Invoice{ID: 1})
 ```
 
 </td>
-<td><code>every dispatch of requests.Invoice fails, since encoding/json/v2 can't encode its field Paid of type bool: invalid use of `string` tag option</code></td>
+<td><code>every dispatch of requests.Invoice fails, since encoding/json/v2 can't encode its field Paid of type bool (invalid use of `string` tag option): remove the string option from the json tag of Paid</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Imported struct{ Took time.Duration }
+```diff
+-type Imported struct{ Took time.Duration }
++type Imported struct{ TookSeconds int64 }
 
-func (Imported) Then(ctx context.Context) error { return nil }
+ func (Imported) Then(ctx context.Context) error { return nil }
 
-queue.NewBatch(Import{}).Then(Imported{}).Dispatch(r)
+ queue.NewBatch(Import{}).Then(Imported{}).Dispatch(r)
 ```
 
 </td>
@@ -175,19 +200,7 @@ queue.NewBatch(Import{}).Then(Imported{}).Dispatch(r)
 
 Each dispatch has a report, as for a job that [can't run](queues.md#a-job-that-the-queue-cant-run). It names the first field that fails for one of the reasons below.
 
-For a `time.Duration`, store a number and convert it where you use it:
-
-```go
-type Remind struct {
-	UserID      int64
-	WaitSeconds int64
-}
-
-func (j Remind) Handle(ctx context.Context) error {
-	wait := time.Duration(j.WaitSeconds) * time.Second
-	// ...
-}
-```
+For a `time.Duration`, store a number and convert it where you use it, as `Remind` does. A lock or a client isn't data. Tag a lock `json:"-"`, and the worker gets a new one. Make a client in `Handle`. A job with only a service, such as a `*sql.DB`, stores nothing, and an exported field wouldn't change that: the dispatch fails once the field is set.
 
 > [!NOTE]
 > A later Go may give a `time.Duration` a form. The linter follows the rules of Go 1.27, whichever Go builds the application.
@@ -306,7 +319,7 @@ The queue stores these jobs without an error, and the request goes on. Then the 
 ```
 
 </td>
-<td><code>this dispatch of requests.Notify fails, since encoding/json/v2 can't encode its field Sender of type requests.SMTP: Go struct has no exported fields</code></td>
+<td><code>this dispatch of requests.Notify fails, since encoding/json/v2 can't encode its field Sender of type requests.SMTP (Go struct has no exported fields): take the field out, or tag it json:"-" to keep it out of the JSON</code></td>
 </tr>
 </tbody>
 </table>

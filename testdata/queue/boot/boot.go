@@ -4,6 +4,7 @@ package boot
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"go.laravel.com"
@@ -167,6 +168,66 @@ func (Double) Handle(context.Context) error { return nil }
 // Finally runs when the jobs have ended.
 func (Double) Finally(context.Context) error { return nil }
 
+// These have a method that has the right signature, and one that hasn't. With both right,
+// each would be a job and a callback.
+type (
+	Mingled struct{}
+	Swapped struct{}
+)
+
+// Handle runs the job.
+func (Mingled) Handle(context.Context) error { return nil }
+
+// Then takes no context.
+func (Mingled) Then() error { return nil }
+
+// Handle takes no context.
+func (Swapped) Handle() error { return nil }
+
+// Then runs when the jobs have run.
+func (Swapped) Then(context.Context) error { return nil }
+
+// A Rung is a callback, but its method has a pointer receiver.
+type Rung struct{}
+
+// Then runs when the jobs have run.
+func (*Rung) Then(context.Context) error { return nil }
+
+// An Idle is no job, though its pointer has a method that a job may have.
+type Idle struct{}
+
+// Middleware wraps nothing.
+func (*Idle) Middleware() []queue.Middleware { return nil }
+
+// A Batched takes the batch, and no context.
+type Batched struct{}
+
+// Then takes no context.
+func (Batched) Then(*queue.Batch) error { return nil }
+
+// A Quizzed has a Failed method for the package.
+type Quizzed struct{}
+
+// Handle runs the job.
+func (Quizzed) Handle(context.Context) error { return nil }
+
+// Failed reports whether the job has failed.
+func (Quizzed) Failed() bool { return false }
+
+// Over is what the package asks a job.
+var Over = Quizzed{}.Failed()
+
+// These have a wrong method of another type: one that is edited here, and one that isn't.
+type (
+	Nested struct{ Terse }
+	Relay  struct{ slog.Handler }
+	// A Taken is a callback too, so a Handle method of its own is no fix.
+	Taken struct {
+		slog.Handler
+		Ran
+	}
+)
+
 // The options of these make them both unique and debounced.
 type (
 	Locked  struct{}
@@ -252,10 +313,10 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Jobs: []any{nil}} // want `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Ping{}, 1: Pointed{}}} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
+		return laravel.Options{Jobs: []any{Ping{}, 1: Pointed{}}} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Box[int]{}}} // want `boot\.Box\[int\] isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
+		return laravel.Options{Jobs: []any{Box[int]{}}} // want `boot\.Box\[int\] isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer\))$`
 	},
 	func() laravel.Options {
 		return laravel.Options{Jobs: []any{&User{}}} // want `\*boot\.User isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
@@ -264,47 +325,81 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Jobs: []any{[]Ping{}}} // want `\[\]boot\.Ping isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{shared.Podcast{}}} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
+		return laravel.Options{Jobs: []any{shared.Podcast{}}} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer\))$`
 	},
 	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(Ping{}, User{}) }) }, // want `boot\.User isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
 	func() laravel.Options { return packaged(func(app *registrar) { app.Jobs(nil) }) },            // want `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}`
 
 	// These have a method that the framework can't call.
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Bare{}}} // want `the method boot\.Bare\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error`
+		return laravel.Options{Jobs: []any{Bare{}}} // want `the method boot\.Bare\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error(?<hint> \(declare it as Handle\(ctx context\.Context\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{&Terse{}}} // want `the method \*boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
+		return laravel.Options{Jobs: []any{&Terse{}}} // want `the method \*boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Wrapped{}}} // want `the method boot\.Wrapped\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware`
+		return laravel.Options{Jobs: []any{Wrapped{}}} // want `the method boot\.Wrapped\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware(?<hint> \(declare it as Middleware\(\) \[\]queue\.Middleware\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Single{}}} // want `the method boot\.Single\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware`
+		return laravel.Options{Jobs: []any{Single{}}} // want `the method boot\.Single\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware(?<hint> \(declare it as Middleware\(\) \[\]queue\.Middleware\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Voided{}}} // want `the method boot\.Voided\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware`
+		return laravel.Options{Jobs: []any{Voided{}}} // want `the method boot\.Voided\.Middleware has the wrong signature: it takes no arguments and returns \[\]queue\.Middleware(?<hint> \(declare it as Middleware\(\) \[\]queue\.Middleware\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Counted{}}} // want `the method boot\.Counted\.UniqueID has the wrong signature: it takes no arguments and returns a string`
+		return laravel.Options{Jobs: []any{Counted{}}} // want `the method boot\.Counted\.UniqueID has the wrong signature: it takes no arguments and returns a string(?<hint> \(declare it as UniqueID\(\) string\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Then{}}} // want `the method boot\.Then\.Then has the wrong signature: it takes \(ctx context\.Context\) or \(ctx context\.Context, batch \*queue\.Batch\) and returns an error`
+		return laravel.Options{Jobs: []any{Then{}}} // want `the method boot\.Then\.Then has the wrong signature: it takes \(ctx context\.Context\) or \(ctx context\.Context, batch \*queue\.Batch\) and returns an error(?<hint> \(declare it as Then\(ctx context\.Context\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Catch{}}} // want `the method boot\.Catch\.Catch has the wrong signature: it takes \(ctx context\.Context, err error\) or \(ctx context\.Context, batch \*queue\.Batch, err error\) and returns an error`
+		return laravel.Options{Jobs: []any{Catch{}}} // want `the method boot\.Catch\.Catch has the wrong signature: it takes \(ctx context\.Context, err error\) or \(ctx context\.Context, batch \*queue\.Batch, err error\) and returns an error(?<hint> \(declare it as Catch\(ctx context\.Context, err error\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Finally{}}} // want `the method boot\.Finally\.Finally has the wrong signature: it takes \(ctx context\.Context\) or \(ctx context\.Context, batch \*queue\.Batch\) and returns an error`
+		return laravel.Options{Jobs: []any{Finally{}}} // want `the method boot\.Finally\.Finally has the wrong signature: it takes \(ctx context\.Context\) or \(ctx context\.Context, batch \*queue\.Batch\) and returns an error(?<hint> \(declare it as Finally\(ctx context\.Context\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Loose{}}} // want `the method boot\.Loose\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
+		return laravel.Options{Jobs: []any{Loose{}}} // want `the method boot\.Loose\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Broken{}}} // want `the method boot\.Broken\.UniqueID has the wrong signature: it takes no arguments and returns a string` `the method boot\.Broken\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
+		return laravel.Options{Jobs: []any{Broken{}}} // want `the method boot\.Broken\.UniqueID has the wrong signature: it takes no arguments and returns a string(?<hint> \(declare it as UniqueID\(\) string\))$` `the method boot\.Broken\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Listeners: []laravel.Listener{laravel.ListenQueued(toTerse)}} // want `the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
+		return laravel.Options{Listeners: []laravel.Listener{laravel.ListenQueued(toTerse)}} // want `the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
+	},
+
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Nested{}}} // want `the method boot\.Nested\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare the Failed method of boot\.Terse as Failed\(ctx context\.Context, err error\) error\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Relay{}}} // want `the method boot\.Relay\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error(?<hint> \(declare Handle\(ctx context\.Context\) error on boot\.Relay\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Taken{}}} // want `the method boot\.Taken\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{&slog.JSONHandler{}}} // want `the method \*slog\.JSONHandler\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Batched{}}} // want `the method boot\.Batched\.Then has the wrong signature: it takes \(ctx context\.Context\) or \(ctx context\.Context, batch \*queue\.Batch\) and returns an error(?<hint> \(declare it as Then\(ctx context\.Context, batch \*queue\.Batch\) error\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Quizzed{}}} // want `the method boot\.Quizzed\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(rename it, or declare it as Failed\(ctx context\.Context, err error\) error\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{shared.Remind{}}} // want `the method shared\.Remind\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error(?<hint> \(list it with the workflows, or declare it as Handle\(ctx context\.Context\) error\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Mingled{}}} // want `the method boot\.Mingled\.Then has the wrong signature: it takes \(ctx context\.Context\) or \(ctx context\.Context, batch \*queue\.Batch\) and returns an error(?<hint> \(rename it, or give it to a type of its own: a job can't be a callback too\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Swapped{}}} // want `the method boot\.Swapped\.Handle has the wrong signature: it takes \(ctx context\.Context\) and returns an error(?<hint> \(rename it, or give it to a type of its own: a job can't be a callback too\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Idle{}}} // want `boot\.Idle isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Jobs: []any{Rung{}}} // want `boot\.Rung isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Then method has a pointer receiver: give the method a value receiver, or list a pointer, and give one to the batch or the chain\))$`
 	},
 
 	// These are two things at once.
@@ -320,10 +415,10 @@ var Lists = []func() laravel.Options{
 
 	// The list is in a variable, of this package and of another.
 	func() laravel.Options {
-		return laravel.Options{Jobs: Jobs} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error` `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}` `the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error`
+		return laravel.Options{Jobs: Jobs} // want `boot\.Pointed isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer\))$` `a job is nil: list a value of each job type, such as jobs\.ProcessPodcast\{\}` `the method boot\.Terse\.Failed has the wrong signature: it takes \(ctx context\.Context, err error\) and returns an error(?<hint> \(declare it as Failed\(ctx context\.Context, err error\) error\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: (shared.Jobs)} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error`
+		return laravel.Options{Jobs: (shared.Jobs)} // want `shared\.Podcast isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer\))$`
 	},
 
 	// An application boots with these.

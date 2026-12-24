@@ -31,7 +31,7 @@ func Run(pass *analysis.Pass) {
 	}
 	for _, flow := range dispatch.Workflows(pass) {
 		// Package workflow reports one that can't run.
-		if flow.How == dispatch.Listed || workflow.Refusals(flow.Type) != nil {
+		if flow.How == dispatch.Listed || !workflow.Runs(flow.Type) {
 			continue
 		}
 		e := flow.At.(ast.Expr)
@@ -93,7 +93,7 @@ func output(pass *analysis.Pass, decl *ast.FuncDecl) {
 		return
 	}
 	sig := pass.TypesInfo.Defs[decl.Name].Type().(*types.Signature)
-	if workflow.Refusals(sig.Recv().Type()) != nil {
+	if !workflow.Runs(sig.Recv().Type()) {
 		return
 	}
 	result := sig.Results().At(0).Type()

@@ -12,14 +12,21 @@ import (
 )
 
 // Editable reports whether the user can change the declaration of t, as a hint that
-// names one asks: t has a name, and a package of the module that pass checks. Without a
-// module, only the package that pass checks is known to be the user's.
+// names one asks: t has a name, and its package is Ours.
 func Editable(pass *analysis.Pass, t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
-	if !ok || named.Obj().Pkg() == nil {
+
+	return ok && Ours(pass, named.Obj().Pkg())
+}
+
+// Ours reports whether pkg is one of the module that pass checks. Without a module, only
+// the package that pass checks is known to be the user's. A nil is the package of what Go
+// itself declares.
+func Ours(pass *analysis.Pass, pkg *types.Package) bool {
+	if pkg == nil {
 		return false
 	}
-	path, module := named.Obj().Pkg().Path(), pass.Pkg.Path()
+	path, module := pkg.Path(), pass.Pkg.Path()
 	if pass.Module != nil && pass.Module.Path != "" {
 		module = pass.Module.Path
 	}

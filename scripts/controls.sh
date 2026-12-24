@@ -335,7 +335,7 @@ control "a text with a type of its own goes in a slack.Route" internal/event/rou
 control "the text of any route goes in a slack.Route" internal/event/route/route.go \
     's/c\.Name == "slack" && //' \
     go test -count=1 ./notification
-control "a report on a method names only the event that embeds it" internal/event/optional/optional.go \
+control "a report on a method names only the event that embeds it" internal/queue/jobtype/jobtype.go \
     's/case types\.Identical\(declarer, t\) &&/case declarer != nil \&\&/' \
     go test -count=1 ./event
 control "a pointer declares the methods with a pointer receiver" internal/queue/jobtype/jobtype.go \
@@ -437,11 +437,11 @@ control "a message from a channel has an & to remove" internal/event/message/mes
 control "a type of another module can have a method" internal/event/channel/channel.go \
     's/if !hint\.Editable\(pass, named\) \{/if false {/' \
     go test -count=1 ./notification
-control "an interface without a name can be edited" internal/event/optional/optional.go \
-    's/case hint\.Editable\(pass, declarer\):/case true:/' \
+control "an interface without a name can be edited" internal/queue/jobtype/jobtype.go \
+    's/case hint\.Editable\(pass, declarer\) && [^\n]*:/case true:/' \
     go test -count=1 ./event
-control "an event without a name can declare a method" internal/event/optional/optional.go \
-    's/(\n\t)case hint\.Editable\(pass, t\):/$1case t != nil:/' \
+control "an event without a name can declare a method" internal/queue/jobtype/jobtype.go \
+    's/(\n\t)case hint\.Editable\(pass, t\) && /$1case /' \
     go test -count=1 ./event
 control "a type of any module is the user's" internal/hint/hint.go \
     's/return path == module \|\| strings\.HasPrefix\(path, module\+"\/"\)/return path != "" || strings.HasPrefix(path, module)/' \
@@ -450,11 +450,213 @@ control "a module whose name starts with the user's is the user's" internal/hint
     's/module\+"\/"/module/' \
     go test -count=1 ./internal/hint
 control "a type that Go declares has a package" internal/hint/hint.go \
-    's/ \|\| named\.Obj\(\)\.Pkg\(\) == nil \{/ {/' \
+    's/if pkg == nil \{/if false {/' \
     go test -count=1 ./internal/hint
 control "a pass without a module has one" internal/hint/hint.go \
     's/if pass\.Module != nil && /if /' \
     go test -count=1 ./internal/hint
+# What the reports on jobs, workflows, channels, and JSON say to change.
+control "an interface is the user's to change" internal/queue/jobtype/jobtype.go \
+    's/ && !types\.IsInterface\(declarer\)//' \
+    go test -count=1 ./queuejob
+control "a callback can declare the Handle method of a job" internal/queue/jobtype/jobtype.go \
+    's/ && source != ""//' \
+    go test -count=1 ./queuejob
+control "a method that the package calls has no purpose of its own" internal/queue/jobtype/jobtype.go \
+    's/if Called\(pass, Method\(t, name\)\.Origin\(\)\) \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a job of another module has a method to edit" internal/queue/jobtype/jobtype.go \
+    's/if fix == "" \|\| other == "" \{/if false {/' \
+    go test -count=1 -run TestAPointerIsTheFixForATypeOfAnotherModule ./internal/queue/dispatch
+control "a dispatched workflow has another signature than a job" internal/queue/handle/handle.go \
+    's/case jobtype\.IsWorkflow\(t\):/case false:/' \
+    go test -count=1 ./queuejob
+control "a started job has another signature than a workflow" internal/queue/workflow/workflow.go \
+    's/if jobtype\.IsJob\(t\) \{/if false {/' \
+    go test -count=1 ./workflow
+control "a workflow's Handle method loses its output" internal/queue/workflow/workflow.go \
+    's/n > 0 && n < 3/n < 0/' \
+    go test -count=1 ./workflow
+control "a workflow's Handle method may keep two outputs" internal/queue/workflow/workflow.go \
+    's/n > 0 && n < 3/n > 0/' \
+    go test -count=1 ./workflow
+control "a workflow's error is its output" internal/queue/workflow/workflow.go \
+    's/ && jobtype\.Spell\(results\.At\(0\)\.Type\(\)\) != "error"//' \
+    go test -count=1 ./workflow
+control "a listed workflow has another signature than a job" internal/queue/boot/boot.go \
+    's/case name == jobtype\.Handle && jobtype\.IsWorkflow\(t\):/case false:/' \
+    go test -count=1 ./queuejob
+control "a job can have a callback's method" internal/queue/boot/boot.go \
+    's/, ends && jobtype\.Method\(t, jobtype\.Handle\) != nil:/:/' \
+    go test -count=1 ./queuejob
+control "a callback can have a Handle method" internal/queue/boot/boot.go \
+    's/case name == jobtype\.Handle && handle\.IsCallback\(t\), /case /' \
+    go test -count=1 ./queuejob
+control "a callback loses the batch that it takes" internal/queue/boot/boot.go \
+    's/if ends && strings/if false \&\& strings/' \
+    go test -count=1 ./queuejob
+control "any method of a pointer makes its value a job" internal/queue/boot/boot.go \
+    's/if method\.name != jobtype\.Handle && !ends \|\| /if /' \
+    go test -count=1 ./queuejob
+control "a callback that is listed is dispatched" internal/queue/boot/boot.go \
+    's/if ends \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a name in a loop is written twice" internal/queue/repeat/repeat.go \
+    's/report\(o, loops\[o\.format\]\)/report(o, "")/' \
+    go test -count=1 ./workflow
+control "an inbox gives one value" internal/queue/repeat/repeat.go \
+    's/if o\.format == read \{/if false {/' \
+    go test -count=1 ./workflow
+control "the options that a job embeds are its own" internal/queue/release/release.go \
+    's/why, change = low, jobtype\.Declarer\(method\)/_ = method\n\t\t\twhy = low/' \
+    go test -count=1 ./queuejob
+control "a channel's parameter with a field may repeat a name" internal/event/pattern/pattern.go \
+    's/ && !seen\[field\] \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel's parameter with a field may lack its end" internal/event/pattern/pattern.go \
+    's/ok && closed && uri/ok \&\& uri/' \
+    go test -count=1 ./broadcastchannel
+control "a channel's parameter with a colon names a field" internal/event/pattern/pattern.go \
+    's/ && uri\.Nameable\(by\)//' \
+    go test -count=1 ./broadcastchannel
+control "dots make any path a channel" internal/event/pattern/pattern.go \
+    's/ && problem\(dotted\) == ""//' \
+    go test -count=1 ./broadcastchannel
+control "a channel starts with a slash's dot" internal/event/pattern/pattern.go \
+    's/strings\.Trim\(pattern, "\/"\)/pattern/' \
+    go test -count=1 ./broadcastchannel
+control "a channel's parameter with a text after it is known" internal/event/pattern/pattern.go \
+    's/case ok && strings\.Contains\(strings\.TrimSuffix\(rest, "\}"\), "\}"\), /case /' \
+    go test -count=1 ./broadcastchannel
+control "a channel's parameter with a text before it is known" internal/event/pattern/pattern.go \
+    's/, ok && !strings\.HasPrefix\(part, "\{"\) && strings\.Contains\(rest, "\}"\):/:/' \
+    go test -count=1 ./broadcastchannel
+control "a channel's parameter with a wrong name has something beside it" internal/event/pattern/pattern.go \
+    's/ok && !strings\.HasPrefix\(part, "\{"\) && strings/ok \&\& strings/' \
+    go test -count=1 ./broadcastchannel
+control "a struct of any package has fields to export" internal/json/encode/encode.go \
+    's/ && hint\.Ours\(pass, f\.pkg\)//' \
+    go test -count=1 ./jsontype
+control "any type can be declared as a struct" internal/json/encode/encode.go \
+    's/if hint\.Editable\(pass, root\) \{/if true {/' \
+    go test -count=1 ./jsontype
+control "a chan is a complex number" internal/json/encode/encode.go \
+    's/\tcase \*types\.Chan:\n\t\treturn "a chan"\n//' \
+    go test -count=1 ./jsontype
+control "a func is a complex number" internal/json/encode/encode.go \
+    's/\tcase \*types\.Signature:\n\t\treturn "a func"\n//' \
+    go test -count=1 ./jsontype
+control "an unsafe.Pointer is a complex number" internal/json/encode/encode.go \
+    's/if u\.Kind\(\) == types\.UnsafePointer \{\n/if u.Kind() == types.UnsafePointer \&\& false {\n/' \
+    go test -count=1 ./jsontype
+control "a field in an interface's value is no one's to change" internal/json/encode/encode.go \
+    's/last = Join\(f\.at, last\)/last = f.at/' \
+    go test -count=1 ./jsontype
+control "a field that holds an interface is the user's" internal/json/encode/encode.go \
+    's/if last == "" \|\| last == f\.at \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a field of another module's struct can be left out" internal/json/encode/encode.go \
+    's/if t = v\.Type\(\); hint\.Ours\(pass, v\.Pkg\(\)\) \{/if t = v.Type(); true {/' \
+    go test -count=1 ./jsontype
+control "a report names no other field to leave out" internal/json/encode/encode.go \
+    's/case strings\.Contains\(rest, "\."\):/case strings.Contains(rest, "\/"):/' \
+    go test -count=1 ./jsontype
+control "the worker reads an interface's value back once its fields are exported" internal/json/encode/encode.go \
+    's/if f\.reason == noExported \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a name exports an embedded field" internal/json/encode/encode.go \
+    's/case !v\.Exported\(\):/case false:/' \
+    go test -count=1 ./jsontype
+control "a name gives a time.Duration a form" internal/json/encode/encode.go \
+    's/case isDuration\(indirect\(v\.Type\(\)\)\):/case false:/' \
+    go test -count=1 ./jsontype
+control "a name lets an interface be decoded" internal/json/encode/encode.go \
+    's/case !s\.Keeps\(v\.Type\(\)\):/case false:/' \
+    go test -count=1 ./jsontype
+control "a type that encodes itself can be embedded without a name" internal/json/encode/encode.go \
+    's/\t\tcase itself:/\t\tcase false:/' \
+    go test -count=1 ./jsontype
+control "an embed option leaves room for a name" internal/json/encode/encode.go \
+    's/itself && \(embed \|\| !v\.Exported\(\)\)/itself \&\& !v.Exported()/' \
+    go test -count=1 ./jsontype
+control "an unexported type encodes itself under a name" internal/json/encode/encode.go \
+    's/itself && \(embed \|\| !v\.Exported\(\)\)/itself \&\& embed/' \
+    go test -count=1 ./jsontype
+control --in-place "a want has another reason than json/v2 gives" testdata/json/encode/encode.go \
+    's/\\\(Go struct has no exported fields\\\)/\\(Go struct has no fields\\)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control --in-place "a want has another reason than json/v2 gives for a value in a call" testdata/json/restored/restored.go \
+    's/\\\(Go struct has no exported fields\\\)/\\(Go struct has no fields\\)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle'
+control "a service can be stored once its field is exported" internal/json/encode/encode.go \
+    's/case storage\.Keeps\(v\.Type\(\)\):/case true:/' \
+    go test -count=1 ./jsontype
+control "a blank field can be exported" internal/json/encode/encode.go \
+    's/case v\.Name\(\) == "_":/case false:/' \
+    go test -count=1 ./jsontype
+control "a step has a place to make a service in" internal/json/encode/encode.go \
+    's/case len\(stored\) == 0 && storage\.In == "":/case false:/' \
+    go test -count=1 ./jsontype
+control "a step has a place to set a field in" internal/json/encode/encode.go \
+    's/case len\(others\) == 0 \|\| storage\.In == "":/case len(others) == 0:/' \
+    go test -count=1 ./jsontype
+control "a report names each of many fields" internal/json/encode/encode.go \
+    's/case last > 2:/case false:/' \
+    go test -count=1 ./jsontype
+control "a service with a tag can be exported" internal/json/encode/encode.go \
+    's/(func untagged.*?if )s\.Keeps\(v\.Type\(\)\) \{/$1true {/s' \
+    go test -count=1 ./jsontype
+control "a service with a JSON name of its own is stored" internal/json/encode/encode.go \
+    's/if s\.hides\(v\.Type\(\)\) \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a service without its option is stored" internal/json/encode/encode.go \
+    's/if s\.hides\(t\) \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a struct with a service can be embedded" internal/json/encode/encode.go \
+    's/case s\.hides\(v\.Type\(\)\), itself/case itself/' \
+    go test -count=1 ./jsontype
+control "a field that fails with a report has to go" internal/json/encode/encode.go \
+    's/return find\(t, ""\) == nil && /return /' \
+    go test -count=1 ./jsontype
+control "every name has an upper case" internal/json/encode/encode.go \
+    's/if !token\.IsExported\(name\) \{/if !token.IsExported(name) \&\& false {/' \
+    go test -count=1 ./jsontype
+control "a length of time of another module can be another type" internal/json/encode/encode.go \
+    's/ \|\| f\.typed\(pass, root\)\)/ || true)/' \
+    go test -count=1 ./jsontype
+control "the argument of a generic type is no one's to change" internal/json/encode/encode.go \
+    's/return given \|\| last != ""/return given \&\& false || last != ""/' \
+    go test -count=1 ./jsontype
+control "the value in an interface has the type of its struct" internal/json/encode/encode.go \
+    's/return outer, given \|\| last != ""/return outer, given/' \
+    go test -count=1 ./jsontype
+control "a service in a struct is stored" internal/json/given/given.go \
+    's/return !slices\.ContainsFunc\(encode\.Fields\(t\), [^\n]*/return true/' \
+    go test -count=1 ./jsontype
+control "a type that encodes itself is stored with its fields" internal/json/given/given.go \
+    's/if encode\.Itself\(t\) \{\n\t\treturn true/if false {\n\t\treturn true/' \
+    go test -count=1 ./jsontype
+control "a brace of a channel can lack its other one" internal/event/pattern/pattern.go \
+    's/case !paired\(pattern\):/case false:/' \
+    go test -count=1 ./broadcastchannel
+control "a brace of a channel can be in others" internal/event/pattern/pattern.go \
+    's/r == \x27\{\x27 && open \|\| //' \
+    go test -count=1 ./broadcastchannel
+control "a brace of a channel can close nothing" internal/event/pattern/pattern.go \
+    's/ \|\| r == \x27\}\x27 && !open \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a brace of a channel can stay open" internal/event/pattern/pattern.go \
+    's/return !open\n/return true\n/' \
+    go test -count=1 ./broadcastchannel
+control "a type of Go is a column" internal/event/pattern/pattern.go \
+    's/types\.Universe\.Lookup\(by\) == nil && //' \
+    go test -count=1 ./broadcastchannel
+control "integer is a column" internal/event/pattern/pattern.go \
+    's/ && by != "integer"//' \
+    go test -count=1 ./broadcastchannel
+control "number is a column" internal/event/pattern/pattern.go \
+    's/ && by != "number"//' \
+    go test -count=1 ./broadcastchannel
 control "a duration is a number to parse" internal/app/prompt/prompt.go \
     's/types\.Unalias\(checked\)\.\(\*types\.Basic\)/checked.Underlying().(*types.Basic)/' \
     go test -count=1 ./consoleprompt
@@ -4750,13 +4952,13 @@ control "a listed workflow has the words of a start" internal/queue/workflow/wor
     's/workflow\.How == dispatch\.Listed \|\| //' \
     go test -count=1 ./workflow
 control "a Handle method that isn't a workflow's is none" internal/queue/workflow/workflow.go \
-    's/case jobtype\.Method\(t, jobtype\.Handle\) != nil && !jobtype\.IsWorkflow\(t\):/case false:/' \
+    's/case jobtype\.Method\(t, jobtype\.Handle\) != nil:/case false:/' \
     go test -count=1 ./workflow
 control "a workflow's Failed method may have any signature" internal/queue/workflow/workflow.go \
-    's/failed != jobtype\.FailedSignature \{/failed == "none" {/' \
+    's/failed == jobtype\.FailedSignature\)/failed != "none")/' \
     go test -count=1 ./workflow
 control "a workflow without a Failed method has a wrong one" internal/queue/workflow/workflow.go \
-    's/failed != "" && //' \
+    's/failed == "" \|\| //' \
     go test -count=1 ./workflow
 control "a workflow's Handle method of the pointer is none" internal/queue/workflow/workflow.go \
     's/case jobtype\.IsWorkflow\(types\.NewPointer\(t\)\):/case false:/' \
@@ -4971,7 +5173,7 @@ control "an error with a name changes by itself" internal/queue/release/release.
     's/if deferred && /if (deferred || true) \&\& /' \
     go test -count=1 ./queuejob
 control "a job without a JobOptions method is told to change it" internal/queue/release/release.go \
-    's/\t\t\twhy = none\n/\t\t\t_ = none\n/' \
+    's/why, change := none, job\.Type/_ = none\n\t\twhy, change := low, job.Type/' \
     go test -count=1 ./queuejob
 control "a release in a test is reported" internal/queue/release/release.go \
     's/ \|\| dispatch\.InTest\(pass, at\.Pos\(\)\)//' \
@@ -6506,7 +6708,7 @@ control "a tag that isn't read is taken as it is" internal/json/encode/encode.go
     's/if !ok \{\n(\t+)return nil, nil/if false \&\& !ok {\n$1return nil, nil/' \
     go test -count=1 ./internal/json/encode
 control "an embedded field may have any type" internal/json/encode/encode.go \
-    's/return nil, refuse\("embedded Go struct field[^\n]*/return nil, nil/' \
+    's/return nil, refuse\(nameless\(v\), "embedded Go struct field[^\n]*/return nil, nil/' \
     go test -count=1 ./internal/json/encode
 control "an embedded field may have options" internal/json/encode/encode.go \
     's/if o\.set \{/if false {/' \
@@ -6650,7 +6852,7 @@ control "an embed option passes on any field" internal/json/encode/encode.go \
     's/if o\.embed \{/if false {/' \
     go test -count=1 ./internal/json/encode
 control "an unexported embedded field with a JSON name may have any type" internal/json/encode/encode.go \
-    's/return nil, refuse\("Go struct field %s is not exported", v\.Name\(\)\)/return nil, nil/' \
+    's/return nil, refuse\(nameless\(v\), "Go struct field %s is not exported", v\.Name\(\)\)/return nil, nil/' \
     go test -count=1 ./internal/json/encode
 control "an unexported embedded field with a JSON name isn't read" internal/json/encode/encode.go \
     's/if has\(inner, marshalMethods\) (\|\| has\(inner, unmarshalMethods\) \|\| o)/if true || has(inner, marshalMethods) $1/' \
@@ -6924,7 +7126,7 @@ control "a type that decodes itself is read for its fields" internal/json/decode
     's/if Itself\(t\) \{/if false {/' \
     go test -count=1 ./internal/json/decode
 control "a field that can't be stored should be exported" internal/json/given/given.go \
-    's/if keeps\(field\.Type\(\)\) \{/if true {/' \
+    's/if Keeps\(field\.Type\(\)\) \{/if true {/' \
     go test -count=1 ./jsontype
 control "a field that holds an interface with methods should be exported" internal/json/given/given.go \
     's/return i\.Empty\(\)/return i != nil/' \
@@ -6939,7 +7141,7 @@ control "a type that only decodes itself is read back" internal/json/given/given
     's/ && encode\.Itself\(t\) == decode\.Itself\(t\)//' \
     go test -count=1 ./jsontype
 control "what a pointer or a list holds is always stored" internal/json/given/given.go \
-    's/\t\tt = holder\.Elem\(\)/\t\t_ = holder\n\n\t\treturn true/' \
+    's/return keeps\(holder\.Elem\(\), seen\)/_ = holder\n\n\t\treturn true/' \
     go test -count=1 ./jsontype
 control "a struct of zeros is lost" internal/json/given/given.go \
     's/if !r\.zero\(field\.Type\(\), element\) \{/if !r.zero(field.Type(), element) || true {/' \
@@ -6999,7 +7201,7 @@ control "a listed workflow is encoded" internal/json/run/run.go \
     's/flow\.How == dispatch\.Listed \|\| //' \
     go test -count=1 ./jsontype
 control "a workflow that can't run is encoded" internal/json/run/run.go \
-    's/ \|\| workflow\.Refusals\(flow\.Type\) != nil//' \
+    's/ \|\| !workflow\.Runs\(flow\.Type\)//' \
     go test -count=1 ./jsontype
 control "a start through a variable is read" internal/json/run/run.go \
     's/if fn == nil \{/if false {/' \
@@ -7023,7 +7225,7 @@ control "each method of a workflow gives its output" internal/json/run/run.go \
     's/decl\.Name\.Name != jobtype\.Handle/decl.Name.Name == "" \&\& jobtype.Handle == ""/' \
     go test -count=1 ./jsontype
 control "a workflow that can't run has an output" internal/json/run/run.go \
-    's/workflow\.Refusals\(sig\.Recv\(\)\.Type\(\)\) != nil/false/' \
+    's/!workflow\.Runs\(sig\.Recv\(\)\.Type\(\)\)/false/' \
     go test -count=1 ./jsontype
 control --in-place "a job that can't be read back has no want" testdata/json/restored/restored.go \
     's/(DispatchSync\(ctx, Notify\{Sender: port\}\)) \/\/ want[^\n]*/$1/' \
