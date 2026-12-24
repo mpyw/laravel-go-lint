@@ -20,32 +20,32 @@ type Login struct {
 
 // Contact has the mistake.
 type Contact struct {
-	Phones []validation.Sometimes[string] `json:"phones"` // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+	Phones []validation.Sometimes[string] `json:"phones"` // want `validation\.Sometimes\[string\] can only be used as a direct struct field(?<hint> \(declare Phones as validation\.Sometimes\[\[\]string\]\))$`
 }
 
 // List has the mistake for each of its instances.
 type List[T any] struct {
-	Items []validation.Sometimes[T] `json:"items"` // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+	Items []validation.Sometimes[T] `json:"items"` // want `validation\.Sometimes\[int\] can only be used as a direct struct field(?<hint> \(declare Items as validation\.Sometimes\[\[\]T\]\))$`
 }
 
 // Nested has it too, inside a Sometimes that is well placed.
 type Nested[T any] struct {
-	Items validation.Sometimes[validation.Sometimes[T]] `json:"items"` // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+	Items validation.Sometimes[validation.Sometimes[T]] `json:"items"` // want `validation\.Sometimes\[int\] can only be used as a direct struct field(?<hint> \(declare Items as validation\.Sometimes\[T\]\))$`
 }
 
 // Wrapper gives the mistake to another type.
 type Wrapper[T any] struct {
-	Inner shared.Page[validation.Sometimes[T]] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+	Inner shared.Page[validation.Sometimes[T]] // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
 }
 
 // Paired does so past a type parameter.
 type Paired[T any] struct {
-	Inner shared.Pair[T, validation.Sometimes[T]] // want `validation\.Sometimes\[string\] can only be used as a direct struct field`
+	Inner shared.Pair[T, validation.Sometimes[T]] // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
 }
 
 // A Sack's Items have a mistake that Pouch declares.
 type Sack[T any] struct {
-	Items Pouch[T] // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+	Items Pouch[T] // want `validation\.Sometimes\[int\] can only be used as a direct struct field$`
 }
 
 // Pouch is a mistake outside any field.
@@ -53,7 +53,7 @@ type Pouch[T any] []validation.Sometimes[T]
 
 // Table has the mistake in a map whose key is any string.
 type Table[K ~string] struct {
-	Items map[K]validation.Sometimes[int] // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+	Items map[K]validation.Sometimes[int] // want `validation\.Sometimes\[int\] can only be used as a direct struct field(?<hint> \(declare Items as validation\.Sometimes\[map\[K\]int\]\))$`
 }
 
 // Unbound has a mistake. The calls that give it are in Unsure.
@@ -81,8 +81,8 @@ var Once = []func(r *web.Request){
 	func(r *web.Request) { _, _ = r.Bind[Paired[string]]() },
 	func(r *web.Request) { _, _ = r.Bind[Sack[int]]() },
 	func(r *web.Request) { _, _ = r.Bind[Table[string]]() },
-	func(r *web.Request) { _, _ = r.Bind[shared.Codes]() }, // want `validation\.Sometimes\[int\] can only be used as a direct struct field`
+	func(r *web.Request) { _, _ = r.Bind[shared.Codes]() }, // want `validation\.Sometimes\[int\] can only be used as a direct struct field$`
 	func(r *web.Request) { _, _ = r.Bind[shared.Codes]() },
-	func(r *web.Request) { _, _ = r.Bind[shared.Settings]() }, // want `validation\.Sometimes\[bool\] can only be used as a direct struct field`
+	func(r *web.Request) { _, _ = r.Bind[shared.Settings]() }, // want `validation\.Sometimes\[bool\] can only be used as a direct struct field(?<hint> \(declare Flags as validation\.Sometimes\[map\[string\]bool\]\))$`
 	func(r *web.Request) { _, _ = r.Query[shared.Settings]() },
 }

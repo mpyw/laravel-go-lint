@@ -23,65 +23,73 @@ The `go.laravel.com/validation` package and its rules are checked today, by two 
 <tr>
 <td>
 
-```go
-type UpdateProfile struct {
-	Tags []validation.Sometimes[string] `json:"tags"`
-}
+```diff
+ type UpdateProfile struct {
+-	Tags []validation.Sometimes[string] `json:"tags"`
++	Tags validation.Sometimes[[]string] `json:"tags"`
+ }
 
-r.Validate[UpdateProfile]()
+ r.Validate[UpdateProfile]()
 ```
 
 </td>
-<td><code>validation.Sometimes[string] can only be used as a direct struct field</code></td>
+<td><code>validation.Sometimes[string] can only be used as a direct struct field (declare Tags as validation.Sometimes[[]string])</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type UpdateProfile struct {
-	Bio *validation.Sometimes[string] `json:"bio"`
-}
+```diff
+ type UpdateProfile struct {
+-	Bio *validation.Sometimes[string] `json:"bio"`
++	Bio validation.Sometimes[*string] `json:"bio"`
+ }
 
-r.Bind[UpdateProfile]()
+ r.Bind[UpdateProfile]()
 ```
 
 </td>
-<td><code>validation.Sometimes[string] can only be used as a direct struct field</code></td>
+<td><code>validation.Sometimes[string] can only be used as a direct struct field (declare Bio as validation.Sometimes[*string])</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type UpdateProfile struct {
-	Age validation.Sometimes[validation.Sometimes[int]]
-}
+```diff
+ type UpdateProfile struct {
+-	Age validation.Sometimes[
+-		validation.Sometimes[int],
+-	]
++	Age validation.Sometimes[int]
+ }
 
-var form UpdateProfile
-r.QueryInto(&form)
+ var form UpdateProfile
+ r.QueryInto(&form)
 ```
 
 </td>
-<td><code>validation.Sometimes[int] can only be used as a direct struct field</code></td>
+<td><code>validation.Sometimes[int] can only be used as a direct struct field (declare Age as validation.Sometimes[int])</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type UpdateProfile struct {
-	validation.Sometimes[string]
-}
+```diff
+ type UpdateProfile struct {
+-	validation.Sometimes[string]
++	Name validation.Sometimes[string]
+ }
 
-var form UpdateProfile
-validation.Validate(ctx, &form)
+ var form UpdateProfile
+ validation.Validate(ctx, &form)
 ```
 
 </td>
-<td><code>validation.Sometimes[string] can only be used as a direct struct field</code></td>
+<td><code>validation.Sometimes[string] can only be used as a direct struct field (give the field a name, as in Name validation.Sometimes[string])</code></td>
 </tr>
 </tbody>
 </table>
 
 The report is the framework's panic message, without its `validation: ` prefix. In these examples, `r` is a `*web.Request`.
+
+The hint after it, in parentheses, is the linter's own. It shows the type with one `Sometimes` around all of it. A report has no hint when a type of its own, such as `type Tags []validation.Sometimes[string]`, is around the `Sometimes`, or when the field is another module's. In `validation.Sometimes[*string]`, `Present` tells whether the request has the field, and a nil `Value` that it is null. For a text that can't be null, write `validation.Sometimes[string]`.
 
 | Question | Answer |
 | --- | --- |
@@ -108,16 +116,20 @@ Validation calls a form's `Rules() validation.Rules`. A call of `web.Request` al
 <tr>
 <td>
 
-```go
-type StorePost struct {
-	Title string
-}
+```diff
+ type StorePost struct {
+ 	Title string
+ }
 
-func (f *StorePost) Rules() []validation.Rule {
-	return []validation.Rule{rule.Required}
-}
+-func (f *StorePost) Rules() []validation.Rule {
+-	return []validation.Rule{rule.Required}
++func (f *StorePost) Rules() validation.Rules {
++	return validation.For(f,
++		rule.Field(&f.Title, rule.Required),
++	)
+ }
 
-r.Validate[StorePost]()
+ r.Validate[StorePost]()
 ```
 
 </td>
@@ -126,16 +138,18 @@ r.Validate[StorePost]()
 <tr>
 <td>
 
-```go
-type StorePost struct {
-	Title string
-}
+```diff
+ type StorePost struct {
+ 	Title string
+ }
 
-func (f *StorePost) Rules() (validation.Rules, error) {
-	return validation.For(f), nil
-}
+-func (f *StorePost) Rules() (validation.Rules, error) {
+-	return validation.For(f), nil
++func (f *StorePost) Rules() validation.Rules {
++	return validation.For(f)
+ }
 
-r.Validate[StorePost]()
+ r.Validate[StorePost]()
 ```
 
 </td>
@@ -144,16 +158,19 @@ r.Validate[StorePost]()
 <tr>
 <td>
 
-```go
-type StorePost struct {
-	Title string
-}
+```diff
+ type StorePost struct {
+ 	Title string
+ }
 
-func (f *StorePost) Rules(r *web.Request) (validation.Rules, error) {
-	return validation.For(f), nil
-}
+ func (f *StorePost) Rules(
+ 	r *web.Request,
+ ) (validation.Rules, error) {
+ 	return validation.For(f), nil
+ }
 
-validation.Validate(ctx, &StorePost{})
+-validation.Validate(ctx, &StorePost{})
++r.ValidateInto(&StorePost{})
 ```
 
 </td>
@@ -188,13 +205,14 @@ Input gives a value to a field by its JSON name, which is the name in its `json`
 <tr>
 <td>
 
-```go
-type StoreUser struct {
-	Name     string
-	FullName string `json:"Name"`
-}
+```diff
+ type StoreUser struct {
+ 	Name     string
+-	FullName string `json:"Name"`
++	FullName string `json:"full_name"`
+ }
 
-r.Validate[StoreUser]()
+ r.Validate[StoreUser]()
 ```
 
 </td>
@@ -203,17 +221,20 @@ r.Validate[StoreUser]()
 <tr>
 <td>
 
-```go
-type Member struct{ Role string }
+```diff
+ type Member struct{ Role string }
 
-type Admin struct{ Role string }
+ type Admin struct {
+-	Role string
++	Role string `json:"admin_role"`
+ }
 
-type StoreUser struct {
-	Member
-	Admin
-}
+ type StoreUser struct {
+ 	Member
+ 	Admin
+ }
 
-r.Validate[StoreUser]()
+ r.Validate[StoreUser]()
 ```
 
 </td>
@@ -222,17 +243,18 @@ r.Validate[StoreUser]()
 <tr>
 <td>
 
-```go
-type OrderLine struct {
-	SKU  string `json:"sku"`
-	Code string `json:"sku"`
-}
+```diff
+ type OrderLine struct {
+ 	SKU  string `json:"sku"`
+-	Code string `json:"sku"`
++	Code string `json:"code"`
+ }
 
-type StoreOrder struct {
-	Lines []OrderLine `json:"lines"`
-}
+ type StoreOrder struct {
+ 	Lines []OrderLine `json:"lines"`
+ }
 
-validation.Validate(ctx, &StoreOrder{})
+ validation.Validate(ctx, &StoreOrder{})
 ```
 
 </td>
@@ -264,12 +286,17 @@ The keys of validation errors and rules are paths, such as `address.city`, and `
 <tr>
 <td>
 
-```go
-type StoreOrder struct {
-	Email string `json:"billing.email"`
-}
+```diff
++type Billing struct {
++	Email string `json:"email"`
++}
++
+ type StoreOrder struct {
+-	Email string `json:"billing.email"`
++	Billing Billing `json:"billing"`
+ }
 
-r.Validate[StoreOrder]()
+ r.Validate[StoreOrder]()
 ```
 
 </td>
@@ -278,13 +305,14 @@ r.Validate[StoreOrder]()
 <tr>
 <td>
 
-```go
-type StoreFlags struct {
-	Any bool `json:"*"`
-}
+```diff
+ type StoreFlags struct {
+-	Any bool `json:"*"`
++	Any bool `json:"any"`
+ }
 
-var form StoreFlags
-validation.Validate(ctx, &form)
+ var form StoreFlags
+ validation.Validate(ctx, &form)
 ```
 
 </td>
@@ -316,15 +344,16 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 <tr>
 <td>
 
-```go
-func (f *StoreProduct) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.SKU,
-			rule.Required,
-			rule.Regex("^[A-Z"),
-		),
-	)
-}
+```diff
+ func (f *StoreProduct) Rules() validation.Rules {
+ 	return validation.For(f,
+ 		rule.Field(&f.SKU,
+ 			rule.Required,
+-			rule.Regex("^[A-Z"),
++			rule.Regex("^[A-Z]"),
+ 		),
+ 	)
+ }
 ```
 
 </td>
@@ -333,29 +362,32 @@ func (f *StoreProduct) Rules() validation.Rules {
 <tr>
 <td>
 
-```go
-rule.Regex(`^(?=.*\d).+$`)
+```diff
+-rule.Regex(`^(?=.*\d).+$`)
++rule.Regex(`^.*\d.*$`)
 ```
 
 </td>
-<td><code>regexp: Compile(`^(?=.*\d).+$`): error parsing regexp: invalid or unsupported Perl syntax: `(?=`</code></td>
+<td><code>regexp: Compile(`^(?=.*\d).+$`): error parsing regexp: invalid or unsupported Perl syntax: `(?=` (Go has no lookarounds: check this with a rule.Func)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-rule.NotRegex(`(a)\1`)
+```diff
+-rule.NotRegex(`(a)\1`)
++rule.NotRegex(`aa`)
 ```
 
 </td>
-<td><code>regexp: Compile(`(a)\1`): error parsing regexp: invalid escape sequence: `\1`</code></td>
+<td><code>regexp: Compile(`(a)\1`): error parsing regexp: invalid escape sequence: `\1` (Go has no backreferences: check this with a rule.Func)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-const letters = "[a-z"
-rule.Regex("^" + letters + "+$")
+```diff
+-const letters = "[a-z"
++const letters = "[a-z]"
+ rule.Regex("^" + letters + "+$")
 ```
 
 </td>
@@ -364,8 +396,9 @@ rule.Regex("^" + letters + "+$")
 <tr>
 <td>
 
-```go
-rule.When(false, rule.Regex("a**"))
+```diff
+-rule.When(false, rule.Regex("a**"))
++rule.When(false, rule.Regex("a*"))
 ```
 
 </td>
@@ -374,7 +407,13 @@ rule.When(false, rule.Regex("a**"))
 </tbody>
 </table>
 
-The report is the whole panic message, at the pattern. Go's [`regexp` syntax](https://pkg.go.dev/regexp/syntax) has no lookarounds and no backreferences, so a pattern copied from PHP or JavaScript may not compile.
+The report is the whole panic message, at the pattern. Go's [`regexp` syntax](https://pkg.go.dev/regexp/syntax) has no lookarounds and no backreferences, so a pattern copied from PHP or JavaScript may not compile. The report then ends with a hint of the linter's own. A `rule.Func` can check anything, and some patterns need less:
+
+| The pattern has | What to write |
+| --- | --- |
+| A lookahead that the whole text must match, as `^(?=.*\d)` | A `rule.Regex` for each condition, such as ``rule.Regex(`\d`)`` |
+| A negative lookahead at the start, as `^(?!admin)` | ``rule.NotRegex(`^admin`)`` |
+| Another lookaround, or a backreference to more than one text | A `rule.Func` |
 
 > [!NOTE]
 > Each function compiles its pattern before anything else, so the call panics also in a `rule.When` whose condition is false. The analyzer reports it wherever the call is, also in code that never runs, or that recovers from the panic.
@@ -394,8 +433,9 @@ PHP writes a pattern between delimiters, as in `/^[a-z]+$/`. Go has none, and re
 <tr>
 <td>
 
-```go
-rule.Regex("/^[a-z0-9-]+$/")
+```diff
+-rule.Regex("/^[a-z0-9-]+$/")
++rule.Regex("^[a-z0-9-]+$")
 ```
 
 </td>
@@ -404,8 +444,9 @@ rule.Regex("/^[a-z0-9-]+$/")
 <tr>
 <td>
 
-```go
-rule.NotRegex("/^admin/i")
+```diff
+-rule.NotRegex("/^admin/i")
++rule.NotRegex("(?i)^admin")
 ```
 
 </td>
@@ -414,8 +455,9 @@ rule.NotRegex("/^admin/i")
 <tr>
 <td>
 
-```go
-rule.Regex("#^[0-9a-f]{6}$")
+```diff
+-rule.Regex("#^[0-9a-f]{6}$")
++rule.Regex("^#[0-9a-f]{6}$")
 ```
 
 </td>
@@ -445,8 +487,13 @@ The report is in the linter's own words, at the pattern.
 <tr>
 <td>
 
-```go
-rule.After("2026-01-01")
+```diff
+-rule.After("2026-01-01")
++rule.After(date.Date{
++	Year:  2026,
++	Month: time.January,
++	Day:   1,
++})
 ```
 
 </td>
@@ -455,8 +502,9 @@ rule.After("2026-01-01")
 <tr>
 <td>
 
-```go
-rule.DateEquals(nil)
+```diff
+-rule.DateEquals(nil)
++rule.DateEquals(date.Today(r))
 ```
 
 </td>
@@ -465,8 +513,11 @@ rule.DateEquals(nil)
 <tr>
 <td>
 
-```go
-rule.BeforeOrEqual(date.Date{Year: 2026, Month: 2, Day: 29})
+```diff
+ rule.BeforeOrEqual(date.Date{
+-	Year: 2026, Month: 2, Day: 29,
++	Year: 2026, Month: 2, Day: 28,
+ })
 ```
 
 </td>
@@ -475,8 +526,9 @@ rule.BeforeOrEqual(date.Date{Year: 2026, Month: 2, Day: 29})
 <tr>
 <td>
 
-```go
-rule.AfterOrEqual(time.Time{})
+```diff
+-rule.AfterOrEqual(time.Time{})
++rule.AfterOrEqual(time.Now())
 ```
 
 </td>
@@ -505,8 +557,9 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 <tr>
 <td>
 
-```go
-rule.DateFormat("Y-m-d")
+```diff
+-rule.DateFormat("Y-m-d")
++rule.DateFormat("2006-01-02")
 ```
 
 </td>
@@ -515,8 +568,9 @@ rule.DateFormat("Y-m-d")
 <tr>
 <td>
 
-```go
-rule.DateFormat("DD/MM/YYYY", "DD.MM.YYYY")
+```diff
+-rule.DateFormat("DD/MM/YYYY", "DD.MM.YYYY")
++rule.DateFormat("02/01/2006", "02.01.2006")
 ```
 
 </td>
@@ -545,14 +599,16 @@ The report is in the linter's own words, at the call. The analyzer asks Go's `ti
 <tr>
 <td>
 
-```go
-var form struct {
-	Title  string
-	secret string
-}
-validation.For(&form,
-	rule.Field(&form.secret, rule.Required),
-)
+```diff
+ var form struct {
+ 	Title  string
+-	secret string
++	Secret string
+ }
+ validation.For(&form,
+-	rule.Field(&form.secret, rule.Required),
++	rule.Field(&form.Secret, rule.Required),
+ )
 ```
 
 </td>
@@ -561,11 +617,13 @@ validation.For(&form,
 <tr>
 <td>
 
-```go
-var form, other struct{ Email string }
-r.ValidateInto(&form,
-	rule.Field(&other.Email, rule.Required),
-)
+```diff
+-var form, other struct{ Email string }
++var form struct{ Email string }
+ r.ValidateInto(&form,
+-	rule.Field(&other.Email, rule.Required),
++	rule.Field(&form.Email, rule.Required),
+ )
 ```
 
 </td>
@@ -574,12 +632,16 @@ r.ValidateInto(&form,
 <tr>
 <td>
 
-```go
-var form struct{ Password string }
-var confirmation string
-validation.For(&form,
-	rule.Field(&form.Password, rule.Same(&confirmation)),
-)
+```diff
+-var form struct{ Password string }
+-var confirmation string
++var form struct{ Password, Confirmation string }
+ validation.For(&form,
+ 	rule.Field(&form.Password,
+-		rule.Same(&confirmation),
++		rule.Same(&form.Confirmation),
+ 	),
+ )
 ```
 
 </td>
@@ -588,28 +650,39 @@ validation.For(&form,
 <tr>
 <td>
 
-```go
-var form struct {
-	Address *struct{ City string }
-}
-validation.For(&form,
-	rule.Field(&form.Address.City, rule.Required),
-)
+```diff
++type Address struct{ City string }
++
++func (a *Address) Rules() validation.Rules {
++	return validation.For(a,
++		rule.Field(&a.City, rule.Required),
++	)
++}
++
+ var form struct {
+-	Address *struct{ City string }
++	Address *Address
+ }
+-validation.For(&form,
+-	rule.Field(&form.Address.City, rule.Required),
+-)
++validation.For(&form)
 ```
 
 </td>
-<td><code>cannot reference a field through pointer field struct { Address *struct { City string } }.Address; define rules on struct { City string } or guard with rule.When</code></td>
+<td><code>cannot reference a field through pointer field struct { Address *struct { City string } }.Address; define rules on struct { City string } or guard with rule.When (declare that struct as a type, with a Rules method that gives these rules)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-var form struct {
-	City string `json:"address.city"`
-}
-validation.For(&form,
-	rule.Field(&form.City, rule.Required),
-)
+```diff
+ var form struct {
+-	City string `json:"address.city"`
++	City string `json:"city"`
+ }
+ validation.For(&form,
+ 	rule.Field(&form.City, rule.Required),
+ )
 ```
 
 </td>
@@ -618,7 +691,7 @@ validation.For(&form,
 </tbody>
 </table>
 
-The report is the framework's panic message, without its `validation: ` prefix, at the pointer.
+The report is the framework's panic message, without its `validation: ` prefix, at the pointer. A hint of the linter's own follows one of a pointer field, unless the rules name a variable of the function, such as the form, or the struct can't have a new `Rules` method.
 
 | The pointer is of | The report says that it |
 | --- | --- |
@@ -636,7 +709,7 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 | What an embedded pointer changes | The framework also looks into the struct that a pointer such as `*Base` leads to. A pointer to a place that such a struct may hold isn't reported, and neither is a `rule.Each` on it |
 
 > [!NOTE]
-> When the pointer goes through a field that is nil, as `&form.Address.City` does in a new form, the program panics in Go's words before `validation.For` runs. The advice of the report is the same: define the rules on the struct that the field points to.
+> When the pointer goes through a field that is nil, as `&form.Address.City` does in a new form, the program panics in Go's words before `validation.For` runs. The advice of the report is the same: define the rules on the struct that the field points to. To do that, give its type a `Rules` method. Validation calls the method when the field isn't nil.
 
 #### `rule.Each` on a field without items
 
@@ -650,11 +723,12 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 <tr>
 <td>
 
-```go
-var form struct{ Title string }
-validation.For(&form,
-	rule.Field(&form.Title, rule.Each(rule.Max(10))),
-)
+```diff
+ var form struct{ Title string }
+ validation.For(&form,
+-	rule.Field(&form.Title, rule.Each(rule.Max(10))),
++	rule.Field(&form.Title, rule.Max(10)),
+ )
 ```
 
 </td>
@@ -663,11 +737,14 @@ validation.For(&form,
 <tr>
 <td>
 
-```go
-var form struct{ Tags []string }
-r.ValidateInto(&form,
-	rule.Field(&form.Tags, rule.Each(rule.Each(rule.Max(10)))),
-)
+```diff
+ var form struct{ Tags []string }
+ r.ValidateInto(&form,
+ 	rule.Field(&form.Tags,
+-		rule.Each(rule.Each(rule.Max(10))),
++		rule.Each(rule.Max(10)),
+ 	),
+ )
 ```
 
 </td>
@@ -676,23 +753,24 @@ r.ValidateInto(&form,
 <tr>
 <td>
 
-```go
-var form struct{ Scores map[int]int }
-urgent := r.URL.Path == "/urgent"
-r.QueryInto(&form,
-	rule.Field(&form.Scores,
-		rule.When(urgent, rule.Each(rule.Max(10))),
-	),
-)
+```diff
+-var form struct{ Scores map[int]int }
++var form struct{ Scores map[string]int }
+ urgent := r.URL.Path == "/urgent"
+ r.QueryInto(&form,
+ 	rule.Field(&form.Scores,
+ 		rule.When(urgent, rule.Each(rule.Max(10))),
+ 	),
+ )
 ```
 
 </td>
-<td><code>rule.Each on struct { Scores map[int]int }.Scores requires a slice, array, or map field, not map[int]int</code></td>
+<td><code>rule.Each on struct { Scores map[int]int }.Scores requires a slice, array, or map field, not map[int]int (rule.Each takes only a map with string keys, such as map[string]int)</code></td>
 </tr>
 </tbody>
 </table>
 
-The report is the framework's panic message, without its `validation: ` prefix, at the `rule.Each`. It names the form's type, such as `requests.StorePost`, the field as input names it, and the field's type. `.*` in the field's name stands for its items.
+The report is the framework's panic message, without its `validation: ` prefix, at the `rule.Each`. It names the form's type, such as `requests.StorePost`, the field as input names it, and the field's type. `.*` in the field's name stands for its items. A hint of the linter's own follows it for a map with other keys. A request can't fill such a map either, since the keys of JSON are strings.
 
 | Question | Answer |
 | --- | --- |
@@ -715,11 +793,14 @@ The report is the framework's panic message, without its `validation: ` prefix, 
 <tr>
 <td>
 
-```go
-var form struct{ TagIDs []int64 }
-validation.For(&form,
-	rule.Field(&form.TagIDs, model.Exists[Tag]()),
-)
+```diff
+ var form struct{ TagIDs []int64 }
+ validation.For(&form,
+-	rule.Field(&form.TagIDs, model.Exists[Tag]()),
++	rule.Field(&form.TagIDs,
++		rule.Each(model.Exists[Tag]()),
++	),
+ )
 ```
 
 </td>
@@ -728,15 +809,18 @@ validation.For(&form,
 <tr>
 <td>
 
-```go
-type StoreTags struct {
-	Names []string `json:"names"`
-}
+```diff
+ type StoreTags struct {
+ 	Names []string `json:"names"`
+ }
 
-var form StoreTags
-r.ValidateInto(&form,
-	rule.Field(&form.Names, model.Unique[Tag]()),
-)
+ var form StoreTags
+ r.ValidateInto(&form,
+-	rule.Field(&form.Names, model.Unique[Tag]()),
++	rule.Field(&form.Names,
++		rule.Each(model.Unique[Tag]("name")),
++	),
+ )
 ```
 
 </td>
@@ -745,35 +829,32 @@ r.ValidateInto(&form,
 <tr>
 <td>
 
-```go
-type Author struct{ ID int64 }
+```diff
+ type Author struct{ ID int64 }
 
-var form struct{ Author Author }
-validation.Validate(ctx, &form,
-	rule.Field(&form.Author,
-		rule.Exists("users", "id").Where("active", true),
-	),
-)
+ var form struct{ Author Author }
+ validation.Validate(ctx, &form,
+-	rule.Field(&form.Author,
++	rule.Field(&form.Author.ID,
+ 		rule.Exists("users", "id").Where("active", true),
+ 	),
+ )
 ```
 
 </td>
-<td><code>rule.Exists on struct { Author requests.Author }.Author fails for every value, without a query: it can't compare requests.Author with a column</code></td>
+<td><code>rule.Exists on struct { Author requests.Author }.Author fails for every value, without a query, since it can't compare a struct with a column: give the rule to the field of requests.Author whose value the column holds</code></td>
 </tr>
 </tbody>
 </table>
 
-The framework has no message that tells what is wrong, so the report is in the linter's own words, at the rule. To fix a list, give the rule to its elements:
-
-```go
-rule.Field(&form.TagIDs, rule.Max(20), rule.Each(model.Exists[Tag]()))
-```
+The framework has no message that tells what is wrong, so the report is in the linter's own words, at the rule. A `rule.Max` for the number of elements goes beside the `rule.Each`.
 
 | Question | Answer |
 | --- | --- |
 | Which types are reported | A list, a map, and a struct, also behind a pointer or in a `validation.Sometimes`. An empty list fails too. A field that is missing or null has no value, so the rule doesn't run |
 | Which types the rules compare | A bool, a number, and a string, also of a named type, a `driver.Valuer`, such as `uuid.UUID` or `date.Date`, and a type that writes and reads text, such as `time.Time`, unless its pointer is a `sql.Scanner` |
-| When the report names `rule.Each` | When the rule can compare the elements: those of a list or of a map with string keys. It doesn't for a struct, or for a list of structs: give the rule to a field inside instead. It doesn't for bytes either, such as a `[]byte`, a `json.RawMessage`, or a `[32]byte`, since the rule would look for each byte |
-| Why `model.Unique` needs a column there | Without one, it takes the column from the field's name. An element has none, so the framework panics |
+| When the report names `rule.Each` | When the rule can compare the elements: those of a list or of a map with string keys. It doesn't for a struct, or for a list of structs: give the rule to a field inside instead. When a pointer or a list holds the struct, do that in a `Rules` method of the struct. It doesn't for bytes either, such as a `[]byte`, a `json.RawMessage`, or a `[32]byte`, since the rule would look for each byte |
+| Why `model.Unique` needs a column in a `rule.Each` | Without one, it takes the column from the field's name. An element has none, so the framework panics |
 | Which rules are read | One written in the call, where a `rule.Each` is read too. `Where`, `WhereGroup`, `Ignore`, `IgnoreCase`, and `Message` don't change the value that a rule compares |
 
 > [!NOTE]
@@ -791,15 +872,19 @@ rule.Field(&form.TagIDs, rule.Max(20), rule.Each(model.Exists[Tag]()))
 <tr>
 <td>
 
-```go
-type StorePost struct {
-	Tags []string `json:"tags"`
-}
+```diff
+ type StorePost struct {
+ 	Tags []string `json:"tags"`
+ }
 
-var form StorePost
-validation.For(&form,
-	rule.Field(&form.Tags, rule.Max(5), rule.Distinct),
-)
+ var form StorePost
+ validation.For(&form,
+-	rule.Field(&form.Tags, rule.Max(5), rule.Distinct),
++	rule.Field(&form.Tags,
++		rule.Max(5),
++		rule.Each(rule.Distinct),
++	),
+ )
 ```
 
 </td>
@@ -808,27 +893,45 @@ validation.For(&form,
 <tr>
 <td>
 
-```go
-type OrderLine struct{ SKU string }
+```diff
+ type OrderLine struct{ SKU string }
 
-func (l *OrderLine) Rules() validation.Rules {
-	return validation.For(l,
-		rule.Field(&l.SKU, rule.Distinct),
-	)
-}
+-func (l *OrderLine) Rules() validation.Rules {
+-	return validation.For(l,
+-		rule.Field(&l.SKU, rule.Distinct),
+-	)
+-}
+-
+ type StoreOrder struct{ Lines []OrderLine }
++
++func (f *StoreOrder) Rules() validation.Rules {
++	return validation.For(f,
++		rule.Field(&f.Lines, rule.Func(f.distinct)),
++	)
++}
++
++func (f *StoreOrder) distinct(
++	_ context.Context, field validation.Field,
++) error {
++	seen := map[string]bool{}
++	for _, line := range f.Lines {
++		if seen[line.SKU] {
++			return field.Fail("Two lines have one SKU.")
++		}
++		seen[line.SKU] = true
++	}
++
++	return nil
++}
 ```
 
 </td>
-<td><code>rule.Distinct on requests.OrderLine.SKU never fails: outside rule.Each, it has no other value to compare with</code></td>
+<td><code>rule.Distinct on requests.OrderLine.SKU never fails, since it compares only the values that one rule.Each gives it, and here no rule.Each does</code></td>
 </tr>
 </tbody>
 </table>
 
-The report is in the linter's own words, at the rule. To fix a list, give the rule to its elements:
-
-```go
-rule.Field(&form.Tags, rule.Max(5), rule.Each(rule.Distinct))
-```
+The report is in the linter's own words, at the rule. It names no fix for a field that isn't a list of plain values, since only the form that holds the other values can compare them.
 
 | Question | Answer |
 | --- | --- |
@@ -848,15 +951,19 @@ rule.Field(&form.Tags, rule.Max(5), rule.Each(rule.Distinct))
 <tr>
 <td>
 
-```go
-type StoreAlbum struct {
-	Photos []*web.Upload `json:"photos"`
-}
+```diff
+ type StoreAlbum struct {
+ 	Photos []*web.Upload `json:"photos"`
+ }
 
-var form StoreAlbum
-r.ValidateInto(&form,
-	rule.Field(&form.Photos, rule.Required, rule.Image),
-)
+ var form StoreAlbum
+ r.ValidateInto(&form,
+ 	rule.Field(&form.Photos,
+ 		rule.Required,
+-		rule.Image,
++		rule.Each(rule.Image),
+ 	),
+ )
 ```
 
 </td>
@@ -865,15 +972,20 @@ r.ValidateInto(&form,
 <tr>
 <td>
 
-```go
-var form struct{ Pair [2]*web.Upload }
-validation.For(&form,
-	rule.Field(&form.Pair, rule.Mimes("pdf")),
-)
+```diff
+-var form struct{ Pair [2]*web.Upload }
++var form struct{ Pair []*web.Upload }
+ validation.For(&form,
+-	rule.Field(&form.Pair, rule.Mimes("pdf")),
++	rule.Field(&form.Pair,
++		rule.Max(2),
++		rule.Each(rule.Mimes("pdf")),
++	),
+ )
 ```
 
 </td>
-<td><code>rule.Mimes on struct { Pair [2]*web.Upload }.Pair fails for every value: it checks one upload, not [2]*web.Upload</code></td>
+<td><code>rule.Mimes on struct { Pair [2]*web.Upload }.Pair fails for every value, since it checks one upload, not [2]*web.Upload: declare the field as []*web.Upload, and put the rule in a rule.Each, beside a rule.Max(2)</code></td>
 </tr>
 </tbody>
 </table>
@@ -887,7 +999,7 @@ rule.Field(&form.Photos, rule.Max(10), rule.Each(rule.Image, rule.Max(2048)))
 | Question | Answer |
 | --- | --- |
 | Which types are reported | A slice, an array, and a map, of any elements, also behind a pointer or in a `validation.Sometimes`. A field that is missing or null has no value, so the rule doesn't run |
-| When the report names `rule.Each` | When a request can bind an upload to each element: in a `[]*web.Upload`, and in a map of `*web.Upload` with string keys. A request with a list of uploads for an array, or for a list type of your own, is refused before the rules run: use a `[]*web.Upload`. Calls of `QueryInto` and `validation.Validate` have no uploads that the rules can read, so it isn't named there |
+| When the report names `rule.Each` | When a request can bind an upload to each element: in a `[]*web.Upload`, and in a map of `*web.Upload` with string keys. A request with a list of uploads for an array, or for a list type of your own, is refused before the rules run, so the report says to declare the field as a `[]*web.Upload`. An array has room for a fixed number of uploads, which a `rule.Max` then checks. Calls of `QueryInto` and `validation.Validate` have no uploads that the rules can read, so it isn't named there |
 
 #### A date rule on another kind of date
 
@@ -901,15 +1013,16 @@ A `date.Date` is a day, and a `time.Time` is a moment. A form's fields are fille
 <tr>
 <td>
 
-```go
-type StoreEvent struct {
-	StartsAt time.Time `json:"starts_at"`
-}
+```diff
+ type StoreEvent struct {
+ 	StartsAt time.Time `json:"starts_at"`
+ }
 
-var form StoreEvent
-r.ValidateInto(&form,
-	rule.Field(&form.StartsAt, rule.Required, rule.Date),
-)
+ var form StoreEvent
+ r.ValidateInto(&form,
+-	rule.Field(&form.StartsAt, rule.Required, rule.Date),
++	rule.Field(&form.StartsAt, rule.Required, rule.DateTime),
+ )
 ```
 
 </td>
@@ -918,55 +1031,65 @@ r.ValidateInto(&form,
 <tr>
 <td>
 
-```go
-type StoreLease struct {
-	SignedAt time.Time `json:"signed_at"`
-	StartsOn date.Date `json:"starts_on"`
-}
+```diff
+ type StoreLease struct {
+-	SignedAt time.Time `json:"signed_at"`
++	SignedAt date.Date `json:"signed_at"`
+ 	StartsOn date.Date `json:"starts_on"`
+ }
 
-var form StoreLease
-r.ValidateInto(&form,
-	rule.Field(&form.StartsOn, rule.AfterOrEqual(&form.SignedAt)),
-)
+ var form StoreLease
+ r.ValidateInto(&form,
+ 	rule.Field(&form.StartsOn,
+ 		rule.AfterOrEqual(&form.SignedAt),
+ 	),
+ )
 ```
 
 </td>
-<td><code>rule.AfterOrEqual on requests.StoreLease.starts_on fails for every value: it can't compare date.Date with time.Time, which requests.StoreLease.signed_at holds</code></td>
+<td><code>rule.AfterOrEqual on requests.StoreLease.starts_on fails for every value, since it can't compare date.Date with time.Time, which requests.StoreLease.signed_at holds: make both a date.Date, or both a time.Time</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-var form struct{ EndsOn date.Date }
-validation.For(&form,
-	rule.Field(&form.EndsOn, rule.After(time.Now())),
-)
+```diff
+ var form struct{ EndsOn date.Date }
+ validation.For(&form,
+-	rule.Field(&form.EndsOn, rule.After(time.Now())),
++	rule.Field(&form.EndsOn, rule.After(date.Today(r))),
+ )
 ```
 
 </td>
-<td><code>rule.After on struct { EndsOn date.Date }.EndsOn fails for every value: it can't compare date.Date with time.Time</code></td>
+<td><code>rule.After on struct { EndsOn date.Date }.EndsOn fails for every value, since it can't compare date.Date with time.Time: convert the time.Time with date.Of, which gives the day in its time zone</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-var form struct{ Birthday date.Date }
-validation.For(&form,
-	rule.Field(&form.Birthday, rule.DateFormat("02/01/2006")),
-)
+```diff
+ var form struct{ Birthday date.Date }
+ validation.For(&form,
+ 	rule.Field(&form.Birthday,
+ 		rule.Required,
+-		rule.DateFormat("2006-01-02"),
+ 	),
+ )
 ```
 
 </td>
-<td><code>rule.DateFormat on struct { Birthday date.Date }.Birthday fails for every value: it checks text, not date.Date</code></td>
+<td><code>rule.DateFormat on struct { Birthday date.Date }.Birthday fails for every value, since it checks text, and the field holds a date.Date, which input writes as 2006-01-02: remove the rule</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-var form struct{ Holidays []date.Date }
-validation.For(&form,
-	rule.Field(&form.Holidays, rule.TodayOrAfter),
-)
+```diff
+ var form struct{ Holidays []date.Date }
+ validation.For(&form,
+-	rule.Field(&form.Holidays, rule.TodayOrAfter),
++	rule.Field(&form.Holidays,
++		rule.Each(rule.TodayOrAfter),
++	),
+ )
 ```
 
 </td>
@@ -975,17 +1098,14 @@ validation.For(&form,
 </tbody>
 </table>
 
-The report is in the linter's own words, at the rule. To compare a day with a moment, make both of one type, such as `date.Today(r)` for a `date.Date`:
-
-```go
-rule.Field(&form.EndsOn, rule.After(date.Today(r)))
-```
+The report is in the linter's own words, at the rule. To compare a day with a moment, make both of one type. `date.Of` gives the day of a `time.Time` in the time's own zone, so `date.Of(time.Now())` is the server's day. `date.Today(r)` is the day of the application's clock, and `date.TodayIn` that of a user's zone. A request must then write the field in another form: a `date.Date` as `2006-01-02`, and a `time.Time` in RFC 3339. To take a date in a form such as `02/01/2006`, declare the field as a `string`, with `rule.DateFormat`, and parse it yourself.
 
 | Question | Answer |
 | --- | --- |
 | Which fields each rule reads | `rule.Date` a `date.Date`, `rule.DateTime` a `time.Time`, and `rule.DateFormat` neither. `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, `rule.DateEquals`, `rule.AfterToday`, `rule.TodayOrAfter`, `rule.BeforeToday`, and `rule.TodayOrBefore` read both. All of them read a `string`, also of a named type. A pointer or a `validation.Sometimes` counts as the type inside |
 | What of a type of your own | `type Stamp time.Time`, or a struct that embeds a `time.Time`, is another type. No date rule reads it |
 | Which comparisons are reported | One of a `date.Date` with a `time.Time`, whether the rule is given a field or a value, and one with a field that never holds a date, such as an `int`. The rules on today's date compare the day of both kinds |
+| How to compare a `time.Time` field with a day `d` | By a midnight. For the day itself to pass or fail as a whole, the rule must fit: `rule.AfterOrEqual(d.In(zone))` for from `d` on, `rule.AfterOrEqual(d.AddDays(1).In(zone))` for after `d`, `rule.Before(d.In(zone))` for before `d`, and `rule.Before(d.AddDays(1).In(zone))` for until the end of `d`. For the day `d` alone, give the first and the last of these |
 | What a field without a value does | The framework doesn't check one that is missing, null, or blank |
 | Whether a `date.Date` or a `time.Time` needs `rule.Date` or `rule.DateTime` | No. The framework refuses any other text before the rules run |
 
@@ -1003,35 +1123,35 @@ rule.Field(&form.EndsOn, rule.After(date.Today(r)))
 <tr>
 <td>
 
-```go
-type StoreEvent struct {
-	Public   bool      `json:"public"`
-	StartsAt time.Time `json:"starts_at"`
-	EndsAt   time.Time `json:"ends_at"`
-}
+```diff
+ type StoreEvent struct {
+ 	Public bool `json:"public"`
+ }
 
-var form StoreEvent
-validation.For(&form,
-	rule.Field(&form.Public, rule.Max(1)),
-)
+ var form StoreEvent
+ validation.For(&form,
+-	rule.Field(&form.Public, rule.Required, rule.Max(1)),
++	rule.Field(&form.Public, rule.Required),
+ )
 ```
 
 </td>
-<td><code>rule.Max on requests.StoreEvent.public fails for every value: it needs a size, and bool has none</code></td>
+<td><code>rule.Max on requests.StoreEvent.public fails for every value, since it needs a size, and bool has none: remove the rule, or use rule.Accepted or rule.Declined if one value is wrong</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type StoreEvent struct {
-	StartsAt time.Time `json:"starts_at"`
-	EndsAt   time.Time `json:"ends_at"`
-}
+```diff
+ type StoreEvent struct {
+ 	StartsAt time.Time `json:"starts_at"`
+ 	EndsAt   time.Time `json:"ends_at"`
+ }
 
-var form StoreEvent
-validation.For(&form,
-	rule.Field(&form.EndsAt, rule.GT(&form.StartsAt)),
-)
+ var form StoreEvent
+ validation.For(&form,
+-	rule.Field(&form.EndsAt, rule.GT(&form.StartsAt)),
++	rule.Field(&form.EndsAt, rule.After(&form.StartsAt)),
+ )
 ```
 
 </td>
@@ -1040,38 +1160,41 @@ validation.For(&form,
 <tr>
 <td>
 
-```go
-type StoreRoom struct {
-	Guests  int  `json:"guests"`
-	Limited bool `json:"limited"`
-}
+```diff
+ type StoreRoom struct {
+ 	Guests  int  `json:"guests"`
+ 	Beds    int  `json:"beds"`
+ 	Limited bool `json:"limited"`
+ }
 
-var form StoreRoom
-validation.For(&form,
-	rule.Field(&form.Guests, rule.LTE(&form.Limited)),
-)
+ var form StoreRoom
+ validation.For(&form,
+-	rule.Field(&form.Guests, rule.LTE(&form.Limited)),
++	rule.Field(&form.Guests, rule.LTE(&form.Beds)),
+ )
 ```
 
 </td>
-<td><code>rule.LTE on requests.StoreRoom.guests fails for every value: it needs a size, and bool has none, which requests.StoreRoom.limited holds</code></td>
+<td><code>rule.LTE on requests.StoreRoom.guests fails for every value, since it compares two sizes, and bool, the type of requests.StoreRoom.limited, has none: give it a field that holds a number</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type StoreOffer struct {
-	Minimum string `json:"minimum"`
-	Maximum int    `json:"maximum"`
-}
+```diff
+ type StoreOffer struct {
+-	Minimum string `json:"minimum"`
++	Minimum int    `json:"minimum"`
+ 	Maximum int    `json:"maximum"`
+ }
 
-var form StoreOffer
-validation.For(&form,
-	rule.Field(&form.Maximum, rule.GT(&form.Minimum)),
-)
+ var form StoreOffer
+ validation.For(&form,
+ 	rule.Field(&form.Maximum, rule.GT(&form.Minimum)),
+ )
 ```
 
 </td>
-<td><code>rule.GT on requests.StoreOffer.maximum fails for every value: it can't compare the value of int with the length of string</code></td>
+<td><code>rule.GT on requests.StoreOffer.maximum fails for every value, since it can't compare the value of int with the length of string, which requests.StoreOffer.minimum holds: make requests.StoreOffer.minimum a number, such as int, if it holds one</code></td>
 </tr>
 </tbody>
 </table>
@@ -1083,7 +1206,7 @@ The framework has no message that tells what is wrong, so the report is in the l
 | Which types have no size | A `bool`, a type made from one, a `time.Time`, a `date.Date`, and any other struct that reads text, such as a `netip.Addr`, but for the two numbers below, also behind a pointer or in a `validation.Sometimes` |
 | Which types are measured, and by what | A string by its length, an integer, a float, a `numeric.Decimal`, and a `big.Int` by their value, and a slice, an array, and a map by the number of their items. A `uuid.UUID` is an array, so its size is always 16 |
 | Does another rule on the field change that | No. `rule.Integer` or `rule.Numeric` on a `string` leaves it measured by its length. To compare numbers, give the field a number's type |
-| When the report names another rule | When `rule.GT` or the like has two fields that are both a `time.Time`, or both a `date.Date`. `rule.After` and its siblings compare those |
+| When the report names `rule.After` or one of its siblings | Always when `rule.GT` or the like has two fields that are both a `time.Time`, or both a `date.Date`. It is named too for a text that is compared with a date, since these rules read a date in a text. A single date with a `rule.Max` or the like may need no rule, or one of these |
 | What a field without a value does | The framework doesn't check one that is missing or null. A `false` is a value |
 
 ## When it stays silent
