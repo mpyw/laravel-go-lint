@@ -19,7 +19,7 @@ type Changed[T any] struct{ Model T }
 func (Changed[T]) BroadcastOn() []broadcast.Channel { return orders() }
 
 // BroadcastWith gives the payload.
-func (Changed[T]) BroadcastWith() map[string]any { return nil } // want `the framework never calls the BroadcastWith method of method\.Changed\[T\], since its signature isn't BroadcastWith\(\) any, `
+func (Changed[T]) BroadcastWith() map[string]any { return nil } // want `the framework never calls the BroadcastWith method of method\.Changed\[T\], since it has another signature, so .*: declare it as BroadcastWith\(\) any$`
 
 // A Report is never broadcast, so its methods are its own.
 type Report struct{ ID int64 }

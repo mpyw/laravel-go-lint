@@ -42,11 +42,17 @@ var Routes = []func() notification.Routes{
 	func() notification.Routes {
 		return notification.Routes{
 			"mail":  mail.Addr("ops@example.com"),
-			channel: "https://hooks.slack.com/services/T0/B0/XXXX", // want `the slack route in notification\.Routes is a string, but the channel takes a slack\.Route`
+			channel: "https://hooks.slack.com/services/T0/B0/XXXX", // want `the slack route in notification\.Routes is a string, but the channel takes a slack\.Route(?<hint> \(put a webhook's URL in slack\.Route\{Webhook: \.\.\.\}, or a channel in slack\.Route\{Channel: \.\.\.\}\))$`
 		}
 	},
 	func() notification.Routes {
 		return notification.Routes{"mail": mail.Addr("ops@example.com"), "sms": "+15555550123", "slack": slack.Route{Channel: "#ops"}}
+	},
+	func() notification.Routes {
+		return notification.Routes{"slack": Phone("#ops")} // want `the slack route in notification\.Routes is a ondemand\.Phone, but the channel takes a slack\.Route$`
+	},
+	func() notification.Routes {
+		return notification.Routes{"slack": slack.Route{Webhook: "https://hooks.slack.com/services/T0/B0/XXXX"}}
 	},
 	// No message is for such a channel.
 	func() notification.Routes { return notification.Routes{"discord": 1} },

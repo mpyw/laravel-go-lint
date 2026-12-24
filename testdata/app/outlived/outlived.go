@@ -39,7 +39,7 @@ var Handlers = []func(r *web.Request) error{
 			laravel.Background(tx, func(context.Context) error {
 				Ran()
 
-				return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+				return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
 			})
 
 			return nil
@@ -61,7 +61,34 @@ var Handlers = []func(r *web.Request) error{
 			return db.AfterCommit(tx, func(context.Context) error {
 				Ran()
 
-				return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+				return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
+			})
+		})
+	},
+	func(r *web.Request) error {
+		return db.Transaction(r, func(tx context.Context) error {
+			return db.AfterCommit(tx, func(ctx context.Context) error {
+				Ran()
+
+				return model.Create(tx, &Order{ID: 1}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+			})
+		})
+	},
+	func(r *web.Request) error {
+		return db.Transaction(r, func(tx context.Context) error {
+			return db.AfterCommit(tx, func(_ context.Context) error {
+				Ran()
+
+				return model.Create(tx, &Order{ID: 2}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
+			})
+		})
+	},
+	func(r *web.Request) error {
+		return db.Transaction(r, func(tx context.Context) error {
+			return db.AfterCommit(tx, func(ctx context.Context) error {
+				Ran()
+
+				return model.Create(ctx, &Order{})
 			})
 		})
 	},
@@ -79,7 +106,7 @@ var Handlers = []func(r *web.Request) error{
 			again := tx
 			laravel.Background(again, func(context.Context) error {
 				Ran()
-				_, err := db.Exec(again, "delete from orders") // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+				_, err := db.Exec(again, "delete from orders") // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of again\))$`
 
 				return err
 			})
@@ -96,7 +123,7 @@ var Handlers = []func(r *web.Request) error{
 				Ran()
 
 				return db.Transaction(
-					tx, // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+					tx, // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
 					func(ctx context.Context) error { return model.Create(ctx, &Order{}) },
 				)
 			})
@@ -111,7 +138,7 @@ var Handlers = []func(r *web.Request) error{
 				laravel.Background(inner, func(context.Context) error {
 					Ran()
 
-					return model.Create(outer, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+					return model.Create(outer, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of outer\))$`
 				})
 
 				return nil
@@ -124,7 +151,7 @@ var Handlers = []func(r *web.Request) error{
 				laravel.Background(inner, func(context.Context) error {
 					Ran()
 
-					return model.Create(inner, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+					return model.Create(inner, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of inner\))$`
 				})
 
 				return nil
@@ -136,7 +163,7 @@ var Handlers = []func(r *web.Request) error{
 		return db.Transaction(r, func(tx context.Context) error {
 			laravel.Background(tx, func(context.Context) error {
 				Ran()
-				_, err := db.Table("orders").Where("id", ">", 1).Count(tx) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+				_, err := db.Table("orders").Where("id", ">", 1).Count(tx) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
 
 				return err
 			})
@@ -148,7 +175,7 @@ var Handlers = []func(r *web.Request) error{
 		return db.Transaction(r, func(tx context.Context) error {
 			laravel.Background(tx, func(context.Context) error {
 				Ran()
-				_, err := model.Query[Order]().Where("id", ">", 1).Get(tx) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+				_, err := model.Query[Order]().Where("id", ">", 1).Get(tx) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
 
 				return err
 			})
@@ -160,7 +187,7 @@ var Handlers = []func(r *web.Request) error{
 		return db.Transaction(r, func(tx context.Context) error {
 			laravel.Background(tx, func(context.Context) error {
 				Ran()
-				_, err := db.Table("orders").Value[time.Duration](tx, "id") // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+				_, err := db.Table("orders").Value[time.Duration](tx, "id") // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
 
 				return err
 			})
@@ -209,7 +236,7 @@ var Handlers = []func(r *web.Request) error{
 			laravel.Background(tx, func(context.Context) error {
 				Ran()
 
-				return announce(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+				return announce(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
 			})
 
 			return nil
@@ -222,7 +249,7 @@ var Handlers = []func(r *web.Request) error{
 				laravel.Background(ctx, func(context.Context) error {
 					Ran()
 
-					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
 				})
 
 				return nil
@@ -237,7 +264,7 @@ var Handlers = []func(r *web.Request) error{
 				_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(context.Context) (int, error) {
 					Ran()
 
-					return model.Query[Order]().Count(tx) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit`
+					return model.Query[Order]().Count(tx) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(name the context of this function literal, and use it instead of tx\))$`
 				})
 
 				return err

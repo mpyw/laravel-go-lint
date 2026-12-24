@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/event/channel"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
@@ -255,27 +256,42 @@ func (c checker) check(b built) {
 		c.report(b.mail, channel.Mail.Refuses(c.notifiable))
 	}
 	for _, e := range b.channels {
-		c.report(e, c.listed(info.Types[e]))
+		c.report(e, c.listed(e))
 	}
 }
 
-// listed returns the framework's words for a message in Channels, or "" when it
+// listed returns the framework's words for the message e in Channels, or "" when it
 // may be sent. It looks the channel up by the exact type of the message
 // (notification/notification.go:317), so a nil has none. Nor has a pointer to the
 // message of a channel that every application has, unless the application has
 // made a channel for the pointer too.
-func (c checker) listed(message types.TypeAndValue) string {
+func (c checker) listed(e ast.Expr) string {
+	message := c.pass.TypesInfo.Types[e]
 	spelled := jobtype.Spell(message.Type)
 	for _, ch := range channel.Listed {
 		if spelled == ch.Message {
 			return ch.Refuses(c.notifiable)
 		}
 		if message.IsNil() || spelled == "*"+ch.Message && !c.hasChannel(spelled) {
-			return schema.TypeWords("no channel sends %s: register the channel's package, or add the channel to Options.NotificationChannels", message.Type)
+			return hint.Add(schema.TypeWords("no channel sends %s: register the channel's package, or add the channel to Options.NotificationChannels", message.Type), unsent(e, message))
 		}
 	}
 
 	return ""
+}
+
+// unsent returns the hint for the message e, a nil or a pointer. What the framework says
+// to do is wrong for both: the channel is there, and sends the value.
+func unsent(e ast.Expr, message types.TypeAndValue) string {
+	if message.IsNil() {
+		return "remove the nil"
+	}
+	fix := "put a * before it"
+	if _, ok := ast.Unparen(e).(*ast.UnaryExpr); ok {
+		fix = "remove the &"
+	}
+
+	return schema.TypeWords(fix+": a channel sends %s", types.Unalias(message.Type).(*types.Pointer).Elem())
 }
 
 // hasChannel reports whether the package makes a channel whose messages are of the

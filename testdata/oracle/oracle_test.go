@@ -155,7 +155,7 @@ var otherWant = regexp.MustCompile(`(//|/\*)\s*want\b`)
 
 // readWants reads the want comments of file by the line that the case
 // holding each, the innermost function around it, starts on. The analyzer's
-// suggestion of a near name is its own, so the patterns drop it.
+// hint after the framework's words is its own, so the patterns drop it.
 func readWants(file string) (map[int][]*regexp.Regexp, error) {
 	src, err := os.ReadFile(file)
 	if err != nil {
@@ -193,8 +193,9 @@ func readWants(file string) (map[int][]*regexp.Regexp, error) {
 				return nil, fmt.Errorf("%s:%d: %w", file, i+1, err)
 			}
 			pattern, _ := strconv.Unquote(quoted)
-			if at := strings.Index(pattern, "did you mean"); at >= 0 {
-				pattern = strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(pattern[:at], `\(`), ".*"), " ")
+			pattern, err = Hintless(pattern)
+			if err != nil {
+				return nil, fmt.Errorf("%s:%d: %w", file, i+1, err)
 			}
 			start, inCase := caseOf[i+1]
 			if !inCase {

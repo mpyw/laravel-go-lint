@@ -49,22 +49,22 @@ func greetPointer(e model.Created[*User]) Greeting {
 // an application with it.
 var Listeners = []func() laravel.Listener{
 	func() laravel.Listener {
-		return laravel.Listen(run[model.Created[*User]]) // want `the listener for model\.Created\[\*listener\.User\] never runs: the model package dispatches model\.Created\[listener\.User\]$`
+		return laravel.Listen(run[model.Created[*User]]) // want `the listener for model\.Created\[\*listener\.User\] never runs, since the model package dispatches model\.Created\[listener\.User\]: declare the listener's event as model\.Created\[listener\.User\]$`
 	},
 	func() laravel.Listener {
-		return laravel.Listen(renamed) // want `the listener for model\.Updated\[\*listener\.User\] never runs: the model package dispatches model\.Updated\[listener\.User\]$`
+		return laravel.Listen(renamed) // want `the listener for model\.Updated\[\*listener\.User\] never runs, since the model package dispatches model\.Updated\[listener\.User\]: declare the listener's event as model\.Updated\[listener\.User\]$`
 	},
 	func() laravel.Listener {
-		return laravel.ListenAtDispatch(run[model.Deleted[*User]]) // want `the listener for model\.Deleted\[\*listener\.User\] never runs: the model package dispatches model\.Deleted\[listener\.User\]$`
+		return laravel.ListenAtDispatch(run[model.Deleted[*User]]) // want `the listener for model\.Deleted\[\*listener\.User\] never runs, since the model package dispatches model\.Deleted\[listener\.User\]: declare the listener's event as model\.Deleted\[listener\.User\]$`
 	},
 	func() laravel.Listener {
-		return laravel.Listen(run[*UserCreated]) // want `the listener for \*listener\.UserCreated never runs: the model package dispatches model\.Created\[listener\.User\]$`
+		return laravel.Listen(run[*UserCreated]) // want `the listener for \*listener\.UserCreated never runs, since the model package dispatches model\.Created\[listener\.User\]: declare the listener's event as model\.Created\[listener\.User\]$`
 	},
 	func() laravel.Listener {
-		return laravel.Listen(run[model.Created[any]]) // want `the listener for model\.Created\[any\] never runs: a model is a struct, so the model package dispatches no such event$`
+		return laravel.Listen(run[model.Created[any]]) // want `the listener for model\.Created\[any\] never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model\.Created\[models\.User\]$`
 	},
 	func() laravel.Listener {
-		return laravel.ListenQueued(greetPointer) // want `the listener for model\.Created\[\*listener\.User\] never runs: the model package dispatches model\.Created\[listener\.User\]$`
+		return laravel.ListenQueued(greetPointer) // want `the listener for model\.Created\[\*listener\.User\] never runs, since the model package dispatches model\.Created\[listener\.User\]: declare the listener's event as model\.Created\[listener\.User\]$`
 	},
 	func() laravel.Listener { return laravel.Listen(run[model.Created[User]]) },
 	func() laravel.Listener { return laravel.Listen(run[UserCreated]) },
@@ -78,10 +78,10 @@ var Listeners = []func() laravel.Listener{
 // dispatches the events of a User to it.
 var Bound = []func() event.Listener{
 	func() event.Listener {
-		return event.Listen(run[model.Created[*User]]) // want `the listener for model\.Created\[\*listener\.User\] never runs: the model package dispatches model\.Created\[listener\.User\]$`
+		return event.Listen(run[model.Created[*User]]) // want `the listener for model\.Created\[\*listener\.User\] never runs, since the model package dispatches model\.Created\[listener\.User\]: declare the listener's event as model\.Created\[listener\.User\]$`
 	},
 	func() event.Listener {
-		return event.ListenAtDispatch(run[model.Deleted[**User]]) // want `the listener for model\.Deleted\[\*\*listener\.User\] never runs: the model package dispatches model\.Deleted\[listener\.User\]$`
+		return event.ListenAtDispatch(run[model.Deleted[**User]]) // want `the listener for model\.Deleted\[\*\*listener\.User\] never runs, since the model package dispatches model\.Deleted\[listener\.User\]: declare the listener's event as model\.Deleted\[listener\.User\]$`
 	},
 	func() event.Listener { return event.Listen(run[model.Created[User]]) },
 	func() event.Listener { return event.ListenAtDispatch(run[model.Deleted[User]]) },

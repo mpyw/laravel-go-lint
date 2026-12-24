@@ -17,6 +17,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/calls"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
@@ -1233,7 +1234,7 @@ func (ch *checker) report(at ast.Node, format string, args ...any) {
 func (ch *checker) reportName(s str, name string, names []string, fix func(near string) string, format string, args ...any) {
 	d := analysis.Diagnostic{Pos: s.expr.Pos(), End: s.expr.End(), Message: fmt.Sprintf(format, args...)}
 	if near := suggest.Nearest(name, names); near != "" {
-		d.Message += suggest.Hint(near)
+		d.Message = hint.Add(d.Message, suggest.Hint(near))
 		if lit, ok := ast.Unparen(s.expr).(*ast.BasicLit); ok && fix != nil {
 			replaced := fix(near)
 			d.SuggestedFixes = []analysis.SuggestedFix{{

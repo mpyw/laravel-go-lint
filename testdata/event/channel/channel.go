@@ -63,6 +63,15 @@ type Shop struct{ ID int64 }
 // MailAddress is the shop's email address.
 func (Shop) MailAddress[T any]() mail.Address { return mail.Address{Email: "shop@example.com"} }
 
+// Boss has the methods of the Team that it embeds.
+type Boss struct{ Team }
+
+// Card has a field in the place of a method, so it can't have the method.
+type Card struct{ SMSNumber string }
+
+// UserPointer is a pointer with a name, which can't have a method.
+type UserPointer *User
+
 // Reachable is anything with an email address.
 type Reachable interface{ MailAddress() mail.Address }
 
@@ -80,7 +89,7 @@ type Paid struct{}
 // Messages builds the email.
 func (Paid) Messages(_ context.Context, _ *User) (notification.Messages, error) {
 	return notification.Messages{
-		Mail: mail.Message{Subject: "Paid", Text: "Thanks."}, // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient`
+		Mail: mail.Message{Subject: "Paid", Text: "Thanks."}, // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient(?<hint> \(give channel\.User a method MailAddress\(\) mail\.Address\))$`
 	}, nil
 }
 
@@ -89,7 +98,7 @@ type Received struct{}
 
 // Messages builds the email.
 func (*Received) Messages(context.Context, *Customer) (notification.Messages, error) {
-	return (notification.Messages{Mail: Receipt{Number: "1"}}), nil // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient`
+	return (notification.Messages{Mail: Receipt{Number: "1"}}), nil // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient(?<hint> \(give channel\.User a method MailAddress\(\) mail\.Address\))$`
 }
 
 // Texted texts a user.
@@ -97,7 +106,7 @@ type Texted struct{ Body string }
 
 // Messages builds the text.
 func (n Texted) Messages(context.Context, *User) (notification.Messages, error) {
-	return notification.Messages{Channels: []any{sms.Text{Body: n.Body}}}, nil // want `\*channel\.User can't receive the sms channel: implement sms\.Notifiable`
+	return notification.Messages{Channels: []any{sms.Text{Body: n.Body}}}, nil // want `\*channel\.User can't receive the sms channel: implement sms\.Notifiable(?<hint> \(give channel\.User a method SMSNumber\(\) string\))$`
 }
 
 // Posted posts to a user's Slack.
@@ -105,7 +114,7 @@ type Posted struct{}
 
 // Messages builds the post.
 func (Posted) Messages(context.Context, *User) (notification.Messages, error) {
-	return notification.Messages{Channels: []any{0: slack.Message{Text: "Paid"}}}, nil // want `\*channel\.User can't receive the slack channel: implement slack\.Notifiable`
+	return notification.Messages{Channels: []any{0: slack.Message{Text: "Paid"}}}, nil // want `\*channel\.User can't receive the slack channel: implement slack\.Notifiable(?<hint> \(give channel\.User a method SlackRoute\(\) slack\.Route\))$`
 }
 
 // Everything is on each channel. Each send stops at the email.
@@ -116,10 +125,10 @@ func (Everything) Messages(context.Context, *User) (notification.Messages, error
 	text := sms.Text{Body: "Paid"}
 
 	return notification.Messages{
-		Mail: Receipt{Number: "1"}, // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient`
+		Mail: Receipt{Number: "1"}, // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient(?<hint> \(give channel\.User a method MailAddress\(\) mail\.Address\))$`
 		Channels: []any{
-			text,                        // want `\*channel\.User can't receive the sms channel: implement sms\.Notifiable`
-			slack.Message{Text: "Paid"}, // want `\*channel\.User can't receive the slack channel: implement slack\.Notifiable`
+			text,                        // want `\*channel\.User can't receive the sms channel: implement sms\.Notifiable(?<hint> \(give channel\.User a method SMSNumber\(\) string\))$`
+			slack.Message{Text: "Paid"}, // want `\*channel\.User can't receive the slack channel: implement slack\.Notifiable(?<hint> \(give channel\.User a method SlackRoute\(\) slack\.Route\))$`
 		},
 	}, nil
 }
@@ -129,7 +138,7 @@ type ToValue struct{}
 
 // Messages builds the email.
 func (ToValue) Messages(context.Context, Owner) (notification.Messages, error) {
-	return notification.Messages{Mail: Receipt{Number: "1"}}, nil // want `channel\.Owner can't receive the mail channel: implement mail\.Recipient`
+	return notification.Messages{Mail: Receipt{Number: "1"}}, nil // want `channel\.Owner can't receive the mail channel: implement mail\.Recipient(?<hint> \(take a \*channel\.Owner in Messages, since MailAddress has a pointer receiver\))$`
 }
 
 // TeamPaid emails a Team.
@@ -137,7 +146,7 @@ type TeamPaid struct{}
 
 // Messages builds the email.
 func (TeamPaid) Messages(context.Context, *Team) (notification.Messages, error) {
-	return notification.Messages{Mail: Receipt{Number: "1"}}, nil // want `\*channel\.Team can't receive the mail channel: implement mail\.Recipient`
+	return notification.Messages{Mail: Receipt{Number: "1"}}, nil // want `\*channel\.Team can't receive the mail channel: implement mail\.Recipient(?<hint> \(declare the MailAddress method of channel\.Team as MailAddress\(\) mail\.Address\))$`
 }
 
 // TeamTexted texts a Team.
@@ -145,7 +154,7 @@ type TeamTexted struct{}
 
 // Messages builds the text.
 func (TeamTexted) Messages(context.Context, *Team) (notification.Messages, error) {
-	return notification.Messages{Channels: []any{sms.Text{Body: "Paid"}}}, nil // want `\*channel\.Team can't receive the sms channel: implement sms\.Notifiable`
+	return notification.Messages{Channels: []any{sms.Text{Body: "Paid"}}}, nil // want `\*channel\.Team can't receive the sms channel: implement sms\.Notifiable(?<hint> \(declare the SMSNumber method of channel\.Team as SMSNumber\(\) string\))$`
 }
 
 // TeamPosted posts to a Team's Slack.
@@ -153,7 +162,7 @@ type TeamPosted struct{}
 
 // Messages builds the post.
 func (TeamPosted) Messages(context.Context, *Team) (notification.Messages, error) {
-	return notification.Messages{Channels: []any{slack.Message{Text: "Paid"}}}, nil // want `\*channel\.Team can't receive the slack channel: implement slack\.Notifiable`
+	return notification.Messages{Channels: []any{slack.Message{Text: "Paid"}}}, nil // want `\*channel\.Team can't receive the slack channel: implement slack\.Notifiable(?<hint> \(declare the SlackRoute method of channel\.Team as SlackRoute\(\) slack\.Route\))$`
 }
 
 // ShopPaid emails a Shop.
@@ -161,7 +170,47 @@ type ShopPaid struct{}
 
 // Messages builds the email.
 func (ShopPaid) Messages(context.Context, Shop) (notification.Messages, error) {
-	return notification.Messages{Mail: Receipt{Number: "1"}}, nil // want `channel\.Shop can't receive the mail channel: implement mail\.Recipient`
+	return notification.Messages{Mail: Receipt{Number: "1"}}, nil // want `channel\.Shop can't receive the mail channel: implement mail\.Recipient(?<hint> \(declare the MailAddress method of channel\.Shop as MailAddress\(\) mail\.Address\))$`
+}
+
+// BossTexted texts a Boss.
+type BossTexted struct{}
+
+// Messages builds the text.
+func (BossTexted) Messages(context.Context, Boss) (notification.Messages, error) {
+	return notification.Messages{Channels: []any{sms.Text{Body: "Paid"}}}, nil // want `channel\.Boss can't receive the sms channel: implement sms\.Notifiable(?<hint> \(give channel\.Boss a method SMSNumber\(\) string\))$`
+}
+
+// CardTexted texts a Card.
+type CardTexted struct{}
+
+// Messages builds the text.
+func (CardTexted) Messages(context.Context, Card) (notification.Messages, error) {
+	return notification.Messages{Channels: []any{sms.Text{Body: "Paid"}}}, nil // want `channel\.Card can't receive the sms channel: implement sms\.Notifiable$`
+}
+
+// AllPaid emails several users as one notifiable.
+type AllPaid struct{}
+
+// Messages builds the email.
+func (AllPaid) Messages(context.Context, []User) (notification.Messages, error) {
+	return notification.Messages{Mail: Receipt{Number: "1"}}, nil // want `\[\]channel\.User can't receive the mail channel: implement mail\.Recipient$`
+}
+
+// PointerPaid emails a UserPointer.
+type PointerPaid struct{}
+
+// Messages builds the email.
+func (PointerPaid) Messages(context.Context, UserPointer) (notification.Messages, error) {
+	return notification.Messages{Mail: Receipt{Number: "1"}}, nil // want `channel\.UserPointer can't receive the mail channel: implement mail\.Recipient$`
+}
+
+// ReachablePaid emails a pointer to an interface, which has no methods.
+type ReachablePaid struct{}
+
+// Messages builds the email.
+func (ReachablePaid) Messages(context.Context, *Reachable) (notification.Messages, error) {
+	return notification.Messages{Mail: Receipt{Number: "1"}}, nil // want `\*channel\.Reachable can't receive the mail channel: implement mail\.Recipient$`
 }
 
 // Chosen texts a user who wants it, as the framework's docs do.
@@ -175,7 +224,7 @@ func (n Chosen) Messages(_ context.Context, user *User) (notification.Messages, 
 	}
 	if n.Texts {
 		text := sms.Text{Body: "Paid"}
-		messages.Channels = append(messages.Channels, text) // want `\*channel\.User can't receive the sms channel: implement sms\.Notifiable`
+		messages.Channels = append(messages.Channels, text) // want `\*channel\.User can't receive the sms channel: implement sms\.Notifiable(?<hint> \(give channel\.User a method SMSNumber\(\) string\))$`
 	}
 
 	return messages, nil
@@ -187,7 +236,7 @@ type Declared struct{}
 // Messages builds the email.
 func (Declared) Messages(context.Context, *User) (notification.Messages, error) {
 	var messages notification.Messages
-	messages.Mail = Receipt{Number: "1"} // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient`
+	messages.Mail = Receipt{Number: "1"} // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient(?<hint> \(give channel\.User a method MailAddress\(\) mail\.Address\))$`
 
 	return messages, nil
 }
@@ -197,7 +246,7 @@ type Valued struct{}
 
 // Messages builds the email.
 func (Valued) Messages(context.Context, *User) (notification.Messages, error) {
-	var messages = notification.Messages{Mail: Receipt{Number: "1"}} // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient`
+	var messages = notification.Messages{Mail: Receipt{Number: "1"}} // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient(?<hint> \(give channel\.User a method MailAddress\(\) mail\.Address\))$`
 
 	return messages, nil
 }
@@ -211,17 +260,17 @@ func (n Switched) Messages(ctx context.Context, _ *User) (notification.Messages,
 	messages := notification.Messages{}
 	switch {
 	case n.Email:
-		messages.Mail = Receipt{Number: "1"} // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient`
+		messages.Mail = Receipt{Number: "1"} // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient(?<hint> \(give channel\.User a method MailAddress\(\) mail\.Address\))$`
 
 		return messages, nil
 	case n.Slack:
-		messages.Channels = append(messages.Channels, slack.Message{Text: "Paid"}) // want `\*channel\.User can't receive the slack channel: implement slack\.Notifiable`
+		messages.Channels = append(messages.Channels, slack.Message{Text: "Paid"}) // want `\*channel\.User can't receive the slack channel: implement slack\.Notifiable(?<hint> \(give channel\.User a method SlackRoute\(\) slack\.Route\))$`
 	}
 	select {
 	case <-ctx.Done():
 		return messages, ctx.Err()
 	default:
-		messages.Channels = append(messages.Channels, sms.Text{Body: "Paid"}) // want `\*channel\.User can't receive the sms channel: implement sms\.Notifiable`
+		messages.Channels = append(messages.Channels, sms.Text{Body: "Paid"}) // want `\*channel\.User can't receive the sms channel: implement sms\.Notifiable(?<hint> \(give channel\.User a method SMSNumber\(\) string\))$`
 		if n.Slack {
 			return messages, nil
 		}
@@ -235,7 +284,7 @@ type Named struct{}
 
 // Messages builds the post.
 func (Named) Messages(context.Context, *User) (messages notification.Messages, err error) {
-	messages.Channels = []any{slack.Message{Text: "Paid"}} // want `\*channel\.User can't receive the slack channel: implement slack\.Notifiable`
+	messages.Channels = []any{slack.Message{Text: "Paid"}} // want `\*channel\.User can't receive the slack channel: implement slack\.Notifiable(?<hint> \(give channel\.User a method SlackRoute\(\) slack\.Route\))$`
 
 	return messages, nil
 }
@@ -245,7 +294,27 @@ type Pointed struct{}
 
 // Messages builds the text.
 func (Pointed) Messages(context.Context, *Member) (notification.Messages, error) {
-	return notification.Messages{Channels: []any{&sms.Text{Body: "Paid"}}}, nil // want `no channel sends \*sms\.Text: register the channel's package, or add the channel to Options\.NotificationChannels`
+	return notification.Messages{Channels: []any{&sms.Text{Body: "Paid"}}}, nil // want `no channel sends \*sms\.Text: register the channel's package, or add the channel to Options\.NotificationChannels(?<hint> \(remove the &: a channel sends sms\.Text\))$`
+}
+
+// Held has a pointer to a text in a variable.
+type Held struct{}
+
+// Messages builds the text.
+func (Held) Messages(context.Context, *Member) (notification.Messages, error) {
+	text := &sms.Text{Body: "Paid"}
+
+	return notification.Messages{Channels: []any{text}}, nil // want `no channel sends \*sms\.Text: register the channel's package, or add the channel to Options\.NotificationChannels(?<hint> \(put a \* before it: a channel sends sms\.Text\))$`
+}
+
+// Copied has the text that a pointer points to.
+type Copied struct{}
+
+// Messages builds the text.
+func (Copied) Messages(context.Context, *Member) (notification.Messages, error) {
+	text := &sms.Text{Body: "Paid"}
+
+	return notification.Messages{Channels: []any{*text}}, nil
 }
 
 // PointedPost has a pointer to a post, for any notifiable.
@@ -253,7 +322,7 @@ type PointedPost struct{}
 
 // Messages builds the post.
 func (PointedPost) Messages(context.Context, any) (notification.Messages, error) {
-	return notification.Messages{Channels: []any{&slack.Message{Text: "Paid"}}}, nil // want `no channel sends \*slack\.Message: register the channel's package, or add the channel to Options\.NotificationChannels`
+	return notification.Messages{Channels: []any{&slack.Message{Text: "Paid"}}}, nil // want `no channel sends \*slack\.Message: register the channel's package, or add the channel to Options\.NotificationChannels(?<hint> \(remove the &: a channel sends slack\.Message\))$`
 }
 
 // Missing has a nil among its messages, for a notifiable with routes.
@@ -261,7 +330,7 @@ type Missing struct{}
 
 // Messages builds the messages.
 func (Missing) Messages(context.Context, notification.Routes) (notification.Messages, error) {
-	return notification.Messages{Channels: []any{nil}}, nil // want `no channel sends <nil>: register the channel's package, or add the channel to Options\.NotificationChannels`
+	return notification.Messages{Channels: []any{nil}}, nil // want `no channel sends <nil>: register the channel's package, or add the channel to Options\.NotificationChannels(?<hint> \(remove the nil\))$`
 }
 
 // Welcome is on each channel.

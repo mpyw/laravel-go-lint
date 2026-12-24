@@ -27,33 +27,33 @@ var Columns = []func(){
 	func() {
 		model.Query[User]().Where("name", "=", "x").OrWhere("address", "=", a).WhereNull("address_city")
 	},
-	func() { model.Query[User]().Where("nmae", "=", "x") },         // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
+	func() { model.Query[User]().Where("nmae", "=", "x") },         // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 	func() { model.Query[User]().Where("address", "!=", a) },       // want `User's address spans several columns, so a condition on it compares with =, not !=: compare one of its columns, such as address_street`
 	func() { model.Query[User]().WhereNull("address") },            // want `User has no column "address": its columns are id, name, email, country_id, address_street, address_city`
 	func() { model.Query[User]().Where("users.whatever", "=", 1) }, // want `User has no column "whatever": its columns are id, name, email, country_id, address_street, address_city`
 	func() { model.Query[User]().Where("posts.whatever", "=", 1).Where(" name ", "=", 1) },
 	func() { model.Query[User]().Where(column, "=", 1).Where("users.name", "=", 1).OrderBy("users.id") },
 	func() { model.Query[Country]().Where("lands.name", "=", 1).Where("countries.name", "=", 1) },
-	func() { model.Query[Country]().Where("countries.nam", "=", 1) }, // want `Country has no column "nam": its columns are id, name`
+	func() { model.Query[Country]().Where("countries.nam", "=", 1) }, // want `Country has no column "nam": its columns are id, name(?<hint> \(did you mean "name"\?\))$`
 	func() { model.Query[Land]().Where("lands.name", "=", 1).Where("countries.nam", "=", 1) },
-	func() { model.Query[Land]().Where("lands.nam", "=", 1) }, // want `Land has no column "nam": its columns are id, name`
+	func() { model.Query[Land]().Where("lands.nam", "=", 1) }, // want `Land has no column "nam": its columns are id, name(?<hint> \(did you mean "name"\?\))$`
 	func() { model.Query[Post]().Where("options->lang", "=", "en") },
 	func() { model.Query[Post]().Where("opts->lang", "=", "en") }, // want `Post has no column "opts": its columns are id, user_id, title, votes, options`
 	func() { model.Query[User]().Join("posts", "id", "=", "posts.user_id") },
-	func() { model.Query[User]().LeftJoin("posts", "idd", "=", "posts.user_id") }, // want `User has no column "idd": its columns are id, name, email, country_id, address_street, address_city \(did you mean "id"\?\)`
-	func() { model.Query[User]().WhereColumn("name", "=", "emial") },              // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city \(did you mean "email"\?\)`
+	func() { model.Query[User]().LeftJoin("posts", "idd", "=", "posts.user_id") }, // want `User has no column "idd": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "id"\?\))$`
+	func() { model.Query[User]().WhereColumn("name", "=", "emial") },              // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
 	func() { model.Query[User]().OrderBy("name").Latest("created_at") },           // want `User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city`
-	func() { model.Query[User]().GroupBy("name", "countr_id") },                   // want `User has no column "countr_id": its columns are id, name, email, country_id, address_street, address_city \(did you mean "country_id"\?\)`
-	func() { _, _ = model.Query[User]().Pluck[string](ctx, "emial") },             // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city`
+	func() { model.Query[User]().GroupBy("name", "countr_id") },                   // want `User has no column "countr_id": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "country_id"\?\))$`
+	func() { _, _ = model.Query[User]().Pluck[string](ctx, "emial") },             // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
 	func() { _, _ = model.Query[User]().Sum[int](ctx, "id") },
 	func() { model.Query[User]().WhereRelationEq("posts", "title", "x") },
-	func() { model.Query[User]().WhereRelationEq("posts", "titel", "x") }, // want `Post has no column "titel": its columns are id, user_id, title, votes, options \(did you mean "title"\?\)`
+	func() { model.Query[User]().WhereRelationEq("posts", "titel", "x") }, // want `Post has no column "titel": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "title"\?\))$`
 	func() { model.Query[User]().WhereRelationEq("posts.comments", "body", "x") },
 	func() { model.Query[User]().WithSum("posts", "votes") },
 	// Latest and Oldest order by created_at when they are given no column.
 	func() { model.Query[User]().Latest() },                   // want `User has no column "created_at": its columns are id, name, email, country_id, address_street, address_city`
 	func() { model.Query[User]().Oldest("id", "name") },       // want `model\.Oldest accepts at most one column, got 2; chain calls to break ties`
-	func() { model.Query[User]().WhereContains("nmae", "x") }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
+	func() { model.Query[User]().WhereContains("nmae", "x") }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 	// The If methods check the column only when the condition holds.
 	func() { model.Query[User]().WhereContainsIf(false, "nmae", "x").WhereEqIf(false, "nmae", 1) },
 	func() { _, _ = model.FromRoute[User](nil, "user", "id") },         // want `model\.FromRoute accepts at most one route parameter; pass the name that identifies the model`
@@ -62,24 +62,24 @@ var Columns = []func(){
 
 // Writes are the cases that each run one call.
 var Writes = []func(){
-	func() { _, _ = model.Query[User]().Update(ctx, db.Values{"name": "x", "address": a, "nmae": 1}) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _, _ = model.Query[User]().Update(ctx, db.Values{"name": "x", "address": a, "nmae": 1}) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 	func() { _, _ = model.Query[User]().Increment(ctx, "id", 1) },
-	func() { _, _ = model.Query[User]().Decrement(ctx, "idd", 1) },            // want `User has no column "idd": its columns are id, name, email, country_id, address_street, address_city`
-	func() { _ = model.Update(ctx, &u, db.Values{"email->x": 1, "emal": 2}) }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _, _ = model.Query[User]().Decrement(ctx, "idd", 1) },            // want `User has no column "idd": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "id"\?\))$`
+	func() { _ = model.Update(ctx, &u, db.Values{"email->x": 1, "emal": 2}) }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
 	func() { _ = model.Increment(ctx, &u, "votes", 1) },                       // want `User has no column "votes": its columns are id, name, email, country_id, address_street, address_city`
 	func() {
-		_, _, _ = model.FirstOrCreate[User](ctx, db.Values{"email": "x", "address": a}, db.Values{"nam": "y"}) // want `User has no column "nam": its columns are id, name, email, country_id, address_street, address_city`
+		_, _, _ = model.FirstOrCreate[User](ctx, db.Values{"email": "x", "address": a}, db.Values{"nam": "y"}) // want `User has no column "nam": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 	},
-	func() { _, _, _ = model.UpdateOrCreate[User](ctx, db.Values{"emai": "x"}, nil) },        // want `User has no column "emai": its columns are id, name, email, country_id, address_street, address_city`
-	func() { _, _ = model.Upsert(ctx, []User{u}, []string{"email", "emal"}, "name", "nme") }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city` `User has no column "nme": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
-	func() { _, _ = model.Upsert(ctx, []User{u}, []string{" email"}) },                       // want `User has no column " email": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _, _, _ = model.UpdateOrCreate[User](ctx, db.Values{"emai": "x"}, nil) },        // want `User has no column "emai": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
+	func() { _, _ = model.Upsert(ctx, []User{u}, []string{"email", "emal"}, "name", "nme") }, // want `User has no column "emal": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$` `User has no column "nme": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
+	func() { _, _ = model.Upsert(ctx, []User{u}, []string{" email"}) },                       // want `User has no column " email": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
 }
 
 // Rules are the cases that each run one call.
 var Rules = []func(){
 	func() { _ = model.Unique[User]("email").Where("name", 1) },
-	func() { _ = model.Unique[User]("emali") },                 // want `User has no column "emali": its columns are id, name, email, country_id, address_street, address_city`
-	func() { _ = model.Exists[User]("email").Where("nme", 1) }, // want `User has no column "nme": its columns are id, name, email, country_id, address_street, address_city`
+	func() { _ = model.Unique[User]("emali") },                 // want `User has no column "emali": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
+	func() { _ = model.Exists[User]("email").Where("nme", 1) }, // want `User has no column "nme": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 	func() { _ = model.Exists[User]("email").Where("address", a) },
 	func() { _ = model.Unique[UserRole]("name") }, // want `Unique\[models.UserRole\] requires a model type, not a join-row wrapper`
 }
@@ -88,13 +88,13 @@ var Rules = []func(){
 var Models = []func(){
 	func() { model.Query[Box[int]]().Where("boxes.nme", "=", 1) },
 	func() { model.Related[BoxRole](&Shelf{ID: 1}, "boxes").Where("boxes.nme", "=", 1) },
-	func() { model.Related[BoxRole](&Shelf{ID: 1}, "boxes").Where("box_ints.nme", "=", 1) }, // want `Box\[int\] has no column "nme": its columns are id, name, value \(did you mean "name"\?\)`
+	func() { model.Related[BoxRole](&Shelf{ID: 1}, "boxes").Where("box_ints.nme", "=", 1) }, // want `Box\[int\] has no column "nme": its columns are id, name, value(?<hint> \(did you mean "name"\?\))$`
 	func() { model.Query[Shadow]().Where("name", "=", "x") },
 	func() { model.Query[Widget]().Where("gizmos.nme", "=", "x") },
-	func() { model.Query[Widget]().Where("widgets.nme", "=", "x") }, // want `Widget has no column "nme": its columns are id, name`
+	func() { model.Query[Widget]().Where("widgets.nme", "=", "x") }, // want `Widget has no column "nme": its columns are id, name(?<hint> \(did you mean "name"\?\))$`
 	func() { model.Query[Order]().Where("total", "!=", money) },     // want `Order's total spans several columns, so a condition on it compares with =, not !=: compare one of its columns, such as total_amount`
 	func() { (*model.Builder[User]).Join(model.Query[User](), "posts", "id", "=", "posts.user_id") },
-	func() { (*model.Builder[User]).Where(model.Query[User](), "nmae", "=", 1) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
+	func() { (*model.Builder[User]).Where(model.Query[User](), "nmae", "=", 1) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 	func() { model.Query[*User]() },                                              // want `a model is a struct value with an ID field, not a pointer: use models.User instead of \*models.User`
 	func() { model.Query[Diamond]() },                                            // want `a model's key is its ID field, but models.Diamond has no ID column`
 	func() { model.Query[NoID]() },                                               // want `a model's key is its ID field, but models.NoID has no ID column`
@@ -140,7 +140,7 @@ func init() {
 		func() { _, _ = model.Find[User](ctx, 1) },
 		func() { _ = model.Update(ctx, &u, db.Values{"address": 5, "nmae": 1}) },  // want `User's address is a models.Address, which spans the columns address_\*, but it was given a int`
 		func() { _ = model.Update(ctx, &u, db.Values{"address": nil}) },           // want `User's address is a models.Address, which spans the columns address_\*, but it was given a <nil>`
-		func() { _ = model.Update(ctx, &u, db.Values{"address": &a, "nmae": 1}) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city`
+		func() { _ = model.Update(ctx, &u, db.Values{"address": &a, "nmae": 1}) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 		func() { _ = model.Update(ctx, &u, db.Values{"address": any(a), "name": "x"}) },
 		func() {
 			_, _, _ = model.FirstOrCreate[User](ctx, db.Values{"address": "x"}, db.Values{"nam": 1}) // want `User's address is a models.Address, which spans the columns address_\*, but it was given a string`
@@ -155,11 +155,11 @@ func init() {
 		func() { _ = model.Exists[User]("id") },
 	)
 	Columns = append(Columns,
-		func() { model.Query[User]().WhereEq("nmae", 1) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
+		func() { model.Query[User]().WhereEq("nmae", 1) }, // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 		func() { model.Query[User]().WhereEq("address", a).OrWhereGt("id", 1).WhereLe("users.email", "x") },
-		func() { model.Query[User]().OrWhereNe("emial", 1) },                     // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city \(did you mean "email"\?\)`
-		func() { _, _ = model.Query[User]().FromRouteBy(nil, "user", "emial") },  // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city \(did you mean "email"\?\)`
-		func() { model.Query[User]().WhereRelation("posts", "titel", "=", "x") }, // want `Post has no column "titel": its columns are id, user_id, title, votes, options \(did you mean "title"\?\)`
+		func() { model.Query[User]().OrWhereNe("emial", 1) },                     // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
+		func() { _, _ = model.Query[User]().FromRouteBy(nil, "user", "emial") },  // want `User has no column "emial": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
+		func() { model.Query[User]().WhereRelation("posts", "titel", "=", "x") }, // want `Post has no column "titel": its columns are id, user_id, title, votes, options(?<hint> \(did you mean "title"\?\))$`
 		func() { model.Query[User]().OrWhereDoesntHaveRelation("posts", "title", "like", "x") },
 	)
 }

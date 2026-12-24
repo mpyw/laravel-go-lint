@@ -11,6 +11,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
@@ -32,7 +33,7 @@ func Run(pass *analysis.Pass) {
 				continue
 			}
 			for _, problem := range problems(reader, t) {
-				pass.ReportRangef(value, "%s", problem)
+				pass.ReportRangef(value, "%s", hint.Add(problem.Words, problem.Hint))
 			}
 			if _, ok := t.Underlying().(*types.Struct); ok {
 				seen.Set(t, true)
@@ -42,14 +43,14 @@ func Run(pass *analysis.Pass) {
 }
 
 // problems returns the errors of the framework on a listed value of type t.
-func problems(reader *schema.Reader, t types.Type) []string {
+func problems(reader *schema.Reader, t types.Type) []declared.Problem {
 	if _, ok := t.Underlying().(*types.Struct); !ok {
 		words := schema.TypeWords("laravel.Options.Searchable lists %v, which isn't a model: list a zero value of each model type, such as models.Post{}", t)
 		if words == "" {
 			return nil
 		}
 
-		return []string{words}
+		return []declared.Problem{{Words: words}}
 	}
 	if model := declared.Read(reader, t); model != nil {
 		return model.Problems

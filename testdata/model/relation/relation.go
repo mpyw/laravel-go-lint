@@ -37,9 +37,9 @@ func Use(c context.Context) { ctx = c }
 // Names are the cases that each run one call.
 var Names = []func(){
 	func() { model.Query[User]().With("posts", "posts.comments", "image.imageable", "country") },
-	func() { model.Query[User]().With("postz") },            // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments \(did you mean "posts"\?\)`
-	func() { model.Query[User]().With("posts.coments") },    // want `Post has no relationship "coments": its relationships are user, comments \(did you mean "comments"\?\)`
-	func() { model.Query[User]().With(typo) },               // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments`
+	func() { model.Query[User]().With("postz") },            // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments(?<hint> \(did you mean "posts"\?\))$`
+	func() { model.Query[User]().With("posts.coments") },    // want `Post has no relationship "coments": its relationships are user, comments(?<hint> \(did you mean "comments"\?\))$`
+	func() { model.Query[User]().With(typo) },               // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments(?<hint> \(did you mean "posts"\?\))$`
 	func() { model.Query[User]().With("zzz") },              // want `User has no relationship "zzz": its relationships are country, posts, roles, image, comments$`
 	func() { model.Query[Country]().With("users") },         // want `Country has no relationship "users": it has none, so tag a field such as model:"has_many"`
 	func() { model.Query[Dup]().With("ownr_id.posts") },     // want `Dup has no relationship "ownr_id": its relationships are owner_id, owner_id$`
@@ -47,17 +47,17 @@ var Names = []func(){
 	func() { model.Query[User]().With(name) },
 	func() { model.Query[User]().With(names...) },
 	func() { model.Query[User]().Has("posts.comments").DoesntHave("roles").OrHas("image") },
-	func() { model.Query[User]().Has("posts.user.postz") }, // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments`
+	func() { model.Query[User]().Has("posts.user.postz") }, // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments(?<hint> \(did you mean "posts"\?\))$`
 	func() { model.Query[User]().OrderByCount("posts") },
 	func() { model.Query[User]().HasCount("posts", ">=", 2).HasCount("posts", "!=", 0) },
 	func() { model.Query[User]().HasCount("posts", "like", 2) },           // want `a count compares with =, <>, <, <=, >, or >=, not "like"`
 	func() { model.Query[User]().HasCountWhere("posts", "=>", 2, posts) }, // want `a count compares with =, <>, <, <=, >, or >=, not "=>"`
-	func() { _ = model.Load(ctx, &u, "posts.comments", "comment") },       // want `User has no relationship "comment": its relationships are country, posts, roles, image, comments \(did you mean "comments"\?\)`
+	func() { _ = model.Load(ctx, &u, "posts.comments", "comment") },       // want `User has no relationship "comment": its relationships are country, posts, roles, image, comments(?<hint> \(did you mean "comments"\?\))$`
 	func() { _ = model.LoadMany(ctx, []User{u}, "roles") },
 	// WithRequired calls Has, then With, and WithRequiredWhere calls
 	// HasWhere, then WithWhere.
 	func() { model.Query[User]().WithRequired("posts").WithRequiredWhere("posts", posts) },
-	func() { model.Query[User]().WithRequired("postz") },                // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments \(did you mean "posts"\?\)`
+	func() { model.Query[User]().WithRequired("postz") },                // want `User has no relationship "postz": its relationships are country, posts, roles, image, comments(?<hint> \(did you mean "posts"\?\))$`
 	func() { model.Query[User]().WithRequiredWhere("posts", comments) }, // want `User's posts are models.Post models, but HasWhere was given a function of a \*model.Builder\[models.Comment\]`
 }
 
@@ -206,7 +206,7 @@ func init() {
 		func() { model.Query[Image]().HasCountWhere("imageable", ">=", 1, users) }, // want `Image's imageable is a morph_to relationship, which refers to one model, so it has no count: filter with Has instead`
 		func() { model.Query[User]().HasCountWhere("posts", "like", 2, comments) }, // want `User's posts are models.Post models, but HasCountWhere was given a function of a \*model.Builder\[models.Comment\]`
 		func() { model.Query[Image]().With("imageabl.posts") },                     // want `Image has no relationship "imageabl": its relationships are imageable$`
-		func() { model.Query[Image]().With("imageabl") },                           // want `Image has no relationship "imageabl": its relationships are imageable \(did you mean "imageable"\?\)`
+		func() { model.Query[Image]().With("imageabl") },                           // want `Image has no relationship "imageabl": its relationships are imageable(?<hint> \(did you mean "imageable"\?\))$`
 	)
 }
 

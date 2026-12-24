@@ -104,6 +104,17 @@ func (m method) consequence(t types.Type) string {
 	return m.without
 }
 
+// named returns what a report calls m of t where it says what to change: short, or
+// the method of the type that declares it, when t only embeds that type.
+func (m method) named(short string, t types.Type) string {
+	declarer := jobtype.Declarer(jobtype.Method(addressed(t), m.name))
+	if types.Identical(declarer, t) {
+		return short
+	}
+
+	return "the " + m.name + " method of " + given.Name(declarer)
+}
+
 // Run reports each optional method that the framework never calls: one with another
 // signature, where the type of a broadcast event declares it, and the others, and one
 // that the event has from a type that it embeds, at the
@@ -196,7 +207,7 @@ func addressed(t types.Type) types.Type {
 // pointer receiver. The what says what the value is.
 func reportReceiver(pass *analysis.Pass, t types.Type, m method, what string, at ast.Node) {
 	if jobtype.PointerSignature(t, m.name) == m.signature() {
-		pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has a pointer receiver and the %s is a value, so %s: give the method a value receiver", m.name, given.Name(t), what, m.consequence(t))
+		pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has a pointer receiver and the %s is a value, so %s: give %s a value receiver", m.name, given.Name(t), what, m.consequence(t), m.named("the method", t))
 	}
 }
 
@@ -211,7 +222,7 @@ func reportSignature(pass *analysis.Pass, t types.Type, m method, at ast.Node) {
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = pointer.Elem()
 	}
-	pass.ReportRangef(at, "the framework never calls the %s method of %s, since its signature isn't %s, so %s", m.name, given.Name(t), m.source(), m.consequence(t))
+	pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has another signature, so %s: declare %s as %s", m.name, given.Name(t), m.consequence(t), m.named("it", t), m.source())
 }
 
 // calls reports whether the package uses fn itself. A test that does says nothing of

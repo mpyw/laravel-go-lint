@@ -129,7 +129,7 @@ db.Transaction(r, func(tx context.Context) error {
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit</code></td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx instead of tx, whose transaction has ended)</code></td>
 </tr>
 <tr>
 <td>
@@ -145,7 +145,7 @@ db.Transaction(r, func(tx context.Context) error {
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit</code></td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx instead of tx, whose transaction has ended)</code></td>
 </tr>
 </tbody>
 </table>
@@ -278,7 +278,7 @@ c.Ask(ctx, "Which port?",
 ```
 
 </td>
-<td><code>the prompt "Which port?" validates its answers as int, but they're string</code></td>
+<td><code>the prompt "Which port?" validates its answers as int, but they're string (give Validate a func(string) error, and parse the number in it)</code></td>
 </tr>
 </tbody>
 </table>

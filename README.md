@@ -107,6 +107,14 @@ The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/l
 
 A report is a panic that the framework would raise, or a fixed error that it would return. It is in the framework's own words. For a migration file that isn't in `All`, it is the warning of `migrate:status`. Where an analyzer can't be sure, it says nothing.
 
+An analyzer may add to the framework's words, which stay whole before it:
+
+| What it adds | When | Example |
+| --- | --- | --- |
+| A hint, in parentheses at the end | The framework's words don't show what to change | `no channel sends *sms.Text: … (remove the &: a channel sends sms.Text)` |
+| A near name, in parentheses at the end | A name is close to one that exists | `(did you mean "title"?)` |
+| The place of the call | `routeurl` reports a call in another package at the route | `, in the call at app/handlers/comments/comments.go:3` |
+
 Some analyzers use other words:
 
 | Analyzer | Why |
@@ -145,7 +153,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 
 | Case | What the framework must do |
 | --- | --- |
-| With a report in the framework's words | Panic with the whole message, or return it as an error |
+| With a report in the framework's words | Panic with the whole message, or return it as an error. The oracle takes off the hint, which the `// want` marks, and compares the rest whole |
 | Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
 | A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not |

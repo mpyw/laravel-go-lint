@@ -5,6 +5,7 @@ package entry
 import (
 	"go/ast"
 	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -14,6 +15,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/receiver"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/root"
 	"github.com/mpyw/laravel-go-lint/internal/appcontext/table"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 )
 
 // Run reports each context that has no application and is given to a function
@@ -22,16 +24,16 @@ func Run(pass *analysis.Pass) {
 	roots := root.New(pass)
 	receivers := receiver.New(pass, roots)
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
-		call := n.(*ast.CallExpr)
-		var name string
+	for cur := range in.Root().Preorder((*ast.CallExpr)(nil)) {
+		call := cur.Node().(*ast.CallExpr)
+		var name, why string
 		ok := false
 		if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {
 			name, ok = table.Needs[fn.FullName()]
 		}
 		if !ok {
-			if name, ok = receivers.Needs(call); !ok {
-				return
+			if name, why, ok = receivers.Needs(call); !ok {
+				continue
 			}
 		}
 		// The type of a method expression has the receiver as a parameter, as
@@ -39,8 +41,48 @@ func Run(pass *analysis.Pass) {
 		params := pass.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Signature).Params()
 		for i, arg := range call.Args {
 			if i < params.Len() && types.TypeString(params.At(i).Type(), nil) == "context.Context" && roots.Bare(arg) {
-				pass.ReportRangef(arg, "%s%s", name, table.Words)
+				pass.ReportRangef(arg, "%s", hint.Add(name+table.Words, why, joined(pass, cur, name, arg)))
 			}
 		}
-	})
+	}
+}
+
+// joined is the hint for arg, a context given to the function or the query of the db
+// package that a panic calls name, right in the function of a db.Transaction: that
+// function's own context, or "" when arg can't name it. The request, which the panic
+// tells to pass, has the application, but not the transaction.
+func joined(pass *analysis.Pass, call inspector.Cursor, name string, arg ast.Expr) string {
+	if name != table.Query && !strings.HasPrefix(name, "db.") {
+		return ""
+	}
+	at := call
+	for at.Node() != nil {
+		if _, ok := at.Node().(*ast.FuncLit); ok {
+			break
+		}
+		at = at.Parent()
+	}
+	work, ok := at.Node().(*ast.FuncLit)
+	if !ok {
+		return ""
+	}
+	opener, ok := at.Parent().Node().(*ast.CallExpr)
+	if !ok {
+		return ""
+	}
+	fn := typeutil.StaticCallee(pass.TypesInfo, opener)
+	if fn == nil || !strings.HasPrefix(fn.FullName(), "go.laravel.com/db.Transaction") {
+		return ""
+	}
+	own := work.Type.Params.List[0].Names
+	if len(own) == 0 {
+		return ""
+	}
+	// Another variable may have its name there.
+	_, seen := pass.Pkg.Scope().Innermost(arg.Pos()).LookupParent(own[0].Name, arg.Pos())
+	if seen != pass.TypesInfo.Defs[own[0]] {
+		return ""
+	}
+
+	return "pass " + own[0].Name + ", the context of the transaction"
 }

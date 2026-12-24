@@ -95,6 +95,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/infra/path` | The framework's check of a path, copied, which a test compares with its source, and the functions that are given one |
 | `internal/infra/decimal` | The check of the texts given to `numeric.MustParse` and `numeric.Parse`. It calls the framework's `Parse`, which reads nothing but the text |
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |
+| `internal/want` | Takes the hint off a want, for the tests. The oracle has a copy, which a test compares with it |
+| `internal/hint` | Adds a hint of ours to a report in the framework's words, for any area |
 | `internal/printed` | What the framework's words hold for a constant, for any area |
 | `internal/variable` | Whether code may change a variable that a check takes for the value it started with, for any area |
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/call`, `internal/database/defaults`, `internal/database/blueprint`, `internal/database/migrations`, `internal/event/channel`, `internal/event/given`, `internal/event/optional`, `internal/event/listener`, `internal/event/pattern`, and `internal/appcontext/table` with the framework |
@@ -130,6 +132,14 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 When the framework changes a rule, change the mirror in `internal/model/schema` or `internal/model/calls`, then add a case with a `// want` comment. The want holds the framework's whole message, quoted for regexp. The oracle fails when a want matches only a part of it.
 
 Keep the docs and the analyzers' behavior in sync: each report the README and the docs pages show is the output of `laravelgolint`. `internal/readme` runs every row of every `Code`/`Report` and `Code`/`Why it isn't checked` table, and each page with such tables needs its source in `settings` there. The README holds what is true of every area, and one example. Its tables stay short: one row for each analyzer in "What it checks", with one phrase of at most 90 characters, and no list of cases. A new check of an analyzer that has a row changes the area's page, and not the README, unless it reports in words of its own: then the tables in "How it is checked" change too. `check-docs-links.py` checks the length. Each area's reports and silent cases go on its docs page.
+
+## The text of a report
+
+- Words of ours have the shape `<what fails or never happens>, since <the one cause>: <what to change, by name, and what to write there>`. When no fix is certain, leave out the colon and what follows it.
+- Words of the framework stay as they are, whole. When they mislead, or don't show the cause, add a hint with `hint.Add` of `internal/hint`: a few words of ours in parentheses, such as `(remove the &: a channel sends sms.Text)`. Prefer a command. Aim for less than 80 characters.
+- Add a hint only when the analyzer knows the cause. Read in the framework's source that the fix works, and add a case with the fix applied, which has no report and passes the oracle.
+- Mark the hint in the want as the last group, with a `$` after it: `` // want `the framework's words(?<hint> \(remove the &\))$` ``. The oracle and `internal/sites` compare what is before the group. `TestNoWantLeavesOutAHint` fails for a want without the hint of its report.
+- Name the type that declares a method, not one that embeds it, when the fix is at the method.
 
 ## Running the checks
 

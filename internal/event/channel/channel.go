@@ -4,7 +4,9 @@ package channel
 
 import (
 	"go/types"
+	"path"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
@@ -49,5 +51,36 @@ func (c Channel) Refuses(t types.Type) string {
 		return ""
 	}
 
-	return schema.TypeWords("%s can't receive the %s channel: implement %s", t, c.Name, c.Notifiable)
+	return hint.Add(schema.TypeWords("%s can't receive the %s channel: implement %s", t, c.Name, c.Notifiable), c.fix(t))
+}
+
+// fix returns the hint that says how a notifiable of type t can receive c, or "" when
+// its type can't have the method: only a type with a name can, and no pointer or
+// interface, and none with a field of the method's name.
+func (c Channel) fix(t types.Type) string {
+	if jobtype.PointerSignature(t, c.Method) == "() "+c.Route {
+		return schema.TypeWords("take a *%s in Messages, since %s has a pointer receiver", t, c.Method)
+	}
+	declared := types.Unalias(t)
+	if pointer, ok := declared.(*types.Pointer); ok {
+		declared = types.Unalias(pointer.Elem())
+	}
+	named, ok := declared.(*types.Named)
+	if !ok {
+		return ""
+	}
+	switch named.Underlying().(type) {
+	case *types.Pointer, *types.Interface:
+		return ""
+	}
+	source := c.Method + "() " + path.Base(c.Route)
+	obj, index, _ := types.LookupFieldOrMethod(named, true, nil, c.Method)
+	if len(index) != 1 {
+		return schema.TypeWords("give %s a method %s", named, source)
+	}
+	if _, ok := obj.(*types.Func); !ok {
+		return ""
+	}
+
+	return schema.TypeWords("declare the %s method of %s as %s", c.Method, named, source)
 }

@@ -5,9 +5,13 @@ package suggest
 
 import "fmt"
 
-// Hint is what a report adds when near is the name it suggests.
+// Hint is the hint of a report that suggests near, or "" when that is empty.
 func Hint(near string) string {
-	return fmt.Sprintf(" (did you mean %q?)", near)
+	if near == "" {
+		return ""
+	}
+
+	return fmt.Sprintf("did you mean %q?", near)
 }
 
 // Nearest returns the one name in names closest to name by edit distance,

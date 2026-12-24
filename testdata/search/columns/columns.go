@@ -71,7 +71,7 @@ var Searches = []func(ctx context.Context) error{
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := search.Query[models.Post]("go").WhereEq("slgu", "a").Get(ctx) // want "`models.Post` has no column `slgu` \\(did you mean \"slug\"\\?\\)"
+		_, err := search.Query[models.Post]("go").WhereEq("slgu", "a").Get(ctx) // want "`models.Post` has no column `slgu`(?<hint> \\(did you mean \"slug\"\\?\\))$"
 		return err
 	},
 	// The builder compares the name as it is.
@@ -89,15 +89,15 @@ var Searches = []func(ctx context.Context) error{
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := search.Query[models.Ticket]("go").OrderBy("coed").Get(ctx) // want "`models.Ticket` has no column `coed` \\(did you mean \"code\"\\?\\)"
+		_, err := search.Query[models.Ticket]("go").OrderBy("coed").Get(ctx) // want "`models.Ticket` has no column `coed`(?<hint> \\(did you mean \"code\"\\?\\))$"
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := search.Query[models.Ticket]("go").Latest().Get(ctx) // want "`models.Ticket` has no column `created_at`$"
+		_, err := search.Query[models.Ticket]("go").Latest().Get(ctx) // want "`models.Ticket` has no column `created_at`(?<hint> \\(give Latest a column, such as \"code\": without one, it sorts by created_at\\))$"
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := search.Query[models.Ticket]("go").Oldest().Get(ctx) // want "`models.Ticket` has no column `created_at`$"
+		_, err := search.Query[models.Ticket]("go").Oldest().Get(ctx) // want "`models.Ticket` has no column `created_at`(?<hint> \\(give Oldest a column, such as \"code\": without one, it sorts by created_at\\))$"
 		return err
 	},
 	// The fields of a document take the place of the model's.
@@ -110,7 +110,7 @@ var Searches = []func(ctx context.Context) error{
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := search.Query[models.Article]("go").OrderBy("word").Get(ctx) // want "`models.ArticleDocument` has no field for `word`; `models.Article`'s SearchDocument returns a `models.ArticleDocument`, whose fields replace the model's in the index, so add the field to `models.ArticleDocument`, tagged `search:\"sortable\"` \\(did you mean \"words\"\\?\\)"
+		_, err := search.Query[models.Article]("go").OrderBy("word").Get(ctx) // want "`models.ArticleDocument` has no field for `word`; `models.Article`'s SearchDocument returns a `models.ArticleDocument`, whose fields replace the model's in the index, so add the field to `models.ArticleDocument`, tagged `search:\"sortable\"`(?<hint> \\(did you mean \"words\"\\?\\))$"
 		return err
 	},
 
@@ -132,6 +132,10 @@ var Searches = []func(ctx context.Context) error{
 	},
 	func(ctx context.Context) error {
 		_, err := search.Query[models.Ticket]("go").WhereEq("code", "a").OrderBy("code").Get(ctx)
+		return err
+	},
+	func(ctx context.Context) error {
+		_, err := search.Query[models.Ticket]("go").Latest("code").Get(ctx)
 		return err
 	},
 	func(ctx context.Context) error {

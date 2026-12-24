@@ -25,11 +25,12 @@ var unrun = map[string][]string{
 	"the framework fails for another reason first": {
 		"database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
 	},
-	"no query returns its error":                  {"database/list.unbound"},
+	"no query returns its error":                  {"app/outlived.Cleanup", "database/list.unbound"},
 	"its panic is recovered, or its call skipped": {"schedule/task.unreached", "validation/regex.unreached"},
 	"no case gives its rules a value":             {"validation/dated.queried", "validation/upload.forms", "validation/upload.queried"},
 	"its call panics only for some arguments":     {"validation/each.unmet"},
 	"two analyzers report its uses":               {"app/background.Forms", "app/background.Shared"},
+	"its want is in a function inside the case":   {"appcontext/unbound.Shadowed"},
 	"it ends the process":                         {"schedule/tick.Main", "infra/rate.VAT"},
 	"no package can import a command":             {"validation/command.form"},
 	"no package can import a test":                {"route/named.Stubs"},

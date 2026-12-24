@@ -47,7 +47,7 @@ func (n InvoicePaid) Messages(
 ```
 
 </td>
-<td><code>*requests.User can't receive the mail channel: implement mail.Recipient</code></td>
+<td><code>*requests.User can't receive the mail channel: implement mail.Recipient (give requests.User a method MailAddress() mail.Address)</code></td>
 </tr>
 <tr>
 <td>
@@ -69,7 +69,7 @@ func (n InvoicePaid) Messages(
 ```
 
 </td>
-<td><code>*requests.User can't receive the sms channel: implement sms.Notifiable</code>. The messages may be built in a variable</td>
+<td><code>*requests.User can't receive the sms channel: implement sms.Notifiable (give requests.User a method SMSNumber() string)</code>. The messages may be built in a variable</td>
 </tr>
 <tr>
 <td>
@@ -93,7 +93,7 @@ func (Deployed) Messages(
 ```
 
 </td>
-<td><code>requests.Team can't receive the slack channel: implement slack.Notifiable</code>. The method has a pointer receiver, and the notifiable is a value</td>
+<td><code>requests.Team can't receive the slack channel: implement slack.Notifiable (take a *requests.Team in Messages, since SlackRoute has a pointer receiver)</code>. The notifiable is a value</td>
 </tr>
 </tbody>
 </table>
@@ -123,7 +123,7 @@ func (Shipped) Messages(
 ```
 
 </td>
-<td><code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels</code>. The channel sends an <code>sms.Text</code>, so drop the <code>&amp;</code>. A <code>*slack.Message</code> and a <code>nil</code> are reported too</td>
+<td><code>no channel sends *sms.Text: register the channel's package, or add the channel to Options.NotificationChannels (remove the &amp;: a channel sends sms.Text)</code>. A <code>*slack.Message</code> and a <code>nil</code> are reported too</td>
 </tr>
 </tbody>
 </table>
@@ -172,7 +172,7 @@ _ = ops
 ```
 
 </td>
-<td><code>the slack route in notification.Routes is a string, but the channel takes a slack.Route</code></td>
+<td><code>the slack route in notification.Routes is a string, but the channel takes a slack.Route (put a webhook's URL in slack.Route{Webhook: ...}, or a channel in slack.Route{Channel: ...})</code></td>
 </tr>
 </tbody>
 </table>
@@ -223,7 +223,7 @@ func (e OrderShipped) BroadcastWith() map[string]any {
 ```
 
 </td>
-<td><code>the framework never calls the BroadcastWith method of requests.OrderShipped, since its signature isn't BroadcastWith() any, so every subscriber receives the whole event as JSON, not what the method returns</code>. Return <code>any</code>. Until then, each subscriber gets the <code>Margin</code></td>
+<td><code>the framework never calls the BroadcastWith method of requests.OrderShipped, since it has another signature, so every subscriber receives the whole event as JSON, not what the method returns: declare it as BroadcastWith() any</code>. Until then, each subscriber gets the <code>Margin</code></td>
 </tr>
 <tr>
 <td>
@@ -255,7 +255,7 @@ _ = err
 ```
 
 </td>
-<td><code>the framework never calls the AtDispatch method of requests.OrderPlaced, since its signature isn't AtDispatch() bool, so inside a transaction, its listeners wait for the commit</code></td>
+<td><code>the framework never calls the AtDispatch method of requests.OrderPlaced, since it has another signature, so inside a transaction, its listeners wait for the commit: declare it as AtDispatch() bool</code></td>
 </tr>
 <tr>
 <td>
@@ -283,7 +283,7 @@ var All = []laravel.Listener{
 ```
 
 </td>
-<td><code>the framework never calls the ShouldQueue method of requests.SendReceipt, since its signature isn't ShouldQueue() bool, so the listener queues a job for every event</code></td>
+<td><code>the framework never calls the ShouldQueue method of requests.SendReceipt, since it has another signature, so the listener queues a job for every event: declare it as ShouldQueue() bool</code></td>
 </tr>
 </tbody>
 </table>
@@ -315,7 +315,7 @@ var All = []laravel.Listener{
 ```
 
 </td>
-<td><code>the listener for model.Created[*requests.User] never runs: the model package dispatches model.Created[requests.User]</code></td>
+<td><code>the listener for model.Created[*requests.User] never runs, since the model package dispatches model.Created[requests.User]: declare the listener's event as model.Created[requests.User]</code></td>
 </tr>
 <tr>
 <td>
@@ -331,7 +331,7 @@ var All = []laravel.Listener{
 ```
 
 </td>
-<td><code>the listener for model.Deleted[any] never runs: a model is a struct, so the model package dispatches no such event</code>. Listen for the event of each model</td>
+<td><code>the listener for model.Deleted[any] never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.Deleted[models.User]</code></td>
 </tr>
 </tbody>
 </table>

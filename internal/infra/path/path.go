@@ -18,6 +18,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 )
 
 const (
@@ -94,7 +96,7 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		if at, why := refused(pass.TypesInfo, fn.FullName(), call.Args); why != nil {
-			pass.ReportRangef(at, "%v", why)
+			pass.ReportRangef(at, "%s", hint.Add(why.Error(), root(fn.FullName(), text(pass.TypesInfo, at, unknown))))
 		}
 	})
 }
@@ -110,12 +112,34 @@ func refused(info *types.Info, name string, args []ast.Expr) (ast.Expr, error) {
 	case "(*go.laravel.com/web.Upload).Store", "(*go.laravel.com/web.Upload).StoreAs":
 		return stored(info, args)
 	}
+
+	return first(info, args, arguments[own(name)])
+}
+
+// own is the key in arguments of the function called name, when it has one.
+func own(name string) string {
 	name, ok := strings.CutPrefix(name, function)
 	if !ok {
 		name, _ = strings.CutPrefix(name, method)
 	}
 
-	return first(info, args, arguments[name])
+	return name
+}
+
+// root is the hint for a path that stands for the root of the disk, which a disk
+// refuses: a list wants it without a slash, and what makes, deletes, or looks for a
+// directory doesn't take it at all.
+func root(name, path string) string {
+	paths := arguments[own(name)]
+	switch {
+	case len(paths) == 0:
+	case paths[0].takes == orRoot && strings.Trim(path, "/") == "":
+		return `write "" for the root of the disk`
+	case strings.Contains(own(name), "Directory") && strings.Trim(path, "./") == "":
+		return "name a directory below the root of the disk"
+	}
+
+	return ""
 }
 
 func first(info *types.Info, args []ast.Expr, paths []argument) (ast.Expr, error) {

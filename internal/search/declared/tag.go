@@ -28,8 +28,8 @@ var tagOptions = []string{"text", "prefix", "fulltext", "filterable", "sortable"
 //
 //declscope:shared // declared.go reads each tag of a model with it
 func (m *Model) readTag(f *types.Var, tag string, key bool) (tagField, bool) {
-	refuse := func(format string, args ...any) (tagField, bool) {
-		m.problem("%s.%s"+format, append([]any{m.tagged, f.Name()}, args...)...)
+	refuse := func(hint, format string, args ...any) (tagField, bool) {
+		m.problem(hint, "%s.%s"+format, append([]any{m.tagged, f.Name()}, args...)...)
 
 		return tagField{}, false
 	}
@@ -40,7 +40,7 @@ func (m *Model) readTag(f *types.Var, tag string, key bool) (tagField, bool) {
 		switch option {
 		case "text", "prefix", "fulltext":
 			if read.text {
-				return refuse("'s search tag has more than one of text, prefix, and fulltext: keep the one that says how the field matches")
+				return refuse("", "'s search tag has more than one of text, prefix, and fulltext: keep the one that says how the field matches")
 			}
 			read.text = true
 		case "filterable":
@@ -50,12 +50,7 @@ func (m *Model) readTag(f *types.Var, tag string, key bool) (tagField, bool) {
 		default:
 			weight, ok := strings.CutPrefix(option, "weight=")
 			if n, err := strconv.Atoi(weight); !ok || err != nil || n < 1 {
-				hint := ""
-				if near := suggest.Nearest(option, tagOptions); near != "" {
-					hint = suggest.Hint(near)
-				}
-
-				return refuse(" has the search tag option %q, which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable%s", option, hint)
+				return refuse(suggest.Hint(suggest.Nearest(option, tagOptions)), " has the search tag option %q, which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable", option)
 			}
 			weighted = true
 		}
@@ -63,13 +58,13 @@ func (m *Model) readTag(f *types.Var, tag string, key bool) (tagField, bool) {
 	basic, ok := tagValue(f.Type()).Underlying().(*types.Basic)
 	switch {
 	case key && read.text:
-		return refuse(" is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID")
+		return refuse("", " is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID")
 	case weighted && !read.text:
-		return refuse(`'s search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:"text,weight=3"`)
+		return refuse("", `'s search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:"text,weight=3"`)
 	case read.text && (!ok || basic.Kind() != types.String):
-		return refuse(" is tagged to match text, but it's a %s: tag a string field", f.Type())
+		return refuse("", " is tagged to match text, but it's a %s: tag a string field", f.Type())
 	case !tagIndexable(f.Type()):
-		return refuse(" is a %s, which an index can't hold: tag a string, number, bool, or time.Time field", f.Type())
+		return refuse("remove the search tag of "+f.Name(), " is a %s, which an index can't hold: tag a string, number, bool, or time.Time field", f.Type())
 	}
 
 	return read, true

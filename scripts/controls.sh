@@ -274,6 +274,142 @@ control "dedupe keeps a later column as deep" internal/model/schema/column.go \
 control "a fix candidate is judged by its own kind" internal/model/check/check.go \
     's/found := m\.Relation\(r\.Name\); \(last \|\| found\.Kind != schema\.MorphTo\)/found := r; (last || found.Kind != schema.MorphTo)/' \
     go test -tags leanmodel -count=1 -run TestFixableAgreesWithLean ./internal/model/check
+# The hints after the framework's words.
+control "a hint changes a word of the framework's" internal/hint/hint.go \
+    's/words \+= " \(" \+ hint/words = words[:len(words)-1] + " (" + hint/' \
+    go test -count=1 ./notification
+control "words that aren't known have a hint" internal/hint/hint.go \
+    's/if words == "" \{/if false {/' \
+    go test -count=1 ./internal/hint
+control "an empty hint has parentheses" internal/hint/hint.go \
+    's/if hint != "" \{/if true {/' \
+    go test -count=1 ./internal/hint
+control --in-place "a want has a wrong word of the framework's before a hint" testdata/event/channel/channel.go \
+    's/(sends \\\*sms\\\.Text: register )the( channel[^\n]*\(\?<hint> \\\(remove)/$1a$2/' \
+    sh -c 'cd testdata && go test -count=1 -run TestANotificationThatCantBeDeliveredPanics ./oracle'
+control --in-place "a want's hint holds a word of the framework's" testdata/event/channel/channel.go \
+    's/(sends \\\*sms\\\.Text: [^\n]* channel to) Options\\\.NotificationChannels\(\?<hint>( \\\(remove)/$1(?<hint> Options\\.NotificationChannels$2/' \
+    sh -c 'cd testdata && go test -count=1 -run TestANotificationThatCantBeDeliveredPanics ./oracle'
+control --in-place "a want leaves out a hint" testdata/event/channel/channel.go \
+    's/\(\?<hint> \\\(remove the &: a channel sends sms\\\.Text\\\)\)\$`/`/' \
+    go test -count=1 -run TestNoWantLeavesOutAHint ./analyzers
+control "the hint of a want needs no end" internal/want/want.go \
+    's/ \|\| !anchored \{/ || !anchored \&\& false {/' \
+    go test -count=1 -run TestHintlessTakesOffAHintOnly ./internal/want
+control "a hint of a want starts with a word of the framework's" internal/want/want.go \
+    's/!strings\.HasPrefix\(text, " \("\) \|\| //' \
+    go test -count=1 -run TestHintlessTakesOffAHintOnly ./internal/want
+control "a hint of a want ends with a word of the framework's" internal/want/want.go \
+    's/ \|\| !strings\.HasSuffix\(text, "\)"\)//' \
+    go test -count=1 -run TestHintlessTakesOffAHintOnly ./internal/want
+control --in-place "the oracle takes off hints in another way than the site list" testdata/oracle/hint_test.go \
+    's/ \|\| !anchored \{/ || !anchored \&\& false {/' \
+    go test -count=1 -run TestTheOracleTakesOffHintsTheSameWay ./internal/want
+control "a value whose pointer has the method lacks it" internal/event/channel/channel.go \
+    's/(PointerSignature\(t, c\.Method\) == "\(\) "\+c\.Route) \{/$1 \&\& false {/' \
+    go test -count=1 ./notification
+control "a slice of a type can have a method" internal/event/channel/channel.go \
+    's/(named, ok := [^\n]*\n\t)if !ok \{/$1if !ok \&\& false {/' \
+    go test -count=1 ./notification
+control "a pointer with a name can have a method" internal/event/channel/channel.go \
+    's/case \*types\.Pointer, \*types\.Interface:/case *types.Interface:/' \
+    go test -count=1 ./notification
+control "a pointer to an interface can have a method" internal/event/channel/channel.go \
+    's/case \*types\.Pointer, \*types\.Interface:/case *types.Pointer:/' \
+    go test -count=1 ./notification
+control "a method of an embedded type is the notifiable's own" internal/event/channel/channel.go \
+    's/if len\(index\) != 1 \{/if len(index) == 0 {/' \
+    go test -count=1 ./notification
+control "a type with a field of a method's name can have the method" internal/event/channel/channel.go \
+    's/if _, ok := obj\.\(\*types\.Func\); !ok \{/if obj == nil {/' \
+    go test -count=1 ./notification
+control "a nil has a message to send" internal/event/message/message.go \
+    's/(func unsent[^\n]*\n\t)if message\.IsNil\(\) \{/$1if false {/' \
+    go test -count=1 ./notification
+control "a pointer in a variable has an & to remove" internal/event/message/message.go \
+    's/(\.\(\*ast\.UnaryExpr\); ok) \{/$1 || fix != "" {/' \
+    go test -count=1 ./notification
+control "a text with a type of its own goes in a slack.Route" internal/event/route/route.go \
+    's/ && jobtype\.Spell\(t\) == "string"//' \
+    go test -count=1 ./notification
+control "the text of any route goes in a slack.Route" internal/event/route/route.go \
+    's/c\.Name == "slack" && //' \
+    go test -count=1 ./notification
+control "a report on a method names only the event that embeds it" internal/event/optional/optional.go \
+    's/if types\.Identical\(declarer, t\) \{/if declarer != nil {/' \
+    go test -count=1 ./event
+control "a pointer declares the methods with a pointer receiver" internal/queue/jobtype/jobtype.go \
+    's/(func Declarer[^\n]*\n[^\n]*\n[^\n]*; ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./event
+control "a column that a search names is Latest's own" internal/search/declared/declared.go \
+    's/if unnamed != "" \{/if unnamed != "" || true {/' \
+    go test -count=1 ./searchquery
+control "a search that names a column names none" internal/search/column/column.go \
+    's/if len\(c\.Args\) == 0 \{\n\t\t\tunnamed/if true {\n\t\t\tunnamed/' \
+    go test -count=1 ./searchquery
+control "any path of a list is the root of a disk" internal/infra/path/path.go \
+    's/takes == orRoot && strings\.Trim\(path, "\/"\) == ""/takes == orRoot/' \
+    go test -count=1 ./storagepath
+control "the path of a file is the root of a disk" internal/infra/path/path.go \
+    's/paths\[0\]\.takes == orRoot && strings/strings/' \
+    go test -count=1 ./storagepath
+control "a file is a directory below the root" internal/infra/path/path.go \
+    's/strings\.Contains\(own\(name\), "Directory"\) && //' \
+    go test -count=1 ./storagepath
+control "any path of a directory is the root's" internal/infra/path/path.go \
+    's/ && strings\.Trim\(path, "\.\/"\) == ""//' \
+    go test -count=1 ./storagepath
+control "a function of another package has paths in the table" internal/infra/path/path.go \
+    's/\tcase len\(paths\) == 0:\n//' \
+    go test -count=1 ./storagepath
+control "the number of a menu's answer has to be parsed" internal/app/prompt/prompt.go \
+    's/ && types\.Identical\(p\.answer, types\.Typ\[types\.String\]\)//' \
+    go test -count=1 ./consoleprompt
+control "a check of any basic type parses a number" internal/app/prompt/prompt.go \
+    's/ && basic\.Info\(\)&types\.IsNumeric != 0/ \&\& basic != nil/' \
+    go test -count=1 ./consoleprompt
+control "a check of an interface is one of a basic type" internal/app/prompt/prompt.go \
+    's/if ok && basic\.Info/if (ok || true) \&\& basic.Info/' \
+    go test -count=1 ./consoleprompt
+control "a function without a context has one to use" internal/app/work/work.go \
+    's/case own == nil:\n\t\treturn ""\n//' \
+    go test -count=1 ./backgroundctx
+control "the context of work has a name" internal/app/work/work.go \
+    's/case unnamed\(own\):/case false:/' \
+    go test -count=1 ./backgroundctx
+control "model.Query makes each query" internal/appcontext/receiver/receiver.go \
+    's/state == "go\.laravel\.com\/model\.Query" && //' \
+    go test -count=1 ./appcontext
+control "model.Query makes what each panic names" internal/appcontext/receiver/receiver.go \
+    's/ && name == table\.Query \{/ {/' \
+    go test -count=1 ./appcontext
+control "a function that is called where it is made has a name" internal/appcontext/receiver/receiver.go \
+    's/; isVariable \{/; isVariable || true {/' \
+    go test -count=1 ./appcontext
+control "the cache joins a transaction" internal/appcontext/entry/entry.go \
+    's/if name != table\.Query && [^\n]* \{/if false {/' \
+    go test -count=1 ./appcontext
+control "a function of db joins no transaction" internal/appcontext/entry/entry.go \
+    's/ && !strings\.HasPrefix\(name, "db\."\)//' \
+    go test -count=1 ./appcontext
+control "a declared function is a transaction's" internal/appcontext/entry/entry.go \
+    's/(work, ok := [^\n]*\n\t)if !ok \{/$1if false {/' \
+    go test -count=1 ./appcontext
+control "a function in a variable is a transaction's" internal/appcontext/entry/entry.go \
+    's/(opener, ok := [^\n]*\n\t)if !ok \{/$1if false {/' \
+    go test -count=1 ./appcontext
+control "a function that any other takes is a transaction's" internal/appcontext/entry/entry.go \
+    's/ \|\| !strings\.HasPrefix\(fn\.FullName\(\), "go\.laravel\.com\/db\.Transaction"\)//' \
+    go test -count=1 ./appcontext
+control "a function that is called at once is given to one" internal/appcontext/entry/entry.go \
+    's/if fn == nil \|\| !strings/if !strings/' \
+    go test -count=1 ./appcontext
+control "a transaction's context without a name can be passed" internal/appcontext/entry/entry.go \
+    's/if len\(own\) == 0 \{/if false {/' \
+    go test -count=1 ./appcontext
+control "a variable of the name of a transaction's context is it" internal/appcontext/entry/entry.go \
+    's/if seen != pass\.TypesInfo\.Defs\[own\[0\]\] \{/if seen == nil {/' \
+    go test -count=1 ./appcontext
 control "the models page shows a report the analyzer doesn't give" docs/models.md \
     's/its relationships are user, comments \(did you mean "comments"\?\)<\/code>/its relationships are user, comments<\/code>/' \
     go test -count=1 ./internal/readme
@@ -5314,10 +5450,10 @@ control "a query's method with a type argument has no receiver" internal/appcont
     's/\t\tfun = index\.X\n/\t\t_ = index.X\n/' \
     go test -count=1 ./appcontext
 control "a function that laravel.Once returned isn't followed" internal/appcontext/receiver/receiver.go \
-    's/(table\.Returned\[fn\.FullName\(\)\]\n\n\t\treturn name, )ok/$1false/' \
+    's/\t\treturn name, why, ok\n\t\}/\t\treturn name, why, false\n\t}/' \
     go test -count=1 ./appcontext
 control "a method needs the application on any receiver" internal/appcontext/receiver/receiver.go \
-    's/name, ok = table\.Unbound\[r\.state\(calledOn\(call\)\)\]\.Needs\[fn\.FullName\(\)\]/name, ok = table.Unbound[\"go.laravel.com\/db.Table\"].Needs[fn.FullName()]/' \
+    's/state := r\.state\(calledOn\(call\)\)/state := "go.laravel.com\/db.Table"/' \
     go test -count=1 ./appcontext
 control --in-place "a query without an application has no want" testdata/appcontext/unbound/unbound.go \
     's/(First\(context\.Background\(\)\)) \/\/ want[^\n]*/$1/' \
@@ -6028,7 +6164,7 @@ control --in-place "a path may climb" internal/infra/path/path.go \
     's/case segment == "\.\.":/case false:/' \
     go test -count=1 ./internal/infra/path
 control --in-place "a refused path's want isn't what the framework says" testdata/infra/disk/disk.go \
-    's/(\/\/ want `invalid argument: the path names no )file`/$1directory`/' \
+    's/(\/\/ want `invalid argument: the path names no )file\$`/$1directory\$`/' \
     sh -c 'cd testdata && go test -count=1 -run TestADiskRefusesThePath ./oracle'
 control --in-place "a path that a disk refuses has no want" testdata/infra/disk/disk.go \
     's/(storage\.Put\(r, "\.\.\/secret\.txt", data\)) \/\/ want[^\n]*/$1/' \
@@ -6100,8 +6236,8 @@ control "a weight that is no int is a weight" internal/search/declared/tag.go \
 control "a weight may be 0" internal/search/declared/tag.go \
     's/n < 1 \{/n < 0 {/' \
     go test -count=1 ./searchmodel
-control "an option with no near one has a hint" internal/search/declared/tag.go \
-    's/near := suggest\.Nearest\(option, tagOptions\); near != ""/near := suggest.Nearest(option, tagOptions); true/' \
+control "an option with no near one has a hint" internal/suggest/suggest.go \
+    's/if near == "" \{/if false {/' \
     go test -count=1 ./searchmodel
 control "the space around an option is a part of it" internal/search/declared/tag.go \
     's/option = strings\.TrimSpace\(option\)/_ = option/' \
@@ -6155,7 +6291,7 @@ control --in-place "a wrong tag has no want" testdata/search/tags/tags.go \
     's/ \/\/ want `tags\.Post\.Wave [^\n]*//' \
     sh -c 'cd testdata && go test -count=1 -run TestTheBootRefusesTheSearchableModelsReported ./oracle'
 control "a near name at the end of a want needs a row in SITES.md" internal/sites/sites_test.go \
-    's/nearRE\.ReplaceAllString\(want, ""\)/want/' \
+    's/pattern, err := want\.Hintless\(pattern\)/_, err := want.Hintless(pattern)/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the reader gives the last problem of a tag" internal/search/declared/tag.go \
     's/case key && read\.text:\n([^\n]*\n)\tcase weighted && !read\.text:\n([^\n]*\n)/case weighted \&\& !read.text:\n$2\tcase key \&\& read.text \&\& false:\n$1/' \
@@ -6307,8 +6443,8 @@ control "a column that a search can't use is near" internal/search/declared/decl
 control "the key's column is near twice" internal/search/declared/declared.go \
     's/if c\.Column != m\.key && m\.allows/if m.allows/; s/\tcolumns, ok := schema\.ColumnFields\(m\.tagged\)/\tcolumns, ok := schema.ColumnFields(m.tagged)\n\tm.fields[m.key] = tagField{}/' \
     go test -count=1 ./searchquery
-control "a column with no near one has a hint" internal/search/declared/declared.go \
-    's/near := suggest\.Nearest\(column, m\.allowed\(use\)\); near != ""/near := suggest.Nearest(column, m.allowed(use)); true/' \
+control "a column with no near one has a hint" internal/suggest/suggest.go \
+    's/if near == "" \{/if near == "-" {/' \
     go test -count=1 ./searchquery
 control "a column that a document lacks is one that the model lacks" internal/search/declared/declared.go \
     's/\tif m\.document \{/\tif false {/' \

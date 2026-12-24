@@ -28,6 +28,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/app/ended"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
@@ -259,12 +260,32 @@ func (c *check) message(own *ast.Field, given ended.Given) string {
 	case !takesRequest(given) && slices.ContainsFunc(c.openers, func(o opener) bool { return o.bypasses(from) }):
 		return ""
 	case given.Joins && slices.Contains(c.over, v):
-		return errTransactionEnded
+		return hint.Add(errTransactionEnded, outlives(own, given.Arg))
 	case !ended.Is(v.Type(), ended.Request) || v.Pos() > c.start:
 		return ""
 	}
 
 	return types.ExprString(given.Arg) + " is " + string(c.runs) + ", so " + called(given) + " fails: use " + live(own, given) + " instead"
+}
+
+// outlives is the hint for arg, the context of a transaction that has ended, in work
+// that runs after the commit: the context that the work can use. The framework says to
+// run the work after the commit, which it does. A function of AfterResponse is given no
+// context, and gets no hint.
+func outlives(own *ast.Field, arg ast.Expr) string {
+	switch {
+	case own == nil:
+		return ""
+	case unnamed(own):
+		return "name the context of this function literal, and use it instead of " + types.ExprString(arg)
+	}
+
+	return "use " + own.Names[0].Name + " instead of " + types.ExprString(arg) + ", whose transaction has ended"
+}
+
+// unnamed reports whether a function can't use its parameter own.
+func unnamed(own *ast.Field) bool {
+	return len(own.Names) == 0 || own.Names[0].Name == "_"
 }
 
 // called names the call that fails, and the function of the application that
@@ -288,7 +309,7 @@ func live(own *ast.Field, given ended.Given) string {
 	arg := types.ExprString(given.Arg)
 	ctx := "context.WithoutCancel(" + arg + ")"
 	if own != nil {
-		if len(own.Names) == 0 || own.Names[0].Name == "_" {
+		if unnamed(own) {
 			return "the context that the function is given"
 		}
 		ctx = own.Names[0].Name

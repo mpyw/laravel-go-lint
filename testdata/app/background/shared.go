@@ -61,7 +61,7 @@ func Shared(r *web.Request, order *Order) {
 	})
 	_ = db.Transaction(r, func(tx context.Context) error {
 		laravel.Background(tx, func(ctx context.Context) error {
-			return db.Transaction(tx, func(ctx context.Context) error { // want `^the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+			return db.Transaction(tx, func(ctx context.Context) error { // want `^the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
 				_, err := cache.Flexible(ctx, "orders", 0, time.Hour, func(ctx context.Context) (int, error) {
 					return model.Query[Order]().Count(tx) // want `^tx bypasses the transaction opened with db\.Transaction; use ctx instead \[outer-context\]$`
 				})

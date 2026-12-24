@@ -135,11 +135,11 @@ var Stored = []func(){
 	func() { posts.For(stamped{keyed: keyed{ID: 1}}, "user") }, // want `Post's user refers to a models\.User, but factory\.For was given a relation\.stamped`
 
 	// A model that exists goes on to the relationship.
-	func() { posts.For(User{ID: one}, "usr") },              // want `Post has no relationship "usr": its relationships are user, comments \(did you mean "user"\?\)`
-	func() { posts.For(User{ID: 1}, "usr") },                // want `Post has no relationship "usr": its relationships are user, comments \(did you mean "user"\?\)`
-	func() { posts.For(*&u, "usr") },                        // want `Post has no relationship "usr": its relationships are user, comments \(did you mean "user"\?\)`
-	func() { posts.For(userPointer(&u), "usr") },            // want `Post has no relationship "usr": its relationships are user, comments \(did you mean "user"\?\)`
-	func() { posts.For(func() User { return u }(), "usr") }, // want `Post has no relationship "usr": its relationships are user, comments \(did you mean "user"\?\)`
+	func() { posts.For(User{ID: one}, "usr") },              // want `Post has no relationship "usr": its relationships are user, comments(?<hint> \(did you mean "user"\?\))$`
+	func() { posts.For(User{ID: 1}, "usr") },                // want `Post has no relationship "usr": its relationships are user, comments(?<hint> \(did you mean "user"\?\))$`
+	func() { posts.For(*&u, "usr") },                        // want `Post has no relationship "usr": its relationships are user, comments(?<hint> \(did you mean "user"\?\))$`
+	func() { posts.For(userPointer(&u), "usr") },            // want `Post has no relationship "usr": its relationships are user, comments(?<hint> \(did you mean "user"\?\))$`
+	func() { posts.For(func() User { return u }(), "usr") }, // want `Post has no relationship "usr": its relationships are user, comments(?<hint> \(did you mean "user"\?\))$`
 	func() { posts.For(Comment{ID: 1}, "user") },            // want `Post's user refers to a models\.User, but factory\.For was given a models\.Comment`
 	func() { posts.For(late{0, 1}, "user") },                // want `Post's user refers to a models\.User, but factory\.For was given a relation\.late`
 	func() { posts.For(coded{ID: "a"}, "user") },            // want `Post's user refers to a models\.User, but factory\.For was given a relation\.coded`

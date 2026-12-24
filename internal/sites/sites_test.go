@@ -25,6 +25,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/analyzers"
 	"github.com/mpyw/laravel-go-lint/internal/framework"
+	"github.com/mpyw/laravel-go-lint/internal/want"
 )
 
 // A site is a place in the framework that writes the words of a panic, or
@@ -848,14 +849,12 @@ var silent = []string{"builder", "propfunc", "handle", "optional", "started", "u
 var (
 	patternRE = regexp.MustCompile("`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"")
 	wantRE    = regexp.MustCompile(`// want ((?:(?:` + patternRE.String() + `)[ \t]*)+)`)
-	// nearRE matches the end of a pattern that isn't the framework's words: the
-	// near name that an analyzer adds, or the mark of the message's end.
-	nearRE = regexp.MustCompile(`(?: \\\(did you mean "[^"]*"\\\?\\\)|\$)$`)
 )
 
 // readWants gives each pattern of each analyzer's wants in testdata, but for
 // those of the silent packages, as literal text: a pattern is a regexp of the
-// framework's message, and its escapes are dropped, and what nearRE matches.
+// framework's message, and its escapes are dropped, and its hint, and the mark of the
+// message's end.
 func readWants(root string) (map[string][]string, error) {
 	out := map[string][]string{}
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -876,11 +875,15 @@ func readWants(root string) (map[string][]string, error) {
 				continue
 			}
 			for _, p := range patternRE.FindAllString(m[1], -1) {
-				want := p[1 : len(p)-1]
+				pattern := p[1 : len(p)-1]
 				if p[0] == '"' {
-					want, _ = strconv.Unquote(p)
+					pattern, _ = strconv.Unquote(p)
 				}
-				out[analyzer] = append(out[analyzer], regexp.MustCompile(`\\(.)`).ReplaceAllString(nearRE.ReplaceAllString(want, ""), "$1"))
+				pattern, err := want.Hintless(pattern)
+				if err != nil {
+					return fmt.Errorf("%s: %w", path, err)
+				}
+				out[analyzer] = append(out[analyzer], regexp.MustCompile(`\\(.)`).ReplaceAllString(strings.TrimSuffix(pattern, "$"), "$1"))
 			}
 		}
 

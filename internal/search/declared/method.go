@@ -26,7 +26,7 @@ func (m *Model) readDocumentMethod(name string) {
 		}
 	}
 	m.unread = true
-	m.problem("%s's SearchDocument has the wrong signature: it's func (%s) SearchDocument(ctx context.Context) (%[2]sDocument, error), returning a struct with search tags", m.typ, name)
+	m.problem(methodHint("SearchDocument"), "%s's SearchDocument has the wrong signature: it's func (%s) SearchDocument(ctx context.Context) (%[2]sDocument, error), returning a struct with search tags", m.typ, name)
 }
 
 // readMethods mirrors the checks of the other methods (search/search.go:215). s is
@@ -38,28 +38,34 @@ func (m *Model) readMethods(reader *schema.Reader, s *schema.Model) {
 	if name := "SearchIndexed"; m.methodSignature(name) != nil {
 		builder, found := reader.ScopeModel(m.typ, name)
 		if !found || builder != nil && builder.Usable() && !types.Identical(builder.Model, s.Model) {
-			m.problem(wrong+"(q *model.Builder[%[3]s]) *model.Builder[%[3]s]", m.typ, name, s.Name)
+			m.problem(methodHint(name), wrong+"(q *model.Builder[%[3]s]) *model.Builder[%[3]s]", m.typ, name, s.Name)
 		}
 	}
 	if name := "SearchEmbeddingDimensions"; !methodReturns(m.methodSignature(name), 0, types.Int) {
-		m.problem(wrong+"() int", m.typ, name, s.Name)
+		m.problem(methodHint(name), wrong+"() int", m.typ, name, s.Name)
 	}
 	if name := "SearchEmbeddingInput"; !methodReturns(m.methodSignature(name), 0, types.String) {
-		m.problem(wrong+"() string", m.typ, name, s.Name)
+		m.problem(methodHint(name), wrong+"() string", m.typ, name, s.Name)
 	}
 	name := "SearchNeedsReindex"
 	sig := m.methodSignature(name)
 	switch {
 	case !methodReturns(sig, 1, types.Bool):
-		m.problem(wrong+"(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
+		m.problem(methodHint(name), wrong+"(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
 	case sig == nil || m.methodTakesUpdated(sig):
 	case methodStruct(sig.Params().At(0).Type()):
-		m.problem(wrong+"(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
+		m.problem(methodHint(name), wrong+"(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
 	default:
 		// New looks for the fields of the parameter's type before it looks at its
 		// kind, and reflect panics on a type without fields.
-		m.problem("laravel.New panics on %s's %s, since its parameter isn't a struct: it's func (%s) %[2]s(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
+		m.problem("", "laravel.New panics on %s's %s, since its parameter isn't a struct: declare it as func (%s) %[2]s(e model.Updated[%[3]s]) bool", m.typ, name, s.Name)
 	}
+}
+
+// methodHint is the hint for a method with a wrong signature. What the framework calls
+// its signature is the one that it wants, and reads as the one that the method has.
+func methodHint(name string) string {
+	return "declare " + name + " with this signature, not the one it has now"
 }
 
 // methodSignature returns the signature of the method called name of a pointer to
