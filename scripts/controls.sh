@@ -4706,6 +4706,117 @@ control --in-place "a context with the application has a want" testdata/appconte
 control "the application context page shows a report the analyzer doesn't give" docs/app-context.md \
     's/<code>date\.Now needs/<code>date.Today needs/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "a notifiable in an interface can't receive a channel" internal/event/channel/channel.go \
+    's/types\.IsInterface\(t\) \|\| //' \
+    go test -count=1 ./notification
+control "a notification.Routes can't receive a channel" internal/event/channel/channel.go \
+    's/jobtype\.Spell\(t\) == Notification\+"\.Routes" \|\| //' \
+    go test -count=1 ./notification
+control "a method of a notifiable counts with any signature" internal/event/channel/channel.go \
+    's/jobtype\.Signature\(t, c\.Method\) == "\(\) "\+c\.Route/jobtype.Signature(t, c.Method) != ""/' \
+    go test -count=1 ./notification
+control "a channel takes another route than the framework's" internal/event/channel/channel.go \
+    's/Method: "SMSNumber", Route: "string"/Method: "SMSNumber", Route: "int"/' \
+    go test -count=1 -run TestChannelsAreTheFrameworks ./internal/event/channel
+control "a channel that laravel.New registers isn't listed" internal/event/channel/channel.go \
+    's/\t\{Name: "slack"[^\n]*\n//' \
+    go test -count=1 -run TestListedAreRegistered ./internal/event/channel
+control "a method that takes many notifiables is a notification's" internal/event/message/message.go \
+    's/!sig\.Variadic\(\) && //' \
+    go test -count=1 ./notification
+control "a function called Messages is a notification's" internal/event/message/message.go \
+    's/sig\.Recv\(\) != nil && //' \
+    go test -count=1 ./notification
+control "a method of another name is a notification's" internal/event/message/message.go \
+    's/fn\.Name\(\) == "Messages" && //' \
+    go test -count=1 ./notification
+control "a method without a context is a notification's" internal/event/message/message.go \
+    's/jobtype\.Spell\(params\.At\(0\)\.Type\(\)\) == "context\.Context" &&/true \&\&/' \
+    go test -count=1 ./notification
+control "a method that returns other messages is a notification's" internal/event/message/message.go \
+    's/jobtype\.Spell\(results\.At\(0\)\.Type\(\)\) == channel\.Notification\+"\.Messages" && //' \
+    go test -count=1 ./notification
+control "a method without an error is a notification's" internal/event/message/message.go \
+    's/ && jobtype\.Spell\(results\.At\(1\)\.Type\(\)\) == "error"//' \
+    go test -count=1 ./notification
+control "a value in a list with an index isn't read" internal/event/message/message.go \
+    's/elt = entry\.Value\n/_ = entry\n/' \
+    go test -count=1 ./notification
+control "messages beside an error are sent" internal/event/message/message.go \
+    's/ \|\| !c\.pass\.TypesInfo\.Types\[ret\.Results\[1\]\]\.IsNil\(\)//' \
+    go test -count=1 ./notification
+control "a function literal's return is the method's" internal/event/message/message.go \
+    's/(_, ok := n\.\(\*ast\.FuncLit\); ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./notification
+control "messages that start again keep their first values" internal/event/message/message.go \
+    's/\t\t\tb = read\(value\)\n/\t\t\tif b.mail == nil {\n\t\t\t\tb = read(value)\n\t\t\t}\n/' \
+    go test -count=1 ./notification
+control "an email that is replaced is sent" internal/event/message/message.go \
+    's/\t\t\tb\.mail = value\n/\t\t\tif b.mail == nil {\n\t\t\t\tb.mail = value\n\t\t\t}\n/' \
+    go test -count=1 ./notification
+control "a list that is replaced is sent" internal/event/message/message.go \
+    's/b\.channels = elements\(value\)/b.channels = append(b.channels, elements(value)...)/' \
+    go test -count=1 ./notification
+control "a function that isn't append appends" internal/event/message/message.go \
+    's/info\.Types\[call\.Fun\]\.IsBuiltin\(\) && //' \
+    go test -count=1 ./notification
+control "an append to another list keeps the variable's" internal/event/message/message.go \
+    's/ && field\(call\.Args\[0\], "Channels"\) \{/ {/' \
+    go test -count=1 ./notification
+control "a variable's declaration isn't read" internal/event/message/message.go \
+    's/assign\(n\.Names\[i\], value\)/_, _ = i, value/' \
+    go test -count=1 ./notification
+control "a value set after the return is returned" internal/event/message/message.go \
+    's/ \|\| n\.Pos\(\) > end//' \
+    go test -count=1 ./notification
+control "a variable that another function gets keeps its value" internal/event/message/message.go \
+    's/obj == v && !followed\[id\]/obj == v \&\& !followed[id] \&\& false/' \
+    go test -count=1 ./notification
+control "an email that is nil is sent" internal/event/message/message.go \
+    's/!info\.Types\[b\.mail\]\.IsNil\(\) && //' \
+    go test -count=1 ./notification
+control "an email in an interface isn't nil" internal/event/message/message.go \
+    's/ && !types\.IsInterface\(info\.TypeOf\(b\.mail\)\)//' \
+    go test -count=1 ./notification
+control "a nil has a channel" internal/event/message/message.go \
+    's/message\.IsNil\(\) \|\| //' \
+    go test -count=1 ./notification
+control "a pointer to a message has the message's channel" internal/event/message/message.go \
+    's/spelled == "\*"\+ch\.Message && /false \&\& /' \
+    go test -count=1 ./notification
+control "a channel of the package for a pointer isn't seen" internal/event/message/message.go \
+    's/ && !c\.hasChannel\(spelled\)//' \
+    go test -count=1 ./notification
+control "a channel for one pointer sends another" internal/event/message/message.go \
+    's/jobtype\.Spell\(instance\.TypeArgs\.At\(2\)\) == spelled/jobtype.Spell(instance.TypeArgs.At(2)) != ""/' \
+    go test -count=1 ./notification
+control "any generic function makes a channel" internal/event/message/message.go \
+    's/fn\.FullName\(\) == channel\.Notification\+"\.NewChannel" && /fn != nil \&\& /' \
+    go test -count=1 ./notification
+control "a method that the package calls is only sent" internal/event/message/message.go \
+    's/fn\.Origin\(\) == c\.method/fn == c.method/' \
+    go test -count=1 ./notification
+control "a test that calls a method hides its report" internal/event/message/message.go \
+    's/"_test\.go"/"_none.go"/' \
+    go test -count=1 ./notification
+control "a route in an interface has a type" internal/event/route/route.go \
+    's/types\.IsInterface\(t\) \|\| //' \
+    go test -count=1 ./notification
+control "a route without a constant name is read" internal/event/route/route.go \
+    's/if key == nil \{/if key == nil \&\& false {/' \
+    go test -count=1 ./notification
+control "any map holds routes" internal/event/route/route.go \
+    's/!= channel\.Notification\+"\.Routes"/== ""/' \
+    go test -count=1 ./notification
+control --in-place "a notification that can't be delivered has no want" testdata/event/channel/channel.go \
+    's/(sms\.Text\{Body: n\.Body\}\}\}, nil) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestANotificationThatCantBeDeliveredPanics ./oracle'
+control --in-place "a notification that is sent has a want" testdata/event/channel/channel.go \
+    's/(func \(ToPointer\) Messages[^\n]*)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestANotificationThatCantBeDeliveredPanics ./oracle'
+control "the events page shows a report the analyzer doesn't give" docs/events.md \
+    's/<code>no channel sends \*sms\.Text/<code>no channel sends sms.Text/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \
