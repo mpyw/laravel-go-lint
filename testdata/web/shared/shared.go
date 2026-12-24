@@ -240,6 +240,9 @@ type BadTokens []string
 // Authorize lets everyone in.
 func (BadTokens) Authorize() error { return nil }
 
+// Labels has no method.
+type Labels []string
+
 // Slips has a method that takes nothing.
 type Slips []string
 

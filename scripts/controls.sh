@@ -3287,6 +3287,12 @@ control "an unexported embedded type may have an Authorize method" internal/vali
 control "an embedded list may have an Authorize method" internal/validation/form/authorize.go \
     's/case !isInterface:/case false:/' \
     go test -count=1 ./webform
+control "an embedded list always has an Authorize method" internal/validation/form/authorize.go \
+    's/case method == nil:/case false:/' \
+    go test -count=1 ./webform
+control "a list inside an unexported embedded struct has an Authorize method" internal/validation/form/authorize.go \
+    's/if !ok \{\n\t\treturn false/if !ok {\n\t\treturn true/' \
+    go test -count=1 ./webform
 control "an embedded interface's Authorize method may have any signature" internal/validation/form/authorize.go \
     's/case !authorizes\(method\):/case false:/' \
     go test -count=1 ./webform
