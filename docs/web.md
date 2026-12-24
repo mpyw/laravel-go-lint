@@ -1,10 +1,11 @@
 # Web requests and responses
 
-The forms that a `*web.Request` of `go.laravel.com/web` binds and validates are checked today, by one analyzer. A mistake in one compiles, and then every request to the handler panics.
+Two analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `webrender` reads what it answers with: the props and the title of an Inertia page. A mistake in either compiles, and then every request to the handler fails.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, or one that it runs [on nil](#an-authorize-method-that-runs-on-nil), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
+| [`webrender`](#webrender) | What an Inertia page can't render: a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, a [prop called `head`](#a-prop-called-head), and a [title template](#a-title-template-without-s) without exactly one `%s` |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -463,7 +464,204 @@ r.BindInto(nil)
 | Which nil is reported | A `nil` in the call, and a conversion of one, such as `(*StorePost)(nil)` |
 | Where the report is | At the argument, or at the type argument |
 
+### webrender
+
+An Inertia page renders after its handler returns. What it can't render turns the response into a 500.
+
+#### A prop function that Laravel doesn't call
+
+A prop may be a function, which Laravel calls when the page needs the prop. It calls only a `func(context.Context) (T, error)`. A function of any other type stays a value, and JSON can't hold a function.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func countUsers(r *web.Request) (int, error) { return 0, nil }
+
+func show(r *web.Request) *web.Response {
+	return inertia.Render("Dashboard", inertia.Props{
+		"users": countUsers,
+	})
+}
+```
+
+</td>
+<td><code>Laravel calls a prop only when it is a func(context.Context) (T, error), so a page with this func(*web.Request) (int, error) fails to render</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Cart struct{}
+
+func (Cart) Total() int { return 0 }
+
+func show(r *web.Request) *web.Response {
+	return inertia.Render("Cart", inertia.Props{
+		"total": Cart{}.Total,
+	})
+}
+```
+
+</td>
+<td><code>Laravel calls a prop only when it is a func(context.Context) (T, error), so a page with this func() int fails to render</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func plans(ctx context.Context) []string { return nil }
+
+func show(r *web.Request) *web.Response {
+	return inertia.Render("Billing", inertia.Props{
+		"plans": inertia.Once(plans).As("plans"),
+	})
+}
+```
+
+</td>
+<td><code>Laravel calls a prop only when it is a func(context.Context) (T, error), so a page with this func(context.Context) []string fails to render</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Dashboard struct {
+	Users func() (int, error) `json:"users"`
+}
+
+func (Dashboard) Component() string { return "Dashboard" }
+
+func show(r *web.Request) *web.Response {
+	return inertia.RenderPage(Dashboard{})
+}
+```
+
+</td>
+<td><code>Laravel calls a prop only when it is a func(context.Context) (T, error), so a page with the field Users of requests.Dashboard, which is a func() (int, error), fails to render</code></td>
+</tr>
+</tbody>
+</table>
+
+| Question | Answer |
+| --- | --- |
+| Which props are read | A literal given to `inertia.Render`, also one inside another, or returned by the `Share` of an `inertia.Middleware`. The value given to `inertia.Share`, `Always`, `Merge`, `DeepMerge`, `Once`, `Scroll`, or `Live`. The fields of the struct given to `inertia.RenderPage` |
+| Which `Share` is read | A function literal, or a function or a method of the same package. The error it returns with the props must be `nil` |
+| What about `Lazy`, `Optional`, and `Defer` | The compiler checks the function that they take |
+| Whose words these are | Ours. The framework's error is `encoding the props of Dashboard: json: cannot marshal from Go func() int`, and it varies from run to run |
+
+#### A prop called `head`
+
+Laravel sends the page's head as the prop `head`, so it refuses a prop of that name, or one that starts with `head.`. `inertia.Share` panics, and a page fails to render.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func show(r *web.Request) *web.Response {
+	return inertia.Render("Posts/Show", inertia.Props{
+		"head": map[string]string{"title": "Hello"},
+	})
+}
+```
+
+</td>
+<td><code>the page prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type ShowPost struct {
+	Head string `json:"head"`
+}
+
+func (ShowPost) Component() string { return "Posts/Show" }
+
+func show(r *web.Request) *web.Response {
+	return inertia.RenderPage(ShowPost{})
+}
+```
+
+</td>
+<td><code>the page prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+inertia.Share(r, "head.title", "Hello")
+```
+
+</td>
+<td><code>inertia.Share: the shared prop "head.title" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func share(r *web.Request) (inertia.Props, error) {
+	return inertia.Props{"head": "Hello"}, nil
+}
+
+_ = inertia.Middleware{Share: share}
+```
+
+</td>
+<td><code>the shared prop "head" would replace the page's head, which Laravel sends as the prop "head": rename it</code></td>
+</tr>
+</tbody>
+</table>
+
+The analyzer reads the same props as above. To set the page's head, call `head.Merge`.
+
+#### A title template without `%s`
+
+A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two, the page fails to render. To render a title as written, use the template `"%s"`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func show(r *web.Request) *web.Response {
+	head.Merge(r, head.Head{
+		Title:         "Welcome",
+		TitleTemplate: "Welcome to My App",
+	})
+
+	return inertia.Render("Welcome")
+}
+```
+
+</td>
+<td><code>the title template "Welcome to My App" must hold %s once</code></td>
+</tr>
+</tbody>
+</table>
+
+| Question | Answer |
+| --- | --- |
+| Which templates are read | A constant in the literal that `head.Merge` is given, when the same block then returns `inertia.Render` or `inertia.RenderPage` |
+| What may come between | Anything but a call that is given the request or a context, since it may merge another template |
+
 ## When it stays silent
+
+### Silent cases of `webform`
 
 <table>
 <thead>
@@ -659,12 +857,134 @@ func (Address) Authorize() bool { return true }
 
 The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, and in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations.
 
+### Silent cases of `webrender`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func countUsers(ctx context.Context) (int, error) { return 0, nil }
+
+func show(r *web.Request) *web.Response {
+	return inertia.Render("Dashboard", inertia.Props{
+		"users": countUsers,
+		"later": inertia.Defer(countUsers),
+	})
+}
+```
+
+</td>
+<td>Laravel calls these functions.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func countUsers() int { return 0 }
+
+func show(r *web.Request) *web.Response {
+	props := inertia.Props{"users": countUsers}
+
+	return inertia.Render("Dashboard", props)
+}
+```
+
+</td>
+<td>The page fails, but the analyzer doesn't follow a variable. Nor does it read a literal that is given to a function of your own, which may change it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Dashboard struct {
+	Users func() int `json:"users,omitzero"`
+}
+
+func (Dashboard) Component() string { return "Dashboard" }
+
+func show(r *web.Request) *web.Response {
+	return inertia.RenderPage(Dashboard{})
+}
+```
+
+</td>
+<td>Laravel leaves the prop out while the field is nil. The analyzer doesn't look at what the literal sets.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type ShowPost struct {
+	Head string
+}
+
+func (ShowPost) Component() string { return "Posts/Show" }
+
+func show(r *web.Request) *web.Response {
+	return inertia.RenderPage(ShowPost{})
+}
+```
+
+</td>
+<td>Without a tag, the prop has the field's name, <code>Head</code>, which is another name.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func show(r *web.Request) *web.Response {
+	return inertia.Render("Posts/Show", inertia.Props{
+		"post": inertia.Props{"head": "Hello"},
+	})
+}
+```
+
+</td>
+<td>The name is Laravel's only at the top level.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = head.Config{
+	Defaults: head.Head{TitleTemplate: "My App"},
+}
+```
+
+</td>
+<td>A page that merges a template of its own never reads this one. Each other page fails. The template of a route's <code>WithHead</code> isn't checked for the same reason.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func show(r *web.Request) *web.Response {
+	head.Merge(r, head.Head{TitleTemplate: "My App"})
+
+	return web.View("welcome", nil)
+}
+```
+
+</td>
+<td>A view fails only when its template, or its layout, calls <code>{{head}}</code>. The analyzer doesn't read templates.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`propfunc.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/propfunc.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/unsure.go) for functions, in [`headprop.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/headprop/headprop.go) for names, and in [`title.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/title/title.go) for title templates.
+
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web) | The oracle gives each case of [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go) and [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) to the framework. Each report must be its panic, word for word, and a case without a report must not panic in such words. |
 | [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
+| [Inertia visits](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/propfunc/propfunc.go), [`headprop.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/headprop/headprop.go), and [`title.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A page without a report must render. |
 | Lean proofs, of [fields](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Bind.lean), of [methods](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
@@ -672,6 +992,6 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 ## What is still planned
 
-- Inertia props, page heads, live props, and view names that fail when a page is rendered
+- Live props, scroll props, head schemas, and view names that fail when a page is rendered
 
 The plan is in [mpyw/laravel-go-lint#8](https://github.com/mpyw/laravel-go-lint/issues/8), which lists every planned check, in order of value.
