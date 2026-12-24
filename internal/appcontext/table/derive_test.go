@@ -38,6 +38,7 @@ func derive(pkgs []*packages.Package) (needs map[string]string, wrong []string) 
 		}
 		maybe := map[string]bool{}
 		got := s.call(fn, value{}, args, maybe).panics
+		delete(maybe, got)
 		_, isGuarded := guarded[fn.FullName()]
 		if got == "" && len(maybe) == 1 && isGuarded {
 			delete(left, fn.FullName())
@@ -118,6 +119,6 @@ package table
 // for another mistake, such as an empty key given to workflow.StartOnce.
 //
 // A method that only panics when its receiver has no application of its own, as
-// one of cache.Use does, isn't here.
+// one of cache.Use does, is in Unbound.
 var Needs = map[string]string{
 `

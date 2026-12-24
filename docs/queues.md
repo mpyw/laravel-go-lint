@@ -165,6 +165,8 @@ The analyzer reads the jobs given to these:
 | `schedule` | `Job` of the `*schedule.Schedule` that a function gets |
 | `laravel` | `ListenQueued`, whose job is what its function returns |
 
+A job that the queue can run may still fail each dispatch, when JSON can't hold one of its fields, such as a `time.Duration`. [`jsontype`](json.md#jsontype) reports that.
+
 `Bulk`, chains, and batches take a slice such as `[]jobs.ImportChunk` as the jobs in it. They do so only when the slice's type has no name: a `type Chunks []ImportChunk` is one value, and no job.
 
 #### A listed job that stops the boot
@@ -867,7 +869,7 @@ queue.NewBatch(Import{}).Then(ImportFinished{}).Dispatch(r)
 ```
 
 </td>
-<td>A callback is no job. The callbacks of a batch or a chain aren't checked yet.</td>
+<td>A callback is no job. Only <code>jsontype</code> reads the callbacks of a batch or a chain.</td>
 </tr>
 <tr>
 <td>

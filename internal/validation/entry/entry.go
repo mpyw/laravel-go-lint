@@ -190,7 +190,12 @@ func (g Given) fresh(info *types.Info) bool {
 // Args returns the arguments of call, without the receiver, which comes first
 // in a method expression, as in (*web.Request).BindInto(r, &form).
 func Args(info *types.Info, call *ast.CallExpr) []ast.Expr {
-	if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && info.Selections[sel] != nil && info.Selections[sel].Kind() == types.MethodExpr {
+	fun := ast.Unparen(call.Fun)
+	// A method expression may have a type argument, as (*routing.Channels).Private[User].
+	if index, ok := fun.(*ast.IndexExpr); ok {
+		fun = index.X
+	}
+	if sel, ok := fun.(*ast.SelectorExpr); ok && info.Selections[sel] != nil && info.Selections[sel].Kind() == types.MethodExpr {
 		return call.Args[1:]
 	}
 

@@ -40,12 +40,12 @@ var wrappers = map[string]bool{
 // Roots tells where the contexts of a package start.
 type Roots struct {
 	pass *analysis.Pass
-	bare map[*types.Var]bool
+	kept map[*types.Var]ast.Expr
 }
 
 // New returns the Roots of the package of pass.
 func New(pass *analysis.Pass) *Roots {
-	return &Roots{pass, map[*types.Var]bool{}}
+	return &Roots{pass, map[*types.Var]ast.Expr{}}
 }
 
 // Bare reports whether e is certain to be a context without an application: a
@@ -55,7 +55,7 @@ func (r *Roots) Bare(e ast.Expr) bool {
 	case *ast.Ident:
 		v, ok := r.pass.TypesInfo.Uses[e].(*types.Var)
 
-		return ok && r.variable(v)
+		return ok && r.Bare(r.Kept(v))
 	case *ast.CallExpr:
 		fn := typeutil.StaticCallee(r.pass.TypesInfo, e)
 
@@ -65,16 +65,18 @@ func (r *Roots) Bare(e ast.Expr) bool {
 	return false
 }
 
-func (r *Roots) variable(v *types.Var) bool {
-	bare, known := r.bare[v]
+// Kept is the expression that gives v its value, or nil when v may have another.
+func (r *Roots) Kept(v *types.Var) ast.Expr {
+	kept, known := r.kept[v]
 	if !known {
 		where := r.reach(v)
-		value := given(r.pass.TypesInfo, where, v)
-		bare = value != nil && !changed(r.pass.TypesInfo, where, v) && r.Bare(value)
-		r.bare[v] = bare
+		if value := given(r.pass.TypesInfo, where, v); value != nil && !changed(r.pass.TypesInfo, where, v) {
+			kept = value
+		}
+		r.kept[v] = kept
 	}
 
-	return bare
+	return kept
 }
 
 // reach is the code that can name v: a function's declaration, or the whole

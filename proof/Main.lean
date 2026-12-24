@@ -545,6 +545,27 @@ def bindWalk (j : Json) : Except String Json := do
     | .other => "other"
     | .stuck => "stuck"
 
+/-- A type of a value, `encodeTypes.node` in `internal/json/encode/lean_test.go`. -/
+def encodeNode (j : Json) : Except String LaravelGoLint.Json.Encode.Node := do
+  match (← j.getObjValAs? String "kind") with
+  | "leaf" => return .leaf
+  | "own" => return .own
+  | "open" => return .open_
+  | "refused" => return .refused
+  | "wraps" => return .wraps (← j.getObjValAs? Nat "of")
+  | "array" => return .array (← j.getObjValAs? Nat "len") (← j.getObjValAs? Nat "of")
+  | "struct" => return .struct (← j.getObjValAs? (List (Nat × Bool)) "fields")
+  | other => throw s!"unknown kind of type {other}"
+
+/-- `LaravelGoLint.Json.Encode.find` on type 0: clean, stuck, or the refused type's number after
+the way to it. -/
+def encodeFind (j : Json) : Except String Json := do
+  let types := (← (← j.getObjValAs? (List Json) "types").mapM encodeNode).toArray
+  return match LaravelGoLint.Json.Encode.find (types.getD · .leaf) (← j.getObjValAs? Nat "steps") 0 with
+    | .clean => "clean"
+    | .found path t => toJson (path ++ [t])
+    | .stuck => "stuck"
+
 def call (j : Json) : Except String Json := do
   let fn ← j.getObjValAs? String "fn"
   match fn with
@@ -594,6 +615,7 @@ def call (j : Json) : Except String Json := do
   | "authorizeWalk" => authorizeWalk j
   | "nilWalk" => nilWalk j
   | "bindWalk" => bindWalk j
+  | "encodeFind" => encodeFind j
   | other => throw s!"unknown fn {other}"
 
 partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do

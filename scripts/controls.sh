@@ -3271,22 +3271,22 @@ control "a wrong name is reported at its call" internal/route/params/params.go \
 control "a type defined as a string can be a name" internal/route/params/params.go \
     's/info\.TypeOf\(e\), types/info.TypeOf(e).Underlying(), types/' \
     go test -count=1 ./routeurl
-control "a nil name has no text" internal/route/params/params.go \
+control "a nil name has no text" internal/printed/printed.go \
     's/if tv\.IsNil\(\)/if false \&\& tv.IsNil()/' \
     go test -count=1 ./routeurl
-control "a name in a variable has a text" internal/route/params/params.go \
+control "a name in a variable has a text" internal/printed/printed.go \
     's/tv\.Value == nil \|\| //' \
     go test -count=1 ./routeurl
-control "a name with a String method is printed as its text" internal/route/params/params.go \
+control "a name with a String method is printed as its text" internal/printed/printed.go \
     's/ \|\| types\.NewMethodSet\(tv\.Type\)\.Len\(\) > 0//' \
     go test -count=1 ./routeurl
-control "a name of a type defined as a string has no text" internal/route/params/params.go \
+control "a name of a type defined as a string has no text" internal/printed/printed.go \
     's/constant\.StringVal\(tv\.Value\), true/constant.StringVal(tv.Value), false/' \
     go test -count=1 ./routeurl
-control "a bool has no text" internal/route/params/params.go \
+control "a bool has no text" internal/printed/printed.go \
     's/types\.IsInteger\|types\.IsBoolean/types.IsInteger/' \
     go test -count=1 ./routeurl
-control "a float is printed as a whole number" internal/route/params/params.go \
+control "a float is printed as a whole number" internal/printed/printed.go \
     's/types\.IsInteger\|types\.IsBoolean/types.IsNumeric|types.IsBoolean/' \
     go test -count=1 ./routeurl
 control "a function that takes a named route's parameters isn't read" internal/route/params/params.go \
@@ -4899,6 +4899,206 @@ control "the app page shows a report the analyzer doesn't give" docs/app.md \
 control "the words of backgroundctx need a row in SITES.md" internal/sites/sites_test.go \
     's/"routes", "background", /"routes", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The types of services, the servicetype analyzer.
+control "BuildServices registers what its function returns" internal/app/services/services.go \
+    's/fact\.register\(types\.NewPointer\(returned\)\)/fact.register(returned)/' \
+    go test -count=1 ./servicetype
+control "the ServicesOf and BuildServices of any package are laravel's" internal/app/services/services.go \
+    's/switch name := obj\.FullName\(\); \{/switch name := laravel + "." + obj.Name(); {/' \
+    go test -count=1 ./servicetype
+control "what Registrar.Services is given isn't read" internal/app/services/services.go \
+    's/\t\t\tfact\.register\(pass\.TypesInfo\.TypeOf\([^\n]*\n//' \
+    go test -count=1 ./servicetype
+control "a method expression registers its registrar" internal/app/services/services.go \
+    's/n\.Args\[len\(n\.Args\)-1\]/n.Args[0]/' \
+    go test -count=1 ./servicetype
+control "the services of laravel.Builder aren't read" internal/app/services/services.go \
+    's/laravel\+"\.Builder"/laravel+".Builders"/' \
+    go test -count=1 ./servicetype
+control "any call in laravel.Options.Services is of BuildServices" internal/app/services/services.go \
+    's/return fn != nil \&\& fn\.FullName/return fn != nil || fn.FullName/' \
+    go test -count=1 ./servicetype
+control "a function literal in laravel.Options.Services is of BuildServices" internal/app/services/services.go \
+    's/if !ok \{\n\t\treturn false\n/if !ok {\n\t\treturn true\n/' \
+    go test -count=1 ./servicetype
+control "any other function in laravel.Options.Services registers nothing" internal/app/services/services.go \
+    's/if obj\.Name\(\) == "Services" \&\& /if false \&\& obj.Name() == "Services" \&\& /' \
+    go test -count=1 ./servicetype
+control "BuildServices in a literal of laravel.Options may register anything" internal/app/services/services.go \
+    's/known\[id\] = true/known[id] = false/' \
+    go test -count=1 ./servicetype
+control "BuildServices assigned to laravel.Options.Services may register anything" internal/app/services/services.go \
+    's/known\[field\.Sel\] = true/known[field.Sel] = false/' \
+    go test -count=1 ./servicetype
+control "one call that gives several variables has a value for the services" internal/app/services/services.go \
+    's/ok \&\& len\(n\.Lhs\) == len\(n\.Rhs\) \&\& /ok \&\& /' \
+    go test -count=1 ./servicetype
+control "the Services field of any struct is laravel.Options's" internal/app/services/services.go \
+    's/ \&\& obj\.Pkg\(\)\.Path\(\) == laravel \{/ \&\& obj.Pkg() != nil {/' \
+    go test -count=1 ./servicetype
+control "any field of laravel.Options registers services" internal/app/services/services.go \
+    's/if obj\.Name\(\) == "Services" \&\& /if /' \
+    go test -count=1 ./servicetype
+control "a call of Registrar.Services may register anything" internal/app/services/services.go \
+    's/\t\t\tknown\[ast\.Unparen[^\n]*\n//' \
+    go test -count=1 ./servicetype
+control "a method value of Registrar.Services registers nothing" internal/app/services/services.go \
+    's/name == registrar \|\| //' \
+    go test -count=1 ./servicetype
+control "an interface's Services registers nothing" internal/app/services/services.go \
+    's/ \|\| mayBeRegistrars\(obj\)//' \
+    go test -count=1 ./servicetype
+control "the Services of any type registers services" internal/app/services/services.go \
+    's/ \&\& types\.IsInterface\(signature\.Recv\(\)\.Type\(\)\)//' \
+    go test -count=1 ./servicetype
+control "a function named Services has a receiver" internal/app/services/services.go \
+    's/signature\.Recv\(\) != nil \&\& //' \
+    go test -count=1 ./servicetype
+control "a Services that is given nothing registers services" internal/app/services/services.go \
+    's/ \&\& signature\.Params\(\)\.Len\(\) == 1//' \
+    go test -count=1 ./servicetype
+control "any method of an interface registers services" internal/app/services/services.go \
+    's/return fn\.Name\(\) == "Services" \&\& /return /' \
+    go test -count=1 ./servicetype
+control "services whose type isn't known are none" internal/app/services/services.go \
+    's/if !ok \{\n\t\tf\.Unknown = true\n/if !ok {\n/' \
+    go test -count=1 ./servicetype
+control "the unknown services of an imported package are none" internal/app/services/services.go \
+    's/f\.Unknown \|\| other\.Unknown/f.Unknown/' \
+    go test -count=1 ./servicetype
+control "what an imported package asks for isn't read" internal/app/services/services.go \
+    's/\tf\.Asked = append\(f\.Asked, other\.Asked\.\.\.\)\n//' \
+    go test -count=1 ./servicetype
+control "what an imported package registers isn't read" internal/app/services/services.go \
+    's/\tf\.Registered = append\(f\.Registered, other\.Registered\.\.\.\)\n\tf\.Unknown/\tf.Unknown/' \
+    go test -count=1 ./servicetype
+control "an application has no services of the framework's" internal/app/services/services.go \
+    's/\tfact\.add\(Fact\{Registered: own\}\)\n//' \
+    go test -count=1 ./servicetype
+control "services that are asked for as they are held are reported" internal/app/services/services.go \
+    's/ \&\& !slices\.Contains\(fact\.Asked, "\*"\+name\)//' \
+    go test -count=1 ./servicetype
+control "services that are also registered as asked for are reported" internal/app/services/services.go \
+    's/ \&\& !slices\.Contains\(fact\.Registered, name\)//' \
+    go test -count=1 ./servicetype
+control "an alias is a type of its own" internal/app/services/services.go \
+    's/switch t := types\.Unalias\(t\)\.\(type\)/switch t := t.(type)/' \
+    go test -count=1 ./servicetype
+control "byte is a type of its own" internal/app/services/services.go \
+    's/types\.Typ\[t\.Kind\(\)\]\.Name\(\)/t.Name()/' \
+    go test -count=1 ./servicetype
+control "two functions' types of one name are one" internal/app/services/services.go \
+    's/ \|\| obj\.Parent\(\) != obj\.Pkg\(\)\.Scope\(\)//' \
+    go test -count=1 ./servicetype
+control "services of an interface type are known" internal/app/services/services.go \
+    's/if types\.IsInterface\(t\) \|\| /if /' \
+    go test -count=1 ./servicetype
+control "an instance of a type parameter has a name" internal/app/services/services.go \
+    's/\t\t\tif !ok \{\n\t\t\t\treturn "", false\n\t\t\t\}\n/\t\t\t_ = ok\n/' \
+    go test -count=1 ./servicetype
+control "the instances of a generic type are one" internal/app/services/services.go \
+    's/name \+= "\[" \+ text \+ "\]"/name += text[:0]/' \
+    go test -count=1 ./servicetype
+control --in-place "services that are found have a want" testdata/app/registered/registered.go \
+    's/(return laravel\.BuildServices\(newShelf\))/$1 \/\/ want `the application holds its services as \\*registered\\.Shelf, so laravel\\.ServicesOf\\[\\*registered\\.Shelf\\] panics: x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control --in-place "services that aren't found have no want" testdata/app/registered/registered.go \
+    's/(return laravel\.BuildServices\(newBooks\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control --in-place "a want names another type than the application holds" testdata/app/registered/registered.go \
+    's/holds its services as \\\*\\\*registered\\\.Books/holds its services as \\*registered\\.Books/' \
+    sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control --in-place "a want names another type than the one asked for" testdata/app/registered/registered.go \
+    's/(ServicesOf\\\[)\\\*registered\\\.Books/$1registered\\.Books/' \
+    sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control "the app page shows services in words the analyzer doesn't give" docs/app.md \
+    's/so return requests\.Services/so return *requests.Services/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of servicetype need a row in SITES.md" internal/sites/sites_test.go \
+    's/"background", "registered", /"background", /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The prompts of a command, the consoleprompt analyzer.
+control "a prompt isn't read" internal/app/prompt/prompt.go \
+    's/\t"Secret": +\{\},\n//' \
+    go test -count=1 ./internal/app/prompt
+control "the Ask of any type is a prompt" internal/app/prompt/prompt.go \
+    's/if !ok \|\| fn\.FullName\(\) != [^\n]* \{/if !ok {/' \
+    go test -count=1 ./consoleprompt
+control "a menu's question comes right before its options" internal/app/prompt/prompt.go \
+    's/if k\.choices \{/if k.choices \&\& false {/' \
+    go test -count=1 ./consoleprompt
+control "a question that isn't a constant has a text" internal/app/prompt/prompt.go \
+    's/(call\.Args\[at\]\)\n\t\tif !ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./consoleprompt
+control "one call that gives the arguments of a prompt has several" internal/app/prompt/prompt.go \
+    's/if len\(call\.Args\) < first \{/if false {/' \
+    go test -count=1 ./consoleprompt
+control "the answer of a menu that picks several is a slice" internal/app/prompt/prompt.go \
+    's/(answer\.\(\*types\.Slice\); ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./consoleprompt
+control "a search takes a default" internal/app/prompt/prompt.go \
+    's/case k\.search \&\& /case false \&\& k.search \&\& /' \
+    go test -count=1 ./consoleprompt
+control "each default of a search is reported" internal/app/prompt/prompt.go \
+    's/if !refused \{/if !refused || true {/' \
+    go test -count=1 ./consoleprompt
+control "a default that a later one replaces counts" internal/app/prompt/prompt.go \
+    's/!p\.replaced\(options\[i\+1:\]\)/(!p.replaced(options[i+1:]) || true)/' \
+    go test -count=1 ./consoleprompt
+control "an option that isn't read is no default" internal/app/prompt/prompt.go \
+    's/return name == "" \|\| name == "Default"/return name == "Default"/' \
+    go test -count=1 ./consoleprompt
+control "any later option replaces a default" internal/app/prompt/prompt.go \
+    's/return name == "" \|\| name == "Default"/return name != "-"/' \
+    go test -count=1 ./consoleprompt
+control "every prompt reads Defaults" internal/app/prompt/prompt.go \
+    's/name == "Defaults" \&\& k\.many/name == "Defaults"/' \
+    go test -count=1 ./consoleprompt
+control "the Default of any package is console's" internal/app/prompt/prompt.go \
+    's/ \|\| fn\.FullName\(\) != console\+fn\.Name\(\)//' \
+    go test -count=1 ./consoleprompt
+control "an option in a variable function is console's" internal/app/prompt/prompt.go \
+    's/if fn == nil \|\| fn\.FullName\(\) != console/if fn.FullName() != console/' \
+    go test -count=1 ./consoleprompt
+control "a default of the answer's type is of another" internal/app/prompt/prompt.go \
+    's/ \|\| types\.Identical\(t, p\.answer\)//' \
+    go test -count=1 ./consoleprompt
+control "an answer of an interface type is of no other" internal/app/prompt/prompt.go \
+    's/types\.IsInterface\(p\.answer\) \|\| //' \
+    go test -count=1 ./consoleprompt
+control "a default whose text isn't known is reported" internal/app/prompt/prompt.go \
+    's/if !ok \|\| types\.IsInterface/if !ok \&\& false || types.IsInterface/' \
+    go test -count=1 ./consoleprompt
+control "a default whose words aren't known is reported" internal/app/prompt/prompt.go \
+    's/(mistyped, [^\n]*); words != "" \{/$1; words != "" || true {/' \
+    go test -count=1 ./consoleprompt
+control "a check of the answer's type is of another" internal/app/prompt/prompt.go \
+    's/if types\.Identical\(checked, p\.answer\) \{/if false {/' \
+    go test -count=1 ./consoleprompt
+control "a check whose words aren't known is reported" internal/app/prompt/prompt.go \
+    's/(misvalidate, [^\n]*); words != "" \{/$1; words != "" || true {/' \
+    go test -count=1 ./consoleprompt
+control "the analyzer's words of a prompt's default differ from the framework's" internal/app/prompt/prompt.go \
+    's/, but its answers are %v/, but the answers are %v/' \
+    go test -count=1 ./consoleprompt
+control "the analyzer's words of a prompt's check differ from the framework's" internal/app/prompt/prompt.go \
+    's/, but they'\''re %v/, but they are %v/' \
+    go test -count=1 ./consoleprompt
+control "the analyzer's words of a search's default differ from the framework's" internal/app/prompt/prompt.go \
+    's/doesn'\''t accept a default/takes no default/' \
+    go test -count=1 ./consoleprompt
+control --in-place "a prompt that fails has no want" testdata/app/prompted/prompted.go \
+    's/(console\.Default\(int64\(80\)\)\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a prompt that asks has a want" testdata/app/prompted/prompted.go \
+    's/(console\.Default\(Env\("production"\)\)\))/$1 \/\/ want `the default production of the prompt "Where\\?" is a string, but its answers are prompted\\.Env`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the app page shows a prompt in words the analyzer doesn't give" docs/app.md \
+    's/is a int, but its answers are string/is an int, but its answers are string/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the site list leaves out the console package" internal/sites/sites_test.go \
+    's/, framework\.Console\(t\)//' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The application context.
 control "context.TODO isn't a start of a context" internal/appcontext/root/root.go \
     's/\t\"context\.TODO\": +true,\n//' \
@@ -4934,10 +5134,10 @@ control "a context in a short declaration isn't read" internal/appcontext/root/r
     's/declare\(id, i, n\.Rhs\)/declare(id, i, nil)/' \
     go test -count=1 ./appcontext
 control "a call of a variable function names one" internal/appcontext/entry/entry.go \
-    's/\t\tif fn == nil \{\n\t\t\treturn\n\t\t\}\n//' \
+    's/call\); fn != nil \{\n\t\t\tname/call); true {\n\t\t\tname/' \
     go test -count=1 ./appcontext
 control "the receiver of a method expression isn't an argument" internal/appcontext/entry/entry.go \
-    's/pass\.TypesInfo\.TypeOf\(call\.Fun\)\.\(\*types\.Signature\)\.Params\(\)/fn.Signature().Params()/' \
+    's/params := pass\.TypesInfo\.TypeOf[^\n]*\n/$&\t\tif fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil {\n\t\t\tparams = fn.Signature().Params()\n\t\t}\n/' \
     go test -count=1 ./appcontext
 control "each argument has a parameter of its own" internal/appcontext/entry/entry.go \
     's/i < params\.Len\(\) && types/types/' \
@@ -4970,22 +5170,22 @@ control "a value that the framework adds to a context is none" internal/appconte
     's/return \[\]value\{\{kind: derived\}\}, result\{\}/return args[:1], result{}/' \
     go test -count=1 ./internal/appcontext/table
 control "a variable that a function literal assigns keeps its value" internal/appcontext/table/source_test.go \
-    's/for _, v := range w\.assigned\(n\.Body\) \{/for _, v := range w.assigned(n.Type) {/' \
+    's/for _, e := range assigned\(n\.Body\) \{/for _, e := range assigned(n.Type) {/' \
     go test -count=1 ./internal/appcontext/table
 control "a variable that another function may assign by its address keeps its value" internal/appcontext/table/source_test.go \
-    's/ && n\.Op == token\.AND \{/ \&\& n.Op == token.SUB {/' \
+    's/if n\.Op == token\.AND && !returned/if n.Op == token.SUB \&\& !returned/' \
     go test -count=1 ./internal/appcontext/table
 control "a variable that a loop assigns keeps its value" internal/appcontext/table/source_test.go \
-    's/for _, v := range w\.assigned\(stmt\) \{\n\t\tdelete\(w\.vars, v\)/for range w.assigned(stmt) {/' \
+    's/for _, e := range assigned\(stmt\) \{\n\t\tw\.set\(e, value\{\}\)/for range assigned(stmt) {/' \
     go test -count=1 ./internal/appcontext/table
 control "an unknown function leaves its arguments as they were" internal/appcontext/table/source_test.go \
-    's/if recv\.kind == built \|\| slices\.ContainsFunc\(args, [^\n]*\{\n/if recv.kind == built {\n/' \
+    's/\t\tif slices\.ContainsFunc\(args, value\.reaches\) \{\n\t\t\tw\.forget\(\)\n\t\t\}\n//' \
     go test -count=1 ./internal/appcontext/table
 control "a method leaves its receiver as it was" internal/appcontext/table/source_test.go \
-    's/if recv\.kind == built \|\| slices/if slices/' \
+    's/for name := range in\.spoiled \{/for name := range map[string]bool{} {/' \
     go test -count=1 ./internal/appcontext/table
 control "a struct has one variable" internal/appcontext/table/source_test.go \
-    's/\t\tw\.forget\(\)\n\t\tis = value\{\}/\t\tis = value{}/' \
+    's/; !own \{/; !own \&\& false {/' \
     go test -count=1 ./internal/appcontext/table
 control "a type assertion that fails gives nil" internal/appcontext/table/source_test.go \
     's/\{zero\(w\.info\.TypeOf\(e\.Type\)\), \{kind: no\}\}/{{kind: null}, {kind: no}}/' \
@@ -4993,14 +5193,137 @@ control "a type assertion that fails gives nil" internal/appcontext/table/source
 control "a deferred function that recovers leaves the panic" internal/appcontext/table/source_test.go \
     's/ && recovers\(w\.s\.decls\[fn\.Origin\(\)\]\.Body\) \{\n\t\t\tw\.left = true/ \&\& w.left {\n\t\t\tw.left = true/' \
     go test -count=1 ./internal/appcontext/table
-control "a receiver that a function makes has unknown fields" internal/appcontext/table/source_test.go \
-    's/return zero\(sel\.Type\(\)\), r/return value{}, r/' \
+control "a receiver that a function makes has unknown fields" internal/appcontext/table/value_test.go \
+    's/return zero\(t\)\n/return value{}\n/' \
     go test -count=1 ./internal/appcontext/table
 control --in-place "a context without the application has no want" testdata/appcontext/bare/bare.go \
     's/(config\.From\(context\.Background\(\)\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
 control --in-place "a context with the application has a want" testdata/appcontext/bare/fine.go \
     's/(func\(\) \{ _ = config\.From\(Request\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
+control "an address that a function returns is another function's" internal/appcontext/table/source_test.go \
+    's/token\.AND && !returned\[n\] \{/token.AND {\n\t\t\t\t_ = returned/' \
+    go test -count=1 ./internal/appcontext/table
+control "a copy of a struct is the struct" internal/appcontext/table/source_test.go \
+    's/; !own \{/; !own || true {/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function literal can't change the struct that it uses" internal/appcontext/table/source_test.go \
+    's/in: w, holds: holds\}/in: w, holds: holds \&\& false}/' \
+    go test -count=1 ./internal/appcontext/table
+control "what a call changes in one round of a loop isn't so in the next" internal/appcontext/table/source_test.go \
+    's/if len\(w\.spoiled\) == spoiled && w\.all == all \{/if len(w.spoiled) >= spoiled || w.all == all {/' \
+    go test -count=1 ./internal/appcontext/table
+control "a deferred call can't change what is returned" internal/appcontext/table/source_test.go \
+    's/(which may give what it changes\.\n)\t\tw\.forget\(\)\n/$1/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function returns what its first return gives" internal/appcontext/table/source_test.go \
+    's/range w\.gave\[1:\]/range w.gave[len(w.gave):]/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function without source leaves its arguments as they were" internal/appcontext/table/source_test.go \
+    's/case in == nil && \(recv/case in == nil \&\& false \&\& (recv/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function that gives a struct away leaves it as it was" internal/appcontext/table/source_test.go \
+    's/in != nil && in\.all:/in != nil \&\& in.all \&\& false:/' \
+    go test -count=1 ./internal/appcontext/table
+control "a switch on nothing may take any clause" internal/appcontext/table/source_test.go \
+    's/stmt\.Tag == nil && !branches\(stmt\)/stmt.Tag == nil \&\& !branches(stmt) \&\& false/' \
+    go test -count=1 ./internal/appcontext/table
+control "a number that a function refused may be zero" internal/appcontext/table/source_test.go \
+    's/cond\.Op != token\.LEQ/cond.Op != token.LSS/' \
+    go test -count=1 ./internal/appcontext/table
+control "a loop without a condition may not run" internal/appcontext/table/source_test.go \
+    's/ok && loop\.Cond == nil/ok \&\& loop.Cond == nil \&\& false/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function in a parameter isn't followed" internal/appcontext/table/source_test.go \
+    's/if fn = held\.fn; held\.recv != nil/if held.recv != nil/' \
+    go test -count=1 ./internal/appcontext/table
+control "a method in a parameter has no receiver" internal/appcontext/table/source_test.go \
+    's/recv = \*held\.recv/_ = *held.recv/' \
+    go test -count=1 ./internal/appcontext/table
+control "a call that is given nothing known makes nothing" internal/appcontext/table/source_test.go \
+    's/ && !makes\(fn\) \{/ {/' \
+    go test -count=1 ./internal/appcontext/table
+control "the length of nil isn't known" internal/appcontext/table/source_test.go \
+    's/(case \"len\":\n\t\tif args\[0\]\.kind == )null/$1some/' \
+    go test -count=1 ./internal/appcontext/table
+control "a copy of nil isn't nil" internal/appcontext/table/source_test.go \
+    's/\"Clip\", \"Clone\", \"Concat\"/\"Clip\"/' \
+    go test -count=1 ./internal/appcontext/table
+control "a receiver that may have an application is one without" internal/appcontext/table/unbound_test.go \
+    's/both\.kind == built && s\.holds\(st, methods\[of\], both\)/both.kind == built/' \
+    go test -count=1 ./internal/appcontext/table
+control "a constructor that needs a name has any" internal/appcontext/table/unbound_test.go \
+    's/gives\(fn, nil, some\)/gives(fn, nil, unknown)/' \
+    go test -count=1 ./internal/appcontext/table
+control "a returned function that may return first always panics" internal/appcontext/table/unbound_test.go \
+    's/ok && !w\.left && len\(w\.maybe\) == 0/ok/' \
+    go test -count=1 ./internal/appcontext/table
+control "a constructor of a receiver with fewer needs is in the table" internal/appcontext/table/unbound_test.go \
+    's/other\.of == of && within/other.of == of \&\& false \&\& within/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function that is given a query may change it" internal/appcontext/table/unbound_test.go \
+    's/\t\"go\.laravel\.com\/db\.Query\": +\"a method gives a new query\",\n//' \
+    go test -count=1 ./internal/appcontext/table
+control "the query of a model's schema isn't known" internal/appcontext/table/unbound_test.go \
+    's/\ts\.kept\[field\] = is\n/\t_ = field\n/' \
+    go test -count=1 ./internal/appcontext/table
+control "a receiver that needs nothing has no state" internal/appcontext/table/unbound_test.go \
+    's/idle = true/idle = false/' \
+    go test -count=1 ./internal/appcontext/table
+control "a receiver that gives nothing of use is in the table" internal/appcontext/table/unbound_test.go \
+    's/!useful\[st\] && \(len/!useful[st] \&\& (true || len/' \
+    go test -count=1 ./internal/appcontext/table
+control "a method gives no receiver of another type" internal/appcontext/table/unbound_test.go \
+    's/if nameOf\(results\.At\(0\)\.Type\(\)\) == on\.of \{/if true {/' \
+    go test -count=1 ./internal/appcontext/table
+control "a random text may be empty" internal/appcontext/table/source_test.go \
+    's/\"crypto\/rand\.Text\"/\"crypto\/rand.Read\"/' \
+    go test -count=1 ./internal/appcontext/table
+control "a number that is counted up stays as it was" internal/appcontext/table/source_test.go \
+    's/\t\tw\.set\(stmt\.X, value\{\}\)\n//' \
+    go test -count=1 ./internal/appcontext/table
+control "a number that is subtracted from is the difference" internal/appcontext/table/source_test.go \
+    's/if stmt\.Tok != token\.ASSIGN && stmt/if stmt.Tok == token.ASSIGN \&\& stmt/' \
+    go test -count=1 ./internal/appcontext/table
+control --in-place "the receivers' table lacks a constructor" internal/appcontext/table/unbound.go \
+    's/\t\"go\.laravel\.com\/db\.TableSub\":[^\n]*\n//' \
+    go test -count=1 ./internal/appcontext/table
+control --in-place "the receivers' table has another name than the framework" internal/appcontext/table/unbound.go \
+    's/(Cache\)\.Has\": +)\"cache\.Memo\"/$1\"cache.Has\"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestEachReceiverWithoutAnApplicationPanics ./oracle'
+control --in-place "a method of a receiver isn't called" testdata/oracle/appcontext_unbound_test.go \
+    's/\t\"\(\*go\.laravel\.com\/db\.Query\)\.Distinct\":[^\n]*\n//' \
+    sh -c 'cd testdata && go test -count=1 -run TestEachReceiverWithoutAnApplicationPanics ./oracle'
+control --in-place "the returned functions' table has another name than the framework" internal/appcontext/table/unbound.go \
+    's/\"laravel\.OnceFor\"/\"laravel.Once\"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestEachReturnedFunctionPanics ./oracle'
+control "a receiver in a variable isn't followed" internal/appcontext/receiver/receiver.go \
+    's/return ast\.Unparen\(r\.roots\.Kept\(v\)\)/_ = v\n\n\treturn e/' \
+    go test -count=1 ./appcontext
+control "a constructor with a name that isn't constant has one" internal/appcontext/receiver/receiver.go \
+    's/; ok && r\.named\(call\) \{/; ok {/' \
+    go test -count=1 ./appcontext
+control "an empty name of a store is one" internal/appcontext/receiver/receiver.go \
+    's/constant\.StringVal\(value\) == \"\"/constant.StringVal(value) == \"-\"/' \
+    go test -count=1 ./appcontext
+control "any method gives what it was called on" internal/appcontext/receiver/receiver.go \
+    's/return table\.Unbound\[(r\.state\(calledOn\(call\)\))\]\.Gives\[fn\.FullName\(\)\]/return $1/' \
+    go test -count=1 ./appcontext
+control "a query's method with a type argument has no receiver" internal/appcontext/receiver/receiver.go \
+    's/\t\tfun = index\.X\n/\t\t_ = index.X\n/' \
+    go test -count=1 ./appcontext
+control "a function that laravel.Once returned isn't followed" internal/appcontext/receiver/receiver.go \
+    's/(table\.Returned\[fn\.FullName\(\)\]\n\n\t\treturn name, )ok/$1false/' \
+    go test -count=1 ./appcontext
+control "a method needs the application on any receiver" internal/appcontext/receiver/receiver.go \
+    's/name, ok = table\.Unbound\[r\.state\(calledOn\(call\)\)\]\.Needs\[fn\.FullName\(\)\]/name, ok = table.Unbound[\"go.laravel.com\/db.Table\"].Needs[fn.FullName()]/' \
+    go test -count=1 ./appcontext
+control --in-place "a query without an application has no want" testdata/appcontext/unbound/unbound.go \
+    's/(First\(context\.Background\(\)\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
+control --in-place "a query on a connection of its own has a want" testdata/appcontext/unbound/fine.go \
+    's/(On\(Conn\)\.Count\(context\.Background\(\)\) \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
 control "the application context page shows a report the analyzer doesn't give" docs/app-context.md \
     's/<code>date\.Now needs/<code>date.Today needs/' \
@@ -5128,6 +5451,526 @@ control --in-place "a notification that is sent has a want" testdata/event/chann
 control "the events page shows a report the analyzer doesn't give" docs/events.md \
     's/<code>no channel sends \*sms\.Text/<code>no channel sends sms.Text/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+# The jobs and callbacks that the queue stores as JSON.
+control "a type that encodes itself never does" internal/json/encode/encode.go \
+    's/if has\(t, marshalMethods\) \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a type has no marshal method of its pointer" internal/json/encode/encode.go \
+    's/types\.NewMethodSet\(types\.NewPointer\(t\)\)/types.NewMethodSet(t)/' \
+    go test -count=1 ./internal/json/encode
+control "an array without elements has one" internal/json/encode/encode.go \
+    's/if u\.Len\(\) > 0 \{/if u.Len() >= 0 {/' \
+    go test -count=1 ./internal/json/encode
+control "a field that a value may leave out is always there" internal/json/encode/encode.go \
+    's/if f\.optional \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a time.Duration is a number" internal/json/encode/encode.go \
+    's/if isDuration\(t\) \|\| hasNoForm\(t\) \{/if hasNoForm(t) {/' \
+    go test -count=1 ./internal/json/encode
+control "any int64 is a time.Duration" internal/json/encode/encode.go \
+    's/return types\.TypeString\(types\.Unalias\(t\), nil\) == "time\.Duration"/return types.Identical(t.Underlying(), types.Typ[types.Int64])/' \
+    go test -count=1 ./internal/json/encode
+control "a func has a form in JSON" internal/json/encode/encode.go \
+    's/case \*types\.Chan, \*types\.Signature:/case *types.Chan:/' \
+    go test -count=1 ./internal/json/encode
+control "a chan has a form in JSON" internal/json/encode/encode.go \
+    's/case \*types\.Chan, \*types\.Signature:/case *types.Signature:/' \
+    go test -count=1 ./internal/json/encode
+control "a complex number has a form in JSON" internal/json/encode/encode.go \
+    's/u\.Info\(\)&types\.IsComplex != 0 \|\| //' \
+    go test -count=1 ./internal/json/encode
+control "an unsafe.Pointer has a form in JSON" internal/json/encode/encode.go \
+    's/ \|\| u\.Kind\(\) == types\.UnsafePointer//' \
+    go test -count=1 ./internal/json/encode
+control "a field tagged - is encoded" internal/json/encode/encode.go \
+    's/if tag == "-" \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported field may have a json tag" internal/json/encode/encode.go \
+    's/\t\t\t\tif hasTag \{/\t\t\t\tif false \&\& hasTag {/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported field isn't left out" internal/json/encode/encode.go \
+    's/if !v\.Exported\(\) && !v\.Embedded\(\) \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a tag that isn't read is taken as it is" internal/json/encode/encode.go \
+    's/if !ok \{\n(\t+)return nil, nil/if false \&\& !ok {\n$1return nil, nil/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded field may have any type" internal/json/encode/encode.go \
+    's/return nil, refuse\("embedded Go struct field[^\n]*/return nil, nil/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded field may have options" internal/json/encode/encode.go \
+    's/if o\.set \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded type may encode itself" internal/json/encode/encode.go \
+    's/if has\(inner, marshalMethods\) \|\| /if /' \
+    go test -count=1 ./internal/json/encode
+control "an embedded type may decode itself" internal/json/encode/encode.go \
+    's/ \|\| has\(inner, unmarshalMethods\) \{/ {/' \
+    go test -count=1 ./internal/json/encode
+control "a struct in an embedded one isn't read" internal/json/encode/encode.go \
+    's/again := seen\.Set\(inner, true\) != nil/_, again := seen.Set(inner, true), true/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded pointer to a stored struct is never nil" internal/json/encode/encode.go \
+    's/e\.optional \|\| inner != f\.typ/e.optional/' \
+    go test -count=1 ./internal/json/encode
+control "a struct in an embedded pointer is always there" internal/json/encode/encode.go \
+    's/e\.optional \|\| inner != f\.typ/inner != f.typ/' \
+    go test -count=1 ./internal/json/encode
+control "a field of an embedded pointer is always there" internal/json/encode/encode.go \
+    's/e\.optional \|\| o\.omitzero/o.omitzero/' \
+    go test -count=1 ./internal/json/encode
+control "omitzero leaves no field out" internal/json/encode/encode.go \
+    's/e\.optional \|\| o\.omitzero/e.optional/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on any field" internal/json/encode/encode.go \
+    's/if f\.misquoted \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a string option comes before omitzero" internal/json/encode/encode.go \
+    's/if f\.optional \{\n/if f.optional \&\& !f.misquoted {\n/' \
+    go test -count=1 ./internal/json/encode
+control "a string option fails a type that encodes itself" internal/json/encode/encode.go \
+    's/if has\(t, marshalMethods\) \{\n\t\treturn true/if false {\n\t\treturn true/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a time.Time" internal/json/encode/encode.go \
+    's/ == "time\.Time"/ == "time.Tim"/' \
+    go test -count=1 ./internal/json/encode
+control "a string option fails a type parameter" internal/json/encode/encode.go \
+    's/\(\*types\.TypeParam\); ok \{/(*types.TypeParam); ok \&\& false {/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a bool" internal/json/encode/encode.go \
+    's/u\.Info\(\)&types\.IsBoolean == 0 && //' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a string" internal/json/encode/encode.go \
+    's/ && \(u\.Info\(\)&types\.IsString == 0 \|\| omitempty\)//' \
+    go test -count=1 ./internal/json/encode
+control "a string option fails a string that is left out" internal/json/encode/encode.go \
+    's/types\.IsString == 0 \|\| omitempty/types.IsString == 0/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a struct" internal/json/encode/encode.go \
+    's/case \*types\.Struct:\n\t\treturn false/case *types.Struct:\n\t\treturn true/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on an array with omitempty" internal/json/encode/encode.go \
+    's/return omitempty && u\.Len\(\) == 0/return omitempty/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on an array without elements" internal/json/encode/encode.go \
+    's/return omitempty && u\.Len\(\) == 0/return u.Len() == 0/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a list" internal/json/encode/encode.go \
+    's/case \*types\.Slice, \*types\.Map, /case *types.Map, /' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on a map" internal/json/encode/encode.go \
+    's/case \*types\.Slice, \*types\.Map, /case *types.Slice, /' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on an interface" internal/json/encode/encode.go \
+    's/(\*types\.Map), \*types\.Interface:/$1:/' \
+    go test -count=1 ./internal/json/encode
+control "a string option fails a list that is left out" internal/json/encode/encode.go \
+    's/(\*types\.Interface:\n\t\treturn )omitempty/$1false/' \
+    go test -count=1 ./internal/json/encode
+control "omitempty leaves a field out" internal/json/encode/encode.go \
+    's/case "omitzero":/case "omitzero", "omitempty":/; s/case "omitempty":/case "omitted":/' \
+    go test -count=1 ./internal/json/encode
+control "two fields of a struct may have one JSON name" internal/json/encode/encode.go \
+    's/if other, ok := names\[f\.name\]; ok \{/if other, ok := names[f.name]; ok \&\& false {/' \
+    go test -count=1 ./internal/json/encode
+control "a field without a name in its tag has none" internal/json/encode/encode.go \
+    's/\t\t\t\tf\.name = v\.Name\(\)/\t\t\t\t_ = f.name/' \
+    go test -count=1 ./internal/json/encode
+control "a deeper field of one JSON name stays" internal/json/encode/encode.go \
+    's/return len\(f\.index\) < len\(g\.index\)/return false/' \
+    go test -count=1 ./internal/json/encode
+control "two embedded fields of one JSON name stay" internal/json/encode/encode.go \
+    's/return f\.named \|\| !g\.named/return f.named/' \
+    go test -count=1 ./internal/json/encode
+control "two embedded fields of one JSON name in their tags stay" internal/json/encode/encode.go \
+    's/return f\.named \|\| !g\.named/return !g.named/' \
+    go test -count=1 ./internal/json/encode
+control "a JSON name of a tag gives way to a field's own" internal/json/encode/encode.go \
+    's/return f\.named \|\| !g\.named/return true/' \
+    go test -count=1 ./internal/json/encode
+control "a field hides itself" internal/json/encode/encode.go \
+    's/ && !slices\.Equal\(g\.index, f\.index\)//' \
+    go test -count=1 ./internal/json/encode
+control "an embedded struct's fields come last" internal/json/encode/encode.go \
+    's/return slices\.Compare\(f\.index, g\.index\)/return len(f.index) - len(g.index)/' \
+    go test -count=1 ./internal/json/encode
+control "a struct with only unexported fields encodes" internal/json/encode/encode.go \
+    's/if s\.NumFields\(\) > 0 && !tagged/if false \&\& !tagged/' \
+    go test -count=1 ./internal/json/encode
+control "a struct without fields doesn't encode" internal/json/encode/encode.go \
+    's/if s\.NumFields\(\) > 0 && !tagged/if !tagged/' \
+    go test -count=1 ./internal/json/encode
+control "a struct whose fields are all tagged - doesn't encode" internal/json/encode/encode.go \
+    's/ && !tagged && !encodes/ \&\& !encodes/' \
+    go test -count=1 ./internal/json/encode
+control "a format option passes" internal/json/encode/encode.go \
+    's/if unsupported != nil \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a format option comes before another mistake in the struct" internal/json/encode/encode.go \
+    's/unsupported = refuse\(/return nil, refuse(/' \
+    go test -count=1 ./internal/json/encode
+control "the last format option is the one that fails" internal/json/encode/encode.go \
+    's/if o\.format && unsupported == nil \{/if o.format {/' \
+    go test -count=1 ./internal/json/encode
+control "a format in quotes isn't read" internal/json/encode/encode.go \
+    's/\|\x27\[\^\x27\\\\\\n\]\+\x27\)/)/' \
+    go test -count=1 ./internal/json/encode
+control "an option that json/v2 doesn't know isn't read" internal/json/encode/encode.go \
+    's/if !identifierRE\.MatchString\(option\) \|\| /if true || /' \
+    go test -count=1 ./internal/json/encode
+control "an option that looks like one of json/v2's is unknown to it" internal/json/encode/encode.go \
+    's/known := \[\]string\{[^\n]*\}/known := []string{}/' \
+    go test -count=1 ./internal/json/encode
+control "an option with a space is unknown to json/v2" internal/json/encode/encode.go \
+    's/if !identifierRE\.MatchString\(option\) \|\| /if /' \
+    go test -count=1 ./internal/json/encode
+control "an option may be given twice" internal/json/encode/encode.go \
+    's/if given\[key\] \|\| o\.format \{/if o.format {/' \
+    go test -count=1 ./internal/json/encode
+control "an option may come after a format" internal/json/encode/encode.go \
+    's/if given\[key\] \|\| o\.format \{/if given[key] {/' \
+    go test -count=1 ./internal/json/encode
+control "a name in a tag may have quotes" internal/json/encode/encode.go \
+    's/strings\.ContainsAny\(name, [^\n]*?\) \|\| !utf8/!utf8/' \
+    go test -count=1 ./internal/json/encode
+control "a tag may have invalid UTF-8" internal/json/encode/encode.go \
+    's/!utf8\.ValidString\(tag\)/!utf8.ValidString("")/' \
+    go test -count=1 ./internal/json/encode
+control "an embed option passes on any field" internal/json/encode/encode.go \
+    's/if o\.embed \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field with a JSON name may have any type" internal/json/encode/encode.go \
+    's/return nil, refuse\("Go struct field %s is not exported", v\.Name\(\)\)/return nil, nil/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field with a JSON name isn't read" internal/json/encode/encode.go \
+    's/if has\(inner, marshalMethods\) (\|\| has\(inner, unmarshalMethods\) \|\| o)/if true || has(inner, marshalMethods) $1/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field may encode itself" internal/json/encode/encode.go \
+    's/if has\(inner, marshalMethods\) (\|\| has\(inner, unmarshalMethods\) \|\| o)/if false $1/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field may decode itself" internal/json/encode/encode.go \
+    's/ \|\| has\(inner, unmarshalMethods\) \|\| o/ || o/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field may tell that it is zero" internal/json/encode/encode.go \
+    's/ \|\| o\.omitzero && has\(inner, \[\]string\{"IsZero"\}\)//' \
+    go test -count=1 ./internal/json/encode
+control "an IsZero method counts without omitzero" internal/json/encode/encode.go \
+    's/o\.omitzero && has\(inner, \[\]string/has(inner, []string/' \
+    go test -count=1 ./internal/json/encode
+control "a refused struct is the one around it" internal/json/encode/encode.go \
+    's/return &Failure\{e\.path, e\.typ, /return \&Failure{e.path, t, /' \
+    go test -count=1 ./internal/json/encode
+control "a report names only the last field" internal/json/encode/encode.go \
+    's/strings\.TrimPrefix\(e\.path\+"\."\+v\.Name\(\), "\."\)/v.Name()/' \
+    go test -count=1 ./jsontype
+control "a report on a job tells to take out a field" internal/json/encode/encode.go \
+    's/case f\.path == "" \|\| element:/case element:/' \
+    go test -count=1 ./jsontype
+control "an element of a job is a field" internal/json/encode/encode.go \
+    's/\t\tif element \{/\t\tif false {/' \
+    go test -count=1 ./jsontype
+control "a report on an element tells to take out a field" internal/json/encode/encode.go \
+    's/case f\.path == "" \|\| element:/case f.path == "":/' \
+    go test -count=1 ./jsontype
+control "a listed job is encoded" internal/json/job/job.go \
+    's/job\.How != dispatch\.Listed && //' \
+    go test -count=1 ./jsontype
+control "a job that can't run is encoded" internal/json/job/job.go \
+    's/jobtype\.IsJob\(job\.Type\)/(true || jobtype.IsJob(job.Type))/' \
+    go test -count=1 ./jsontype
+control "callbacks aren't encoded" internal/json/job/job.go \
+    's/range dispatch\.Callbacks\(pass\)/range dispatch.Callbacks(pass)[:0]/' \
+    go test -count=1 ./jsontype
+control "a callback that can't be called is encoded" internal/json/job/job.go \
+    's/if handle\.IsCallback\(callback\.Type\) \{/if true || handle.IsCallback(callback.Type) {/' \
+    go test -count=1 ./jsontype
+control "a job that can't be encoded and whose words aren't known is reported" internal/json/job/job.go \
+    's/words != ""/words != "" || true/' \
+    go test -count=1 ./jsontype
+control "a pointer to a job is never nil" internal/json/job/job.go \
+    's/if !ok \|\| address\.Op/if false \&\& !ok || false \&\& address.Op/' \
+    go test -count=1 ./jsontype
+control "a pointer that a chan gives is never nil" internal/json/job/job.go \
+    's/address\.Op != token\.AND/address.Op != token.AND \&\& false/' \
+    go test -count=1 ./jsontype
+control "a pointer to a job isn't read" internal/json/job/job.go \
+    's/t = pointer\.Elem\(\)/_ = pointer/' \
+    go test -count=1 ./jsontype
+control "a job with a model is encoded as it is" internal/json/job/job.go \
+    's/case !models:/case true || !models:/' \
+    go test -count=1 ./jsontype
+control "a job's model is encoded" internal/json/job/job.go \
+    's/f\.Name\(\), unknown, false/f.Name(), f.Type(), false/' \
+    go test -count=1 ./jsontype
+control "the key of a job's model is an interface" internal/json/job/job.go \
+    's/unknown := types\.NewTypeParam\([^\n]*/unknown := types.NewInterfaceType(nil, nil)/' \
+    go test -count=1 ./jsontype
+control "a queue tag may have any words" internal/json/job/job.go \
+    's/what != "model" \|\|/what == "" ||/' \
+    go test -count=1 ./jsontype
+control "a model field may be unexported" internal/json/job/job.go \
+    's/ \|\| !f\.Exported\(\) \|\| f\.Embedded\(\)/ || f.Embedded()/' \
+    go test -count=1 ./jsontype
+control "a model field may be embedded" internal/json/job/job.go \
+    's/ \|\| !f\.Exported\(\) \|\| f\.Embedded\(\)/ || !f.Exported()/' \
+    go test -count=1 ./jsontype
+control "a job may embed a struct beside a model" internal/json/job/job.go \
+    's/case embeds:/case false \&\& embeds:/' \
+    go test -count=1 ./jsontype
+control "a job with a model keeps its unexported fields" internal/json/job/job.go \
+    's/case !f\.Exported\(\):/case false \&\& !f.Exported():/' \
+    go test -count=1 ./jsontype
+control "a function that takes callbacks isn't read" internal/queue/dispatch/dispatch.go \
+    's/\tbatch \+ "Catch": [^\n]*\n//' \
+    go test -count=1 ./internal/queue/dispatch
+control "a slice of callbacks is the callbacks in it" internal/queue/dispatch/dispatch.go \
+    's/(batch \+ "Then": +)\{0, Called\}/$1\{0, Several}/' \
+    go test -count=1 ./jsontype
+control --in-place "a dispatch that can't be encoded has no want" testdata/json/encode/encode.go \
+    's/(Dispatch\(ctx, Retry\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control --in-place "a dispatch that is encoded has a want" testdata/json/encode/encode.go \
+    's/(Dispatch\(ctx, Empty\{\}\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control --in-place "a report names another type than the framework fails on" testdata/json/encode/encode.go \
+    's/field Lock of type sync\\\.Mutex/field Lock of type sync\\.RWMutex/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control --in-place "a callback has the words of a job" testdata/json/encode/encode.go \
+    's/with the callback (encode\\\.Report)/of $1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control "the JSON page shows a report the analyzer doesn't give" docs/json.md \
+    's/use an int64 instead/use an int instead/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "generated types pass with an array without elements" internal/json/encode/encode.go \
+    's/if u\.Len\(\) > 0 \{/if u.Len() >= 0 {/' \
+    go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
+control "generated types pass with each field always there" internal/json/encode/encode.go \
+    's/if f\.optional \{/if false {/' \
+    go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
+control --lean "the Lean model encodes every type" proof/Main.lean \
+    's/\| "refused" => return \.refused\n  \| "wraps"/| "refused" => return .leaf\n  | "wraps"/' \
+    go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
+control "an event that goes to a broadcaster only has listeners" internal/event/given/given.go \
+    's/fn\.FullName\(\) != broadcaster,/true,/' \
+    go test -count=1 ./event
+control "a call of a variable takes an event" internal/event/given/given.go \
+    's/if fn == nil \|\| !takers/if !takers/' \
+    go test -count=1 ./event
+control "each call that takes an event has two arguments" internal/event/given/given.go \
+    's/if len\(args\) < 2 \{/if len(args) < 1 {/' \
+    go test -count=1 ./event
+control "a dispatch of an event isn't listed" internal/event/given/given.go \
+    's/\t"go\.laravel\.com\/event\.Dispatch": [^\n]*\n//' \
+    go test -count=1 -run TestTakersAreTheFrameworks ./internal/event/given
+control "a function that makes a listener isn't listed" internal/event/given/given.go \
+    's/\t"go\.laravel\.com\/event\.ListenAtDispatch": [^\n]*\n//' \
+    go test -count=1 -run TestMakersAreTheFrameworks ./internal/event/given
+control "any generic function makes a listener" internal/event/given/given.go \
+    's/!makers\[fn\.FullName\(\)\] \{/!makers[fn.FullName()] \&\& false {/' \
+    go test -count=1 ./event
+control "a queued listener has no job" internal/event/given/given.go \
+    's/instance\.TypeArgs\.Len\(\) > 1/instance.TypeArgs.Len() > 2/' \
+    go test -count=1 ./event
+control "an event's method gives another type than the framework asks for" internal/event/optional/optional.go \
+    's/\{"BroadcastProps", "any",/{"BroadcastProps", "string",/' \
+    go test -count=1 -run TestMethodsAreTheFrameworks ./internal/event/optional
+control "a BroadcastOn of any signature is meant for the framework" internal/event/optional/optional.go \
+    's/strings\.HasSuffix\(jobtype\.Spell\(t\), channel\)/jobtype.Spell(t) != ""/' \
+    go test -count=1 ./event
+control "an AtDispatch that takes and gives nothing has a purpose of its own" internal/event/optional/optional.go \
+    's/sig\.Params\(\)\.Len\(\)\+sig\.Results\(\)\.Len\(\) == 0 \|\| //' \
+    go test -count=1 ./event
+control "an AtDispatch that takes a time is meant for the framework" internal/event/optional/optional.go \
+    's/sig\.Params\(\)\.Len\(\)\+sig\.Results/sig.Results/' \
+    go test -count=1 ./event
+control "an AtDispatch that gives a number is meant for the framework" internal/event/optional/optional.go \
+    's/return ok && basic\.Info\(\) == types\.IsBoolean/return ok \&\& basic != nil/' \
+    go test -count=1 ./event
+control "two results have no parentheses" internal/event/optional/optional.go \
+    's/if strings\.Contains\(results, ","\) \{/if strings.Contains(results, ",") \&\& false {/' \
+    go test -count=1 ./event
+control "a type that isn't broadcast has the methods of a broadcast event" internal/event/optional/optional.go \
+    's/if isBroadcast\(e\.Type\) && first/if first/' \
+    go test -count=1 ./event
+control "an ignored method is reported at each dispatch" internal/event/optional/optional.go \
+    's/return !seen/return !seen || true/' \
+    go test -count=1 ./event
+control "a pointer receiver of AtDispatch isn't reported" internal/event/optional/optional.go \
+    's/(first\(e\.Type, m\) \{\n)\t\t\t\treportReceiver\([^\n]*\n(\t\t\t\treportSignature)/$1$2/' \
+    go test -count=1 ./event
+control "the signature of AtDispatch isn't checked" internal/event/optional/optional.go \
+    's/\t\t\t\treportSignature\(pass, e\.Type, m, e\.At\)\n//' \
+    go test -count=1 ./event
+control "a pointer receiver of ShouldQueue isn't reported" internal/event/optional/optional.go \
+    's/\t\t\treportReceiver\(pass, l\.Job, [^\n]*\n//' \
+    go test -count=1 ./event
+control "the signature of ShouldQueue isn't checked" internal/event/optional/optional.go \
+    's/\t\t\treportSignature\(pass, l\.Job, [^\n]*\n//' \
+    go test -count=1 ./event
+control "a function called BroadcastWith is a method" internal/event/optional/optional.go \
+    's/if decl\.Recv == nil \{/if decl.Recv == nil \&\& false {/' \
+    go test -count=1 ./event
+control "a method of a type that isn't broadcast is an event's" internal/event/optional/optional.go \
+    's/if isBroadcast\(addressed\(t\)\) \{/if addressed(t) != nil {/' \
+    go test -count=1 ./event
+control "an event that only a pointer broadcasts is none" internal/event/optional/optional.go \
+    's/if isBroadcast\(addressed\(t\)\) \{/if isBroadcast(t) {/' \
+    go test -count=1 ./event
+control "a pointer has the methods of its value only" internal/event/optional/optional.go \
+    's/(func addressed[^\n]*\n[^\n]*; ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./event
+control "a method has a pointer receiver with any signature" internal/event/optional/optional.go \
+    's/jobtype\.PointerSignature\(t, m\.name\) == m\.signature\(\)/jobtype.PointerSignature(t, m.name) != ""/' \
+    go test -count=1 ./event
+control "the signature of a method with a pointer receiver isn't checked" internal/event/optional/optional.go \
+    's/fn := jobtype\.Method\(addressed\(t\), m\.name\)/fn := jobtype.Method(t, m.name)/' \
+    go test -count=1 ./event
+control "a method of the framework's signature is reported" internal/event/optional/optional.go \
+    's/ \|\| jobtype\.Signature\(addressed\(t\), m\.name\) == m\.signature\(\)//' \
+    go test -count=1 ./event
+control "a method of another purpose is meant for the framework" internal/event/optional/optional.go \
+    's/ \|\| !m\.mistaken\(fn\.Signature\(\)\)//' \
+    go test -count=1 ./event
+control "a method that the package calls itself is reported" internal/event/optional/optional.go \
+    's/ \|\| calls\(pass, fn\.Origin\(\)\)//' \
+    go test -count=1 ./event
+control "a call of a generic event's method isn't seen" internal/event/optional/optional.go \
+    's/used\.Origin\(\) == fn/used == fn/' \
+    go test -count=1 ./event
+control "a method of a generic event is another than its declaration's" internal/event/optional/optional.go \
+    's/calls\(pass, fn\.Origin\(\)\)/calls(pass, fn)/' \
+    go test -count=1 ./event
+control "a test that calls BroadcastWith hides its report" internal/event/optional/optional.go \
+    's/"_test\.go"/"_none.go"/' \
+    go test -count=1 ./event
+control "a report names the pointer to an event" internal/event/optional/optional.go \
+    's/(pointer, ok := types\.Unalias\(t\)\.\(\*types\.Pointer\); ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./event
+control "an interface without methods isn't any" internal/queue/jobtype/jobtype.go \
+    's/if t\.Empty\(\) \{/if t.Empty() \&\& false {/' \
+    go test -count=1 ./event
+control "an interface with methods is any" internal/queue/jobtype/jobtype.go \
+    's/if t\.Empty\(\) \{/if t != nil {/' \
+    go test -count=1 ./event
+control "the model package dispatches no Deleted" internal/event/listener/listener.go \
+    's/\t"go\.laravel\.com\/model\.Deleted": [^\n]*\n//' \
+    go test -count=1 -run TestModelEventsAreTheFrameworks ./internal/event/listener
+control "an event that the package dispatches itself has no listener" internal/event/listener/listener.go \
+    's/\t\tcase own\.At\(l\.Event\) != nil:\n//' \
+    go test -count=1 ./event
+control "a package that dispatches one event dispatches all" internal/event/listener/listener.go \
+    's/case own\.At\(l\.Event\) != nil:/case own.Len() > 0:/' \
+    go test -count=1 ./event
+control "any generic event is the model package's" internal/event/listener/listener.go \
+    's/!modelEvents\[jobtype\.Spell\(event\)\]/!modelEvents[jobtype.Spell(event)] \&\& false/' \
+    go test -count=1 ./event
+control "a listener for a pointer to an event runs" internal/event/listener/listener.go \
+    's/pointee\(l\.Event\)\.\(\*types\.Named\)/types.Unalias(l.Event).(*types.Named)/' \
+    go test -count=1 ./event
+control "a pointer to a pointer is no pointer to a model" internal/event/listener/listener.go \
+    's/t = pointer\.Elem\(\)/return pointer.Elem()/' \
+    go test -count=1 ./event
+control "an alias of a model's event is another event" internal/event/listener/listener.go \
+    's/return types\.Unalias\(t\)/return t/' \
+    go test -count=1 ./event
+control "a type parameter is no model" internal/event/listener/listener.go \
+    's/(t\.\(\*types\.TypeParam\); ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./event
+control "any type is a model" internal/event/listener/listener.go \
+    's/case !mayBeModel\(model\):/case !mayBeModel(model) \&\& false:/' \
+    go test -count=1 ./event
+control "a listener for a model's event never runs" internal/event/listener/listener.go \
+    's/case !types\.Identical\(right, l\.Event\):/case right != nil:/' \
+    go test -count=1 ./event
+control "a method that takes a pattern isn't listed" internal/event/pattern/pattern.go \
+    's/\t"\(\*go\.laravel\.com\/routing\.Channels\)\.PresenceRequest": [^\n]*\n//' \
+    go test -count=1 -run TestRegistrationsAreTheFrameworks ./internal/event/pattern
+control "a call of a variable takes a pattern" internal/event/pattern/pattern.go \
+    's/if fn == nil \|\| !registrations/if !registrations/' \
+    go test -count=1 ./broadcastchannel
+control "the receiver of a method expression is the pattern" internal/event/pattern/pattern.go \
+    's/entry\.Args\(pass\.TypesInfo, call\)\[0\]/append(entry.Args(pass.TypesInfo, call)[:0:0], call.Args...)[0]/' \
+    go test -count=1 ./broadcastchannel
+control "a pattern that isn't constant is read" internal/event/pattern/pattern.go \
+    's/if value == nil \{/if value == nil \&\& false {/' \
+    go test -count=1 ./broadcastchannel
+control "a channel name has any character" internal/event/pattern/pattern.go \
+    's/if !isChannelName\(part\) \{/if !isChannelName(part) \&\& part == "" {/' \
+    go test -count=1 ./broadcastchannel
+control "a parameter of a channel needs no closing brace" internal/event/pattern/pattern.go \
+    's/if !closed \|\| /if closed == !closed || /' \
+    go test -count=1 ./broadcastchannel
+control "a parameter of a channel has any name" internal/event/pattern/pattern.go \
+    's/ \|\| !uri\.Nameable\(name\)/ || !uri.Nameable("a")/' \
+    go test -count=1 ./broadcastchannel
+control "a parameter of a channel may repeat" internal/event/pattern/pattern.go \
+    's/ \|\| seen\[name\] \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a part of a channel may be empty" internal/event/pattern/pattern.go \
+    's/return name != "" && len/return len/' \
+    go test -count=1 ./broadcastchannel
+control "a channel name may have 201 bytes" internal/event/pattern/pattern.go \
+    's/len\(name\) <= 200/len(name) <= 201/' \
+    go test -count=1 ./broadcastchannel
+control "a channel name can't have 200 bytes" internal/event/pattern/pattern.go \
+    's/len\(name\) <= 200/len(name) < 200/' \
+    go test -count=1 ./broadcastchannel
+control "a channel name can't have a semicolon" internal/event/pattern/pattern.go \
+    's/"_-=@,\.;"/"_-=@,."/' \
+    go test -count=1 ./broadcastchannel
+control --in-place "an event's method that is never called has no want" testdata/event/method/method.go \
+    's/(func \(e Shipped\) BroadcastWith\(\) map\[string\]any \{) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnOptionalMethodOfAnEventIsNeverCalled ./oracle'
+control --in-place "an event's method that is called has a want" testdata/event/method/method.go \
+    's/(func \(e Kept\) BroadcastWith\(\) any [^\n]*)/$1 \/\/ want `the BroadcastWith method of method\\.Kept, x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnOptionalMethodOfAnEventIsNeverCalled ./oracle'
+control "an event that json/v2 refuses shows its fields" internal/event/optional/optional.go \
+    's/m\.name == payload && encode\.Shows\(t\)/m.name == payload \&\& (encode.Shows(t) || true)/' \
+    go test -count=1 ./event
+control "any ignored method sends the whole event" internal/event/optional/optional.go \
+    's/m\.name == payload && encode/encode/' \
+    go test -count=1 ./event
+control "a struct whose marshal method writes it shows its fields" internal/json/encode/encode.go \
+    's/!ok \|\| has\(t, marshalMethods\) \|\| Find/!ok || Find/' \
+    go test -count=1 ./event
+control "a list shows its fields" internal/json/encode/encode.go \
+    's/(t\.Underlying\(\)\.\(\*types\.Struct\); )!ok \|\| has/$1!ok \&\& false || has/' \
+    go test -count=1 ./event
+control "a struct without exported fields shows them" internal/json/encode/encode.go \
+    's/has\(t, marshalMethods\) \|\| Find\(t\) != nil \{/has(t, marshalMethods) {/; s/fields, _ := fieldsOf\(t, ""\)\n\n\treturn len\(fields\) > 0/return true/' \
+    go test -count=1 ./event
+control "a method of a type that an event embeds isn't checked" internal/event/optional/optional.go \
+    's/if !declaredByEvent\(e\.Type, m\) \{/if !declaredByEvent(e.Type, m) \&\& false {/' \
+    go test -count=1 ./event
+control "a method that an event declares is reported at its dispatch too" internal/event/optional/optional.go \
+    's/if !declaredByEvent\(e\.Type, m\) \{/if !declaredByEvent(e.Type, m) || true {/' \
+    go test -count=1 ./event
+control "a literal of an event isn't one that a helper may dispatch" internal/event/listener/listener.go \
+    's/(case \*ast\.CompositeLit:\n)\t\t\town\.Set[^\n]*\n/$1/' \
+    go test -count=1 ./event
+control "a pointer to a literal of an event isn't one that a helper may dispatch" internal/event/listener/listener.go \
+    's/if n\.Op == token\.AND \{/if n.Op == token.AND \&\& false {/' \
+    go test -count=1 ./event
+control "a variable of an event isn't one that a helper may dispatch" internal/event/listener/listener.go \
+    's/(case \*ast\.ValueSpec:\n)\t\t\town\.Set[^\n]*\n/$1/' \
+    go test -count=1 ./event
+control "a type argument hides a method expression" internal/validation/entry/entry.go \
+    's/fun = index\.X\n/_ = index\n/' \
+    go test -count=1 ./broadcastchannel
+control "the subscribers of an event get no more than its BroadcastWith gives" testdata/event/method/method.go \
+    's/func \(e Shipped\) BroadcastWith\(\) map\[string\]any \{/func (e Shipped) BroadcastWith() any {/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnIgnoredBroadcastWithSendsTheWholeEvent ./oracle'
+control --in-place "a listener that never runs has no want" testdata/event/listener/listener.go \
+    's/(return laravel\.Listen\(renamed\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAListenerForAPointersEventNeverRuns ./oracle'
+control --in-place "a listener that runs has a want" testdata/event/listener/listener.go \
+    's/(return laravel\.Listen\(run\[UserCreated\]\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAListenerForAPointersEventNeverRuns ./oracle'
+control --in-place "a pattern that stops the boot has no want" testdata/event/pattern/pattern.go \
+    's/(channel\.PrivateRequest\("", allow\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the events page shows a report that event doesn't give" docs/events.md \
+    's/<code>the listener for model\.Deleted\[any\]/<code>the listener for model.Deleted[User]/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \
@@ -5149,7 +5992,7 @@ control "a recorder's call isn't a site" internal/sites/sites_test.go \
     's/if i < len\(n\.Args\) \{/if false \&\& i < len(n.Args) {/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a recorder of another package isn't found" internal/sites/sites_test.go \
-    's/wordsOf\(append\(slices\.Clone\(pkgs\), imported\(root, seen\)\.\.\.\)\)/wordsOf(pkgs)/' \
+    's/(s, w, e := enumerate\(pkg, words\))/words = wordsOf([]*packages.Package{pkg})\n\t\t$1/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a recorder of a format parameter isn't found" internal/sites/sites_test.go \
     's/formatters = \[\]string\{[^}]*\}/formatters = []string{}/' \
