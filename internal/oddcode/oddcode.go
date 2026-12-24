@@ -29,6 +29,15 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/rewrite"
 )
 
+// Skip skips a test of odd code in a build that leaves them to coverage.sh. Check does
+// so too, but a test can ask before it loads the packages.
+func Skip(t *testing.T) {
+	t.Helper()
+	if !once.Runs {
+		t.Skip("coverage.sh runs the tests of odd code, without -race and the tag leanmodel")
+	}
+}
+
 // batch is how many variants the analyzers get at once. All of the fixtures' would
 // take 12 GB of memory.
 const batch = 400
@@ -43,9 +52,7 @@ const batch = 400
 // variants that fail.
 func Check(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Package, share, least int) {
 	t.Helper()
-	if !once.Runs {
-		t.Skip("coverage.sh runs the tests of odd code, without -race and the tag leanmodel")
-	}
+	Skip(t)
 	known := rewrite.Importer{}
 	packages.Visit(pkgs, func(p *packages.Package) bool {
 		known[p.PkgPath] = p.Types
