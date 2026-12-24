@@ -226,6 +226,9 @@ def page_errors(name: str, text: str, pages: set[str]) -> list[str]:
     for m in LINK_RE.finditer(prose):
         target = m.group(m.lastindex)
         why = link_error(target, pages)
+        # The groups from the third on are of an HTML src or href.
+        if not why and m.lastindex >= 3 and not SCHEME_RE.match(target) and target.split("#", 1)[0].endswith(".md"):
+            why = "the site build rewrites only Markdown links: write this one in Markdown, outside HTML"
         if why:
             lineno = prose.count("\n", 0, m.start(m.lastindex)) + 1
             errors.append(f"docs/{name}:{lineno}: {target}: {why}")

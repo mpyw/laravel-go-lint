@@ -93,11 +93,9 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the application from booting |
 | | [`searchquery`](docs/search.md#searchquery) | Searches by a column that the model's `search` tags don't allow |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
+| [JSON values](docs/json.md) | [`jsonvalue`](docs/json.md#jsonvalue) | Jobs that can't be stored as JSON, such as one with a `time.Duration` |
 
-These areas are planned. Each page lists what it will check:
-
-- [Storage, cache and HTTP client](docs/infra.md)
-- [JSON values](docs/json.md), which cross every area
+One more area is planned. Its page lists what it will check: [Storage, cache and HTTP client](docs/infra.md).
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
 
@@ -113,7 +111,7 @@ Some analyzers use other words:
 | `queuejob`, and `workflow` on starts and methods | The framework ignores the method without a message, or its message depends on what the application lists |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
-| `inertiapage`, on functions | The message varies |
+| `inertiapage`, on functions, and `jsonvalue` | The message varies |
 | `backgroundctx`, on a request | The error, `context canceled`, doesn't tell what is wrong |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
@@ -147,6 +145,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A job or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not |
 | A method that `queuejob` or `workflow` reports | Never call it |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
+| A job or a callback that `jsonvalue` reports | Fail to encode it, at the type that the report names |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | Work that `backgroundctx` reports | Fail when it runs after the response, or after the commit |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |

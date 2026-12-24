@@ -450,6 +450,10 @@ class DocsLinkTests(unittest.TestCase):
         ):
             self.assertEqual(len(self.errors(text)), 1, text)
 
+    def test_an_html_link_to_a_page_fails(self):
+        self.assertIn("models.md:1: routes.md#x: the site build", self.errors('<td><a href="routes.md#x">x</a></td>\n')[0])
+        self.assertEqual(self.errors('<a href="#here">x</a> <a href="https://example.com/a.md">y</a>\n'), [])
+
     def test_an_error_names_the_line_of_its_target(self):
         self.assertIn("models.md:5: ../go.mod", self.errors("```\nx\n```\n[ref]:\n../go.mod\n")[0])
 
