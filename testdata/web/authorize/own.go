@@ -128,8 +128,8 @@ type UpdateDraft struct {
 
 // Basket has the mistake for each of its instances.
 type Basket[T any] struct {
-	Items   []T
-	*Author // want `embedded pointer struct \*authorize\.Author on authorize\.Basket\[int\] defines Authorize, which cannot run on a nil pointer; embed authorize\.Author by value or initialize it before ValidateInto`
+	Items              []T
+	*shared.Keyring[T] // want `embedded pointer struct \*shared\.Keyring\[int\] on authorize\.Basket\[int\] defines Authorize, which cannot run on a nil pointer; embed shared\.Keyring\[int\] by value or initialize it before ValidateInto`
 }
 
 // Report isn't a form. No call gives it to the framework.
