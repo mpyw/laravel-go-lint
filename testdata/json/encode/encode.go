@@ -1,0 +1,547 @@
+// Package encode holds the cases of the jobs and the callbacks that encoding/json/v2
+// can't encode.
+package encode
+
+import (
+	"context"
+	"sync"
+	"time"
+	"unsafe"
+
+	"go.laravel.com/queue"
+)
+
+// A Slot is a part of a job.
+type Slot struct{ Wait time.Duration }
+
+// A Base is what jobs embed.
+type Base struct{ Wait time.Duration }
+
+// A Part is another, which encodes.
+type Part struct{ Name string }
+
+// A Private has nothing to encode.
+type Private struct{ id int64 }
+
+// A Kind is a text.
+type Kind string
+
+// Seconds is a number, although it is declared as a time.Duration.
+type Seconds time.Duration
+
+// A Clock encodes itself.
+type Clock struct{ wait time.Duration }
+
+// MarshalText writes the clock.
+func (c *Clock) MarshalText() ([]byte, error) { return []byte(c.wait.String()), nil }
+
+// UnmarshalText reads it.
+func (c *Clock) UnmarshalText(text []byte) (err error) {
+	c.wait, err = time.ParseDuration(string(text))
+
+	return err
+}
+
+// An Account is a model.
+type Account struct{ ID int64 }
+
+// A Remind is a reminder to send after a while.
+type Remind struct {
+	UserID int64
+	Wait   time.Duration
+}
+
+// Handle runs the job.
+func (Remind) Handle(context.Context) error { return nil }
+
+// A Retry has a length of time that omitempty doesn't leave out.
+type Retry struct {
+	Wait time.Duration `json:"wait,omitempty"`
+}
+
+// Handle runs the job.
+func (Retry) Handle(context.Context) error { return nil }
+
+// A Digest has a date in a format.
+type Digest struct {
+	ID int64
+	At time.Time `json:"at,format:RFC3339"`
+}
+
+// Handle runs the job.
+func (Digest) Handle(context.Context) error { return nil }
+
+// A Nano has a length of time in one.
+type Nano struct {
+	Wait time.Duration `json:",format:nano"`
+}
+
+// Handle runs the job.
+func (Nano) Handle(context.Context) error { return nil }
+
+// A Quoted has a date in a format with quotes.
+type Quoted struct {
+	At time.Time `json:"at,format:'2006-01-02'"`
+}
+
+// Handle runs the job.
+func (Quoted) Handle(context.Context) error { return nil }
+
+// A Watch has a chan.
+type Watch struct {
+	Done chan struct{}
+}
+
+// Handle runs the job.
+func (Watch) Handle(context.Context) error { return nil }
+
+// A Notify has a func.
+type Notify struct {
+	Then func(id int64) error
+}
+
+// Handle runs the job.
+func (Notify) Handle(context.Context) error { return nil }
+
+// A Wave has a complex number.
+type Wave struct {
+	Height complex128
+}
+
+// Handle runs the job.
+func (Wave) Handle(context.Context) error { return nil }
+
+// An Address has an address of memory.
+type Address struct {
+	At unsafe.Pointer
+}
+
+// Handle runs the job.
+func (Address) Handle(context.Context) error { return nil }
+
+// A Ping has only an unexported field.
+type Ping struct{ id int64 }
+
+// Handle runs the job.
+func (Ping) Handle(context.Context) error { return nil }
+
+// An Import has a lock beside its data.
+type Import struct {
+	Path string
+	Lock sync.Mutex
+}
+
+// Handle runs the job.
+func (Import) Handle(context.Context) error { return nil }
+
+// A Window has a length of time in a struct.
+type Window struct {
+	Open Slot
+}
+
+// Handle runs the job.
+func (Window) Handle(context.Context) error { return nil }
+
+// A Spread has several.
+type Spread struct {
+	Waits [2]time.Duration
+}
+
+// Handle runs the job.
+func (Spread) Handle(context.Context) error { return nil }
+
+// A Based embeds a struct with one.
+type Based struct{ Base }
+
+// Handle runs the job.
+func (Based) Handle(context.Context) error { return nil }
+
+// A Sealed embeds a struct that has only an unexported field.
+type Sealed struct {
+	Private
+	ID int64
+}
+
+// Handle runs the job.
+func (Sealed) Handle(context.Context) error { return nil }
+
+// A Linked embeds a pointer to one, which is refused when it is nil too.
+type Linked struct {
+	*Private
+	ID int64
+}
+
+// Handle runs the job.
+func (Linked) Handle(context.Context) error { return nil }
+
+// A Twice has two fields of one name.
+type Twice struct {
+	User  int64 `json:"id"`
+	Order int64 `json:"id"`
+}
+
+// Handle runs the job.
+func (Twice) Handle(context.Context) error { return nil }
+
+// A Secret has a tag on an unexported field.
+type Secret struct {
+	ID    int64
+	token string `json:"token"`
+}
+
+// Handle runs the job.
+func (Secret) Handle(context.Context) error { return nil }
+
+// A Tagged embeds a string.
+type Tagged struct {
+	Kind
+	ID int64
+}
+
+// Handle runs the job.
+func (Tagged) Handle(context.Context) error { return nil }
+
+// An Omitted embeds a struct with an option.
+type Omitted struct {
+	Part `json:",omitempty"`
+	ID   int64
+}
+
+// Handle runs the job.
+func (Omitted) Handle(context.Context) error { return nil }
+
+// A Plain has a struct without a name.
+type Plain struct {
+	Options struct{ id int64 }
+}
+
+// Handle runs the job.
+func (Plain) Handle(context.Context) error { return nil }
+
+// A Welcome has a model, and a length of time.
+type Welcome struct {
+	Account Account `queue:"model"`
+	Wait    time.Duration
+	note    string
+}
+
+// Handle runs the job.
+func (Welcome) Handle(context.Context) error { return nil }
+
+// An Encoded has a model, so the queue doesn't call its MarshalJSON.
+type Encoded struct {
+	Account *Account `queue:"model"`
+	Wait    time.Duration
+}
+
+// Handle runs the job.
+func (Encoded) Handle(context.Context) error { return nil }
+
+// MarshalJSON writes the job.
+func (Encoded) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
+
+// A Box is generic.
+type Box[T any] struct{ Value T }
+
+// Handle runs the job.
+func (Box[T]) Handle(context.Context) error { return nil }
+
+// A Run is a func.
+type Run func()
+
+// Handle runs the job.
+func (Run) Handle(context.Context) error { return nil }
+
+// A Report is a callback, which every batch and chain can call.
+type Report struct{ Took time.Duration }
+
+// Then runs when the jobs have run.
+func (Report) Then(context.Context) error { return nil }
+
+// Catch runs when one fails.
+func (Report) Catch(context.Context, error) error { return nil }
+
+// Finally runs at the end.
+func (Report) Finally(context.Context) error { return nil }
+
+// A Done is one that encodes.
+type Done struct{ ID int64 }
+
+// Then runs when the jobs have run.
+func (Done) Then(context.Context) error { return nil }
+
+// A Send has data.
+type Send struct {
+	To string
+	At time.Time
+}
+
+// Handle runs the job.
+func (Send) Handle(context.Context) error { return nil }
+
+// An Empty has no field.
+type Empty struct{}
+
+// Handle runs the job.
+func (Empty) Handle(context.Context) error { return nil }
+
+// A Later has lengths of time that a value may lack.
+type Later struct {
+	Wait  *time.Duration
+	Waits []time.Duration
+	By    map[string]time.Duration
+	None  [0]time.Duration
+	Any   any
+	Zero  time.Duration `json:",omitzero"`
+}
+
+// Handle runs the job.
+func (Later) Handle(context.Context) error { return nil }
+
+// A Delayed has lengths of time in types that encode them.
+type Delayed struct {
+	Wait    Seconds
+	Clock   Clock
+	Options queue.Options
+}
+
+// Handle runs the job.
+func (Delayed) Handle(context.Context) error { return nil }
+
+// A Hooked leaves out what JSON has no form for.
+type Hooked struct {
+	ID   int64
+	Then func()     `json:"-"`
+	lock sync.Mutex `json:"-"`
+	done chan int
+}
+
+// Handle runs the job.
+func (Hooked) Handle(context.Context) error { return nil }
+
+// A Hiding hides the length of time that it embeds.
+type Hiding struct {
+	Base
+	Wait int64
+}
+
+// Handle runs the job.
+func (Hiding) Handle(context.Context) error { return nil }
+
+// A Nil embeds a pointer that may be nil.
+type Nil struct {
+	*Base
+	ID int64
+}
+
+// Handle runs the job.
+func (Nil) Handle(context.Context) error { return nil }
+
+// An Own encodes itself.
+type Own struct{ wait time.Duration }
+
+// Handle runs the job.
+func (Own) Handle(context.Context) error { return nil }
+
+// MarshalJSON writes the job.
+func (Own) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
+
+// UnmarshalJSON reads it.
+func (*Own) UnmarshalJSON([]byte) error { return nil }
+
+// A Case dispatches a job.
+type Case struct {
+	// Known are the jobs of laravel.Options.Jobs.
+	Known []any
+	// Run dispatches the job. Its context is that of a job of a batch.
+	Run func(ctx context.Context) error
+}
+
+// Dispatches are the cases of the functions of package queue. One with a want fails
+// although the application lists the job.
+var Dispatches = []Case{
+	{[]any{Remind{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Remind{UserID: 1}) // want `every dispatch of encode\.Remind fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{&Remind{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, &Remind{Wait: time.Minute}) // want `every dispatch of \*encode\.Remind fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Remind{}}, func(ctx context.Context) error {
+		job := Remind{UserID: 1}
+		return queue.DispatchSync(ctx, job) // want `every dispatch of encode\.Remind fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+	}},
+	{[]any{Send{}, Remind{}}, func(ctx context.Context) error {
+		_, err := queue.Bulk(ctx, Send{}, []Remind{{UserID: 1}}) // want `every dispatch of encode\.Remind fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Send{}, Remind{}}, func(ctx context.Context) error {
+		_, err := queue.NewChain(Send{}, Remind{}).Dispatch(ctx) // want `every dispatch of encode\.Remind fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Retry{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Retry{}) // want `every dispatch of encode\.Retry fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Digest{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Digest{ID: 1}) // want "every dispatch of encode\\.Digest fails, since encoding/json/v2 can't encode it: Go struct field At has unsupported `format` tag option$"
+		return err
+	}},
+	{[]any{Nano{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Nano{}) // want "every dispatch of encode\\.Nano fails, since encoding/json/v2 can't encode it: Go struct field Wait has unsupported `format` tag option$"
+		return err
+	}},
+	{[]any{Quoted{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Quoted{}) // want "every dispatch of encode\\.Quoted fails, since encoding/json/v2 can't encode it: Go struct field At has unsupported `format` tag option$"
+		return err
+	}},
+	{[]any{Watch{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Watch{}) // want `every dispatch of encode\.Watch fails, since encoding/json/v2 can't encode its field Done of type chan struct \{\}: take the field out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Notify{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Notify{}) // want `every dispatch of encode\.Notify fails, since encoding/json/v2 can't encode its field Then of type func\(int64\) error: take the field out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Wave{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Wave{}) // want `every dispatch of encode\.Wave fails, since encoding/json/v2 can't encode its field Height of type complex128: take the field out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Address{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Address{}) // want `every dispatch of encode\.Address fails, since encoding/json/v2 can't encode its field At of type unsafe\.Pointer: take the field out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Ping{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Ping{id: 1}) // want `every dispatch of encode\.Ping fails, since encoding/json/v2 can't encode it: Go struct has no exported fields$`
+		return err
+	}},
+	{[]any{&Import{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, &Import{Path: "a"}) // want `every dispatch of \*encode\.Import fails, since encoding/json/v2 can't encode its field Lock of type sync\.Mutex: Go struct has no exported fields$`
+		return err
+	}},
+	{[]any{Window{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Window{}) // want `every dispatch of encode\.Window fails, since encoding/json/v2 can't encode its field Open\.Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Spread{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Spread{}) // want `every dispatch of encode\.Spread fails, since encoding/json/v2 can't encode its field Waits\[0\] of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Based{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Based{}) // want `every dispatch of encode\.Based fails, since encoding/json/v2 can't encode its field Base\.Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Sealed{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Sealed{ID: 1}) // want `every dispatch of encode\.Sealed fails, since encoding/json/v2 can't encode its field Private of type encode\.Private: Go struct has no exported fields$`
+		return err
+	}},
+	{[]any{Linked{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Linked{ID: 1}) // want `every dispatch of encode\.Linked fails, since encoding/json/v2 can't encode its field Private of type encode\.Private: Go struct has no exported fields$`
+		return err
+	}},
+	{[]any{Twice{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Twice{}) // want `every dispatch of encode\.Twice fails, since encoding/json/v2 can't encode it: Go struct fields User and Order conflict over JSON object name "id"$`
+		return err
+	}},
+	{[]any{Secret{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Secret{ID: 1}) // want "every dispatch of encode\\.Secret fails, since encoding/json/v2 can't encode it: unexported Go struct field token cannot have non-ignored `json:\"token\"` tag$"
+		return err
+	}},
+	{[]any{Tagged{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Tagged{ID: 1}) // want `every dispatch of encode\.Tagged fails, since encoding/json/v2 can't encode it: embedded Go struct field Kind of non-struct type must be explicitly given a JSON name$`
+		return err
+	}},
+	{[]any{Omitted{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Omitted{ID: 1}) // want "every dispatch of encode\\.Omitted fails, since encoding/json/v2 can't encode it: Go struct field Part cannot have any options other than `embed` specified$"
+		return err
+	}},
+	{[]any{Plain{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Plain{}) // want `every dispatch of encode\.Plain fails, since encoding/json/v2 can't encode its field Options of type struct \{ id int64 \}: Go struct has no exported fields$`
+		return err
+	}},
+	{[]any{Welcome{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Welcome{Account: Account{ID: 1}}) // want `every dispatch of encode\.Welcome fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Encoded{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Encoded{Account: &Account{ID: 1}}) // want `every dispatch of encode\.Encoded fails, since encoding/json/v2 can't encode its field Wait of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Box[time.Duration]{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Box[time.Duration]{}) // want `every dispatch of encode\.Box\[time\.Duration\] fails, since encoding/json/v2 can't encode its field Value of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Run(nil)}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Run(nil)) // want `every dispatch of encode\.Run fails, since encoding/json/v2 can't encode it: JSON has no form for its type$`
+		return err
+	}},
+
+	// These are callbacks.
+	{[]any{Send{}, Report{}}, func(ctx context.Context) error {
+		_, err := queue.NewBatch(Send{}).Then(Report{}).Dispatch(ctx) // want `every dispatch with the callback encode\.Report fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Send{}, Done{}, Report{}}, func(ctx context.Context) error {
+		_, err := queue.NewBatch(Send{}).Then(Done{}).Catch(Report{}).Dispatch(ctx) // want `every dispatch with the callback encode\.Report fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Send{}, &Report{}}, func(ctx context.Context) error {
+		_, err := queue.NewBatch(Send{}).Finally(&Report{}).Dispatch(ctx) // want `every dispatch with the callback \*encode\.Report fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+	{[]any{Send{}, Report{}}, func(ctx context.Context) error {
+		_, err := queue.NewChain(Send{}).Catch(Report{}).Dispatch(ctx) // want `every dispatch with the callback encode\.Report fails, since encoding/json/v2 can't encode its field Took of type time\.Duration: use an int64 instead, such as a number of seconds$`
+		return err
+	}},
+
+	// The framework runs these.
+	{[]any{Send{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Send{To: "a"})
+		return err
+	}},
+	{[]any{&Send{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, &Send{})
+		return err
+	}},
+	{[]any{Empty{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Empty{})
+		return err
+	}},
+	{[]any{Later{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Later{})
+		return err
+	}},
+	{[]any{Delayed{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Delayed{Wait: 60})
+		return err
+	}},
+	{[]any{Hooked{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Hooked{ID: 1})
+		return err
+	}},
+	{[]any{Hiding{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Hiding{Wait: 1})
+		return err
+	}},
+	{[]any{Nil{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Nil{ID: 1})
+		return err
+	}},
+	{[]any{Own{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Own{wait: 1})
+		return err
+	}},
+	{[]any{Box[int]{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Box[int]{})
+		return err
+	}},
+	{[]any{Box[*time.Duration]{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Box[*time.Duration]{})
+		return err
+	}},
+	{[]any{Send{}, Done{}}, func(ctx context.Context) error {
+		_, err := queue.NewBatch(Send{}).Then(Done{ID: 1}).Dispatch(ctx)
+		return err
+	}},
+}

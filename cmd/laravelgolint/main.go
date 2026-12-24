@@ -38,6 +38,8 @@
 // that started it, whose context is canceled once the response is sent.
 // It checks that a function that needs the application, in any package, isn't
 // given a context without one, such as context.Background().
+// It checks that a job, and a callback of a batch or a chain, is of a type that
+// encoding/json/v2 can encode, since the queue stores it as JSON.
 // And it reports the calls that do nothing, with no message, because the
 // changed copy they return is dropped, such as a router's Middleware.
 package main

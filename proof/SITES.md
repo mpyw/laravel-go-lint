@@ -23,6 +23,7 @@ Together they hold all the framework code that a call into a checked package can
 `validationform`, `validationrule`, and `webform` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 `inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
 `backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports are no words of a site, since the error is `context canceled`, of the standard library.
+`jsonvalue` checks the jobs and callbacks given to `queue`, which is listed. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643` go on with the words of `encoding/json/v2`, which vary.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
@@ -417,9 +418,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/queue.go:552` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
 | `queue/queue.go:569` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
 | `queue/queue.go:607` | error | `"queue: %s is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"` | Missed | MR228 |
-| `queue/queue.go:611` | error | `"queue: the job %s couldn't be encoded: %w"` | Missed | #12, #15 |
+| `queue/queue.go:611` | error | `"queue: the job %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR303 |
 | `queue/queue.go:615` | error | `"queue: %w"` | Missed | #12, MR232 |
-| `queue/queue.go:643` | error | `"queue: the callback %s couldn't be encoded: %w"` | Missed | #12, #15 |
+| `queue/queue.go:643` | error | `"queue: the callback %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR303 |
 | `queue/queue.go:652` | error | `"queue: %T isn't a job the application knows: add %T{} to laravel.Options.Jobs"` | Missed | #12, MR228 |
 | `queue/queue.go:695` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reports a stored job whose connection was removed from the configuration since it was dispatched. |
 | `queue/worker.go:74` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |

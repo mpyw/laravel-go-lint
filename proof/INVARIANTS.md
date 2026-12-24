@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, and X of the context that every package of the framework takes. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, X of the context that every package of the framework takes, and Y of the values that the framework stores as JSON. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -17,7 +17,7 @@ The families A to N are of the model area, `go.laravel.com/model`, P of the fact
 | Open | Nothing checks it. The row says what would. |
 
 A row's evidence column names every check that applies. The status is the strongest one.
-Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in family O under `testdata/app/`, and in family X under `testdata/appcontext/`.
+Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in family O under `testdata/app/`, in family X under `testdata/appcontext/`, and in family Y under `testdata/json/`.
 
 > [!NOTE]
 > `relation.go:226-241` is `OrderUnsure`.
@@ -29,12 +29,12 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | Status | Rows |
 | --- | --- |
 | Lean | 24 |
-| Lean + diff | 38 |
-| Oracle | 206 |
-| Test | 78 |
+| Lean + diff | 39 |
+| Oracle | 209 |
+| Test | 81 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 348 |
+| Total | 355 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -43,7 +43,7 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 Each link checks one step from the framework to a report.
 
 1. **Lean proves the model.** A theorem shows that a port of the analyzer agrees with a port of the framework. Some prove a property instead, such as strict progress. `proof/verify.sh` builds every file and fails when a theorem in `proof/Axioms.lean` rests on an axiom beyond Lean's standard three.
-2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, `internal/model/schema/lean_column_test.go`, `internal/model/schema/lean_relation_test.go`, `internal/schedule/chain/lean_test.go`, `internal/schedule/tick/lean_test.go`, `internal/route/uri/lean_test.go`, and `internal/validation/form/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
+2. **Diff tests tie the model to Go.** `internal/suggest/lean_test.go`, `internal/model/check/lean_test.go`, `internal/model/schema/lean_column_test.go`, `internal/model/schema/lean_relation_test.go`, `internal/schedule/chain/lean_test.go`, `internal/schedule/tick/lean_test.go`, `internal/route/uri/lean_test.go`, `internal/validation/form/lean_test.go`, and `internal/json/encode/lean_test.go` send thousands of generated inputs to `proof/Main.lean` and to the Go function. Any difference fails the test.
 3. **The oracle ties Go to the framework.** `testdata/oracle` runs each fixture case against `go.laravel.com`. A case with want comments must panic with a message one of them matches in full, and each want must be the panic of some case, since a call with several mistakes panics at only one. A case without one must not panic with the framework's own message. A case of a dropped result has no message: `TestADroppedCopyHasNoEffect` compares what the framework does with the call and without it. A query in a transaction may have no message either: `TestAQueryWithAnOuterContextRunsOutside` asks the framework where each query ran. `internal/model/schema/oracle_test.go` does the same for schema reading on random types, `internal/model/check/runtime_oracle_test.go` for `Factory.runtime`, the Lean model of the framework's factory methods, on generated calls, and `internal/schedule/chain/runtime_oracle_test.go` for `Schedule.runtime`, the Lean model of the scheduler's `Check`, on generated chains. `internal/schedule/tick/runtime_oracle_test.go` does so for `Tick.runtime`, the Lean model of `checkTicks`, on generated lists of ticks. A schedule case must make `Check` fail with an error a want matches in full, in place of a panic, and a case of ticks must make `laravel.New` fail with every want, and no other error of a tick.
 4. **Controls show each check can fail.** `scripts/controls.sh` seeds a known bug, runs the check, and fails if the check still passes.
 
@@ -54,6 +54,7 @@ Each link checks one step from the framework to a report.
 > The scheduler's model is tested on both sides too: `TestScheduleAgreesWithLean` holds the analyzer to `Analyze.analyze`, and `TestLeanRuntimeAgreesWithTheFramework` in `internal/schedule/chain` holds `Check` to `Schedule.runtime`, on one generator, exactly on every chain. Every problem of `Check` is this area's, rendered from the framework's format, but for the unregistered command, `.noCommand`, which the analyzer leaves out (T14).
 > The model of a route's path is one port for both sides, since the analyzer's parser is the framework's own: `TestTheParserIsTheFrameworks` holds `internal/route/uri` to the framework's source, and `TestProblemAgreesWithLean` holds the model to `internal/route/uri`.
 > The model of the walk over a form's type is one port for both sides too, but for where each stops: `TestWalkAgreesWithLean` holds it to `internal/validation/form`, and `TestWalkAgreesWithTheFramework` holds `internal/validation/form` to the framework.
+> The model of what JSON can't hold is tied to `encoding/json/v2` in two steps: `TestFindAgreesWithLean` holds `internal/json/encode` to `Json.Encode.find`, and `TestFindAgreesWithJSON` holds it to json/v2. `Json.Encode.Encodes`, which says when a value encodes, is tied to json/v2 by reading.
 > No other test runs Lean's model of the framework: every other framework-side definition is tied to go.laravel.com by reading.
 > For those, the oracle fixtures named in the row are the only run-time link to the framework.
 
@@ -533,6 +534,20 @@ The context that a function of any package of the framework is given. The `appco
 | X3 | A context has no application when it starts with `context.Background`, `context.TODO`, or the `Context` method of a `testing.T`, `B`, or `F`, and passes only through the functions of `context`, `signal.NotifyContext`, and variables that nothing assigns again. The key of the application is a type of `internal/scope`, so no other code can add it. A client of `laraveltest` doesn't change the context of its test. | Oracle | `TestAContextWithoutTheApplicationPanics` runs each case of `bare/bare.go`, with a client. Only `analysistest` checks the case of a fuzz test. Controls "context.TODO isn't a start of a context", "a test's context isn't a start", "context.WithValue isn't followed", "signal.NotifyContext isn't followed", "a context in a var declaration isn't read", "a context in a short declaration isn't read", "a context without the application has no want". |
 | X4 | There is no report on a context that may have the application: that of a `testing.TB`, which may be a test of the application's own whose `Context` gives a client's, a parameter, a field, the result of any other call, such as `(*laravel.App).Context`, `(*laraveltest.Client).Context`, or `(*db.DB).Context`, and a variable that is assigned again, whose address is taken, or that is exported by a package. Nor is there on a function that works without one, such as `validation.Validate`. | Oracle | The oracle runs `bare/fine.go`, and `bare/unsure.go` is for `analysistest` only. Controls "the context of a testing.TB has no application", "a wrapper of any context has no application", "a context that is assigned again keeps its first value", "a context in a variable that another package may assign is read", "the package's variable of a context is read in its declaration only", "any argument is the call's context", "a context with the application has a want". |
 | X5 | The context is the argument for the parameter of type `context.Context`, also in a method expression, in a method of a generic type, and when it isn't the first. | Oracle | `bare/bare.go` (`Names`, `Attempt`), `bare/unsure.go`. Controls "a call of a variable function names one", "the receiver of a method expression isn't an argument", "each argument has a parameter of its own". |
+
+## Y. JSON values
+
+The values that the framework stores as JSON with `encoding/json/v2`, in every area. The `jsonvalue` analyzer reports one of a type that the package can't encode, whatever is in it. Today it reads the jobs and callbacks of `go.laravel.com/queue`. `internal/json/encode` walks the type, and knows nothing of the framework. `internal/json/job` finds the values. A line of `fields.go`, `arshal.go`, or `arshal_*.go` is one of `encoding/json/v2` in Go 1.27.3. Fixture paths are under `testdata/json/`.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| Y1 | A report on a job, or on a callback of a batch or a chain, means that every dispatch with it fails as the queue encodes it (`queue/queue.go:611`, `:643`), before it is stored, run, faked, or left to a transaction, on each connection. The error goes on with words of `encoding/json/v2`, which picks "cannot" or "unable to" at random as the program starts, and which names the place as a JSON pointer. So the words are ours: the path of the field in Go, its type, and what to do, or json/v2's own reason for a struct whose fields it refuses. The suggested `int64` for a `time.Duration` is what json/v2 encodes, and what the public applications store. | Oracle | `TestAJobThatCantEncodeFails` dispatches each case of `encode/encode.go` on an application that lists the job. One with a want must fail with the queue's prefix, at the type and for the reason that the want names. One without must run. Controls "a dispatch that can't be encoded has no want", "a dispatch that is encoded has a want", "a report names another type than the framework fails on", "a callback has the words of a job", "a report names only the last field", "a report on a job tells to take out a field", "the JSON page shows a report the analyzer doesn't give". |
+| Y2 | The walk finds a type only where every value has it: in a field of a struct that no value leaves out, and in an array with elements. So no value of a type with a report encodes, whatever takes the place of a type parameter or of another type that the analyzer doesn't know. When the walk finds nothing, and knows each type, some value encodes, so a report would be false. The path of a report leads to the type that it names, which json/v2 refuses. | Lean + diff | `Json.Encode.sound`, `complete`, `place`, with `skip_needed`, `empty_needed`, and `nil_needed` for the guards, and `sound_witness` for the hypotheses. `TestFindAgreesWithLean`, on the types of `internal/json/encode/testdata` and on generated ones. Controls "generated types pass with an array without elements", "generated types pass with each field always there", "the Lean model encodes every type". |
+| Y3 | The rules are those of `encoding/json/v2` in Go 1.27.3: which types have no form (`arshal_default.go:1973`, `arshal_time.go:59`), which it lets encode themselves (`arshal_methods.go:34`), which fields of a struct give a member (`fields.go:80`), which one of several with one name stays (`:304`), what it refuses in a struct whatever its value (`arshal_default.go:1133`), and what `omitzero` and `omitempty` leave out (`:1157`, `:1178`). The framework gives `json.Marshal` no option (`queue/job.go:410`, `:417`), and json/v2 has none in GODEBUG. A program can't turn the package off: without `GOEXPERIMENT=jsonv2`, which is on by default, the framework doesn't build. | Test | `TestFindAgreesWithJSON` gives a type for each rule, and generated ones, to the json/v2 of the Go that runs the test, with the zero value and with others. A type that `Find` reports must fail with each, at that type and for that reason. The zero value of any other must encode. So the test fails with a Go that changes a rule, such as one that gives a `time.Duration` a form (go.dev/issue/71631). Controls "a type that encodes itself never does", "a type has no marshal method of its pointer", "an array without elements has one", "a field that a value may leave out is always there", "a time.Duration is a number", "any int64 is a time.Duration", "a func has a form in JSON", "a chan has a form in JSON", "a complex number has a form in JSON", "an unsafe.Pointer has a form in JSON", "a field tagged - is encoded", "an unexported field may have a json tag", "an unexported field isn't left out", "an embedded field may have any type", "an embedded field may have options", "a struct in an embedded one isn't read", "an embedded pointer to a stored struct is never nil", "a struct in an embedded pointer is always there", "a field of an embedded pointer is always there", "omitzero leaves no field out", "omitempty leaves a field out", "two fields of a struct may have one JSON name", "a field without a name in its tag has none", "a deeper field of one JSON name stays", "two embedded fields of one JSON name stay", "two embedded fields of one JSON name in their tags stay", "a JSON name of a tag gives way to a field's own", "a field hides itself", "an embedded struct's fields come last", "a struct with only unexported fields encodes", "a struct without fields doesn't encode", "a struct whose fields are all tagged - doesn't encode", "a format option passes", "a format option comes before another mistake in the struct", "the last format option is the one that fails", "a format in quotes isn't read", "an option that json/v2 doesn't know isn't read", "a refused struct is the one around it". |
+| Y4 | There is no report where json/v2 fails for a reason that `Find` doesn't read, since its words would then be wrong: a tag that json/v2 can't parse, such as `json:"id, omitempty"`, a `string` option, which comes before what is in the field, and an embedded type that encodes or decodes itself. The first two make the whole struct, or the field, unknown. | Test | The types called `Missed` in `internal/json/encode/testdata`, which json/v2 must refuse and `Find` must not report. Controls "a tag that isn't read is taken as it is", "an embedded type may encode itself", "an embedded type may decode itself", "a string option passes on any field", "an option that looks like one of json/v2's is unknown to it", "an option with a space is unknown to json/v2", "an option may be given twice", "an option may come after a format", "a name in a tag may have quotes", "a tag may have invalid UTF-8", "an embed option passes on any field", "an unexported embedded field may have a JSON name". |
+| Y5 | A job with a field tagged `queue:"model"` is stored as a struct of its exported fields, with the key of each model (`modelsOf`, `queue/models.go:83`), so neither its `MarshalJSON` nor its unexported fields count. The type of the key isn't read. A job with another `queue` tag, an unexported or embedded model, or an embedded field beside a model stops the boot, and has no report. | Oracle | `Welcome` and `Encoded` of `encode/encode.go`. `encode/unsure.go` for the rest (analysistest only). Controls "a job with a model is encoded as it is", "a job's model is encoded", "a queue tag may have any words", "a model field may be unexported", "a model field may be embedded", "a job may embed a struct beside a model", "a job with a model keeps its unexported fields". |
+| Y6 | The analyzer reads the jobs of J2 that are dispatched, and the callbacks given to a batch's `Then`, `Catch`, and `Finally` and a chain's `Catch`, which don't take a slice as the callbacks in it. Each call has a report of its own, as for a job that can't run (J1), and it names the first field that fails. | Oracle | `TestCallersAreTheFrameworks` finds the methods in the framework's source. `encode/encode.go` has a case of each. Controls "a function that takes callbacks isn't read", "a slice of callbacks is the callbacks in it", "callbacks aren't encoded". |
+| Y7 | There is no report on a job that isn't encoded: one that is only listed, and one that can't run, or a callback that can't be called, which fail first (`queue/queue.go:602-608`). `queuejob` reports a job that can't run, so one mistake is reported at a time. Nor is there on a pointer that may be nil, which is stored as `null` (`arshal.go:229`): any but one written as `&T{}` in the call. Nor on one that J3 leaves out, or whose type's text isn't known (G4). | Test | `encode/unsure.go`. Controls "a listed job is encoded", "a job that can't run is encoded", "a callback that can't be called is encoded", "a job that can't be encoded and whose words aren't known is reported", "a pointer to a job is never nil", "a pointer that a chan gives is never nil", "a pointer to a job isn't read". |
 
 ## Violations found
 
@@ -1023,6 +1038,83 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a context without the application has no want |
 | a context with the application has a want |
 | the application context page shows a report the analyzer doesn't give |
+| a type that encodes itself never does |
+| a type has no marshal method of its pointer |
+| an array without elements has one |
+| a field that a value may leave out is always there |
+| a time.Duration is a number |
+| any int64 is a time.Duration |
+| a func has a form in JSON |
+| a chan has a form in JSON |
+| a complex number has a form in JSON |
+| an unsafe.Pointer has a form in JSON |
+| a field tagged - is encoded |
+| an unexported field may have a json tag |
+| an unexported field isn't left out |
+| a tag that isn't read is taken as it is |
+| an embedded field may have any type |
+| an embedded field may have options |
+| an embedded type may encode itself |
+| an embedded type may decode itself |
+| a struct in an embedded one isn't read |
+| an embedded pointer to a stored struct is never nil |
+| a struct in an embedded pointer is always there |
+| a field of an embedded pointer is always there |
+| omitzero leaves no field out |
+| a string option passes on any field |
+| omitempty leaves a field out |
+| two fields of a struct may have one JSON name |
+| a field without a name in its tag has none |
+| a deeper field of one JSON name stays |
+| two embedded fields of one JSON name stay |
+| two embedded fields of one JSON name in their tags stay |
+| a JSON name of a tag gives way to a field's own |
+| a field hides itself |
+| an embedded struct's fields come last |
+| a struct with only unexported fields encodes |
+| a struct without fields doesn't encode |
+| a struct whose fields are all tagged - doesn't encode |
+| a format option passes |
+| a format option comes before another mistake in the struct |
+| the last format option is the one that fails |
+| a format in quotes isn't read |
+| an option that json/v2 doesn't know isn't read |
+| an option that looks like one of json/v2's is unknown to it |
+| an option with a space is unknown to json/v2 |
+| an option may be given twice |
+| an option may come after a format |
+| a name in a tag may have quotes |
+| a tag may have invalid UTF-8 |
+| an embed option passes on any field |
+| an unexported embedded field may have a JSON name |
+| a refused struct is the one around it |
+| a report names only the last field |
+| a report on a job tells to take out a field |
+| a listed job is encoded |
+| a job that can't run is encoded |
+| callbacks aren't encoded |
+| a callback that can't be called is encoded |
+| a job that can't be encoded and whose words aren't known is reported |
+| a pointer to a job is never nil |
+| a pointer that a chan gives is never nil |
+| a pointer to a job isn't read |
+| a job with a model is encoded as it is |
+| a job's model is encoded |
+| a queue tag may have any words |
+| a model field may be unexported |
+| a model field may be embedded |
+| a job may embed a struct beside a model |
+| a job with a model keeps its unexported fields |
+| a function that takes callbacks isn't read |
+| a slice of callbacks is the callbacks in it |
+| a dispatch that can't be encoded has no want |
+| a dispatch that is encoded has a want |
+| a report names another type than the framework fails on |
+| a callback has the words of a job |
+| the JSON page shows a report the analyzer doesn't give |
+| generated types pass with an array without elements |
+| generated types pass with each field always there |
+| the Lean model encodes every type |
 | a site has no row in SITES.md |
 | SITES.md has a row for a site that isn't there |
 | a want is the words of no row of SITES.md |
@@ -2232,3 +2324,6 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR250 | Nor is one of a function whose panic has one name or another, by its other arguments or its type: `workflow.ResumeURL`, `workflow.WebhookURL`, and most functions of `model`, such as `model.Create`, which panics as `db.Transaction` when the model has a `Creating` method. Nor is one that may do nothing instead, such as `model.InsertMany`, which returns first for an empty slice (X2). |
 | MR251 | A context without the application isn't seen in a variable that is assigned again, though each value has none, as in `ctx, cancel := context.WithTimeout(ctx, d)` after `ctx := context.Background()`, in one that is declared without a value, in a parameter, or in the result of a function, such as `auth.WithUser(context.Background(), u)` (X4). |
 | MR252 | The context of a `testing.TB` isn't reported, though it has no application when the test is a plain `*testing.T`, as in a helper `func setUp(t testing.TB)` that calls `config.From(t.Context())` (X4). |
+| MR301 | A job or a callback fails to encode for its value, and `jsonvalue` reports only one that fails for its type (Y2, Y3): one with a func, a `time.Duration`, or another such type behind a pointer, in a slice, a map, or an interface, or in a field with `omitzero`, also when the literal in the call sets it. So does one with a NaN, with text that isn't UTF-8, or whose `MarshalJSON` fails. |
+| MR302 | Neither is one that json/v2 refuses for a tag that it can't parse, for a `string` option on a field that isn't a number, or for an embedded type that encodes or decodes itself (Y4). `go vet` reports some of these tags. |
+| MR303 | Nor is one that `jsonvalue` doesn't read (Y7): a job or a callback in any of the places of MR229, one that is a pointer in a variable, in a slice of pointers, or from the function of `laravel.ListenQueued`, though such a pointer is rarely nil, and one of a type parameter's. |

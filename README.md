@@ -90,13 +90,13 @@ Each area of Laravel Go has a page. It shows every report of the area's analyzer
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses the request after the response |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | A context without the application, such as `context.Background()` |
+| [JSON values](docs/json.md) | [`jsonvalue`](docs/json.md#jsonvalue) | Jobs that can't be stored as JSON, such as one with a `time.Duration` |
 
 These areas are planned. Each page lists what it will check:
 
 - [Events, broadcasting and notifications](docs/events.md)
 - [Search](docs/search.md)
 - [Storage, cache and HTTP client](docs/infra.md)
-- [JSON values](docs/json.md), which cross every area
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
 
@@ -111,7 +111,7 @@ Some analyzers use other words:
 | `builderresult` | The framework ignores the call, without a message |
 | `queuejob`, `workflow` | The framework ignores the method without a message, or its message depends on what the application lists |
 | `authuser` | The message depends on the route's guard |
-| `inertiapage`, on functions | The message varies |
+| `inertiapage`, on functions, and `jsonvalue` | The message varies |
 | `backgroundctx` | The work fails only once the response is sent |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
@@ -144,6 +144,7 @@ The oracle runs every case of the tests against the framework, on SQLite:
 | A job or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not |
 | A method that `queuejob` or `workflow` reports | Never call it |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
+| A job or a callback that `jsonvalue` reports | Fail to encode it, at the type that the report names |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | Work that `backgroundctx` reports | Fail when it runs after the response |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |

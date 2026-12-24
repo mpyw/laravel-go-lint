@@ -29,6 +29,21 @@ func TestTakersAreTheFrameworks(t *testing.T) {
 	}
 }
 
+// TestCallersAreTheFrameworks holds callers to the framework's source in the same
+// way: it has each exported function and method of queue with a parameter called
+// callback or callbacks of type any.
+func TestCallersAreTheFrameworks(t *testing.T) {
+	got := functions([]*packages.Package{framework.Queue(t)}, "callback", "callbacks")
+	for name, c := range callers {
+		if want := (taker{c.first, Several}); got[name] != want {
+			t.Errorf("the framework takes the callbacks of %s in %v, not in %v", name, got[name], want)
+		}
+	}
+	if len(got) != len(callers) {
+		t.Errorf("the framework takes callbacks in\n%v\nbut callers holds\n%v", got, callers)
+	}
+}
+
 // TestStartersAreTheFrameworks holds starters to the framework's source in the
 // same way: it has each exported function and method of workflow and laravel with
 // a parameter called workflow or workflows of type any, and no other but

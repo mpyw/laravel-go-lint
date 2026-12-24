@@ -4021,7 +4021,7 @@ control "a pointer's Handle method may have any signature" internal/queue/handle
     's/(PointerSignature\(t, jobtype\.Handle\)) == jobtype\.HandleSignature/$1 != ""/' \
     go test -count=1 ./queuejob
 control "a dispatched callback is no callback" internal/queue/handle/handle.go \
-    's/case isCallback\(t\):/case false:/' \
+    's/case IsCallback\(t\):/case false:/' \
     go test -count=1 ./queuejob
 control "a callback has a Then, Catch, or Finally of any signature" internal/queue/handle/handle.go \
     's/(jobtype\.Signature\(t, name\)) == signature/$1 != "" \&\& signature != ""/' \
@@ -4706,6 +4706,238 @@ control --in-place "a context with the application has a want" testdata/appconte
 control "the application context page shows a report the analyzer doesn't give" docs/app-context.md \
     's/<code>date\.Now needs/<code>date.Today needs/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+# The jobs and callbacks that the queue stores as JSON.
+control "a type that encodes itself never does" internal/json/encode/encode.go \
+    's/if has\(t, marshalMethods\) \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a type has no marshal method of its pointer" internal/json/encode/encode.go \
+    's/types\.NewMethodSet\(types\.NewPointer\(t\)\)/types.NewMethodSet(t)/' \
+    go test -count=1 ./internal/json/encode
+control "an array without elements has one" internal/json/encode/encode.go \
+    's/if u\.Len\(\) > 0 \{/if u.Len() >= 0 {/' \
+    go test -count=1 ./internal/json/encode
+control "a field that a value may leave out is always there" internal/json/encode/encode.go \
+    's/if f\.optional \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a time.Duration is a number" internal/json/encode/encode.go \
+    's/if isDuration\(t\) \|\| hasNoForm\(t\) \{/if hasNoForm(t) {/' \
+    go test -count=1 ./internal/json/encode
+control "any int64 is a time.Duration" internal/json/encode/encode.go \
+    's/return types\.TypeString\(types\.Unalias\(t\), nil\) == "time\.Duration"/return types.Identical(t.Underlying(), types.Typ[types.Int64])/' \
+    go test -count=1 ./internal/json/encode
+control "a func has a form in JSON" internal/json/encode/encode.go \
+    's/case \*types\.Chan, \*types\.Signature:/case *types.Chan:/' \
+    go test -count=1 ./internal/json/encode
+control "a chan has a form in JSON" internal/json/encode/encode.go \
+    's/case \*types\.Chan, \*types\.Signature:/case *types.Signature:/' \
+    go test -count=1 ./internal/json/encode
+control "a complex number has a form in JSON" internal/json/encode/encode.go \
+    's/u\.Info\(\)&types\.IsComplex != 0 \|\| //' \
+    go test -count=1 ./internal/json/encode
+control "an unsafe.Pointer has a form in JSON" internal/json/encode/encode.go \
+    's/ \|\| u\.Kind\(\) == types\.UnsafePointer//' \
+    go test -count=1 ./internal/json/encode
+control "a field tagged - is encoded" internal/json/encode/encode.go \
+    's/if tag == "-" \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported field may have a json tag" internal/json/encode/encode.go \
+    's/\t\t\t\tif hasTag \{/\t\t\t\tif false \&\& hasTag {/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported field isn't left out" internal/json/encode/encode.go \
+    's/if !v\.Exported\(\) && !v\.Embedded\(\) \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a tag that isn't read is taken as it is" internal/json/encode/encode.go \
+    's/if !ok \{\n(\t+)return nil, nil/if false \&\& !ok {\n$1return nil, nil/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded field may have any type" internal/json/encode/encode.go \
+    's/return nil, refuse\("embedded Go struct field[^\n]*/return nil, nil/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded field may have options" internal/json/encode/encode.go \
+    's/if o\.set \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded type may encode itself" internal/json/encode/encode.go \
+    's/if has\(inner, marshalMethods\) \|\| /if /' \
+    go test -count=1 ./internal/json/encode
+control "an embedded type may decode itself" internal/json/encode/encode.go \
+    's/ \|\| has\(inner, unmarshalMethods\)//' \
+    go test -count=1 ./internal/json/encode
+control "a struct in an embedded one isn't read" internal/json/encode/encode.go \
+    's/again := seen\.Set\(inner, true\) != nil/_, again := seen.Set(inner, true), true/' \
+    go test -count=1 ./internal/json/encode
+control "an embedded pointer to a stored struct is never nil" internal/json/encode/encode.go \
+    's/e\.optional \|\| isPointer/e.optional || isPointer \&\& false/' \
+    go test -count=1 ./internal/json/encode
+control "a struct in an embedded pointer is always there" internal/json/encode/encode.go \
+    's/e\.optional \|\| isPointer/isPointer/' \
+    go test -count=1 ./internal/json/encode
+control "a field of an embedded pointer is always there" internal/json/encode/encode.go \
+    's/e\.optional \|\| o\.optional/o.optional/' \
+    go test -count=1 ./internal/json/encode
+control "omitzero leaves no field out" internal/json/encode/encode.go \
+    's/\t\t\to\.optional = true/\t\t\t_ = o.optional/' \
+    go test -count=1 ./internal/json/encode
+control "a string option passes on any field" internal/json/encode/encode.go \
+    's/case "omitzero", "string":/case "omitzero":/; s/case "omitempty", "case:ignore"/case "omitempty", "string", "case:ignore"/' \
+    go test -count=1 ./internal/json/encode
+control "omitempty leaves a field out" internal/json/encode/encode.go \
+    's/case "omitzero", "string":/case "omitzero", "string", "omitempty":/; s/case "omitempty", "case:ignore"/case "case:ignore"/' \
+    go test -count=1 ./internal/json/encode
+control "two fields of a struct may have one JSON name" internal/json/encode/encode.go \
+    's/if other, ok := names\[f\.name\]; ok \{/if other, ok := names[f.name]; ok \&\& false {/' \
+    go test -count=1 ./internal/json/encode
+control "a field without a name in its tag has none" internal/json/encode/encode.go \
+    's/\t\t\t\tf\.name = v\.Name\(\)/\t\t\t\t_ = f.name/' \
+    go test -count=1 ./internal/json/encode
+control "a deeper field of one JSON name stays" internal/json/encode/encode.go \
+    's/return len\(f\.index\) < len\(g\.index\)/return false/' \
+    go test -count=1 ./internal/json/encode
+control "two embedded fields of one JSON name stay" internal/json/encode/encode.go \
+    's/return f\.named \|\| !g\.named/return f.named/' \
+    go test -count=1 ./internal/json/encode
+control "two embedded fields of one JSON name in their tags stay" internal/json/encode/encode.go \
+    's/return f\.named \|\| !g\.named/return !g.named/' \
+    go test -count=1 ./internal/json/encode
+control "a JSON name of a tag gives way to a field's own" internal/json/encode/encode.go \
+    's/return f\.named \|\| !g\.named/return true/' \
+    go test -count=1 ./internal/json/encode
+control "a field hides itself" internal/json/encode/encode.go \
+    's/ && !slices\.Equal\(g\.index, f\.index\)//' \
+    go test -count=1 ./internal/json/encode
+control "an embedded struct's fields come last" internal/json/encode/encode.go \
+    's/return slices\.Compare\(f\.index, g\.index\)/return len(f.index) - len(g.index)/' \
+    go test -count=1 ./internal/json/encode
+control "a struct with only unexported fields encodes" internal/json/encode/encode.go \
+    's/if s\.NumFields\(\) > 0 && !tagged/if false \&\& !tagged/' \
+    go test -count=1 ./internal/json/encode
+control "a struct without fields doesn't encode" internal/json/encode/encode.go \
+    's/if s\.NumFields\(\) > 0 && !tagged/if !tagged/' \
+    go test -count=1 ./internal/json/encode
+control "a struct whose fields are all tagged - doesn't encode" internal/json/encode/encode.go \
+    's/ && !tagged && !encodes/ \&\& !encodes/' \
+    go test -count=1 ./internal/json/encode
+control "a format option passes" internal/json/encode/encode.go \
+    's/if unsupported != nil \{/if false {/' \
+    go test -count=1 ./internal/json/encode
+control "a format option comes before another mistake in the struct" internal/json/encode/encode.go \
+    's/unsupported = refuse\(/return nil, refuse(/' \
+    go test -count=1 ./internal/json/encode
+control "the last format option is the one that fails" internal/json/encode/encode.go \
+    's/if o\.format && unsupported == nil \{/if o.format {/' \
+    go test -count=1 ./internal/json/encode
+control "a format in quotes isn't read" internal/json/encode/encode.go \
+    's/\|\x27\[\^\x27\\\\\\n\]\+\x27\)/)/' \
+    go test -count=1 ./internal/json/encode
+control "an option that json/v2 doesn't know isn't read" internal/json/encode/encode.go \
+    's/if !identifierRE\.MatchString\(option\) \|\| /if true || /' \
+    go test -count=1 ./internal/json/encode
+control "an option that looks like one of json/v2's is unknown to it" internal/json/encode/encode.go \
+    's/known := \[\]string\{[^\n]*\}/known := []string{}/' \
+    go test -count=1 ./internal/json/encode
+control "an option with a space is unknown to json/v2" internal/json/encode/encode.go \
+    's/if !identifierRE\.MatchString\(option\) \|\| /if /' \
+    go test -count=1 ./internal/json/encode
+control "an option may be given twice" internal/json/encode/encode.go \
+    's/if given\[key\] \|\| o\.format \{/if o.format {/' \
+    go test -count=1 ./internal/json/encode
+control "an option may come after a format" internal/json/encode/encode.go \
+    's/if given\[key\] \|\| o\.format \{/if given[key] {/' \
+    go test -count=1 ./internal/json/encode
+control "a name in a tag may have quotes" internal/json/encode/encode.go \
+    's/strings\.ContainsAny\(name, [^\n]*?\) \|\| !utf8/!utf8/' \
+    go test -count=1 ./internal/json/encode
+control "a tag may have invalid UTF-8" internal/json/encode/encode.go \
+    's/!utf8\.ValidString\(tag\)/!utf8.ValidString("")/' \
+    go test -count=1 ./internal/json/encode
+control "an embed option passes on any field" internal/json/encode/encode.go \
+    's/if o\.embed \|\| !v\.Exported\(\) \{/if !v.Exported() {/' \
+    go test -count=1 ./internal/json/encode
+control "an unexported embedded field may have a JSON name" internal/json/encode/encode.go \
+    's/if o\.embed \|\| !v\.Exported\(\) \{/if o.embed {/' \
+    go test -count=1 ./internal/json/encode
+control "a refused struct is the one around it" internal/json/encode/encode.go \
+    's/return &Failure\{e\.path, e\.typ, /return \&Failure{e.path, t, /' \
+    go test -count=1 ./internal/json/encode
+control "a report names only the last field" internal/json/encode/encode.go \
+    's/strings\.TrimPrefix\(e\.path\+"\."\+v\.Name\(\), "\."\)/v.Name()/' \
+    go test -count=1 ./jsonvalue
+control "a report on a job tells to take out a field" internal/json/encode/encode.go \
+    's/case f\.path == "":/case false:/' \
+    go test -count=1 ./jsonvalue
+control "a listed job is encoded" internal/json/job/job.go \
+    's/job\.How != dispatch\.Listed && //' \
+    go test -count=1 ./jsonvalue
+control "a job that can't run is encoded" internal/json/job/job.go \
+    's/jobtype\.IsJob\(job\.Type\)/(true || jobtype.IsJob(job.Type))/' \
+    go test -count=1 ./jsonvalue
+control "callbacks aren't encoded" internal/json/job/job.go \
+    's/range dispatch\.Callbacks\(pass\)/range dispatch.Callbacks(pass)[:0]/' \
+    go test -count=1 ./jsonvalue
+control "a callback that can't be called is encoded" internal/json/job/job.go \
+    's/if handle\.IsCallback\(callback\.Type\) \{/if true || handle.IsCallback(callback.Type) {/' \
+    go test -count=1 ./jsonvalue
+control "a job that can't be encoded and whose words aren't known is reported" internal/json/job/job.go \
+    's/words != ""/words != "" || true/' \
+    go test -count=1 ./jsonvalue
+control "a pointer to a job is never nil" internal/json/job/job.go \
+    's/if !ok \|\| address\.Op/if false \&\& !ok || false \&\& address.Op/' \
+    go test -count=1 ./jsonvalue
+control "a pointer that a chan gives is never nil" internal/json/job/job.go \
+    's/address\.Op != token\.AND/address.Op != token.AND \&\& false/' \
+    go test -count=1 ./jsonvalue
+control "a pointer to a job isn't read" internal/json/job/job.go \
+    's/t = pointer\.Elem\(\)/_ = pointer/' \
+    go test -count=1 ./jsonvalue
+control "a job with a model is encoded as it is" internal/json/job/job.go \
+    's/case !models:/case true || !models:/' \
+    go test -count=1 ./jsonvalue
+control "a job's model is encoded" internal/json/job/job.go \
+    's/f\.Name\(\), unknown, false/f.Name(), f.Type(), false/' \
+    go test -count=1 ./jsonvalue
+control "a queue tag may have any words" internal/json/job/job.go \
+    's/what != "model" \|\|/what == "" ||/' \
+    go test -count=1 ./jsonvalue
+control "a model field may be unexported" internal/json/job/job.go \
+    's/ \|\| !f\.Exported\(\) \|\| f\.Embedded\(\)/ || f.Embedded()/' \
+    go test -count=1 ./jsonvalue
+control "a model field may be embedded" internal/json/job/job.go \
+    's/ \|\| !f\.Exported\(\) \|\| f\.Embedded\(\)/ || !f.Exported()/' \
+    go test -count=1 ./jsonvalue
+control "a job may embed a struct beside a model" internal/json/job/job.go \
+    's/case embeds:/case false \&\& embeds:/' \
+    go test -count=1 ./jsonvalue
+control "a job with a model keeps its unexported fields" internal/json/job/job.go \
+    's/case !f\.Exported\(\):/case false \&\& !f.Exported():/' \
+    go test -count=1 ./jsonvalue
+control "a function that takes callbacks isn't read" internal/queue/dispatch/dispatch.go \
+    's/\tbatch \+ "Catch": [^\n]*\n//' \
+    go test -count=1 ./internal/queue/dispatch
+control "a slice of callbacks is the callbacks in it" internal/queue/dispatch/dispatch.go \
+    's/(batch \+ "Then": +)\{0, Called\}/$1\{0, Several}/' \
+    go test -count=1 ./jsonvalue
+control --in-place "a dispatch that can't be encoded has no want" testdata/json/encode/encode.go \
+    's/(Dispatch\(ctx, Retry\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control --in-place "a dispatch that is encoded has a want" testdata/json/encode/encode.go \
+    's/(Dispatch\(ctx, Empty\{\}\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control --in-place "a report names another type than the framework fails on" testdata/json/encode/encode.go \
+    's/field Lock of type sync\\\.Mutex/field Lock of type sync\\.RWMutex/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control --in-place "a callback has the words of a job" testdata/json/encode/encode.go \
+    's/with the callback (encode\\\.Report)/of $1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
+control "the JSON page shows a report the analyzer doesn't give" docs/json.md \
+    's/use an int64 instead/use an int instead/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "generated types pass with an array without elements" internal/json/encode/encode.go \
+    's/if u\.Len\(\) > 0 \{/if u.Len() >= 0 {/' \
+    go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
+control "generated types pass with each field always there" internal/json/encode/encode.go \
+    's/if f\.optional \{/if false {/' \
+    go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
+control --lean "the Lean model encodes every type" proof/Main.lean \
+    's/\| "refused" => return \.refused\n  \| "wraps"/| "refused" => return .leaf\n  | "wraps"/' \
+    go test -tags leanmodel -count=1 -run TestFindAgreesWithLean ./internal/json/encode
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \
