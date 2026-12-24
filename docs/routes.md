@@ -12,11 +12,15 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 
 In the examples, `route` is a `*routing.Router`, and `show` is a handler.
 
+Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. What follows the framework's words in parentheses is a hint of the analyzer's own.
+
 ### routetable
 
 `laravel.New` compiles every route when the application boots, and one that the framework rejects stops the boot. The analyzer reports that error before the program runs, in the framework's words.
 
 #### Paths
+
+A parameter fills a whole segment. To keep a text beside one, give the text a segment of its own, as in `/users/user/{id}`. A `{path...}` can end a path, as in `/edit/{path...}`, and a `{page}` stands for one segment anywhere.
 
 <table>
 <thead>
@@ -26,8 +30,9 @@ In the examples, `route` is a `*routing.Router`, and `show` is a handler.
 <tr>
 <td>
 
-```go
-route.Get("/users/user-{id}", show)
+```diff
+-route.Get("/users/user-{id}", show)
++route.Get("/users/{id}", show)
 ```
 
 </td>
@@ -36,8 +41,9 @@ route.Get("/users/user-{id}", show)
 <tr>
 <td>
 
-```go
-route.Get("/users/{user-id}", show)
+```diff
+-route.Get("/users/{user-id}", show)
++route.Get("/users/{user_id}", show)
 ```
 
 </td>
@@ -46,8 +52,9 @@ route.Get("/users/{user-id}", show)
 <tr>
 <td>
 
-```go
-route.Get("/posts/{post?}/comments", show)
+```diff
+-route.Get("/posts/{post?}/comments", show)
++route.Get("/posts/{post}/comments", show)
 ```
 
 </td>
@@ -56,8 +63,9 @@ route.Get("/posts/{post?}/comments", show)
 <tr>
 <td>
 
-```go
-route.Redirect("/{path...}/edit", "/")
+```diff
+-route.Redirect("/{path...}/edit", "/")
++route.Redirect("/{page}/edit", "/")
 ```
 
 </td>
@@ -66,8 +74,9 @@ route.Redirect("/{path...}/edit", "/")
 <tr>
 <td>
 
-```go
-route.Prefix("/teams/{team}").Get("/{team}", show)
+```diff
+-route.Prefix("/teams/{team}").Get("/{team}", show)
++route.Prefix("/teams/{team}").Get("/{user}", show)
 ```
 
 </td>
@@ -76,8 +85,9 @@ route.Prefix("/teams/{team}").Get("/{team}", show)
 <tr>
 <td>
 
-```go
-route.Post("/users//new", show)
+```diff
+-route.Post("/users//new", show)
++route.Post("/users/new", show)
 ```
 
 </td>
@@ -86,8 +96,9 @@ route.Post("/users//new", show)
 <tr>
 <td>
 
-```go
-route.View("/about us", "about", nil)
+```diff
+-route.View("/about us", "about", nil)
++route.View("/about-us", "about", nil)
 ```
 
 </td>
@@ -96,8 +107,9 @@ route.View("/about us", "about", nil)
 <tr>
 <td>
 
-```go
-route.Handle("GET /metrics/{}", metrics)
+```diff
+-route.Handle("GET /metrics/{}", metrics)
++route.Handle("GET /metrics/{name}", metrics)
 ```
 
 </td>
@@ -106,8 +118,9 @@ route.Handle("GET /metrics/{}", metrics)
 <tr>
 <td>
 
-```go
-route.Prefix("/{team}/{team}").Fallback(show)
+```diff
+-route.Prefix("/{team}/{team}").Fallback(show)
++route.Prefix("/{team}/{page}").Fallback(show)
 ```
 
 </td>
@@ -130,6 +143,10 @@ A report is at the argument that holds the mistake, the path or a prefix. It lea
 
 Two routes can each be fine and still stop the boot together. `http.ServeMux`, which the framework registers the routes in, refuses a route when it can't tell which of the two answers a request. And two routes can't have one name. `routetable` reports the later one, as the framework does.
 
+- An optional parameter stands for two paths. When each has a handler of its own, keep both routes, and take the `?` away.
+- A redirect answers every method, so it has more methods than a `Get` for a path that covers it. A fallback stands behind every other route, and answers GET and HEAD. Its handler reads the path with `r.PathValue("fallback")`. To keep the `Get`, let the redirect answer only GET too: register it with `Get`, and return `web.Redirect("/new")`.
+- The name of a router is the start of the name of each of its routes.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -138,9 +155,9 @@ Two routes can each be fine and still stop the boot together. `http.ServeMux`, w
 <tr>
 <td>
 
-```go
-route.Get("/users/{user}", show)
-route.Get("/users/{id}", show)
+```diff
+ route.Get("/users/{user}", show)
+-route.Get("/users/{id}", show)
 ```
 
 </td>
@@ -149,31 +166,33 @@ route.Get("/users/{id}", show)
 <tr>
 <td>
 
-```go
-route.Get("/posts", show)
-route.Get("/posts/{page?}", show)
+```diff
+-route.Get("/posts", show)
+ route.Get("/posts/{page?}", show)
 ```
 
 </td>
-<td><code>pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts</code>. An optional parameter stands for two paths</td>
+<td><code>pattern "GET /posts" conflicts with pattern "GET /posts": GET /posts matches the same requests as GET /posts (/posts/{page?} answers /posts too: write it without a ?, or delete the other route)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-route.Redirect("/old", "/new")
-route.Get("/{path...}", show)
+```diff
+ route.Redirect("/old", "/new")
+-route.Get("/{path...}", show)
++route.Fallback(show)
 ```
 
 </td>
-<td><code>pattern "GET /{path...}" conflicts with pattern "/old": GET /{path...} matches fewer methods than /old, but has a more general path pattern</code>. A redirect answers every method</td>
+<td><code>pattern "GET /{path...}" conflicts with pattern "/old": GET /{path...} matches fewer methods than /old, but has a more general path pattern (the redirect at /old answers every method, not only GET)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-route.Get("/users/{user}", show).Name("users.show")
-route.Get("/account", show).Name("users.show")
+```diff
+ route.Get("/users/{user}", show).Name("users.show")
+-route.Get("/account", show).Name("users.show")
++route.Get("/account", show).Name("account.show")
 ```
 
 </td>
@@ -182,16 +201,17 @@ route.Get("/account", show).Name("users.show")
 <tr>
 <td>
 
-```go
-admin := route.Prefix("/admin").Name("admin.")
-admin.Get("/", show).Name("home")
-route.Name("admin.").Group(func(route *routing.Router) {
-	route.Get("/dashboard", show).Name("home")
-})
+```diff
+ admin := route.Prefix("/admin").Name("admin.")
+ admin.Get("/", show).Name("home")
+ route.Name("admin.").Group(func(route *routing.Router) {
+-	route.Get("/dashboard", show).Name("home")
++	route.Get("/dashboard", show).Name("dashboard")
+ })
 ```
 
 </td>
-<td><code>the name "admin.home" already belongs to GET /admin</code>. The prefixes of a router in a variable and of a group are read</td>
+<td><code>the name "admin.home" already belongs to GET /admin (the router starts each name with "admin.")</code>. The prefixes of a router in a variable and of a group are read</td>
 </tr>
 </tbody>
 </table>
@@ -208,7 +228,7 @@ A report leaves out what the function can't see. When its router has a prefix, s
 
 #### Constraints that stop the boot
 
-`Where` on a route restricts one of its parameters. The framework rejects a route that doesn't have the parameter, and the application doesn't boot. `routing.Matches` panics for a pattern that doesn't compile, while the routes are registered. `routetable` reports both.
+`Where` on a route restricts one of its parameters. The framework rejects a route that doesn't have the parameter, and the application doesn't boot. In `{post:slug}`, the parameter is `post`, and `slug` is the column that it is looked up by. `routing.Matches` panics for a pattern that doesn't compile, while the routes are registered. `routetable` reports both.
 
 <table>
 <thead>
@@ -218,8 +238,10 @@ A report leaves out what the function can't see. When its router has a prefix, s
 <tr>
 <td>
 
-```go
-route.Get("/users/{user}", show).Where("{user}", routing.Number)
+```diff
+ route.Get("/users/{user}", show).
+-	Where("{user}", routing.Number)
++	Where("user", routing.Number)
 ```
 
 </td>
@@ -228,19 +250,23 @@ route.Get("/users/{user}", show).Where("{user}", routing.Number)
 <tr>
 <td>
 
-```go
-route.Get("/posts/{post:slug}", show).Where("post:slug", routing.Alpha)
+```diff
+ route.Get("/posts/{post:slug}", show).
+-	Where("post:slug", routing.Alpha)
++	Where("post", routing.Alpha)
 ```
 
 </td>
-<td><code>it restricts the parameter "post:slug", but the route has no such parameter</code>. The parameter is <code>post</code></td>
+<td><code>it restricts the parameter "post:slug", but the route has no such parameter (write "post", without the :slug)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-router := routing.New()
-router.Get("/users/{user}", show).Where("id", routing.Number)
+```diff
+ router := routing.New()
+ router.Get("/users/{user}", show).
+-	Where("id", routing.Number)
++	Where("user", routing.Number)
 ```
 
 </td>
@@ -249,8 +275,10 @@ router.Get("/users/{user}", show).Where("id", routing.Number)
 <tr>
 <td>
 
-```go
-route.Get("/posts/{slug}", show).Where("slug", routing.Matches("[a-z"))
+```diff
+ route.Get("/posts/{slug}", show).
+-	Where("slug", routing.Matches("[a-z"))
++	Where("slug", routing.Matches("[a-z]+"))
 ```
 
 </td>
@@ -269,7 +297,7 @@ route.Get("/posts/{slug}", show).Where("slug", routing.Matches("[a-z"))
 
 A router's `Middleware` doesn't change the router. It returns a new router with the middleware, and the old one stays as it was. When the program drops the new router, the routes registered after the call don't have the middleware, and nothing says so. `builderresult` reports each such call.
 
-In the examples, `throttle` is a `middleware.Throttle`, and `r` is a `*web.Request`.
+To fix a report, use the value that the call returns. In the examples, `throttle` is a `middleware.Throttle`.
 
 <table>
 <thead>
@@ -279,9 +307,11 @@ In the examples, `throttle` is a `middleware.Throttle`, and `r` is a `*web.Reque
 <tr>
 <td>
 
-```go
-route.Middleware(auth.Authenticate{})
-route.Get("/admin", show)
+```diff
+-route.Middleware(auth.Authenticate{})
+-route.Get("/admin", show)
++admin := route.Middleware(auth.Authenticate{})
++admin.Get("/admin", show)
 ```
 
 </td>
@@ -290,8 +320,10 @@ route.Get("/admin", show)
 <tr>
 <td>
 
-```go
-_ = route.Prefix("/admin").Name("admin.")
+```diff
+-_ = route.Prefix("/admin").Name("admin.")
++admin := route.Prefix("/admin").Name("admin.")
++admin.Get("/", show).Name("home")
 ```
 
 </td>
@@ -300,8 +332,11 @@ _ = route.Prefix("/admin").Name("admin.")
 <tr>
 <td>
 
-```go
-throttle.WithKey("team:9")
+```diff
+-throttle.WithKey("team:9")
+-route.Middleware(throttle).Get("/search", show)
++team := throttle.WithKey("team:9")
++route.Middleware(team).Get("/search", show)
 ```
 
 </td>
@@ -310,8 +345,13 @@ throttle.WithKey("team:9")
 <tr>
 <td>
 
-```go
-view.Share(r, "team", team)
+```diff
+ func share(r *web.Request, next web.Handler) *web.Response {
+-	view.Share(r, "team", team)
+-
+-	return next(r)
++	return next(view.Share(r, "team", team))
+ }
 ```
 
 </td>
@@ -319,13 +359,6 @@ view.Share(r, "team", team)
 </tr>
 </tbody>
 </table>
-
-To fix a report, use the value that the call returns:
-
-```go
-admin := route.Middleware(auth.Authenticate{})
-admin.Get("/admin", show)
-```
 
 A result is dropped when the call is a statement of its own, is assigned to `_`, or comes after `go` or `defer`. These are all the functions and methods of `routing`, `middleware`, `web`, and `view` that return a changed copy and do nothing else:
 
@@ -345,7 +378,7 @@ The URL of a named route fails when the call that builds it runs: `urls.Route` r
 
 #### Names and values
 
-`urls.Route` takes a route's parameters as names and values in pairs, or as one `urls.Params`. A route with one parameter also takes its value alone, and a route with several takes models without names. Go can't check that, since each parameter is an `any`.
+`urls.Route` takes a route's parameters as names and values in pairs, or as one `urls.Params`. A route with one parameter also takes its value alone, and a route with several takes models without names. Go can't check that, since each parameter is an `any`. When one parameter has a name, each needs one.
 
 In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `comment` are models.
 
@@ -357,8 +390,9 @@ In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `co
 <tr>
 <td>
 
-```go
-urls.Route(r, "posts.show", "post", 1, "tab")
+```diff
+-urls.Route(r, "posts.show", "post", 1, "tab")
++urls.Route(r, "posts.show", "post", 1, "tab", "all")
 ```
 
 </td>
@@ -367,18 +401,22 @@ urls.Route(r, "posts.show", "post", 1, "tab")
 <tr>
 <td>
 
-```go
-web.RedirectRoute("comments.show", "post", &post, &comment)
+```diff
+ web.RedirectRoute("comments.show",
+-	"post", &post, &comment)
++	"post", &post, "comment", &comment)
 ```
 
 </td>
-<td><code>give the parameters as names and values in pairs, or as one urls.Params</code>. The first one has a name, so the others need one too</td>
+<td><code>give the parameters as names and values in pairs, or as one urls.Params</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-urls.SignedRoute(r, "posts.show", "post", id, 2, "page")
+```diff
+ urls.SignedRoute(r, "posts.show",
+-	"post", id, 2, "page")
++	"post", id, "page", 2)
 ```
 
 </td>
@@ -387,8 +425,10 @@ urls.SignedRoute(r, "posts.show", "post", id, 2, "page")
 <tr>
 <td>
 
-```go
-urls.Route(r, "posts.show", "post", id, nil, "all")
+```diff
+ urls.Route(r, "posts.show",
+-	"post", id, nil, "all")
++	"post", id, "tab", "all")
 ```
 
 </td>
@@ -418,14 +458,15 @@ A call that leaves out a parameter of the route's path or domain fails, unless t
 <tr>
 <td>
 
-```go
-func Web(route *routing.Router, _ *config.Config) {
-	comments := route.Prefix("/posts/{post}/comments")
-	comments.Get("/{comment}", show).Name("comments.show")
-}
+```diff
+ func Web(route *routing.Router, _ *config.Config) {
+ 	comments := route.Prefix("/posts/{post}/comments")
+ 	comments.Get("/{comment}", show).Name("comments.show")
+ }
 
-_ = laravel.Routes{Web: Web}
-urls.Route(r, "comments.show", "post", 1)
+ _ = laravel.Routes{Web: Web}
+-urls.Route(r, "comments.show", "post", 1)
++urls.Route(r, "comments.show", "post", 1, "comment", 2)
 ```
 
 </td>

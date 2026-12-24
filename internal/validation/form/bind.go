@@ -117,7 +117,7 @@ func (w *bindWalk) visitField(f inputField, at bindField) bool {
 // refuse ends the walk with a problem of the field at, whose words take its
 // name, its owner, and args.
 func (w *bindWalk) refuse(at bindField, format string, args ...any) bool {
-	w.found = &Problem{Type: at.owner, Web: format, args: append([]any{at.name, at.owner}, args...), Places: at.way[:1]}
+	w.found = &Problem{Type: at.owner, Web: format, args: append([]any{at.name, at.owner}, args...), Places: at.way[:1], unbound: at.way[0].(*types.Var)}
 	if !w.declared {
 		w.found.Places = at.places()
 	}

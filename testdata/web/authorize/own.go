@@ -24,13 +24,13 @@ func (Address) Authorize(*web.Request) error { return nil }
 
 // StoreOrder holds two of them. The framework panics on the first.
 type StoreOrder struct {
-	Billing  Address // want `nested struct authorize\.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize`
+	Billing  Address // want `nested struct authorize\.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Billing a type without an Authorize method\))$`
 	Shipping Address
 }
 
 // StoreCart holds one too.
 type StoreCart struct {
-	Shipping *Address // want `nested struct authorize\.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize`
+	Shipping *Address // want `nested struct authorize\.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Shipping a type without an Authorize method\))$`
 }
 
 type policyMixin struct {
@@ -71,7 +71,7 @@ func (Batch[T]) Authorize() error { return nil } // want `the Authorize method o
 // Table has it in a field, whatever its type argument is.
 type Table[T any] struct {
 	Items []T
-	Owner Address // want `nested struct authorize\.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize`
+	Owner Address // want `nested struct authorize\.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Owner a type without an Authorize method\))$`
 }
 
 // Pair embeds a struct that may hold its type argument, before one with the
@@ -83,7 +83,7 @@ type Pair[T any] struct {
 
 // Crate has it in a field too.
 type Crate[T any] struct {
-	Pair Pair[T] // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize`
+	Pair Pair[T] // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Pair a type without an Authorize method\))$`
 }
 
 // Voter has a method that the framework ignores.
@@ -99,7 +99,7 @@ type StoreVote struct {
 // StoreTeam holds a struct of another package, which embeds the one with the
 // method.
 type StoreTeam struct {
-	Office shared.Address // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize`
+	Office shared.Address // want `nested struct shared\.Guard defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize(?<hint> \(calling it isn't enough: also give the field Office a type without an Authorize method\))$`
 }
 
 // Author has a method that the framework calls.

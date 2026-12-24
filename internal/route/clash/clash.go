@@ -12,6 +12,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 	"github.com/mpyw/laravel-go-lint/internal/route/table"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
 )
@@ -27,18 +29,31 @@ func Run(pass *analysis.Pass, tables []*table.Table) {
 		bare, prefixed := compile(t.Routes, ""), compile(t.Routes, "/prefix")
 		for i, r := range t.Routes {
 			if bare[i].conflict != "" && prefixed[i].conflict != "" {
-				pass.ReportRangef(r.Path, "%s", bare[i].conflict)
+				pass.ReportRangef(r.Path, "%s", hint.Add(bare[i].conflict, bare[i].fix))
 			}
 			if bare[i].taken != "" && prefixed[i].taken != "" {
-				pass.ReportRangef(r.Named, "%s", bare[i].taken)
+				pass.ReportRangef(r.Named, "%s", hint.Add(bare[i].taken, started(pass, r)))
 			}
 		}
 	}
 }
 
-// A problem is what the framework says of a route, at most one of the two.
+// started is the hint for a name that the call shows only the end of, since the router
+// has the start.
+func started(pass *analysis.Pass, r *table.Route) string {
+	own, _ := registration.Text(pass.TypesInfo, r.Named)
+	start := strings.TrimSuffix(r.Name, own)
+	if start == "" {
+		return ""
+	}
+
+	return fmt.Sprintf("the router starts each name with %q", start)
+}
+
+// A problem is what the framework says of a route, at most one of the two, and the hint
+// for a conflict.
 type problem struct {
-	conflict, taken string
+	conflict, taken, fix string
 }
 
 // compile does what the framework's Handler does with the routes of a table
@@ -52,10 +67,11 @@ func compile(routes []*table.Route, prefix string) []problem {
 		if hosts[r.Domain] == nil {
 			hosts[r.Domain] = &host{mux: http.NewServeMux()}
 		}
-		if refused := hosts[r.Domain].add(r, prefix); refused != "" {
+		if refused, fix := hosts[r.Domain].add(r, prefix); refused != "" {
 			// A mux also refuses a pattern that it can't parse, such as one
 			// with a dot segment, in words that start with "parsing".
 			if strings.HasPrefix(refused, "pattern ") {
+				problems[i].fix = fix
 				problems[i].conflict = refused
 			}
 
@@ -78,25 +94,71 @@ func compile(routes []*table.Route, prefix string) []problem {
 // A host is the mux of one domain, with the patterns it holds.
 type host struct {
 	mux      *http.ServeMux
-	patterns []string
+	patterns []pattern
+}
+
+// A pattern is what a mux holds for a route.
+type pattern struct {
+	text string
+	of   *table.Route
+	// without is the path that is left when the request leaves out an optional
+	// parameter, and "" for the path that has them all.
+	without string
 }
 
 // add registers each pattern of a route, up to the first that the mux
-// refuses, and returns what it says of that one (routing/table.go:121-149).
-func (h *host) add(r *table.Route, prefix string) string {
+// refuses, and returns what it says of that one (routing/table.go:121-149), with a hint.
+func (h *host) add(r *table.Route, prefix string) (refused, fix string) {
 	// A pattern without a method answers them all.
 	methods := r.Methods
 	if len(methods) == 0 {
 		methods = []string{""}
 	}
 	paths, _, _ := uri.Paths(r.Domain, uri.Joined(prefix, r.URI))
-	for _, path := range paths {
+	for i, path := range paths {
+		without := ""
+		if i > 0 {
+			without = strings.TrimSuffix(path, "{$}")
+		}
 		for _, method := range methods {
-			pattern := strings.TrimSpace(method + " " + path)
-			if refused := uri.Add(h.mux, pattern); refused != "" {
-				return h.settle(path, pattern, refused)
+			added := pattern{strings.TrimSpace(method + " " + path), r, without}
+			if refused := uri.Add(h.mux, added.text); refused != "" {
+				refused = h.settle(path, added.text, refused)
+
+				return refused, h.unseen(added, refused)
 			}
-			h.patterns = append(h.patterns, pattern)
+			h.patterns = append(h.patterns, added)
+		}
+	}
+
+	return "", ""
+}
+
+// unseen is the hint for a conflict in which one of the two routes answers more than its
+// call shows: the path without an optional parameter, or every method. The words then
+// name a path that isn't in the code, or say that one route has fewer methods. It is ""
+// for any other conflict.
+func (h *host) unseen(added pattern, refused string) string {
+	for _, earlier := range h.patterns {
+		if !strings.Contains(refused, " conflicts with pattern \""+earlier.text+"\": ") {
+			continue
+		}
+		same := strings.Contains(refused, " matches the same requests as ")
+		methods := strings.Contains(refused, " methods than ")
+		for i, p := range []pattern{added, earlier} {
+			switch {
+			// Two routes of other methods answer other requests without the ?.
+			case same && p.without != "" && slices.Equal(added.of.Methods, earlier.of.Methods):
+				fix := fmt.Sprintf("%s answers %s too: write it without a ?", p.of.URI, p.without)
+				// The other route answers more than this one when it has a ? itself.
+				if other := []pattern{earlier, added}[i]; !strings.Contains(other.of.URI, "?}") {
+					fix += ", or delete the other route"
+				}
+
+				return fix
+			case methods && p.of.Redirect:
+				return fmt.Sprintf("the redirect at %s answers every method, not only GET", p.of.URI)
+			}
 		}
 	}
 
@@ -114,7 +176,7 @@ func (h *host) settle(path, pattern, refused string) string {
 	}
 	for _, earlier := range h.patterns {
 		mux := http.NewServeMux()
-		uri.Add(mux, earlier)
+		uri.Add(mux, earlier.text)
 		if words := uri.Add(mux, pattern); words != "" {
 			refused = words
 

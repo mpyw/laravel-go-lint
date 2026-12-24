@@ -13,11 +13,15 @@ Two analyzers check a handler today. `webform` reads what a request gives it: th
 
 In the examples, `r` is a `*web.Request`.
 
+Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. What follows the framework's words in parentheses is a hint of the analyzer's own.
+
 ### webform
 
 #### A field that input can't bind to
 
 A call that is given a form first looks through its type for a field that no input fits, such as a func, and panics on it. It does so before it reads the request, also when no input names the field.
+
+Tag a field that isn't input `json:"-"`. An upload binds to a `*web.Upload`, and several to a `[]*web.Upload`.
 
 <table>
 <thead>
@@ -27,13 +31,14 @@ A call that is given a form first looks through its type for a field that no inp
 <tr>
 <td>
 
-```go
-type StoreHook struct {
-	URL  string
-	Then func() `json:"then"`
-}
+```diff
+ type StoreHook struct {
+ 	URL  string
+-	Then func() `json:"then"`
++	Then func() `json:"-"`
+ }
 
-r.Validate[StoreHook]()
+ r.Validate[StoreHook]()
 ```
 
 </td>
@@ -42,12 +47,13 @@ r.Validate[StoreHook]()
 <tr>
 <td>
 
-```go
-type StoreImport struct {
-	Source io.Reader
-}
+```diff
+ type StoreImport struct {
+-	Source io.Reader
++	Source *web.Upload
+ }
 
-r.Bind[StoreImport]()
+ r.Bind[StoreImport]()
 ```
 
 </td>
@@ -56,28 +62,30 @@ r.Bind[StoreImport]()
 <tr>
 <td>
 
-```go
-type StorePhoto struct {
-	Photo validation.File `json:"photo"`
-}
+```diff
+ type StorePhoto struct {
+-	Photo validation.File `json:"photo"`
++	Photo *web.Upload `json:"photo"`
+ }
 
-r.Validate[StorePhoto]()
+ r.Validate[StorePhoto]()
 ```
 
 </td>
-<td><code>field photo on requests.StorePhoto has unbindable non-empty interface type validation.File; tag it json:"-", unexport it, or use a concrete type</code></td>
+<td><code>field photo on requests.StorePhoto has unbindable non-empty interface type validation.File; tag it json:"-", unexport it, or use a concrete type (for an upload, use *web.Upload)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Point struct{ Value complex128 }
+```diff
+-type Point struct{ Value complex128 }
++type Point struct{ X, Y float64 }
 
-type StoreCurve struct {
-	Points []Point
-}
+ type StoreCurve struct {
+ 	Points []Point
+ }
 
-r.Bind[StoreCurve]()
+ r.Bind[StoreCurve]()
 ```
 
 </td>
@@ -86,8 +94,9 @@ r.Bind[StoreCurve]()
 <tr>
 <td>
 
-```go
-r.Bind[chan int]()
+```diff
+-r.Bind[chan int]()
++r.Bind[map[string]int]()
 ```
 
 </td>
@@ -99,7 +108,7 @@ r.Bind[chan int]()
 | Question | Answer |
 | --- | --- |
 | Which types are refused | A func, a chan, a complex number, a `uintptr`, an `unsafe.Pointer`, and an interface with methods, also behind pointers, in lists, arrays, maps with string keys, and a `validation.Sometimes`, and in the structs that these hold |
-| Which types bind | Every other, `any` included, and any type that reads text, whatever it is. The framework doesn't look inside a map whose keys aren't strings, and a value sent for one fails validation. An upload binds to `*web.Upload` and `[]*web.Upload` |
+| Which types bind | Every other, `any` included, and any type that reads text, whatever it is. The framework doesn't look inside a map whose keys aren't strings, and a value sent for one fails validation |
 | Which fields are looked at | Those that input names: none that is unexported or tagged `json:"-"` |
 | Which calls are read | `Bind`, `BindInto`, and all that validate a form |
 | What the report calls the field | The name that input has for it, from its `json` tag, and the struct whose field input names. For a field of an embedded struct, that is the struct around it |
@@ -117,12 +126,13 @@ The tag `transform:"lowercase"` or `transform:"uppercase"` changes the casing of
 <tr>
 <td>
 
-```go
-type StoreUser struct {
-	Email string `json:"email" transform:"lower"`
-}
+```diff
+ type StoreUser struct {
+-	Email string `json:"email" transform:"lower"`
++	Email string `json:"email" transform:"lowercase"`
+ }
 
-r.Validate[StoreUser]()
+ r.Validate[StoreUser]()
 ```
 
 </td>
@@ -131,12 +141,13 @@ r.Validate[StoreUser]()
 <tr>
 <td>
 
-```go
-type StoreUser struct {
-	Age int `json:"age" transform:"lowercase"`
-}
+```diff
+ type StoreUser struct {
+-	Age int `json:"age" transform:"lowercase"`
++	Age int `json:"age"`
+ }
 
-r.Validate[StoreUser]()
+ r.Validate[StoreUser]()
 ```
 
 </td>
@@ -145,12 +156,13 @@ r.Validate[StoreUser]()
 <tr>
 <td>
 
-```go
-type Search struct {
-	Address netip.Addr `transform:"lowercase"`
-}
+```diff
+ type Search struct {
+-	Address netip.Addr `transform:"lowercase"`
++	Address netip.Addr
+ }
 
-r.Query[Search]()
+ r.Query[Search]()
 ```
 
 </td>
@@ -165,6 +177,8 @@ A type that reads text itself, such as `netip.Addr` or `time.Time`, holds none f
 
 A call that validates a form first calls the form's `Authorize(*web.Request) error`. The framework looks for a method of that name with another signature, and panics on it, so that no authorization check is skipped.
 
+An error refuses the request, and `nil` lets it through. `auth.Allow` turns a `bool` into such an error, a 403.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -173,14 +187,18 @@ A call that validates a form first calls the form's `Authorize(*web.Request) err
 <tr>
 <td>
 
-```go
-type StorePost struct {
-	Title string
-}
+```diff
+ type StorePost struct {
+ 	Title string
+ }
 
-func (f *StorePost) Authorize(r *web.Request) bool { return true }
+-func (f *StorePost) Authorize(r *web.Request) bool {
++func (f *StorePost) Authorize(r *web.Request) error {
+-	return r.Header.Get("X-Team") != ""
++	return auth.Allow(r.Header.Get("X-Team") != "")
+ }
 
-r.Validate[StorePost]()
+ r.Validate[StorePost]()
 ```
 
 </td>
@@ -189,15 +207,18 @@ r.Validate[StorePost]()
 <tr>
 <td>
 
-```go
-type ProductFilters struct {
-	Page int
-}
+```diff
+ type ProductFilters struct {
+ 	Page int
+ }
 
-func (ProductFilters) Authorize() error { return nil }
+-func (ProductFilters) Authorize() error {
++func (ProductFilters) Authorize(*web.Request) error {
+ 	return nil
+ }
 
-var filters ProductFilters
-r.QueryInto(&filters)
+ var filters ProductFilters
+ r.QueryInto(&filters)
 ```
 
 </td>
@@ -218,7 +239,11 @@ The report is the framework's panic message, without its `web: ` prefix.
 
 #### An `Authorize` method inside the form
 
-Only the form itself authorizes the request. The framework panics on a struct in one of its fields that has an `Authorize` method too, since nothing would call that.
+Only the form itself authorizes the request. The framework panics on a struct in one of its fields that has an `Authorize` method too, since nothing would call that. It does so also when the form's own method calls it, so the field needs a type without the method.
+
+When the struct is a form of its own too, keep it as it is, or everyone could send that form. Give the field another type, with the fields and the `Rules` method that it needs. When no call gives the struct as a form, another name for its method is enough, as in the examples.
+
+A call authorizes the request before it binds any input, so in the form's `Authorize` each field is still empty. A check that reads what was sent, as in the second example, comes after the call.
 
 <table>
 <thead>
@@ -228,38 +253,62 @@ Only the form itself authorizes the request. The framework panics on a struct in
 <tr>
 <td>
 
-```go
-type Address struct{ City string }
+```diff
+ type Address struct{ City string }
 
-func (Address) Authorize(r *web.Request) error { return nil }
+-func (Address) Authorize(r *web.Request) error {
++func (Address) authorize(r *web.Request) error {
+ 	return auth.Allow(r.Header.Get("X-Team") != "")
+ }
 
-type StoreOrder struct {
-	Shipping Address `json:"shipping"`
-}
+ type StoreOrder struct {
+ 	Shipping Address `json:"shipping"`
+ }
 
-r.Validate[StoreOrder]()
++func (f *StoreOrder) Authorize(r *web.Request) error {
++	return f.Shipping.authorize(r)
++}
++
+ r.Validate[StoreOrder]()
 ```
 
 </td>
-<td><code>nested struct requests.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize</code></td>
+<td><code>nested struct requests.Address defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize (calling it isn't enough: also give the field Shipping a type without an Authorize method)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Team struct{ ID int64 }
+```diff
+ type Team struct{ ID int64 }
 
-func (*Team) Authorize(r *web.Request) error { return nil }
+-func (t *Team) Authorize(r *web.Request) error {
++func (t *Team) authorize(r *web.Request) error {
+ 	return auth.Allow(t.ID != 1)
+ }
 
-type InviteUser struct {
-	Teams []*Team `json:"teams"`
-}
+ type InviteUser struct {
+ 	Teams []Team `json:"teams"`
+ }
 
-r.Validate[InviteUser]()
+ func invite(r *web.Request) error {
+-	_, err := r.Validate[InviteUser]()
++	form, err := r.Validate[InviteUser]()
++	if err != nil {
++		return err
++	}
++	for _, team := range form.Teams {
++		if err := team.authorize(r); err != nil {
++			return err
++		}
++	}
+
+-	return err
++	return nil
+ }
 ```
 
 </td>
-<td><code>nested struct requests.Team defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize</code></td>
+<td><code>nested struct requests.Team defines Authorize, which only runs on the top-level form; call it from the root form's Authorize method or extract a struct without Authorize (calling it isn't enough: also give the field Teams a type without an Authorize method)</code></td>
 </tr>
 </tbody>
 </table>
@@ -270,6 +319,10 @@ The report is at the field that puts the struct inside the form, since the struc
 
 The framework runs the `Authorize` method of an exported struct or interface that the form embeds. It can't reach that of an unexported one, or of a type that isn't a struct, and panics on it, also when the form has a method of its own.
 
+Export a struct, and the framework calls its method, binds its fields, and runs its rules. In a field with a name that isn't exported, it would do none of these.
+
+A type that isn't a struct has to be a field with a name. Then only the form's own `Authorize` runs its method, so write that call first. Without it, the form has no check, and nothing says so.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -278,17 +331,22 @@ The framework runs the `Authorize` method of an exported struct or interface tha
 <tr>
 <td>
 
-```go
-type policyMixin struct{}
+```diff
+-type policyMixin struct{}
++type PolicyMixin struct{}
 
-func (policyMixin) Authorize(r *web.Request) error { return nil }
+-func (policyMixin) Authorize(r *web.Request) error {
++func (PolicyMixin) Authorize(r *web.Request) error {
+ 	return nil
+ }
 
-type StoreNote struct {
-	policyMixin
-	Body string
-}
+ type StoreNote struct {
+-	policyMixin
++	PolicyMixin
+ 	Body string
+ }
 
-r.Validate[StoreNote]()
+ r.Validate[StoreNote]()
 ```
 
 </td>
@@ -297,32 +355,42 @@ r.Validate[StoreNote]()
 <tr>
 <td>
 
-```go
-type Scopes []string
+```diff
+ type Scopes []string
 
-func (Scopes) Authorize(r *web.Request) error { return nil }
+ func (Scopes) Authorize(r *web.Request) error {
+ 	return nil
+ }
 
-type StoreToken struct {
-	Scopes
-}
+ type StoreToken struct {
+-	Scopes
++	Scopes Scopes
+ }
 
-r.Validate[StoreToken]()
++func (f *StoreToken) Authorize(r *web.Request) error {
++	return f.Scopes.Authorize(r)
++}
++
+ r.Validate[StoreToken]()
 ```
 
 </td>
-<td><code>embedded non-struct type requests.Scopes on requests.StoreToken defines Authorize, which Laravel cannot invoke; embed a struct or call it from requests.StoreToken's own Authorize method</code></td>
+<td><code>embedded non-struct type requests.Scopes on requests.StoreToken defines Authorize, which Laravel cannot invoke; embed a struct or call it from requests.StoreToken's own Authorize method (make that call, since nothing else runs it, and write the field as Scopes Scopes)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Policy interface{ Authorize() error }
+```diff
+-type Policy interface{ Authorize() error }
++type Policy interface{ Authorize(*web.Request) error }
 
-type StoreToken struct {
-	Policy
-}
+ type StoreToken struct {
+ 	Policy
+ }
 
-r.ValidateInto(&StoreToken{})
+ func store(r *web.Request, policy Policy) error {
+ 	return r.ValidateInto(&StoreToken{Policy: policy})
+ }
 ```
 
 </td>
@@ -337,6 +405,8 @@ The report is at the embedded field, or, for a wrong signature, at the method wh
 
 `Validate`, `ValidateIn`, and `Query` make the form, so a pointer or an interface that it embeds is nil. The framework authorizes the request before it binds any input, and panics when it comes to one that has an `Authorize` method. It does so on every request that the form's other methods let through.
 
+Embed a struct by value. An interface needs a value, so make the form yourself, and give it to `ValidateInto`, `ValidateIntoBag`, or `QueryInto`.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -345,17 +415,20 @@ The report is at the embedded field, or, for a wrong signature, at the method wh
 <tr>
 <td>
 
-```go
-type Policy struct{}
+```diff
+ type Policy struct{}
 
-func (*Policy) Authorize(r *web.Request) error { return nil }
+ func (*Policy) Authorize(r *web.Request) error {
+ 	return nil
+ }
 
-type StorePost struct {
-	*Policy
-	Title string
-}
+ type StorePost struct {
+-	*Policy
++	Policy
+ 	Title string
+ }
 
-r.Validate[StorePost]()
+ r.Validate[StorePost]()
 ```
 
 </td>
@@ -364,19 +437,25 @@ r.Validate[StorePost]()
 <tr>
 <td>
 
-```go
-type Policy interface{ Authorize(*web.Request) error }
+```diff
+ type Policy interface{ Authorize(*web.Request) error }
 
-type StorePost struct {
-	Policy
-	Title string
-}
+ type StorePost struct {
+ 	Policy
+ 	Title string
+ }
 
-r.ValidateInto(&StorePost{})
+ func store(r *web.Request, policy Policy) error {
+-	_, err := r.Validate[StorePost]()
++	form := StorePost{Policy: policy}
+
+-	return err
++	return r.ValidateInto(&form)
+ }
 ```
 
 </td>
-<td><code>embedded interface requests.Policy on requests.StorePost defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto</code></td>
+<td><code>embedded interface requests.Policy on requests.StorePost defines Authorize, which cannot run on a nil interface; initialize it before ValidateInto (the call makes a form whose Policy is nil: fill one yourself, and give it to ValidateInto)</code></td>
 </tr>
 </tbody>
 </table>
@@ -391,6 +470,8 @@ r.ValidateInto(&StorePost{})
 
 `BindInto` and the like fill what they are given, so they need a pointer. The parameter's type is `any`, so a missing `&` compiles, and the call panics.
 
+A query is names and values, so it needs a struct. The one in the third example reads `?ids[]=1&ids[]=2`.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -399,11 +480,12 @@ r.ValidateInto(&StorePost{})
 <tr>
 <td>
 
-```go
-type StorePost struct{ Title string }
+```diff
+ type StorePost struct{ Title string }
 
-var form StorePost
-r.BindInto(form)
+ var form StorePost
+-r.BindInto(form)
++r.BindInto(&form)
 ```
 
 </td>
@@ -412,11 +494,13 @@ r.BindInto(form)
 <tr>
 <td>
 
-```go
-type StorePost struct{ Title string }
+```diff
+ type StorePost struct{ Title string }
 
-var form StorePost
-r.ValidateInto(form, rule.Field(&form.Title, rule.Required))
+ var form StorePost
+-r.ValidateInto(form,
++r.ValidateInto(&form,
+ 	rule.Field(&form.Title, rule.Required))
 ```
 
 </td>
@@ -425,31 +509,40 @@ r.ValidateInto(form, rule.Field(&form.Title, rule.Required))
 <tr>
 <td>
 
-```go
-var ids []int64
-r.QueryInto(&ids)
+```diff
+-var ids []int64
+-r.QueryInto(&ids)
++var form struct {
++	IDs []int64 `json:"ids"`
++}
++r.QueryInto(&form)
 ```
 
 </td>
-<td><code>Query needs a non-nil pointer to a struct, not *[]int64</code></td>
+<td><code>Query needs a non-nil pointer to a struct, not *[]int64 (declare a struct with a field for each name in the query)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type StorePost struct{ Title string }
+```diff
+ type StorePost struct{ Title string }
 
-r.Validate[*StorePost]()
+-r.Validate[*StorePost]()
++r.Validate[StorePost]()
 ```
 
 </td>
-<td><code>Validate needs a non-nil pointer to a struct, not **requests.StorePost</code></td>
+<td><code>Validate needs a non-nil pointer to a struct, not **requests.StorePost (write Validate[requests.StorePost], which makes the pointer itself)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-r.BindInto(nil)
+```diff
++type StorePost struct{ Title string }
++
++var form StorePost
+-r.BindInto(nil)
++r.BindInto(&form)
 ```
 
 </td>
@@ -472,6 +565,8 @@ An Inertia page renders after its handler returns. What it can't render turns th
 
 A prop may be a function, which Laravel calls when the page needs the prop. It calls only a `func(context.Context) (T, error)`. A function of any other type stays a value, and JSON can't hold a function.
 
+A `*web.Request` is a `context.Context`, so the calls of a function that takes the context instead stay as they are. For a value that is ready, call the function, as in the second example.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -480,70 +575,79 @@ A prop may be a function, which Laravel calls when the page needs the prop. It c
 <tr>
 <td>
 
-```go
-func countUsers(r *web.Request) (int, error) { return 0, nil }
+```diff
+-func countUsers(r *web.Request) (int, error) {
++func countUsers(ctx context.Context) (int, error) {
+ 	return 0, nil
+ }
 
-func show(r *web.Request) *web.Response {
-	return inertia.Render("Dashboard", inertia.Props{
-		"users": countUsers,
-	})
-}
+ func show(r *web.Request) *web.Response {
+ 	return inertia.Render("Dashboard", inertia.Props{
+ 		"users": countUsers,
+ 	})
+ }
 ```
 
 </td>
-<td><code>Laravel calls a prop only when it is a func(context.Context) (T, error), so a page with this func(*web.Request) (int, error) fails to render</code></td>
+<td><code>a page with this prop fails to render, since Laravel calls only a func(context.Context) (T, error), and this is a func(*web.Request) (int, error): use a func(context.Context) (int, error) instead</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Cart struct{}
+```diff
+ type Cart struct{}
 
-func (Cart) Total() int { return 0 }
+ func (Cart) Total() int { return 0 }
 
-func show(r *web.Request) *web.Response {
-	return inertia.Render("Cart", inertia.Props{
-		"total": Cart{}.Total,
-	})
-}
+ func show(r *web.Request) *web.Response {
+ 	return inertia.Render("Cart", inertia.Props{
+-		"total": Cart{}.Total,
++		"total": Cart{}.Total(),
+ 	})
+ }
 ```
 
 </td>
-<td><code>Laravel calls a prop only when it is a func(context.Context) (T, error), so a page with this func() int fails to render</code></td>
+<td><code>a page with this prop fails to render, since Laravel calls only a func(context.Context) (T, error), and this is a func() int: use a func(context.Context) (int, error) instead</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-func plans(ctx context.Context) []string { return nil }
+```diff
+-func plans(ctx context.Context) []string {
++func plans(ctx context.Context) ([]string, error) {
+-	return nil
++	return nil, nil
+ }
 
-func show(r *web.Request) *web.Response {
-	return inertia.Render("Billing", inertia.Props{
-		"plans": inertia.Once(plans).As("plans"),
-	})
-}
+ func show(r *web.Request) *web.Response {
+ 	return inertia.Render("Billing", inertia.Props{
+ 		"plans": inertia.Once(plans).As("plans"),
+ 	})
+ }
 ```
 
 </td>
-<td><code>Laravel calls a prop only when it is a func(context.Context) (T, error), so a page with this func(context.Context) []string fails to render</code></td>
+<td><code>a page with this prop fails to render, since Laravel calls only a func(context.Context) (T, error), and this is a func(context.Context) []string: use a func(context.Context) ([]string, error) instead</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Dashboard struct {
-	Users func() (int, error) `json:"users"`
-}
+```diff
+ type Dashboard struct {
+-	Users func() (int, error) `json:"users"`
++	Users func(context.Context) (int, error) `json:"users"`
+ }
 
-func (Dashboard) Component() string { return "Dashboard" }
+ func (Dashboard) Component() string { return "Dashboard" }
 
-func show(r *web.Request) *web.Response {
-	return inertia.RenderPage(Dashboard{})
-}
+ func show(r *web.Request) *web.Response {
+ 	return inertia.RenderPage(Dashboard{})
+ }
 ```
 
 </td>
-<td><code>Laravel calls a prop only when it is a func(context.Context) (T, error), so a page with the field Users of requests.Dashboard, which is a func() (int, error), fails to render</code></td>
+<td><code>a page with this requests.Dashboard fails to render, since Laravel calls only a func(context.Context) (T, error), and its field Users is a func() (int, error): declare Users of requests.Dashboard as func(context.Context) (int, error)</code></td>
 </tr>
 </tbody>
 </table>
@@ -559,6 +663,8 @@ func show(r *web.Request) *web.Response {
 
 Laravel sends the page's head as the prop `head`, so it refuses a prop of that name, or one that starts with `head.`. `inertia.Share` panics, and a page fails to render.
 
+To set the page's title or another part of its head, call `head.Merge`. For a prop of your own, take another name.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -567,12 +673,15 @@ Laravel sends the page's head as the prop `head`, so it refuses a prop of that n
 <tr>
 <td>
 
-```go
-func show(r *web.Request) *web.Response {
-	return inertia.Render("Posts/Show", inertia.Props{
-		"head": map[string]string{"title": "Hello"},
-	})
-}
+```diff
+ func show(r *web.Request) *web.Response {
+-	return inertia.Render("Posts/Show", inertia.Props{
+-		"head": map[string]string{"title": "Hello"},
+-	})
++	head.Merge(r, head.Head{Title: "Hello"})
++
++	return inertia.Render("Posts/Show")
+ }
 ```
 
 </td>
@@ -581,16 +690,17 @@ func show(r *web.Request) *web.Response {
 <tr>
 <td>
 
-```go
-type ShowPost struct {
-	Head string `json:"head"`
-}
+```diff
+ type ShowPost struct {
+-	Head string `json:"head"`
++	Heading string `json:"heading"`
+ }
 
-func (ShowPost) Component() string { return "Posts/Show" }
+ func (ShowPost) Component() string { return "Posts/Show" }
 
-func show(r *web.Request) *web.Response {
-	return inertia.RenderPage(ShowPost{})
-}
+ func show(r *web.Request) *web.Response {
+ 	return inertia.RenderPage(ShowPost{})
+ }
 ```
 
 </td>
@@ -599,8 +709,9 @@ func show(r *web.Request) *web.Response {
 <tr>
 <td>
 
-```go
-inertia.Share(r, "head.title", "Hello")
+```diff
+-inertia.Share(r, "head.title", "Hello")
++head.Merge(r, head.Head{Title: "Hello"})
 ```
 
 </td>
@@ -609,12 +720,13 @@ inertia.Share(r, "head.title", "Hello")
 <tr>
 <td>
 
-```go
-func share(r *web.Request) (inertia.Props, error) {
-	return inertia.Props{"head": "Hello"}, nil
-}
+```diff
+ func share(r *web.Request) (inertia.Props, error) {
+-	return inertia.Props{"head": "Hello"}, nil
++	return inertia.Props{"heading": "Hello"}, nil
+ }
 
-_ = inertia.Middleware{Share: share}
+ _ = inertia.Middleware{Share: share}
 ```
 
 </td>
@@ -623,7 +735,7 @@ _ = inertia.Middleware{Share: share}
 </tbody>
 </table>
 
-The analyzer reads the same props as above. To set the page's head, call `head.Merge`.
+The analyzer reads the same props as above.
 
 #### A title template without `%s`
 
@@ -637,15 +749,16 @@ A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two,
 <tr>
 <td>
 
-```go
-func show(r *web.Request) *web.Response {
-	head.Merge(r, head.Head{
-		Title:         "Welcome",
-		TitleTemplate: "Welcome to My App",
-	})
+```diff
+ func show(r *web.Request) *web.Response {
+ 	head.Merge(r, head.Head{
+ 		Title:         "Welcome",
+-		TitleTemplate: "Welcome to My App",
++		TitleTemplate: "%s to My App",
+ 	})
 
-	return inertia.Render("Welcome")
-}
+ 	return inertia.Render("Welcome")
+ }
 ```
 
 </td>

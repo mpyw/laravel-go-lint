@@ -101,13 +101,31 @@ var Types = []func(r *web.Request){
 	// []*web.Upload.
 	func(r *web.Request) {
 		type form struct {
-			Photo validation.File // want `field Photo on binding\.form has unbindable non-empty interface type validation\.File; tag it json:"-", unexport it, or use a concrete type`
+			Photo validation.File // want `field Photo on binding\.form has unbindable non-empty interface type validation\.File; tag it json:"-", unexport it, or use a concrete type(?<hint> \(for an upload, use \*web\.Upload\))$`
 		}
 		_, _ = r.Bind[form]()
 	},
 	func(r *web.Request) {
 		type form struct {
-			Photo multipart.File // want `field Photo on binding\.form has unbindable non-empty interface type multipart\.File; tag it json:"-", unexport it, or use a concrete type`
+			Photos []validation.File `json:"photos"` // want `field photos on binding\.form has unbindable non-empty interface type validation\.File; tag it json:"-", unexport it, or use a concrete type(?<hint> \(for uploads, use \[\]\*web\.Upload\))$`
+		}
+		_, _ = r.Validate[form]()
+	},
+	func(r *web.Request) {
+		type form struct {
+			Photos map[string]validation.File // want `field Photos on binding\.form has unbindable non-empty interface type validation\.File; tag it json:"-", unexport it, or use a concrete type$`
+		}
+		_, _ = r.Bind[form]()
+	},
+	func(r *web.Request) {
+		type form struct {
+			Bodies []io.Reader // want `field Bodies on binding\.form has unbindable non-empty interface type io\.Reader; tag it json:"-", unexport it, or use a concrete type$`
+		}
+		_, _ = r.Bind[form]()
+	},
+	func(r *web.Request) {
+		type form struct {
+			Photo multipart.File // want `field Photo on binding\.form has unbindable non-empty interface type multipart\.File; tag it json:"-", unexport it, or use a concrete type(?<hint> \(for an upload, use \*web\.Upload\))$`
 		}
 		_, _ = r.Bind[form]()
 	},

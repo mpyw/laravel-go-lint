@@ -442,6 +442,7 @@ import (
 	"io"
 	"net/netip"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
@@ -453,6 +454,7 @@ var (
 	_ context.Context
 	_ validation.Rules
 	_ rule.Check
+	_ auth.Denial
 	_ io.Reader
 	_ netip.Addr
 	_ head.Head

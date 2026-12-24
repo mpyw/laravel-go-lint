@@ -160,7 +160,7 @@ An example of a report on a docs page is a ` ```diff ` block, as in `docs/app.md
 - No report doesn't prove a fix. Read the framework's source, and check that the new side isn't one of the page's silent cases.
 - An import goes in the page's preamble in `settings`, not in the diff. One that only one side uses needs a use in the preamble, such as `_ = strconv.Itoa`.
 - A key of `standalone` in `settings` is looked for in each side alone, so the two sides may get different sources.
-- Older pages still have ` ```go ` blocks, which only show the mistake. Turn those of a page into diffs when you change it. A silent example has no fix, so it stays a ` ```go ` block.
+- A silent example has no fix, so it is a ` ```go ` block.
 
 A report in our own words has this shape: `<what fails or never happens>, since <the one cause>: <what to change>`, as in `internal/app/services`.
 

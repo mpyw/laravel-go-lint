@@ -143,9 +143,9 @@ func (w *authorizeWalk) visitEmbed(t types.Type, f *types.Var, tag string, at au
 	case !f.Exported() && isInterface:
 		return w.refuse(&Problem{Type: t, Web: hiddenInterface, embed: f, Places: places(at.field, f.Origin())}, inner, t, inner, t)
 	case !f.Exported():
-		return w.refuse(&Problem{Type: t, Web: hiddenType, embed: f, Places: places(at.field, f.Origin())}, inner, t, t)
+		return w.refuse(&Problem{Type: t, Web: hiddenType, embed: f, nested: at.nested, Places: places(at.field, f.Origin())}, inner, t, t)
 	case !isInterface:
-		return w.refuse(&Problem{Type: t, Web: embeddedNonStruct, embed: f, Places: places(at.field, f.Origin())}, inner, t, t)
+		return w.refuse(&Problem{Type: t, Web: embeddedNonStruct, embed: f, nested: at.nested, Places: places(at.field, f.Origin())}, inner, t, t)
 	case !authorizes(method):
 		return w.refuse(&Problem{Type: t, Web: ignoredInterface, embed: f, Places: places(at.field, method.Origin(), f.Origin())}, inner, method.Signature())
 	case at.nested:

@@ -12,6 +12,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
@@ -46,9 +47,37 @@ func Run(pass *analysis.Pass) {
 			t = types.NewPointer(t)
 		}
 		if words := refused(name, t, null); words != "" {
-			pass.ReportRangef(g.Form, "%s", words)
+			pass.ReportRangef(g.Form, "%s", hint.Add(words, fix(name, t, g.Pointer, null)))
 		}
 	})
+}
+
+// fix is the hint for a destination of type t, which the method called name needs to be a
+// pointer to a struct. given is whether the call gives the destination, and doesn't leave
+// it to the method to make it. The words show what to change for a struct without a pointer
+// and for a nil.
+func fix(name string, t types.Type, given, null bool) string {
+	if p, ok := t.Underlying().(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	switch u := t.Underlying().(type) {
+	case *types.Struct:
+		return ""
+	case *types.Pointer:
+		if _, ok := u.Elem().Underlying().(*types.Struct); !ok {
+			return ""
+		}
+		if given {
+			return schema.TypeWords("give it a *%s that isn't nil, not a pointer to one", u.Elem())
+		}
+
+		return schema.TypeWords("write "+name+"[%s], which makes the pointer itself", u.Elem())
+	}
+	if null || !strings.HasPrefix(name, "Query") {
+		return ""
+	}
+
+	return "declare a struct with a field for each name in the query"
 }
 
 // isNil reports whether e is nil, or a conversion of it, as (*Form)(nil).
