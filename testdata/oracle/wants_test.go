@@ -23,7 +23,7 @@ var unrun = map[string][]string{
 		"database/defaults.generic", "database/destination.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "event/method.BroadcastWith", "schedule/task.race",
 	},
 	"the framework fails for another reason first": {
-		"database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "validation/database.later", "validation/dated.later", "validation/size.refused",
+		"database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
 	},
 	"no query returns its error":                  {"database/list.unbound"},
 	"its panic is recovered, or its call skipped": {"schedule/task.unreached", "validation/regex.unreached"},

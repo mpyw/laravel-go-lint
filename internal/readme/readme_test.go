@@ -641,6 +641,34 @@ var (
 )
 `
 
+// The search preamble declares what the search page's examples use. The request is
+// given to the function around an example.
+const searchPreamble = `package %s
+
+import (
+	"context"
+
+	"go.laravel.com"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/search"
+	"go.laravel.com/web"
+
+	"example.com/app/search/models"
+)
+
+var (
+	terms  string
+	column string
+	_      context.Context
+	_      laravel.Options
+	_      *db.Query
+	_      model.Change
+	_      = search.Query[models.Post]
+	_      *web.Request
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
@@ -719,6 +747,7 @@ var (
 	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
 	"json.md":        {jsonPreamble, nil, "func _(r *web.Request) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
+	"search.md":      {searchPreamble, nil, "func _(r *web.Request) {\n"},
 	"events.md":      {eventsPreamble, nil, "func _(r *web.Request) {\n"},
 	"infra.md":       {infraPreamble, nil, "func _(r *web.Request) {\n"},
 }

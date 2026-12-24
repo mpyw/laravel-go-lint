@@ -42,6 +42,31 @@ func columnsOf(t types.Type) ([]string, []types.Type, []int, []Issue, bool) {
 	return names, fieldTypes, columnKeyIndex(t, kept), issues, true
 }
 
+// A ColumnField is a column of a struct, with the field that holds it.
+type ColumnField struct {
+	Column string
+	Field  *types.Var
+	// Index is the field's place, as reflect's FieldByIndex takes it.
+	Index []int
+}
+
+// ColumnFields returns the columns of t, a struct, as db.Fields gives them. It
+// reports false when db.Fields panics on t, or would recurse until the stack
+// overflows.
+func ColumnFields(t types.Type) ([]ColumnField, bool) {
+	columns, issues, ok := fieldColumns(t, nil, 0, nil)
+	if !ok || len(issues) > 0 {
+		return nil, false
+	}
+	var fields []ColumnField
+	for _, c := range dedupeColumns(columns) {
+		f, _ := columnFieldByIndex(t.Underlying().(*types.Struct), c.index)
+		fields = append(fields, ColumnField{c.name, f, c.index})
+	}
+
+	return fields, true
+}
+
 // firstColumnOf returns the first of t's columns, as db.Fields gives
 // them, or "" when it has none or db.Fields would recurse forever on it.
 //

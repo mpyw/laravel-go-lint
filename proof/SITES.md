@@ -1,6 +1,6 @@
 # Sites
 
-This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, `go.laravel.com/middleware`, `go.laravel.com/queue`, `go.laravel.com/workflow`, `go.laravel.com/notification`, `go.laravel.com/sms`, `go.laravel.com/slack`, and `go.laravel.com/console`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
+This file accounts for every panic and fixed error of the framework packages the analyzers check, `go.laravel.com/model`, `go.laravel.com/factory`, `go.laravel.com/schedule`, `go.laravel.com/task`, `go.laravel.com/auth`, `go.laravel.com/validation/rule`, `go.laravel.com/routing`, `go.laravel.com/middleware`, `go.laravel.com/queue`, `go.laravel.com/workflow`, `go.laravel.com/notification`, `go.laravel.com/sms`, `go.laravel.com/slack`, `go.laravel.com/console`, and `go.laravel.com/search`, of the root package `go.laravel.com`, and of every `go.laravel.com` package the checked ones import, directly or not, at the version `testdata/go.mod` requires.
 Each site has one row, which says whether an analyzer reports it, and if not, why not.
 `TestEverySiteHasARow` in `internal/sites` holds the table to the framework's source. It parses the source and runs none of it.
 
@@ -15,7 +15,7 @@ Together they hold all the framework code that a call into a checked package can
 - code that the application supplies, through an interface or a function, such as a database driver or a hook,
 - code of packages that aren't listed, which the root package's implementations and listeners call, such as:
   - `redis`, whose `Connections.Client` errors `laravel/caches.go:79` wraps for `cache.Use("redis")`,
-  - `search`, whose listener reports, and doesn't return, a failed sync of the index after a model is written,
+  - the engines of `search`, such as `search/meilisearch`, whose errors `search` wraps,
   - `ai`, whose embedder a query of `db` calls for the text it compares, such as with an error of the AI provider's,
   - `internal/viewset`, which renders the views that `web.View` names, such as with an error for a name that no file provides. #8 plans the check of those names.
 
@@ -95,7 +95,7 @@ The test fails when:
 - a row repeats a site, has no detail, or has a disposition other than the four above. One line can hold two sites, as `panic(fmt.Errorf(...))` does.
 - a Reported row names an analyzer that isn't in `analyzers.All` or a row that isn't in `INVARIANTS.md`, or no pattern of the analyzer's `// want` comments in `testdata` is an instance of the format. The oracle requires each want to be the framework's message, so the want ties the row to a report. A format that is only `%v`, which forwards another site's error, matches any want.
 - a Missed row names something that is neither an item of "Missed reports still open" nor an issue.
-- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count, but for the `%w: %s` of `storage/storage.go:753`: a function inside `clean` gives it the reason that a disk refuses a path, which the test doesn't see, so no row has it. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `method` and `listener`, whose words are `event`'s own (Z7 to Z11), or of `started` and `uncalled`, whose words are `workflow`'s own (J8 and J11), or of `registered`, whose words are `servicetype`'s own (M1), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob`, `workflow`, and `event`, for which it checks that the dispatch or the start fails, or that the method isn't called or the listener doesn't run, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard, and `servicetype`'s, for which it checks that `ServicesOf` panics on the type that the report names.
+- a pattern of a `// want` comment of the fixtures in `testdata`, each one when a comment has several, isn't, whole but for a `$` or the near name that an analyzer adds at its end, an instance of the format of a Reported row that names its analyzer. A row whose format has no letter besides its prefix and values, such as `%v`, doesn't count, but for the `%w: %s` of `storage/storage.go:753`: a function inside `clean` gives it the reason that a disk refuses a path, which the test doesn't see, so no row has it. A row that wraps other words, whose last verb is `%w` or takes a holder, an error's `Error()`, or a variable named `err`, such as `schedule/task.go:287`'s `"schedule: the task %s: %s"`, counts only when the words in that verb are themselves, whole, the format of such a row. So a report in the words of a package that isn't listed fails the test, even inside a wrapper's words. The wants of `builderresult` don't count: it reports calls that the framework says nothing about, in words of its own (R10 in `INVARIANTS.md`). Nor do those of the fixture package `conflict`, whose words `net/http` writes, or of the packages called `migrations`, whose words are a warning that `migrate:status` prints (`laravel/migrate.go:477`), not an error, or of `transaction`, whose words are txbypass's (Q31), or of `handle` and `optional`, whose words are `queuejob`'s own (J1 and J4), or of `method` and `listener`, whose words are `event`'s own (Z7 to Z11), or of `started` and `uncalled`, whose words are `workflow`'s own (J8 and J11), or of `registered`, whose words are `servicetype`'s own (M1), or of `propfunc`, whose words are `inertiapage`'s own (W14), or of `routes`, whose reports have the place of a call after the framework's words (R29). The words that `routing.Matches: %v` wraps are `regexp`'s, so they need no row. The oracle compares all of these with the framework's, but for txbypass's, for which it checks where the query ran, and those of `queuejob`, `workflow`, and `event`, for which it checks that the dispatch or the start fails, or that the method isn't called or the listener doesn't run, `inertiapage`'s on functions, for which it checks that the page fails on a value of the type that the report names, and `authuser`'s, for which it checks that the read panics with and without a guard, and `servicetype`'s, for which it checks that `ServicesOf` panics on the type that the report names.
 - the Counts table lacks a line for a package that has rows, has a line for one that has none, or doesn't match the rows.
 
 A Reported row says that the analyzer gives the site's words. It doesn't say that it reports every call that reaches the site. The INVARIANTS rows it names say when it does.
@@ -104,7 +104,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 
 | package | Reported | Missed | Out of scope | Internal | total |
 | --- | --- | --- | --- | --- | --- |
-| `model` | 72 | 23 | 1 | 1 | 97 |
+| `model` | 72 | 22 | 1 | 2 | 97 |
 | `factory` | 2 | 21 | 1 | 0 | 24 |
 | `schedule` | 19 | 1 | 5 | 0 | 25 |
 | `task` | 3 | 1 | 0 | 0 | 4 |
@@ -118,6 +118,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `sms` | 0 | 12 | 1 | 0 | 13 |
 | `slack` | 0 | 14 | 11 | 2 | 27 |
 | `console` | 3 | 8 | 11 | 1 | 23 |
+| `search` | 16 | 27 | 14 | 1 | 58 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
@@ -152,7 +153,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 209 | 620 | 277 | 62 | 1168 |
+| total | 225 | 646 | 291 | 64 | 1226 |
 
 ## Sites
 
@@ -205,7 +206,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `model/reflected.go:22` | error | `"model: %s holds a join row, so it isn't a model of its own"` | Missed | #12, MR17 |
 | `model/reflected.go:25` | error | `"model: a model's key is its ID field, but %s has no ID field"` | Missed | #12, MR17 |
 | `model/reflected.go:55` | panic | `"model: %s's %s refers to a %s, but %s was given a %s"` | Reported | modelrelation: P8 |
-| `model/reflected.go:72` | error | `"model: %s has no method func (%[1]s) %[2]s(q *model.Builder[%[1]s]) *model.Builder[%[1]s]"` | Missed | #2 |
+| `model/reflected.go:72` | error | `"model: %s has no method func (%[1]s) %[2]s(q *model.Builder[%[1]s]) *model.Builder[%[1]s]"` | Internal | `search` is the one caller, and gives its own words instead (`search/search.go:217`). |
 | `model/relation.go:159` | panic | `"model: %s.%s's tag has the option %q, but a %s relationship takes no options"` | Reported | modeltag: C1, C4 |
 | `model/relation.go:162` | panic | `"model: %s.%s's tag has the option %q, but a %s relationship takes %s, each with a value"` | Reported | modeltag: C1, C4 |
 | `model/relation.go:188` | panic | `"model: %s.%s is a %s relationship, so its tag names the morph_to relationship or the join table's columns it reads, as in model:\"%s,name=commentable\""` | Reported | modeltag: C4 |
@@ -580,6 +581,64 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `console/prompt.go:878` | error | `"An answer is required."` | Missed | MR312 |
 | `console/prompt.go:920` | error | `` "the answer `%s` to `%s` isn't accepted: %w" `` | Missed | MR312 |
 | `console/prompt.go:980` | error | `` "the prompt `%s` needs an answer: %w" `` | Out of scope | The input ends, and what it holds is what a person types. |
+| `search/filter.go:51` | error | ``"search: %s takes a slice of values for `%s`, but got %s"`` | Missed | #2 |
+| `search/query.go:246` | error | ``"search: the `database` engine runs `search.Query[%s]` as a query of the model's table, so it has no raw response; use Get, or set SEARCH_ENGINE to an engine that keeps an index"`` | Missed | MR325 |
+| `search/query.go:353` | error | ``"search: Limit takes a positive number of models, but the search of `%s` passed %d; pass at least 1, or remove Limit"`` | Missed | #2 |
+| `search/query.go:363` | error | ``"search: the `database` engine runs `search.Query[%s]` as a query of the model's table, so it has no request for Options; use the Where methods and Limit, or set SEARCH_ENGINE to an engine that keeps an index"`` | Missed | MR325 |
+| `search/query.go:373` | error | ``"search: the `database` engine searches `%s`'s table, which has none of the text fields of `%s`; tag a field that's also a column of `%[1]s`, or set SEARCH_ENGINE to an engine that keeps an index"`` | Missed | MR325 |
+| `search/query.go:393` | error | ``"search: the `database` engine searches `%s`'s table, which has no column `%s` for `%s`'s `%s` field; filter and sort by fields that are columns of `%[1]s`, or set SEARCH_ENGINE to an engine that keeps an index"`` | Missed | MR325 |
+| `search/query.go:408` | error | ``"search: a search of `%s` can't %s on `%s`, which isn't tagged `search:%q`; add `%[4]s` to the search tag of `%[6]s`'s `%[5]s` field"`` | Reported | searchquery: SE9 |
+| `search/query.go:412` | error | ``"search: `%s` has no field for `%s`; `%s`'s SearchDocument returns a `%[1]s`, whose fields replace the model's in the index, so add the field to `%[1]s`, tagged `search:%[4]q`"`` | Reported | searchquery: SE9 |
+| `search/query.go:415` | error | ``"search: `%s` has no column `%s`"`` | Reported | searchquery: SE9 |
+| `search/query.go:696` | error | `"it's a %s"` | Internal | `parseKeys` wraps it in its own error (`:700`). |
+| `search/query.go:700` | error | `"search: the engine found the key %q in index %s, which isn't a key of %s: %w"` | Out of scope | The key is what the search engine's index holds. |
+| `search/search.go:163` | error | `"search: SEARCH_ENGINE is set to %q, which isn't a search engine: use database, %s, or an engine in laravel.Options.SearchEngines"` | Missed | MR325 |
+| `search/search.go:174` | error | `"search: laravel.Options.Searchable lists %s twice: list it once"` | Missed | #2 |
+| `search/search.go:178` | error | `"search: %s and %s both use the index %s: give one a SearchIndex method that names another index"` | Missed | #2 |
+| `search/search.go:193` | error | `"search: laravel.Options.Searchable lists %v, which isn't a model: list a zero value of each model type, such as models.Post{}"` | Reported | searchmodel: SE7 |
+| `search/search.go:203` | error | `"search: %s's SearchDocument has the wrong signature: it's func (%s) SearchDocument(ctx context.Context) (%[2]sDocument, error), returning a struct with search tags"` | Reported | searchmodel: SE4 |
+| `search/search.go:217` | error | `"search: %s's SearchIndexed has the wrong signature: it's func (%s) SearchIndexed(q *model.Builder[%[2]s]) *model.Builder[%[2]s]"` | Reported | searchmodel: SE5 |
+| `search/search.go:222` | error | `"search: %s's SearchEmbeddingDimensions has the wrong signature: it's func (%s) SearchEmbeddingDimensions() int"` | Reported | searchmodel: SE5 |
+| `search/search.go:225` | error | `"search: %s's SearchEmbeddingDimensions returns %d, but an embedding has at least 1 dimension; return your embedding model's dimensions, such as 1536"` | Missed | #2 |
+| `search/search.go:228` | error | ``"search: %s embeds its rows into `%s`, so its tagged `%[2]s` field would be replaced; rename the field's column"`` | Missed | #2 |
+| `search/search.go:233` | error | `"search: %s's SearchEmbeddingInput has the wrong signature: it's func (%s) SearchEmbeddingInput() string"` | Reported | searchmodel: SE5 |
+| `search/search.go:236` | error | `"search: %s has a SearchEmbeddingInput method, but Laravel doesn't embed it; give it a SearchEmbeddingDimensions method that returns your embedding model's dimensions, such as func (%s) SearchEmbeddingDimensions() int { return 1536 }"` | Missed | #2 |
+| `search/search.go:242` | error | `"search: %s's SearchNeedsReindex has the wrong signature: it's func (%s) SearchNeedsReindex(e model.Updated[%[2]s]) bool"` | Reported | searchmodel: SE5 |
+| `search/search.go:284` | panic | `"%v needs an application with search, but the application has none: build it with laravel.New"` | Out of scope | `laravel.New` gives each application its searcher, so only another implementation of an application has none. |
+| `search/search.go:306` | error | `"search: %s isn't searchable: list %[1]s{} in laravel.Options.Searchable"` | Missed | #2 |
+| `search/search.go:318` | error | ``"search: no searchable model is called `%s`, and no model is listed in `laravel.Options.Searchable`"`` | Missed | MR326 |
+| `search/search.go:325` | error | ``"search: no searchable model is called `%s`; the searchable models are %s"`` | Missed | MR326 |
+| `search/search.go:426` | error | `"search: index %s of %s: %w"` | Out of scope | It wraps an error of the search engine. |
+| `search/semantic.go:116` | error | ``"search: MinSimilarity sets the least similarity of a semantic or hybrid search, but the search of `%s` is a text search; call Semantic or Hybrid, or remove MinSimilarity"`` | Missed | #2 |
+| `search/semantic.go:119` | error | ``"search: Weights weighs a hybrid search's text and semantic rankings, but the search of `%s` is a text search; call Hybrid, or remove Weights"`` | Missed | #2 |
+| `search/semantic.go:125` | error | ``"search: a %s search of `%s` compares the meaning of its terms, so it needs terms; run a text search when the terms are empty"`` | Missed | #2 |
+| `search/semantic.go:128` | error | ``"search: a %s search of `%s` ranks its matches by similarity, so it can't also order them by `%s`; remove OrderBy, Latest, or Oldest, or search with text alone"`` | Missed | #2 |
+| `search/semantic.go:131` | error | ``"search: MinSimilarity takes a cosine similarity from 0 to 1, but the search of `%s` passed %v"`` | Missed | #2 |
+| `search/semantic.go:135` | error | ``"search: Weights weighs a hybrid search's text and semantic rankings, but the search of `%s` is a semantic search; call Hybrid in place of Semantic, or remove Weights"`` | Missed | #2 |
+| `search/semantic.go:137` | error | ``"search: Weights takes positive weights, but the search of `%s` passed %v and %v"`` | Missed | #2 |
+| `search/semantic.go:143` | error | ``"search: a %s search of `%s` compares embeddings, but Laravel doesn't embed `%[2]s`; give it a SearchEmbeddingDimensions method that returns your embedding model's dimensions, such as func (%s) SearchEmbeddingDimensions() int { return 1536 }, and add a vector column called embedding to its table"`` | Missed | MR325 |
+| `search/semantic.go:150` | error | ``"search: the `database` engine runs a %s search of `%s` on PostgreSQL with pgvector and on MariaDB 11.7 or later, but the database is %s; use one of them, or set SEARCH_ENGINE to an engine that keeps an index"`` | Missed | MR325 |
+| `search/semantic.go:159` | error | ``"search: a %s of `%s` needs embeddings, and the application has no embedder; set laravel.Options.SearchEmbedder to a search.Embedder that calls your embedding provider"`` | Out of scope | `laravel.New` gives each application an embedder of its own, so only a `Searcher` that is built otherwise lacks one. |
+| `search/semantic.go:214` | error | ``"search: embedding %d texts for `%s`: %w"`` | Out of scope | The application's embedder decides it when it runs. |
+| `search/semantic.go:217` | error | ``"search: the embedder returned %d embeddings for %d texts of `%s`; return one embedding for each text, in order"`` | Out of scope | The application's embedder decides it when it runs. |
+| `search/semantic.go:221` | error | ``"search: the embedder returned an embedding of %d dimensions for `%s`, whose SearchEmbeddingDimensions returns %d; return the dimensions your embedding model returns"`` | Out of scope | The application's embedder decides it when it runs. |
+| `search/semantic.go:352` | error | ``"search: storing the embedding of `%s` %v: %w"`` | Out of scope | It wraps an error of the database. |
+| `search/sync.go:114` | error | ``"search: the write of %s %v is saved, but syncing it failed, so the index may not have it; sync the row again with search.Sync, or run `search:import %s`: %w"`` | Out of scope | It wraps an error of the search engine, the cache, or the queue, after a row is written. |
+| `search/sync.go:273` | error | `"search: %s's SearchDocument for the key %v: %w"` | Out of scope | It wraps the error that the model's `SearchDocument` returns when it runs. |
+| `search/sync.go:408` | error | `"search: the key %v of %s couldn't be encoded: %w"` | Out of scope | The key is that of a row that was written. |
+| `search/sync.go:442` | error | `"search: the key %s of %s couldn't be decoded: %w"` | Out of scope | The key is what the queue stored. |
+| `search/sync.go:469` | error | `"search: syncing %s %v: %w"` | Out of scope | It wraps an error of the search engine or the database. |
+| `search/sync.go:480` | error | `"search: syncing %d %s rows, with the keys %s%s: %w"` | Out of scope | It wraps an error of the search engine or the database. |
+| `search/tags.go:26` | error | `"search: %w"` | Missed | MR17 |
+| `search/tags.go:47` | error | `"search: %s.%s has a search tag, but it isn't a column: tag a column, such as a string field"` | Missed | #2 |
+| `search/tags.go:62` | error | `"search: %s has a SearchDocument method, so the index holds %s's tagged fields, and %[1]s.%[3]s's search tag does nothing: move it to %[2]s"` | Missed | #2 |
+| `search/tags.go:70` | error | `"search: %s has no field that a search matches: tag the fields to search with search:\"text\", search:\"prefix\", or search:\"fulltext\", such as a Title string field"` | Reported | searchmodel: SE1 |
+| `search/tags.go:103` | error | `"search: %s has the search tag option %q, which isn't one of text, prefix, fulltext, weight=N with N at least 1, filterable, and sortable"` | Reported | searchmodel: SE1 |
+| `search/tags.go:109` | error | `"search: %s's search tag has more than one of text, prefix, and fulltext: keep the one that says how the field matches"` | Reported | searchmodel: SE1 |
+| `search/tags.go:115` | error | `"search: %s is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID"` | Reported | searchmodel: SE1 |
+| `search/tags.go:117` | error | `"search: %s's search tag has a weight but no text, prefix, or fulltext: a weight ranks text matches, such as search:\"text,weight=3\""` | Reported | searchmodel: SE1 |
+| `search/tags.go:119` | error | `"search: %s is tagged to match text, but it's a %s: tag a string field"` | Reported | searchmodel: SE1 |
+| `search/tags.go:121` | error | `"search: %s is a %s, which an index can't hold: tag a string, number, bool, or time.Time field"` | Reported | searchmodel: SE1 |
 | `laravel/broadcasting.go:37` | error | `"laravel: the broadcast connection %s has the driver %q, which isn't one: use reverb, log, or discard"` | Missed | MR29 |
 | `laravel/broadcasting.go:44` | error | `"laravel: BROADCAST_CONNECTION is set to %q, which isn't a broadcast connection: use reverb, log, or discard, or add it to config.Broadcasting.Connections"` | Missed | MR29 |
 | `laravel/broadcasting.go:48` | error | `"laravel: BROADCAST_CONNECTION is set to %s: %w"` | Missed | MR29 |

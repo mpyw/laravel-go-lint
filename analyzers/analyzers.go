@@ -26,6 +26,8 @@ import (
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
+	"github.com/mpyw/laravel-go-lint/searchmodel"
+	"github.com/mpyw/laravel-go-lint/searchquery"
 	"github.com/mpyw/laravel-go-lint/servicetype"
 	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/validationform"
@@ -64,4 +66,6 @@ var All = []*analysis.Analyzer{
 	broadcastchannel.Analyzer,
 	storagepath.Analyzer,
 	numeric.Analyzer,
+	searchmodel.Analyzer,
+	searchquery.Analyzer,
 }

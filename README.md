@@ -94,14 +94,12 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channel patterns that stop the boot |
+| [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the application from booting |
+| | [`searchquery`](docs/search.md#searchquery) | Searches by a column that the model's `search` tags don't allow |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
 | [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs that can't be stored as JSON, such as one with a `time.Duration` |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number |
-
-These areas are planned. Each page lists what it will check:
-
-- [Search](docs/search.md)
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
 
@@ -121,6 +119,7 @@ Some analyzers use other words:
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request | The error, `context canceled`, doesn't tell what is wrong |
 | `servicetype` | The message doesn't say that services of nearly the type are registered |
+| `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
 > [!NOTE]
@@ -156,6 +155,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A job or a callback that `jsontype` reports | Fail to encode it, at the type that the report names |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | Work that `backgroundctx` reports | Fail when it runs after the response, or after the commit |
+| A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | Services that `servicetype` reports | Panic when they are asked for as the type in the report |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 | A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |

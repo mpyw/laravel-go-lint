@@ -50,6 +50,9 @@
 // It checks that an event has no optional method, such as BroadcastWith, that
 // go.laravel.com never calls, that a listener for a model's event can run, and that
 // go.laravel.com/routing can read the pattern of a broadcast channel.
+// It checks that the models listed for go.laravel.com/search have search tags and
+// methods that it takes, which otherwise stop the boot, and that a search filters
+// and sorts only by the columns tagged for it.
 // And it reports the calls that do nothing, with no message, because the
 // changed copy they return is dropped, such as a router's Middleware.
 package main
