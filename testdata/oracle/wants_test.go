@@ -41,8 +41,8 @@ var unrun = map[string][]string{
 		"validation/sometimes.Table", "validation/sometimes.Wrapper",
 		"web/authorize.Authorize", "web/authorize.Crate", "web/authorize.StoreCart", "web/authorize.StoreNote", "web/authorize.StoreOrder", "web/authorize.StoreTeam",
 		"web/authorize.Table", "web/authorize.Voter",
-		"web/binding.Counted", "web/binding.Keyed", "web/binding.Once", "web/binding.StoreAge", "web/binding.StoreCrate",
-		"web/binding.StoreHook", "web/binding.StoreMixed", "web/binding.StorePallet", "web/binding.StorePrinted",
+		"web/binding.Counted", "web/binding.Keyed", "web/binding.Once", "web/binding.Rack", "web/binding.StoreAge", "web/binding.StoreCrate",
+		"web/binding.StoreHook", "web/binding.StoreMixed", "web/binding.StorePallet", "web/binding.StorePrinted", "web/binding.StoreShelf", "web/binding.StoreStack",
 		"web/binding.StoreWire", "web/binding.Table", "web/binding.Trimmed", "web/binding.UpdateWire",
 	},
 }

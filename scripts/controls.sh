@@ -3440,9 +3440,9 @@ control "generated forms pass with a transform tag on any type" internal/validat
     's/case !mayHoldText\(t\):/case false:/' \
     go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
 control "a type argument that input can't bind to is the generic type's mistake" internal/validation/form/bind.go \
-    's/if origin := f\.v\.Origin\(\); origin != f\.v \{/if origin := f.v.Origin(); false \&\& origin != f.v {/' \
+    's/if !w\.declared \{/if false {/' \
     go test -count=1 ./webform
-control "a type parameter is a mistake of the generic type's field" internal/validation/form/bind.go \
+control "a type parameter hides what input can't bind to after it in a generic type" internal/validation/form/bind.go \
     's/return !w\.declared/return true/' \
     go test -count=1 ./webform
 control "the methods of a type parameter are those of an interface" internal/validation/form/bind.go \
@@ -3452,16 +3452,19 @@ control "a type parameter under a transform tag holds no text" internal/validati
     's/if isOpen\(t\) \{\n\t\t\treturn true/if isOpen(t) {\n\t\t\treturn false/' \
     go test -count=1 ./webform
 control "a generic type's own field that input can't bind to is at the call" internal/validation/form/bind.go \
-    's/if !\(&bindWalk\{declared: true\}\)\.visitField/if true || !(\&bindWalk{declared: true}).visitField/' \
+    's/return d\.found != nil && /return false \&\& /' \
     go test -count=1 ./webform
 control "a generic type's transform tag is its type argument's mistake" internal/validation/form/bind.go \
-    's/v: origin, tag: f\.tag\}/v: origin}/' \
+    's/, tag: at\.tag\}/}/' \
     go test -count=1 ./webform
 control "an embedded struct has the mistake of a type argument that it gets" internal/validation/form/bind.go \
-    's/for len\(way\) > 0 && !/for false \&\& !/' \
+    's/\t\td\.visit\(o\.Type\(\), bindField\{\}\)/\t\treturn true/' \
     go test -count=1 ./webform
 control "a field of another package that input can't bind to is at the call" internal/validation/form/bind.go \
-    's/return append\(way, outer\.places\.\.\.\)/return way/' \
+    's/append\(along\(t, f\.index\), at\.way\.\.\.\)/along(t, f.index)/' \
+    go test -count=1 ./webform
+control "another mistake of a generic type is the one of its type argument" internal/validation/form/bind.go \
+    's/ && slices\.Contains\(d\.found\.Places, at\.way\[0\]\)//' \
     go test -count=1 ./webform
 control "a Rules method that an embedded type of another package gives is at the call" internal/validation/form/form.go \
     's/along\(t, index\[:len\(index\)-1\]\)/along(t, index[:0])/' \

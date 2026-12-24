@@ -98,7 +98,7 @@ r.Bind[chan int]()
 | Question | Answer |
 | --- | --- |
 | Which types are refused | A func, a chan, a complex number, a `uintptr`, an `unsafe.Pointer`, and an interface with methods, also behind pointers, in lists, arrays, maps with string keys, and a `validation.Sometimes`, and in the structs that these hold |
-| Which types bind | Every other, `any` included, and any type that reads text, whatever it is. An upload binds to `*web.Upload` and `[]*web.Upload` |
+| Which types bind | Every other, `any` included, and any type that reads text, whatever it is. The framework doesn't look inside a map whose keys aren't strings, and a value sent for one fails validation. An upload binds to `*web.Upload` and `[]*web.Upload` |
 | Which fields are looked at | Those that input names: none that is unexported or tagged `json:"-"` |
 | Which calls are read | `Bind`, `BindInto`, and all that validate a form |
 | What the report calls the field | The name that input has for it, from its `json` tag, and the struct whose field input names. For a field of an embedded struct, that is the struct around it |
@@ -485,7 +485,7 @@ r.Validate[StoreHook]()
 ```
 
 </td>
-<td>Input names none of these funcs. It leaves a field that is tagged <code>json:"-"</code> or isn't exported, and a map whose keys aren't strings.</td>
+<td>Input doesn't name a field that is tagged <code>json:"-"</code> or isn't exported. The framework doesn't look inside a map whose keys aren't strings. A value sent for one fails validation.</td>
 </tr>
 <tr>
 <td>

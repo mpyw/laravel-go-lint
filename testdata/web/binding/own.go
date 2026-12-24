@@ -2,6 +2,7 @@ package binding
 
 import (
 	"fmt"
+	"io"
 
 	"go.laravel.com/web"
 
@@ -99,6 +100,37 @@ type Counted[T any] struct {
 	Counts [][2]int `transform:"uppercase"` // want `field Counts on binding\.Counted\[int\] has transform "uppercase", which only supports string fields \(or pointers, Sometimes, slices, arrays, or maps of strings\), not \[\]\[2\]int`
 }
 
+// Rack has it in a struct of another package, whatever its type argument is.
+type Rack[T any] struct {
+	Row shared.Mixed[T] // want `field Then on shared\.Mixed\[int\] has unbindable type shared\.Hook; tag it json:"-", unexport it, or use a supported type`
+}
+
+// Case has a mistake of its own after its type argument.
+type Case[T any] struct {
+	Items []T
+	Then  func()
+}
+
+// Stack embeds one, and Shelf holds one.
+type Stack[T any] struct {
+	Case[T]
+}
+
+// Shelf does.
+type Shelf[T any] struct {
+	Cases []Case[T]
+}
+
+// StoreStack gives a type argument that is a mistake too, and comes first.
+type StoreStack struct {
+	Stack Stack[io.Reader] // want `field Items on binding\.Stack\[io\.Reader\] has unbindable non-empty interface type io\.Reader; tag it json:"-", unexport it, or use a concrete type`
+}
+
+// StoreShelf does too.
+type StoreShelf struct {
+	Shelf Shelf[io.Reader] // want `field Items on binding\.Case\[io\.Reader\] has unbindable non-empty interface type io\.Reader; tag it json:"-", unexport it, or use a concrete type`
+}
+
 // Report isn't a form. No call gives it to the framework.
 type Report struct {
 	Then func()
@@ -125,6 +157,9 @@ var Once = []func(r *web.Request){
 	func(r *web.Request) { _, _ = r.Bind[Trimmed[int]]() },
 	func(r *web.Request) { _, _ = r.Bind[Trimmed[string]]() },
 	func(r *web.Request) { _, _ = r.Bind[Counted[int]]() },
+	func(r *web.Request) { _, _ = r.Bind[Rack[int]]() },
+	func(r *web.Request) { _, _ = r.Bind[StoreStack]() },
+	func(r *web.Request) { _, _ = r.Bind[StoreShelf]() },
 	// No field gives the type argument, so the form's type itself has the mistake.
 	func(r *web.Request) {
 		_, _ = r.Bind[Crate[shared.Hook]]() // want `field Items on binding\.Crate\[example\.com/app/web/shared\.Hook\] has unbindable type shared\.Hook; tag it json:"-", unexport it, or use a supported type`

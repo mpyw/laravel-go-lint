@@ -8,6 +8,7 @@ package form
 import (
 	"go/types"
 	"reflect"
+	"slices"
 )
 
 // The panics of checkBindSchema (web/bind.go:157), without their prefix. The
@@ -40,8 +41,10 @@ type bindField struct {
 	// embeds declares the field, or nil when the type is in no field.
 	owner types.Type
 	name  string
-	// places are those of a mistake in the field.
-	places []types.Object
+	tag   string
+	// way leads out of the form's types from the field: it, the embedded structs
+	// around it, and then the way of the field that holds owner.
+	way []types.Object
 }
 
 // visit walks t, and reports whether the walk ends there, as walk's does.
@@ -88,7 +91,7 @@ func (w *bindWalk) visit(t types.Type, at bindField) bool {
 func (w *bindWalk) visitStruct(t types.Type, at bindField) bool {
 	fields, _ := inputFields(t)
 	for _, f := range fields {
-		if w.visitField(f, bindField{t, f.name, w.places(t, f, at)}) {
+		if w.visitField(f, bindField{t, f.name, f.tag, append(along(t, f.index), at.way...)}) {
 			return true
 		}
 	}
@@ -114,31 +117,34 @@ func (w *bindWalk) visitField(f inputField, at bindField) bool {
 // refuse ends the walk with a problem of the field at, whose words take its
 // name, its owner, and args.
 func (w *bindWalk) refuse(at bindField, format string, args ...any) bool {
-	w.found = &Problem{Type: at.owner, Web: format, args: append([]any{at.name, at.owner}, args...), Places: at.places}
+	w.found = &Problem{Type: at.owner, Web: format, args: append([]any{at.name, at.owner}, args...), Places: at.way[:1]}
+	if !w.declared {
+		w.found.Places = at.places()
+	}
 
 	return true
 }
 
-// places returns the places of a mistake in f, a field of the struct type t that
-// the walk comes to from outer: f, the embedded structs that lead to it, and
-// outer's. When a type argument of t gives f its mistake, f isn't one, nor is an
-// embedded struct that gets the argument from t.
-func (w *bindWalk) places(t types.Type, f inputField, outer bindField) []types.Object {
-	if w.declared {
-		return nil
-	}
-	way := along(t, f.index)
-	if origin := f.v.Origin(); origin != f.v {
-		generic := inputField{v: origin, tag: f.tag}
-		if !(&bindWalk{declared: true}).visitField(generic, bindField{owner: t}) {
-			way = way[1:]
-			for len(way) > 0 && !(&bindWalk{declared: true}).visit(way[0].Type(), bindField{}) {
-				way = way[1:]
-			}
-		}
+// places returns the fields of the way that have the mistake in at as they are
+// declared. When a type argument gives it to a field of a generic type, neither
+// that field nor one that hands the argument on is among them.
+func (at bindField) places() []types.Object {
+	return slices.DeleteFunc(slices.Clone(at.way), func(o types.Object) bool { return !at.declaredBy(o) })
+}
+
+// declaredBy reports whether o, a field of the way, has the mistake in at whatever
+// the type parameters of its type stand for. All that comes before the mistake is
+// right, so it is also the first that a walk from o meets. Another one comes from
+// another field.
+func (at bindField) declaredBy(o types.Object) bool {
+	d := bindWalk{declared: true}
+	if o == at.way[0] {
+		d.visitField(inputField{v: o.(*types.Var), tag: at.tag}, bindField{owner: at.owner, way: at.way[:1]})
+	} else {
+		d.visit(o.Type(), bindField{})
 	}
 
-	return append(way, outer.places...)
+	return d.found != nil && slices.Contains(d.found.Places, at.way[0])
 }
 
 // unbound returns the framework's words for a type that holds no other when

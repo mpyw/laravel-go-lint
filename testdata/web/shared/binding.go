@@ -39,6 +39,12 @@ type Code string
 // UnmarshalText reads a code.
 func (*Code) UnmarshalText([]byte) error { return nil }
 
+// Mixed has a field that input can't bind to after one of its type argument.
+type Mixed[T any] struct {
+	Value T
+	Then  Hook
+}
+
 // Shouted has a tag on a field of its type argument.
 type Shouted[T any] struct {
 	Value T `transform:"uppercase"`
