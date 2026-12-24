@@ -75,7 +75,7 @@ func (c *check) date(name string, e ast.Expr, field, limit *form.Field) {
 			reason += ", which %s.%s holds"
 			args = append(args, c.form.Type, limit.Path)
 		}
-		format += because(reason, c.dateFix(held, field, limit))
+		format += because(reason, c.dateFix(name, held, field, limit))
 	case name == "DateFormat" && read != 0:
 		format += because("it checks text, and the field holds a %s, which input writes "+writtenDates[read], "remove the rule")
 		args = append(args, value)
@@ -101,20 +101,30 @@ var writtenDates = map[form.Dates]string{
 	form.Instant:  "in RFC 3339",
 }
 
-// dateFix says how to compare field with limit, which holds the other kind of date, a
-// date.Date or a time.Time. It returns "" when limit holds neither, as held says, and
-// when the user can't change both fields.
-func (c *check) dateFix(held form.Dates, field, limit *form.Field) string {
+// midnights say how each rule compares a time.Time with a day, by the midnight that starts
+// it or the one that ends it. A rule that takes only the midnight that starts the day, or
+// refuses the rest of it, is another check. For rule.DateEquals, no one rule does it.
+var midnights = map[string]string{
+	"After":         "use rule.AfterOrEqual with the midnight that ends the day, which AddDays(1) and In give",
+	"AfterOrEqual":  "convert the date.Date with its In method, which gives the midnight that starts the day",
+	"Before":        "convert the date.Date with its In method, which gives the midnight that starts the day",
+	"BeforeOrEqual": "use rule.Before with the midnight that ends the day, which AddDays(1) and In give",
+}
+
+// dateFix says how the rule of that name can compare field with limit, which holds the
+// other kind of date, a date.Date or a time.Time. It returns "" when limit holds neither,
+// as held says, when the user can't change both fields, and when no rule does.
+func (c *check) dateFix(name string, held form.Dates, field, limit *form.Field) string {
 	switch {
 	case limit.Path != "" && (held == 0 || !c.declares(field) || !c.declares(limit)):
 		return ""
 	case limit.Path != "":
 		return "make both a date.Date, or both a time.Time"
 	case held == form.Instant:
-		return "convert the time.Time with date.Of"
+		return "convert the time.Time with date.Of, which gives the day in its time zone"
 	}
 
-	return "convert the date.Date with its In method, which gives midnight of that day"
+	return midnights[name]
 }
 
 // dateLimit returns what a rule such as rule.After, given e, compares the

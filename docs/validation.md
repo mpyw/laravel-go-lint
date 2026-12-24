@@ -978,14 +978,14 @@ The report is in the linter's own words, at the rule. It names no fix for a fiel
  validation.For(&form,
 -	rule.Field(&form.Pair, rule.Mimes("pdf")),
 +	rule.Field(&form.Pair,
-+		rule.Size(2),
++		rule.Max(2),
 +		rule.Each(rule.Mimes("pdf")),
 +	),
  )
 ```
 
 </td>
-<td><code>rule.Mimes on struct { Pair [2]*web.Upload }.Pair fails for every value, since it checks one upload, not [2]*web.Upload: declare the field as []*web.Upload, and put the rule in a rule.Each</code></td>
+<td><code>rule.Mimes on struct { Pair [2]*web.Upload }.Pair fails for every value, since it checks one upload, not [2]*web.Upload: declare the field as []*web.Upload, and put the rule in a rule.Each, beside a rule.Max(2)</code></td>
 </tr>
 </tbody>
 </table>
@@ -999,7 +999,7 @@ rule.Field(&form.Photos, rule.Max(10), rule.Each(rule.Image, rule.Max(2048)))
 | Question | Answer |
 | --- | --- |
 | Which types are reported | A slice, an array, and a map, of any elements, also behind a pointer or in a `validation.Sometimes`. A field that is missing or null has no value, so the rule doesn't run |
-| When the report names `rule.Each` | When a request can bind an upload to each element: in a `[]*web.Upload`, and in a map of `*web.Upload` with string keys. A request with a list of uploads for an array, or for a list type of your own, is refused before the rules run, so the report says to declare the field as a `[]*web.Upload`. `rule.Size` then checks how many there are. Calls of `QueryInto` and `validation.Validate` have no uploads that the rules can read, so it isn't named there |
+| When the report names `rule.Each` | When a request can bind an upload to each element: in a `[]*web.Upload`, and in a map of `*web.Upload` with string keys. A request with a list of uploads for an array, or for a list type of your own, is refused before the rules run, so the report says to declare the field as a `[]*web.Upload`. An array has room for a fixed number of uploads, which a `rule.Max` then checks. Calls of `QueryInto` and `validation.Validate` have no uploads that the rules can read, so it isn't named there |
 
 #### A date rule on another kind of date
 
@@ -1061,7 +1061,7 @@ A `date.Date` is a day, and a `time.Time` is a moment. A form's fields are fille
 ```
 
 </td>
-<td><code>rule.After on struct { EndsOn date.Date }.EndsOn fails for every value, since it can't compare date.Date with time.Time: convert the time.Time with date.Of</code></td>
+<td><code>rule.After on struct { EndsOn date.Date }.EndsOn fails for every value, since it can't compare date.Date with time.Time: convert the time.Time with date.Of, which gives the day in its time zone</code></td>
 </tr>
 <tr>
 <td>
@@ -1098,13 +1098,14 @@ A `date.Date` is a day, and a `time.Time` is a moment. A form's fields are fille
 </tbody>
 </table>
 
-The report is in the linter's own words, at the rule. To compare a day with a moment, make both of one type. `date.Of` gives the day of a `time.Time`, and `date.Today(r)` that of the application's clock. A request must then write the field in another form: a `date.Date` as `2006-01-02`, and a `time.Time` in RFC 3339. To take a date in a form such as `02/01/2006`, declare the field as a `string`, with `rule.DateFormat`, and parse it yourself.
+The report is in the linter's own words, at the rule. To compare a day with a moment, make both of one type. `date.Of` gives the day of a `time.Time` in the time's own zone, so `date.Of(time.Now())` is the server's day. `date.Today(r)` is the day of the application's clock, and `date.TodayIn` that of a user's zone. A request must then write the field in another form: a `date.Date` as `2006-01-02`, and a `time.Time` in RFC 3339. To take a date in a form such as `02/01/2006`, declare the field as a `string`, with `rule.DateFormat`, and parse it yourself.
 
 | Question | Answer |
 | --- | --- |
 | Which fields each rule reads | `rule.Date` a `date.Date`, `rule.DateTime` a `time.Time`, and `rule.DateFormat` neither. `rule.After`, `rule.AfterOrEqual`, `rule.Before`, `rule.BeforeOrEqual`, `rule.DateEquals`, `rule.AfterToday`, `rule.TodayOrAfter`, `rule.BeforeToday`, and `rule.TodayOrBefore` read both. All of them read a `string`, also of a named type. A pointer or a `validation.Sometimes` counts as the type inside |
 | What of a type of your own | `type Stamp time.Time`, or a struct that embeds a `time.Time`, is another type. No date rule reads it |
 | Which comparisons are reported | One of a `date.Date` with a `time.Time`, whether the rule is given a field or a value, and one with a field that never holds a date, such as an `int`. The rules on today's date compare the day of both kinds |
+| How to compare a `time.Time` field with a day `d` | By a midnight. For the day itself to pass or fail as a whole, the rule must fit: `rule.AfterOrEqual(d.In(zone))` for from `d` on, `rule.AfterOrEqual(d.AddDays(1).In(zone))` for after `d`, `rule.Before(d.In(zone))` for before `d`, and `rule.Before(d.AddDays(1).In(zone))` for until the end of `d`. For the day `d` alone, give the first and the last of these |
 | What a field without a value does | The framework doesn't check one that is missing, null, or blank |
 | Whether a `date.Date` or a `time.Time` needs `rule.Date` or `rule.DateTime` | No. The framework refuses any other text before the rules run |
 
@@ -1135,7 +1136,7 @@ The report is in the linter's own words, at the rule. To compare a day with a mo
 ```
 
 </td>
-<td><code>rule.Max on requests.StoreEvent.public fails for every value, since it needs a size, and bool has none: remove the rule, or use rule.Accepted if the value must be true</code></td>
+<td><code>rule.Max on requests.StoreEvent.public fails for every value, since it needs a size, and bool has none: remove the rule, or use rule.Accepted or rule.Declined if one value is wrong</code></td>
 </tr>
 <tr>
 <td>
@@ -1205,7 +1206,7 @@ The framework has no message that tells what is wrong, so the report is in the l
 | Which types have no size | A `bool`, a type made from one, a `time.Time`, a `date.Date`, and any other struct that reads text, such as a `netip.Addr`, but for the two numbers below, also behind a pointer or in a `validation.Sometimes` |
 | Which types are measured, and by what | A string by its length, an integer, a float, a `numeric.Decimal`, and a `big.Int` by their value, and a slice, an array, and a map by the number of their items. A `uuid.UUID` is an array, so its size is always 16 |
 | Does another rule on the field change that | No. `rule.Integer` or `rule.Numeric` on a `string` leaves it measured by its length. To compare numbers, give the field a number's type |
-| When the report names `rule.After` or one of its siblings | Always when `rule.GT` or the like has two fields that are both a `time.Time`, or both a `date.Date`. A single date with a `rule.Max` or the like may need no rule, or one of these |
+| When the report names `rule.After` or one of its siblings | Always when `rule.GT` or the like has two fields that are both a `time.Time`, or both a `date.Date`. It is named too for a text that is compared with a date, since these rules read a date in a text. A single date with a `rule.Max` or the like may need no rule, or one of these |
 | What a field without a value does | The framework doesn't check one that is missing or null. A `false` is a value |
 
 ## When it stays silent

@@ -432,6 +432,13 @@ var Places = []func(r *web.Request){
 		}
 		_, _ = r.Bind[form]()
 	},
+	func(r *web.Request) {
+		type List []validation.Sometimes[string]
+		type form struct {
+			List // want `validation\.Sometimes\[string\] can only be used as a direct struct field$`
+		}
+		_, _ = r.Bind[form]()
+	},
 	// The types that the reports name.
 	func(r *web.Request) {
 		type form struct {

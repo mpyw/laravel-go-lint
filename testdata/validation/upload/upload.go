@@ -158,7 +158,7 @@ var Fields = []Case{
 	// uploads, and the elements of rooms are lists.
 	func(r *web.Request) (validation.Errors, error) {
 		var f post
-		return sent(r.ValidateInto(&f, rule.Field(&f.Slots, rule.Image))) // want `rule\.Image on upload\.post\.slots fails for every value, since it checks one upload, not \[2\]\*web\.Upload: declare the field as \[\]\*web\.Upload, and put the rule in a rule\.Each$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Slots, rule.Image))) // want `rule\.Image on upload\.post\.slots fails for every value, since it checks one upload, not \[2\]\*web\.Upload: declare the field as \[\]\*web\.Upload, and put the rule in a rule\.Each, beside a rule\.Max\(2\)$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		var f named

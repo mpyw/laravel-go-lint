@@ -2603,7 +2603,7 @@ control "a number is compared with text" internal/validation/rules/size.go \
     's/form\.Value: +"holds a number"/form.Value: "holds text"/' \
     go test -count=1 ./validationrule
 control "the number of two fields is the text" internal/validation/rules/size.go \
-    's/if against == form\.Length \{/if false {/' \
+    's/if against == form\.Length \{/if dates > 99 {/' \
     go test -count=1 ./validationrule
 control "a list may hold one number" internal/validation/rules/size.go \
     's/if measure != form\.ItemCount && against != form\.ItemCount && /if /' \
@@ -2612,13 +2612,13 @@ control "the user can make a text of any module a number" internal/validation/ru
     's/ && c\.declares\(text\)//' \
     go test -count=1 ./validationrule
 control "a Sometimes in a type of its own is taken out of it" internal/validation/form/form.go \
-    's/\(!found \|\| types\.Identical/(false || types.Identical/; s/inner, found := bare\(f\.Type\(\)\)/inner, _ := bare(f.Type())/' \
+    's/if !found \|\| !f\.Embedded/if !f.Embedded/; s/inner, found := bare\(f\.Type\(\)\)/inner, _ := bare(f.Type())/' \
     go test -count=1 ./validationform
 control "a field gets the type that it has" internal/validation/form/form.go \
-    's/ \|\| types\.Identical\(whole, f\.Type\(\)\)//' \
+    's/ \|\| !f\.Embedded\(\) && types\.Identical\(whole, f\.Type\(\)\)//' \
     go test -count=1 ./validationform
 control "an embedded Sometimes gets the type that it has" internal/validation/form/form.go \
-    's/if !f\.Embedded\(\) && \(!found/if (!found/' \
+    's/!found \|\| !f\.Embedded\(\) && types/!found || types/' \
     go test -count=1 ./validationform
 control "a Sometimes stays inside a Sometimes" internal/validation/form/form.go \
     's/inner, _ := bare\(value\)\n\t\treturn inner, true/return value, true/' \
@@ -2646,6 +2646,24 @@ control "every escape that Go refuses is a backreference" internal/validation/ar
     go test -count=1 ./validationrule
 control "a number in a class is a backreference" internal/validation/argument/pattern.go \
     's/ && !strings\.Contains\(pattern, "\["\)//' \
+    go test -count=1 ./validationrule
+control "a day ends at the midnight that starts it" internal/validation/rules/date.go \
+    's/"After": +"[^"]*"/"After": "convert the date.Date with its In method, which gives the midnight that starts the day"/' \
+    go test -count=1 ./validationrule
+control "the last day of a rule is only its midnight" internal/validation/rules/date.go \
+    's/"BeforeOrEqual": +"use[^"]*"/"BeforeOrEqual": "convert the date.Date with its In method, which gives the midnight that starts the day"/' \
+    go test -count=1 ./validationrule
+control "a text beside a date is compared by its length" internal/validation/rules/size.go \
+    's/if dates != 0 && measure == form\.Length \{/if dates > 99 {/' \
+    go test -count=1 ./validationrule
+control "a number beside a date is a date" internal/validation/rules/size.go \
+    's/ && measure == form\.Length \{/ {/' \
+    go test -count=1 ./validationrule
+control "an amount beside a number is a bool" internal/validation/rules/size.go \
+    's/; ok \{(\n\t\treturn "give it)/; ok || dates == 0 {$1/' \
+    go test -count=1 ./validationrule
+control "an array of uploads loses its size" internal/validation/rules/rules.go \
+    's/if array, ok := field\.Type\.Underlying\(\)\.\(\*types\.Array\); ok \{/if array, ok := field.Type.Underlying().(*types.Array); ok \&\& array.Len() < 0 {/' \
     go test -count=1 ./validationrule
 
 # The arguments that a rule is built with: the dates of rule.After and the like.

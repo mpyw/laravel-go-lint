@@ -32,7 +32,7 @@ var sizeRules = map[string]string{
 // compared with has to do too.
 var measured = map[form.Measure]string{
 	form.Unmeasured: "has a size",
-	form.Length:     "holds text",
+	form.Length:     "holds text, whose length it compares",
 	form.Value:      "holds a number",
 	form.ItemCount:  "holds a list or a map",
 }
@@ -47,7 +47,22 @@ func sizelessFix(t types.Type) string {
 	}
 	// Only a bool is a basic type without a size.
 	if _, ok := value.Underlying().(*types.Basic); ok {
-		return "remove the rule, or use rule.Accepted if the value must be true"
+		return "remove the rule, or use rule.Accepted or rule.Declined if one value is wrong"
+	}
+
+	return ""
+}
+
+// comparedFix says what to do with a rule that compares a field of that measure with one
+// of type t, which has no size. dated is the rule that compares two dates in the same way,
+// and reads text too. It is empty when the user may mean another check, as on an amount.
+func comparedFix(measure form.Measure, t types.Type, dated string) string {
+	value, dates := form.DatesIn(t)
+	if _, ok := value.Underlying().(*types.Basic); ok {
+		return "give it a field that " + measured[measure]
+	}
+	if dates != 0 && measure == form.Length {
+		return "use rule." + dated + " to compare dates"
 	}
 
 	return ""
@@ -82,8 +97,11 @@ func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
 			format += "; use rule." + dated + " to compare dates"
 		}
 	case against == form.Sizeless:
-		format += because("it compares two sizes, and %s, the type of %s.%s, has none", "give it a field that "+measured[measure])
+		format += ", since it compares two sizes, and %s, the type of %s.%s, has none"
 		args = append(args, other.Type, c.form.Type, other.Path)
+		if fix := comparedFix(measure, other.Type, dated); fix != "" {
+			format += ": " + fix
+		}
 	case measure == against || measure == form.Unmeasured || against == form.Unmeasured:
 		return
 	default:

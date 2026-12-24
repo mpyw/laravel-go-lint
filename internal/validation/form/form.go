@@ -245,7 +245,7 @@ func (p *Problem) Around() (*types.Var, types.Type) {
 	inner, found := bare(f.Type())
 	whole, _ := types.Instantiate(nil, types.Unalias(p.Type).(*types.Named).Origin(), []types.Type{inner}, false)
 	// One in a type with another name stays where it is.
-	if !f.Embedded() && (!found || types.Identical(whole, f.Type())) {
+	if !found || !f.Embedded() && types.Identical(whole, f.Type()) {
 		return nil, nil
 	}
 

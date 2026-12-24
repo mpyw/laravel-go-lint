@@ -12,6 +12,7 @@
 package rules
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/token"
@@ -311,6 +312,10 @@ func (c *check) upload(name string, e ast.Expr, field *form.Field) {
 	if c.uploads && !inEach(field) && form.ListsUploads(field.Type) && c.declares(field) {
 		format = "rule.%s on %s.%s fails for every value, since it checks one upload, not %s: " +
 			"declare the field as []*web.Upload, and put the rule in a rule.Each"
+		if array, ok := field.Type.Underlying().(*types.Array); ok {
+			// The array has room for no more, and a request may give it fewer.
+			format += fmt.Sprintf(", beside a rule.Max(%d)", array.Len())
+		}
 	}
 	if words := schema.TypeWords(format, name, c.form.Type, field.Path, field.Type); words != "" {
 		c.pass.ReportRangef(e, "%s", words)
