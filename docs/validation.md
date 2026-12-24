@@ -1,11 +1,11 @@
 # Validation
 
-The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Most of the mistakes panic on every request to the route, and the analyzers report that panic before the program runs. The rest don't panic. A [database rule](#a-database-rule-on-a-list-a-map-or-a-struct) or an [upload rule](#an-upload-rule-on-a-list) on a wrong field fails every value it is given, with a message that doesn't tell why, and a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each` never fails. A [pattern](#patterns-that-no-text-matches) or a [date layout](#date-layouts) written as PHP writes it matches no text, or only itself.
+The `go.laravel.com/validation` package and its rules are checked today, by two analyzers. Most of the mistakes panic on every request to the route, and the analyzers report that panic before the program runs. The rest don't panic. A [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), an [upload rule](#an-upload-rule-on-a-list), or a [size rule](#a-size-rule-on-a-field-without-a-size) on a wrong field fails every value it is given, with a message that doesn't tell why, and a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each` never fails. A [pattern](#patterns-that-no-text-matches) or a [date layout](#date-layouts) written as PHP writes it matches no text, or only itself.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`validationform`](#validationform) | Mistakes in how a form's struct is built: a [`validation.Sometimes`](#misplaced-sometimes) that isn't the type of a struct's named field, and a [`Rules` method](#a-rules-method-that-cant-be-called) that validation can't call |
-| [`validationrule`](#validationrule) | Mistakes in how a form's rules are written: [patterns](#patterns) that don't compile, or that [no text matches](#patterns-that-no-text-matches), a [value](#dates-to-compare-with) that `rule.After` and the like refuse, a [layout](#date-layouts) of `rule.DateFormat` without a date or a time, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, and an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list |
+| [`validationrule`](#validationrule) | Mistakes in how a form's rules are written: [patterns](#patterns) that don't compile, or that [no text matches](#patterns-that-no-text-matches), a [value](#dates-to-compare-with) that `rule.After` and the like refuse, a [layout](#date-layouts) of `rule.DateFormat` without a date or a time, [field pointers](#field-pointers) that `validation.For` refuses, a [`rule.Each`](#ruleeach-on-a-field-without-items) on a field without items, a [database rule](#a-database-rule-on-a-list-a-map-or-a-struct), such as `rule.Exists`, on a field that it can't compare with a column, a [`rule.Distinct`](#ruledistinct-outside-ruleeach) outside `rule.Each`, an [upload rule](#an-upload-rule-on-a-list), such as `rule.Image`, on a list, and a [size rule](#a-size-rule-on-a-field-without-a-size), such as `rule.Max` or `rule.GT`, on a field without a size, or on two that it can't compare |
 
 ## What it reports
 
@@ -763,6 +763,85 @@ rule.Field(&form.Photos, rule.Max(10), rule.Each(rule.Image, rule.Max(2048)))
 | Which types are reported | A slice, an array, and a map, of any elements, also behind a pointer or in a `validation.Sometimes`. A field that is missing or null has no value, so the rule doesn't run |
 | When the report names `rule.Each` | When a request can bind an upload to each element: in a `[]*web.Upload`, and in a map of `*web.Upload` with string keys. A request with a list of uploads for an array, or for a list type of your own, is refused before the rules run: use a `[]*web.Upload`. Calls of `QueryInto` and `validation.Validate` have no uploads that the rules can read, so it isn't named there |
 
+#### A size rule on a field without a size
+
+`rule.Min`, `rule.Max`, `rule.Between`, and `rule.Size` measure a field by its type: a text by its characters, a number by its value, a list or a map by its items, and an upload in kilobytes. A `bool` or a `time.Time` has no size, so the rule fails for every value, and the user sees a message such as `The starts at field must be at least 1 characters.`.
+
+`rule.GT`, `rule.GTE`, `rule.LT`, and `rule.LTE` compare the sizes of two fields, which must be measured by the same thing. A number is never greater than a text, however short the text is.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type StoreEvent struct {
+	Public   bool      `json:"public"`
+	StartsAt time.Time `json:"starts_at"`
+	EndsAt   time.Time `json:"ends_at"`
+}
+
+var form StoreEvent
+validation.For(&form,
+	rule.Field(&form.Public, rule.Max(1)),
+)
+```
+
+</td>
+<td><code>rule.Max on requests.StoreEvent.public fails for every value: it needs a size, and bool has none</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type StoreEvent struct {
+	StartsAt time.Time `json:"starts_at"`
+	EndsAt   time.Time `json:"ends_at"`
+}
+
+var form StoreEvent
+validation.For(&form,
+	rule.Field(&form.EndsAt, rule.GT(&form.StartsAt)),
+)
+```
+
+</td>
+<td><code>rule.GT on requests.StoreEvent.ends_at fails for every value: it needs a size, and time.Time has none; use rule.After to compare dates</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type StoreOffer struct {
+	Minimum string `json:"minimum"`
+	Maximum int    `json:"maximum"`
+}
+
+var form StoreOffer
+validation.For(&form,
+	rule.Field(&form.Maximum, rule.GT(&form.Minimum)),
+)
+```
+
+</td>
+<td><code>rule.GT on requests.StoreOffer.maximum fails for every value: it can't compare the value of int with the length of string</code></td>
+</tr>
+</tbody>
+</table>
+
+The framework has no message that tells what is wrong, so the report is in the linter's own words, at the rule.
+
+| Question | Answer |
+| --- | --- |
+| Which types have no size | A `bool`, a type made from one, a `time.Time`, a `date.Date`, and any other struct that reads text, such as a `netip.Addr`, but for the two numbers below, also behind a pointer or in a `validation.Sometimes` |
+| Which types are measured, and by what | A string by its length, an integer, a float, a `numeric.Decimal`, and a `big.Int` by their value, and a slice, an array, and a map by the number of their items. A `uuid.UUID` is an array, so its size is always 16 |
+| Does another rule on the field change that | No. `rule.Integer` or `rule.Numeric` on a `string` leaves it measured by its length. To compare numbers, give the field a number's type |
+| When the report names another rule | When `rule.GT` or the like has two fields that are both a `time.Time`, or both a `date.Date`. `rule.After` and its siblings compare those |
+| What a field without a value does | The framework doesn't check one that is missing or null. A `false` is a value |
+
 ## When it stays silent
 
 ### Silent cases of `validationform`
@@ -1100,6 +1179,35 @@ validation.For(&form, rule.Field(&form.Photos, image))
 <td>
 
 ```go
+var form struct {
+	Limit any
+	Count int
+}
+validation.For(&form,
+	rule.Field(&form.Limit, rule.Max(10), rule.GT(&form.Count)),
+)
+```
+
+</td>
+<td>The framework measures the value that the interface holds.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Address struct{ City, Street string }
+
+var form struct{ Shipping Address }
+r.ValidateInto(&form, rule.Field(&form.Shipping, rule.Min(1)))
+```
+
+</td>
+<td>A request gives the rule the struct as a map, and the rule counts its keys. In <code>validation.Validate</code> it fails for every value.</td>
+</tr>
+<tr>
+<td>
+
+```go
 type StoreOrder struct {
 	Shipping struct{ City string }
 }
@@ -1172,6 +1280,7 @@ func (f *StorePage[T]) Rules() validation.Rules {
 | Database rules | [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/unsure.go) |
 | `rule.Distinct` | [`distinct.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/distinct.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/unsure.go) |
 | Upload rules | [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/unsure.go) |
+| Size rules | [`size.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/size/size.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/size/unsure.go) |
 
 ## How it is checked
 
@@ -1180,6 +1289,7 @@ func (f *StorePage[T]) Rules() validation.Rules {
 | [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/validation) | The oracle runs each case of [`regex.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/regex.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/regex/imports.go), [`moment.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/moment/moment.go), [`sometimes.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/sometimes/sometimes.go), [`pointer.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/pointer/pointer.go), and [`each.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
 | [Database rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/dbrule_test.go) | Each case of [`database.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/database/database.go) runs without a database. A rule with a report must fail all the same, and one without must ask for the database. |
 | [`rule.Distinct` and upload rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/listrule_test.go) | Each case of [`distinct.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/distinct/distinct.go) runs with a repeat in its value. A rule with a report must pass all the same, and one without must fail. Each case of [`upload.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/upload/upload.go) is given a request with images. A rule with a report must fail all the same, and one without must pass. |
+| [Size rules](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/size_test.go) | Each case of [`size.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/size/size.go) runs with values of the size 1, 2, and 3. A rule with a report must fail all three, and one without must pass one and fail another. |
 | [Layouts, and patterns that no text matches](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/argument_test.go) | Each case of [`layout.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/layout/layout.go) and [`delimiter.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/validation/delimiter/delimiter.go) is given texts. A `rule.DateFormat` with a report must accept its layouts and none of the dates, in many forms. A `rule.Regex` with a report must fail every text, a `rule.NotRegex` with one must pass them, and each pattern that a report says to write must match. |
 | [Random patterns](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/argument/pattern_test.go) | Go's `regexp` matches patterns made at random with every short text. A pattern that the analyzer reports must match none. |
 | [Random forms](https://github.com/mpyw/laravel-go-lint/blob/main/internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes` or the `Rules` method that the analyzer finds, and on none when it finds none. |
