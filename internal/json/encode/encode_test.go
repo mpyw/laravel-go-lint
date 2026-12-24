@@ -145,7 +145,7 @@ func encodeTypes(r *rand.Rand, n int) string {
 			}
 			used[name] = true
 			tag := ""
-			switch r.IntN(20) {
+			switch r.IntN(22) {
 			case 0:
 				tag = "-"
 			case 1, 2:
@@ -156,6 +156,8 @@ func encodeTypes(r *rand.Rand, n int) string {
 				tag = ",omitempty"
 			case 5:
 				tag = ",format:iso"
+			case 6:
+				tag = pick(",string", ",omitempty,string")
 			}
 			unexported := strings.ToLower(name) == name
 			if tag != "" && (r.IntN(3) == 0 || !unexported) && (tag != ",format:iso" || r.IntN(3) == 0) {
@@ -264,9 +266,23 @@ func TestFindAgreesWithJSON(t *testing.T) {
 	}
 	t.Logf("outcomes: %v", counts)
 	// The first words of the reasons: "" is of a type without a form.
-	for _, kind := range []string{"silent", "", "no", "Go", "unexported", "embedded"} {
+	for _, kind := range []string{"silent", "", "no", "Go", "unexported", "embedded", "invalid"} {
 		if counts[kind] < 3 {
 			t.Errorf("only %d types end in %q: %v", counts[kind], kind, counts)
+		}
+	}
+}
+
+// TestFindIsSilentOnATypeParameter reads types that a string option, or what they hold,
+// fails for some type arguments only.
+func TestFindIsSilentOnATypeParameter(t *testing.T) {
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.NeedTypes | packages.NeedName | packages.NeedImports}, "./testdata/shapes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"Box", "Quoted"} {
+		if failure := Find(pkgs[0].Types.Scope().Lookup(name).Type()); failure != nil {
+			t.Errorf("Find gives %+v for %s", failure, name)
 		}
 	}
 }

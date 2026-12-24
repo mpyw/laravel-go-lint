@@ -1,11 +1,11 @@
 # Queues and workflows
 
-The types of the jobs that `go.laravel.com/queue` is given, and of the workflows that `go.laravel.com/workflow` is given, are checked today, by one analyzer each. The framework looks up the methods of both by name while the program runs, so a type with a method that it can't find compiles.
+The types of the jobs that `go.laravel.com/queue` is given, and of the workflows that `go.laravel.com/workflow` is given, are checked today, by one analyzer each, and so are the names of a workflow's steps. The framework looks up the methods of both by name while the program runs, so a type with a method that it can't find compiles.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls |
-| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, and an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls |
+| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls |
+| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, and an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls |
 
 ## What it reports
 
@@ -165,9 +165,170 @@ The analyzer reads the jobs given to these:
 | `schedule` | `Job` of the `*schedule.Schedule` that a function gets |
 | `laravel` | `ListenQueued`, whose job is what its function returns |
 
-A job that the queue can run may still fail each dispatch, when JSON can't hold one of its fields, such as a `time.Duration`. [`jsonvalue`](json.md#jsonvalue) reports that.
+A job that the queue can run may still fail each dispatch, when JSON can't hold one of its fields, such as a `time.Duration`. [`jsontype`](json.md#jsontype) reports that.
 
 `Bulk`, chains, and batches take a slice such as `[]jobs.ImportChunk` as the jobs in it. They do so only when the slice's type has no name: a `type Chunks []ImportChunk` is one value, and no job.
+
+#### A listed job that stops the boot
+
+`laravel.New` refuses to boot with such a type in its list, and the report is the framework's error. A type with several of the mistakes below has a report for each, as the framework gives an error for each. Some other mistakes stop the boot and aren't checked yet: an empty `JobName`, a `queue` tag that the queue refuses, a negative `UniqueFor`, and a `MaxWait` shorter than `DebounceFor`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type SendMail struct{ To string }
+
+func (j *SendMail) Handle(ctx context.Context) error { return nil }
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{SendMail{}}}
+}
+```
+
+</td>
+<td><code>requests.SendMail isn't a job or a callback: give it a method Handle(ctx context.Context) error</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type SendMail struct{}
+
+func (SendMail) Handle(ctx context.Context) error { return nil }
+
+func (SendMail) Failed(err error) error { return nil }
+
+var All = []any{SendMail{}}
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: All}
+}
+```
+
+</td>
+<td><code>the method requests.SendMail.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type SyncContacts struct{}
+
+func (SyncContacts) Handle(ctx context.Context) error { return nil }
+
+func (SyncContacts) Middleware(ctx context.Context) []queue.Middleware { return nil }
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{SyncContacts{}}}
+}
+```
+
+</td>
+<td><code>the method requests.SyncContacts.Middleware has the wrong signature: it takes no arguments and returns []queue.Middleware</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type UpdateIndex struct{ ID int64 }
+
+func (UpdateIndex) Handle(ctx context.Context) error { return nil }
+
+func (j UpdateIndex) UniqueID() int64 { return j.ID }
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{UpdateIndex{}}}
+}
+```
+
+</td>
+<td><code>the method requests.UpdateIndex.UniqueID has the wrong signature: it takes no arguments and returns a string</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type ImportFailed struct{}
+
+func (ImportFailed) Catch(ctx context.Context) error { return nil }
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{ImportFailed{}}}
+}
+```
+
+</td>
+<td><code>the method requests.ImportFailed.Catch has the wrong signature: it takes (ctx context.Context, err error) or (ctx context.Context, batch *queue.Batch, err error) and returns an error</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Import struct{}
+
+func (Import) Handle(ctx context.Context) error { return nil }
+
+func (Import) Finally(ctx context.Context) error { return nil }
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{Import{}}}
+}
+```
+
+</td>
+<td><code>requests.Import is a job and a callback: give its Then, Catch, or Finally to a type of its own</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type UpdateIndex struct{}
+
+func (UpdateIndex) Handle(ctx context.Context) error { return nil }
+
+func (UpdateIndex) JobOptions() queue.Options {
+	return queue.Options{Unique: true, DebounceFor: 30 * time.Second}
+}
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{UpdateIndex{}}}
+}
+```
+
+</td>
+<td><code>the job requests.UpdateIndex can't be both unique and debounced: choose Unique or UniqueFor to keep the first dispatch, or DebounceFor to keep the latest</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{nil}}
+}
+```
+
+</td>
+<td><code>a job is nil: list a value of each job type, such as jobs.ProcessPodcast{}</code></td>
+</tr>
+</tbody>
+</table>
+
+The analyzer reads these lists:
+
+| List | Report at |
+| --- | --- |
+| A literal in `laravel.Options{Jobs: []any{...}}` | The value |
+| The arguments of `(*laravel.Registrar).Jobs` | The value |
+| A variable in `laravel.Options{Jobs: jobs.All}`, of any package, that starts as a literal and that its package doesn't change. A change in another package isn't seen | The variable, since the list may be in another package |
+| The job of `laravel.ListenQueued`, which the listener lists itself | The function that makes it |
+
+A job may be both listed and dispatched. When its `Handle` can't be called, the list has the framework's error, and [each dispatch](#a-job-that-the-queue-cant-run) says why in the analyzer's own words: a pointer has to go in both places. A mistake in another method has a report only where the job is listed. A job of `laravel.ListenQueued` has one report.
 
 #### A method that the queue never calls
 
@@ -441,7 +602,126 @@ The analyzer reads the workflows given to these:
 | Package | Functions and fields |
 | --- | --- |
 | `workflow` | `Start` and `StartOnce`, and the same methods of what `workflow.OnQueue` and the like return |
-| `laravel` | A list written in `laravel.Options{Workflows: []any{...}}`, and `(*laravel.Registrar).Workflows` |
+| `laravel` | A list written in `laravel.Options{Workflows: []any{...}}`, or in a variable, as in `laravel.Options{Workflows: workflows.All}`, and `(*laravel.Registrar).Workflows` |
+
+#### A name that a workflow reaches twice
+
+A run finds the recorded result of a step by its name. So each step, named sleep, and token has one name in a run, and the run fails when it reaches one a second time. The report is the framework's error, without the workflow's name before it.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Remind struct{ Email string }
+
+func (w Remind) send(ctx context.Context) error { return nil }
+
+func (w Remind) Handle(run *workflow.Run) error {
+	if err := run.Do("send", w.send); err != nil {
+		return err
+	}
+	if err := run.Sleep(24 * time.Hour); err != nil {
+		return err
+	}
+
+	return run.Do("send", w.send)
+}
+```
+
+</td>
+<td><code>the step `send` runs twice: give each step its own name</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Remind struct{ Email string }
+
+func (w Remind) send(ctx context.Context) error { return nil }
+
+func (w Remind) Handle(run *workflow.Run) error {
+	for range 3 {
+		if err := run.Do("send", w.send); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+```
+
+</td>
+<td><code>the step `send` runs twice: give each step its own name</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Trial struct{}
+
+func (Trial) Handle(run *workflow.Run) error {
+	if err := run.Sleep(24*time.Hour, workflow.Named("grace")); err != nil {
+		return err
+	}
+
+	return run.Sleep(48*time.Hour, workflow.Named("grace"))
+}
+```
+
+</td>
+<td><code>the sleep `grace` is reached twice: give each sleep its own name</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Release struct{}
+
+func (Release) Handle(run *workflow.Run) error {
+	if _, err := run.WaitFor(workflow.Token[string]("release.approved")); err != nil {
+		return err
+	}
+	_, _, err := run.WaitWithin(workflow.Token[string]("release.approved"), time.Hour)
+
+	return err
+}
+```
+
+</td>
+<td><code>the token `release.approved` is waited for twice: give each wait its own token</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Release struct{}
+
+func (Release) Handle(run *workflow.Run) error {
+	for range 2 {
+		if _, err := run.Inbox(workflow.Token[int]("release.votes")).Next(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+```
+
+</td>
+<td><code>the inbox read `release.votes #1` is reached twice: read each token's inbox once</code></td>
+</tr>
+</tbody>
+</table>
+
+`Step`, `Do`, and `Go` share their names, as do `Sleep` and `SleepUntil`, and `WaitFor` and `WaitWithin`. The analyzer reads every function that has a `*workflow.Run` in a variable, not only `Handle`. It reports only what is certain:
+
+- two calls in one block, with nothing between them that may leave it but an error check, `if err != nil { ... }`
+- a call in a `for range` over a constant number of 2 or more, or over a literal of two or more elements, with nothing in the loop that may end it but an error check
 
 #### A method that the framework never calls
 
@@ -589,7 +869,7 @@ queue.NewBatch(Import{}).Then(ImportFinished{}).Dispatch(r)
 ```
 
 </td>
-<td>A callback is no job. Only <code>jsonvalue</code> reads the callbacks of a batch or a chain.</td>
+<td>A callback is no job. Only <code>jsontype</code> reads the callbacks of a batch or a chain.</td>
 </tr>
 <tr>
 <td>
@@ -609,7 +889,7 @@ func options() laravel.Options {
 ```
 
 </td>
-<td>A list in a variable isn't followed. A dispatch of the job is reported.</td>
+<td>A method that is never called isn't looked for in a list in a variable, only a job that stops the boot. A dispatch of the job is reported.</td>
 </tr>
 <tr>
 <td>
@@ -692,10 +972,66 @@ func (*SendMail) JobOptions() queue.Options { return queue.Options{Tries: 5} }
 </td>
 <td>Nothing gives the job to the queue as a value.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type SendMail struct{}
+
+func (SendMail) Handle(ctx context.Context) error { return nil }
+
+func (SendMail) Failed(err error) error { return nil }
+
+queue.Dispatch(r, SendMail{})
+```
+
+</td>
+<td>The dispatch fails, but only the list has a report of a method besides <code>Handle</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type SendMail struct{}
+
+func (*SendMail) Handle(ctx context.Context) error { return nil }
+
+var All = []any{}
+
+func init() { All = []any{SendMail{}} }
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: All}
+}
+```
+
+</td>
+<td>The list is assigned after it starts. One given with <code>...</code>, or made by <code>append</code>, isn't read either.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type SendMail struct{ Wait time.Duration }
+
+func (SendMail) Handle(ctx context.Context) error { return nil }
+
+func (j SendMail) JobOptions() queue.Options {
+	return queue.Options{Unique: true, DebounceFor: j.Wait}
+}
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{SendMail{}}}
+}
+```
+
+</td>
+<td>The options depend on the job. They are read only when <code>JobOptions</code> returns a literal with constants, in the package that has the list.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods.
+The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, in [`boot`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/boot) for listed ones that stop the boot, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods.
 
 ### Silent cases of `workflow`
 
@@ -761,7 +1097,9 @@ type Checkout struct{}
 
 func (*Checkout) Handle(run *workflow.Run) error { return nil }
 
-var All = []any{Checkout{}}
+var All = []any{}
+
+func init() { All = []any{Checkout{}} }
 
 func options() laravel.Options {
 	return laravel.Options{Workflows: All}
@@ -769,7 +1107,7 @@ func options() laravel.Options {
 ```
 
 </td>
-<td>A list in a variable isn't followed. A start of the workflow is reported.</td>
+<td>The list is assigned after it starts. A start of the workflow is reported.</td>
 </tr>
 <tr>
 <td>
@@ -822,16 +1160,143 @@ workflow.Start(r, Checkout{})
 </td>
 <td>An empty name stops the boot too. It isn't checked yet.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Charge struct{}
+
+func (Charge) card(ctx context.Context) error { return nil }
+
+func (w Charge) Handle(run *workflow.Run) error {
+	if err := run.Do("charge", w.card); err == nil {
+		return nil
+	}
+
+	return run.Do("charge", w.card)
+}
+```
+
+</td>
+<td>The second step runs only when the first fails. The run fails then too, but it may never get there.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Charge struct{}
+
+func (Charge) card(ctx context.Context) error { return nil }
+
+func (w Charge) Handle(run *workflow.Run) error {
+	for range 3 {
+		if err := run.Do("charge", w.card); err == nil {
+			break
+		}
+	}
+
+	return nil
+}
+```
+
+</td>
+<td>The loop may end after one step.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Pay struct{ Card bool }
+
+func (Pay) take(ctx context.Context) error { return nil }
+
+func (w Pay) Handle(run *workflow.Run) error {
+	if w.Card {
+		return run.Do("pay", w.take)
+	}
+
+	return run.Do("pay", w.take)
+}
+```
+
+</td>
+<td>Only one of the two runs.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Ship struct{ Orders []int64 }
+
+func (Ship) send(ctx context.Context) error { return nil }
+
+func (w Ship) Handle(run *workflow.Run) error {
+	for range w.Orders {
+		if err := run.Do("ship", w.send); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+```
+
+</td>
+<td>The loop may run once, or never. A <code>for i := 0; i &lt; 3; i++</code> isn't read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Remind struct{ Step string }
+
+func (Remind) send(ctx context.Context) error { return nil }
+
+func (w Remind) Handle(run *workflow.Run) error {
+	if err := run.Do(w.Step, w.send); err != nil {
+		return err
+	}
+
+	return run.Do(w.Step, w.send)
+}
+```
+
+</td>
+<td>The name isn't a constant. A token that a function makes, such as <code>Decision(w.ID)</code>, is the same.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Release struct{}
+
+func (Release) Handle(run *workflow.Run) error {
+	inbox := run.Inbox(workflow.Token[int]("release.votes"))
+	for range 2 {
+		if _, err := inbox.Next(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+```
+
+</td>
+<td>One inbox numbers its reads, so each has a name of its own. Two inboxes of one token in variables aren't checked yet.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`.
+The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`.
 
 ## How it is checked
 
 | Check | What it shows |
 | --- | --- |
 | [Jobs that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/handle) | The oracle dispatches each on an application that doesn't list it, and on one that does. Both must fail with an error of its type. Each case without a report must be dispatched and run. |
+| [Listed jobs that stop the boot](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/boot) | The oracle boots an application with each. It must fail with the words of the reports, whole, and with no other error, and boot in each case without one. |
+| [Names that a workflow reaches twice](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) | The oracle runs a workflow with each. The run must fail with the words of the report after the workflow's name, and not for a repeated name in a case without one. |
 | [Listed workflows that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) | The oracle boots an application with each. It must fail with the words of the report, whole, and boot in each case without one. |
 | [Starts of workflows that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) | The oracle starts each on an application that doesn't list it, and boots one that does. Both must fail with an error of its type. Each case without a report must start. |
 | Optional methods, of [jobs](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/optional) and [workflows](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) | The oracle runs each job and each workflow. The framework must call every optional method that the type or its pointer has, but for those with a report. |
@@ -842,10 +1307,9 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 
 ## What is still planned
 
-- A listed job type that stops the boot, such as one whose `Failed` or `Middleware` has the wrong signature, and two listed types with one name
+- A job whose `JobName` returns an empty string, and two listed jobs with one name
 - A job that is listed as a value and dispatched as a pointer, or the reverse, in one package
 - A workflow whose `WorkflowName` returns an empty string, and two listed workflows with one name
-- A workflow that reaches one step, sleep, wait, or inbox name twice
 - Chains and batches nested in a way that the queue refuses, and callbacks without the method that their place calls
 - `queue:"model"` tags that the queue refuses, and a dispatched model without an ID
 

@@ -1,4 +1,4 @@
-package jsonvalue_test
+package consoleprompt_test
 
 import (
 	"path/filepath"
@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/mpyw/laravel-go-lint/jsonvalue"
+	"github.com/mpyw/laravel-go-lint/consoleprompt"
 )
 
 func TestAnalyzer(t *testing.T) {
@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, jsonvalue.Analyzer, "example.com/app/json/encode")
+	analysistest.Run(t, dir, consoleprompt.Analyzer, "example.com/app/app/prompted")
 }

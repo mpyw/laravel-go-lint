@@ -1,6 +1,6 @@
-// Package workflow reports the values that a program lists or starts as workflows
-// and that the framework can't run, such as a value whose Handle has a pointer
-// receiver.
+// Package workflow reports the values that a program starts as workflows and that the
+// framework can't run, such as a value whose Handle has a pointer receiver. It gives
+// the errors for a listed one to package boot.
 package workflow
 
 import (
@@ -13,29 +13,30 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
 
-// Run reports each of workflows that the framework refuses. A listed one stops the
-// boot, and the report is its error. A start of one fails too, but the error depends
+// Run reports each start of a workflow that the framework refuses. The error depends
 // on laravel.Options.Workflows: a type that isn't there is unknown to the start
 // (definitionOf, workflow/workflow.go:274), and one that is there stops the boot. So
-// that report says in our words what is true of both.
+// the report says in our words what is true of both.
 func Run(pass *analysis.Pass, workflows []dispatch.Value) {
 	for _, workflow := range workflows {
-		if workflow.Type == types.Typ[types.UntypedNil] {
-			pass.ReportRangef(workflow.At, "a workflow is nil: list a value of each workflow type, such as workflows.OnboardUser{}")
+		_, start := refusal(workflow)
+		if workflow.How == dispatch.Listed || start == "" {
 			continue
 		}
-		boot, start := refusal(workflow)
-		if boot == "" {
-			continue
-		}
-		format := "every start of %s fails, since " + start
-		if workflow.How == dispatch.Listed {
-			format = boot
-		}
-		if words := schema.TypeWords(format, workflow.Type); words != "" {
+		if words := schema.TypeWords("every start of %s fails, since "+start, workflow.Type); words != "" {
 			pass.ReportRangef(workflow.At, "%s", words)
 		}
 	}
+}
+
+// Refusals gives the error that stops the boot when a value of type t is listed, with
+// %s for t, or none.
+func Refusals(t types.Type) []string {
+	if boot, _ := refusal(dispatch.Value{Type: t}); boot != "" {
+		return []string{boot}
+	}
+
+	return nil
 }
 
 const (

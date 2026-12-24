@@ -95,7 +95,7 @@ func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
 	if method == nil {
 		return true
 	}
-	literal := returned(pass, method.Origin())
+	literal := Returned(pass, method.Origin())
 	if literal == nil {
 		return false
 	}
@@ -109,10 +109,10 @@ func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
 	return true
 }
 
-// returned gives the literal that method returns, or nil when it does anything
+// Returned gives the literal that method returns, or nil when it does anything
 // else, or when another package declares it. A return without a value gives the
 // zero value, as an empty literal does.
-func returned(pass *analysis.Pass, method *types.Func) *ast.CompositeLit {
+func Returned(pass *analysis.Pass, method *types.Func) *ast.CompositeLit {
 	for _, file := range pass.Files {
 		for _, decl := range file.Decls {
 			fd, ok := decl.(*ast.FuncDecl)

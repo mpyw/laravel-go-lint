@@ -96,15 +96,6 @@ func (Zero) JobOptions() (options queue.Options) { return }
 // UniqueID tells the jobs apart.
 func (*Zero) UniqueID() string { return "a" }
 
-// A Broken can't run.
-type Broken struct{}
-
-// Handle runs the job.
-func (*Broken) Handle(context.Context) error { return nil }
-
-// JobOptions gives the job five tries.
-func (*Broken) JobOptions() queue.Options { return queue.Options{Tries: 5} }
-
 // An Unused is dispatched nowhere.
 type Unused struct{}
 
@@ -126,7 +117,7 @@ func generic[T any](ctx context.Context) {
 
 // Unsure are the jobs that have no report, although the framework calls none of
 // their methods with a pointer receiver.
-func Unsure(ctx context.Context, app *laravel.Registrar) {
+func Unsure(ctx context.Context) {
 	_, _ = queue.Dispatch(ctx, Renamed{})
 	_, _ = queue.Dispatch(ctx, Plain{})
 	_, _ = queue.Dispatch(ctx, Timed{})
@@ -137,10 +128,6 @@ func Unsure(ctx context.Context, app *laravel.Registrar) {
 
 	// Dispatches has the report of this type.
 	_, _ = queue.Dispatch(ctx, Retried{ID: 2})
-
-	// The boot fails on it, and nothing here dispatches it.
-	_ = laravel.Options{Jobs: []any{Broken{}, nil}}
-	app.Jobs(Broken{})
 
 	_ = laravel.Options{Jobs: All}
 	_ = []*laravel.Options{{Jobs: []any{Unused{}}}}
