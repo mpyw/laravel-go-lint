@@ -837,7 +837,7 @@ control "a tag's words with a type that isn't known are reported" modeltag/model
     's/if !ok \|\| words == "" \{/if !ok {/' \
     go test -count=1 -run TestAnalyzer ./modeltag
 control "a Sometimes in a named field is misplaced" internal/validation/form/form.go \
-    's/if !direct && /if /' \
+    's/if !direct \{/if true {/' \
     go test -count=1 ./validationform
 control "a Sometimes may hold a Sometimes" internal/validation/form/form.go \
     's/w\.visit\(value, false, /w.visit(value, true, /' \
@@ -870,7 +870,7 @@ control "the Rules method of a type that reads text is no problem" internal/vali
     's/return mayHaveMethod\(t, "Rules"\)/return false/' \
     go test -count=1 ./validationform
 control "two fields of one name are no problem" internal/validation/form/form.go \
-    's/if twice != nil && \(w/if twice != nil \&\& false \&\& (w/' \
+    's/if twice != nil && w\.schema \{/if false {/' \
     go test -count=1 ./validationform
 control "path syntax in a name is no problem" internal/validation/form/form.go \
     's/if w\.schema && f\.hasPathSyntax\(\) \{/if false {/' \
@@ -885,7 +885,7 @@ control "a Rules method that Validate can't call is no problem" internal/validat
     's/ rules != nil \{/ false \&\& rules != nil {/' \
     go test -count=1 ./validationform
 control "a binding call looks for other problems" internal/validation/form/form.go \
-    's/if twice != nil && \(w\.schema \|\| w\.names\) \{/if twice != nil {/' \
+    's/if twice != nil && w\.schema \{/if twice != nil {/' \
     go test -count=1 ./validationform
 control "embedded structs aren't walked" internal/validation/form/form.go \
     's/name == "" && w\.visit\(/name == "" \&\& false \&\& w.visit(/' \
@@ -987,19 +987,19 @@ control "Validate walks as a binding call does" internal/validation/entry/entry.
     's/\{1, validates\}/{1, binds}/' \
     go test -count=1 ./validationform
 control "a form that isn't a struct is walked by every call" internal/validation/entry/entry.go \
-    's/p\.walk != binds && !ok/false \&\& !ok/' \
+    's/g\.point\.walk != binds && !ok/false \&\& !ok/' \
     go test -count=1 ./validationform
 control "a binding function through a variable has a callee" internal/validation/entry/entry.go \
     's/if fn == nil \{/if false {/' \
     go test -count=1 ./validationform
 control "a method of any type with a request's names is read" internal/validation/entry/entry.go \
-    's/points\[fn\.Origin\(\)\.FullName\(\)\]/points[request+fn.Name()]/' \
+    's/name := fn\.Origin\(\)\.FullName\(\)/name := request + fn.Name()/' \
     go test -count=1 ./validationform
 control "the receiver of a method expression is its form" internal/validation/entry/entry.go \
     's/== types\.MethodExpr/== types.FieldVal/' \
     go test -count=1 ./validationform
 control "a call of several results has a form" internal/validation/entry/entry.go \
-    's/if p\.target >= len\(args\) \{/if false \&\& p.target >= len(args) {/' \
+    's/; several \{/; false \&\& several {/' \
     go test -count=1 ./validationform
 control "a form in an interface is known" internal/validation/entry/entry.go \
     's/if !ok \{\n\t\t\treturn nil\n\t\t\}\n\t\tt = /if false \&\& !ok {\n\t\t\treturn nil\n\t\t}\n\t\tt = /' \
@@ -1101,46 +1101,28 @@ control "a call of web.Request looks for a Sometimes after the Rules methods" in
     's/if w\.visit\(t, false, nil, nil\) \|\| /if /' \
     go test -count=1 ./validationform
 control "a call of web.Request reads no other problem before the Rules methods" internal/validation/form/request.go \
-    's/ \|\| \(&requestDoubt\{\}\)\.visit\(t, true, nil\)//' \
+    's/ \|\| \(&bindDoubt\{\}\)\.visit\(t\)//' \
     go test -count=1 ./validationform
-control "a request is authorized before no Rules method" internal/validation/form/request.go \
-    's/if mayHaveMethod\(t, "Authorize"\) && /if false \&\& /' \
-    go test -count=1 ./validationform
-control "no form authorizes the request" internal/validation/form/request.go \
-    's/ && \(!root \|\| !authorizes\(t\)\)//' \
-    go test -count=1 ./validationform
-control "a form's Authorize method may have any signature" internal/validation/form/request.go \
-    's/\(!root \|\| !authorizes\(t\)\)/!root/' \
-    go test -count=1 ./validationform
-control "a struct inside a form may authorize the request" internal/validation/form/request.go \
-    's/\(!root \|\| !authorizes\(t\)\)/!authorizes(t)/' \
-    go test -count=1 ./validationform
-control "a form inside itself may authorize the request" internal/validation/form/request.go \
-    's/if mayHaveMethod\(t, "Authorize"\)/if !contains(d.seen, t) \&\& mayHaveMethod(t, "Authorize")/' \
-    go test -count=1 ./validationform
-control "an Authorize method may take anything" internal/validation/form/request.go \
+control "an Authorize method may take anything" internal/validation/form/authorize.go \
     's/ && isRequest\(params\.At\(0\)\.Type\(\)\)//' \
-    go test -count=1 ./validationform
-control "an Authorize method may take nothing" internal/validation/form/request.go \
+    go test -count=1 ./webform
+control "an Authorize method may take nothing" internal/validation/form/authorize.go \
     's/params\.Len\(\) == 1 && isRequest/isRequest/' \
-    go test -count=1 ./validationform
-control "an Authorize method may give two results" internal/validation/form/request.go \
+    go test -count=1 ./webform
+control "an Authorize method may give two results" internal/validation/form/authorize.go \
     's/ && results\.Len\(\) == 1//' \
-    go test -count=1 ./validationform
-control "an Authorize method may give anything" internal/validation/form/request.go \
+    go test -count=1 ./webform
+control "an Authorize method may give anything" internal/validation/form/authorize.go \
     's/ && isError\(results\.At\(0\)\.Type\(\)\)//' \
+    go test -count=1 ./webform
+control "a call of web.Request walks a tree to its end" internal/validation/form/authorize.go \
+    's/return contains\(wraps, t\) \|\| w\.visit/return !contains(wraps, t) \&\& w.visit/' \
+    go test -count=1 ./webform
+control "a call of web.Request takes two fields of one name" internal/validation/form/authorize.go \
+    's/if twice != nil \{/if false {/' \
     go test -count=1 ./validationform
-control "a field called Authorize is a method" internal/validation/form/request.go \
-    's/if method == nil \{\n\t\treturn false/if method == nil {\n\t\treturn true/' \
-    go test -count=1 ./validationform
-control "a call of web.Request walks a tree to its end" internal/validation/form/request.go \
-    's/return contains\(wraps, t\) \|\| d\.visit/return !contains(wraps, t) \&\& d.visit/' \
-    go test -count=1 ./validationform
-control "a call of web.Request takes two fields of one name" internal/validation/form/form.go \
-    's/\(w\.schema \|\| w\.names\)/w.schema/' \
-    go test -count=1 ./validationform
-control "a call of web.Request looks at no embedded struct" internal/validation/form/request.go \
-    's/if f\.Embedded\(\) && d\.visit/if false \&\& d.visit/' \
+control "a call of web.Request looks at no embedded struct" internal/validation/form/authorize.go \
+    's/if f\.Embedded\(\) && w\.visitEmbed/if false \&\& w.visitEmbed/' \
     go test -count=1 ./validationform
 control "input binds to any type" internal/validation/form/request.go \
     's/return !mayBind\(t\)/return false/' \
@@ -1185,13 +1167,13 @@ control "a call never gives rules" internal/validation/entry/entry.go \
     's/given := /given := false \&\& /' \
     go test -count=1 ./validationform
 control "the name of an error bag is a rule" internal/validation/entry/entry.go \
-    's/given := p\.target >= 0 && /given := /' \
+    's/given := g\.Pointer && /given := /' \
     go test -count=1 ./validationform
 control "the receiver of a method expression is a rule" internal/validation/entry/entry.go \
-    's/len\(Args\(info, call\)\)/len(call.Args)/' \
+    's/len\(Args\(info, g\.call\)\)/len(g.call.Args)/' \
     go test -count=1 ./validationform
 control "a list of rules isn't empty" internal/validation/entry/entry.go \
-    's/p\.target\+1 && !unsure/p.target+1/' \
+    's/g\.point\.target\+1 && !unsure/g.point.target+1/' \
     go test -count=1 ./validationform
 control "a list of rules is empty" internal/validation/entry/entry.go \
     's/if unsure && /if false \&\& unsure \&\& /' \
@@ -1226,17 +1208,11 @@ control "a binding call refuses a name with path syntax" internal/validation/for
 control "a binding call reads the Rules methods of embedded types" internal/validation/form/form.go \
     's/if w\.schema && mayRefuseEmbeds/if mayRefuseEmbeds/' \
     go test -count=1 ./validationform
-control "a call of web.Request goes to no embedded struct tagged -" internal/validation/form/form.go \
-    's/if w\.names && jsonName\(tag\) == "-" \{/if false {/' \
-    go test -count=1 ./validationform
-control "every walk goes to an embedded struct tagged -" internal/validation/form/form.go \
-    's/if w\.names && jsonName/if jsonName/' \
-    go test -count=1 ./validationform
-control "a Sometimes that input can't name is misplaced" internal/validation/form/form.go \
-    's/if !direct && !w\.names \{/if !direct {/' \
+control "a call of web.Request goes to no embedded struct tagged -" internal/validation/form/authorize.go \
+    's/\(name == "" \|\| name == "-"\)/name == ""/' \
     go test -count=1 ./validationform
 control "a call of web.Request goes on past two fields of one name" internal/validation/form/request.go \
-    's/if w\.visit\(t, false, nil, nil\) \{/if w.visit(t, false, nil, nil) \&\& false {/' \
+    's/if a\.visit\(t, nil, authorizeAt\{\}\) \|\| /if a.visit(t, nil, authorizeAt{}) \&\& false || /' \
     go test -count=1 ./validationform
 control "a name that two fields have has path syntax" internal/validation/form/form.go \
     's/case p\.Twice:/case false:/' \
@@ -3228,6 +3204,179 @@ control "a proof file is not imported" proof/LaravelGoLint.lean \
 control "INVARIANTS.md states another total" proof/INVARIANTS.md \
     's/\| Total \| (\d+) \|/"| Total | ".($1+1)." |"/e' \
     python3 -I scripts/check-invariants.py
+# The forms that web.Request is given: their Authorize methods, and the
+# destinations of BindInto and the like.
+control "a form's Authorize method may have any signature" internal/validation/form/authorize.go \
+    's/if !authorizes\(method\) \{/if false {/' \
+    go test -count=1 ./webform
+control "a struct inside a form may authorize the request" internal/validation/form/authorize.go \
+    's/\t\tif at\.nested \{/\t\tif false {/' \
+    go test -count=1 ./webform
+control "no form authorizes the request" internal/validation/form/authorize.go \
+    's/\t\tif at\.nested \{/\t\tif true {/' \
+    go test -count=1 ./webform
+control "an Authorize method that a form has from an embedded struct is its own" internal/validation/form/authorize.go \
+    's/\(own \|\| !runsAuthorize\(t, nil\)\)/(own || true)/' \
+    go test -count=1 ./webform
+control "an Authorize method that a form has from another type is no problem" internal/validation/form/authorize.go \
+    's/\(own \|\| !runsAuthorize\(t, nil\)\)/own/' \
+    go test -count=1 ./webform
+control "a struct seen at the top level is seen inside the form" internal/validation/form/authorize.go \
+    's/s\.nested == at\.nested && //' \
+    go test -count=1 ./webform
+control "a list is no part of a form" internal/validation/form/authorize.go \
+    's/ && !at\.nested \{/ \&\& false {/' \
+    go test -count=1 ./webform
+control "a pointer is inside a form" internal/validation/form/authorize.go \
+    's/; !ok && !at\.nested \{/; (true || ok) \&\& !at.nested {/' \
+    go test -count=1 ./webform
+control "the walk for Authorize methods goes into a Sometimes as a struct" internal/validation/form/authorize.go \
+    's/value := sometimesValue\(t\); value != nil/value := sometimesValue(t); false \&\& value != nil/' \
+    go test -count=1 ./webform
+control "a type parameter has no field of an authorized form" internal/validation/form/authorize.go \
+    's/if isOpen\(t\) && !w\.declared \{/if false {/' \
+    go test -count=1 ./webform
+control "a type parameter hides the Authorize method that a generic type declares after it" internal/validation/form/authorize.go \
+    's/if isOpen\(t\) && !w\.declared \{/if isOpen(t) {/' \
+    go test -count=1 ./webform
+control "a type argument's Authorize method is at the generic type's field" internal/validation/form/authorize.go \
+    's/if w\.declared \|\| f\.Origin\(\) == f \{/if true {/' \
+    go test -count=1 ./webform
+control "a generic type's own Authorize problem is at the field around it" internal/validation/form/authorize.go \
+    's/if d\.found != nil \{/if false {/' \
+    go test -count=1 ./webform
+control "a nested struct is reported where it is embedded" internal/validation/form/authorize.go \
+    's/Authorize: nestedMethod, Places: places\(at\.named\)/Authorize: nestedMethod, Places: places(at.field)/' \
+    go test -count=1 ./webform
+control "a generic type's Authorize method is reported for each instance" internal/validation/form/authorize.go \
+    's/places\(at\.field, method\.Origin\(\)\)\}, t/places(at.field, method)}, t/' \
+    go test -count=1 ./webform
+control "an embedded struct with a name in its tag authorizes the request" internal/validation/form/authorize.go \
+    's/isStruct && \(name == "" \|\| name == "-"\)/isStruct \&\& name != "no"/' \
+    go test -count=1 ./webform
+control "an unexported embedded struct authorizes the request" internal/validation/form/authorize.go \
+    's/f\.Embedded\(\) && f\.Exported\(\) && isStruct/f.Embedded() \&\& isStruct/' \
+    go test -count=1 ./webform
+control "a field of a struct type is embedded" internal/validation/form/authorize.go \
+    's/return f\.Embedded\(\) && f\.Exported\(\) && isStruct/return f.Exported() \&\& isStruct/' \
+    go test -count=1 ./webform
+control "an unexported embedded struct has no Authorize method" internal/validation/form/authorize.go \
+    's/if f\.Exported\(\) \|\| !holdsAuthorize\(inner, nil\) \{/if true {/' \
+    go test -count=1 ./webform
+control "every unexported embedded struct has an Authorize method" internal/validation/form/authorize.go \
+    's/if f\.Exported\(\) \|\| !holdsAuthorize\(inner, nil\) \{/if f.Exported() {/' \
+    go test -count=1 ./webform
+control "a type with two embedded Authorize methods has none" internal/validation/form/authorize.go \
+    's/if f\.Embedded\(\) && holdsAuthorize/if false \&\& holdsAuthorize/' \
+    go test -count=1 ./webform
+control "the Authorize method of a field is the struct's" internal/validation/form/authorize.go \
+    's/if f\.Embedded\(\) && holdsAuthorize/if holdsAuthorize/' \
+    go test -count=1 ./webform
+control "an unexported embedded interface is any type" internal/validation/form/authorize.go \
+    's/case !f\.Exported\(\) && isInterface:/case false:/' \
+    go test -count=1 ./webform
+control "an unexported embedded type may have an Authorize method" internal/validation/form/authorize.go \
+    's/case !f\.Exported\(\):/case false:/' \
+    go test -count=1 ./webform
+control "an embedded list may have an Authorize method" internal/validation/form/authorize.go \
+    's/case !isInterface:/case false:/' \
+    go test -count=1 ./webform
+control "an embedded interface's Authorize method may have any signature" internal/validation/form/authorize.go \
+    's/case !authorizes\(method\):/case false:/' \
+    go test -count=1 ./webform
+control "an embedded interface inside a form authorizes the request" internal/validation/form/authorize.go \
+    's/case at\.nested:/case false:/' \
+    go test -count=1 ./webform
+control "an embedded interface never authorizes the request" internal/validation/form/authorize.go \
+    's/case at\.nested:/case true:/' \
+    go test -count=1 ./webform
+control "the Authorize method of an embedded interface is the form's" internal/validation/form/authorize.go \
+    's/, seen\) \|\| runsInterface\(f\) \{/, seen) {/' \
+    go test -count=1 ./webform
+control "the framework finds the Authorize method of an unexported interface" internal/validation/form/authorize.go \
+    's/if !f\.Embedded\(\) \|\| !f\.Exported\(\) \|\| !types/if !f.Embedded() || !types/' \
+    go test -count=1 ./webform
+control "the Authorize method of an interface's field is embedded" internal/validation/form/authorize.go \
+    's/if !f\.Embedded\(\) \|\| !f\.Exported\(\) \|\| !types/if !f.Exported() || !types/' \
+    go test -count=1 ./webform
+control "the structs that an embedded struct embeds run no Authorize method" internal/validation/form/authorize.go \
+    's/ && runsAuthorize\(deref/ \&\& false \&\& runsAuthorize(deref/' \
+    go test -count=1 ./webform
+control "a call runs no Authorize method on nil" internal/validation/form/request.go \
+    's/ \|\| mayRunOnNil\(t\)//' \
+    go test -count=1 ./validationform
+control "an embedded interface is never nil" internal/validation/form/authorize.go \
+    's/\t\tif runsInterface\(f\) \{/\t\tif false {/' \
+    go test -count=1 ./validationform
+control "an embedded pointer is never nil" internal/validation/form/authorize.go \
+    's/inner != f\.Type\(\) && holdsAuthorize\(inner, nil\)/false/' \
+    go test -count=1 ./validationform
+control "every embedded pointer has an Authorize method" internal/validation/form/authorize.go \
+    's/inner != f\.Type\(\) && holdsAuthorize\(inner, nil\)/inner != f.Type()/' \
+    go test -count=1 ./validationform
+control "a pointer in an embedded struct is never nil" internal/validation/form/authorize.go \
+    's/inner == f\.Type\(\) && mayRunOnNil\(inner\) \|\| //' \
+    go test -count=1 ./validationform
+control "a call of web.Request gets out of a pointer to itself" internal/validation/form/request.go \
+    's/return t == nil/return false/' \
+    go test -count=1 ./webform
+control "an Authorize problem has the words of another" internal/validation/form/form.go \
+    's/case p\.Authorize != "":/case false:/' \
+    go test -count=1 ./webform
+control "validationform reports an Authorize method" validationform/validationform.go \
+    's/return p\.Authorize == ""/return true/' \
+    go test -count=1 ./validationform
+control "webform reports every problem of a form" webform/webform.go \
+    's/return p\.Authorize != ""/return true/' \
+    go test -count=1 ./webform
+control "a conversion of nil is a pointer to a form" internal/web/destination/destination.go \
+    's/null = isNil\(.*\)/null = false/' \
+    go test -count=1 ./webform
+control "a call with a nil is nil" internal/web/destination/destination.go \
+    's/if ok && info\.Types\[call\.Fun\]\.IsType\(\) \{/if ok \&\& len(call.Args) > 0 {/' \
+    go test -count=1 ./webform
+control "a destination in an interface is known" internal/web/destination/destination.go \
+    's/case \*types\.Interface:\n\t\treturn ""/case *types.Interface:/' \
+    go test -count=1 ./webform
+control "a call that validates takes a pointer to anything" internal/web/destination/destination.go \
+    's/!null && \(ok \|\| binds\)/!null \&\& (true || ok)/' \
+    go test -count=1 ./webform
+control "a call that binds needs a struct" internal/web/destination/destination.go \
+    's/!null && \(ok \|\| binds\)/!null \&\& ok/' \
+    go test -count=1 ./webform
+control "a call that binds needs a pointer to a struct in the words of Validate" internal/web/destination/destination.go \
+    's/\tif binds \{\n/\tif false {\n/' \
+    go test -count=1 ./webform
+control "QueryInto needs a destination in the words of Validate" internal/web/destination/destination.go \
+    's/op = "Query"/op = "Validate"/' \
+    go test -count=1 ./webform
+control "validation.Validate needs a destination in the words of web.Request" internal/web/destination/destination.go \
+    's/(CutPrefix\(g\.Function, request\)\n\t\tif) !ok \{/$1 false \&\& !ok {/' \
+    go test -count=1 ./webform
+control "a type argument is the destination" internal/web/destination/destination.go \
+    's/t = types\.NewPointer\(t\)/_ = types.NewPointer(t)/' \
+    go test -count=1 ./webform
+control "a destination whose words aren't known is reported" internal/web/destination/destination.go \
+    's/; words != "" \{/; words != "?" {/' \
+    go test -count=1 ./webform
+control --lean "the Lean model calls every Authorize method" proof/Main.lean \
+    's/method := ← (j\.getObjValAs\? \(Option Bool\) "method")/method := (← $1).map fun _ => true/' \
+    go test -tags leanmodel -count=1 -run TestAuthorizeWalkAgreesWithLean ./internal/validation/form
+control "the Lean model agrees with a struct seen at the top level being seen inside the form" internal/validation/form/authorize.go \
+    's/s\.nested == at\.nested && //' \
+    go test -tags leanmodel -count=1 -run TestAuthorizeWalkAgreesWithLean ./internal/validation/form
+control "generated forms pass with an Authorize method of any signature" internal/validation/form/authorize.go \
+    's/if !authorizes\(method\) \{/if false {/' \
+    go test -tags schemaoracle -count=1 -run TestWalkAgreesWithTheFramework ./internal/validation/form
+control --in-place "the want of an Authorize method isn't what the framework says" testdata/web/authorize/authorize.go \
+    's/so Laravel would ignore it/so Laravel may ignore it/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "the want of a destination isn't what the framework says" testdata/web/target/target.go \
+    's/Validate needs a non-nil pointer/Validate wants a non-nil pointer/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the web page shows a report the analyzer doesn't give" docs/web.md \
+    's/so Laravel would ignore it/so Laravel may ignore it/' \
+    go test -count=1 ./internal/readme
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \

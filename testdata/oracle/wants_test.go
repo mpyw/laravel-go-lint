@@ -38,6 +38,8 @@ var unrun = map[string][]string{
 		"validation/sometimes.Contact", "validation/sometimes.List", "validation/sometimes.Nested",
 		"validation/sometimes.Once", "validation/sometimes.Paired", "validation/sometimes.Sack",
 		"validation/sometimes.Table", "validation/sometimes.Wrapper",
+		"web/authorize.Authorize", "web/authorize.Crate", "web/authorize.StoreCart", "web/authorize.StoreNote", "web/authorize.StoreOrder", "web/authorize.StoreTeam",
+		"web/authorize.Table", "web/authorize.Voter",
 	},
 }
 

@@ -174,7 +174,7 @@ The report is the framework's panic message, without its `validation: ` prefix.
 | What comes first in a form with several mistakes | In `validation.Validate`, a struct's method comes before the names of its fields and what is in them. A call of `web.Request` first looks for a misplaced `Sometimes` in the whole form |
 
 > [!NOTE]
-> A call of `web.Request` looks at the methods once the request is authorized and its input can be read. Before that, it panics on [two fields of one name](#two-fields-of-one-json-name), which are reported, and on an `Authorize` method that it can't call or a field that input can't bind to, such as a `func()`. The analyzer is silent on a form that may have one of the last two. That includes a form that embeds a struct with a correct `Authorize` method, which the analyzer doesn't follow.
+> A call of `web.Request` looks at the methods once the request is authorized and its input can be read. Before that, it panics on [two fields of one name](#two-fields-of-one-json-name), which are reported, on an `Authorize` method that it can't call, which [`webform`](web.md#webform) reports, and on a field that input can't bind to, such as a `func()`, or an `Authorize` method that it runs on nil. This analyzer is silent on a form that has one of the last three, or may.
 
 #### Two fields of one JSON name
 
@@ -1165,10 +1165,10 @@ r.Bind[StoreUser]()
 ```go
 type Guard struct{}
 
-func (Guard) Authorize(r *web.Request) error { return nil }
+func (*Guard) Authorize(r *web.Request) error { return nil }
 
 type StoreOrder struct {
-	Guard
+	*Guard
 	Email string `json:"billing.email"`
 }
 
@@ -1176,7 +1176,7 @@ r.Validate[StoreOrder]()
 ```
 
 </td>
-<td>The analyzer doesn't follow an <code>Authorize</code> method that the form gets from an embedded struct. The framework may panic on it first, though not here.</td>
+<td>The framework first runs the <code>Authorize</code> method of the embedded pointer, which is nil, and panics in other words.</td>
 </tr>
 <tr>
 <td>

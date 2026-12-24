@@ -280,6 +280,26 @@ var (
 )
 `
 
+// The web preamble declares what the web page's examples use. The request is
+// given to the function around an example.
+const webPreamble = `package %s
+
+import (
+	"context"
+
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+)
+
+var (
+	_ context.Context
+	_ validation.Rules
+	_ rule.Check
+	_ *web.Request
+)
+`
+
 // The database preamble declares what the database page's examples use.
 const databasePreamble = `package %s
 
@@ -437,6 +457,7 @@ var (
 	"routes.md":     {routesPreamble, nil, "func _(route *routing.Router) {\n"},
 	"validation.md": {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":   {databasePreamble, nil, ""},
+	"web.md":        {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 }
 
 // split cuts an example into the declarations it opens with and the

@@ -1,6 +1,6 @@
 // Package entry finds the calls that give go.laravel.com a form's type, and
-// reports the validation.Sometimes, the Rules method, or the JSON name in it
-// that such a call panics on.
+// reports what is in it that such a call panics on, such as a misplaced
+// validation.Sometimes.
 package entry
 
 import (
@@ -64,33 +64,65 @@ var points = map[string]point{
 	"go.laravel.com/validation.Validate": {1, validates},
 }
 
-// Run reports each problem of a form that a call gives, once: at the closest of
-// its places that this package declares, and else at the first call that meets
-// it. Without a place, as for []validation.Sometimes[string], the form's type
-// itself has the mistake, or the call does, as one that gives validation.Validate
-// a form whose Rules method takes the request. Then the first such call for each
-// form is reported.
-func Run(pass *analysis.Pass) {
+// A Given is what a call gives a function that walks a form's type.
+type Given struct {
+	// Function is the function's full name.
+	Function string
+	// Form is the function's type argument, the form's type, or the argument that
+	// points to the form, when Pointer is set.
+	Form    ast.Expr
+	Pointer bool
+
+	call  *ast.CallExpr
+	point point
+}
+
+// Of reads call. It reports false when call names no such function, or gives
+// its arguments as one call of several results.
+func Of(info *types.Info, call *ast.CallExpr) (Given, bool) {
+	fn := typeutil.StaticCallee(info, call)
+	if fn == nil {
+		return Given{}, false
+	}
+	name := fn.Origin().FullName()
+	p, ok := points[name]
+	if !ok {
+		return Given{}, false
+	}
+	if p.target < 0 {
+		// No argument has the type, so the call names it.
+		return Given{name, ast.Unparen(call.Fun).(*ast.IndexExpr).Index, false, call, p}, true
+	}
+	if _, several := info.TypeOf(call.Args[0]).(*types.Tuple); several {
+		return Given{}, false
+	}
+
+	return Given{name, Args(info, call)[p.target], true, call, p}, true
+}
+
+// Run reports each problem of a form that a call gives and that reports takes,
+// once: at the closest of its places that this package declares, and else at the
+// first call that meets it. Without a place, as for
+// []validation.Sometimes[string], the form's type itself has the mistake, or the
+// call does, as one that gives validation.Validate a form whose Rules method
+// takes the request. Then the first such call for each form is reported.
+func Run(pass *analysis.Pass, reports func(*form.Problem) bool) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	// The closest places of the problems that are reported.
 	reported := map[types.Object]bool{}
 	var forms typeutil.Map
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
-		fn := typeutil.StaticCallee(pass.TypesInfo, call)
-		if fn == nil {
-			return
-		}
-		p, ok := points[fn.Origin().FullName()]
+		g, ok := Of(pass.TypesInfo, call)
 		if !ok {
 			return
 		}
-		t := p.form(pass.TypesInfo, call)
+		t := g.form(pass.TypesInfo)
 		if t == nil {
 			return
 		}
-		found := p.problem(pass.TypesInfo, call, t)
-		if found == nil {
+		found := g.problem(pass.TypesInfo, t)
+		if found == nil || !reports(found) {
 			return
 		}
 		words := found.Words()
@@ -113,14 +145,14 @@ func Run(pass *analysis.Pass) {
 	})
 }
 
-// problem returns the problem that call panics on in the form t, or nil.
-func (p point) problem(info *types.Info, call *ast.CallExpr, t types.Type) *form.Problem {
+// problem returns the problem that the call panics on in the form t, or nil.
+func (g Given) problem(info *types.Info, t types.Type) *form.Problem {
 	// The rules may be in a list, as in rules..., which may be empty. Then the
 	// form's own Rules method is read, or not.
-	unsure := call.Ellipsis.IsValid()
-	given := p.target >= 0 && len(Args(info, call)) > p.target+1 && !unsure
+	unsure := g.call.Ellipsis.IsValid()
+	given := g.Pointer && len(Args(info, g.call)) > g.point.target+1 && !unsure
 	var found *form.Problem
-	switch p.walk {
+	switch g.point.walk {
 	case binds:
 		return form.Bound(t)
 	case requests:
@@ -145,27 +177,18 @@ func Args(info *types.Info, call *ast.CallExpr) []ast.Expr {
 	return call.Args
 }
 
-// form returns the type of the form that call gives, or nil when it isn't
-// known, or when the framework refuses it before it walks it.
-func (p point) form(info *types.Info, call *ast.CallExpr) types.Type {
-	var t types.Type
-	fun := ast.Unparen(call.Fun)
-	if p.target < 0 {
-		// No argument has the type, so the call names it.
-		t = info.TypeOf(fun.(*ast.IndexExpr).Index)
-	} else {
-		args := Args(info, call)
-		// The arguments may be one call of several results.
-		if p.target >= len(args) {
-			return nil
-		}
-		pointer, ok := info.TypeOf(args[p.target]).Underlying().(*types.Pointer)
+// form returns the type of the form, or nil when it isn't known, or when the
+// framework refuses it before it walks it.
+func (g Given) form(info *types.Info) types.Type {
+	t := info.TypeOf(g.Form)
+	if g.Pointer {
+		pointer, ok := t.Underlying().(*types.Pointer)
 		if !ok {
 			return nil
 		}
 		t = pointer.Elem()
 	}
-	if _, ok := t.Underlying().(*types.Struct); p.walk != binds && !ok {
+	if _, ok := t.Underlying().(*types.Struct); g.point.walk != binds && !ok {
 		return nil
 	}
 

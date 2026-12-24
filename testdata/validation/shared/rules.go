@@ -412,6 +412,48 @@ func (*Regated) Authorize(*web.Request) error { return nil }
 // Rules gives another type than validation.Rules.
 func (*Regated) Rules() []validation.Rule { return nil }
 
+// Barred embeds one by value, which web.Request runs.
+type Barred struct {
+	Gate
+}
+
+// Rules gives another type than validation.Rules.
+func (*Barred) Rules() []validation.Rule { return nil }
+
+// Bolted embeds a struct that embeds one by a pointer that is nil.
+type Bolted struct {
+	Gated
+}
+
+// Rules gives another type than validation.Rules.
+func (*Bolted) Rules() []validation.Rule { return nil }
+
+// Crate has no Authorize method.
+type Crate struct {
+	Count int
+}
+
+// Carried embeds one by a pointer that is nil.
+type Carried struct {
+	*Crate
+}
+
+// Rules gives another type than validation.Rules.
+func (*Carried) Rules() []validation.Rule { return nil }
+
+// Grant is an interface with an Authorize method that web.Request calls.
+type Grant interface {
+	Authorize(*web.Request) error
+}
+
+// Granted embeds one that is nil.
+type Granted struct {
+	Grant
+}
+
+// Rules gives another type than validation.Rules.
+func (*Granted) Rules() []validation.Rule { return nil }
+
 // Inner holds a Gate that isn't embedded in the form.
 type Inner struct {
 	Gates map[string][]*Gate

@@ -781,6 +781,8 @@ var fixtures = map[string]string{
 	"layout":      "validationrule",
 	"delimiter":   "validationrule",
 	"params":      "routeurl",
+	"authorize":   "webform",
+	"target":      "webform",
 }
 
 // silent are the fixture packages whose wants are in our words, since the
