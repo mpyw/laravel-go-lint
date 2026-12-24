@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, and X of the context that every package of the framework takes. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, O of the application area's background work, L of its services and prompts, and X of the context that every package of the framework takes. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -17,7 +17,7 @@ The families A to N are of the model area, `go.laravel.com/model`, P of the fact
 | Open | Nothing checks it. The row says what would. |
 
 A row's evidence column names every check that applies. The status is the strongest one.
-Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in family O under `testdata/app/`, and in family X under `testdata/appcontext/`.
+Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`, in family U under `testdata/auth/`, in family R under `testdata/route/`, in family W under `testdata/web/`, in family J under `testdata/queue/`, in families O and L under `testdata/app/`, and in family X under `testdata/appcontext/`.
 
 > [!NOTE]
 > `relation.go:226-241` is `OrderUnsure`.
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 38 |
-| Oracle | 206 |
-| Test | 78 |
+| Oracle | 212 |
+| Test | 82 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 348 |
+| Total | 358 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -62,7 +62,7 @@ Each link checks one step from the framework to a report.
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
 | S0 | Each diagnostic names a check that fails: with the call's other mistakes fixed, every order the framework may take panics with it, in the framework's words. The first diagnostic of a call is the first panic of some run. A later one need not be (`With("a", "b")` with both wrong). When unsure, the analyzer stays silent. A diagnostic of `builderresult` names no failure, since the framework ignores the call without a message. R10 is its contract. One of a database rule names a failure in our words, since the framework's don't tell what is wrong. K22 is its contract. So does one of an upload rule (K27), a date rule (K40), or a size rule (K35), and one of `rule.Distinct` names a rule that never fails (K26). One of a migration file names a warning, and a migration that never runs (Q29). One of `dbtransaction` names a query outside its transaction, in txbypass's words. Q31 is its contract. | Oracle | `Check.genuine_run`, `Check.head_reports_run`, `Check.stopped_genuine`; `Check.s0_too_strong` refutes "every diagnostic is a first panic". `TestFrameworkPanicsExactlyWhereTheAnalyzersReport`, `TestFrameworkPanicsOnExactlyTheTagsReported`, `TestReaderAgreesWithTheFramework`. |
-| S1 | Every panic and fixed error of `model`, `factory`, `schedule`, `task`, `auth`, `validation/rule`, `routing`, `middleware`, the root package `go.laravel.com`, and the `go.laravel.com` packages the first eight import has one row in `proof/SITES.md`: Reported by analyzers, under rows of this file; Missed, when constants in the user's source can decide it, under issues or items of "Missed reports still open"; Out of scope, when they can't; or Internal, each with its reason. A fixed error includes the words of an error type's `Error` method, and those it builds in a variable that it returns. Each pattern of each want of the fixtures is the words of a row Reported by its analyzer, and a want inside a wrapper's words, such as `the task %s: %s`, counts only when its inner words are too. The wants of the fixture packages `builder`, `database`, `dated`, `distinct`, `upload`, and `size` are in our words (R10, K22, K40, K26, K27, K35), those of `conflict` in the words of `net/http` (R20), those of the packages called `migrations` in the words of a warning (Q29), those of `user` in our words too (U8), and those of `transaction` in the words of txbypass (Q31), and are left out. The words inside `routing.Matches: %v` are `regexp`'s (R24), and need no row. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the packages and the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, a Reported row that no want of its analyzer's fixtures gives the words of, and a want pattern that no Reported row gives the words of. `TestEnumerateFindsRecorders` holds the enumeration to recorders, of its own package and of another, holders, error types, and the shapes it must fail on, `TestReadWantsReadsEveryPattern` to every pattern of a want, and `TestUnreportedPeelsWrappers` to a wrapper's inner words. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there", "a want is the words of no row of SITES.md", "the site list leaves out the imported packages", "the site list leaves out the root package", "a recorder's call isn't a site", "a recorder of another package isn't found", "a recorder of a format parameter isn't found", "an Error method's words aren't sites", "a message an Error method returns in a variable isn't a site", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a variable that starts empty isn't a holder", "a verb with words after it takes words", "a recorder's format doesn't wrap an err", "a recorder's wrapper counts without its inner words", "fmt.Errorf or errors.New as a value is allowed", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", "a wrapper's inner words aren't checked", "the reports of builderresult need rows in SITES.md", "the words of regexp inside routing.Matches's need a row in SITES.md". |
+| S1 | Every panic and fixed error of `model`, `factory`, `schedule`, `task`, `auth`, `validation/rule`, `routing`, `middleware`, the root package `go.laravel.com`, and the `go.laravel.com` packages the first eight import, and of `console`, has one row in `proof/SITES.md`: Reported by analyzers, under rows of this file; Missed, when constants in the user's source can decide it, under issues or items of "Missed reports still open"; Out of scope, when they can't; or Internal, each with its reason. A fixed error includes the words of an error type's `Error` method, and those it builds in a variable that it returns. Each pattern of each want of the fixtures is the words of a row Reported by its analyzer, and a want inside a wrapper's words, such as `the task %s: %s`, counts only when its inner words are too. The wants of the fixture packages `builder`, `database`, `dated`, `distinct`, `upload`, and `size` are in our words (R10, K22, K40, K26, K27, K35), those of `conflict` in the words of `net/http` (R20), those of the packages called `migrations` in the words of a warning (Q29), those of `user` and `registered` in our words too (U8, L1), and those of `transaction` in the words of txbypass (Q31), and are left out. The words inside `routing.Matches: %v` are `regexp`'s (R24), and need no row. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the packages and the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, a Reported row that no want of its analyzer's fixtures gives the words of, and a want pattern that no Reported row gives the words of. `TestEnumerateFindsRecorders` holds the enumeration to recorders, of its own package and of another, holders, error types, and the shapes it must fail on, `TestReadWantsReadsEveryPattern` to every pattern of a want, and `TestUnreportedPeelsWrappers` to a wrapper's inner words. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there", "a want is the words of no row of SITES.md", "the site list leaves out the imported packages", "the site list leaves out the root package", "a recorder's call isn't a site", "a recorder of another package isn't found", "a recorder of a format parameter isn't found", "an Error method's words aren't sites", "a message an Error method returns in a variable isn't a site", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a variable that starts empty isn't a holder", "a verb with words after it takes words", "a recorder's format doesn't wrap an err", "a recorder's wrapper counts without its inner words", "fmt.Errorf or errors.New as a value is allowed", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", "a wrapper's inner words aren't checked", "the reports of builderresult need rows in SITES.md", "the words of regexp inside routing.Matches's need a row in SITES.md". |
 
 ## A. Columns
 
@@ -521,6 +521,23 @@ The application area, `go.laravel.com` and its commands. The `backgroundctx` ana
 | O4 | There is no report where the configuration decides: the memory store of a cache (`cache/memory.go:41`), the log mailer (`mail/transport.go:24`), and a queue that runs or drops its jobs at once (`queue/queue.go:698`) work with a canceled context. | Test | `background/unsure.go` (`Unsure`). Controls "every cache refuses a canceled context", "every queue refuses a canceled context", "every mailer refuses a canceled context". |
 | O5 | The context is the request's when it is a parameter of type `*web.Request` declared around the work, its `Context()`, or a variable that starts as one of these, and nothing assigns it. Such a parameter is taken to have the kernel's context, and the function around the work not to wait for it. A context that the function around the work is given has no report. That of a job or a handler ends before the work may, but a command waits for its work (`laravel/command.go:224`) before it ends its context (`laravel/command.go:182`). | Test | `background/unsure.go` (`Changed`, `Derived`, `Announce`). Controls "a request that a function assigns is the handler's", "a variable of the request's context isn't followed", "a variable of a var declaration isn't followed", "one call that starts several variables has a value for each", "one call that starts several variables of a var has a value for each", "any method of a request gives its context", "a request that the work declares is the handler's", "a context around the work is the request's", "work outside any function is read". |
 | O6 | One mistake has one report. `dbtransaction` doesn't read work that starts in a transaction, but it does read what `cache.Flexible` is given in a transaction that the request opens, and a request in such a transaction in the work. So neither has a report here. In a transaction that another context opens, `dbtransaction` doesn't know the request, so what the cache is given there has one. Work that work starts is read once. | Oracle | `background/background.go` for the transactions in work, `background/unsure.go` for the cache (analysistest only). Controls "a request in the cache's work is reported in a transaction", "a transaction's function around the cache's work isn't seen", "a transaction that a context opens is a request's", "work that starts in a transaction is inside it", "the cache's work in a transaction is outside it", "any function with a context is a transaction's", "a function with a context of its own isn't read", "work that work starts is reported twice", "a request is reported again in the transaction that it opens". |
+
+## L. Services and prompts
+
+The application area, `go.laravel.com` and `go.laravel.com/console`. The `servicetype` analyzer compares the types of the services that an application registers with those that `laravel.ServicesOf` asks for (L1 to L5), and `consoleprompt` the types of a prompt's options with that of its answer (L6 to L10). `internal/app/services` and `internal/app/prompt` hold the checks. Fixture paths are under `testdata/app/`. There is no Lean model: each check asks go/types whether two types are one, and no report depends on another.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| L1 | A report of `servicetype` means that `laravel.ServicesOf` panics each time it asks an application with this registration for the type that the report names. `ServicesOf` takes the first of the services that a type assertion to its type argument accepts (`laravel/laravel.go:823-827`), and for a type that isn't an interface that is one of exactly the type. The application holds this one as a pointer to it, or as what it points to. The words are ours, since the framework says to build the services, which the application does. | Oracle | `TestServicesOfAnotherTypeAreNotFound` builds an application with each case of `registered/registered.go`, asks it for the services, and compares both types in the report with the framework's. Controls "services that are found have a want", "services that aren't found have no want", "a want names another type than the application holds", "a want names another type than the one asked for". |
+| L2 | The registrations are `laravel.BuildServices`, which keeps a pointer to what its function returns (`laravel/laravel.go:805-807`), so that a function that returns a pointer gives a pointer to a pointer, and `(*laravel.Registrar).Services`, which keeps what it is given (`laravel/package.go:442-460`). | Oracle | `registered/registered.go` (`Built`, `Registered`), `registered/unsure/unsure.go`. Controls "the application holds what a services function returns", "the ServicesOf and BuildServices of any package are laravel's", "the Services method of any type registers services", "a method expression registers its registrar". |
+| L3 | What is asked for is read in the package of the registration and in those that it imports itself, from a fact of each. A driver gives a package only the facts of its direct imports, so a `ServicesOf` further away has no part in a report (MR310). | Test | `registered/billing/billing.go`, whose `From` is read for a report in `registered/registered.go`. `TestFactPrintsItsTypes`. Control "what an imported package asks for isn't read". |
+| L4 | There is no report when one of those packages registers the type that is asked for, or services of an interface type, which may be of any: the code that asks may run in an application that has it. Nor is there one on an interface that is asked for, which another of the services may be, on a type whose text isn't known (G4), such as one with a type parameter, or on two types more than one pointer apart. | Test | `registered/unsure/unsure.go`, `registered/loose/loose.go`, `registered/loose/helper/helper.go`. Controls "services that are also registered as asked for are reported", "what an imported package registers isn't read", "services of an interface type are known", "the unknown services of an imported package are known", "nothing else is an interface that is asked for", "services whose words aren't known are registered". |
+| L5 | The fix in a report makes both types a plain pointer: it changes what is registered when that is what is asked for, and else what is asked for. | Test | `registered/registered.go`. The oracle doesn't check the fix. Controls "a pointer to what the application holds isn't near it", "services asked for as a value have another registration", "services asked for as a pointer to a pointer have another registration", "BuildServices registers what it is told to". |
+| L6 | A report of `consoleprompt` is the error that the prompt returns each time, before it asks and before it reads its input, without its `console: ` prefix. Each of a prompt's mistakes fails it without the others, and the framework returns the first: that of the default before that of the check in `Ask` and `Secret` (`console/prompt.go:812-823`), and after it in a menu (`:742-752`). | Oracle | `promptArea` runs each case of `prompted/prompted.go` on a console without input. Controls "a prompt that fails has no want", "a prompt that asks has a want", "the analyzer's words of a prompt's default differ from the framework's", "the analyzer's words of a prompt's check differ from the framework's", "the analyzer's words of a search's default differ from the framework's". |
+| L7 | A default is of the answer's type when a type assertion to it passes (`console/prompt.go:827`, `:428`): the two are one type, or the answer's is an interface. The last `Default` counts (`:31`), so one before another, or before an option that isn't read, has no report. Only `MultiChoice` and `MultiSelect` read `Defaults`, each of its values, and they read `Default` too (`:422-425`). | Oracle | `prompted/prompted.go`, `prompted/unsure.go`. Controls "a default of the answer's type is of another", "an answer of an interface type is of no other", "a default that a later one replaces counts", "an option that isn't read is no default", "any later option replaces a default", "every prompt reads Defaults", "the answer of a menu that picks several is a slice". |
+| L8 | A check is a function of exactly the answer's type (`console/prompt.go:861`), so one of an interface that the answer implements fails the prompt too. | Oracle | `prompted/prompted.go`. Control "a check of the answer's type is of another". |
+| L9 | A `Search` fails with any `Default` or `Defaults` (`console/prompt.go:546`), of the answer's type or not, and has one report. | Oracle | `prompted/prompted.go`. Controls "a search takes a default", "each default of a search is reported". |
+| L10 | The analyzer reads each method of `*console.Console` that takes options. It is silent when the framework's words hold what it can't tell: a question or a default that isn't a constant, one whose type has a method, a float, and a type whose text isn't known. It is silent on an option that isn't written in the call as one of `console`'s. | Test | `TestKindsAreTheFrameworks` reads the methods from the framework's source. `prompted/unsure.go`. Controls "a prompt isn't read", "the Ask of any type is a prompt", "a menu's question comes right before its options", "a question that isn't a constant has a text", "one call that gives the arguments of a prompt has several", "the Default of any package is console's", "an option in a variable function is console's", "a default whose text isn't known is reported", "a default whose words aren't known is reported", "a check whose words aren't known is reported". |
 
 ## X. Application context
 
@@ -988,6 +1005,54 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a refresh that fails after the response has no want |
 | the app page shows a report the analyzer doesn't give |
 | the words of backgroundctx need a row in SITES.md |
+| the application holds what a services function returns |
+| the ServicesOf and BuildServices of any package are laravel's |
+| the Services method of any type registers services |
+| a method expression registers its registrar |
+| services of an interface type are known |
+| nothing else is an interface that is asked for |
+| the unknown services of an imported package are known |
+| what an imported package asks for isn't read |
+| what an imported package registers isn't read |
+| services that are also registered as asked for are reported |
+| a pointer to what the application holds isn't near it |
+| services whose words aren't known are registered |
+| services asked for as a value have another registration |
+| services asked for as a pointer to a pointer have another registration |
+| BuildServices registers what it is told to |
+| services that are found have a want |
+| services that aren't found have no want |
+| a want names another type than the application holds |
+| a want names another type than the one asked for |
+| the app page shows services in words the analyzer doesn't give |
+| the words of servicetype need a row in SITES.md |
+| a prompt isn't read |
+| the Ask of any type is a prompt |
+| a menu's question comes right before its options |
+| a question that isn't a constant has a text |
+| one call that gives the arguments of a prompt has several |
+| the answer of a menu that picks several is a slice |
+| a search takes a default |
+| each default of a search is reported |
+| a default that a later one replaces counts |
+| an option that isn't read is no default |
+| any later option replaces a default |
+| every prompt reads Defaults |
+| the Default of any package is console's |
+| an option in a variable function is console's |
+| a default of the answer's type is of another |
+| an answer of an interface type is of no other |
+| a default whose text isn't known is reported |
+| a default whose words aren't known is reported |
+| a check of the answer's type is of another |
+| a check whose words aren't known is reported |
+| the analyzer's words of a prompt's default differ from the framework's |
+| the analyzer's words of a prompt's check differ from the framework's |
+| the analyzer's words of a search's default differ from the framework's |
+| a prompt that fails has no want |
+| a prompt that asks has a want |
+| the app page shows a prompt in words the analyzer doesn't give |
+| the site list leaves out the console package |
 | context.TODO isn't a start of a context |
 | a test's context isn't a start |
 | the context of a testing.TB has no application |
@@ -2232,3 +2297,9 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR250 | Nor is one of a function whose panic has one name or another, by its other arguments or its type: `workflow.ResumeURL`, `workflow.WebhookURL`, and most functions of `model`, such as `model.Create`, which panics as `db.Transaction` when the model has a `Creating` method. Nor is one that may do nothing instead, such as `model.InsertMany`, which returns first for an empty slice (X2). |
 | MR251 | A context without the application isn't seen in a variable that is assigned again, though each value has none, as in `ctx, cancel := context.WithTimeout(ctx, d)` after `ctx := context.Background()`, in one that is declared without a value, in a parameter, or in the result of a function, such as `auth.WithUser(context.Background(), u)` (X4). |
 | MR252 | The context of a `testing.TB` isn't reported, though it has no application when the test is a plain `*testing.T`, as in a helper `func setUp(t testing.TB)` that calls `config.From(t.Context())` (X4). |
+| MR309 | A type that `laravel.ServicesOf` asks for and that nothing registers, such as that of a package that isn't in `laravel.Options.Packages`, isn't reported (`laravel/laravel.go:828`). #11 plans it (APP-3), but it isn't certain: a package that asks may be imported for something else, and two applications of one module, or a test's options, may register other services. |
+| MR310 | `servicetype` misses services one pointer away from what is asked for when the `ServicesOf` is in a package that the one of the registration doesn't import itself, when the function in `laravel.Options.Services` is no `laravel.BuildServices`, when an interface is asked for, as with a `New` that returns one, and when the types are further apart (L3, L4). |
+| MR311 | `consoleprompt` misses a default or a check of another type when the default or the question isn't a constant, when the default is a float or its type has a method, and when the option isn't written in the call, as in `validate := console.Validate(positive)` (L10). |
+| MR312 | An answer that a test gives a prompt as a constant, with `laraveltest.Answer`, fails the prompt when it doesn't accept it: a text other than yes or no for `Confirm`, one that names none of a menu's constant choices, or an empty one for a prompt with `console.Required`. No analyzer reads them. |
+| MR313 | A nil function given to `Search` fails each call (`console/prompt.go:543`). No analyzer reports it. |
+| MR314 | `Ask`, `Secret`, `Choice`, and `Select` ignore `console.Defaults` without a message, so the prompt has no default, and fails when the command runs unattended (`console/prompt.go:854`). No analyzer reports it. |

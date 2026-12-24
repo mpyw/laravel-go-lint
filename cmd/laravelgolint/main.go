@@ -36,6 +36,9 @@
 // go.laravel.com/auth can log in.
 // It checks that background work runs no query or HTTP request with the request
 // that started it, whose context is canceled once the response is sent.
+// It checks that an application's services are registered as the type that
+// laravel.ServicesOf asks for, and that the defaults and the checks of a
+// go.laravel.com/console prompt are of the type of its answers.
 // It checks that a function that needs the application, in any package, isn't
 // given a context without one, such as context.Background().
 // And it reports the calls that do nothing, with no message, because the

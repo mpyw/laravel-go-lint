@@ -3271,22 +3271,22 @@ control "a wrong name is reported at its call" internal/route/params/params.go \
 control "a type defined as a string can be a name" internal/route/params/params.go \
     's/info\.TypeOf\(e\), types/info.TypeOf(e).Underlying(), types/' \
     go test -count=1 ./routeurl
-control "a nil name has no text" internal/route/params/params.go \
+control "a nil name has no text" internal/printed/printed.go \
     's/if tv\.IsNil\(\)/if false \&\& tv.IsNil()/' \
     go test -count=1 ./routeurl
-control "a name in a variable has a text" internal/route/params/params.go \
+control "a name in a variable has a text" internal/printed/printed.go \
     's/tv\.Value == nil \|\| //' \
     go test -count=1 ./routeurl
-control "a name with a String method is printed as its text" internal/route/params/params.go \
+control "a name with a String method is printed as its text" internal/printed/printed.go \
     's/ \|\| types\.NewMethodSet\(tv\.Type\)\.Len\(\) > 0//' \
     go test -count=1 ./routeurl
-control "a name of a type defined as a string has no text" internal/route/params/params.go \
+control "a name of a type defined as a string has no text" internal/printed/printed.go \
     's/constant\.StringVal\(tv\.Value\), true/constant.StringVal(tv.Value), false/' \
     go test -count=1 ./routeurl
-control "a bool has no text" internal/route/params/params.go \
+control "a bool has no text" internal/printed/printed.go \
     's/types\.IsInteger\|types\.IsBoolean/types.IsInteger/' \
     go test -count=1 ./routeurl
-control "a float is printed as a whole number" internal/route/params/params.go \
+control "a float is printed as a whole number" internal/printed/printed.go \
     's/types\.IsInteger\|types\.IsBoolean/types.IsNumeric|types.IsBoolean/' \
     go test -count=1 ./routeurl
 control "a function that takes a named route's parameters isn't read" internal/route/params/params.go \
@@ -4599,6 +4599,152 @@ control "the app page shows a report the analyzer doesn't give" docs/app.md \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of backgroundctx need a row in SITES.md" internal/sites/sites_test.go \
     's/"routes", "background", /"routes", /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The types of services, the servicetype analyzer.
+control "the application holds what a services function returns" internal/app/services/services.go \
+    's/types\.NewPointer\(pass\.TypesInfo\.Instances\[n\]\.TypeArgs\.At\(0\)\), true/pass.TypesInfo.Instances[n].TypeArgs.At(0), true/' \
+    go test -count=1 ./servicetype
+control "the ServicesOf and BuildServices of any package are laravel's" internal/app/services/services.go \
+    's/switch fn\.FullName\(\) \{/switch laravel + \".\" + fn.Name() {/' \
+    go test -count=1 ./servicetype
+control "the Services method of any type registers services" internal/app/services/services.go \
+    's/fn\.FullName\(\) != "\(\*"\+laravel\+"\.Registrar\)\.Services"/fn.Name() != "Services"/' \
+    go test -count=1 ./servicetype
+control "a method expression registers its registrar" internal/app/services/services.go \
+    's/n\.Args\[len\(n\.Args\)-1\]/n.Args[0]/' \
+    go test -count=1 ./servicetype
+control "services of an interface type are known" internal/app/services/services.go \
+    's/if types\.IsInterface\(held\) \{/if false {/' \
+    go test -count=1 ./servicetype
+control "nothing else is an interface that is asked for" internal/app/services/services.go \
+    's/value != nil \&\& !types\.IsInterface\(value\)/value != nil/' \
+    go test -count=1 ./servicetype
+control "the unknown services of an imported package are known" internal/app/services/services.go \
+    's/f\.Unknown \|\| other\.Unknown/f.Unknown/' \
+    go test -count=1 ./servicetype
+control "what an imported package asks for isn't read" internal/app/services/services.go \
+    's/\tf\.Asked = append\(f\.Asked, other\.Asked\.\.\.\)\n//' \
+    go test -count=1 ./servicetype
+control "what an imported package registers isn't read" internal/app/services/services.go \
+    's/\tf\.Registered = append\(f\.Registered, other\.Registered\.\.\.\)\n//' \
+    go test -count=1 ./servicetype
+control "services that are also registered as asked for are reported" internal/app/services/services.go \
+    's/ \&\& !slices\.Contains\(fact\.Registered, name\)//' \
+    go test -count=1 ./servicetype
+control "a pointer to what the application holds isn't near it" internal/app/services/services.go \
+    's/\[\]types\.Type\{types\.NewPointer\(r\.held\)\}/[]types.Type{}/' \
+    go test -count=1 ./servicetype
+control "services whose words aren't known are registered" internal/app/services/services.go \
+    's/if schema\.TypeSpellable\(held\) \{/if schema.TypeSpellable(held) || true {/' \
+    go test -count=1 ./servicetype
+control "services asked for as a value have another registration" internal/app/services/services.go \
+    's/case value == nil \|\| pointee/case pointee/' \
+    go test -count=1 ./servicetype
+control "services asked for as a pointer to a pointer have another registration" internal/app/services/services.go \
+    's/ \|\| pointee\(value\) != nil:/:/' \
+    go test -count=1 ./servicetype
+control "BuildServices registers what it is told to" internal/app/services/services.go \
+    's/case r\.built:/case r.built \&\& false:/' \
+    go test -count=1 ./servicetype
+control --in-place "services that are found have a want" testdata/app/registered/registered.go \
+    's/(return laravel\.BuildServices\(newShelf\))/$1 \/\/ want `the application holds its services as \\*registered\\.Shelf, so laravel\\.ServicesOf\\[\\*registered\\.Shelf\\] panics: x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control --in-place "services that aren't found have no want" testdata/app/registered/registered.go \
+    's/(return laravel\.BuildServices\(newBooks\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control --in-place "a want names another type than the application holds" testdata/app/registered/registered.go \
+    's/holds its services as \\\*\\\*registered\\\.Books/holds its services as \\*registered\\.Books/' \
+    sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control --in-place "a want names another type than the one asked for" testdata/app/registered/registered.go \
+    's/(ServicesOf\\\[)\\\*registered\\\.Radio/$1registered\\.Radio/' \
+    sh -c 'cd testdata && go test -count=1 -run TestServicesOfAnotherTypeAreNotFound ./oracle'
+control "the app page shows services in words the analyzer doesn't give" docs/app.md \
+    's/so return requests\.Services/so return *requests.Services/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of servicetype need a row in SITES.md" internal/sites/sites_test.go \
+    's/"background", "registered", /"background", /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The prompts of a command, the consoleprompt analyzer.
+control "a prompt isn't read" internal/app/prompt/prompt.go \
+    's/\t"Secret": +\{\},\n//' \
+    go test -count=1 ./internal/app/prompt
+control "the Ask of any type is a prompt" internal/app/prompt/prompt.go \
+    's/if !ok \|\| fn\.FullName\(\) != [^\n]* \{/if !ok {/' \
+    go test -count=1 ./consoleprompt
+control "a menu's question comes right before its options" internal/app/prompt/prompt.go \
+    's/if k\.choices \{/if k.choices \&\& false {/' \
+    go test -count=1 ./consoleprompt
+control "a question that isn't a constant has a text" internal/app/prompt/prompt.go \
+    's/(call\.Args\[at\]\)\n\t\tif !ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./consoleprompt
+control "one call that gives the arguments of a prompt has several" internal/app/prompt/prompt.go \
+    's/if len\(call\.Args\) < first \{/if false {/' \
+    go test -count=1 ./consoleprompt
+control "the answer of a menu that picks several is a slice" internal/app/prompt/prompt.go \
+    's/(answer\.\(\*types\.Slice\); ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./consoleprompt
+control "a search takes a default" internal/app/prompt/prompt.go \
+    's/case k\.search \&\& /case false \&\& k.search \&\& /' \
+    go test -count=1 ./consoleprompt
+control "each default of a search is reported" internal/app/prompt/prompt.go \
+    's/if !refused \{/if !refused || true {/' \
+    go test -count=1 ./consoleprompt
+control "a default that a later one replaces counts" internal/app/prompt/prompt.go \
+    's/!p\.replaced\(options\[i\+1:\]\)/(!p.replaced(options[i+1:]) || true)/' \
+    go test -count=1 ./consoleprompt
+control "an option that isn't read is no default" internal/app/prompt/prompt.go \
+    's/return name == "" \|\| name == "Default"/return name == "Default"/' \
+    go test -count=1 ./consoleprompt
+control "any later option replaces a default" internal/app/prompt/prompt.go \
+    's/return name == "" \|\| name == "Default"/return name != "-"/' \
+    go test -count=1 ./consoleprompt
+control "every prompt reads Defaults" internal/app/prompt/prompt.go \
+    's/name == "Defaults" \&\& k\.many/name == "Defaults"/' \
+    go test -count=1 ./consoleprompt
+control "the Default of any package is console's" internal/app/prompt/prompt.go \
+    's/ \|\| fn\.FullName\(\) != console\+fn\.Name\(\)//' \
+    go test -count=1 ./consoleprompt
+control "an option in a variable function is console's" internal/app/prompt/prompt.go \
+    's/if fn == nil \|\| fn\.FullName\(\) != console/if fn.FullName() != console/' \
+    go test -count=1 ./consoleprompt
+control "a default of the answer's type is of another" internal/app/prompt/prompt.go \
+    's/ \|\| types\.Identical\(t, p\.answer\)//' \
+    go test -count=1 ./consoleprompt
+control "an answer of an interface type is of no other" internal/app/prompt/prompt.go \
+    's/types\.IsInterface\(p\.answer\) \|\| //' \
+    go test -count=1 ./consoleprompt
+control "a default whose text isn't known is reported" internal/app/prompt/prompt.go \
+    's/if !ok \|\| types\.IsInterface/if !ok \&\& false || types.IsInterface/' \
+    go test -count=1 ./consoleprompt
+control "a default whose words aren't known is reported" internal/app/prompt/prompt.go \
+    's/(mistyped, [^\n]*); words != "" \{/$1; words != "" || true {/' \
+    go test -count=1 ./consoleprompt
+control "a check of the answer's type is of another" internal/app/prompt/prompt.go \
+    's/if types\.Identical\(checked, p\.answer\) \{/if false {/' \
+    go test -count=1 ./consoleprompt
+control "a check whose words aren't known is reported" internal/app/prompt/prompt.go \
+    's/(misvalidate, [^\n]*); words != "" \{/$1; words != "" || true {/' \
+    go test -count=1 ./consoleprompt
+control "the analyzer's words of a prompt's default differ from the framework's" internal/app/prompt/prompt.go \
+    's/, but its answers are %v/, but the answers are %v/' \
+    go test -count=1 ./consoleprompt
+control "the analyzer's words of a prompt's check differ from the framework's" internal/app/prompt/prompt.go \
+    's/, but they'\''re %v/, but they are %v/' \
+    go test -count=1 ./consoleprompt
+control "the analyzer's words of a search's default differ from the framework's" internal/app/prompt/prompt.go \
+    's/doesn'\''t accept a default/takes no default/' \
+    go test -count=1 ./consoleprompt
+control --in-place "a prompt that fails has no want" testdata/app/prompted/prompted.go \
+    's/(console\.Default\(int64\(80\)\)\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a prompt that asks has a want" testdata/app/prompted/prompted.go \
+    's/(console\.Default\(Env\("production"\)\)\))/$1 \/\/ want `the default production of the prompt "Where\\?" is a string, but its answers are prompted\\.Env`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the app page shows a prompt in words the analyzer doesn't give" docs/app.md \
+    's/is a int, but its answers are string/is an int, but its answers are string/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the site list leaves out the console package" internal/sites/sites_test.go \
+    's/, framework\.Console\(t\)//' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The application context.
 control "context.TODO isn't a start of a context" internal/appcontext/root/root.go \

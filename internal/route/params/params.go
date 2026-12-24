@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/printed"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 )
 
@@ -78,7 +79,7 @@ func Run(pass *analysis.Pass) {
 			}
 			// The framework stops at the first name that isn't a string. One
 			// of an interface type may hold a string.
-			if name, ok := printed(pass.TypesInfo, params[i]); ok {
+			if name, ok := printed.Of(pass.TypesInfo, params[i]); ok {
 				pass.ReportRangef(params[i], notString, name)
 			}
 
@@ -91,27 +92,6 @@ func Run(pass *analysis.Pass) {
 // asserts a name to it, which a type defined as a string fails.
 func isString(info *types.Info, e ast.Expr) bool {
 	return types.Identical(info.TypeOf(e), types.Typ[types.String])
-}
-
-// printed is what %v prints for e, when e is nil or a constant that fmt
-// prints without calling a method of its type. A constant that isn't a text,
-// a whole number, or a bool has no text here.
-func printed(info *types.Info, e ast.Expr) (string, bool) {
-	tv := info.Types[e]
-	if tv.IsNil() {
-		return "<nil>", true
-	}
-	if tv.Value == nil || types.NewMethodSet(tv.Type).Len() > 0 {
-		return "", false
-	}
-	switch kind := tv.Type.Underlying().(*types.Basic).Info(); {
-	case kind&types.IsString != 0:
-		return constant.StringVal(tv.Value), true
-	case kind&(types.IsInteger|types.IsBoolean) != 0:
-		return tv.Value.ExactString(), true
-	}
-
-	return "", false
 }
 
 // Given reads a call that builds the URL of a named route of the

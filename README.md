@@ -89,6 +89,8 @@ Each area of Laravel Go has a page. It shows every report of the area's analyzer
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, and workflow options that are ignored |
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses the request after the response |
+| | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
+| | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | A context without the application, such as `context.Background()` |
 
 These areas are planned. Each page lists what it will check:
@@ -113,6 +115,7 @@ Some analyzers use other words:
 | `authuser` | The message depends on the route's guard |
 | `inertiapage`, on functions | The message varies |
 | `backgroundctx` | The work fails only once the response is sent |
+| `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
 > [!NOTE]
@@ -146,6 +149,7 @@ The oracle runs every case of the tests against the framework, on SQLite:
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | Work that `backgroundctx` reports | Fail when it runs after the response |
+| Services that `servicetype` reports | Panic when they are asked for as the type in the report |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 
 A call with several mistakes panics at the first. So each other mistake also has a case of its own.
