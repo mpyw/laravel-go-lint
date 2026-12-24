@@ -110,7 +110,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `config` | 0 | 8 | 1 | 21 | 30 |
 | `crypt` | 0 | 11 | 0 | 0 | 11 |
 | `date` | 0 | 1 | 2 | 0 | 3 |
-| `db` | 15 | 71 | 50 | 9 | 145 |
+| `db` | 20 | 66 | 50 | 9 | 145 |
 | `event` | 0 | 1 | 1 | 0 | 2 |
 | `feature` | 0 | 11 | 2 | 3 | 16 |
 | `hash` | 0 | 3 | 1 | 0 | 4 |
@@ -138,7 +138,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 17 | 18 | 20 | 5 | 60 |
-| total | 165 | 533 | 207 | 52 | 957 |
+| total | 170 | 528 | 207 | 52 | 957 |
 
 ## Sites
 
@@ -660,20 +660,20 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `db/scan.go:616` | panic | `"db: scanning rows needs a pointer to a slice, but it was given %T"` | Reported | dbquery: Q10, Q14 |
 | `db/scan.go:672` | panic | `"reflect: call of reflect.Value.Elem on %v Value"` | Reported | dbquery: Q11, Q14 |
 | `db/scan.go:737` | error | `"db: a %s holds one column, but the query reads %d"` | Missed | MR19 |
-| `db/schema_blueprint.go:238` | error | ``"db: the enum column `%s` needs at least one value"`` | Missed | #10 |
+| `db/schema_blueprint.go:238` | error | ``"db: the enum column `%s` needs at least one value"`` | Reported | dbmigrate: Q32, Q36 |
 | `db/schema_blueprint.go:331` | error | `` "db: the set column `%s` runs on MySQL and MariaDB, not %s: use a JSON column" `` | Missed | MR28 |
-| `db/schema_blueprint.go:334` | error | ``"db: the set column `%s` needs at least one value"`` | Missed | #10 |
+| `db/schema_blueprint.go:334` | error | ``"db: the set column `%s` needs at least one value"`` | Missed | MR238 |
 | `db/schema_blueprint.go:350` | error | `` "db: the vector column `%s` can't be created: %w" `` | Missed | MR28 |
-| `db/schema_blueprint.go:353` | error | ``"db: the vector column `%s` needs at least one dimension"`` | Missed | #10 |
+| `db/schema_blueprint.go:353` | error | ``"db: the vector column `%s` needs at least one dimension"`` | Missed | MR238 |
 | `db/schema_blueprint.go:467` | error | `` "db: the full-text index on `%s` can't be created: full-text indexes run on PostgreSQL, MySQL, and MariaDB, not SQLite" `` | Missed | MR28 |
 | `db/schema_blueprint.go:479` | error | `` "db: the spatial index on `%s` can't be created: spatial indexes don't run on SQLite" `` | Missed | MR28 |
 | `db/schema_blueprint.go:491` | error | `` "db: the vector index on `%s` can't be created: %w" `` | Missed | MR28 |
-| `db/schema_blueprint.go:510` | error | ``"db: an index on `%s` needs at least one column"`` | Missed | #10 |
-| `db/schema_blueprint.go:687` | error | ``"db: the foreign key `%s` references no table: call References or Constrained"`` | Missed | #10 |
+| `db/schema_blueprint.go:510` | error | ``"db: an index on `%s` needs at least one column"`` | Reported | dbmigrate: Q33, Q34, Q36 |
+| `db/schema_blueprint.go:687` | error | ``"db: the foreign key `%s` references no table: call References or Constrained"`` | Reported | dbmigrate: Q33, Q35, Q36 |
 | `db/schema_blueprint.go:781` | error | ``"db: the default of `%s` can't have ? placeholders: write its values into the SQL"`` | Reported | dbmigrate: Q24, Q26 |
 | `db/schema_blueprint.go:785` | error | ``"db: the default of `%s` is a %T: use a string, a number, a bool, or db.Raw"`` | Reported | dbmigrate: Q23, Q26 |
-| `db/schema_blueprint.go:951` | error | ``"db: Fixed is for Binary columns, but `%s` isn't one"`` | Missed | #10 |
-| `db/schema_blueprint.go:1018` | error | ``"db: the column `%s` can't change in Create, which makes a new table: use Alter"`` | Missed | #10 |
+| `db/schema_blueprint.go:951` | error | ``"db: Fixed is for Binary columns, but `%s` isn't one"`` | Reported | dbmigrate: Q32, Q36 |
+| `db/schema_blueprint.go:1018` | error | ``"db: the column `%s` can't change in Create, which makes a new table: use Alter"`` | Reported | dbmigrate: Q33, Q34, Q36 |
 | `db/schema_dump.go:45` | error | `"db: dumping a schema needs a connection pool, but this DB is a transaction"` | Out of scope | Whether the DB is a transaction depends on the ctx or DB passed at run time; the framework's own commands pass the connection pool. |
 | `db/schema_dump.go:152` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |
 | `db/schema_dump.go:253` | error | `"db: the database URL isn't valid: %w"` | Missed | MR27 |

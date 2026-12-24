@@ -51,8 +51,8 @@ var Unsure = []func(T) C{
 // Later are defaults that the framework refuses once an earlier mistake is
 // fixed.
 var Later = []func(T) C{
-	func(t T) C { return t.Enum("plan").Default(draft) },              // want "the default of `plan` is a defaults\\.status: use a string, a number, a bool, or db\\.Raw"
-	func(t T) C { return t.String("status").Fixed().Default(draft) },  // want "the default of `status` is a defaults\\.status: use a string, a number, a bool, or db\\.Raw"
+	func(t T) C { return t.Enum("plan").Default(draft) },              // want "the enum column `plan` needs at least one value" "the default of `plan` is a defaults\\.status: use a string, a number, a bool, or db\\.Raw"
+	func(t T) C { return t.String("status").Fixed().Default(draft) },  // want "Fixed is for Binary columns, but `status` isn't one" "the default of `status` is a defaults\\.status: use a string, a number, a bool, or db\\.Raw"
 	func(t T) C { return t.String("status").Change().Default(draft) }, // want "the default of `status` is a defaults\\.status: use a string, a number, a bool, or db\\.Raw"
 }
 
