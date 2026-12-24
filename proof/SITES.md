@@ -24,7 +24,7 @@ Together they hold all the framework code that a call into a checked package can
 `inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
 `backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports on a request are no words of a site, since the error is `context canceled`, of the standard library. Those on a transaction are the words of `db/tx.go:270`.
 `notification` checks the messages of `sms`, `slack`, and `mail`. The last is listed since `notification` imports it.
-`jsonvalue` checks the jobs and callbacks given to `queue`, which is listed. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643` go on with the words of `encoding/json/v2`, which vary.
+`jsontype` checks the jobs and callbacks given to `queue`, which is listed. Its reports are no words of a site, since those of `queue/queue.go:611` and `:643` go on with the words of `encoding/json/v2`, which vary.
 `servicetype` checks calls of `laravel`, which is listed. Its reports are in words of its own (M1 in `INVARIANTS.md`), since those of `laravel/laravel.go:828` don't say that services of nearly the type are registered. So that row is Missed.
 `appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
 

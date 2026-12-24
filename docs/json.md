@@ -4,13 +4,13 @@ Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That packag
 
 | Analyzer | Reports |
 | --- | --- |
-| [`jsonvalue`](#jsonvalue) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type |
+| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type |
 
 ## What it reports
 
 In the examples, `r` is a `*web.Request`, and `Import` is a job.
 
-### jsonvalue
+### jsontype
 
 The reports are in the analyzer's own words. The framework's error goes on with the words of `encoding/json/v2`, which vary from run to run: it picks between "cannot" and "unable to" as the program starts. For a struct whose fields it refuses, the report ends with the reason that it gives, which doesn't vary.
 

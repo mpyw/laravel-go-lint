@@ -14,7 +14,7 @@ import (
 // TestAJobThatCantEncodeFails runs each case of package encode on an application that
 // lists its jobs. One with a want must fail as the queue encodes the job or the
 // callback, at a type and for a reason that the want names. The words of
-// encoding/json/v2 around these differ from run to run, so jsonvalue reports it in
+// encoding/json/v2 around these differ from run to run, so jsontype reports it in
 // words of ours, and the cases aren't an area of the oracle. A case without a want
 // must run.
 func TestAJobThatCantEncodeFails(t *testing.T) {

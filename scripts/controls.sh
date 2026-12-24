@@ -5419,67 +5419,67 @@ control "a refused struct is the one around it" internal/json/encode/encode.go \
     go test -count=1 ./internal/json/encode
 control "a report names only the last field" internal/json/encode/encode.go \
     's/strings\.TrimPrefix\(e\.path\+"\."\+v\.Name\(\), "\."\)/v.Name()/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a report on a job tells to take out a field" internal/json/encode/encode.go \
     's/case f\.path == "" \|\| element:/case element:/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "an element of a job is a field" internal/json/encode/encode.go \
     's/\t\tif element \{/\t\tif false {/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a report on an element tells to take out a field" internal/json/encode/encode.go \
     's/case f\.path == "" \|\| element:/case f.path == "":/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a listed job is encoded" internal/json/job/job.go \
     's/job\.How != dispatch\.Listed && //' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a job that can't run is encoded" internal/json/job/job.go \
     's/jobtype\.IsJob\(job\.Type\)/(true || jobtype.IsJob(job.Type))/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "callbacks aren't encoded" internal/json/job/job.go \
     's/range dispatch\.Callbacks\(pass\)/range dispatch.Callbacks(pass)[:0]/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a callback that can't be called is encoded" internal/json/job/job.go \
     's/if handle\.IsCallback\(callback\.Type\) \{/if true || handle.IsCallback(callback.Type) {/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a job that can't be encoded and whose words aren't known is reported" internal/json/job/job.go \
     's/words != ""/words != "" || true/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a pointer to a job is never nil" internal/json/job/job.go \
     's/if !ok \|\| address\.Op/if false \&\& !ok || false \&\& address.Op/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a pointer that a chan gives is never nil" internal/json/job/job.go \
     's/address\.Op != token\.AND/address.Op != token.AND \&\& false/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a pointer to a job isn't read" internal/json/job/job.go \
     's/t = pointer\.Elem\(\)/_ = pointer/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a job with a model is encoded as it is" internal/json/job/job.go \
     's/case !models:/case true || !models:/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a job's model is encoded" internal/json/job/job.go \
     's/f\.Name\(\), unknown, false/f.Name(), f.Type(), false/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a queue tag may have any words" internal/json/job/job.go \
     's/what != "model" \|\|/what == "" ||/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a model field may be unexported" internal/json/job/job.go \
     's/ \|\| !f\.Exported\(\) \|\| f\.Embedded\(\)/ || f.Embedded()/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a model field may be embedded" internal/json/job/job.go \
     's/ \|\| !f\.Exported\(\) \|\| f\.Embedded\(\)/ || !f.Exported()/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a job may embed a struct beside a model" internal/json/job/job.go \
     's/case embeds:/case false \&\& embeds:/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a job with a model keeps its unexported fields" internal/json/job/job.go \
     's/case !f\.Exported\(\):/case false \&\& !f.Exported():/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control "a function that takes callbacks isn't read" internal/queue/dispatch/dispatch.go \
     's/\tbatch \+ "Catch": [^\n]*\n//' \
     go test -count=1 ./internal/queue/dispatch
 control "a slice of callbacks is the callbacks in it" internal/queue/dispatch/dispatch.go \
     's/(batch \+ "Then": +)\{0, Called\}/$1\{0, Several}/' \
-    go test -count=1 ./jsonvalue
+    go test -count=1 ./jsontype
 control --in-place "a dispatch that can't be encoded has no want" testdata/json/encode/encode.go \
     's/(Dispatch\(ctx, Retry\{\}\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantEncodeFails ./oracle'
