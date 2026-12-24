@@ -6,6 +6,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Runs every control on a branch: gh workflow run ci.yml --ref <branch>
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -143,18 +145,15 @@ jobs:
         run: go test -tags schemaoracle -count=1 -v ./internal/search/declared
 
   # The proof checks run as parallel jobs, since each needs only the Lean
-  # model, which builds in under a minute: the proofs and the diff tests,
-  # the two oracles of the Lean model of the framework, and the controls
-  # in eight shards. Within a shard, controls on Go files run in parallel,
-  # their bug passed to go through -overlay. The others edit a file in
-  # place, so a shard needs a checkout of its own, which a job is.
+  # model, which builds in under a minute: the proofs and the diff tests, and
+  # the two oracles of the Lean model of the framework.
   proof:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    # The jobs take about 12 minutes, but for the controls, whose shards take
-    # up to 24. A runner that dies leaves its job running for hours, so this
-    # ends it. The tests time out before it, to print where they hang.
-    timeout-minutes: ${{ startsWith(matrix.name, 'Controls') && 45 || 30 }}
+    # The jobs take about 12 minutes. A runner that dies leaves its job running
+    # for hours, so this ends it. The tests time out before it, to print where
+    # they hang.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -175,25 +174,8 @@ jobs:
           # ports of them, Schedule.runtime and Tick.runtime, say.
           - name: Schedule oracle
             run: go test -tags scheduleoracle -count=1 -timeout 25m -v ./internal/schedule/...
-          # Each seeded bug must make a check fail.
-          - name: Controls 1/8
-            run: LGL_CONTROLS_SHARD=1/8 ./scripts/controls.sh
-          - name: Controls 2/8
-            run: LGL_CONTROLS_SHARD=2/8 ./scripts/controls.sh
-          - name: Controls 3/8
-            run: LGL_CONTROLS_SHARD=3/8 ./scripts/controls.sh
-          - name: Controls 4/8
-            run: LGL_CONTROLS_SHARD=4/8 ./scripts/controls.sh
-          - name: Controls 5/8
-            run: LGL_CONTROLS_SHARD=5/8 ./scripts/controls.sh
-          - name: Controls 6/8
-            run: LGL_CONTROLS_SHARD=6/8 ./scripts/controls.sh
-          - name: Controls 7/8
-            run: LGL_CONTROLS_SHARD=7/8 ./scripts/controls.sh
-          - name: Controls 8/8
-            run: LGL_CONTROLS_SHARD=8/8 ./scripts/controls.sh
 
-    steps:
+    steps: &proof-steps
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -219,7 +201,67 @@ jobs:
       - name: ${{ matrix.name }}
         env:
           LGL_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/lglmodel
+          # Only the shards of the controls have these two.
+          LGL_CONTROLS_SHARD: ${{ matrix.shard }}
+          LGL_CONTROLS_PLACES: ${{ matrix.places }}
         run: ${{ matrix.run }}
+
+  # A pull request runs the controls that it can affect. A push to main and a
+  # run by hand run them all. The summary of this job says which run, and why.
+  plan:
+    name: Plan the controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # actions: read is for the logs of main's last green run, which hold the
+    # seconds that each control took.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+
+    steps:
+      # A pull request is checked out merged into main, so the first parent is
+      # main without it.
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Download the testdata module's dependencies
+        working-directory: testdata
+        run: go mod download
+
+      - name: Test the plan
+        run: python3 -I scripts/test-plan-controls.py
+
+      - name: Plan the controls
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/plan-controls.py plan ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }}
+
+  # The shards of the plan. Each seeded bug must make a check fail. Within a
+  # shard, controls on Go files run in parallel, their bug passed to go through
+  # -overlay. The others edit a file in place, so a shard needs a checkout of
+  # its own, which a job is.
+  controls:
+    name: ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    runs-on: ubuntu-latest
+    # A shard takes about 17 minutes when all controls run.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps: *proof-steps
 
   lint:
     name: Lint
@@ -250,3 +292,6 @@ jobs:
       # The command that moves the rows of SITES.md at a framework upgrade.
       - name: Test move-sites.py
         run: python3 -I scripts/test-move-sites.py
+
+      - name: Test check-full-run.py
+        run: python3 -I .github/scripts/test-check-full-run.py
