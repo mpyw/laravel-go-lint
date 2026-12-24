@@ -4,6 +4,7 @@ package hooks
 
 import (
 	"context"
+	"net/url"
 
 	"go.laravel.com"
 	"go.laravel.com/db"
@@ -33,7 +34,12 @@ type (
 	NotError   struct{ Bare }
 	NoStruct   struct{ Bare }
 	Promoted   struct{ NoError }
+	Mapped     struct{ Bare }
+	Queried    struct{ Bare }
 )
+
+// Rows is a document that is no struct.
+type Rows map[string]string
 
 // A Document is what the index holds.
 type Document struct {
@@ -57,6 +63,12 @@ func (NotError) SearchDocument(context.Context) (Document, bool) { return Docume
 
 // SearchDocument returns a pointer.
 func (NoStruct) SearchDocument(context.Context) (*Document, error) { return nil, nil }
+
+// SearchDocument returns a map with a name.
+func (Mapped) SearchDocument(context.Context) (Rows, error) { return nil, nil }
+
+// SearchDocument returns a map of another package.
+func (Queried) SearchDocument(context.Context) (url.Values, error) { return nil, nil }
 
 // These have a document whose tags the framework doesn't take.
 type (
@@ -229,34 +241,40 @@ func (Subclass) SearchIndexed(q *Query) *Query { return q }
 // Lists are the lists of an application.
 var Lists = []func() laravel.Options{
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{NoContext{}}} // want `hooks.NoContext's SearchDocument has the wrong signature: it's func \(NoContext\) SearchDocument\(ctx context.Context\) \(NoContextDocument, error\), returning a struct with search tags`
+		return laravel.Options{Searchable: []any{NoContext{}}} // want `hooks.NoContext's SearchDocument has the wrong signature: it's func \(NoContext\) SearchDocument\(ctx context.Context\) \(NoContextDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{Spread{}}} // want `hooks.Spread's SearchDocument has the wrong signature: it's func \(Spread\) SearchDocument\(ctx context.Context\) \(SpreadDocument, error\), returning a struct with search tags`
+		return laravel.Options{Searchable: []any{Spread{}}} // want `hooks.Spread's SearchDocument has the wrong signature: it's func \(Spread\) SearchDocument\(ctx context.Context\) \(SpreadDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{OtherParam{}}} // want `hooks.OtherParam's SearchDocument has the wrong signature: it's func \(OtherParam\) SearchDocument\(ctx context.Context\) \(OtherParamDocument, error\), returning a struct with search tags`
+		return laravel.Options{Searchable: []any{OtherParam{}}} // want `hooks.OtherParam's SearchDocument has the wrong signature: it's func \(OtherParam\) SearchDocument\(ctx context.Context\) \(OtherParamDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{NoError{}}} // want `hooks.NoError's SearchDocument has the wrong signature: it's func \(NoError\) SearchDocument\(ctx context.Context\) \(NoErrorDocument, error\), returning a struct with search tags`
+		return laravel.Options{Searchable: []any{NoError{}}} // want `hooks.NoError's SearchDocument has the wrong signature: it's func \(NoError\) SearchDocument\(ctx context.Context\) \(NoErrorDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{NotError{}}} // want `hooks.NotError's SearchDocument has the wrong signature: it's func \(NotError\) SearchDocument\(ctx context.Context\) \(NotErrorDocument, error\), returning a struct with search tags`
+		return laravel.Options{Searchable: []any{NotError{}}} // want `hooks.NotError's SearchDocument has the wrong signature: it's func \(NotError\) SearchDocument\(ctx context.Context\) \(NotErrorDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{NoStruct{}}} // want `hooks.NoStruct's SearchDocument has the wrong signature: it's func \(NoStruct\) SearchDocument\(ctx context.Context\) \(NoStructDocument, error\), returning a struct with search tags`
+		return laravel.Options{Searchable: []any{NoStruct{}}} // want `hooks.NoStruct's SearchDocument has the wrong signature: it's func \(NoStruct\) SearchDocument\(ctx context.Context\) \(NoStructDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{Promoted{}}} // want `hooks.Promoted's SearchDocument has the wrong signature: it's func \(Promoted\) SearchDocument\(ctx context.Context\) \(PromotedDocument, error\), returning a struct with search tags`
+		return laravel.Options{Searchable: []any{Mapped{}}} // want `hooks.Mapped's SearchDocument has the wrong signature: it's func \(Mapped\) SearchDocument\(ctx context.Context\) \(MappedDocument, error\), returning a struct with search tags(?<hint> \(make hooks\.Rows a struct\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{models.Review{}}} // want `models.Review's SearchDocument has the wrong signature: it's func \(Review\) SearchDocument\(ctx context.Context\) \(ReviewDocument, error\), returning a struct with search tags`
+		return laravel.Options{Searchable: []any{Queried{}}} // want `hooks.Queried's SearchDocument has the wrong signature: it's func \(Queried\) SearchDocument\(ctx context.Context\) \(QueriedDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Searchable: []any{Promoted{}}} // want `hooks.Promoted's SearchDocument has the wrong signature: it's func \(Promoted\) SearchDocument\(ctx context.Context\) \(PromotedDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
+	},
+	func() laravel.Options {
+		return laravel.Options{Searchable: []any{models.Review{}}} // want `models.Review's SearchDocument has the wrong signature: it's func \(Review\) SearchDocument\(ctx context.Context\) \(ReviewDocument, error\), returning a struct with search tags(?<hint> \(declare SearchDocument with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
 		return laravel.Options{Searchable: []any{Untagged{}}} // want `hooks.Bare has no field that a search matches: tag the fields to search with search:"text", search:"prefix", or search:"fulltext", such as a Title string field`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{Mistagged{}}} // want `struct { Title string "search:\\"text\\""; Tags \[\]int "search:\\"filterable\\"" }.Tags is a \[\]int, which an index can't hold: tag a string, number, bool, or time.Time field`
+		return laravel.Options{Searchable: []any{Mistagged{}}} // want `struct { Title string "search:\\"text\\""; Tags \[\]int "search:\\"filterable\\"" }.Tags is a \[\]int, which an index can't hold: tag a string, number, bool, or time.Time field$`
 	},
 	func() laravel.Options {
 		return laravel.Options{Searchable: []any{KeyedText{}}} // want `hooks.KeyedDocument.Key is the model's key, which a search doesn't match as text: remove its text, prefix, or fulltext tag, and look a row up by its key in your handler when a query is an ID`
@@ -265,40 +283,40 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Searchable: []any{SelfTitled{}}} // want `hooks.SelfTitled has no field that a search matches: tag the fields to search with search:"text", search:"prefix", or search:"fulltext", such as a Title string field`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{NoBuilder{}}} // want `hooks.NoBuilder's SearchIndexed has the wrong signature: it's func \(NoBuilder\) SearchIndexed\(q \*model.Builder\[NoBuilder\]\) \*model.Builder\[NoBuilder\]`
+		return laravel.Options{Searchable: []any{NoBuilder{}}} // want `hooks.NoBuilder's SearchIndexed has the wrong signature: it's func \(NoBuilder\) SearchIndexed\(q \*model.Builder\[NoBuilder\]\) \*model.Builder\[NoBuilder\](?<hint> \(declare SearchIndexed with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{OtherBuilder{}}} // want `hooks.OtherBuilder's SearchIndexed has the wrong signature: it's func \(OtherBuilder\) SearchIndexed\(q \*model.Builder\[OtherBuilder\]\) \*model.Builder\[OtherBuilder\]`
+		return laravel.Options{Searchable: []any{OtherBuilder{}}} // want `hooks.OtherBuilder's SearchIndexed has the wrong signature: it's func \(OtherBuilder\) SearchIndexed\(q \*model.Builder\[OtherBuilder\]\) \*model.Builder\[OtherBuilder\](?<hint> \(declare SearchIndexed with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{NoResult{}}} // want `hooks.NoResult's SearchIndexed has the wrong signature: it's func \(NoResult\) SearchIndexed\(q \*model.Builder\[NoResult\]\) \*model.Builder\[NoResult\]`
+		return laravel.Options{Searchable: []any{NoResult{}}} // want `hooks.NoResult's SearchIndexed has the wrong signature: it's func \(NoResult\) SearchIndexed\(q \*model.Builder\[NoResult\]\) \*model.Builder\[NoResult\](?<hint> \(declare SearchIndexed with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{ByValue{}}} // want `hooks.ByValue's SearchIndexed has the wrong signature: it's func \(ByValue\) SearchIndexed\(q \*model.Builder\[ByValue\]\) \*model.Builder\[ByValue\]`
+		return laravel.Options{Searchable: []any{ByValue{}}} // want `hooks.ByValue's SearchIndexed has the wrong signature: it's func \(ByValue\) SearchIndexed\(q \*model.Builder\[ByValue\]\) \*model.Builder\[ByValue\](?<hint> \(declare SearchIndexed with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{WideDimensions{}}} // want `hooks.WideDimensions's SearchEmbeddingDimensions has the wrong signature: it's func \(WideDimensions\) SearchEmbeddingDimensions\(\) int`
+		return laravel.Options{Searchable: []any{WideDimensions{}}} // want `hooks.WideDimensions's SearchEmbeddingDimensions has the wrong signature: it's func \(WideDimensions\) SearchEmbeddingDimensions\(\) int(?<hint> \(declare SearchEmbeddingDimensions with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{AskedInput{}}} // want `hooks.AskedInput's SearchEmbeddingInput has the wrong signature: it's func \(AskedInput\) SearchEmbeddingInput\(\) string`
+		return laravel.Options{Searchable: []any{AskedInput{}}} // want `hooks.AskedInput's SearchEmbeddingInput has the wrong signature: it's func \(AskedInput\) SearchEmbeddingInput\(\) string(?<hint> \(declare SearchEmbeddingInput with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{BytesInput{}}} // want `hooks.BytesInput's SearchEmbeddingInput has the wrong signature: it's func \(BytesInput\) SearchEmbeddingInput\(\) string`
+		return laravel.Options{Searchable: []any{BytesInput{}}} // want `hooks.BytesInput's SearchEmbeddingInput has the wrong signature: it's func \(BytesInput\) SearchEmbeddingInput\(\) string(?<hint> \(declare SearchEmbeddingInput with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{Failing{}}} // want `hooks.Failing's SearchNeedsReindex has the wrong signature: it's func \(Failing\) SearchNeedsReindex\(e model.Updated\[Failing\]\) bool`
+		return laravel.Options{Searchable: []any{Failing{}}} // want `hooks.Failing's SearchNeedsReindex has the wrong signature: it's func \(Failing\) SearchNeedsReindex\(e model.Updated\[Failing\]\) bool(?<hint> \(declare SearchNeedsReindex with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{OtherEvent{}}} // want `hooks.OtherEvent's SearchNeedsReindex has the wrong signature: it's func \(OtherEvent\) SearchNeedsReindex\(e model.Updated\[OtherEvent\]\) bool`
+		return laravel.Options{Searchable: []any{OtherEvent{}}} // want `hooks.OtherEvent's SearchNeedsReindex has the wrong signature: it's func \(OtherEvent\) SearchNeedsReindex\(e model.Updated\[OtherEvent\]\) bool(?<hint> \(declare SearchNeedsReindex with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{OtherModel{}}} // want `hooks.OtherModel's SearchNeedsReindex has the wrong signature: it's func \(OtherModel\) SearchNeedsReindex\(e model.Updated\[OtherModel\]\) bool`
+		return laravel.Options{Searchable: []any{OtherModel{}}} // want `hooks.OtherModel's SearchNeedsReindex has the wrong signature: it's func \(OtherModel\) SearchNeedsReindex\(e model.Updated\[OtherModel\]\) bool(?<hint> \(declare SearchNeedsReindex with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{OwnEvent{}}} // want `hooks.OwnEvent's SearchNeedsReindex has the wrong signature: it's func \(OwnEvent\) SearchNeedsReindex\(e model.Updated\[OwnEvent\]\) bool`
+		return laravel.Options{Searchable: []any{OwnEvent{}}} // want `hooks.OwnEvent's SearchNeedsReindex has the wrong signature: it's func \(OwnEvent\) SearchNeedsReindex\(e model.Updated\[OwnEvent\]\) bool(?<hint> \(declare SearchNeedsReindex with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{NoEvent{}}} // want `hooks.NoEvent's SearchNeedsReindex has the wrong signature: it's func \(NoEvent\) SearchNeedsReindex\(e model.Updated\[NoEvent\]\) bool`
+		return laravel.Options{Searchable: []any{NoEvent{}}} // want `hooks.NoEvent's SearchNeedsReindex has the wrong signature: it's func \(NoEvent\) SearchNeedsReindex\(e model.Updated\[NoEvent\]\) bool(?<hint> \(declare SearchNeedsReindex with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
 		return laravel.Options{Searchable: []any{Whole{}, Pointed{}, Aliased{}, Typed{}, Unknown{}, Subclass{}}}

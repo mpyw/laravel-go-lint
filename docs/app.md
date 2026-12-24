@@ -140,7 +140,7 @@ The report is in the framework's words. The work already runs after the commit, 
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit</code></td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx instead of tx, whose transaction has ended)</code></td>
 </tr>
 <tr>
 <td>
@@ -157,7 +157,7 @@ The report is in the framework's words. The work already runs after the commit, 
 ```
 
 </td>
-<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit</code></td>
+<td><code>the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db.Outside(ctx), or run it after the commit with db.AfterCommit (use ctx instead of tx, whose transaction has ended)</code></td>
 </tr>
 </tbody>
 </table>
@@ -292,12 +292,15 @@ A prompt of a command returns an error each time, before it asks, when a default
  c.Ask(ctx, "Which port?",
 -	console.Validate(func(port int) error {
 +	console.Validate(func(port string) error {
- 		return nil
+-		return nil
++		_, err := strconv.Atoi(port)
++
++		return err
  	}))
 ```
 
 </td>
-<td><code>the prompt "Which port?" validates its answers as int, but they're string</code></td>
+<td><code>the prompt "Which port?" validates its answers as int, but they're string (give Validate a func(string) error, and parse the number in it)</code></td>
 </tr>
 </tbody>
 </table>

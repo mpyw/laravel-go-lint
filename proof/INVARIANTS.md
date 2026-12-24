@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 265 |
+| Oracle | 266 |
 | Test | 102 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 432 |
+| Total | 433 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -191,7 +191,8 @@ Each link checks one step from the framework to a report.
 | F6 | After a column fix, the model has the column. | Lean | `Name.nearest_mem`: the suggestion is one of the columns. |
 | F6b | A column fix is offered only when the literal is the name that was checked. | Test | modelcolumn's `TestSuggestedFixes`: a qualified column (`fix/column/fix.go:19`), a JSON path (`:20`), and a named constant (`:22`) get a suggestion but no edit, and `fix.go.golden` keeps them. `fix/relation/fix.go:20` does the same for a constant relationship name. |
 | F7 | No candidate reaches `nearest` twice. Columns are deduplicated, and `fixable` gives each name once. | Lean + diff | `Fields.dedupe_nodup`, `Fix.fixable_nodup`. `TestDedupeColumnsAgreesWithLean`, `TestFixableAgreesWithLean`. This replaces the audit's tie quirk. |
-| F8 | The suggestion follows the framework's message, so the message stays the framework's. | Oracle | `readWants` drops "did you mean" and matches the rest in full. |
+| F8 | A hint, such as the suggestion of a near name, follows the framework's words, which stay whole. | Oracle | A want marks the hint as its last group, `(?<hint> …)$`, a literal text in parentheses. `want.Hintless` takes it off, in the oracle and in `internal/sites`, and refuses any other group. The rest is matched in full. `TestHintlessTakesOffAHintOnly`, `TestTheOracleTakesOffHintsTheSameWay`. `TestNoWantLeavesOutAHint` runs every analyzer on every fixture, and fails for a want without the hint of its report. Controls "a hint changes a word of the framework's", "words that aren't known have a hint", "an empty hint has parentheses", "a want has a wrong word of the framework's before a hint", "a want's hint holds a word of the framework's", "a want leaves out a hint", "the hint of a want needs no end", "a hint of a want starts with a word of the framework's", "a hint of a want ends with a word of the framework's", "the oracle takes off hints in another way than the site list", "a near name at the end of a want needs a row in SITES.md". |
+| F9 | A hint says what the analyzer knows, and the fix that it names works. | Oracle | Each has a case with the fix, which passes: `channel/channel.go` (`Welcome`, `ToPointer`, `Copied`), `ondemand/ondemand.go` (a `slack.Route` with a `Webhook`), `hooks/hooks.go` (the last list), `columns/columns.go` (`Latest("code")`, `Latest("created")`), `disk/disk.go` (`Files` of `""`, `MakeDirectory` of a name), `prompted/prompted.go` (a check that parses), `outlived/outlived.go` (the work's `ctx`), and `unbound/fine.go` (a transaction's `ctx`). There is no hint for a type that can't have a method, for work whose innermost context may have the ended transaction too, such as that of `cache.Remember`, for a context whose name stands for another one there, for a goroutine in a transaction, or for a field that an index can't hold, since a search may use it. A hint names no type of another module to edit (`hint.Editable`). `searchmodel` tells a document that is no struct from a wrong signature. Controls "a value whose pointer has the method lacks it", "a slice of a type can have a method", "a pointer with a name can have a method", "a pointer to an interface can have a method", "a method of an embedded type is the notifiable's own", "a type with a field of a method's name can have the method", "a nil has a message to send", "a pointer in a variable has an & to remove", "a text with a type of its own goes in a slack.Route", "the text of any route goes in a slack.Route", "a report on a method names only the event that embeds it", "a pointer declares the methods with a pointer receiver", "a column that a search names is Latest's own", "a search that names a column names none", "any path of a list is the root of a disk", "the path of a file is the root of a disk", "a file is a directory below the root", "any path of a directory is the root's", "a function of another package has paths in the table", "the number of a menu's answer has to be parsed", "a check of any basic type parses a number", "a check of an interface is one of a basic type", "a function without a context has one to use", "the context of work has a name", "model.Query makes each query", "model.Query makes what each panic names", "a function that is called where it is made has a name", "the cache joins a transaction", "a function of db joins no transaction", "a declared function is a transaction's", "a function in a variable is a transaction's", "a function that any other takes is a transaction's", "a function that is called at once is given to one", "a transaction's context without a name can be passed", "a variable of the name of a transaction's context is it", "a context that a function passes on has no transaction", "the cache takes the transaction out of its context", "a transaction in the work lends no context", "a request has an ended transaction", "a work's context has its name anywhere", "a context that is assigned is the one that was given", "a goroutine ends before its transaction", "a message from a channel has an & to remove", "a type of another module can have a method", "an interface without a name can be edited", "an event without a name can declare a method", "a type of any module is the user's", "a module whose name starts with the user's is the user's", "a type that Go declares has a package", "a pass without a module has one", "a duration is a number to parse", "a document that is no struct has another signature", "a document of another package can be a struct", "Latest has no near column". |
 
 ## G. Type text
 
@@ -712,6 +713,70 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a struct queued twice at one depth still counts once |
 | dedupe keeps a later column as deep |
 | a fix candidate is judged by its own kind |
+| a hint changes a word of the framework's |
+| words that aren't known have a hint |
+| an empty hint has parentheses |
+| a want has a wrong word of the framework's before a hint |
+| a want's hint holds a word of the framework's |
+| a want leaves out a hint |
+| the hint of a want needs no end |
+| a hint of a want starts with a word of the framework's |
+| a hint of a want ends with a word of the framework's |
+| the oracle takes off hints in another way than the site list |
+| a value whose pointer has the method lacks it |
+| a slice of a type can have a method |
+| a pointer with a name can have a method |
+| a pointer to an interface can have a method |
+| a method of an embedded type is the notifiable's own |
+| a type with a field of a method's name can have the method |
+| a nil has a message to send |
+| a pointer in a variable has an & to remove |
+| a text with a type of its own goes in a slack.Route |
+| the text of any route goes in a slack.Route |
+| a report on a method names only the event that embeds it |
+| a pointer declares the methods with a pointer receiver |
+| a column that a search names is Latest's own |
+| a search that names a column names none |
+| any path of a list is the root of a disk |
+| the path of a file is the root of a disk |
+| a file is a directory below the root |
+| any path of a directory is the root's |
+| a function of another package has paths in the table |
+| the number of a menu's answer has to be parsed |
+| a check of any basic type parses a number |
+| a check of an interface is one of a basic type |
+| a function without a context has one to use |
+| the context of work has a name |
+| model.Query makes each query |
+| model.Query makes what each panic names |
+| a function that is called where it is made has a name |
+| the cache joins a transaction |
+| a function of db joins no transaction |
+| a declared function is a transaction's |
+| a function in a variable is a transaction's |
+| a function that any other takes is a transaction's |
+| a function that is called at once is given to one |
+| a transaction's context without a name can be passed |
+| a variable of the name of a transaction's context is it |
+| a context that a function passes on has no transaction |
+| the cache takes the transaction out of its context |
+| a transaction in the work lends no context |
+| a request has an ended transaction |
+| a work's context has its name anywhere |
+| a context that is assigned is the one that was given |
+| a goroutine ends before its transaction |
+| a message from a channel has an & to remove |
+| a type of another module can have a method |
+| an interface without a name can be edited |
+| an event without a name can declare a method |
+| a type of any module is the user's |
+| a module whose name starts with the user's is the user's |
+| a type that Go declares has a package |
+| a pass without a module has one |
+| a duration is a number to parse |
+| a document that is no struct has another signature |
+| a document of another package can be a struct |
+| Latest has no near column |
 | the models page shows a report the analyzer doesn't give |
 | the models page lists a silent example that reports |
 | the factories page shows a report the analyzer doesn't give |

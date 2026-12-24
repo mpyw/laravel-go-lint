@@ -161,9 +161,9 @@ func failureOn(options laravel.Options, run func(ctx context.Context) error) (st
 
 // hinted gives the framework's words in a want, and the analyzer's hint after them.
 func hinted(want *regexp.Regexp) (words, hint string) {
-	words, hint, _ = strings.Cut(strings.ReplaceAll(want.String(), `\`, ""), " (the list has ")
+	unescape := strings.NewReplacer(`\`, "")
 
-	return words, hint
+	return unescape.Replace(want.String()), strings.TrimSuffix(unescape.Replace(hintOf[want]), ")$")
 }
 
 // TestAnApplicationKnowsOneForm runs each case of the packages unknown and unstarted.

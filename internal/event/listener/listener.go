@@ -52,9 +52,9 @@ func Run(pass *analysis.Pass, listeners []given.Listener, events []given.Event) 
 		switch {
 		case own.At(l.Event) != nil:
 		case !mayBeModel(model):
-			pass.ReportRangef(l.At, "the listener for %s never runs: a model is a struct, so the model package dispatches no such event", given.Name(l.Event))
+			pass.ReportRangef(l.At, "the listener for %s never runs, since the model package dispatches only events of a model's struct: declare a listener for the event of each model, such as model.%s[models.User]", given.Name(l.Event), event.Obj().Name())
 		case !types.Identical(right, l.Event):
-			pass.ReportRangef(l.At, "the listener for %s never runs: the model package dispatches %s", given.Name(l.Event), given.Name(right))
+			pass.ReportRangef(l.At, "the listener for %s never runs, since the model package dispatches %s: declare the listener's event as %[2]s", given.Name(l.Event), given.Name(right))
 		}
 	}
 }

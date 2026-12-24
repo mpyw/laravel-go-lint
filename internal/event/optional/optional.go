@@ -7,6 +7,7 @@
 package optional
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/event/given"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/json/encode"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
@@ -104,6 +106,25 @@ func (m method) consequence(t types.Type) string {
 	return m.without
 }
 
+// fix is the end of a report on m of t: a colon, and change, whose %s is what changes. That
+// is it, or, when t only embeds the type that declares m, that type's method. When the user
+// can't edit that type, t can declare a method of its own. When t isn't editable either,
+// there is no fix.
+func (m method) fix(pass *analysis.Pass, t types.Type, it, change string) string {
+	declarer := jobtype.Declarer(jobtype.Method(jobtype.Addressed(t), m.name))
+	switch {
+	case types.Identical(declarer, t) && hint.Editable(pass, t):
+	case hint.Editable(pass, declarer):
+		it = "the " + m.name + " method of " + given.Name(declarer)
+	case hint.Editable(pass, t):
+		return ": declare " + m.source() + " on " + given.Name(t)
+	default:
+		return ""
+	}
+
+	return ": " + fmt.Sprintf(change, it)
+}
+
 // Run reports each optional method that the framework never calls: one with another
 // signature, where the type of a broadcast event declares it, and the others, and one
 // that the event has from a type that it embeds, at the
@@ -186,7 +207,7 @@ func declaredByEvent(t types.Type, m method) bool {
 // pointer receiver. The what says what the value is.
 func reportReceiver(pass *analysis.Pass, t types.Type, m method, what string, at ast.Node) {
 	if jobtype.PointerSignature(t, m.name) == m.signature() {
-		pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has a pointer receiver and the %s is a value, so %s: give the method a value receiver", m.name, given.Name(t), what, m.consequence(t))
+		pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has a pointer receiver and the %s is a value, so %s%s", m.name, given.Name(t), what, m.consequence(t), m.fix(pass, t, "the method", "give %s a value receiver"))
 	}
 }
 
@@ -201,5 +222,5 @@ func reportSignature(pass *analysis.Pass, t types.Type, m method, at ast.Node) {
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = pointer.Elem()
 	}
-	pass.ReportRangef(at, "the framework never calls the %s method of %s, since its signature isn't %s, so %s", m.name, given.Name(t), m.source(), m.consequence(t))
+	pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has another signature, so %s%s", m.name, given.Name(t), m.consequence(t), m.fix(pass, t, "it", "declare %s as "+m.source()))
 }

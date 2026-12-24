@@ -16,8 +16,8 @@ func init() {
 		func() {
 			model.Query[User]().WhereFullText(db.FullText{Columns: []string{"name", "users.email", "posts.title"}, Terms: "x"})
 		},
-		func() { model.Query[User]().WhereFullText(db.FullText{Terms: "x", Columns: []string{"name", "emali"}}) }, // want `User has no column "emali": its columns are id, name, email, country_id, address_street, address_city \(did you mean "email"\?\)`
-		func() { model.Query[User]().OrderByRelevance(db.FullText{[]string{"users.nmae"}, "x", 0, ""}) },          // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city \(did you mean "name"\?\)`
+		func() { model.Query[User]().WhereFullText(db.FullText{Terms: "x", Columns: []string{"name", "emali"}}) }, // want `User has no column "emali": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "email"\?\))$`
+		func() { model.Query[User]().OrderByRelevance(db.FullText{[]string{"users.nmae"}, "x", 0, ""}) },          // want `User has no column "nmae": its columns are id, name, email, country_id, address_street, address_city(?<hint> \(did you mean "name"\?\))$`
 		func() {
 			model.Query[User]().WhereFullText(db.FullText{Columns: chkColumns}).WhereFullText(db.FullText{Terms: "x"})
 		},

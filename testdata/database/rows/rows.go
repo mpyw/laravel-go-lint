@@ -50,15 +50,15 @@ func insert(rows db.Expr) Built { return db.Table("rows_users").WhereRaw("(name)
 
 // Inserts are the cases of db.Rows.
 var Inserts = []func() Built{
-	func() Built { return insert(db.Rows(list, "name", "emial_address")) }, // want `Rows was given rows\.user, which has no field for the column emial_address \(did you mean "email_address"\?\)`
+	func() Built { return insert(db.Rows(list, "name", "emial_address")) }, // want `Rows was given rows\.user, which has no field for the column emial_address(?<hint> \(did you mean "email_address"\?\))$`
 	func() Built { return insert(db.Rows(list, "email")) },                 // want `Rows was given rows\.user, which has no field for the column email`
-	func() Built { return insert(db.Rows(list, "Name")) },                  // want `Rows was given rows\.user, which has no field for the column Name \(did you mean "name"\?\)`
+	func() Built { return insert(db.Rows(list, "Name")) },                  // want `Rows was given rows\.user, which has no field for the column Name(?<hint> \(did you mean "name"\?\))$`
 	func() Built { return insert(db.Rows(list, "secret")) },                // want `Rows was given rows\.user, which has no field for the column secret`
 	func() Built { return insert(db.Rows(list, "private")) },               // want `Rows was given rows\.user, which has no field for the column private`
 	func() Built { return insert(db.Rows(list, "home")) },                  // want `Rows was given rows\.user, which has no field for the column home`
-	func() Built { return insert(db.Rows([]*user{&one}, "nam")) },          // want `Rows was given rows\.user, which has no field for the column nam \(did you mean "name"\?\)`
-	func() Built { return insert(db.Rows([]named{&one}, "nam")) },          // want `Rows was given rows\.user, which has no field for the column nam \(did you mean "name"\?\)`
-	func() Built { return insert(db.Rows(users{one}, "nam")) },             // want `Rows was given rows\.user, which has no field for the column nam \(did you mean "name"\?\)`
+	func() Built { return insert(db.Rows([]*user{&one}, "nam")) },          // want `Rows was given rows\.user, which has no field for the column nam(?<hint> \(did you mean "name"\?\))$`
+	func() Built { return insert(db.Rows([]named{&one}, "nam")) },          // want `Rows was given rows\.user, which has no field for the column nam(?<hint> \(did you mean "name"\?\))$`
+	func() Built { return insert(db.Rows(users{one}, "nam")) },             // want `Rows was given rows\.user, which has no field for the column nam(?<hint> \(did you mean "name"\?\))$`
 	func() Built { return insert(db.Rows([]time.Time{{}}, "at")) },         // want `Rows was given time\.Time, which has no field for the column at`
 	// The first name that has no field is the framework's.
 	func() Built { return insert(db.Rows(list, "one", "two")) }, // want `Rows was given rows\.user, which has no field for the column one`
@@ -66,7 +66,7 @@ var Inserts = []func() Built{
 		return insert(db.Rows(
 			list,
 			"name",
-			"nam", // want `Rows was given rows\.user, which has no field for the column nam \(did you mean "name"\?\)`
+			"nam", // want `Rows was given rows\.user, which has no field for the column nam(?<hint> \(did you mean "name"\?\))$`
 		))
 	},
 

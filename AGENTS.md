@@ -108,6 +108,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/infra/path` | The framework's check of a path, copied, which a test compares with its source, and the functions that are given one |
 | `internal/infra/decimal` | The check of the texts given to `numeric.MustParse` and `numeric.Parse`. It calls the framework's `Parse`, which reads nothing but the text |
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |
+| `internal/want` | Takes the hint off a want, for the tests. The oracle has a copy, which a test compares with it |
+| `internal/hint` | Adds a hint of ours to a report in the framework's words, for any area |
 | `internal/printed` | What the framework's words hold for a constant, for any area |
 | `internal/variable` | Whether code may change a variable that a check takes for the value it started with, for any area |
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/rows`, `internal/database/bound`, `internal/database/cursor`, `internal/database/call`, `internal/database/defaults`, `internal/database/blueprint`, `internal/database/migrations`, `internal/event/channel`, `internal/event/given`, `internal/event/optional`, `internal/event/listener`, `internal/event/pattern`, `internal/event/parameter`, and `internal/appcontext/table` with the framework |
@@ -164,8 +166,14 @@ A report in our own words has this shape: `<what fails or never happens>, since 
 - The fix is a command. It names the declaration to change, and gives the new code, such as "declare New to return requests.Services".
 - When no fix is certain, there is no colon. Don't write a guess.
 - The first words name what the reader sees at the report's position, or say where it is.
+- When the fix is at a method, name the type that declares it, not one that embeds it.
 
-A report in the framework's words stays word for word. The diff shows its fix.
+A report in the framework's words keeps them word for word, and the diff shows its fix. When they mislead, or don't show the cause, a hint follows them: a few words of ours in parentheses, such as `(remove the &: a channel sends sms.Text)`.
+
+- Add it with `hint.Add` of `internal/hint`. Prefer a command. Aim for less than 80 characters.
+- Add one only when the analyzer knows the cause. Read in the framework's source that the fix works, and add a case with the fix applied, which has no report and passes the oracle.
+- Follow the hint in odd code too: does it work then, and does no other analyzer ask for the opposite? Never tell the user to edit a type that `hint.Editable` refuses, or to use a name that stands for something else there. When you aren't sure, add no hint.
+- Mark the hint in the want as the last group, with a `$` after it: `` // want `the framework's words(?<hint> \(remove the &\))$` ``. The oracle and `internal/sites` compare what is before the group. `TestNoWantLeavesOutAHint` fails for a want without the hint of its report.
 
 ## Running the checks
 

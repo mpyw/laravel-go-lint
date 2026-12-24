@@ -13,6 +13,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/suggest"
 )
@@ -95,10 +96,7 @@ func missing(info *types.Info, row types.Type, columns []ast.Expr) (at ast.Expr,
 		if names[name] {
 			continue
 		}
-		message := schema.TypeWords(columnFormat, row, name)
-		if near := suggest.Nearest(name, known); near != "" && message != "" {
-			message += suggest.Hint(near)
-		}
+		message := hint.Add(schema.TypeWords(columnFormat, row, name), suggest.Hint(suggest.Nearest(name, known)))
 
 		return column, message
 	}

@@ -25,6 +25,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/boot"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
@@ -57,10 +58,10 @@ type Side struct {
 type Given struct {
 	// Type is its jobtype.Name, and Other that of the other form.
 	Type, Other string
-	// Words are those of the framework when the application doesn't know Type, and
-	// the start of a hint after them: to add Type to a list that has Other stops the
-	// boot. What ends the hint are the places in another package, if any.
-	Words string
+	// Words are those of the framework when the application doesn't know Type, and Hint
+	// is the hint after them: to add Type to a list that has Other stops the boot. What
+	// ends the hint are the places in another package, if any.
+	Words, Hint string
 	// Place is its package, file, and line, on any machine.
 	Place string
 	at    analysis.Range
@@ -241,7 +242,7 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 	}
 	for _, given := range side.Given {
 		if unknown(given) != nil {
-			add(given.at, given.Words+")", given.Other)
+			add(given.at, hint.Add(given.Words, given.Hint), given.Other)
 		}
 	}
 	places := map[string][]string{}
@@ -258,7 +259,7 @@ func (k kind) compare(pass *analysis.Pass, own *Package, imported []Package) (fo
 		}
 	}
 	for _, given := range below {
-		add(at[given.Other], given.Words+" at "+listOf(slices.Compact(places[given.Type]))+")", given.Other)
+		add(at[given.Other], hint.Add(given.Words, given.Hint+" at "+listOf(slices.Compact(places[given.Type]))), given.Other)
 	}
 
 	return found
@@ -299,7 +300,8 @@ func (k kind) given(pass *analysis.Pass, value dispatch.Value) (Given, bool) {
 	return Given{
 		Type:  name,
 		Other: other,
-		Words: schema.TypeWords(k.words+" (the list has "+address+"%s{}, and can't have both: "+do+" that", value.Type, value.Type, t),
+		Words: schema.TypeWords(k.words, value.Type, value.Type),
+		Hint:  schema.TypeWords("the list has "+address+"%s{}, and can't have both: "+do+" that", t),
 		Place: fmt.Sprintf("%s/%s:%d", pass.Pkg.Path(), filepath.Base(place.Filename), place.Line),
 		at:    value.At,
 	}, true

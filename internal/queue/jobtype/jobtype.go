@@ -40,6 +40,17 @@ func Method(t types.Type, name string) *types.Func {
 	return method
 }
 
+// Declarer returns the type that declares method: that of its receiver, without the
+// pointer. It is another type than the one that has the method when that embeds it.
+func Declarer(method *types.Func) types.Type {
+	t := types.Unalias(method.Signature().Recv().Type())
+	if pointer, ok := t.(*types.Pointer); ok {
+		return types.Unalias(pointer.Elem())
+	}
+
+	return t
+}
+
 // Signature returns the signature of the Method called name, or "" when t has
 // none. It writes only the types, each with its package's
 // path, as in (context.Context) error, so that two signatures are the same text

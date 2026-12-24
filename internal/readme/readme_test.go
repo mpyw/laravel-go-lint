@@ -596,6 +596,7 @@ import (
 	"context"
 	"flag"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -634,6 +635,7 @@ var (
 	_     model.Model
 	_     *web.Request
 	_     *flag.FlagSet
+	_     = strconv.Itoa
 	_     os.Signal
 	_     = strings.Join
 )

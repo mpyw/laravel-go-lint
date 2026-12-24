@@ -13,6 +13,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/event/channel"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
@@ -47,11 +48,17 @@ func Run(pass *analysis.Pass) {
 
 // refused returns the framework's words for a route of type t on c, or "" when c
 // takes it, or when an interface hides its type, or a type parameter, for which
-// TypeWords gives nothing. The type of a nil is one of its own, whose text is <nil>.
+// TypeWords gives nothing. The type of a nil is one of its own, whose text is <nil>. A
+// slack.Route has two fields for a text, so a hint names both.
 func refused(c channel.Channel, t types.Type) string {
 	if types.IsInterface(t) || jobtype.Spell(t) == c.Route {
 		return ""
 	}
 
-	return schema.TypeWords("the %s route in notification.Routes is a %s, but the channel takes a %s", c.Name, t, path.Base(c.Route))
+	fix := ""
+	if c.Name == "slack" && jobtype.Spell(t) == "string" {
+		fix = "put a webhook's URL in slack.Route{Webhook: ...}, or a channel in slack.Route{Channel: ...}"
+	}
+
+	return hint.Add(schema.TypeWords("the %s route in notification.Routes is a %s, but the channel takes a %s", c.Name, t, path.Base(c.Route)), fix)
 }

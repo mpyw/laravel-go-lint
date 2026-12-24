@@ -39,5 +39,5 @@ type Posted struct{}
 
 // Messages builds the post.
 func (Posted) Messages(context.Context, *User) (notification.Messages, error) {
-	return notification.Messages{Channels: []any{&slack.Message{Text: "Paid"}}}, nil // want `no channel sends \*slack\.Message: register the channel's package, or add the channel to Options\.NotificationChannels`
+	return notification.Messages{Channels: []any{&slack.Message{Text: "Paid"}}}, nil // want `no channel sends \*slack\.Message: register the channel's package, or add the channel to Options\.NotificationChannels(?<hint> \(remove the &: a channel sends slack\.Message\))$`
 }

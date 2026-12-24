@@ -44,7 +44,7 @@ for file, err := range storage.Use("public").Files(r, "/") {
 ```
 
 </td>
-<td><code>invalid argument: storage paths are relative, with no backslashes or control characters</code><br>The root of a disk is <code>""</code>.</td>
+<td><code>invalid argument: storage paths are relative, with no backslashes or control characters (write "" for the root of the disk)</code></td>
 </tr>
 <tr>
 <td>
@@ -64,7 +64,7 @@ _ = storage.DeleteDirectory(r, "")
 ```
 
 </td>
-<td><code>invalid argument: the path names no file</code><br>Only the functions that list a directory, and <code>storage.Path</code>, take the root.</td>
+<td><code>invalid argument: the path names no file (name a directory below the root of the disk)</code><br>Only the functions that list a directory, and <code>storage.Path</code>, take the root.</td>
 </tr>
 <tr>
 <td>
