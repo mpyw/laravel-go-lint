@@ -3473,13 +3473,16 @@ control "a list of what no driver binds is reported" internal/database/bound/bou
     's/ && isItem\(slice\.Elem\(\)\)/ \&\& (true || isItem(slice.Elem()))/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "bytes are no item" internal/database/bound/bound.go \
-    's/return isBytes\(t\) \|\| methods/return methods/' \
+    's/return isBytes\(t\) \|\| jobtype/return jobtype/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a type with a value of its own is no item" internal/database/bound/bound.go \
-    's/methods\.Lookup\(nil, "Value"\) != nil \|\| //' \
+    's/jobtype\.Method\(t, "Value"\) != nil \|\| //' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a type with a text of its own is no item" internal/database/bound/bound.go \
-    's/ \|\| methods\.Lookup\(nil, "MarshalText"\) != nil//' \
+    's/ \|\| jobtype\.Method\(t, "MarshalText"\) != nil//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a method with type parameters gives a value to bind" internal/database/bound/bound.go \
+    's/jobtype\.Method\(t, "Value"\)/types.NewMethodSet(t).Lookup(nil, "Value")/' \
     go test -count=1 -run TestAnalyzer ./dbquery
 control "a list whose type isn't known is named" internal/database/bound/bound.go \
     's/schema\.TypeWords\(format, (types\.ExprString\(ast\.Unparen\(arg\)\)), t\)/fmt.Sprintf(format, $1, schema.TypeString(t))/; s/import \(\n/import (\n\t"fmt"\n/' \
