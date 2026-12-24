@@ -513,6 +513,29 @@ var (
 )
 `
 
+// The events preamble declares what the events page's examples use.
+const eventsPreamble = `package %s
+
+import (
+	"context"
+
+	"go.laravel.com/mail"
+	"go.laravel.com/notification"
+	"go.laravel.com/slack"
+	"go.laravel.com/sms"
+)
+
+type User struct{ ID int64 }
+
+var (
+	_ context.Context
+	_ mail.Message
+	_ notification.Messages
+	_ slack.Message
+	_ sms.Text
+)
+`
+
 // The storage preamble declares what the storage page's examples use. The request
 // is given to the function around an example.
 const infraPreamble = `package %s
@@ -622,6 +645,7 @@ var (
 	"app.md":         {appPreamble, nil, "func _(r *web.Request) {\n"},
 	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
 	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
+	"events.md":      {eventsPreamble, nil, ""},
 	"infra.md":       {infraPreamble, nil, "func _(r *web.Request) {\n"},
 }
 
@@ -640,6 +664,7 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
 			strings.HasPrefix(line, "var vat = "),
+			strings.HasPrefix(line, ") ("), // the results of a function whose parameters have lines of their own
 			strings.HasPrefix(line, "}"):
 			continue
 		}

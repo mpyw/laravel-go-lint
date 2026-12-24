@@ -4466,7 +4466,7 @@ control "a function literal of a function that is followed is read" internal/app
     's/return !literal\n/return !literal || n != nil\n/' \
     go test -count=1 ./backgroundctx
 control "a function's context is its first parameter" internal/app/ended/ended.go \
-    's/Need\{i, call\}/Need{i - i, call}/' \
+    's/Need\{i, call, /Need{i - i, call, /' \
     go test -count=1 ./backgroundctx
 control "one call that gives the arguments of a query has several" internal/app/ended/ended.go \
     's/if need\.Param < len\(args\) \{/if true {/' \
@@ -4511,40 +4511,37 @@ control "a cache's Flexible runs no work" internal/app/work/work.go \
     's/\t"\(\*go\.laravel\.com\/cache\.Cache\)\.Flexible": [^\n]*\n//' \
     go test -count=1 ./backgroundctx
 control "db.AfterCommit runs work after the response" internal/app/work/work.go \
-    's/(\t)("go\.laravel\.com\.Background": +\{1, false\},\n)/$1$2$1"go.laravel.com\/db.AfterCommit": {1, false},\n/' \
+    's/(db\.AfterCommit": +\{place: 1), /$1, runs: later, /' \
     go test -count=1 ./backgroundctx
 control "laravel.OnFinish runs work after the response" internal/app/work/work.go \
-    's/(\t)("go\.laravel\.com\.Background": +\{1, false\},\n)/$1$2$1"go.laravel.com.OnFinish": {1, false},\n/' \
+    's/(\t"go\.laravel\.com\.Background": [^\n]*\n)/$1\t"go.laravel.com.OnFinish": {place: 1, runs: later},\n/' \
     go test -count=1 ./backgroundctx
 control "one call that gives the arguments of background work has several" internal/app/work/work.go \
-    's/!ok \|\| taker\.place >= len\(args\)/!ok/' \
+    's/!ok \|\| to\.place >= len\(args\)/!ok/' \
     go test -count=1 ./backgroundctx
 control "work outside any function is read" internal/app/work/work.go \
-    's/if body == nil \{\n(\t+return)/if false \&\& body == nil {\n$1/' \
+    's/if c\.body != nil \{/if c.body != nil || true {/' \
     go test -count=1 ./backgroundctx
 control "a request in the cache's work is reported in a transaction" internal/app/work/work.go \
-    's/if cached \{/if false \&\& cached {/' \
-    go test -count=1 ./backgroundctx
-control "a transaction's function around the cache's work isn't seen" internal/app/work/work.go \
-    's/transaction = n\.Pos\(\)/_ = n/' \
+    's/case !takesRequest\(given\) && slices/case false \&\& slices/' \
     go test -count=1 ./backgroundctx
 control "a transaction that a context opens is a request's" internal/app/work/work.go \
-    's/return r != nil && ended\.Is\(r\.Type\(\), ended\.Request\)/return r != nil/' \
+    's/return o\.bypasses\(from\)/return true/' \
     go test -count=1 ./backgroundctx
 control "work that starts in a transaction is inside it" internal/app/work/work.go \
-    's/work == n && !cached \{/false \&\& work == n \&\& !cached {/' \
+    's/if !to\.inside \{/if false \&\& !to.inside {/' \
     go test -count=1 ./backgroundctx
 control "the cache's work in a transaction is outside it" internal/app/work/work.go \
-    's/work == n && !cached \{/work == n || cached {/' \
+    's/if !to\.inside \{/if !to.inside || true {/' \
     go test -count=1 ./backgroundctx
 control "any function with a context is a transaction's" internal/app/work/work.go \
-    's/fn == nil \|\| !strings\.HasPrefix\(fn\.FullName\(\), "[^"]*"\)/fn == nil || strings.HasPrefix(fn.FullName(), "-") || len(call.Args) == 0/' \
+    's/return fn != nil && strings\.HasPrefix\(fn\.FullName\(\), "[^"]*"\)/return fn != nil \&\& !strings.HasPrefix(fn.FullName(), "-") \&\& len(call.Args) > 1/' \
     go test -count=1 ./backgroundctx
 control "a variable of a var declaration isn't followed" internal/app/ended/ended.go \
     's/start = n\.Values\[i\]/_ = i/' \
     go test -count=1 ./backgroundctx
 control "a function's need names its last call" internal/app/ended/ended.go \
-    's/ && calls\[i\] == ""//' \
+    's/cmp\.Or\(calls\[i\], given\.Call\)/cmp.Or(given.Call, calls[i])/' \
     go test -count=1 ./internal/app/ended
 control "one call that starts several variables has a value for each" internal/app/ended/ended.go \
     's/ && len\(n\.Lhs\) == len\(n\.Rhs\)//' \
@@ -4553,7 +4550,7 @@ control "one call that starts several variables of a var has a value for each" i
     's/ && len\(n\.Names\) == len\(n\.Values\)//' \
     go test -count=1 ./backgroundctx
 control "a function has a need for each call" internal/app/ended/ended.go \
-    's/i >= 0 && calls\[i\] == "" \{/i >= 0 {\n\t\t\t\tf.needs[fn] = append(f.needs[fn], Need{i, given.Call})/' \
+    's/(\t+calls\[i\] = cmp\.Or[^\n]*\n)/$1\t\t\tf.needs[fn] = append(f.needs[fn], Need{i, given.Call, true})\n/' \
     go test -count=1 ./internal/app/ended
 control "a function with a context of its own isn't read" internal/app/work/work.go \
     's/c\.run\(n, inner\)\n/_ = inner\n/' \
@@ -4565,10 +4562,10 @@ control "work that work starts is reported twice" internal/app/work/work.go \
     's/if work, _ := given\(info, n\); work != nil \{/if work, _ := given(info, n); false \&\& work != nil {/' \
     go test -count=1 ./backgroundctx
 control "a request that the work declares is the handler's" internal/app/work/work.go \
-    's/ \|\| r\.Pos\(\) > c\.to / /' \
+    's/ \|\| v\.Pos\(\) > c\.start//' \
     go test -count=1 ./backgroundctx
 control "a context around the work is the request's" internal/app/work/work.go \
-    's/ \|\| !ended\.Is\(r\.Type\(\), ended\.Request\)//' \
+    's/case !ended\.Is\(v\.Type\(\), ended\.Request\) \|\| /case /' \
     go test -count=1 ./backgroundctx
 control "a request is reported again in the transaction that it opens" internal/app/work/work.go \
     's/(opened with it\.\n\t+)return false/$1continue/' \
@@ -4583,7 +4580,7 @@ control "a context without a name has one" internal/app/work/work.go \
     's/len\(own\.Names\) == 0 \|\| //' \
     go test -count=1 ./backgroundctx
 control "a function that takes a request can be given a context" internal/app/work/work.go \
-    's/case ended\.Is\(given\.To[^\n]*:\n/case false:\n/' \
+    's/if takesRequest\(given\) \{/if false {/' \
     go test -count=1 ./backgroundctx
 control --in-place "work that fails after the response has no want" testdata/app/background/background.go \
     's/(return model\.Create\(r, &Order\{\}\)) \/\/ want[^\n]*/$1/' \
@@ -4593,6 +4590,102 @@ control --in-place "work that passes after the response has a want" testdata/app
     sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
 control --in-place "a refresh that fails after the response has no want" testdata/app/background/background.go \
     's/(\n\t\t\treturn model\.Query\[Order\]\(\)\.Count\(r\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
+control "db.AfterCommit waits for no commit" internal/app/work/work.go \
+    's/\t"go\.laravel\.com\/db\.AfterCommit": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "laravel.Background waits for no commit" internal/app/work/work.go \
+    's/runs: later, waits: true/runs: later/' \
+    go test -count=1 ./backgroundctx
+control "a refresh of the cache waits for the commit" internal/app/work/work.go \
+    's/("go\.laravel\.com\/cache\.Flexible": +\{place: 4, runs: later)/$1, waits: true/' \
+    go test -count=1 ./backgroundctx
+control "a commit in the work comes before the response" internal/app/work/work.go \
+    's/if to\.runs != "" \{/if true {/' \
+    go test -count=1 ./backgroundctx
+control "the work's start is that of an inner function" internal/app/work/work.go \
+    's/(\t+)if to\.runs != "" \{/$1c.start = work.Pos()\n$1if to.runs != "" {/' \
+    go test -count=1 ./backgroundctx
+control "a savepoint's work waits for its own commit" internal/app/work/work.go \
+    's/\t\ttx = opener\n/\t\ttx, _ = nil, opener\n/' \
+    go test -count=1 ./backgroundctx
+control "any context is that of an ended transaction" internal/app/work/work.go \
+    's/given\.Joins && slices\.Contains\(c\.over, v\)/given.Joins \&\& len(c.over) > 0/' \
+    go test -count=1 ./backgroundctx
+control "a call that joins no transaction fails with it" internal/app/work/work.go \
+    's/case given\.Joins && /case /' \
+    go test -count=1 ./backgroundctx
+control "a function that is no argument is a call's" internal/app/work/work.go \
+    's/!ok \|\| !opensTransaction/!opensTransaction/; s/call, ok := stack\[i-1\]/call, _ := stack[i-1]/' \
+    go test -count=1 ./backgroundctx
+control "any call starts work" internal/app/work/work.go \
+    's/if work == nil \{\n(\t+continue)/if false {\n$1/' \
+    go test -count=1 ./backgroundctx
+control "AfterResponse runs no work" internal/app/work/work.go \
+    's/\t"\(\*go\.laravel\.com\/web\.Request\)\.AfterResponse": [^\n]*\n//' \
+    go test -count=1 ./backgroundctx
+control "AfterResponse may run before the response" internal/app/work/work.go \
+    's/runs: cleanup, /runs: later, /' \
+    go test -count=1 ./backgroundctx
+control "a function of AfterResponse in a transaction is outside it" internal/app/work/work.go \
+    's/runs: cleanup, inside: true/runs: cleanup/' \
+    go test -count=1 ./backgroundctx
+control "a function of AfterResponse is given a context" internal/app/work/work.go \
+    's/if own != nil \{/if true {/' \
+    go test -count=1 ./backgroundctx
+control "dbtransaction reports a request that a function takes" internal/app/work/work.go \
+    's/case !takesRequest\(given\) && /case /' \
+    go test -count=1 ./backgroundctx
+control "dbtransaction takes each context of a request for it" internal/app/work/work.go \
+    's/return use == o\.Origin \|\| [^\n]*/return use.Param == o.Param/' \
+    go test -count=1 ./backgroundctx
+control "a context made in the transaction is reported twice" internal/app/work/work.go \
+    's/(return use == o\.Origin) \|\| [^\n]*/$1/' \
+    go test -count=1 ./backgroundctx
+control "a context made before the transaction is the request" internal/app/work/work.go \
+    's/ && use\.Call\.Pos\(\) > o\.callback//' \
+    go test -count=1 ./backgroundctx
+control "dbtransaction misses what is left to it" dbtransaction/dbtransaction.go \
+    's/txbypass\.Config\{\}/txbypass.Config{Rules: map[string]bool{"outer-context": false}}/' \
+    go test -count=1 ./backgroundctx
+control "a query with a connection of its own joins the transaction" internal/app/ended/ended.go \
+    's/ \|\| fn\.Name\(\) == "On"//' \
+    go test -count=1 ./backgroundctx
+control "a query in a variable joins the transaction" internal/app/ended/ended.go \
+    's/(call, ok := ast\.Unparen\(e\)\.\(\*ast\.CallExpr\)\n\tif !ok \{\n\t\treturn )false/$1true/' \
+    go test -count=1 ./backgroundctx
+control "any function that gives a query starts it" internal/app/ended/ended.go \
+    's/return slices\.Contains\(starts, fn\.FullName\(\)\)/return true/' \
+    go test -count=1 ./backgroundctx
+control "a function in no variable has a name" internal/app/ended/ended.go \
+    's/case fn == nil \|\| fn\.Name\(\) == "On":/case fn.Name() == "On":/' \
+    go test -count=1 ./backgroundctx
+control "an HTTP request joins a transaction" internal/app/ended/ended.go \
+    's/case fn\.Pkg\(\)\.Path\(\) == "go\.laravel\.com\/httpclient" \|\| /case /' \
+    go test -count=1 ./backgroundctx
+control "db.CreateDatabase joins a transaction" internal/app/ended/ended.go \
+    's/ \|\| fn\.Name\(\) == "CreateDatabase"//' \
+    go test -count=1 ./backgroundctx
+control "a function of model joins no transaction" internal/app/ended/ended.go \
+    's/(case fn\.Signature\(\)\.Recv\(\) == nil:\n\t\treturn )true/$1false/' \
+    go test -count=1 ./backgroundctx
+control "a type argument is what a query is called on" internal/app/ended/ended.go \
+    's/; ok && on == nil \{/; ok {/' \
+    go test -count=1 ./backgroundctx
+control "a function of the application joins no transaction" internal/app/ended/ended.go \
+    's/joins\[i\] = joins\[i\] \|\| given\.Joins/_ = joins/' \
+    go test -count=1 ./backgroundctx
+control "a function of the application joins one by itself" internal/app/ended/ended.go \
+    's/ \|\| runs\(fn\) && / || /' \
+    go test -count=1 ./backgroundctx
+control --in-place "a query on an ended transaction has no want" testdata/app/outlived/outlived.go \
+    's/(return model\.Create\(tx, &Order\{\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle'
+control --in-place "work after a commit that passes has a want" testdata/app/outlived/outlived.go \
+    's/(return model\.Create\(ctx, &Order\{\}\))\n/$1 \/\/ want `x`\n/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkWithAnEndedTransactionFails ./oracle'
+control --in-place "a cleanup that fails has no want" testdata/app/background/background.go \
+    's/(Cleaned\(model\.Create\(r, &Order\{\}\)\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestWorkWithTheRequestFailsAfterTheResponse ./oracle'
 control "the app page shows a report the analyzer doesn't give" docs/app.md \
     's/model\.Create fails: use tx instead/model.Create fails: use ctx instead/' \
@@ -4705,6 +4798,129 @@ control --in-place "a context with the application has a want" testdata/appconte
     sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
 control "the application context page shows a report the analyzer doesn't give" docs/app-context.md \
     's/<code>date\.Now needs/<code>date.Today needs/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "a notifiable in an interface can't receive a channel" internal/event/channel/channel.go \
+    's/types\.IsInterface\(t\) \|\| //' \
+    go test -count=1 ./notification
+control "a notification.Routes can't receive a channel" internal/event/channel/channel.go \
+    's/jobtype\.Spell\(t\) == Notification\+"\.Routes" \|\| //' \
+    go test -count=1 ./notification
+control "a method of a notifiable counts with any signature" internal/event/channel/channel.go \
+    's/jobtype\.Signature\(t, c\.Method\) == "\(\) "\+c\.Route/jobtype.Signature(t, c.Method) != ""/' \
+    go test -count=1 ./notification
+control "a channel takes another route than the framework's" internal/event/channel/channel.go \
+    's/Method: "SMSNumber", Route: "string"/Method: "SMSNumber", Route: "int"/' \
+    go test -count=1 -run TestChannelsAreTheFrameworks ./internal/event/channel
+control "a channel that laravel.New registers isn't listed" internal/event/channel/channel.go \
+    's/\t\{Name: "slack"[^\n]*\n//' \
+    go test -count=1 -run TestListedAreRegistered ./internal/event/channel
+control "a method that takes many notifiables is a notification's" internal/event/message/message.go \
+    's/!sig\.Variadic\(\) && //' \
+    go test -count=1 ./notification
+control "a function called Messages is a notification's" internal/event/message/message.go \
+    's/sig\.Recv\(\) != nil && //' \
+    go test -count=1 ./notification
+control "a method of another name is a notification's" internal/event/message/message.go \
+    's/fn\.Name\(\) == "Messages" && //' \
+    go test -count=1 ./notification
+control "a method without a context is a notification's" internal/event/message/message.go \
+    's/jobtype\.Spell\(params\.At\(0\)\.Type\(\)\) == "context\.Context" &&/true \&\&/' \
+    go test -count=1 ./notification
+control "a method that returns other messages is a notification's" internal/event/message/message.go \
+    's/jobtype\.Spell\(results\.At\(0\)\.Type\(\)\) == channel\.Notification\+"\.Messages" && //' \
+    go test -count=1 ./notification
+control "a method without an error is a notification's" internal/event/message/message.go \
+    's/ && jobtype\.Spell\(results\.At\(1\)\.Type\(\)\) == "error"//' \
+    go test -count=1 ./notification
+control "a value in a list with an index isn't read" internal/event/message/message.go \
+    's/elt = entry\.Value\n/_ = entry\n/' \
+    go test -count=1 ./notification
+control "messages beside an error are sent" internal/event/message/message.go \
+    's/ \|\| !c\.pass\.TypesInfo\.Types\[ret\.Results\[1\]\]\.IsNil\(\)//' \
+    go test -count=1 ./notification
+control "a function literal's return is the method's" internal/event/message/message.go \
+    's/(_, ok := n\.\(\*ast\.FuncLit\); ok) \{/$1 \&\& false {/' \
+    go test -count=1 ./notification
+control "messages that start again keep their first values" internal/event/message/message.go \
+    's/\t\t\tb = read\(value\)\n/\t\t\tif b.mail == nil {\n\t\t\t\tb = read(value)\n\t\t\t}\n/' \
+    go test -count=1 ./notification
+control "an email that is replaced is sent" internal/event/message/message.go \
+    's/\t\t\tb\.mail = value\n/\t\t\tif b.mail == nil {\n\t\t\t\tb.mail = value\n\t\t\t}\n/' \
+    go test -count=1 ./notification
+control "a list that is replaced is sent" internal/event/message/message.go \
+    's/b\.channels = elements\(value\)/b.channels = append(b.channels, elements(value)...)/' \
+    go test -count=1 ./notification
+control "a function that isn't append appends" internal/event/message/message.go \
+    's/info\.Types\[call\.Fun\]\.IsBuiltin\(\) && //' \
+    go test -count=1 ./notification
+control "an append to another list keeps the variable's" internal/event/message/message.go \
+    's/ && field\(call\.Args\[0\], "Channels"\) \{/ {/' \
+    go test -count=1 ./notification
+control "a variable's declaration isn't read" internal/event/message/message.go \
+    's/assign\(n\.Names\[i\], value\)/_, _ = i, value/' \
+    go test -count=1 ./notification
+control "a value that is only returned with an error is sent" internal/event/message/message.go \
+    's/if !c\.reaches\(body, n, v\) \{/if !c.reaches(body, n, v) \&\& false {/' \
+    go test -count=1 ./notification
+control "a return doesn't end the statements after a value" internal/event/message/message.go \
+    's/found \|\| ends \{/found || ends \&\& false {/' \
+    go test -count=1 ./notification
+control "a case of a switch has no statements of its own" internal/event/message/message.go \
+    's/case \*ast\.CaseClause:\n\t\t\tlists = append\(lists, around\.Body\)/case *ast.CaseClause:/' \
+    go test -count=1 ./notification
+control "a case of a select has no statements of its own" internal/event/message/message.go \
+    's/case \*ast\.CommClause:\n\t\t\tlists = append\(lists, around\.Body\)/case *ast.CommClause:/' \
+    go test -count=1 ./notification
+control "a list given with ... is a message" internal/event/message/message.go \
+    's/if call\.Ellipsis == token\.NoPos \{/if call.Ellipsis >= token.NoPos {/' \
+    go test -count=1 ./notification
+control "a variable that another function gets keeps its value" internal/event/message/message.go \
+    's/obj == v && !followed\[id\]/obj == v \&\& !followed[id] \&\& false/' \
+    go test -count=1 ./notification
+control "an email that is nil is sent" internal/event/message/message.go \
+    's/!info\.Types\[b\.mail\]\.IsNil\(\) && //' \
+    go test -count=1 ./notification
+control "an email in an interface isn't nil" internal/event/message/message.go \
+    's/ && !types\.IsInterface\(info\.TypeOf\(b\.mail\)\)//' \
+    go test -count=1 ./notification
+control "a nil has a channel" internal/event/message/message.go \
+    's/message\.IsNil\(\) \|\| //' \
+    go test -count=1 ./notification
+control "a pointer to a message has the message's channel" internal/event/message/message.go \
+    's/spelled == "\*"\+ch\.Message && /false \&\& /' \
+    go test -count=1 ./notification
+control "a channel of the package for a pointer isn't seen" internal/event/message/message.go \
+    's/ && !c\.hasChannel\(spelled\)//' \
+    go test -count=1 ./notification
+control "a channel for one pointer sends another" internal/event/message/message.go \
+    's/jobtype\.Spell\(instance\.TypeArgs\.At\(2\)\) == spelled/jobtype.Spell(instance.TypeArgs.At(2)) != ""/' \
+    go test -count=1 ./notification
+control "any generic function makes a channel" internal/event/message/message.go \
+    's/fn\.FullName\(\) == channel\.Notification\+"\.NewChannel" && /fn != nil \&\& /' \
+    go test -count=1 ./notification
+control "a method that the package calls is only sent" internal/event/message/message.go \
+    's/fn\.Origin\(\) == c\.method/fn == c.method/' \
+    go test -count=1 ./notification
+control "a test that calls a method hides its report" internal/event/message/message.go \
+    's/"_test\.go"/"_none.go"/' \
+    go test -count=1 ./notification
+control "a route in an interface has a type" internal/event/route/route.go \
+    's/types\.IsInterface\(t\) \|\| //' \
+    go test -count=1 ./notification
+control "a route without a constant name is read" internal/event/route/route.go \
+    's/if key == nil \{/if key == nil \&\& false {/' \
+    go test -count=1 ./notification
+control "any map holds routes" internal/event/route/route.go \
+    's/!= channel\.Notification\+"\.Routes"/== ""/' \
+    go test -count=1 ./notification
+control --in-place "a notification that can't be delivered has no want" testdata/event/channel/channel.go \
+    's/(sms\.Text\{Body: n\.Body\}\}\}, nil) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestANotificationThatCantBeDeliveredPanics ./oracle'
+control --in-place "a notification that is sent has a want" testdata/event/channel/channel.go \
+    's/(func \(ToPointer\) Messages[^\n]*)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestANotificationThatCantBeDeliveredPanics ./oracle'
+control "the events page shows a report the analyzer doesn't give" docs/events.md \
+    's/<code>no channel sends \*sms\.Text/<code>no channel sends sms.Text/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 # The paths that a disk is given, and the texts that are read as a decimal: the
 # storagepath and decimaltext analyzers.
