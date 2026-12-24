@@ -4,8 +4,8 @@ The types of the jobs that `go.laravel.com/queue` is given, and of the workflows
 
 | Analyzer | Reports |
 | --- | --- |
-| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls |
-| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, and an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls |
+| [`queuejob`](#queuejob) | A job that [fails each time it is dispatched](#a-job-that-the-queue-cant-run), since the queue finds no `Handle` method that it can call, a [listed job](#a-listed-job-that-stops-the-boot) that stops the boot, and an [optional method](#a-method-that-the-queue-never-calls), such as `JobOptions`, that the queue never calls, a job that is [listed as a value and dispatched as a pointer](#a-job-in-a-form-that-the-application-doesnt-know), or the other way round, and one that [asks to run again and never does](#a-job-that-never-runs-again) |
+| [`workflow`](#workflow) | A workflow that [stops the boot or fails each start](#a-workflow-that-the-framework-cant-run), since the framework finds no `Handle` method that it can call, a [step, sleep, or wait](#a-name-that-a-workflow-reaches-twice) that fails each run, since its name is used twice, and an [optional method](#a-method-that-the-framework-never-calls), such as `WorkflowOptions`, that the framework never calls, and a workflow that is [listed as a value and started as a pointer](#a-workflow-in-a-form-that-the-application-doesnt-know), or the other way round |
 
 ## What it reports
 
@@ -461,6 +461,149 @@ A pointer has all the methods, so it is the other fix. The queue tells a pointer
 
 A `UniqueID` or a `DebounceID` counts only when `JobOptions` sets `Unique` or `UniqueFor`, or `DebounceFor`. The analyzer reads the options when the same package declares `JobOptions` and it returns a literal. When it can't read them, the method is reported all the same.
 
+#### A job in a form that the application doesn't know
+
+The application knows a job by its exact type, and `jobs.SendMail{}` and `&jobs.SendMail{}` have two. When the list has one, a dispatch of the other fails each time, with this error. It names the type that the list doesn't have. Don't add that beside the one that is there, since two types with one name stop the boot. List and dispatch the same form:
+
+```diff
+-queue.Dispatch(r, &jobs.SendMail{To: to})
++queue.Dispatch(r, jobs.SendMail{To: to})
+```
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type SendMail struct{ To string }
+
+func (SendMail) Handle(ctx context.Context) error { return nil }
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{SendMail{}}}
+}
+
+queue.Dispatch(r, &SendMail{To: "a@example.com"})
+```
+
+</td>
+<td><code>*requests.SendMail isn't a job the application knows: add *requests.SendMail{} to laravel.Options.Jobs</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type SendMail struct{ To string }
+
+func (SendMail) Handle(ctx context.Context) error { return nil }
+
+var All = []any{&SendMail{}}
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: All}
+}
+
+s.Job(SendMail{To: "a@example.com"}).Daily()
+```
+
+</td>
+<td><code>requests.SendMail isn't a job the application knows: add requests.SendMail{} to laravel.Options.Jobs</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+type Import struct{}
+
+func (Import) Handle(ctx context.Context) error { return nil }
+
+type ImportFinished struct{}
+
+func (ImportFinished) Then(ctx context.Context) error { return nil }
+
+func options() laravel.Options {
+	return laravel.Options{Jobs: []any{Import{}, ImportFinished{}}}
+}
+
+queue.NewBatch(Import{}).Then(&ImportFinished{}).Dispatch(r)
+```
+
+</td>
+<td><code>*requests.ImportFinished isn't a job the application knows: add *requests.ImportFinished{} to laravel.Options.Jobs</code></td>
+</tr>
+</tbody>
+</table>
+
+Most applications list their jobs in the package `jobs`, give the list to `laravel.Options` in `bootstrap`, and dispatch in others. Then the report is where the list is given, as in `Jobs: jobs.All`, and ends with the places of the dispatches: `..., in the dispatch at example.com/app/handlers/orders.go:12`.
+
+The analyzer reads the calls and the lists above, and the callbacks of a batch or a chain. What a test lists or dispatches isn't compared. A job in the wrong form has no report for a [method that the queue never calls](#a-method-that-the-queue-never-calls) until the form is right.
+
+#### A job that never runs again
+
+`queue.Release` puts a job back on its queue. Each run is one of its `Tries`, and a job without `Tries` has one. So a job that releases itself in its only run never runs again: a worker takes it from the queue once more, and fails it before `Handle` runs. The framework's error comes then, after the delay. On the `sync` connection there is none at all.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type ProcessPodcast struct{ Uploaded bool }
+
+func (j ProcessPodcast) Handle(ctx context.Context) error {
+	if !j.Uploaded {
+		return queue.Release(30 * time.Second)
+	}
+
+	return nil
+}
+
+queue.Dispatch(r, ProcessPodcast{})
+```
+
+</td>
+<td><code>the queue never runs requests.ProcessPodcast again after this release, since it has no JobOptions method, and so a single try: declare JobOptions() queue.Options on requests.ProcessPodcast, and return a RetryFor, such as time.Hour, or a Tries of 2 or more</code></td>
+</tr>
+<tr>
+<td>
+
+```go
+func ReleaseOnError(ctx context.Context, next func(ctx context.Context) error) error {
+	if err := next(ctx); err != nil {
+		return queue.Release(time.Minute)
+	}
+
+	return nil
+}
+
+type SyncContacts struct{}
+
+func (SyncContacts) Handle(ctx context.Context) error { return nil }
+
+func (SyncContacts) Middleware() []queue.Middleware { return []queue.Middleware{ReleaseOnError} }
+
+func (SyncContacts) JobOptions() queue.Options { return queue.Options{Tries: 1} }
+
+queue.Dispatch(r, SyncContacts{})
+```
+
+</td>
+<td><code>the queue never runs requests.SyncContacts again after this middleware releases it, since its JobOptions method allows a single try: set RetryFor, such as time.Hour, or a Tries of 2 or more, in the JobOptions method of requests.SyncContacts</code></td>
+</tr>
+</tbody>
+</table>
+
+Only `JobOptions` sets the tries of a job. No flag of `queue:work`, no connection, and no configuration changes them. A `RetryFor` replaces `Tries`, and suits a job that waits for something. `MaxErrors` counts errors, not releases, and gives no more tries.
+
+The analyzer reads a job that its package dispatches, or lists in any `[]any{...}` of a variable or of `laravel.Options`. A method, or a middleware, has one report, at its first release.
+
 ### workflow
 
 The framework finds a workflow's methods as the queue finds a job's: `workflows.Checkout{}` lacks each method of `func (w *Checkout)`.
@@ -795,6 +938,36 @@ Each method has one report in a package, at the first value of its type. A point
 > [!NOTE]
 > A type has one `Handle` method, so it is a job or a workflow, and never both. A workflow given to `queue.Dispatch` is `queuejob`'s to report, and a job given to `workflow.Start` is `workflow`'s. Both read `Failed`, which has one signature for jobs and workflows, and each only on its own.
 
+#### A workflow in a form that the application doesn't know
+
+As for a [job](#a-job-in-a-form-that-the-application-doesnt-know), a value and a pointer are two types, and the application knows the one in its list. The report on a start of another package is at the list too.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Checkout struct{ OrderID int64 }
+
+func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+func options() laravel.Options {
+	return laravel.Options{Workflows: []any{Checkout{}}}
+}
+
+workflow.Start(r, &Checkout{OrderID: 1})
+```
+
+</td>
+<td><code>*requests.Checkout isn't a workflow the application knows: add *requests.Checkout{} to laravel.Options.Workflows</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `queuejob`
@@ -851,7 +1024,103 @@ queue.Dispatch(r, SendMail{})
 ```
 
 </td>
-<td>The analyzer doesn't know whether <code>laravel.Options.Jobs</code> has the job, or has it as a pointer. A dispatch of one that isn't there fails.</td>
+<td>The analyzer doesn't know whether <code>laravel.Options.Jobs</code> has the job. A dispatch of one that isn't there fails, but only one that is there in the other form is reported.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type SendMail struct{ To string }
+
+func (SendMail) Handle(ctx context.Context) error { return nil }
+
+func site() laravel.Options { return laravel.Options{Jobs: []any{SendMail{}}} }
+
+func worker() laravel.Options { return laravel.Options{Jobs: []any{&SendMail{}}} }
+
+queue.Dispatch(r, &SendMail{})
+```
+
+</td>
+<td>Two applications know one form each, and the dispatch may be for either.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type SendMail struct{}
+
+func (SendMail) Handle(ctx context.Context) error { return nil }
+
+func (*SendMail) JobName() string { return "mail" }
+
+var All = []any{SendMail{}}
+
+func options() laravel.Options { return laravel.Options{Jobs: All} }
+
+queue.Dispatch(r, &SendMail{})
+```
+
+</td>
+<td>Only the pointer has the method, so the two have two names, and another list may have the pointer. The same holds for a generic type, and one of a function, which are never compared.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type ProcessPodcast struct{ Hours int64 }
+
+func (j ProcessPodcast) Handle(ctx context.Context) error { return queue.Release(time.Minute) }
+
+func (j ProcessPodcast) JobOptions() queue.Options {
+	return queue.Options{RetryFor: time.Duration(j.Hours) * time.Hour}
+}
+
+queue.Dispatch(r, ProcessPodcast{})
+```
+
+</td>
+<td>The options depend on the job. They are read only when <code>JobOptions</code> returns a literal with constants, in the package of the job.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func again(ctx context.Context, next func(ctx context.Context) error) error {
+	if err := next(ctx); err == nil {
+		return nil
+	}
+
+	return next(ctx)
+}
+
+type ProcessPodcast struct{}
+
+func (ProcessPodcast) Handle(ctx context.Context) error { return queue.Release(time.Minute) }
+
+func (ProcessPodcast) Middleware() []queue.Middleware { return []queue.Middleware{again} }
+
+queue.Dispatch(r, ProcessPodcast{})
+```
+
+</td>
+<td>A middleware gets the release first, and may run the job again itself. So may the first middleware for those after it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type ProcessPodcast struct{}
+
+func (ProcessPodcast) wait() error { return queue.Release(time.Minute) }
+
+func (j ProcessPodcast) Handle(ctx context.Context) error { return j.wait() }
+
+queue.Dispatch(r, ProcessPodcast{})
+```
+
+</td>
+<td>Only a <code>return queue.Release(...)</code> in <code>Handle</code> itself is read. Nor is an error of a rate limit, such as <code>*rate.TooManyAttemptsError</code>, which releases the job too.</td>
 </tr>
 <tr>
 <td>
@@ -869,7 +1138,7 @@ queue.NewBatch(Import{}).Then(ImportFinished{}).Dispatch(r)
 ```
 
 </td>
-<td>A callback is no job. Only <code>jsontype</code> reads the callbacks of a batch or a chain.</td>
+<td>A callback is no job. It is reported only when a list has its other form, and when <code>jsontype</code> finds that it can't be encoded.</td>
 </tr>
 <tr>
 <td>
@@ -1031,7 +1300,7 @@ func options() laravel.Options {
 </tbody>
 </table>
 
-The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, in [`boot`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/boot) for listed ones that stop the boot, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods.
+The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, in [`boot`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/boot) for listed ones that stop the boot, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods, in [`unknown`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unknown) for forms that the application doesn't know, and in [`released`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/released) for releases.
 
 ### Silent cases of `workflow`
 
@@ -1087,7 +1356,7 @@ workflow.Start(r, Checkout{})
 ```
 
 </td>
-<td>The analyzer doesn't know whether <code>laravel.Options.Workflows</code> has the workflow, or has it as a pointer. A start of one that isn't there fails.</td>
+<td>The analyzer doesn't know whether <code>laravel.Options.Workflows</code> has the workflow. A start of one that isn't there fails, but only one that is there in the other form is reported.</td>
 </tr>
 <tr>
 <td>
@@ -1288,7 +1557,7 @@ func (Release) Handle(run *workflow.Run) error {
 </tbody>
 </table>
 
-The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`.
+The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`, and in [`unstarted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) for forms that the application doesn't know.
 
 ## How it is checked
 
@@ -1300,6 +1569,8 @@ The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/te
 | [Listed workflows that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) | The oracle boots an application with each. It must fail with the words of the report, whole, and boot in each case without one. |
 | [Starts of workflows that can't run](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) | The oracle starts each on an application that doesn't list it, and boots one that does. Both must fail with an error of its type. Each case without a report must start. |
 | Optional methods, of [jobs](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/optional) and [workflows](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) | The oracle runs each job and each workflow. The framework must call every optional method that the type or its pointer has, but for those with a report. |
+| Forms that the application doesn't know, of [jobs](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unknown) and [workflows](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
+| [Releases](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
 | [The functions that take jobs and workflows](https://github.com/mpyw/laravel-go-lint/blob/main/internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of `queue`, `schedule`, `workflow`, and the root package with a parameter for jobs or workflows, but for `(*queue.Queue).Attempt`, which runs a job in a test, and `(*workflow.Workflows).Save`, which saves a run for one. They don't read the packages for tests either, such as `workflowtest.Start`, which starts a workflow. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
@@ -1308,7 +1579,6 @@ The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/
 ## What is still planned
 
 - A job whose `JobName` returns an empty string, and two listed jobs with one name
-- A job that is listed as a value and dispatched as a pointer, or the reverse, in one package
 - A workflow whose `WorkflowName` returns an empty string, and two listed workflows with one name
 - Chains and batches nested in a way that the queue refuses, and callbacks without the method that their place calls
 - `queue:"model"` tags that the queue refuses, and a dispatched model without an ID

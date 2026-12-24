@@ -86,6 +86,18 @@ func (Both) JobOptions() queue.Options {
 	return queue.Options{Unique: true, DebounceFor: time.Minute}
 }
 
+// A Waiting releases itself, as only this package shows.
+type Waiting struct{}
+
+// Handle runs the job.
+func (Waiting) Handle(context.Context) error { return queue.Release(time.Minute) }
+
+// Hold is a middleware that releases each job.
+func Hold(context.Context, func(context.Context) error) error { return queue.Release(time.Minute) }
+
+// Options are those of a job of another package.
+var Options = queue.Options{Tries: 3}
+
 // Jobs and Workflows are lists that an application gets from this package.
 var (
 	Jobs      = []any{Podcast{}, &Podcast{}}

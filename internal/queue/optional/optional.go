@@ -113,19 +113,29 @@ func lacks(pass *analysis.Pass, t types.Type, fields []string) bool {
 // else, or when another package declares it. A return without a value gives the
 // zero value, as an empty literal does.
 func Returned(pass *analysis.Pass, method *types.Func) *ast.CompositeLit {
+	fd := Declared(pass, method)
+	if fd == nil {
+		return nil
+	}
+	result, ok := fd.Body.List[0].(*ast.ReturnStmt)
+	if !ok {
+		return nil
+	}
+	if len(result.Results) == 0 {
+		return &ast.CompositeLit{}
+	}
+	literal, _ := ast.Unparen(result.Results[0]).(*ast.CompositeLit)
+
+	return literal
+}
+
+// Declared gives the declaration of function, or nil when another package has it, or
+// when it has no body.
+func Declared(pass *analysis.Pass, function *types.Func) *ast.FuncDecl {
 	for _, file := range pass.Files {
 		for _, decl := range file.Decls {
-			fd, ok := decl.(*ast.FuncDecl)
-			if !ok || pass.TypesInfo.Defs[fd.Name] != method || fd.Body == nil {
-				continue
-			}
-			if result, ok := fd.Body.List[0].(*ast.ReturnStmt); ok {
-				if len(result.Results) == 0 {
-					return &ast.CompositeLit{}
-				}
-				literal, _ := ast.Unparen(result.Results[0]).(*ast.CompositeLit)
-
-				return literal
+			if fd, ok := decl.(*ast.FuncDecl); ok && pass.TypesInfo.Defs[fd.Name] == function && fd.Body != nil {
+				return fd
 			}
 		}
 	}
