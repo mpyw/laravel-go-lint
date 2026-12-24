@@ -6,6 +6,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/mpyw/laravel-go-lint/authuser"
+	"github.com/mpyw/laravel-go-lint/backgroundctx"
 	"github.com/mpyw/laravel-go-lint/builderresult"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbquery"
@@ -44,4 +45,5 @@ var All = []*analysis.Analyzer{
 	queuejob.Analyzer,
 	workflow.Analyzer,
 	authuser.Analyzer,
+	backgroundctx.Analyzer,
 }

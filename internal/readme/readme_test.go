@@ -429,6 +429,41 @@ var (
 )
 `
 
+// The app preamble declares what the app page's examples use. The request is
+// given to the function around an example.
+const appPreamble = `package %s
+
+import (
+	"context"
+	"time"
+
+	"go.laravel.com"
+	"go.laravel.com/cache"
+	"go.laravel.com/db"
+	"go.laravel.com/httpclient"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+)
+
+type Order struct {
+	ID   int64
+	Path string
+}
+
+var (
+	order Order
+	url   string
+	_     context.Context
+	_     time.Duration
+	_     laravel.Options
+	_     *cache.Cache
+	_     *db.DB
+	_     *httpclient.Client
+	_     model.Model
+	_     *web.Request
+)
+`
+
 // A setting is the source around a page's examples. The preamble declares
 // what they use. Standalone holds the source, in place of the preamble,
 // for an example that contains its key. Fn opens the function that holds
@@ -503,6 +538,7 @@ var (
 	"validation.md": {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":   {databasePreamble, nil, ""},
 	"web.md":        {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
+	"app.md":        {appPreamble, nil, "func _(r *web.Request) {\n"},
 	"queues.md":     {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
 }
 

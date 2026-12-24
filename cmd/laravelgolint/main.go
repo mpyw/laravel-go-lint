@@ -34,6 +34,8 @@
 // doesn't call, no prop called head, and a title template with one %s.
 // It checks that the logged-in user is read as a type that a guard of
 // go.laravel.com/auth can log in.
+// It checks that background work runs no query or HTTP request with the request
+// that started it, whose context is canceled once the response is sent.
 // And it reports the calls that do nothing, with no message, because the
 // changed copy they return is dropped, such as a router's Middleware.
 package main
