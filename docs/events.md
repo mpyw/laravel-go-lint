@@ -280,7 +280,7 @@ func (n Forwarded) Messages(
 ```
 
 </td>
-<td>Another notification calls <code>Paid</code>'s method, and sends its email to a notifiable of another type. A call in a test doesn't count, and one in another package isn't seen</td>
+<td>Another notification calls <code>Paid</code>'s method, and sends its email to a notifiable of another type. A call in a test doesn't count. One in another package isn't seen, nor is a call through an interface</td>
 </tr>
 <tr>
 <td>
@@ -296,13 +296,15 @@ ops["mail"] = "ops@example.com"
 </tbody>
 </table>
 
+Messages returned beside an error in a variable, as in `return messages, err`, aren't checked, also when the error is nil. The framework drops them when it isn't.
+
 A channel of your own that sends a `*sms.Text` or a `*slack.Message` is seen only in the package of the notification. With one in another package, the report on such a pointer is wrong. A notifier that a program makes itself, with `notification.New`, is taken to have the channels of the application.
 
 The cases are in [`channel.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/channel.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/unsure.go), [`ownchannel.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ownchannel/ownchannel.go), and [`ondemand.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ondemand/ondemand.go).
 
 ## How it is checked
 
-[The oracle](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/event/channel/channel_test.go) holds the list of channels to the framework's source. The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family V.
+[The oracle](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/event/channel/channel_test.go) holds the list of channels to the framework's source. The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family Z.
 
 The checks every area has are in [How it is checked](../README.md#how-it-is-checked).
 

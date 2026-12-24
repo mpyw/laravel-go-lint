@@ -4766,8 +4766,20 @@ control "an append to another list keeps the variable's" internal/event/message/
 control "a variable's declaration isn't read" internal/event/message/message.go \
     's/assign\(n\.Names\[i\], value\)/_, _ = i, value/' \
     go test -count=1 ./notification
-control "a value set after the return is returned" internal/event/message/message.go \
-    's/ \|\| n\.Pos\(\) > end//' \
+control "a value that is only returned with an error is sent" internal/event/message/message.go \
+    's/if !c\.reaches\(body, n, v\) \{/if !c.reaches(body, n, v) \&\& false {/' \
+    go test -count=1 ./notification
+control "a return doesn't end the statements after a value" internal/event/message/message.go \
+    's/found \|\| ends \{/found || ends \&\& false {/' \
+    go test -count=1 ./notification
+control "a case of a switch has no statements of its own" internal/event/message/message.go \
+    's/case \*ast\.CaseClause:\n\t\t\tlists = append\(lists, around\.Body\)/case *ast.CaseClause:/' \
+    go test -count=1 ./notification
+control "a case of a select has no statements of its own" internal/event/message/message.go \
+    's/case \*ast\.CommClause:\n\t\t\tlists = append\(lists, around\.Body\)/case *ast.CommClause:/' \
+    go test -count=1 ./notification
+control "a list given with ... is a message" internal/event/message/message.go \
+    's/if call\.Ellipsis == token\.NoPos \{/if call.Ellipsis >= token.NoPos {/' \
     go test -count=1 ./notification
 control "a variable that another function gets keeps its value" internal/event/message/message.go \
     's/obj == v && !followed\[id\]/obj == v \&\& !followed[id] \&\& false/' \

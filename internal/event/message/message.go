@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -96,28 +97,75 @@ func elements(e ast.Expr) (out []ast.Expr) {
 // returned returns what body returns beside a nil error, in literals and in
 // variables. The framework drops the messages that come with an error.
 func (c checker) returned(body *ast.BlockStmt) (out []built) {
-	last := map[*types.Var]token.Pos{}
+	vars := map[*types.Var]bool{}
 	inspectOwn(body, func(n ast.Node) {
-		ret, ok := n.(*ast.ReturnStmt)
-		if !ok || len(ret.Results) != 2 || !c.pass.TypesInfo.Types[ret.Results[1]].IsNil() {
-			return
+		sent := c.sent(n)
+		if id, ok := sent.(*ast.Ident); ok {
+			vars[c.pass.TypesInfo.Uses[id].(*types.Var)] = true
+		} else if sent != nil {
+			out = append(out, read(sent))
 		}
-		if id, ok := ret.Results[0].(*ast.Ident); ok {
-			last[c.pass.TypesInfo.Uses[id].(*types.Var)] = ret.Pos()
-			return
-		}
-		out = append(out, read(ret.Results[0]))
 	})
-	for v, end := range last {
-		out = append(out, c.variable(body, v, end))
+	for v := range vars {
+		out = append(out, c.variable(body, v))
 	}
 
 	return out
 }
 
+// sent returns the messages that n returns, when it returns them beside a nil
+// error, or nil.
+func (c checker) sent(n ast.Node) ast.Expr {
+	ret, ok := n.(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 2 || !c.pass.TypesInfo.Types[ret.Results[1]].IsNil() {
+		return nil
+	}
+
+	return ret.Results[0]
+}
+
+// reaches reports whether body may return v beside a nil error after the statement
+// n. It looks at the statements after n in each list around it, from the innermost
+// one out, up to the first that returns.
+func (c checker) reaches(body *ast.BlockStmt, n ast.Node, v *types.Var) bool {
+	var lists [][]ast.Stmt
+	ast.Inspect(body, func(around ast.Node) bool {
+		if around == nil || around.Pos() > n.Pos() || around.End() < n.End() {
+			return false
+		}
+		switch around := around.(type) {
+		case *ast.BlockStmt:
+			lists = append(lists, around.List)
+		case *ast.CaseClause:
+			lists = append(lists, around.Body)
+		case *ast.CommClause:
+			lists = append(lists, around.Body)
+		}
+
+		return true
+	})
+	for _, list := range slices.Backward(lists) {
+		for _, stmt := range list {
+			if stmt.Pos() < n.End() {
+				continue
+			}
+			found := false
+			inspectOwn(stmt, func(n ast.Node) {
+				id, ok := c.sent(n).(*ast.Ident)
+				found = found || ok && c.pass.TypesInfo.Uses[id] == v
+			})
+			if _, ends := stmt.(*ast.ReturnStmt); found || ends {
+				return found
+			}
+		}
+	}
+
+	return false
+}
+
 // inspectOwn visits the nodes of body outside its function literals, in the order
 // of the source.
-func inspectOwn(body *ast.BlockStmt, visit func(ast.Node)) {
+func inspectOwn(body ast.Node, visit func(ast.Node)) {
 	ast.Inspect(body, func(n ast.Node) bool {
 		if _, ok := n.(*ast.FuncLit); ok {
 			return false
@@ -128,11 +176,11 @@ func inspectOwn(body *ast.BlockStmt, visit func(ast.Node)) {
 	})
 }
 
-// variable returns what v holds when body returns it last, at end. A value that a
-// later statement replaces isn't in it. Nor is any when body uses v in a way that
-// isn't followed: other than to assign it or a field of it, to append to its
-// Channels, and to return it.
-func (c checker) variable(body *ast.BlockStmt, v *types.Var, end token.Pos) (b built) {
+// variable returns what v holds when body returns it beside a nil error. A value
+// that a later statement replaces isn't in it, nor is one that body only returns with
+// an error. Nothing is when body uses v in a way that isn't followed: other than to
+// assign it or a field of it, to append to its Channels, and to return it.
+func (c checker) variable(body *ast.BlockStmt, v *types.Var) (b built) {
 	info := c.pass.TypesInfo
 	followed := map[*ast.Ident]bool{}
 	is := func(e ast.Expr) bool {
@@ -158,8 +206,10 @@ func (c checker) variable(body *ast.BlockStmt, v *types.Var, end token.Pos) (b b
 		case field(to, "Channels"):
 			call, ok := value.(*ast.CallExpr)
 			if ok && info.Types[call.Fun].IsBuiltin() && field(call.Args[0], "Channels") {
-				// A list given with ... is no message, so it has no report.
-				b.channels = append(b.channels, call.Args[1:]...)
+				// A list given with ... is no message, also when it is nil.
+				if call.Ellipsis == token.NoPos {
+					b.channels = slices.Concat(b.channels, call.Args[1:])
+				}
 			} else {
 				b.channels = elements(value)
 			}
@@ -176,11 +226,15 @@ func (c checker) variable(body *ast.BlockStmt, v *types.Var, end token.Pos) (b b
 				assign(n.Names[i], value)
 			}
 		case *ast.AssignStmt:
-			if len(n.Lhs) != len(n.Rhs) || n.Pos() > end {
+			if len(n.Lhs) != len(n.Rhs) {
 				return
 			}
+			before := b
 			for i, value := range n.Rhs {
 				assign(n.Lhs[i], value)
+			}
+			if !c.reaches(body, n, v) {
+				b = before
 			}
 		}
 	})

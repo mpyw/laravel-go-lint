@@ -68,6 +68,9 @@ func TestANotificationThatCantBeDeliveredPanics(t *testing.T) {
 		sendingOf(channel.Declared.Messages, channel.Declared{}, user),
 		sendingOf(channel.Valued.Messages, channel.Valued{}, user),
 		sendingOf(channel.Named.Messages, channel.Named{}, user),
+		sendingOf(channel.Switched.Messages, channel.Switched{Email: true}, user),
+		sendingOf(channel.Switched.Messages, channel.Switched{Slack: true}, user),
+		sendingOf(channel.Switched.Messages, channel.Switched{}, user),
 		sendingOf(channel.Pointed.Messages, channel.Pointed{}, member),
 		sendingOf[any](channel.PointedPost.Messages, channel.PointedPost{}, member),
 		sendingOf(channel.Missing.Messages, channel.Missing{}, notification.Routes{}),
@@ -79,6 +82,8 @@ func TestANotificationThatCantBeDeliveredPanics(t *testing.T) {
 		sendingOf(channel.NoMail.Messages, channel.NoMail{}, user),
 		sendingOf(channel.Replaced.Messages, channel.Replaced{}, user),
 		sendingOf(channel.Restarted.Messages, channel.Restarted{}, user),
+		sendingOf(channel.Spread.Messages, channel.Spread{}, user),
+		sendingOf(channel.Refused.Messages, channel.Refused{}, user),
 	}
 	for _, routes := range ondemand.Routes {
 		cases = append(cases, sendingOf(routes, channel.OnDemand{}, routes()))

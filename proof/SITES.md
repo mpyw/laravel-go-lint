@@ -111,8 +111,8 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `queue` | 0 | 46 | 18 | 5 | 69 |
 | `workflow` | 5 | 26 | 29 | 1 | 61 |
 | `notification` | 3 | 14 | 1 | 0 | 18 |
-| `sms` | 0 | 11 | 2 | 0 | 13 |
-| `slack` | 0 | 15 | 12 | 0 | 27 |
+| `sms` | 0 | 12 | 1 | 0 | 13 |
+| `slack` | 0 | 14 | 11 | 2 | 27 |
 | `laravel` | 6 | 127 | 22 | 4 | 159 |
 | `broadcast` | 0 | 15 | 2 | 2 | 19 |
 | `cache` | 0 | 7 | 2 | 0 | 9 |
@@ -147,7 +147,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 188 | 630 | 269 | 58 | 1145 |
+| total | 188 | 630 | 267 | 60 | 1145 |
 
 ## Sites
 
@@ -494,9 +494,9 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/workflow.go:246` | error | `"the method %s.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error"` | Reported | workflow: J7 |
 | `workflow/workflow.go:253` | error | `"the method %s.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error"` | Reported | workflow: J7 |
 | `workflow/workflow.go:277` | error | `"workflow: %T isn't a workflow the application knows: add %T{} to laravel.Options.Workflows"` | Missed | #12, MR266 |
-| `notification/channel.go:73` | panic | `"notification: the %s route in notification.Routes is a %T, but the channel takes a %s"` | Reported | notification: V4 |
+| `notification/channel.go:73` | panic | `"notification: the %s route in notification.Routes is a %T, but the channel takes a %s"` | Reported | notification: Z4 |
 | `notification/channel.go:95` | error | `"notification: the queued %s message doesn't decode: %w"` | Missed | MR300 |
-| `notification/channel.go:136` | panic | `"notification: %T can't receive the %s channel: implement %s"` | Reported | notification: V1, V2 |
+| `notification/channel.go:136` | panic | `"notification: %T can't receive the %s channel: implement %s"` | Reported | notification: Z1, Z2 |
 | `notification/mail.go:21` | panic | `"notification: the notifier has no mailer: set Options.Mailer"` | Missed | MR297 |
 | `notification/notification.go:132` | error | `"notification: a channel has no name: build channels with notification.NewChannel"` | Missed | #4, MR297 |
 | `notification/notification.go:134` | error | `"notification: two channels are named %q"` | Missed | #4, MR297 |
@@ -506,7 +506,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `notification/notification.go:242` | error | `"notification: %T on %s: %w"` | Missed | MR297 |
 | `notification/notification.go:280` | error | `"notification: %T for %T: %w"` | Out of scope | It wraps the error that the application's own `Messages` method returns. |
 | `notification/notification.go:285` | error | `"notification: %T for %T: %w"` | Missed | #4, MR298 |
-| `notification/notification.go:319` | panic | `"notification: no channel sends %T: register the channel's package, or add the channel to Options.NotificationChannels"` | Reported | notification: V3 |
+| `notification/notification.go:319` | panic | `"notification: no channel sends %T: register the channel's package, or add the channel to Options.NotificationChannels"` | Reported | notification: Z3 |
 | `notification/notification.go:327` | error | `"the %s message: %w"` | Missed | #4, MR298 |
 | `notification/notification.go:355` | error | `"mail: the email can't be queued: %w"` | Missed | #15 |
 | `notification/notification.go:362` | error | `"the %s message can't be queued: %w"` | Missed | #15 |
@@ -515,15 +515,15 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `sms/channel.go:47` | error | `"sms: the message has no text"` | Missed | #4 |
 | `sms/channel.go:50` | error | `"sms: the sender %q must be a number or a sender ID"` | Missed | MR298 |
 | `sms/message.go:46` | error | `"sms: the phone number %q must be in E.164 form, such as +15555550123"` | Missed | #4 |
-| `sms/sms.go:138` | error | `"laravel: SMS_SENDER is set to %q, which isn't a sender: use one of %s"` | Missed | MR29 |
+| `sms/sms.go:138` | error | `"laravel: SMS_SENDER is set to %q, which isn't a sender: use one of %s"` | Missed | MR298 |
 | `sms/sms.go:249` | panic | `"sms: there's no sender named %q: use one of %s"` | Missed | MR298 |
 | `sms/sms.go:316` | error | `"sms: Queue needs Options.Queue, which laravel.New sets"` | Missed | MR297 |
 | `sms/sms.go:320` | error | `"sms: the message can't be queued: %w"` | Missed | MR298 |
 | `sms/sms.go:335` | error | `"sms: the queued message doesn't decode: %w"` | Missed | MR297 |
 | `sms/sms.go:339` | error | `"sms: there's no sender named %q to send a queued message: use one of %s"` | Missed | MR297 |
-| `sms/telnyx.go:57` | error | `"sms: the Telnyx sender has no API key: set TELNYX_KEY or TELNYX_API_KEY"` | Missed | MR29 |
-| `sms/telnyx.go:66` | error | `"sms: the Telnyx sender needs a number to send from or a messaging profile: set SMS_FROM or TELNYX_MESSAGING_PROFILE_ID"` | Missed | MR29 |
-| `sms/telnyx.go:76` | error | `"sms: couldn't send the message to Telnyx: %w"` | Out of scope | It wraps the error of a request to Telnyx, which depends on the network. |
+| `sms/telnyx.go:57` | error | `"sms: the Telnyx sender has no API key: set TELNYX_KEY or TELNYX_API_KEY"` | Missed | MR298 |
+| `sms/telnyx.go:66` | error | `"sms: the Telnyx sender needs a number to send from or a messaging profile: set SMS_FROM or TELNYX_MESSAGING_PROFILE_ID"` | Missed | MR298 |
+| `sms/telnyx.go:76` | error | `"sms: couldn't send the message to Telnyx: %w"` | Missed | MR298 |
 | `sms/telnyx.go:114` | error | `"sms: Telnyx rejected the message with HTTP %d: %s"` | Out of scope | It depends on what Telnyx answers. |
 | `slack/action.go:147` | error | `"slack: the interaction has no response URL to reply to"` | Missed | MR299 |
 | `slack/action.go:151` | error | `"slack: couldn't send the reply to Slack: no response arrived"` | Out of scope | It depends on the network. |
@@ -531,21 +531,21 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `slack/action.go:190` | error | `"slack: the queued action %s doesn't decode: %w"` | Missed | MR297 |
 | `slack/action.go:205` | error | `"slack: there's no action named %s: add a value of its type to laravel.Options.SlackActions"` | Missed | MR297 |
 | `slack/action.go:213` | error | `"slack: the action %s doesn't decode; did its fields change after the message was sent? %w"` | Missed | #15 |
-| `slack/action.go:355` | error | `"slack: the interaction doesn't name the message that holds the element"` | Out of scope | It depends on the interaction that Slack sends. |
-| `slack/action.go:404` | error | `"is nil"` | Missed | #4 |
+| `slack/action.go:355` | error | `"slack: the interaction doesn't name the message that holds the element"` | Internal | `Interactions` answers the request that it can't read with words of its own (`slack/action.go:259`). |
+| `slack/action.go:404` | error | `"is nil"` | Internal | `check.action` puts it after `couldn't be encoded: ` in a problem of the message (`slack/check.go:137`), which `slack/check.go:32` returns. |
 | `slack/bot.go:105` | error | `"slack: an action is nil: list a value of each action type, such as actions.Refund{}"` | Missed | MR299 |
 | `slack/bot.go:110` | error | `"slack: %s and %s are both named %s: give one an ActionName method"` | Missed | #4 |
 | `slack/bot.go:116` | error | `"slack: the action %s can't be unique: Slack sends each click with its own interaction"` | Missed | MR299 |
 | `slack/check.go:32` | error | `"slack: the message can't be sent: %v"` | Missed | #4 |
-| `slack/install.go:55` | panic | `"slack.AuthorizeURL needs your Slack app's client ID: set SLACK_CLIENT_ID"` | Missed | MR29 |
-| `slack/install.go:71` | error | `"slack: Install needs your Slack app's credentials: set SLACK_CLIENT_ID and SLACK_CLIENT_SECRET"` | Missed | MR29 |
+| `slack/install.go:55` | panic | `"slack.AuthorizeURL needs your Slack app's client ID: set SLACK_CLIENT_ID"` | Missed | MR299 |
+| `slack/install.go:71` | error | `"slack: Install needs your Slack app's credentials: set SLACK_CLIENT_ID and SLACK_CLIENT_SECRET"` | Missed | MR299 |
 | `slack/install.go:77` | error | `"slack: couldn't reach Slack to install the app: %w"` | Out of scope | It depends on the network. |
 | `slack/install.go:96` | error | `"slack: Slack refused the installation with HTTP %d"` | Out of scope | It depends on what Slack answers. |
 | `slack/install.go:100` | error | `"slack: Slack's answer doesn't decode: %w"` | Out of scope | It depends on what Slack answers. |
 | `slack/install.go:103` | error | `"slack: Slack refused the installation: %s"` | Out of scope | It depends on what Slack answers. |
 | `slack/route.go:68` | error | `"slack: the route has a channel and a webhook: give it one"` | Missed | #4 |
 | `slack/route.go:71` | error | `"slack: the route has no channel or webhook: set Channel or Webhook"` | Missed | #4 |
-| `slack/route.go:99` | error | `"slack: the route has no bot token: set SLACK_BOT_TOKEN or give the route a Token"` | Missed | MR29 |
+| `slack/route.go:99` | error | `"slack: the route has no bot token: set SLACK_BOT_TOKEN or give the route a Token"` | Missed | MR299 |
 | `slack/route.go:109` | error | `"slack: couldn't send the message to Slack: %w"` | Out of scope | It depends on the network. |
 | `slack/route.go:112` | error | `"slack: Slack refused the message with HTTP %d"` | Out of scope | It depends on what Slack answers. |
 | `slack/route.go:120` | error | `"slack: Slack's answer doesn't decode: %w"` | Out of scope | It depends on what Slack answers. |

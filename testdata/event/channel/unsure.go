@@ -190,12 +190,39 @@ func (Unreturned) Messages(_ context.Context, user *User) (notification.Messages
 	return messages, err
 }
 
+// Halted sets an email that no return follows.
+type Halted struct{}
+
+// Messages builds an email, and panics.
+func (Halted) Messages(_ context.Context, user *User) (notification.Messages, error) {
+	messages := notification.Messages{}
+	if user.ID == 1 {
+		return messages, nil
+	}
+	messages.Mail = Receipt{Number: "1"}
+	panic("the user has no ID")
+}
+
 // Inner builds an email that Wrapper sends to another type.
 type Inner[T any] struct{ Value T }
 
 // Messages builds the email.
 func (Inner[T]) Messages(context.Context, *User) (notification.Messages, error) {
 	return notification.Messages{Mail: Receipt{Number: "1"}}, nil
+}
+
+// Branched replaces its email in a branch that comes later in the source. It has no
+// report on the first, though each branch panics.
+type Branched struct{}
+
+// Messages builds an email.
+func (Branched) Messages(_ context.Context, user *User) (notification.Messages, error) {
+	messages := notification.Messages{Mail: Receipt{Number: "1"}}
+	if user.ID == 1 {
+		messages.Mail = written()
+	}
+
+	return messages, nil
 }
 
 // Wrapper sends the messages of Inner to a Member.

@@ -4,6 +4,7 @@ package channel
 
 import (
 	"context"
+	"errors"
 
 	"go.laravel.com/mail"
 	"go.laravel.com/notification"
@@ -201,6 +202,34 @@ func (Valued) Messages(context.Context, *User) (notification.Messages, error) {
 	return messages, nil
 }
 
+// Switched builds its messages in the cases of a switch and a select, and returns
+// them early in one.
+type Switched struct{ Email, Slack bool }
+
+// Messages builds the messages.
+func (n Switched) Messages(ctx context.Context, _ *User) (notification.Messages, error) {
+	messages := notification.Messages{}
+	switch {
+	case n.Email:
+		messages.Mail = Receipt{Number: "1"} // want `\*channel\.User can't receive the mail channel: implement mail\.Recipient`
+
+		return messages, nil
+	case n.Slack:
+		messages.Channels = append(messages.Channels, slack.Message{Text: "Paid"}) // want `\*channel\.User can't receive the slack channel: implement slack\.Notifiable`
+	}
+	select {
+	case <-ctx.Done():
+		return messages, ctx.Err()
+	default:
+		messages.Channels = append(messages.Channels, sms.Text{Body: "Paid"}) // want `\*channel\.User can't receive the sms channel: implement sms\.Notifiable`
+		if n.Slack {
+			return messages, nil
+		}
+	}
+
+	return messages, nil
+}
+
 // Named has a named result.
 type Named struct{}
 
@@ -295,6 +324,45 @@ func (Replaced) Messages(context.Context, *User) (notification.Messages, error) 
 	messages.Channels = append(messages.Channels, sms.Text{Body: "Paid"})
 	messages.Mail = nil
 	messages.Channels = []any{}
+
+	return messages, nil
+}
+
+// Spread appends a nil list, which adds nothing.
+type Spread struct{}
+
+// Messages builds nothing.
+func (Spread) Messages(context.Context, *User) (notification.Messages, error) {
+	messages := notification.Messages{}
+	messages.Channels = append(messages.Channels, nil...)
+
+	return messages, nil
+}
+
+// Refused gives its messages back only with an error, which drops them.
+type Refused struct{}
+
+// Messages builds nothing for a user with an ID.
+func (Refused) Messages(ctx context.Context, user *User) (notification.Messages, error) {
+	messages := notification.Messages{}
+	if user.ID == 0 {
+		messages.Mail = Receipt{Number: "1"}
+
+		return messages, errors.New("the user has no ID")
+	}
+	switch user.Email {
+	case "none":
+		messages.Mail = Receipt{Number: "1"}
+
+		return messages, errors.New("the user has no email address")
+	}
+	select {
+	case <-ctx.Done():
+		messages.Mail = Receipt{Number: "1"}
+
+		return messages, ctx.Err()
+	default:
+	}
 
 	return messages, nil
 }
