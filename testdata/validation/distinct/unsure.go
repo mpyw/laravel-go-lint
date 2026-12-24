@@ -20,6 +20,15 @@ func (p *page[T]) Rules() validation.Rules {
 	return validation.For(p, rule.Field(&p.Items, rule.Distinct))
 }
 
+// draft has a form whose name the framework writes with the function's type
+// arguments, which aren't known.
+func draft[T any](ctx context.Context) (validation.Errors, error) {
+	type form struct{ Tags []string }
+	f := form{Tags: []string{"a", "a"}}
+
+	return validation.Validate(ctx, &f, rule.Field(&f.Tags, rule.Distinct))
+}
+
 // Unsure are calls that the analyzer leaves alone. The rule fails for no value
 // in any of them, and the oracle doesn't run them.
 var Unsure = []Case{
@@ -48,6 +57,7 @@ var Unsure = []Case{
 	func(ctx context.Context) (validation.Errors, error) {
 		return validation.Validate(ctx, &page[string]{Items: []string{"a", "a"}})
 	},
+	draft[int],
 	// The framework never gets it.
 	func(ctx context.Context) (validation.Errors, error) {
 		f := post{Tags: []string{"a", "a"}}

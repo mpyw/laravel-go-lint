@@ -461,9 +461,7 @@ func (c *checker) read(call *ast.CallExpr, request *types.Var) (name string, inf
 // isn't told one (model/route.go:95), or "" when the framework may not get that far. What
 // the model's TableName and RouteKeyName return makes no difference to the name.
 func parameterOf(t types.Type) string {
-	if schema.HasTypeParam(t) {
-		return ""
-	}
+	// Read gives nil for a type parameter, and for a type with type arguments.
 	m := schema.NewReader(func(*types.Func) (string, bool) { return "id", true }).Read(t)
 	if m == nil || !m.Usable() {
 		return ""
