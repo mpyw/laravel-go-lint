@@ -272,7 +272,15 @@ func (w *walk) stmt(stmt ast.Stmt) result {
 		_, r := w.expr(stmt.X)
 		return r
 	case *ast.AssignStmt:
-		return w.assign(stmt.Lhs, stmt.Rhs)
+		r := w.assign(stmt.Lhs, stmt.Rhs)
+		if stmt.Tok != token.ASSIGN && stmt.Tok != token.DEFINE {
+			// It is made of what the variable was, as n += 1 is.
+			w.set(stmt.Lhs[0], value{})
+		}
+		return r
+	case *ast.IncDecStmt:
+		w.set(stmt.X, value{})
+		return result{}
 	case *ast.DeclStmt:
 		for _, spec := range stmt.Decl.(*ast.GenDecl).Specs {
 			vs, ok := spec.(*ast.ValueSpec)
@@ -308,7 +316,7 @@ func (w *walk) stmt(stmt ast.Stmt) result {
 		// It runs after the return, which may give what it changes.
 		w.forget()
 		return result{}
-	case *ast.GoStmt, *ast.EmptyStmt, *ast.IncDecStmt, *ast.SendStmt:
+	case *ast.GoStmt, *ast.EmptyStmt, *ast.SendStmt:
 		return result{}
 	case *ast.LabeledStmt:
 		return w.stmt(stmt.Stmt)
@@ -869,6 +877,9 @@ func (w *walk) callExpr(e *ast.CallExpr) ([]value, result) {
 			return []value{{kind: derived}}, result{}
 		}
 		return args[:1], result{}
+	}
+	if fn.FullName() == "crypto/rand.Text" {
+		return []value{{kind: some}}, result{}
 	}
 	if fn.Pkg() != nil && fn.Pkg().Path() == "slices" && slices.Contains([]string{"Clip", "Clone", "Concat"}, fn.Name()) {
 		// Each gives nil for nothing but nil.

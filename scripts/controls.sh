@@ -4755,7 +4755,7 @@ control "a receiver that may have an application is one without" internal/appcon
     's/both\.kind == built && s\.holds\(st, methods\[of\], both\)/both.kind == built/' \
     go test -count=1 ./internal/appcontext/table
 control "a constructor that needs a name has any" internal/appcontext/table/unbound_test.go \
-    's/gives\(fn, value\{\}, some\)/gives(fn, value{}, unknown)/' \
+    's/gives\(fn, nil, some\)/gives(fn, nil, unknown)/' \
     go test -count=1 ./internal/appcontext/table
 control "a returned function that may return first always panics" internal/appcontext/table/unbound_test.go \
     's/ok && !w\.left && len\(w\.maybe\) == 0/ok/' \
@@ -4768,6 +4768,24 @@ control "a function that is given a query may change it" internal/appcontext/tab
     go test -count=1 ./internal/appcontext/table
 control "the query of a model's schema isn't known" internal/appcontext/table/unbound_test.go \
     's/\ts\.kept\[field\] = is\n/\t_ = field\n/' \
+    go test -count=1 ./internal/appcontext/table
+control "a receiver that needs nothing has no state" internal/appcontext/table/unbound_test.go \
+    's/idle = true/idle = false/' \
+    go test -count=1 ./internal/appcontext/table
+control "a receiver that gives nothing of use is in the table" internal/appcontext/table/unbound_test.go \
+    's/!useful\[st\] && \(len/!useful[st] \&\& (true || len/' \
+    go test -count=1 ./internal/appcontext/table
+control "a method gives no receiver of another type" internal/appcontext/table/unbound_test.go \
+    's/if nameOf\(results\.At\(0\)\.Type\(\)\) == on\.of \{/if true {/' \
+    go test -count=1 ./internal/appcontext/table
+control "a random text may be empty" internal/appcontext/table/source_test.go \
+    's/\"crypto\/rand\.Text\"/\"crypto\/rand.Read\"/' \
+    go test -count=1 ./internal/appcontext/table
+control "a number that is counted up stays as it was" internal/appcontext/table/source_test.go \
+    's/\t\tw\.set\(stmt\.X, value\{\}\)\n//' \
+    go test -count=1 ./internal/appcontext/table
+control "a number that is subtracted from is the difference" internal/appcontext/table/source_test.go \
+    's/if stmt\.Tok != token\.ASSIGN && stmt/if stmt.Tok == token.ASSIGN \&\& stmt/' \
     go test -count=1 ./internal/appcontext/table
 control --in-place "the receivers' table lacks a constructor" internal/appcontext/table/unbound.go \
     's/\t\"go\.laravel\.com\/db\.TableSub\":[^\n]*\n//' \

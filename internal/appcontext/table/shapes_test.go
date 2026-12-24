@@ -18,6 +18,7 @@ const shapesSource = `package shape
 
 import (
 	"context"
+	"crypto/rand"
 	"slices"
 )
 
@@ -159,6 +160,24 @@ func InLoop(ctx context.Context, names []string) {
 }
 
 func InCondition(ctx context.Context, a bool) bool { return a && get(ctx, "shape.InCondition") != nil }
+
+func Counts(ctx context.Context) *App {
+	n := 0
+	n++
+	if n > 0 {
+		return nil
+	}
+	return get(ctx, "shape.Counts")
+}
+
+func Subtracts(ctx context.Context) *App {
+	n := 0
+	n -= 1
+	if n < 0 {
+		return nil
+	}
+	return get(ctx, "shape.Subtracts")
+}
 
 func Later(ctx context.Context) { go get(ctx, "shape.Later") }
 
@@ -458,6 +477,41 @@ func (s *Store) Get(ctx context.Context) *App {
 		return get(ctx, "shape.Store")
 	}
 }
+
+// A Builder needs nothing itself, but gives a value that does.
+type Builder struct{ name string }
+
+func Build() *Builder { return &Builder{} }
+
+func (b *Builder) Name(name string) *Builder { return &Builder{name} }
+
+func (b *Builder) Query() *Query { return Table(b.name) }
+
+// A Plain gives nothing that does.
+type Plain struct{ name string }
+
+func NewPlain() *Plain { return &Plain{} }
+
+func (p *Plain) Name(name string) *Plain { return &Plain{name} }
+
+// A Key is of the store that gave it.
+type Key struct {
+	store *Store
+	owner string
+}
+
+func (s *Store) Key() *Key { return &Key{s, rand.Text()} }
+
+func (s *Store) OldKey(owner string) *Key { return &Key{s, owner} }
+
+func (k *Key) Drop(ctx context.Context) *App {
+	if k.owner == "" {
+		return nil
+	}
+	return k.store.Get(ctx)
+}
+
+func (k *Key) Read(ctx context.Context) *App { return k.store.Get(ctx) }
 
 type Lock struct{ ttl int }
 

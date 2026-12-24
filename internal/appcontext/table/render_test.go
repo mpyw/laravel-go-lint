@@ -77,7 +77,8 @@ package table
 
 // Starts are the functions of go.laravel.com that make a receiver without an
 // application of its own, by types.Func.FullName. The value is the receiver's
-// name in Unbound, which is that of the first function that makes it.
+// name in Unbound, which is that of the first function that makes it, or of the
+// method that gives it when no function does.
 var Starts = map[string]string{
 `
 
@@ -99,7 +100,8 @@ const headerReceivers = `}
 // A Receiver is a value without an application of its own.
 type Receiver struct {
 	// Needs are its methods that look for the application in the context that
-	// they are given, as in the table of that name.
+	// they are given, as in the table of that name. It has none when it only
+	// gives a value that does, as that of queue.OnQueue.
 	Needs map[string]string
 	// Gives are its methods that return another such value, by its name in
 	// Unbound. A method that may return one with an application, such as On of a

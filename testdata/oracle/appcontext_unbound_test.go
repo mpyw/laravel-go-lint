@@ -36,67 +36,74 @@ type gadget struct {
 }
 
 // makers has a call of each function that makes a receiver without an
-// application.
+// application, and one that gives each receiver that a method makes.
 var makers = map[string]func() any{
-	"go.laravel.com/broadcast.OnConnection":       func() any { return broadcast.OnConnection("") },
-	"go.laravel.com/broadcast.OnQueue":            func() any { return broadcast.OnQueue("") },
-	"go.laravel.com/broadcast.Via":                func() any { return broadcast.Via("") },
-	"go.laravel.com/cache.Lock":                   func() any { return cache.Lock("n", time.Hour) },
-	"go.laravel.com/cache.Memo":                   func() any { return cache.Memo() },
-	"go.laravel.com/cache.RestoreLock":            func() any { return cache.RestoreLock("n", "o") },
-	"go.laravel.com/cache.Use":                    func() any { return cache.Use("n") },
-	"go.laravel.com/db.Table":                     func() any { return db.Table("n") },
-	"go.laravel.com/db.TableSub":                  func() any { return db.TableSub(db.Table("others"), "a") },
-	"go.laravel.com/httpclient.Accept":            func() any { return httpclient.Accept("") },
-	"go.laravel.com/httpclient.AcceptJSON":        func() any { return httpclient.AcceptJSON() },
-	"go.laravel.com/httpclient.AfterResponse":     func() any { return httpclient.AfterResponse(nil) },
-	"go.laravel.com/httpclient.Attach":            func() any { return httpclient.Attach("", httpclient.Attachment{}) },
-	"go.laravel.com/httpclient.BaseURL":           func() any { return httpclient.BaseURL("") },
-	"go.laravel.com/httpclient.BasicAuth":         func() any { return httpclient.BasicAuth("", "") },
-	"go.laravel.com/httpclient.BeforeSending":     func() any { return httpclient.BeforeSending(nil) },
-	"go.laravel.com/httpclient.Body":              func() any { return httpclient.Body(nil, "") },
-	"go.laravel.com/httpclient.BodyFile":          func() any { return httpclient.BodyFile("", "") },
-	"go.laravel.com/httpclient.CheckRedirect":     func() any { return httpclient.CheckRedirect(nil) },
-	"go.laravel.com/httpclient.ConnectTimeout":    func() any { return httpclient.ConnectTimeout(0) },
-	"go.laravel.com/httpclient.EnsureSuccessful":  func() any { return httpclient.EnsureSuccessful() },
-	"go.laravel.com/httpclient.Form":              func() any { return httpclient.Form(nil) },
-	"go.laravel.com/httpclient.Header":            func() any { return httpclient.Header("", "") },
-	"go.laravel.com/httpclient.JSON":              func() any { return httpclient.JSON(nil) },
-	"go.laravel.com/httpclient.Query":             func() any { return httpclient.Query(nil) },
-	"go.laravel.com/httpclient.QueryParam":        func() any { return httpclient.QueryParam("", "") },
-	"go.laravel.com/httpclient.RedactURL":         func() any { return httpclient.RedactURL() },
-	"go.laravel.com/httpclient.Retry":             func() any { return httpclient.Retry(1) },
-	"go.laravel.com/httpclient.RetryWhen":         func() any { return httpclient.RetryWhen(nil) },
-	"go.laravel.com/httpclient.Timeout":           func() any { return httpclient.Timeout(0) },
-	"go.laravel.com/httpclient.Token":             func() any { return httpclient.Token("") },
-	"go.laravel.com/httpclient.TotalTimeout":      func() any { return httpclient.TotalTimeout(0) },
-	"go.laravel.com/httpclient.Transport":         func() any { return httpclient.Transport(nil) },
-	"go.laravel.com/httpclient.URLParameters":     func() any { return httpclient.URLParameters() },
-	"go.laravel.com/httpclient.UserAgent":         func() any { return httpclient.UserAgent("") },
-	"go.laravel.com/mail.Locale":                  func() any { return mail.Locale("") },
-	"go.laravel.com/mail.To":                      func() any { return mail.To() },
-	"go.laravel.com/mail.Use":                     func() any { return mail.Use("") },
-	"go.laravel.com/model.Query":                  func() any { return model.Query[gadget]() },
-	"go.laravel.com/notification.Delay":           func() any { return notification.Delay(0) },
-	"go.laravel.com/notification.Locale":          func() any { return notification.Locale("") },
-	"go.laravel.com/notification.OnConnection":    func() any { return notification.OnConnection("") },
-	"go.laravel.com/notification.OnQueue":         func() any { return notification.OnQueue("") },
-	"go.laravel.com/process.Dir":                  func() any { return process.Dir("") },
-	"go.laravel.com/process.EnsureSuccessful":     func() any { return process.EnsureSuccessful() },
-	"go.laravel.com/process.Env":                  func() any { return process.Env("", "") },
-	"go.laravel.com/process.IdleTimeout":          func() any { return process.IdleTimeout(0) },
-	"go.laravel.com/process.Input":                func() any { return process.Input("") },
-	"go.laravel.com/process.Quietly":              func() any { return process.Quietly() },
-	"go.laravel.com/process.Stderr":               func() any { return process.Stderr(nil) },
-	"go.laravel.com/process.Stdout":               func() any { return process.Stdout(nil) },
-	"go.laravel.com/process.Timeout":              func() any { return process.Timeout(0) },
-	"go.laravel.com/process.UnsetEnv":             func() any { return process.UnsetEnv("") },
-	"go.laravel.com/process.WithoutInheritingEnv": func() any { return process.WithoutInheritingEnv() },
-	"go.laravel.com/queue.NewBatch":               func() any { return queue.NewBatch() },
-	"go.laravel.com/queue.NewChain":               func() any { return queue.NewChain() },
-	"go.laravel.com/sms.To":                       func() any { return sms.To("") },
-	"go.laravel.com/sms.Use":                      func() any { return sms.Use("") },
-	"go.laravel.com/storage.Use":                  func() any { return storage.Use("n") },
+	"(*go.laravel.com/cache.Cache).Lock of go.laravel.com/cache.Memo": func() any { return cache.Memo().Lock("n", time.Hour) },
+	"(*go.laravel.com/cache.Cache).Lock of go.laravel.com/cache.Use":  func() any { return cache.Use("n").Lock("n", time.Hour) },
+	"go.laravel.com/broadcast.OnConnection":                           func() any { return broadcast.OnConnection("") },
+	"go.laravel.com/broadcast.OnQueue":                                func() any { return broadcast.OnQueue("") },
+	"go.laravel.com/broadcast.Via":                                    func() any { return broadcast.Via("") },
+	"go.laravel.com/cache.Lock":                                       func() any { return cache.Lock("n", time.Hour) },
+	"go.laravel.com/cache.Memo":                                       func() any { return cache.Memo() },
+	"go.laravel.com/cache.Use":                                        func() any { return cache.Use("n") },
+	"go.laravel.com/db.Table":                                         func() any { return db.Table("n") },
+	"go.laravel.com/db.TableSub":                                      func() any { return db.TableSub(db.Table("others"), "a") },
+	"go.laravel.com/httpclient.Accept":                                func() any { return httpclient.Accept("") },
+	"go.laravel.com/httpclient.AcceptJSON":                            func() any { return httpclient.AcceptJSON() },
+	"go.laravel.com/httpclient.AfterResponse":                         func() any { return httpclient.AfterResponse(nil) },
+	"go.laravel.com/httpclient.Attach":                                func() any { return httpclient.Attach("", httpclient.Attachment{}) },
+	"go.laravel.com/httpclient.BaseURL":                               func() any { return httpclient.BaseURL("") },
+	"go.laravel.com/httpclient.BasicAuth":                             func() any { return httpclient.BasicAuth("", "") },
+	"go.laravel.com/httpclient.BeforeSending":                         func() any { return httpclient.BeforeSending(nil) },
+	"go.laravel.com/httpclient.Body":                                  func() any { return httpclient.Body(nil, "") },
+	"go.laravel.com/httpclient.BodyFile":                              func() any { return httpclient.BodyFile("", "") },
+	"go.laravel.com/httpclient.CheckRedirect":                         func() any { return httpclient.CheckRedirect(nil) },
+	"go.laravel.com/httpclient.ConnectTimeout":                        func() any { return httpclient.ConnectTimeout(0) },
+	"go.laravel.com/httpclient.EnsureSuccessful":                      func() any { return httpclient.EnsureSuccessful() },
+	"go.laravel.com/httpclient.Form":                                  func() any { return httpclient.Form(nil) },
+	"go.laravel.com/httpclient.Header":                                func() any { return httpclient.Header("", "") },
+	"go.laravel.com/httpclient.JSON":                                  func() any { return httpclient.JSON(nil) },
+	"go.laravel.com/httpclient.Query":                                 func() any { return httpclient.Query(nil) },
+	"go.laravel.com/httpclient.QueryParam":                            func() any { return httpclient.QueryParam("", "") },
+	"go.laravel.com/httpclient.RedactURL":                             func() any { return httpclient.RedactURL() },
+	"go.laravel.com/httpclient.Retry":                                 func() any { return httpclient.Retry(1) },
+	"go.laravel.com/httpclient.RetryWhen":                             func() any { return httpclient.RetryWhen(nil) },
+	"go.laravel.com/httpclient.Timeout":                               func() any { return httpclient.Timeout(0) },
+	"go.laravel.com/httpclient.Token":                                 func() any { return httpclient.Token("") },
+	"go.laravel.com/httpclient.TotalTimeout":                          func() any { return httpclient.TotalTimeout(0) },
+	"go.laravel.com/httpclient.Transport":                             func() any { return httpclient.Transport(nil) },
+	"go.laravel.com/httpclient.URLParameters":                         func() any { return httpclient.URLParameters() },
+	"go.laravel.com/httpclient.UserAgent":                             func() any { return httpclient.UserAgent("") },
+	"go.laravel.com/mail.Locale":                                      func() any { return mail.Locale("") },
+	"go.laravel.com/mail.To":                                          func() any { return mail.To() },
+	"go.laravel.com/mail.Use":                                         func() any { return mail.Use("") },
+	"go.laravel.com/model.Query":                                      func() any { return model.Query[gadget]() },
+	"go.laravel.com/notification.Delay":                               func() any { return notification.Delay(0) },
+	"go.laravel.com/notification.Locale":                              func() any { return notification.Locale("") },
+	"go.laravel.com/notification.OnConnection":                        func() any { return notification.OnConnection("") },
+	"go.laravel.com/notification.OnQueue":                             func() any { return notification.OnQueue("") },
+	"go.laravel.com/process.Dir":                                      func() any { return process.Dir("") },
+	"go.laravel.com/process.EnsureSuccessful":                         func() any { return process.EnsureSuccessful() },
+	"go.laravel.com/process.Env":                                      func() any { return process.Env("", "") },
+	"go.laravel.com/process.IdleTimeout":                              func() any { return process.IdleTimeout(0) },
+	"go.laravel.com/process.Input":                                    func() any { return process.Input("") },
+	"go.laravel.com/process.Quietly":                                  func() any { return process.Quietly() },
+	"go.laravel.com/process.Stderr":                                   func() any { return process.Stderr(nil) },
+	"go.laravel.com/process.Stdout":                                   func() any { return process.Stdout(nil) },
+	"go.laravel.com/process.Timeout":                                  func() any { return process.Timeout(0) },
+	"go.laravel.com/process.UnsetEnv":                                 func() any { return process.UnsetEnv("") },
+	"go.laravel.com/process.WithoutInheritingEnv":                     func() any { return process.WithoutInheritingEnv() },
+	"go.laravel.com/queue.DeduplicationID":                            func() any { return queue.DeduplicationID("") },
+	"go.laravel.com/queue.Delay":                                      func() any { return queue.Delay(0) },
+	"go.laravel.com/queue.DelayUntil":                                 func() any { return queue.DelayUntil(time.Time{}) },
+	"go.laravel.com/queue.NewBatch":                                   func() any { return queue.NewBatch() },
+	"go.laravel.com/queue.NewChain":                                   func() any { return queue.NewChain() },
+	"go.laravel.com/queue.OnConnection":                               func() any { return queue.OnConnection("") },
+	"go.laravel.com/queue.OnGroup":                                    func() any { return queue.OnGroup("") },
+	"go.laravel.com/queue.OnQueue":                                    func() any { return queue.OnQueue("") },
+	"go.laravel.com/sms.To":                                           func() any { return sms.To("") },
+	"go.laravel.com/sms.Use":                                          func() any { return sms.Use("") },
+	"go.laravel.com/storage.Use":                                      func() any { return storage.Use("n") },
 }
 
 // on gives f the receiver that it is for.
@@ -107,6 +114,7 @@ var steps = map[string]func(any) any{
 	"(*go.laravel.com/broadcast.Broadcaster).OnConnection": on(func(r *broadcast.Broadcaster) any { return r.OnConnection("") }),
 	"(*go.laravel.com/broadcast.Broadcaster).OnQueue":      on(func(r *broadcast.Broadcaster) any { return r.OnQueue("") }),
 	"(*go.laravel.com/broadcast.Broadcaster).Via":          on(func(r *broadcast.Broadcaster) any { return r.Via("") }),
+	"(*go.laravel.com/cache.Cache).Lock":                   on(func(r *cache.Cache) any { return r.Lock("", time.Hour) }),
 	"(*go.laravel.com/cache.Cache).Memo":                   on(func(r *cache.Cache) any { return r.Memo() }),
 	"(*go.laravel.com/db.Query).CrossJoin":                 on(func(r *db.Query) any { return r.CrossJoin("others") }),
 	"(*go.laravel.com/db.Query).Distinct":                  on(func(r *db.Query) any { return r.Distinct() }),
@@ -373,45 +381,53 @@ var steps = map[string]func(any) any{
 	"(*go.laravel.com/model.Builder[T]).WithWhere": on(func(r *model.Builder[gadget]) any {
 		return r.WithWhere[thing]("thing", func(q *model.Builder[thing]) *model.Builder[thing] { return q })
 	}),
-	"(*go.laravel.com/model.Builder[T]).WithoutLimit":       on(func(r *model.Builder[gadget]) any { return r.WithoutLimit() }),
-	"(*go.laravel.com/notification.Notifier).Delay":         on(func(r *notification.Notifier) any { return r.Delay(0) }),
-	"(*go.laravel.com/notification.Notifier).Locale":        on(func(r *notification.Notifier) any { return r.Locale("") }),
-	"(*go.laravel.com/notification.Notifier).OnConnection":  on(func(r *notification.Notifier) any { return r.OnConnection("") }),
-	"(*go.laravel.com/notification.Notifier).OnQueue":       on(func(r *notification.Notifier) any { return r.OnQueue("") }),
-	"(*go.laravel.com/process.Runner).Dir":                  on(func(r *process.Runner) any { return r.Dir("") }),
-	"(*go.laravel.com/process.Runner).EnsureSuccessful":     on(func(r *process.Runner) any { return r.EnsureSuccessful() }),
-	"(*go.laravel.com/process.Runner).Env":                  on(func(r *process.Runner) any { return r.Env("", "") }),
-	"(*go.laravel.com/process.Runner).IdleTimeout":          on(func(r *process.Runner) any { return r.IdleTimeout(0) }),
-	"(*go.laravel.com/process.Runner).Input":                on(func(r *process.Runner) any { return r.Input("") }),
-	"(*go.laravel.com/process.Runner).Quietly":              on(func(r *process.Runner) any { return r.Quietly() }),
-	"(*go.laravel.com/process.Runner).Stderr":               on(func(r *process.Runner) any { return r.Stderr(nil) }),
-	"(*go.laravel.com/process.Runner).Stdout":               on(func(r *process.Runner) any { return r.Stdout(nil) }),
-	"(*go.laravel.com/process.Runner).Timeout":              on(func(r *process.Runner) any { return r.Timeout(0) }),
-	"(*go.laravel.com/process.Runner).UnsetEnv":             on(func(r *process.Runner) any { return r.UnsetEnv("") }),
-	"(*go.laravel.com/process.Runner).WithoutInheritingEnv": on(func(r *process.Runner) any { return r.WithoutInheritingEnv() }),
-	"(*go.laravel.com/queue.Chain).Catch":                   on(func(r *queue.Chain) any { return r.Catch() }),
-	"(*go.laravel.com/queue.Chain).Delay":                   on(func(r *queue.Chain) any { return r.Delay(0) }),
-	"(*go.laravel.com/queue.Chain).DelayUntil":              on(func(r *queue.Chain) any { return r.DelayUntil(time.Time{}) }),
-	"(*go.laravel.com/queue.Chain).OnConnection":            on(func(r *queue.Chain) any { return r.OnConnection("") }),
-	"(*go.laravel.com/queue.Chain).OnQueue":                 on(func(r *queue.Chain) any { return r.OnQueue("") }),
-	"(*go.laravel.com/queue.Chain).Then":                    on(func(r *queue.Chain) any { return r.Then() }),
-	"(*go.laravel.com/queue.PendingBatch).AllowFailures":    on(func(r *queue.PendingBatch) any { return r.AllowFailures() }),
-	"(*go.laravel.com/queue.PendingBatch).Catch":            on(func(r *queue.PendingBatch) any { return r.Catch() }),
-	"(*go.laravel.com/queue.PendingBatch).Delay":            on(func(r *queue.PendingBatch) any { return r.Delay(0) }),
-	"(*go.laravel.com/queue.PendingBatch).DelayUntil":       on(func(r *queue.PendingBatch) any { return r.DelayUntil(time.Time{}) }),
-	"(*go.laravel.com/queue.PendingBatch).Finally":          on(func(r *queue.PendingBatch) any { return r.Finally() }),
-	"(*go.laravel.com/queue.PendingBatch).Name":             on(func(r *queue.PendingBatch) any { return r.Name("") }),
-	"(*go.laravel.com/queue.PendingBatch).OnConnection":     on(func(r *queue.PendingBatch) any { return r.OnConnection("") }),
-	"(*go.laravel.com/queue.PendingBatch).OnQueue":          on(func(r *queue.PendingBatch) any { return r.OnQueue("") }),
-	"(*go.laravel.com/queue.PendingBatch).Then":             on(func(r *queue.PendingBatch) any { return r.Then() }),
-	"(*go.laravel.com/sms.Texter).Delay":                    on(func(r *sms.Texter) any { return r.Delay(0) }),
-	"(*go.laravel.com/sms.Texter).From":                     on(func(r *sms.Texter) any { return r.From("") }),
-	"(*go.laravel.com/sms.Texter).OnConnection":             on(func(r *sms.Texter) any { return r.OnConnection("") }),
-	"(*go.laravel.com/sms.Texter).OnQueue":                  on(func(r *sms.Texter) any { return r.OnQueue("") }),
-	"(*go.laravel.com/sms.Texter).To":                       on(func(r *sms.Texter) any { return r.To("") }),
-	"(*go.laravel.com/sms.Texter).Use":                      on(func(r *sms.Texter) any { return r.Use("") }),
-	"(*go.laravel.com/storage.Disk).Disk":                   on(func(r *storage.Disk) any { return r.Disk("") }),
-	"(*go.laravel.com/storage.Disk).WithURLs":               on(func(r *storage.Disk) any { return r.WithURLs(nil) }),
+	"(*go.laravel.com/model.Builder[T]).WithoutLimit":         on(func(r *model.Builder[gadget]) any { return r.WithoutLimit() }),
+	"(*go.laravel.com/notification.Notifier).Delay":           on(func(r *notification.Notifier) any { return r.Delay(0) }),
+	"(*go.laravel.com/notification.Notifier).Locale":          on(func(r *notification.Notifier) any { return r.Locale("") }),
+	"(*go.laravel.com/notification.Notifier).OnConnection":    on(func(r *notification.Notifier) any { return r.OnConnection("") }),
+	"(*go.laravel.com/notification.Notifier).OnQueue":         on(func(r *notification.Notifier) any { return r.OnQueue("") }),
+	"(*go.laravel.com/process.Runner).Dir":                    on(func(r *process.Runner) any { return r.Dir("") }),
+	"(*go.laravel.com/process.Runner).EnsureSuccessful":       on(func(r *process.Runner) any { return r.EnsureSuccessful() }),
+	"(*go.laravel.com/process.Runner).Env":                    on(func(r *process.Runner) any { return r.Env("", "") }),
+	"(*go.laravel.com/process.Runner).IdleTimeout":            on(func(r *process.Runner) any { return r.IdleTimeout(0) }),
+	"(*go.laravel.com/process.Runner).Input":                  on(func(r *process.Runner) any { return r.Input("") }),
+	"(*go.laravel.com/process.Runner).Quietly":                on(func(r *process.Runner) any { return r.Quietly() }),
+	"(*go.laravel.com/process.Runner).Stderr":                 on(func(r *process.Runner) any { return r.Stderr(nil) }),
+	"(*go.laravel.com/process.Runner).Stdout":                 on(func(r *process.Runner) any { return r.Stdout(nil) }),
+	"(*go.laravel.com/process.Runner).Timeout":                on(func(r *process.Runner) any { return r.Timeout(0) }),
+	"(*go.laravel.com/process.Runner).UnsetEnv":               on(func(r *process.Runner) any { return r.UnsetEnv("") }),
+	"(*go.laravel.com/process.Runner).WithoutInheritingEnv":   on(func(r *process.Runner) any { return r.WithoutInheritingEnv() }),
+	"(*go.laravel.com/queue.Chain).Catch":                     on(func(r *queue.Chain) any { return r.Catch() }),
+	"(*go.laravel.com/queue.Chain).Delay":                     on(func(r *queue.Chain) any { return r.Delay(0) }),
+	"(*go.laravel.com/queue.Chain).DelayUntil":                on(func(r *queue.Chain) any { return r.DelayUntil(time.Time{}) }),
+	"(*go.laravel.com/queue.Chain).OnConnection":              on(func(r *queue.Chain) any { return r.OnConnection("") }),
+	"(*go.laravel.com/queue.Chain).OnQueue":                   on(func(r *queue.Chain) any { return r.OnQueue("") }),
+	"(*go.laravel.com/queue.Chain).Then":                      on(func(r *queue.Chain) any { return r.Then() }),
+	"(*go.laravel.com/queue.PendingBatch).AllowFailures":      on(func(r *queue.PendingBatch) any { return r.AllowFailures() }),
+	"(*go.laravel.com/queue.PendingBatch).Catch":              on(func(r *queue.PendingBatch) any { return r.Catch() }),
+	"(*go.laravel.com/queue.PendingBatch).Delay":              on(func(r *queue.PendingBatch) any { return r.Delay(0) }),
+	"(*go.laravel.com/queue.PendingBatch).DelayUntil":         on(func(r *queue.PendingBatch) any { return r.DelayUntil(time.Time{}) }),
+	"(*go.laravel.com/queue.PendingBatch).Finally":            on(func(r *queue.PendingBatch) any { return r.Finally() }),
+	"(*go.laravel.com/queue.PendingBatch).Name":               on(func(r *queue.PendingBatch) any { return r.Name("") }),
+	"(*go.laravel.com/queue.PendingBatch).OnConnection":       on(func(r *queue.PendingBatch) any { return r.OnConnection("") }),
+	"(*go.laravel.com/queue.PendingBatch).OnQueue":            on(func(r *queue.PendingBatch) any { return r.OnQueue("") }),
+	"(*go.laravel.com/queue.PendingBatch).Then":               on(func(r *queue.PendingBatch) any { return r.Then() }),
+	"(*go.laravel.com/queue.PendingDispatch).Batch":           on(func(r *queue.PendingDispatch) any { return r.Batch() }),
+	"(*go.laravel.com/queue.PendingDispatch).Chain":           on(func(r *queue.PendingDispatch) any { return r.Chain() }),
+	"(*go.laravel.com/queue.PendingDispatch).DeduplicationID": on(func(r *queue.PendingDispatch) any { return r.DeduplicationID("") }),
+	"(*go.laravel.com/queue.PendingDispatch).Delay":           on(func(r *queue.PendingDispatch) any { return r.Delay(0) }),
+	"(*go.laravel.com/queue.PendingDispatch).DelayUntil":      on(func(r *queue.PendingDispatch) any { return r.DelayUntil(time.Time{}) }),
+	"(*go.laravel.com/queue.PendingDispatch).OnConnection":    on(func(r *queue.PendingDispatch) any { return r.OnConnection("") }),
+	"(*go.laravel.com/queue.PendingDispatch).OnGroup":         on(func(r *queue.PendingDispatch) any { return r.OnGroup("") }),
+	"(*go.laravel.com/queue.PendingDispatch).OnQueue":         on(func(r *queue.PendingDispatch) any { return r.OnQueue("") }),
+	"(*go.laravel.com/sms.Texter).Delay":                      on(func(r *sms.Texter) any { return r.Delay(0) }),
+	"(*go.laravel.com/sms.Texter).From":                       on(func(r *sms.Texter) any { return r.From("") }),
+	"(*go.laravel.com/sms.Texter).OnConnection":               on(func(r *sms.Texter) any { return r.OnConnection("") }),
+	"(*go.laravel.com/sms.Texter).OnQueue":                    on(func(r *sms.Texter) any { return r.OnQueue("") }),
+	"(*go.laravel.com/sms.Texter).To":                         on(func(r *sms.Texter) any { return r.To("") }),
+	"(*go.laravel.com/sms.Texter).Use":                        on(func(r *sms.Texter) any { return r.Use("") }),
+	"(*go.laravel.com/storage.Disk).Disk":                     on(func(r *storage.Disk) any { return r.Disk("") }),
+	"(*go.laravel.com/storage.Disk).WithURLs":                 on(func(r *storage.Disk) any { return r.WithURLs(nil) }),
 }
 
 // ends has a call of each method that needs the application, with a context that
@@ -585,12 +601,23 @@ func TestEachReceiverWithoutAnApplicationPanics(t *testing.T) {
 		if call == nil {
 			t.Fatalf("no call of %s is here", method)
 		}
-		called[method] = true
+		called[of], called[method] = true, true
 		if got, want := panicOf(func() { call(receiver) }), says+words; got != want {
 			t.Errorf("%s panics with %q, want %q", method, got, want)
 		}
 	}
-	first := func(of string) string { return slices.Sorted(maps.Keys(table.receivers[of]["Needs"]))[0] }
+	// first calls one method that needs the application on a receiver, or on what
+	// it gives when it has none.
+	first := func(t *testing.T, receiver any, of string) {
+		t.Helper()
+		for _, method := range slices.Sorted(maps.Keys(table.receivers[of]["Gives"])) {
+			next := table.receivers[of]["Gives"][method]
+			if len(table.receivers[of]["Needs"]) == 0 && len(table.receivers[next]["Needs"]) > 0 {
+				receiver, of = steps[method](receiver), next
+			}
+		}
+		panics(t, receiver, of, slices.Sorted(maps.Keys(table.receivers[of]["Needs"]))[0])
+	}
 
 	for _, made := range []map[string]string{table.starts, table.named} {
 		for name, of := range made {
@@ -599,7 +626,7 @@ func TestEachReceiverWithoutAnApplicationPanics(t *testing.T) {
 					t.Fatal("no call of the function is here")
 				}
 				called[name] = true
-				panics(t, makers[name](), of, first(of))
+				first(t, makers[name](), of)
 			})
 		}
 	}
@@ -613,7 +640,7 @@ func TestEachReceiverWithoutAnApplicationPanics(t *testing.T) {
 					t.Fatal("no call of the method is here")
 				}
 				called[method] = true
-				panics(t, steps[method](makers[of]()), next, first(next))
+				first(t, steps[method](makers[of]()), next)
 			})
 		}
 	}

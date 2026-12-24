@@ -69,7 +69,8 @@ func (s *source) keep() (wrong []string) {
 
 // A state is what is known of the receivers that some constructors and methods
 // give: that each method in needs panics on them, by the name in its panic. It
-// has the name of the first of the constructors.
+// has the name of the first of the constructors, or of the method that gives it
+// and of the state that has the method.
 type state struct {
 	name  string
 	of    *types.TypeName
@@ -98,8 +99,10 @@ func (s *source) receivers(needs map[string]string) (starts, named map[string]*s
 	}
 
 	var queue []*state
-	// place is the state that v is in. It is in none when less is sure of it than
-	// of what a constructor gave before.
+	// place is the state that v is in, which is new when maker names it. It is in
+	// none when less is sure of it than of what a constructor gave before, or when
+	// it needs nothing and idle doesn't let it.
+	idle := false
 	place := func(of *types.TypeName, v value, maker string) *state {
 		for _, st := range all {
 			if st.of != of {
@@ -126,15 +129,16 @@ func (s *source) receivers(needs map[string]string) (starts, named map[string]*s
 				st.needs[m.FullName()] = name
 			}
 		}
-		if slices.ContainsFunc(all, func(other *state) bool { return other.of == of && within(st.needs, other.needs) }) || len(st.needs) == 0 {
+		if slices.ContainsFunc(all, func(other *state) bool { return other.of == of && within(st.needs, other.needs) }) || len(st.needs) == 0 && !idle {
 			return nil
 		}
 		all = append(all, st)
 		queue = append(queue, st)
 		return st
 	}
-	// gives is the state of what fn returns, given strings that are of a kind.
-	gives := func(fn *types.Func, recv value, texts kind) *state {
+	// gives is the state of what fn returns, given strings that are of a kind. A
+	// method may only make a state of another type than its own.
+	gives := func(fn *types.Func, on *state, texts kind) *state {
 		results := fn.Signature().Results()
 		if results.Len() != 1 || nameOf(results.At(0).Type()) == nil {
 			return nil
@@ -145,23 +149,38 @@ func (s *source) receivers(needs map[string]string) (starts, named map[string]*s
 				args[i].kind = texts
 			}
 		}
+		var recv value
+		maker := fn.FullName()
+		if on != nil {
+			recv = on.value
+			maker += " of " + on.name
+			if nameOf(results.At(0).Type()) == on.of {
+				maker = ""
+			}
+		}
 		got := s.call(fn, recv, args, map[string]bool{})
 		if got.panics != "" || len(got.returns) != 1 || got.returns[0].kind != built {
 			return nil
 		}
-		maker := fn.FullName()
-		if fn.Signature().Recv() != nil {
-			maker = ""
-		}
 		return place(nameOf(results.At(0).Type()), got.returns[0], maker)
 	}
 	for _, fn := range makers {
-		if st := gives(fn, value{}, unknown); st != nil {
+		if st := gives(fn, nil, unknown); st != nil {
 			starts[fn.FullName()] = st
-		} else if st := gives(fn, value{}, some); st != nil {
+		} else if st := gives(fn, nil, some); st != nil {
 			named[fn.FullName()] = st
 		}
 	}
+	// What needs nothing may still give what does, as queue.OnQueue's does.
+	idle = true
+	for _, fn := range makers {
+		if starts[fn.FullName()] == nil && named[fn.FullName()] == nil {
+			if st := gives(fn, nil, unknown); st != nil {
+				starts[fn.FullName()] = st
+			}
+		}
+	}
+	idle = false
 	for len(queue) > 0 {
 		st := queue[0]
 		queue = queue[1:]
@@ -170,10 +189,26 @@ func (s *source) receivers(needs map[string]string) (starts, named map[string]*s
 			if _, takes := contexts(m); takes {
 				continue
 			}
-			if to := gives(m, st.value, unknown); to != nil {
+			if to := gives(m, st, unknown); to != nil {
 				st.next[m.FullName()] = to
 			}
 		}
+	}
+
+	useful := map[*state]bool{}
+	for grew := true; grew; {
+		grew = false
+		for _, st := range all {
+			if !useful[st] && (len(st.needs) > 0 || slices.ContainsFunc(slices.Collect(maps.Values(st.next)), func(to *state) bool { return useful[to] })) {
+				useful[st], grew = true, true
+			}
+		}
+	}
+	useless := func(_ string, st *state) bool { return !useful[st] }
+	maps.DeleteFunc(starts, useless)
+	all = slices.DeleteFunc(all, func(st *state) bool { return !useful[st] })
+	for _, st := range all {
+		maps.DeleteFunc(st.next, useless)
 	}
 
 	return starts, named, all

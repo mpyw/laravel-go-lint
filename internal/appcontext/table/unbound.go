@@ -4,7 +4,8 @@ package table
 
 // Starts are the functions of go.laravel.com that make a receiver without an
 // application of its own, by types.Func.FullName. The value is the receiver's
-// name in Unbound, which is that of the first function that makes it.
+// name in Unbound, which is that of the first function that makes it, or of the
+// method that gives it when no function does.
 var Starts = map[string]string{
 	"go.laravel.com/broadcast.OnConnection":       "go.laravel.com/broadcast.OnConnection",
 	"go.laravel.com/broadcast.OnQueue":            "go.laravel.com/broadcast.OnConnection",
@@ -58,8 +59,14 @@ var Starts = map[string]string{
 	"go.laravel.com/process.Timeout":              "go.laravel.com/process.Dir",
 	"go.laravel.com/process.UnsetEnv":             "go.laravel.com/process.Dir",
 	"go.laravel.com/process.WithoutInheritingEnv": "go.laravel.com/process.Dir",
+	"go.laravel.com/queue.DeduplicationID":        "go.laravel.com/queue.DeduplicationID",
+	"go.laravel.com/queue.Delay":                  "go.laravel.com/queue.DeduplicationID",
+	"go.laravel.com/queue.DelayUntil":             "go.laravel.com/queue.DeduplicationID",
 	"go.laravel.com/queue.NewBatch":               "go.laravel.com/queue.NewBatch",
 	"go.laravel.com/queue.NewChain":               "go.laravel.com/queue.NewChain",
+	"go.laravel.com/queue.OnConnection":           "go.laravel.com/queue.DeduplicationID",
+	"go.laravel.com/queue.OnGroup":                "go.laravel.com/queue.DeduplicationID",
+	"go.laravel.com/queue.OnQueue":                "go.laravel.com/queue.DeduplicationID",
 	"go.laravel.com/sms.To":                       "go.laravel.com/sms.To",
 	"go.laravel.com/sms.Use":                      "go.laravel.com/sms.To",
 	"go.laravel.com/storage.Use":                  "go.laravel.com/storage.Use",
@@ -67,8 +74,7 @@ var Starts = map[string]string{
 
 // Named are those that do so when each string that they are given isn't empty.
 var Named = map[string]string{
-	"go.laravel.com/cache.RestoreLock": "go.laravel.com/cache.RestoreLock",
-	"go.laravel.com/cache.Use":         "go.laravel.com/cache.Use",
+	"go.laravel.com/cache.Use": "go.laravel.com/cache.Use",
 }
 
 // Returned are the functions that return a function that panics on a context
@@ -81,7 +87,8 @@ var Returned = map[string]string{
 // A Receiver is a value without an application of its own.
 type Receiver struct {
 	// Needs are its methods that look for the application in the context that
-	// they are given, as in the table of that name.
+	// they are given, as in the table of that name. It has none when it only
+	// gives a value that does, as that of queue.OnQueue.
 	Needs map[string]string
 	// Gives are its methods that return another such value, by its name in
 	// Unbound. A method that may return one with an application, such as On of a
@@ -91,6 +98,36 @@ type Receiver struct {
 
 // Unbound are the receivers without an application of their own.
 var Unbound = map[string]Receiver{
+	"(*go.laravel.com/cache.Cache).Lock of go.laravel.com/cache.Memo": {
+		Needs: map[string]string{
+			"(*go.laravel.com/cache.AtomicLock).Acquire":      "cache.Memo",
+			"(*go.laravel.com/cache.AtomicLock).Block":        "cache.Memo",
+			"(*go.laravel.com/cache.AtomicLock).BlockRun":     "cache.Memo",
+			"(*go.laravel.com/cache.AtomicLock).ForceRelease": "cache.Memo",
+			"(*go.laravel.com/cache.AtomicLock).IsLocked":     "cache.Memo",
+			"(*go.laravel.com/cache.AtomicLock).IsOwned":      "cache.Memo",
+			"(*go.laravel.com/cache.AtomicLock).Refresh":      "cache.Memo",
+			"(*go.laravel.com/cache.AtomicLock).RefreshFor":   "cache.Memo",
+			"(*go.laravel.com/cache.AtomicLock).Release":      "cache.Memo",
+			"(*go.laravel.com/cache.AtomicLock).Run":          "cache.Memo",
+		},
+		Gives: map[string]string{},
+	},
+	"(*go.laravel.com/cache.Cache).Lock of go.laravel.com/cache.Use": {
+		Needs: map[string]string{
+			"(*go.laravel.com/cache.AtomicLock).Acquire":      "cache.Use",
+			"(*go.laravel.com/cache.AtomicLock).Block":        "cache.Use",
+			"(*go.laravel.com/cache.AtomicLock).BlockRun":     "cache.Use",
+			"(*go.laravel.com/cache.AtomicLock).ForceRelease": "cache.Use",
+			"(*go.laravel.com/cache.AtomicLock).IsLocked":     "cache.Use",
+			"(*go.laravel.com/cache.AtomicLock).IsOwned":      "cache.Use",
+			"(*go.laravel.com/cache.AtomicLock).Refresh":      "cache.Use",
+			"(*go.laravel.com/cache.AtomicLock).RefreshFor":   "cache.Use",
+			"(*go.laravel.com/cache.AtomicLock).Release":      "cache.Use",
+			"(*go.laravel.com/cache.AtomicLock).Run":          "cache.Use",
+		},
+		Gives: map[string]string{},
+	},
 	"go.laravel.com/broadcast.OnConnection": {
 		Needs: map[string]string{
 			"(*go.laravel.com/broadcast.Broadcaster).Event":   "broadcast.Broadcaster.Event",
@@ -113,6 +150,8 @@ var Unbound = map[string]Receiver{
 			"(*go.laravel.com/cache.AtomicLock).IsLocked":     "cache.Lock",
 			"(*go.laravel.com/cache.AtomicLock).IsOwned":      "cache.Lock",
 			"(*go.laravel.com/cache.AtomicLock).Refresh":      "cache.Lock",
+			"(*go.laravel.com/cache.AtomicLock).RefreshFor":   "cache.Lock",
+			"(*go.laravel.com/cache.AtomicLock).Release":      "cache.Lock",
 			"(*go.laravel.com/cache.AtomicLock).Run":          "cache.Lock",
 		},
 		Gives: map[string]string{},
@@ -139,18 +178,9 @@ var Unbound = map[string]Receiver{
 			"(*go.laravel.com/cache.Cache).Touch":            "cache.Memo",
 		},
 		Gives: map[string]string{
+			"(*go.laravel.com/cache.Cache).Lock": "(*go.laravel.com/cache.Cache).Lock of go.laravel.com/cache.Memo",
 			"(*go.laravel.com/cache.Cache).Memo": "go.laravel.com/cache.Memo",
 		},
-	},
-	"go.laravel.com/cache.RestoreLock": {
-		Needs: map[string]string{
-			"(*go.laravel.com/cache.AtomicLock).ForceRelease": "cache.Lock",
-			"(*go.laravel.com/cache.AtomicLock).IsLocked":     "cache.Lock",
-			"(*go.laravel.com/cache.AtomicLock).IsOwned":      "cache.Lock",
-			"(*go.laravel.com/cache.AtomicLock).RefreshFor":   "cache.Lock",
-			"(*go.laravel.com/cache.AtomicLock).Release":      "cache.Lock",
-		},
-		Gives: map[string]string{},
 	},
 	"go.laravel.com/cache.Use": {
 		Needs: map[string]string{
@@ -174,6 +204,7 @@ var Unbound = map[string]Receiver{
 			"(*go.laravel.com/cache.Cache).Touch":            "cache.Use",
 		},
 		Gives: map[string]string{
+			"(*go.laravel.com/cache.Cache).Lock": "(*go.laravel.com/cache.Cache).Lock of go.laravel.com/cache.Use",
 			"(*go.laravel.com/cache.Cache).Memo": "go.laravel.com/cache.Use",
 		},
 	},
@@ -545,6 +576,19 @@ var Unbound = map[string]Receiver{
 			"(*go.laravel.com/process.Runner).Timeout":              "go.laravel.com/process.Dir",
 			"(*go.laravel.com/process.Runner).UnsetEnv":             "go.laravel.com/process.Dir",
 			"(*go.laravel.com/process.Runner).WithoutInheritingEnv": "go.laravel.com/process.Dir",
+		},
+	},
+	"go.laravel.com/queue.DeduplicationID": {
+		Needs: map[string]string{},
+		Gives: map[string]string{
+			"(*go.laravel.com/queue.PendingDispatch).Batch":           "go.laravel.com/queue.NewBatch",
+			"(*go.laravel.com/queue.PendingDispatch).Chain":           "go.laravel.com/queue.NewChain",
+			"(*go.laravel.com/queue.PendingDispatch).DeduplicationID": "go.laravel.com/queue.DeduplicationID",
+			"(*go.laravel.com/queue.PendingDispatch).Delay":           "go.laravel.com/queue.DeduplicationID",
+			"(*go.laravel.com/queue.PendingDispatch).DelayUntil":      "go.laravel.com/queue.DeduplicationID",
+			"(*go.laravel.com/queue.PendingDispatch).OnConnection":    "go.laravel.com/queue.DeduplicationID",
+			"(*go.laravel.com/queue.PendingDispatch).OnGroup":         "go.laravel.com/queue.DeduplicationID",
+			"(*go.laravel.com/queue.PendingDispatch).OnQueue":         "go.laravel.com/queue.DeduplicationID",
 		},
 	},
 	"go.laravel.com/queue.NewBatch": {

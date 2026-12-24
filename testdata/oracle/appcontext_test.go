@@ -40,7 +40,8 @@ func TestAContextWithoutTheApplicationPanics(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 	bare.App, bare.Conn, bare.Client = app, conn, laraveltest.New(t, options())
-	bare.Request = web.NewRequest(httptest.NewRequest("GET", "/", nil).WithContext(app.Context(context.Background())))
+	// NewRequest gives the request a context of its own.
+	bare.Request = web.NewRequest(httptest.NewRequest("GET", "/", nil)).WithContext(app.Context(context.Background()))
 	unbound.App, unbound.Conn, unbound.Request = app, conn, bare.Request
 
 	check := func(name string, place any, run func()) {

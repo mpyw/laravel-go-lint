@@ -169,9 +169,9 @@ These start such a value. The methods that take a `ctx` are checked on it.
 | --- | --- |
 | `db` and `model` | `db.Table`, `db.TableSub`, `model.Query` |
 | `mail`, `notification`, `sms`, and `broadcast` | Those that take no `ctx`, such as `mail.To`, `notification.OnQueue`, `sms.To`, and `broadcast.Via` |
-| `queue` | `queue.NewChain`, `queue.NewBatch` |
+| `queue` | `queue.NewChain`, `queue.NewBatch`, and `Chain` and `Batch` of `queue.OnQueue` and the like |
 | `process` and `httpclient` | Those that take no `ctx`, such as `process.Dir` and `httpclient.BaseURL` |
-| `cache` and `storage` | `cache.Use` and `cache.RestoreLock` with constants, `cache.Memo`, `cache.Lock`, `storage.Use` |
+| `cache` and `storage` | `cache.Use` with a constant, `cache.Memo`, `cache.Lock`, and `Lock` of the first two, `storage.Use` |
 
 > [!NOTE]
 > In a transaction, pass the callback's `ctx`, not the request. [`dbtransaction`](database.md#dbtransaction) reports the context that opened the transaction when a query inside is given it. When that one has no application, the query has both reports, and the callback's `ctx` settles both.

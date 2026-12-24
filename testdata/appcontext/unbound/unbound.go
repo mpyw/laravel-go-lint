@@ -109,6 +109,12 @@ var Receivers = []func(){
 		_, _ = queue.NewBatch(SendMail{}).Dispatch(context.Background()) // want `a queue\.NewBatch dispatch needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
 	},
 	func() {
+		_, _ = queue.OnQueue("mail").Chain(SendMail{}).Dispatch(context.Background()) // want `a queue\.NewChain dispatch needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
+	},
+	func() {
+		_, _ = queue.OnConnection("redis").Batch(SendMail{}).Dispatch(context.Background()) // want `a queue\.NewBatch dispatch needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
+	},
+	func() {
 		_, _ = process.Dir("/tmp").Timeout(time.Second).Run(context.Background(), "ls") // want `process\.Run needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
 	},
 	func() {
@@ -127,6 +133,12 @@ var Receivers = []func(){
 	},
 	func() {
 		_, _ = cache.Lock("import", time.Minute).Run(context.Background(), nil) // want `cache\.Lock needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
+	},
+	func() {
+		_, _ = cache.Lock("import", time.Minute).Release(context.Background()) // want `cache\.Lock needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
+	},
+	func() {
+		_, _ = cache.Use("redis").Lock("import", time.Minute).Acquire(context.Background()) // want `cache\.Use needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`
 	},
 	func() {
 		_ = storage.Use("s3").Put(context.Background(), "a.txt", nil) // want `storage\.Use needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client\.Context\(\) in a test, not context\.Background\(\) or t\.Context\(\)`

@@ -117,6 +117,7 @@ func TestSourceReadsEachReceiver(t *testing.T) {
 	check("the constructors", names(got.starts), map[string]string{
 		"go.laravel.com/shape.Table":   "go.laravel.com/shape.Both",
 		"go.laravel.com/shape.Both":    "go.laravel.com/shape.Both",
+		"go.laravel.com/shape.Build":   "go.laravel.com/shape.Build",
 		"go.laravel.com/shape.NewBag":  "go.laravel.com/shape.NewBag",
 		"go.laravel.com/shape.NewLock": "go.laravel.com/shape.NewLock",
 	})
@@ -132,10 +133,20 @@ func TestSourceReadsEachReceiver(t *testing.T) {
 		"go.laravel.com/shape.NewBag":  {"(*go.laravel.com/shape.Bag).Get": "shape.Bag.Get"},
 		"go.laravel.com/shape.NewLock": {"(*go.laravel.com/shape.Lock).Take": "shape.Lock.Take"},
 		"go.laravel.com/shape.Use":     {"(*go.laravel.com/shape.Store).Get": "shape.Use"},
+		"go.laravel.com/shape.Build":   {},
+		"(*go.laravel.com/shape.Store).Key of go.laravel.com/shape.Use": {
+			"(*go.laravel.com/shape.Key).Drop": "shape.Use",
+			"(*go.laravel.com/shape.Key).Read": "shape.Use",
+		},
 	}
 	gives := map[string]map[string]string{
 		"go.laravel.com/shape.Both":   {},
 		"go.laravel.com/shape.NewBag": {"(*go.laravel.com/shape.Bag).Twice": "go.laravel.com/shape.NewBag"},
+		"go.laravel.com/shape.Build": {
+			"(*go.laravel.com/shape.Builder).Name":  "go.laravel.com/shape.Build",
+			"(*go.laravel.com/shape.Builder).Query": "go.laravel.com/shape.Both",
+		},
+		"go.laravel.com/shape.Use": {"(*go.laravel.com/shape.Store).Key": "(*go.laravel.com/shape.Store).Key of go.laravel.com/shape.Use"},
 	}
 	for _, method := range []string{"Where", "If", "Named", "Copied"} {
 		gives["go.laravel.com/shape.Both"]["(*go.laravel.com/shape.Query)."+method] = "go.laravel.com/shape.Both"
