@@ -9,12 +9,15 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/analyzers"
 	"github.com/mpyw/laravel-go-lint/internal/oddcode"
+	"github.com/mpyw/laravel-go-lint/internal/oddcode/once"
 )
 
 // TestNoAnalyzerPanicsOnTheFixtures gives the analyzers the fixtures of all of
 // them, as they are and with each change.
 func TestNoAnalyzerPanicsOnTheFixtures(t *testing.T) {
-	oddcode.Skip(t)
+	if !once.Runs {
+		t.Skip("Check would skip it too, once the packages are loaded")
+	}
 	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: "../../testdata"}, "./...")
 	if err != nil {
 		t.Fatal(err)
@@ -32,7 +35,9 @@ func TestNoAnalyzerPanicsOnTheFixtures(t *testing.T) {
 
 // TestNoAnalyzerPanicsAgain gives the analyzers the code that they panicked on.
 func TestNoAnalyzerPanicsAgain(t *testing.T) {
-	oddcode.Skip(t)
+	if !once.Runs {
+		t.Skip("Check would skip it too, once the packages are loaded")
+	}
 	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: "../../testdata"}, "./oddcode")
 	if err != nil {
 		t.Fatal(err)
