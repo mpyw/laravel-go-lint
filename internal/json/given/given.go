@@ -175,7 +175,7 @@ func (r *reader) held(t types.Type, e ast.Expr, path string) {
 	}
 	if failure := encode.Find(concrete); failure != nil {
 		if r.found.Encode == nil {
-			r.found.Encode = failure.Under(path)
+			r.found.Encode = failure.Under(path, concrete)
 		}
 		return
 	}

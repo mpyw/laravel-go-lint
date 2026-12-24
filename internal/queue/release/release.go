@@ -33,7 +33,8 @@ const (
 	never = "the queue never runs %s again after "
 
 	// low and none are the cause and the fix, for a job that has a JobOptions method and
-	// for one that has none. The report is at the release, so they name the job.
+	// for one that has none. The report is at the release, so they name the type to change:
+	// the one that declares the method, which the job may only embed, or the job.
 	low  = ", since its JobOptions method allows a single try: set RetryFor, such as time.Hour, or a Tries of 2 or more, in the JobOptions method of %s"
 	none = ", since it has no JobOptions method, and so a single try: declare JobOptions() queue.Options on %s, and return a RetryFor, such as time.Hour, or a Tries of 2 or more"
 )
@@ -52,11 +53,11 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 		if at == nil || seen[at.Pos()] || dispatch.InTest(pass, at.Pos()) {
 			continue
 		}
-		why := low
-		if jobtype.Method(job.Type, options) == nil {
-			why = none
+		why, change := none, job.Type
+		if method := jobtype.Method(job.Type, options); method != nil {
+			why, change = low, jobtype.Declarer(method)
 		}
-		if words := schema.TypeWords(never+what+why, job.Type, declared(job.Type)); words != "" {
+		if words := schema.TypeWords(never+what+why, job.Type, declared(change)); words != "" {
 			seen[at.Pos()] = true
 			pass.ReportRangef(at, "%s", words)
 		}

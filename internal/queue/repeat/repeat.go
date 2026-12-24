@@ -5,6 +5,7 @@
 package repeat
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/token"
@@ -15,6 +16,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 )
 
 const (
@@ -27,6 +30,20 @@ const (
 	wait  = "the token `%s` is waited for twice: give each wait its own token"
 	read  = "the inbox read `%s` is reached twice: read each token's inbox once"
 )
+
+// loops are the hints for an operation that is written once, and that a loop repeats. The
+// words of the framework read as if there were two. The first read of each inbox has one
+// name, so a new inbox in each pass repeats it.
+var loops = map[string]string{
+	step:  "it is in a loop: put the index of each loop around it in the name",
+	sleep: "it is in a loop: put the index of each loop around it in the name",
+	wait:  "it is in a loop: put the index of each loop around it in the token",
+	read:  once,
+}
+
+// once is the hint for the first read of a second inbox. What the framework says reads as if
+// a token could give one value only.
+const once = "open the inbox once, before any loop, and read each value from it"
 
 // operations are the methods that reach a name, with the error for a second one of
 // the same name. Those with one error share their names.
@@ -63,7 +80,9 @@ func Run(pass *analysis.Pass) {
 		return
 	}
 	r := reader{pass.TypesInfo}
-	report := func(o operation) { pass.ReportRangef(o.call, o.format, o.name) }
+	report := func(o operation, fix string) {
+		pass.ReportRangef(o.call, "%s", hint.Add(fmt.Sprintf(o.format, o.name), fix))
+	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.BlockStmt)(nil), (*ast.CaseClause)(nil), (*ast.CommClause)(nil), (*ast.RangeStmt)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
@@ -83,12 +102,16 @@ type reader struct{ info *types.Info }
 
 // sequence reports each operation of statements that repeats one before it, with
 // nothing between the two that may leave the statements.
-func (r reader) sequence(statements []ast.Stmt, report func(operation)) {
+func (r reader) sequence(statements []ast.Stmt, report func(o operation, fix string)) {
 	seen := map[reached]bool{}
 	for _, statement := range statements {
 		for _, o := range r.operations(statement) {
 			if seen[o.reached] {
-				report(o)
+				fix := ""
+				if o.format == read {
+					fix = once
+				}
+				report(o, fix)
 			}
 			seen[o.reached] = true
 		}
@@ -101,7 +124,7 @@ func (r reader) sequence(statements []ast.Stmt, report func(operation)) {
 // loop reports each operation that every pass of a loop reaches, when the loop is
 // certain to have a second pass. One that repeats another in the same pass is
 // sequence's to report.
-func (r reader) loop(loop *ast.RangeStmt, report func(operation)) {
+func (r reader) loop(loop *ast.RangeStmt, report func(o operation, fix string)) {
 	if !r.twice(loop.X) || slices.ContainsFunc(loop.Body.List, r.leaves) {
 		return
 	}
@@ -115,7 +138,7 @@ func (r reader) loop(loop *ast.RangeStmt, report func(operation)) {
 	}
 	for _, o := range all {
 		if times[o.reached] == 1 {
-			report(o)
+			report(o, loops[o.format])
 		}
 	}
 }

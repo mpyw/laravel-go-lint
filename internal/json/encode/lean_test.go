@@ -43,7 +43,7 @@ func (w *encodeWorld) node(i int, t types.Type) map[string]any {
 		return kind("own")
 	}
 	if isDuration(t) || hasNoForm(t) {
-		w.refused[i] = &Failure{"", t, ""}
+		w.refused[i] = &Failure{typ: t}
 		return kind("refused")
 	}
 	switch u := t.Underlying().(type) {
@@ -74,7 +74,7 @@ func (w *encodeWorld) node(i int, t types.Type) map[string]any {
 				// The model has a refused type in its place.
 				of = len(w.types)
 				w.types, w.nodes, w.paths = append(w.types, types.Typ[types.Invalid]), append(w.nodes, kind("refused")), append(w.paths, nil)
-				w.refused = append(w.refused, &Failure{"", f.typ, "invalid use of `string` tag option"})
+				w.refused = append(w.refused, &Failure{typ: f.typ, reason: "invalid use of `string` tag option"})
 			}
 			fields = append(fields, [2]any{of, f.optional})
 		}

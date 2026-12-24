@@ -44,6 +44,20 @@ func (Only) JobOptions() queue.Options {
 	return queue.Options{Queue: "slow", Tries: 1, MaxErrors: 3}
 }
 
+// Once is embedded for its options.
+type Once struct{}
+
+// JobOptions gives the job one try.
+func (Once) JobOptions() queue.Options { return queue.Options{Tries: 1} }
+
+// A Borrowed gets its options from a Once.
+type Borrowed struct{ Once }
+
+// Handle runs the job.
+func (Borrowed) Handle(context.Context) error {
+	return queue.Release(soon()) // want `the queue never runs released\.Borrowed again after this release, since its JobOptions method allows a single try: set RetryFor, such as time\.Hour, or a Tries of 2 or more, in the JobOptions method of released\.Once$`
+}
+
 // A Reset has the zero value of each option.
 type Reset struct{}
 
@@ -219,7 +233,7 @@ func twice(ctx context.Context, next func(context.Context) error) error {
 
 // All is a list as make:job writes it.
 var All = []any{
-	Wait{}, Only{}, &Reset{}, Named{}, Weekly{}, Nightly{}, Hourly{}, Held{}, HeldFor{}, HeldIn{}, Patient{},
+	Wait{}, Only{}, Borrowed{}, &Reset{}, Named{}, Weekly{}, Nightly{}, Hourly{}, Held{}, HeldFor{}, HeldIn{}, Patient{},
 	Retried{}, Windowed{}, Endless{}, Chosen{}, Lasting{}, Built{}, Doubled{},
 }
 
@@ -239,6 +253,7 @@ type Case struct {
 var Cases = []Case{
 	{Wait{}, Wait.Handle},
 	{Only{}, Only.Handle},
+	{Borrowed{}, Borrowed.Handle},
 	{&Reset{}, (*Reset).Handle},
 	{Later{Early: true}, Later.Handle},
 	{Named{}, Named.Handle},

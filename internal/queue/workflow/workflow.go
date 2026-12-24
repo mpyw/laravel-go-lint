@@ -19,50 +19,74 @@ import (
 // the report says in our words what is true of both.
 func Run(pass *analysis.Pass, workflows []dispatch.Value) {
 	for _, workflow := range workflows {
-		_, start := refusal(workflow)
-		if workflow.How == dispatch.Listed || start == "" {
+		if workflow.How == dispatch.Listed || Runs(workflow.Type) {
 			continue
 		}
-		if words := schema.TypeWords("every start of %s fails, since "+start, workflow.Type); words != "" {
-			pass.ReportRangef(workflow.At, "%s", words)
+		if words := schema.TypeWords("every start of %s fails, since ", workflow.Type); words != "" {
+			pass.ReportRangef(workflow.At, "%s", words+Refuse(pass, workflow).start)
 		}
 	}
 }
 
-// Refusals gives the error that stops the boot when a value of type t is listed, with
-// %s for t, or none.
-func Refusals(t types.Type) []string {
-	if boot, _ := refusal(dispatch.Value{Type: t}); boot != "" {
-		return []string{boot}
-	}
+// Runs reports whether the framework can run a workflow of type t.
+func Runs(t types.Type) bool {
+	failed := jobtype.Signature(t, jobtype.Failed)
 
-	return nil
+	return jobtype.IsWorkflow(t) && (failed == "" || failed == jobtype.FailedSignature)
+}
+
+// A Refusal is why the framework can't run a workflow.
+type Refusal struct {
+	// Boot is the error that stops the boot when the workflow is listed, with %s for its
+	// type, and Hint what to add to it, or "".
+	Boot, Hint string
+	// start is the reason in our words, with the fix.
+	start string
 }
 
 const (
 	none      = "isn't a workflow: give it a method Handle(run *workflow.Run) error"
 	badHandle = "has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error"
 	badFailed = "has the wrong signature: it takes (ctx context.Context, err error) and returns an error"
+	another   = "has another signature than the framework's"
 )
 
-// refusal gives the first of the errors that define returns for a workflow, with %s
-// for its type (workflow/workflow.go:219), and the reason in our words. Both are ""
-// for one that the framework can run. An empty WorkflowName comes before these, and
-// isn't read: these errors hold with another name too.
-func refusal(workflow dispatch.Value) (boot, start string) {
+// Refuse gives the first of the errors that define returns for a workflow that doesn't
+// Runs (workflow/workflow.go:219). An empty WorkflowName comes before these, and isn't
+// read: these errors hold with another name too.
+func Refuse(pass *analysis.Pass, workflow dispatch.Value) Refusal {
 	t := workflow.Type
 	switch {
-	case jobtype.Method(t, jobtype.Handle) != nil && !jobtype.IsWorkflow(t):
-		return "the method %s.Handle " + badHandle, "its Handle method " + badHandle
 	case jobtype.IsWorkflow(t):
-		if failed := jobtype.Signature(t, jobtype.Failed); failed != "" && failed != jobtype.FailedSignature {
-			return "the method %s.Failed " + badFailed, "its Failed method " + badFailed
+		fix := jobtype.Redeclare(pass, t, jobtype.Failed, jobtype.FailedSignature)
+
+		return Refusal{"the method %s.Failed " + badFailed, fix, jobtype.Because("its Failed method "+another, fix)}
+	case jobtype.Method(t, jobtype.Handle) != nil:
+		source := handleOf(t)
+		fix := jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source)
+		// It may be a job that is given in the wrong place.
+		if jobtype.IsJob(t) {
+			return Refusal{"the method %s.Handle " + badHandle, jobtype.Or(fix, "list it with the jobs"), "its Handle method is a job's: " + jobtype.Or(fix, "dispatch it with queue.Dispatch")}
 		}
 
-		return "", ""
+		return Refusal{"the method %s.Handle " + badHandle, fix, jobtype.Because("its Handle method "+another, fix)}
 	case jobtype.IsWorkflow(types.NewPointer(t)):
-		return "%s " + none, "its Handle method has a pointer receiver and the workflow is a value: " + workflow.Fix("start")
+		fix := workflow.Fix(pass, jobtype.Handle, handleOf(types.NewPointer(t)), "start")
+
+		return Refusal{"%s " + none, "its Handle method has a pointer receiver: " + fix, jobtype.Because("its Handle method has a pointer receiver and the workflow is a value", fix)}
 	}
 
-	return "%s " + none, "it " + none
+	return Refusal{"%s " + none, "", "it " + none}
+}
+
+// handleOf is the Handle method of a workflow as t could declare it, with the output of the
+// one that t has: a first result that is no error, alone or with one more.
+func handleOf(t types.Type) string {
+	const source = "Handle(run *workflow.Run) "
+	results := jobtype.Method(t, jobtype.Handle).Origin().Signature().Results()
+	if n := results.Len(); n > 0 && n < 3 && jobtype.Spell(results.At(0).Type()) != "error" {
+		return source + "(" + types.TypeString(results.At(0).Type(), (*types.Package).Name) + ", error)"
+	}
+
+	return source + "error"
 }

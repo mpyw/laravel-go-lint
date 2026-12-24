@@ -57,7 +57,7 @@ func judge(t *testing.T, wants []*regexp.Regexp, failure string, lost error, sta
 	}
 	// The report gives the reasons for a struct, and says in words of its own what is
 	// wrong with a time.Duration and an interface.
-	if strings.HasPrefix(m[3], "Go struct") && !strings.HasSuffix(want, regexp.QuoteMeta(m[3])+"$") {
+	if strings.HasPrefix(m[3], "Go struct") && !strings.Contains(want, regexp.QuoteMeta(" ("+m[3]+")")) {
 		t.Errorf("json/v2 gives the reason %q, but the want is %s", m[3], want)
 	}
 }

@@ -166,7 +166,7 @@ var Starts = []Case{
 		return err
 	}},
 	{Embedding{}, func(ctx context.Context) error {
-		_, err := workflow.OnQueue("high").Start(ctx, Embedding{}) // want `the framework never calls the WorkflowOptions method of uncalled\.Embedding, .*`
+		_, err := workflow.OnQueue("high").Start(ctx, Embedding{}) // want `the framework never calls the WorkflowOptions method of uncalled\.Embedding, .*: give the WorkflowOptions method of uncalled\.Slow a value receiver, or list and start a pointer$`
 		return err
 	}},
 	{Chunk[int]{}, func(ctx context.Context) error {

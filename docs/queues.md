@@ -11,6 +11,8 @@ The types of the jobs that `go.laravel.com/queue` is given, and of the workflows
 
 In the examples, `r` is a `*web.Request`, and `s` is the `*schedule.Schedule` that a schedule function gets.
 
+Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
+
 ### queuejob
 
 A Go value has only the methods with a value receiver, and a pointer has them all. The queue reads the methods of what it is given, so `jobs.SendMail{}` lacks each method of `func (j *SendMail)`. The compiler says nothing, since a job is an `any`.
@@ -18,6 +20,8 @@ A Go value has only the methods with a value receiver, and a pointer has them al
 #### A job that the queue can't run
 
 What the framework says depends on `laravel.Options.Jobs`. When the job isn't there, each dispatch returns an error that says to add it. When it is, the application doesn't boot. A callback boots, and each dispatch fails. The report holds in each case, so it is in the analyzer's own words.
+
+Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one.
 
 <table>
 <thead>
@@ -27,12 +31,13 @@ What the framework says depends on `laravel.Options.Jobs`. When the job isn't th
 <tr>
 <td>
 
-```go
-type SendMail struct{ To string }
+```diff
+ type SendMail struct{ To string }
 
-func (j *SendMail) Handle(ctx context.Context) error { return nil }
+-func (j *SendMail) Handle(ctx context.Context) error { return nil }
++func (j SendMail) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, SendMail{To: "a@example.com"})
+ queue.Dispatch(r, SendMail{To: "a@example.com"})
 ```
 
 </td>
@@ -41,12 +46,16 @@ queue.Dispatch(r, SendMail{To: "a@example.com"})
 <tr>
 <td>
 
-```go
-type ImportChunk struct{ From, To int }
+```diff
+ type ImportChunk struct{ From, To int }
 
-func (j *ImportChunk) Handle(ctx context.Context) error { return nil }
+-func (j *ImportChunk) Handle(ctx context.Context) error {
++func (j ImportChunk) Handle(ctx context.Context) error {
+ 	return nil
+ }
 
-queue.NewBatch([]ImportChunk{{From: 1, To: 100}}).Dispatch(r)
+ chunks := []ImportChunk{{From: 1, To: 100}}
+ queue.NewBatch(chunks).Dispatch(r)
 ```
 
 </td>
@@ -55,12 +64,13 @@ queue.NewBatch([]ImportChunk{{From: 1, To: 100}}).Dispatch(r)
 <tr>
 <td>
 
-```go
-type SendDigest struct{}
+```diff
+ type SendDigest struct{}
 
-func (j *SendDigest) Handle(ctx context.Context) error { return nil }
+-func (j *SendDigest) Handle(ctx context.Context) error { return nil }
++func (j SendDigest) Handle(ctx context.Context) error { return nil }
 
-s.Job(SendDigest{}).Daily()
+ s.Job(SendDigest{}).Daily()
 ```
 
 </td>
@@ -69,16 +79,21 @@ s.Job(SendDigest{}).Daily()
 <tr>
 <td>
 
-```go
-type Paid struct{ OrderID int64 }
+```diff
+ type Paid struct{ OrderID int64 }
 
-type SendReceipt struct{ OrderID int64 }
+ type SendReceipt struct{ OrderID int64 }
 
-func (j *SendReceipt) Handle(ctx context.Context) error { return nil }
+-func (j *SendReceipt) Handle(ctx context.Context) error {
++func (j SendReceipt) Handle(ctx context.Context) error {
+ 	return nil
+ }
 
-func queueReceipt(p Paid) SendReceipt { return SendReceipt{OrderID: p.OrderID} }
+ func queueReceipt(p Paid) SendReceipt {
+ 	return SendReceipt{OrderID: p.OrderID}
+ }
 
-laravel.ListenQueued(queueReceipt)
+ laravel.ListenQueued(queueReceipt)
 ```
 
 </td>
@@ -87,24 +102,30 @@ laravel.ListenQueued(queueReceipt)
 <tr>
 <td>
 
-```go
-type Cleanup struct{}
+```diff
+ type Cleanup struct{}
 
-func (Cleanup) Handle() error { return nil }
+-func (Cleanup) Handle() error { return nil }
++func (Cleanup) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, Cleanup{})
+ queue.Dispatch(r, Cleanup{})
 ```
 
 </td>
-<td><code>every dispatch of requests.Cleanup fails, since its Handle method has the wrong signature: it takes (ctx context.Context) and returns an error</code></td>
+<td><code>every dispatch of requests.Cleanup fails, since its Handle method has another signature than the queue's: declare it as Handle(ctx context.Context) error</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type User struct{ ID int64 }
+```diff
+ type User struct{ ID int64 }
 
-queue.Dispatch(r, User{ID: 1})
++type Welcome struct{ UserID int64 }
++
++func (Welcome) Handle(ctx context.Context) error { return nil }
++
+-queue.Dispatch(r, User{ID: 1})
++queue.Dispatch(r, Welcome{UserID: 1})
 ```
 
 </td>
@@ -113,12 +134,19 @@ queue.Dispatch(r, User{ID: 1})
 <tr>
 <td>
 
-```go
-type ImportFinished struct{}
+```diff
+ type Import struct{}
 
-func (ImportFinished) Then(ctx context.Context) error { return nil }
+ func (Import) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, ImportFinished{})
+ type ImportFinished struct{}
+
+ func (ImportFinished) Then(ctx context.Context) error {
+ 	return nil
+ }
+
+-queue.Dispatch(r, ImportFinished{})
++queue.NewBatch(Import{}).Then(ImportFinished{}).Dispatch(r)
 ```
 
 </td>
@@ -127,12 +155,28 @@ queue.Dispatch(r, ImportFinished{})
 <tr>
 <td>
 
-```go
-type Resize struct{ ID int64 }
+```diff
+ type Checkout struct{ OrderID int64 }
 
-func (Resize) Handle(ctx context.Context) error { return nil }
+ func (Checkout) Handle(run *workflow.Run) error { return nil }
 
-queue.Dispatch(r, []Resize{{ID: 1}, {ID: 2}})
+-queue.Dispatch(r, Checkout{OrderID: 1})
++workflow.Start(r, Checkout{OrderID: 1})
+```
+
+</td>
+<td><code>every dispatch of requests.Checkout fails, since its Handle method is a workflow's: start it with workflow.Start, or declare it as Handle(ctx context.Context) error</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Resize struct{ ID int64 }
+
+ func (Resize) Handle(ctx context.Context) error { return nil }
+
+-queue.Dispatch(r, []Resize{{ID: 1}, {ID: 2}})
++queue.Bulk(r, []Resize{{ID: 1}, {ID: 2}})
 ```
 
 </td>
@@ -141,21 +185,25 @@ queue.Dispatch(r, []Resize{{ID: 1}, {ID: 2}})
 <tr>
 <td>
 
-```go
-type Resize struct{ ID int64 }
+```diff
+ type Resize struct{ ID int64 }
 
-func (Resize) Handle(ctx context.Context) error { return nil }
+ func (Resize) Handle(ctx context.Context) error { return nil }
 
-type Resizes []Resize
+ type Resizes []Resize
 
-queue.Bulk(r, Resizes{{ID: 1}, {ID: 2}})
+ resizes := Resizes{{ID: 1}, {ID: 2}}
+-queue.Bulk(r, resizes)
++queue.Bulk(r, []Resize(resizes))
 ```
 
 </td>
-<td><code>every dispatch of requests.Resizes fails, since the queue takes a slice as the jobs in it only when its type has no name: convert it to one such as []jobs.ProcessPodcast</code></td>
+<td><code>every dispatch of requests.Resizes fails, since the queue takes a slice as the jobs in it only when its type has no name: convert it to []requests.Resize</code></td>
 </tr>
 </tbody>
 </table>
+
+A model is no job. Give a job the model's ID, as `Welcome` has it.
 
 The analyzer reads the jobs given to these:
 
@@ -173,6 +221,8 @@ A job that the queue can run may still fail each dispatch, when JSON can't hold 
 
 `laravel.New` refuses to boot with such a type in its list, and the report is the framework's error. A type with several of the mistakes below has a report for each, as the framework gives an error for each. Some other mistakes stop the boot and aren't checked yet: an empty `JobName`, a `queue` tag that the queue refuses, a negative `UniqueFor`, and a `MaxWait` shorter than `DebounceFor`.
 
+After "it takes" stands the signature that the framework wants, not the one that the method has. A `Handle` with a pointer receiver on a value has the words of a missing one, since the framework doesn't find it. So the report ends with a hint of the linter's, in parentheses, that says what to change.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -181,104 +231,123 @@ A job that the queue can run may still fail each dispatch, when JSON can't hold 
 <tr>
 <td>
 
-```go
-type SendMail struct{ To string }
+```diff
+ type SendMail struct{ To string }
 
-func (j *SendMail) Handle(ctx context.Context) error { return nil }
+-func (j *SendMail) Handle(ctx context.Context) error { return nil }
++func (j SendMail) Handle(ctx context.Context) error { return nil }
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: []any{SendMail{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: []any{SendMail{}}}
+ }
 ```
 
 </td>
-<td><code>requests.SendMail isn't a job or a callback: give it a method Handle(ctx context.Context) error</code></td>
+<td><code>requests.SendMail isn't a job or a callback: give it a method Handle(ctx context.Context) error (its Handle method has a pointer receiver: give the method a value receiver, or list and dispatch a pointer)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type SendMail struct{}
+```diff
+ type SendMail struct{}
 
-func (SendMail) Handle(ctx context.Context) error { return nil }
+ func (SendMail) Handle(ctx context.Context) error { return nil }
 
-func (SendMail) Failed(err error) error { return nil }
+-func (SendMail) Failed(err error) error { return nil }
++func (SendMail) Failed(ctx context.Context, err error) error {
++	return nil
++}
 
-var All = []any{SendMail{}}
+ var All = []any{SendMail{}}
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: All}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: All}
+ }
 ```
 
 </td>
-<td><code>the method requests.SendMail.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error</code></td>
+<td><code>the method requests.SendMail.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error (declare it as Failed(ctx context.Context, err error) error)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type SyncContacts struct{}
+```diff
+ type SyncContacts struct{}
 
-func (SyncContacts) Handle(ctx context.Context) error { return nil }
+ func (SyncContacts) Handle(ctx context.Context) error { return nil }
 
-func (SyncContacts) Middleware(ctx context.Context) []queue.Middleware { return nil }
+-func (SyncContacts) Middleware(ctx context.Context) []queue.Middleware {
++func (SyncContacts) Middleware() []queue.Middleware {
+ 	return nil
+ }
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: []any{SyncContacts{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: []any{SyncContacts{}}}
+ }
 ```
 
 </td>
-<td><code>the method requests.SyncContacts.Middleware has the wrong signature: it takes no arguments and returns []queue.Middleware</code></td>
+<td><code>the method requests.SyncContacts.Middleware has the wrong signature: it takes no arguments and returns []queue.Middleware (declare it as Middleware() []queue.Middleware)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type UpdateIndex struct{ ID int64 }
+```diff
+ type UpdateIndex struct{ ID int64 }
 
-func (UpdateIndex) Handle(ctx context.Context) error { return nil }
+ func (UpdateIndex) Handle(ctx context.Context) error { return nil }
 
-func (j UpdateIndex) UniqueID() int64 { return j.ID }
+-func (j UpdateIndex) UniqueID() int64 { return j.ID }
++func (j UpdateIndex) UniqueID() string {
++	return strconv.FormatInt(j.ID, 10)
++}
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: []any{UpdateIndex{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: []any{UpdateIndex{}}}
+ }
 ```
 
 </td>
-<td><code>the method requests.UpdateIndex.UniqueID has the wrong signature: it takes no arguments and returns a string</code></td>
+<td><code>the method requests.UpdateIndex.UniqueID has the wrong signature: it takes no arguments and returns a string (declare it as UniqueID() string)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type ImportFailed struct{}
+```diff
+ type ImportFailed struct{}
 
-func (ImportFailed) Catch(ctx context.Context) error { return nil }
+-func (ImportFailed) Catch(ctx context.Context) error {
++func (ImportFailed) Catch(ctx context.Context, err error) error {
+ 	return nil
+ }
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: []any{ImportFailed{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: []any{ImportFailed{}}}
+ }
 ```
 
 </td>
-<td><code>the method requests.ImportFailed.Catch has the wrong signature: it takes (ctx context.Context, err error) or (ctx context.Context, batch *queue.Batch, err error) and returns an error</code></td>
+<td><code>the method requests.ImportFailed.Catch has the wrong signature: it takes (ctx context.Context, err error) or (ctx context.Context, batch *queue.Batch, err error) and returns an error (declare it as Catch(ctx context.Context, err error) error)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Import struct{}
+```diff
+ type Import struct{}
 
-func (Import) Handle(ctx context.Context) error { return nil }
+ func (Import) Handle(ctx context.Context) error { return nil }
 
-func (Import) Finally(ctx context.Context) error { return nil }
+-func (Import) Finally(ctx context.Context) error { return nil }
++type ImportEnded struct{}
++
++func (ImportEnded) Finally(ctx context.Context) error {
++	return nil
++}
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: []any{Import{}}}
-}
+ func options() laravel.Options {
+-	return laravel.Options{Jobs: []any{Import{}}}
++	return laravel.Options{Jobs: []any{Import{}, ImportEnded{}}}
+ }
 ```
 
 </td>
@@ -287,18 +356,19 @@ func options() laravel.Options {
 <tr>
 <td>
 
-```go
-type UpdateIndex struct{}
+```diff
+ type UpdateIndex struct{}
 
-func (UpdateIndex) Handle(ctx context.Context) error { return nil }
+ func (UpdateIndex) Handle(ctx context.Context) error { return nil }
 
-func (UpdateIndex) JobOptions() queue.Options {
-	return queue.Options{Unique: true, DebounceFor: 30 * time.Second}
-}
+ func (UpdateIndex) JobOptions() queue.Options {
+-	return queue.Options{Unique: true, DebounceFor: 30 * time.Second}
++	return queue.Options{DebounceFor: 30 * time.Second}
+ }
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: []any{UpdateIndex{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: []any{UpdateIndex{}}}
+ }
 ```
 
 </td>
@@ -307,10 +377,15 @@ func options() laravel.Options {
 <tr>
 <td>
 
-```go
-func options() laravel.Options {
-	return laravel.Options{Jobs: []any{nil}}
-}
+```diff
+ type SendMail struct{ To string }
+
+ func (SendMail) Handle(ctx context.Context) error { return nil }
+
+ func options() laravel.Options {
+-	return laravel.Options{Jobs: []any{nil}}
++	return laravel.Options{Jobs: []any{SendMail{}}}
+ }
 ```
 
 </td>
@@ -318,6 +393,10 @@ func options() laravel.Options {
 </tr>
 </tbody>
 </table>
+
+A callback needs a place in the list too. Give `ImportEnded` to the batch, as in `queue.NewBatch(Import{}).Finally(ImportEnded{})`.
+
+A method called `Failed`, `Middleware`, or `UniqueID` that your package calls itself has a purpose of its own. Then the hint also says to rename it.
 
 The analyzer reads these lists:
 
@@ -342,16 +421,19 @@ These methods are optional, so the framework says nothing when a value lacks one
 <tr>
 <td>
 
-```go
-type ProcessPodcast struct{ ID int64 }
+```diff
+ type ProcessPodcast struct{ ID int64 }
 
-func (j ProcessPodcast) Handle(ctx context.Context) error { return nil }
+ func (ProcessPodcast) Handle(ctx context.Context) error {
+ 	return nil
+ }
 
-func (j *ProcessPodcast) JobOptions() queue.Options {
-	return queue.Options{Tries: 5}
-}
+-func (*ProcessPodcast) JobOptions() queue.Options {
++func (ProcessPodcast) JobOptions() queue.Options {
+ 	return queue.Options{Tries: 5}
+ }
 
-queue.Dispatch(r, ProcessPodcast{ID: 1})
+ queue.Dispatch(r, ProcessPodcast{ID: 1})
 ```
 
 </td>
@@ -360,16 +442,19 @@ queue.Dispatch(r, ProcessPodcast{ID: 1})
 <tr>
 <td>
 
-```go
-type SyncContacts struct{}
+```diff
+ type SyncContacts struct{}
 
-func (SyncContacts) Handle(ctx context.Context) error { return nil }
+ func (SyncContacts) Handle(ctx context.Context) error { return nil }
 
-func (*SyncContacts) Middleware() []queue.Middleware { return nil }
+-func (*SyncContacts) Middleware() []queue.Middleware {
++func (SyncContacts) Middleware() []queue.Middleware {
+ 	return nil
+ }
 
-func options() laravel.Options {
-	return laravel.Options{Jobs: []any{SyncContacts{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Jobs: []any{SyncContacts{}}}
+ }
 ```
 
 </td>
@@ -378,32 +463,36 @@ func options() laravel.Options {
 <tr>
 <td>
 
-```go
-type Notifies struct{}
+```diff
+ type Notifies struct{}
 
-func (*Notifies) Failed(ctx context.Context, err error) error { return nil }
+-func (*Notifies) Failed(ctx context.Context, err error) error {
++func (Notifies) Failed(ctx context.Context, err error) error {
+ 	return nil
+ }
 
-type Charge struct{ Notifies }
+ type Charge struct{ Notifies }
 
-func (Charge) Handle(ctx context.Context) error { return nil }
+ func (Charge) Handle(ctx context.Context) error { return nil }
 
-queue.Dispatch(r, Charge{})
+ queue.Dispatch(r, Charge{})
 ```
 
 </td>
-<td><code>the queue never calls the Failed method of requests.Charge, since it has a pointer receiver and the job is a value, so nothing runs when the job fails for good: give the method a value receiver, or list and dispatch a pointer</code></td>
+<td><code>the queue never calls the Failed method of requests.Charge, since it has a pointer receiver and the job is a value, so nothing runs when the job fails for good: give the Failed method of requests.Notifies a value receiver, or list and dispatch a pointer</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Charge struct{}
+```diff
+ type Charge struct{}
 
-func (Charge) Handle(ctx context.Context) error { return nil }
+ func (Charge) Handle(ctx context.Context) error { return nil }
 
-func (*Charge) JobName() string { return "billing.charge" }
+-func (*Charge) JobName() string { return "billing.charge" }
++func (Charge) JobName() string { return "billing.charge" }
 
-queue.Dispatch(r, Charge{})
+ queue.Dispatch(r, Charge{})
 ```
 
 </td>
@@ -412,18 +501,19 @@ queue.Dispatch(r, Charge{})
 <tr>
 <td>
 
-```go
-type UpdateIndex struct{ ProductID string }
+```diff
+ type UpdateIndex struct{ ProductID string }
 
-func (UpdateIndex) Handle(ctx context.Context) error { return nil }
+ func (UpdateIndex) Handle(ctx context.Context) error { return nil }
 
-func (UpdateIndex) JobOptions() queue.Options {
-	return queue.Options{Unique: true}
-}
+ func (UpdateIndex) JobOptions() queue.Options {
+ 	return queue.Options{Unique: true}
+ }
 
-func (j *UpdateIndex) UniqueID() string { return j.ProductID }
+-func (j *UpdateIndex) UniqueID() string { return j.ProductID }
++func (j UpdateIndex) UniqueID() string { return j.ProductID }
 
-queue.Dispatch(r, UpdateIndex{ProductID: "1"})
+ queue.Dispatch(r, UpdateIndex{ProductID: "1"})
 ```
 
 </td>
@@ -432,18 +522,19 @@ queue.Dispatch(r, UpdateIndex{ProductID: "1"})
 <tr>
 <td>
 
-```go
-type UpdateIndex struct{ PostID string }
+```diff
+ type UpdateIndex struct{ PostID string }
 
-func (UpdateIndex) Handle(ctx context.Context) error { return nil }
+ func (UpdateIndex) Handle(ctx context.Context) error { return nil }
 
-func (UpdateIndex) JobOptions() queue.Options {
-	return queue.Options{DebounceFor: 30 * time.Second}
-}
+ func (UpdateIndex) JobOptions() queue.Options {
+ 	return queue.Options{DebounceFor: 30 * time.Second}
+ }
 
-func (j *UpdateIndex) DebounceID() string { return j.PostID }
+-func (j *UpdateIndex) DebounceID() string { return j.PostID }
++func (j UpdateIndex) DebounceID() string { return j.PostID }
 
-queue.Dispatch(r, UpdateIndex{PostID: "1"})
+ queue.Dispatch(r, UpdateIndex{PostID: "1"})
 ```
 
 </td>
@@ -454,10 +545,15 @@ queue.Dispatch(r, UpdateIndex{PostID: "1"})
 
 Besides the calls above, the analyzer reads a job that is only listed, in `laravel.Options{Jobs: []any{...}}` or `(*laravel.Registrar).Jobs`. Each method has one report in a package, at the first value of its type.
 
+A method may come from a type that the job embeds, as `Failed` does in one example. Then the report names that type, where the method is.
+
 A pointer has all the methods, so it is the other fix. The queue tells a pointer from a value, so then list `&jobs.ProcessPodcast{}` in `laravel.Options.Jobs` too, and dispatch a pointer everywhere.
 
 > [!WARNING]
 > A pointer is no fix for the job of `laravel.ListenQueued`. The listener lists the job itself, as a nil pointer, and the boot calls `JobName` and `JobOptions` on it. It panics when one of them has a value receiver, or reads a field. So a report on such a job suggests only the value receiver.
+
+> [!WARNING]
+> Once the queue calls a `JobName`, the job has another name. A job that was stored under the name of its type before then fails, since the application no longer knows it.
 
 A `UniqueID` or a `DebounceID` counts only when `JobOptions` sets `Unique` or `UniqueFor`, or `DebounceFor`. The analyzer reads the options when the same package declares `JobOptions` and it returns a literal. When it can't read them, the method is reported all the same.
 
@@ -619,7 +715,7 @@ The framework finds a workflow's methods as the queue finds a job's: `workflows.
 
 #### A workflow that the framework can't run
 
-`laravel.New` refuses to boot with such a type in its list, and the report on the list is the framework's error. A `Handle` with a pointer receiver on a value has the words of a missing one, since the framework doesn't find it.
+`laravel.New` refuses to boot with such a type in its list, and the report on the list is the framework's error, with a hint in parentheses as for a [listed job](#a-listed-job-that-stops-the-boot).
 
 A start of such a type fails whether or not the application lists it. When it doesn't, the error says only to list the type. So the report on a start says why in the analyzer's own words.
 
@@ -631,28 +727,30 @@ A start of such a type fails whether or not the application lists it. When it do
 <tr>
 <td>
 
-```go
-type OnboardUser struct{ UserID int64 }
+```diff
+ type OnboardUser struct{ UserID int64 }
 
-func (w *OnboardUser) Handle(run *workflow.Run) error { return nil }
+-func (w *OnboardUser) Handle(run *workflow.Run) error { return nil }
++func (w OnboardUser) Handle(run *workflow.Run) error { return nil }
 
-func options() laravel.Options {
-	return laravel.Options{Workflows: []any{OnboardUser{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Workflows: []any{OnboardUser{}}}
+ }
 ```
 
 </td>
-<td><code>requests.OnboardUser isn't a workflow: give it a method Handle(run *workflow.Run) error</code></td>
+<td><code>requests.OnboardUser isn't a workflow: give it a method Handle(run *workflow.Run) error (its Handle method has a pointer receiver: give the method a value receiver, or list and start a pointer)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type OnboardUser struct{ UserID int64 }
+```diff
+ type OnboardUser struct{ UserID int64 }
 
-func (w *OnboardUser) Handle(run *workflow.Run) error { return nil }
+-func (w *OnboardUser) Handle(run *workflow.Run) error { return nil }
++func (w OnboardUser) Handle(run *workflow.Run) error { return nil }
 
-workflow.Start(r, OnboardUser{UserID: 1})
+ workflow.Start(r, OnboardUser{UserID: 1})
 ```
 
 </td>
@@ -661,40 +759,47 @@ workflow.Start(r, OnboardUser{UserID: 1})
 <tr>
 <td>
 
-```go
-type Checkout struct{ OrderID int64 }
+```diff
+ type Checkout struct{ OrderID int64 }
 
-func (Checkout) Handle(ctx context.Context) error { return nil }
+-func (Checkout) Handle(ctx context.Context) error { return nil }
++func (Checkout) Handle(run *workflow.Run) error { return nil }
 
-func options() laravel.Options {
-	return laravel.Options{Workflows: []any{Checkout{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Workflows: []any{Checkout{}}}
+ }
 ```
 
 </td>
-<td><code>the method requests.Checkout.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error</code></td>
+<td><code>the method requests.Checkout.Handle has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error (declare it as Handle(run *workflow.Run) error, or list it with the jobs)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Checkout struct{ OrderID int64 }
+```diff
+ type Checkout struct{ OrderID int64 }
 
-func (Checkout) Handle(ctx context.Context) error { return nil }
+-func (Checkout) Handle(ctx context.Context) error { return nil }
++func (Checkout) Handle(run *workflow.Run) error { return nil }
 
-workflow.StartOnce(r, "orders.1", Checkout{OrderID: 1})
+ workflow.StartOnce(r, "orders.1", Checkout{OrderID: 1})
 ```
 
 </td>
-<td><code>every start of requests.Checkout fails, since its Handle method has the wrong signature: it takes (run *workflow.Run) and returns an error, or a value and an error</code></td>
+<td><code>every start of requests.Checkout fails, since its Handle method is a job's: declare it as Handle(run *workflow.Run) error, or dispatch it with queue.Dispatch</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Order struct{ ID int64 }
+```diff
+ type Order struct{ ID int64 }
 
-workflow.OnQueue("orders").Start(r, Order{ID: 1})
++type Ship struct{ OrderID int64 }
++
++func (Ship) Handle(run *workflow.Run) error { return nil }
++
+-workflow.OnQueue("orders").Start(r, Order{ID: 1})
++workflow.OnQueue("orders").Start(r, Ship{OrderID: 1})
 ```
 
 </td>
@@ -703,44 +808,55 @@ workflow.OnQueue("orders").Start(r, Order{ID: 1})
 <tr>
 <td>
 
-```go
-type Checkout struct{}
+```diff
+ type Checkout struct{}
 
-func (Checkout) Handle(run *workflow.Run) error { return nil }
+ func (Checkout) Handle(run *workflow.Run) error { return nil }
 
-func (Checkout) Failed(err error) error { return nil }
+-func (Checkout) Failed(err error) error { return nil }
++func (Checkout) Failed(ctx context.Context, err error) error {
++	return nil
++}
 
-func options() laravel.Options {
-	return laravel.Options{Workflows: []any{Checkout{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Workflows: []any{Checkout{}}}
+ }
 ```
 
 </td>
-<td><code>the method requests.Checkout.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error</code></td>
+<td><code>the method requests.Checkout.Failed has the wrong signature: it takes (ctx context.Context, err error) and returns an error (declare it as Failed(ctx context.Context, err error) error)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Checkout struct{}
+```diff
+ type Checkout struct{}
 
-func (Checkout) Handle(run *workflow.Run) error { return nil }
+ func (Checkout) Handle(run *workflow.Run) error { return nil }
 
-func (Checkout) Failed(err error) error { return nil }
+-func (Checkout) Failed(err error) error { return nil }
++func (Checkout) Failed(ctx context.Context, err error) error {
++	return nil
++}
 
-workflow.Start(r, Checkout{})
+ workflow.Start(r, Checkout{})
 ```
 
 </td>
-<td><code>every start of requests.Checkout fails, since its Failed method has the wrong signature: it takes (ctx context.Context, err error) and returns an error</code></td>
+<td><code>every start of requests.Checkout fails, since its Failed method has another signature than the framework's: declare it as Failed(ctx context.Context, err error) error</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-func options() laravel.Options {
-	return laravel.Options{Workflows: []any{nil}}
-}
+```diff
+ type Checkout struct{ OrderID int64 }
+
+ func (Checkout) Handle(run *workflow.Run) error { return nil }
+
+ func options() laravel.Options {
+-	return laravel.Options{Workflows: []any{nil}}
++	return laravel.Options{Workflows: []any{Checkout{}}}
+ }
 ```
 
 </td>
@@ -748,6 +864,8 @@ func options() laravel.Options {
 </tr>
 </tbody>
 </table>
+
+A `Handle` with a `ctx` is a job's. In a workflow, a step gets the `ctx`, as in `run.Do("charge", func(ctx context.Context) error { … })`.
 
 The analyzer reads the workflows given to these:
 
@@ -760,6 +878,8 @@ The analyzer reads the workflows given to these:
 
 A run finds the recorded result of a step by its name. So each step, named sleep, and token has one name in a run, and the run fails when it reaches one a second time. The report is the framework's error, without the workflow's name before it.
 
+In a loop, the code has one step, and the run reaches it several times. Put the loop's index in the name, and that of each loop around it. An inbox numbers its values itself, so open it once. A token that gets another name needs it in the code that resumes the run too.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -768,21 +888,22 @@ A run finds the recorded result of a step by its name. So each step, named sleep
 <tr>
 <td>
 
-```go
-type Remind struct{ Email string }
+```diff
+ type Remind struct{ Email string }
 
-func (w Remind) send(ctx context.Context) error { return nil }
+ func (w Remind) send(ctx context.Context) error { return nil }
 
-func (w Remind) Handle(run *workflow.Run) error {
-	if err := run.Do("send", w.send); err != nil {
-		return err
-	}
-	if err := run.Sleep(24 * time.Hour); err != nil {
-		return err
-	}
+ func (w Remind) Handle(run *workflow.Run) error {
+ 	if err := run.Do("send", w.send); err != nil {
+ 		return err
+ 	}
+ 	if err := run.Sleep(24 * time.Hour); err != nil {
+ 		return err
+ 	}
 
-	return run.Do("send", w.send)
-}
+-	return run.Do("send", w.send)
++	return run.Do("send again", w.send)
+ }
 ```
 
 </td>
@@ -791,38 +912,43 @@ func (w Remind) Handle(run *workflow.Run) error {
 <tr>
 <td>
 
-```go
-type Remind struct{ Email string }
+```diff
+ type Remind struct{ Email string }
 
-func (w Remind) send(ctx context.Context) error { return nil }
+ func (w Remind) send(ctx context.Context) error { return nil }
 
-func (w Remind) Handle(run *workflow.Run) error {
-	for range 3 {
-		if err := run.Do("send", w.send); err != nil {
-			return err
-		}
-	}
+ func (w Remind) Handle(run *workflow.Run) error {
+-	for range 3 {
+-		if err := run.Do("send", w.send); err != nil {
++	for i := range 3 {
++		name := fmt.Sprintf("send-%d", i)
++		if err := run.Do(name, w.send); err != nil {
+ 			return err
+ 		}
+ 	}
 
-	return nil
-}
+ 	return nil
+ }
 ```
 
 </td>
-<td><code>the step `send` runs twice: give each step its own name</code></td>
+<td><code>the step `send` runs twice: give each step its own name (it is in a loop: put the index of each loop around it in the name)</code></td>
 </tr>
 <tr>
 <td>
 
-```go
-type Trial struct{}
+```diff
+ type Trial struct{}
 
-func (Trial) Handle(run *workflow.Run) error {
-	if err := run.Sleep(24*time.Hour, workflow.Named("grace")); err != nil {
-		return err
-	}
+ func (Trial) Handle(run *workflow.Run) error {
+ 	err := run.Sleep(24*time.Hour, workflow.Named("grace"))
+ 	if err != nil {
+ 		return err
+ 	}
 
-	return run.Sleep(48*time.Hour, workflow.Named("grace"))
-}
+-	return run.Sleep(48*time.Hour, workflow.Named("grace"))
++	return run.Sleep(48*time.Hour, workflow.Named("last call"))
+ }
 ```
 
 </td>
@@ -831,17 +957,20 @@ func (Trial) Handle(run *workflow.Run) error {
 <tr>
 <td>
 
-```go
-type Release struct{}
+```diff
+ type Release struct{}
 
-func (Release) Handle(run *workflow.Run) error {
-	if _, err := run.WaitFor(workflow.Token[string]("release.approved")); err != nil {
-		return err
-	}
-	_, _, err := run.WaitWithin(workflow.Token[string]("release.approved"), time.Hour)
+ func (Release) Handle(run *workflow.Run) error {
+ 	const first = workflow.Token[string]("release.approved")
+-	const second = workflow.Token[string]("release.approved")
++	const second = workflow.Token[string]("release.confirmed")
+ 	if _, err := run.WaitFor(first); err != nil {
+ 		return err
+ 	}
+ 	_, _, err := run.WaitWithin(second, time.Hour)
 
-	return err
-}
+ 	return err
+ }
 ```
 
 </td>
@@ -850,22 +979,25 @@ func (Release) Handle(run *workflow.Run) error {
 <tr>
 <td>
 
-```go
-type Release struct{}
+```diff
+ type Release struct{}
 
-func (Release) Handle(run *workflow.Run) error {
-	for range 2 {
-		if _, err := run.Inbox(workflow.Token[int]("release.votes")).Next(); err != nil {
-			return err
-		}
-	}
+ func (Release) Handle(run *workflow.Run) error {
+ 	const votes = workflow.Token[int]("release.votes")
++	inbox := run.Inbox(votes)
+ 	for range 2 {
+-		if _, err := run.Inbox(votes).Next(); err != nil {
++		if _, err := inbox.Next(); err != nil {
+ 			return err
+ 		}
+ 	}
 
-	return nil
-}
+ 	return nil
+ }
 ```
 
 </td>
-<td><code>the inbox read `release.votes #1` is reached twice: read each token's inbox once</code></td>
+<td><code>the inbox read `release.votes #1` is reached twice: read each token's inbox once (open the inbox once, before any loop, and read each value from it)</code></td>
 </tr>
 </tbody>
 </table>
@@ -887,16 +1019,17 @@ The framework says nothing when a value lacks one of these. The workflow runs as
 <tr>
 <td>
 
-```go
-type Checkout struct{ OrderID int64 }
+```diff
+ type Checkout struct{ OrderID int64 }
 
-func (Checkout) Handle(run *workflow.Run) error { return nil }
+ func (Checkout) Handle(run *workflow.Run) error { return nil }
 
-func (*Checkout) WorkflowOptions() workflow.Options {
-	return workflow.Options{Queue: "workflows"}
-}
+-func (*Checkout) WorkflowOptions() workflow.Options {
++func (Checkout) WorkflowOptions() workflow.Options {
+ 	return workflow.Options{Queue: "workflows"}
+ }
 
-workflow.Start(r, Checkout{OrderID: 1})
+ workflow.Start(r, Checkout{OrderID: 1})
 ```
 
 </td>
@@ -905,16 +1038,17 @@ workflow.Start(r, Checkout{OrderID: 1})
 <tr>
 <td>
 
-```go
-type Checkout struct{}
+```diff
+ type Checkout struct{}
 
-func (Checkout) Handle(run *workflow.Run) error { return nil }
+ func (Checkout) Handle(run *workflow.Run) error { return nil }
 
-func (*Checkout) WorkflowName() string { return "orders.checkout" }
+-func (*Checkout) WorkflowName() string { return "orders.checkout" }
++func (Checkout) WorkflowName() string { return "orders.checkout" }
 
-func options() laravel.Options {
-	return laravel.Options{Workflows: []any{Checkout{}}}
-}
+ func options() laravel.Options {
+ 	return laravel.Options{Workflows: []any{Checkout{}}}
+ }
 ```
 
 </td>
@@ -923,14 +1057,17 @@ func options() laravel.Options {
 <tr>
 <td>
 
-```go
-type Checkout struct{ OrderID int64 }
+```diff
+ type Checkout struct{ OrderID int64 }
 
-func (Checkout) Handle(run *workflow.Run) error { return nil }
+ func (Checkout) Handle(run *workflow.Run) error { return nil }
 
-func (w *Checkout) Failed(ctx context.Context, err error) error { return nil }
+-func (*Checkout) Failed(ctx context.Context, err error) error {
++func (Checkout) Failed(ctx context.Context, err error) error {
+ 	return nil
+ }
 
-workflow.StartOnce(r, "orders.1", Checkout{OrderID: 1})
+ workflow.StartOnce(r, "orders.1", Checkout{OrderID: 1})
 ```
 
 </td>

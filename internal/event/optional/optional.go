@@ -18,7 +18,6 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/event/given"
-	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/json/encode"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 )
@@ -106,23 +105,13 @@ func (m method) consequence(t types.Type) string {
 	return m.without
 }
 
-// fix is the end of a report on m of t: a colon, and change, whose %s is what changes. That
-// is it, or, when t only embeds the type that declares m, that type's method. When the user
-// can't edit that type, t can declare a method of its own. When t isn't editable either,
-// there is no fix.
-func (m method) fix(pass *analysis.Pass, t types.Type, it, change string) string {
-	declarer := jobtype.Declarer(jobtype.Method(jobtype.Addressed(t), m.name))
-	switch {
-	case types.Identical(declarer, t) && hint.Editable(pass, t):
-	case hint.Editable(pass, declarer):
-		it = "the " + m.name + " method of " + given.Name(declarer)
-	case hint.Editable(pass, t):
-		return ": declare " + m.source() + " on " + given.Name(t)
-	default:
-		return ""
-	}
-
-	return ": " + fmt.Sprintf(change, it)
+// words are those of a report on m of t, with the cause, and with what jobtype.Fix makes of
+// it and change.
+func (m method) words(pass *analysis.Pass, t types.Type, cause, it, change string) string {
+	return jobtype.Because(
+		fmt.Sprintf("the framework never calls the %s method of %s, since %s, so %s", m.name, given.Name(t), cause, m.consequence(t)),
+		jobtype.Fix(pass, t, m.name, m.source(), it, change),
+	)
 }
 
 // Run reports each optional method that the framework never calls: one with another
@@ -207,7 +196,7 @@ func declaredByEvent(t types.Type, m method) bool {
 // pointer receiver. The what says what the value is.
 func reportReceiver(pass *analysis.Pass, t types.Type, m method, what string, at ast.Node) {
 	if jobtype.PointerSignature(t, m.name) == m.signature() {
-		pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has a pointer receiver and the %s is a value, so %s%s", m.name, given.Name(t), what, m.consequence(t), m.fix(pass, t, "the method", "give %s a value receiver"))
+		pass.ReportRangef(at, "%s", m.words(pass, t, "it has a pointer receiver and the "+what+" is a value", "the method", "give %s a value receiver"))
 	}
 }
 
@@ -222,5 +211,5 @@ func reportSignature(pass *analysis.Pass, t types.Type, m method, at ast.Node) {
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = pointer.Elem()
 	}
-	pass.ReportRangef(at, "the framework never calls the %s method of %s, since it has another signature, so %s%s", m.name, given.Name(t), m.consequence(t), m.fix(pass, t, "it", "declare %s as "+m.source()))
+	pass.ReportRangef(at, "%s", m.words(pass, t, "it has another signature", "it", "declare %s as "+m.source()))
 }

@@ -7,10 +7,13 @@
 package jobtype
 
 import (
+	"fmt"
 	"go/types"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 )
 
 // Handle and HandleSignature are the name and the Signature of the method that
@@ -49,6 +52,75 @@ func Declarer(method *types.Func) types.Type {
 	}
 
 	return t
+}
+
+// Fix says how to change the method called name of t, or of its pointer: change, whose %s
+// is what changes. That is it, or, when t only embeds the type that declares the method,
+// that type's method. When the user can't edit that type, or when it is an interface, which
+// other types implement, t can declare the method itself, as source. Without a source, or
+// when t isn't the user's either, there is no fix, and Fix returns "".
+func Fix(pass *analysis.Pass, t types.Type, name, source, it, change string) string {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+	spell := func(t types.Type) string { return types.TypeString(t, (*types.Package).Name) }
+	declarer := Declarer(Method(Addressed(t), name))
+	switch {
+	case types.Identical(declarer, t) && hint.Editable(pass, t):
+	case hint.Editable(pass, declarer) && !types.IsInterface(declarer):
+		it = "the " + name + " method of " + spell(declarer)
+	case hint.Editable(pass, t) && source != "":
+		return "declare " + source + " on " + spell(t)
+	default:
+		return ""
+	}
+
+	return fmt.Sprintf(change, it)
+}
+
+// Redeclare is the Fix of an optional method called name of t, whose signature isn't the one
+// that the framework takes. One that the package calls has a purpose of its own (Called), so
+// another name is a fix too.
+func Redeclare(pass *analysis.Pass, t types.Type, name, signature string) string {
+	source := Source(name, signature)
+	change := "declare %s as " + source
+	if Called(pass, Method(t, name).Origin()) {
+		change = "rename %s, or declare it as " + source
+	}
+
+	return Fix(pass, t, name, source, "it", change)
+}
+
+// parameters names the parameters of the framework's signatures, as its messages do.
+var parameters = strings.NewReplacer(
+	"*go.laravel.com/workflow.Run", "run *workflow.Run",
+	"*go.laravel.com/queue.Batch", "batch *queue.Batch",
+	"context.Context", "ctx context.Context",
+	", error)", ", err error)",
+	"go.laravel.com/", "",
+)
+
+// Source is a method called name as an application declares it, without its receiver.
+// The signature is one that the framework takes, as Signature writes it.
+func Source(name, signature string) string { return name + parameters.Replace(signature) }
+
+// Or joins two fixes, either of which may be "", for none.
+func Or(fix, other string) string {
+	if fix == "" || other == "" {
+		return fix + other
+	}
+
+	return fix + ", or " + other
+}
+
+// Because ends a report in our words with its fix, after a colon, or with the cause when
+// there is no fix.
+func Because(cause, fix string) string {
+	if fix == "" {
+		return cause
+	}
+
+	return cause + ": " + fix
 }
 
 // Signature returns the signature of the Method called name, or "" when t has

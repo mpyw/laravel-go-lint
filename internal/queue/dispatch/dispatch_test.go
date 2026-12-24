@@ -2,12 +2,14 @@ package dispatch
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
 	"maps"
 	"slices"
 	"strings"
 	"testing"
 
+	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/packages"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
@@ -103,4 +105,19 @@ func parameter(params []*ast.Field, names []string) (int, How, bool) {
 	}
 
 	return 0, 0, false
+}
+
+// TestAPointerIsTheFixForATypeOfAnotherModule gives Fix a type that the user can't edit,
+// whose Failed method has a pointer receiver. No type that the fixtures can import has one.
+func TestAPointerIsTheFixForATypeOfAnotherModule(t *testing.T) {
+	pkg := types.NewPackage("example.org/jobs", "jobs")
+	job := types.NewNamed(types.NewTypeName(token.NoPos, pkg, "Job", nil), types.NewStruct(nil, nil), nil)
+	receiver := types.NewParam(token.NoPos, pkg, "", types.NewPointer(job))
+	job.AddMethod(types.NewFunc(token.NoPos, pkg, "Failed", types.NewSignatureType(receiver, nil, nil, nil, nil, false)))
+	pass := &analysis.Pass{Pkg: types.NewPackage("example.com/app", "app")}
+	for how, want := range map[How]string{One: "list and dispatch a pointer", Heard: ""} {
+		if got := (Value{Type: job, How: how}).Fix(pass, "Failed", "Failed()", "dispatch"); got != want {
+			t.Errorf("Fix gives %q for a value that is taken as %d, not %q", got, how, want)
+		}
+	}
 }

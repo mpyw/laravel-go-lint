@@ -24,8 +24,8 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 		if job.How == dispatch.Listed || jobtype.IsJob(job.Type) {
 			continue
 		}
-		if words := schema.TypeWords("every dispatch of %s fails, since "+reason(job), job.Type); words != "" {
-			pass.ReportRangef(job.At, "%s", words)
+		if words := schema.TypeWords("every dispatch of %s fails, since ", job.Type); words != "" {
+			pass.ReportRangef(job.At, "%s", words+reason(pass, job))
 		}
 	}
 }
@@ -39,20 +39,24 @@ var Callbacks = map[string][]string{
 }
 
 // reason says why the framework can't run job, and the fix.
-func reason(job dispatch.Value) string {
+func reason(pass *analysis.Pass, job dispatch.Value) string {
 	t := job.Type
 	_, unnamed := types.Unalias(t).(*types.Slice)
+	source := jobtype.Source(jobtype.Handle, jobtype.HandleSignature)
+	declare := func() string { return jobtype.Fix(pass, t, jobtype.Handle, source, "it", "declare %s as "+source) }
 	switch {
+	case jobtype.IsWorkflow(t):
+		return "its Handle method is a workflow's: " + jobtype.Or("start it with workflow.Start", declare())
 	case jobtype.Signature(t, jobtype.Handle) != "":
-		return "its Handle method has the wrong signature: it takes (ctx context.Context) and returns an error"
+		return jobtype.Because("its Handle method has another signature than the queue's", declare())
 	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
-		return "its Handle method has a pointer receiver and the job is a value: " + job.Fix("dispatch")
+		return jobtype.Because("its Handle method has a pointer receiver and the job is a value", job.Fix(pass, jobtype.Handle, source, "dispatch"))
 	case IsCallback(t):
 		return "it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"
 	case !unnamed && !holdsJobs(t):
 		return "it isn't a job: give it a method Handle(ctx context.Context) error"
 	case job.How == dispatch.Several:
-		return "the queue takes a slice as the jobs in it only when its type has no name: convert it to one such as []jobs.ProcessPodcast"
+		return "the queue takes a slice as the jobs in it only when its type has no name: convert it to " + types.TypeString(t.Underlying(), (*types.Package).Name)
 	}
 
 	return "a slice isn't a job: dispatch each job in it"
