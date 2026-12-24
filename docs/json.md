@@ -203,7 +203,7 @@ These fail whatever the job holds:
 | A `func`, a `chan`, a complex number, or an `unsafe.Pointer` | JSON has no form for it. A nil one fails too |
 | A struct with only unexported fields, such as a `sync.Mutex` | Nothing of it would be stored |
 | A field with a `format` option | Go 1.27 doesn't support it |
-| A `string` option on a field that isn't a number, such as a `bool` | It writes numbers in quotes, and `encoding/json/v2` takes it on nothing else |
+| A `string` option on a `bool`, a string, a struct, a list, a map, an interface, or a `time.Time` | It writes numbers in quotes, and `encoding/json/v2` takes it on nothing else. With `omitempty`, a value that may be empty, such as a string, isn't reported |
 | Two fields of one struct with one JSON name | One would be lost |
 | An unexported field with a `json` tag other than `"-"` | The field is never stored |
 | An embedded type that isn't a struct, without a name in its tag, or an embedded struct with an option such as `omitempty` | The fields of an embedded struct join those around it, and nothing else can |

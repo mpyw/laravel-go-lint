@@ -8,6 +8,7 @@ import (
 	"time"
 	"unsafe"
 
+	"go.laravel.com/db"
 	"go.laravel.com/queue"
 )
 
@@ -239,6 +240,32 @@ func (Encoded) Handle(context.Context) error { return nil }
 
 // MarshalJSON writes the job.
 func (Encoded) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
+
+// A Keyed has a model whose key, a number, is stored in quotes.
+type Keyed struct {
+	Account Account `queue:"model" json:"account_id,string"`
+}
+
+// Handle runs the job.
+func (Keyed) Handle(context.Context) error { return nil }
+
+// A KeyedPointer has a pointer to one.
+type KeyedPointer struct {
+	Account *Account `queue:"model" json:"account_id,string"`
+}
+
+// Handle runs the job.
+func (KeyedPointer) Handle(context.Context) error { return nil }
+
+// saved makes the row of an Account, which the queue reads again to run a job.
+func saved(ctx context.Context) (Account, error) {
+	if _, err := db.Exec(ctx, "create table if not exists accounts (id integer primary key)"); err != nil {
+		return Account{}, err
+	}
+	_, err := db.Exec(ctx, "insert or replace into accounts (id) values (1)")
+
+	return Account{ID: 1}, err
+}
 
 // A Box is generic.
 type Box[T any] struct{ Value T }
@@ -555,6 +582,22 @@ var Dispatches = []Case{
 	}},
 
 	// The framework runs these.
+	{[]any{Keyed{}}, func(ctx context.Context) error {
+		account, err := saved(ctx)
+		if err != nil {
+			return err
+		}
+		_, err = queue.Dispatch(ctx, Keyed{Account: account})
+		return err
+	}},
+	{[]any{KeyedPointer{}}, func(ctx context.Context) error {
+		account, err := saved(ctx)
+		if err != nil {
+			return err
+		}
+		_, err = queue.Dispatch(ctx, KeyedPointer{Account: &account})
+		return err
+	}},
 	{[]any{Send{}}, func(ctx context.Context) error {
 		_, err := queue.Dispatch(ctx, Send{To: "a"})
 		return err
