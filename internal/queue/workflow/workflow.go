@@ -71,7 +71,7 @@ func Refuse(pass *analysis.Pass, workflow dispatch.Value) Refusal {
 
 		return Refusal{"the method %s.Handle " + badHandle, fix, jobtype.Because("its Handle method "+another, fix)}
 	case jobtype.IsWorkflow(types.NewPointer(t)):
-		fix := workflow.Fix(pass, jobtype.Handle, handleOf(types.NewPointer(t)), "start")
+		fix := workflow.Fix(pass, jobtype.Handle, handleOf(types.NewPointer(t)), "list and start a pointer")
 
 		return Refusal{"%s " + none, "its Handle method has a pointer receiver: " + fix, jobtype.Because("its Handle method has a pointer receiver and the workflow is a value", fix)}
 	}

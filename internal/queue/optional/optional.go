@@ -81,7 +81,7 @@ func report(pass *analysis.Pass, values []dispatch.Value, runs func(types.Type) 
 			}
 			words := schema.TypeWords(format, m.name, value.Type, m.without)
 			if words != "" {
-				pass.ReportRangef(value.At, "%s", jobtype.Because(words, value.Fix(pass, m.name, jobtype.Source(m.name, m.signature), use)))
+				pass.ReportRangef(value.At, "%s", jobtype.Because(words, value.Fix(pass, m.name, jobtype.Source(m.name, m.signature), "list and "+use+" a pointer")))
 			}
 		}
 	}

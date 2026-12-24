@@ -4,6 +4,7 @@ package stepped
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"net/http"
 	"strconv"
@@ -171,6 +172,21 @@ func undo(context.Context) (func(), error) { return nil, nil }
 
 func address(context.Context) (unsafe.Pointer, error) { return nil, nil }
 
+// These have no exported fields.
+type (
+	wired struct{ db *sql.DB }
+	mixed struct {
+		id int64
+		db *sql.DB
+	}
+)
+
+func service(context.Context) (wired, error) { return wired{}, nil }
+
+func both(context.Context) (mixed, error) { return mixed{}, nil }
+
+func stats(context.Context) (sql.DBStats, error) { return sql.DBStats{}, nil }
+
 func rank(context.Context) (Level, error) { return 1, nil }
 
 // Steps are what a workflow does. A run of one with a want fails.
@@ -207,6 +223,18 @@ var Steps = []func(run *workflow.Run) error{
 	},
 	func(run *workflow.Run) error {
 		_, err := run.Step("load", address) // want `every step that returns unsafe\.Pointer fails, since encoding/json/v2 can't encode it \(JSON has no form for an unsafe\.Pointer\)$`
+		return err
+	},
+	func(run *workflow.Run) error {
+		_, err := run.Step("load", service) // want `every step that returns stepped\.wired fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): take the field db out$`
+		return err
+	},
+	func(run *workflow.Run) error {
+		_, err := run.Step("load", both) // want `every step that returns stepped\.mixed fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the field id$`
+		return err
+	},
+	func(run *workflow.Run) error {
+		_, err := run.Step("load", stats) // want `every step that returns sql\.DBStats fails, since encoding/json/v2 can't encode its field WaitDuration of type time\.Duration$`
 		return err
 	},
 

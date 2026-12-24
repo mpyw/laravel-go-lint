@@ -37,7 +37,7 @@ const (
 var loops = map[string]string{
 	step:  "it is in a loop: put the index of each loop around it in the name",
 	sleep: "it is in a loop: put the index of each loop around it in the name",
-	wait:  "it is in a loop: put the index of each loop around it in the token",
+	wait:  "it is in a loop: put the index of each loop around it in the token, here and where the run is resumed",
 	read:  once,
 }
 

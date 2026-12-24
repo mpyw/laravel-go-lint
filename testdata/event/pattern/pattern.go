@@ -87,6 +87,30 @@ var Patterns = []func(channel *routing.Channels){
 	func(channel *routing.Channels) {
 		channel.PrivateRequest("orders.{order:slug", allow) // want `the broadcast channel orders\.\{order:slug has an invalid or repeated parameter \{order:slug$`
 	},
+	func(channel *routing.Channels) {
+		channel.PrivateRequest("orders.{{order}}", allow) // want `the broadcast channel orders\.\{\{order\}\} has an invalid or repeated parameter \{\{order\}\}$`
+	},
+	func(channel *routing.Channels) {
+		channel.PrivateRequest("orders.{order}}", allow) // want `the broadcast channel orders\.\{order\}\} has an invalid or repeated parameter \{order\}\}$`
+	},
+	func(channel *routing.Channels) {
+		channel.PrivateRequest("orders/{order", allow) // want `the broadcast channel orders/\{order isn't a channel name with \{parameters\}$`
+	},
+	func(channel *routing.Channels) {
+		channel.PrivateRequest("orders{id}/{line", allow) // want `the broadcast channel orders\{id\}/\{line isn't a channel name with \{parameters\}$`
+	},
+	func(channel *routing.Channels) {
+		channel.PrivateRequest("orders{{order}", allow) // want `the broadcast channel orders\{\{order\} isn't a channel name with \{parameters\}$`
+	},
+	func(channel *routing.Channels) {
+		channel.PrivateRequest("orders.{id:int}", allow) // want `the broadcast channel orders\.\{id:int\} has an invalid or repeated parameter \{id:int\}(?<hint> \(write \{id\}\))$`
+	},
+	func(channel *routing.Channels) {
+		channel.PrivateRequest("orders.{id:integer}", allow) // want `the broadcast channel orders\.\{id:integer\} has an invalid or repeated parameter \{id:integer\}(?<hint> \(write \{id\}\))$`
+	},
+	func(channel *routing.Channels) {
+		channel.PrivateRequest("orders.{id:number}", allow) // want `the broadcast channel orders\.\{id:number\} has an invalid or repeated parameter \{id:number\}(?<hint> \(write \{id\}\))$`
+	},
 	func(channel *routing.Channels) { channel.Private("orders.{order}", allowUser) },
 	func(channel *routing.Channels) { channel.Presence("teams.{team}.rooms.{room}", joinUser) },
 	func(channel *routing.Channels) { channel.PrivateRequest("azAZ09_-=@,;.{_id9}", allow) },

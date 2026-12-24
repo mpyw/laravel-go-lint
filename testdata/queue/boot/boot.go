@@ -399,7 +399,7 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Jobs: []any{Idle{}}} // want `boot\.Idle isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Jobs: []any{Rung{}}} // want `boot\.Rung isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Then method has a pointer receiver: give the method a value receiver, or list and give the batch or the chain a pointer\))$`
+		return laravel.Options{Jobs: []any{Rung{}}} // want `boot\.Rung isn't a job or a callback: give it a method Handle\(ctx context\.Context\) error(?<hint> \(its Then method has a pointer receiver: give the method a value receiver, or list a pointer, and give one to the batch or the chain\))$`
 	},
 
 	// These are two things at once.

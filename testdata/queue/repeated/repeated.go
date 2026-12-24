@@ -198,7 +198,7 @@ var Cases = []func(run *workflow.Run) error{
 	},
 	func(run *workflow.Run) error {
 		for range 2 {
-			_, _, _ = run.WaitWithin(approved, 0) // want "the token `orders\\.1\\.approved` is waited for twice: give each wait its own token(?<hint> \\(it is in a loop: put the index of each loop around it in the token\\))$"
+			_, _, _ = run.WaitWithin(approved, 0) // want "the token `orders\\.1\\.approved` is waited for twice: give each wait its own token(?<hint> \\(it is in a loop: put the index of each loop around it in the token, here and where the run is resumed\\))$"
 		}
 
 		return nil

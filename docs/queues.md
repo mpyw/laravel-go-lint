@@ -21,7 +21,7 @@ A Go value has only the methods with a value receiver, and a pointer has them al
 
 What the framework says depends on `laravel.Options.Jobs`. When the job isn't there, each dispatch returns an error that says to add it. When it is, the application doesn't boot. A callback boots, and each dispatch fails. The report holds in each case, so it is in the analyzer's own words.
 
-Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one.
+Two fixes are right for a `Handle` with a pointer receiver. The examples give it a value receiver. The other is a pointer in both places: list `&jobs.SendMail{}`, and dispatch one. It is no fix for the job of `laravel.ListenQueued`, as [explained below](#a-method-that-the-queue-never-calls).
 
 <table>
 <thead>
@@ -878,7 +878,7 @@ The analyzer reads the workflows given to these:
 
 A run finds the recorded result of a step by its name. So each step, named sleep, and token has one name in a run, and the run fails when it reaches one a second time. The report is the framework's error, without the workflow's name before it.
 
-In a loop, the code has one step, and the run reaches it several times. Put the loop's index in the name, and that of each loop around it. An inbox numbers its values itself, so open it once. A token that gets another name needs it in the code that resumes the run too.
+In a loop, the code has one step, and the run reaches it several times. Put the loop's index in the name, and that of each loop around it. Two loops need two names, such as `send-0` and `remind-0`: the first pass of each has the same index. An inbox numbers its values itself, so open it once. A token that gets another name needs it in the code that resumes the run too.
 
 <table>
 <thead>

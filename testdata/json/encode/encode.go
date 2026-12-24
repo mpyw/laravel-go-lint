@@ -4,6 +4,8 @@ package encode
 
 import (
 	"context"
+	"database/sql"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -31,9 +33,22 @@ type Kind string
 
 // These aren't exported.
 type (
-	kind string
-	dial struct{ at int64 }
+	kind  string
+	_line string
+	dial  struct{ at int64 }
 )
+
+// A Wired has a service.
+type Wired struct{ DB *sql.DB }
+
+// A Coder has a service too, and encodes itself without it.
+type Coder struct{ DB *sql.DB }
+
+// MarshalText writes something.
+func (Coder) MarshalText() ([]byte, error) { return []byte("a"), nil }
+
+// UnmarshalText reads it.
+func (*Coder) UnmarshalText([]byte) error { return nil }
 
 // An Opener opens something.
 type Opener interface{ Open() error }
@@ -453,6 +468,140 @@ type Phase complex64
 // Handle runs the job.
 func (Phase) Handle(context.Context) error { return nil }
 
+// A Cleanup has only a service, which can't be stored under an exported name either.
+type Cleanup struct{ db *sql.DB }
+
+// Handle runs the job.
+func (Cleanup) Handle(context.Context) error { return nil }
+
+// An Alarm has only an interface, which can't be read back.
+type Alarm struct{ opener Opener }
+
+// Handle runs the job.
+func (Alarm) Handle(context.Context) error { return nil }
+
+// A Purge has data beside services.
+type Purge struct {
+	id     int64
+	db     *sql.DB
+	opener Opener
+}
+
+// Handle runs the job.
+func (Purge) Handle(context.Context) error { return nil }
+
+// A Pages has a few fields.
+type Pages struct{ first, last int64 }
+
+// Handle runs the job.
+func (Pages) Handle(context.Context) error { return nil }
+
+// A Crowd has many.
+type Crowd struct{ a, b, c, d, e int64 }
+
+// Handle runs the job.
+func (Crowd) Handle(context.Context) error { return nil }
+
+// A Wrapped has a service in a struct.
+type Wrapped struct{ wired Wired }
+
+// Handle runs the job.
+func (Wrapped) Handle(context.Context) error { return nil }
+
+// A Coded has a value that encodes itself.
+type Coded struct{ coder Coder }
+
+// Handle runs the job.
+func (Coded) Handle(context.Context) error { return nil }
+
+// A Blank has nothing to export.
+type Blank struct{ _ int64 }
+
+// Handle runs the job.
+func (Blank) Handle(context.Context) error { return nil }
+
+// A Vault has a tag on a service.
+type Vault struct {
+	ID int64
+	db *sql.DB `json:"db"`
+}
+
+// Handle runs the job.
+func (Vault) Handle(context.Context) error { return nil }
+
+// A Dated has a service in a format.
+type Dated struct {
+	DB *sql.DB `json:"db,format:iso"`
+}
+
+// Handle runs the job.
+func (Dated) Handle(context.Context) error { return nil }
+
+// A Marked asks for services in quotes.
+type Marked struct {
+	DBs []*sql.DB `json:"dbs,string"`
+}
+
+// Handle runs the job.
+func (Marked) Handle(context.Context) error { return nil }
+
+// A Shared has a service and data of one name.
+type Shared struct {
+	ID int64   `json:"id"`
+	DB *sql.DB `json:"id"`
+}
+
+// Handle runs the job.
+func (Shared) Handle(context.Context) error { return nil }
+
+// A Joined embeds a service with an option.
+type Joined struct {
+	Wired `json:",omitempty"`
+	ID    int64
+}
+
+// Handle runs the job.
+func (Joined) Handle(context.Context) error { return nil }
+
+// A Raised embeds an interface of Go itself.
+type Raised struct {
+	error
+	ID int64
+}
+
+// Handle runs the job.
+func (Raised) Handle(context.Context) error { return nil }
+
+// A Hinted embeds a pointer to a text.
+type Hinted struct {
+	*kind
+	ID int64
+}
+
+// Handle runs the job.
+func (Hinted) Handle(context.Context) error { return nil }
+
+// A Lined embeds a type whose name has no upper case.
+type Lined struct {
+	_line
+	ID int64
+}
+
+// Handle runs the job.
+func (Lined) Handle(context.Context) error { return nil }
+
+// A Dial has a length of time in a struct that the application can't edit.
+type Dial struct{ Dialer net.Dialer }
+
+// Handle runs the job.
+func (Dial) Handle(context.Context) error { return nil }
+
+// A Maybe has one in a generic struct, whose argument it chooses.
+type Maybe struct{ Wait sql.Null[time.Duration] }
+
+// Handle runs the job.
+func (Maybe) Handle(context.Context) error { return nil }
+
 // A Mended has what the reports on the types above say.
 type Mended struct {
 	Kind `json:"Kind"`
@@ -636,7 +785,7 @@ var Dispatches = []Case{
 		return err
 	}},
 	{[]any{Ping{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Ping{id: 1}) // want `every dispatch of encode\.Ping fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the fields to store$`
+		_, err := queue.Dispatch(ctx, Ping{id: 1}) // want `every dispatch of encode\.Ping fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the field id$`
 		return err
 	}},
 	{[]any{&Import{}}, func(ctx context.Context) error {
@@ -656,11 +805,11 @@ var Dispatches = []Case{
 		return err
 	}},
 	{[]any{Sealed{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Sealed{ID: 1}) // want `every dispatch of encode\.Sealed fails, since encoding/json/v2 can't encode its field Private of type encode\.Private \(Go struct has no exported fields\): export the fields to store$`
+		_, err := queue.Dispatch(ctx, Sealed{ID: 1}) // want `every dispatch of encode\.Sealed fails, since encoding/json/v2 can't encode its field Private of type encode\.Private \(Go struct has no exported fields\): export the field id$`
 		return err
 	}},
 	{[]any{Linked{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Linked{ID: 1}) // want `every dispatch of encode\.Linked fails, since encoding/json/v2 can't encode its field Private of type encode\.Private \(Go struct has no exported fields\): export the fields to store$`
+		_, err := queue.Dispatch(ctx, Linked{ID: 1}) // want `every dispatch of encode\.Linked fails, since encoding/json/v2 can't encode its field Private of type encode\.Private \(Go struct has no exported fields\): export the field id$`
 		return err
 	}},
 	{[]any{Twice{}}, func(ctx context.Context) error {
@@ -680,7 +829,7 @@ var Dispatches = []Case{
 		return err
 	}},
 	{[]any{Plain{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Plain{}) // want `every dispatch of encode\.Plain fails, since encoding/json/v2 can't encode its field Options of type struct \{ id int64 \} \(Go struct has no exported fields\): export the fields to store$`
+		_, err := queue.Dispatch(ctx, Plain{}) // want `every dispatch of encode\.Plain fails, since encoding/json/v2 can't encode its field Options of type struct \{ id int64 \} \(Go struct has no exported fields\): export the field id$`
 		return err
 	}},
 	{[]any{Welcome{}}, func(ctx context.Context) error {
@@ -739,11 +888,11 @@ var Dispatches = []Case{
 	}},
 
 	{[]any{Chilled{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Chilled{}) // want `every dispatch of encode\.Chilled fails, since encoding/json/v2 can't encode it \(embedded Go struct field kind of non-struct type must be explicitly given a JSON name\): give the field kind an exported name$`
+		_, err := queue.Dispatch(ctx, Chilled{}) // want `every dispatch of encode\.Chilled fails, since encoding/json/v2 can't encode it \(embedded Go struct field kind of non-struct type must be explicitly given a JSON name\): declare kind as a field with a name, such as Kind kind$`
 		return err
 	}},
 	{[]any{Labeled{}}, func(ctx context.Context) error {
-		_, err := queue.Dispatch(ctx, Labeled{}) // want `every dispatch of encode\.Labeled fails, since encoding/json/v2 can't encode it \(Go struct field kind is not exported\): give the field kind an exported name$`
+		_, err := queue.Dispatch(ctx, Labeled{}) // want `every dispatch of encode\.Labeled fails, since encoding/json/v2 can't encode it \(Go struct field kind is not exported\): declare kind as a field with a name, such as Kind kind$`
 		return err
 	}},
 	{[]any{Timed{}}, func(ctx context.Context) error {
@@ -788,6 +937,78 @@ var Dispatches = []Case{
 	}},
 	{[]any{Phase(1)}, func(ctx context.Context) error {
 		_, err := queue.Dispatch(ctx, Phase(1)) // want `every dispatch of encode\.Phase fails, since encoding/json/v2 can't encode it \(JSON has no form for a complex number\): declare encode\.Phase as a struct with the data that it needs$`
+		return err
+	}},
+	{[]any{Cleanup{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Cleanup{}) // want `every dispatch of encode\.Cleanup fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): take the field db out, and make the value in Handle$`
+		return err
+	}},
+	{[]any{Alarm{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Alarm{}) // want `every dispatch of encode\.Alarm fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): take the field opener out, and make the value in Handle$`
+		return err
+	}},
+	{[]any{Purge{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Purge{}) // want `every dispatch of encode\.Purge fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the field id, and set the fields db and opener in Handle$`
+		return err
+	}},
+	{[]any{Pages{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Pages{}) // want `every dispatch of encode\.Pages fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the fields first and last$`
+		return err
+	}},
+	{[]any{Crowd{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Crowd{}) // want `every dispatch of encode\.Crowd fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the fields a, b, c and 2 more$`
+		return err
+	}},
+	{[]any{Wrapped{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Wrapped{}) // want `every dispatch of encode\.Wrapped fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): take the field wired out, and make the value in Handle$`
+		return err
+	}},
+	{[]any{Coded{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Coded{}) // want `every dispatch of encode\.Coded fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): export the field coder$`
+		return err
+	}},
+	{[]any{Blank{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Blank{}) // want `every dispatch of encode\.Blank fails, since encoding/json/v2 can't encode it \(Go struct has no exported fields\): declare encode\.Blank as a struct with the data that it needs$`
+		return err
+	}},
+	{[]any{Vault{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Vault{}) // want "every dispatch of encode\\.Vault fails, since encoding/json/v2 can't encode it \\(unexported Go struct field db cannot have non-ignored `json:\"db\"` tag\\): tag db json:\"-\" to keep it out of the JSON$"
+		return err
+	}},
+	{[]any{Dated{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Dated{}) // want "every dispatch of encode\\.Dated fails, since encoding/json/v2 can't encode it \\(Go struct field DB has unsupported `format` tag option\\): take DB out, or tag it json:\"-\" to keep it out of the JSON$"
+		return err
+	}},
+	{[]any{Marked{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Marked{}) // want "every dispatch of encode\\.Marked fails, since encoding/json/v2 can't encode its field DBs of type \\[\\]\\*sql\\.DB \\(invalid use of `string` tag option\\): take DBs out, or tag it json:\"-\" to keep it out of the JSON$"
+		return err
+	}},
+	{[]any{Shared{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Shared{}) // want `every dispatch of encode\.Shared fails, since encoding/json/v2 can't encode it \(Go struct fields ID and DB conflict over JSON object name "id"\): take DB out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Joined{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Joined{}) // want "every dispatch of encode\\.Joined fails, since encoding/json/v2 can't encode it \\(Go struct field Wired cannot have any options other than `embed` specified\\): take Wired out, or tag it json:\"-\" to keep it out of the JSON$"
+		return err
+	}},
+	{[]any{Raised{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Raised{}) // want `every dispatch of encode\.Raised fails, since encoding/json/v2 can't encode it \(embedded Go struct field error of non-struct type must be explicitly given a JSON name\): take error out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Hinted{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Hinted{}) // want `every dispatch of encode\.Hinted fails, since encoding/json/v2 can't encode it \(embedded Go struct field kind of non-struct type must be explicitly given a JSON name\): declare kind as a field with a name, such as Kind \*kind$`
+		return err
+	}},
+	{[]any{Lined{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Lined{}) // want `every dispatch of encode\.Lined fails, since encoding/json/v2 can't encode it \(embedded Go struct field _line of non-struct type must be explicitly given a JSON name\): declare _line as a field with a name, such as Value _line$`
+		return err
+	}},
+	{[]any{Dial{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Dial{}) // want `every dispatch of encode\.Dial fails, since encoding/json/v2 can't encode its field Dialer\.Timeout of type time\.Duration: take the field Dialer out, or tag it json:"-" to keep it out of the JSON$`
+		return err
+	}},
+	{[]any{Maybe{}}, func(ctx context.Context) error {
+		_, err := queue.Dispatch(ctx, Maybe{}) // want `every dispatch of encode\.Maybe fails, since encoding/json/v2 can't encode its field Wait\.V of type time\.Duration: use an int64 instead, such as a number of seconds$`
 		return err
 	}},
 

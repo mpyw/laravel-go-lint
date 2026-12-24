@@ -125,17 +125,17 @@ type Value struct {
 
 // Fix is what makes the method called name, which has a pointer receiver, one that the
 // framework finds on the value, or "" when nothing does. The source is the method as the
-// value's type could declare it (jobtype.Fix), and the use what the program does with the
-// value, such as dispatch. A pointer is no fix for
+// value's type could declare it (jobtype.Fix), and pointer says to use one, such as
+// "list and dispatch a pointer". A pointer is no fix for
 // the job of laravel.ListenQueued: the boot calls JobName and JobOptions on a nil one
 // (define, queue/job.go:270), which panics for a method with a value receiver.
-func (v Value) Fix(pass *analysis.Pass, name, source, use string) string {
+func (v Value) Fix(pass *analysis.Pass, name, source, pointer string) string {
 	fix := jobtype.Fix(pass, v.Type, name, source, "the method", "give %s a value receiver")
 	if v.How == Heard {
 		return fix
 	}
 
-	return jobtype.Or(fix, "list and "+use+" a pointer")
+	return jobtype.Or(fix, pointer)
 }
 
 // Jobs returns the jobs of the package, in the order of its source.

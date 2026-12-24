@@ -50,7 +50,7 @@ func reason(pass *analysis.Pass, job dispatch.Value) string {
 	case jobtype.Signature(t, jobtype.Handle) != "":
 		return jobtype.Because("its Handle method has another signature than the queue's", declare())
 	case jobtype.PointerSignature(t, jobtype.Handle) == jobtype.HandleSignature:
-		return jobtype.Because("its Handle method has a pointer receiver and the job is a value", job.Fix(pass, jobtype.Handle, source, "dispatch"))
+		return jobtype.Because("its Handle method has a pointer receiver and the job is a value", job.Fix(pass, jobtype.Handle, source, "list and dispatch a pointer"))
 	case IsCallback(t):
 		return "it is a callback, not a job: give it to a batch's Then, Catch, or Finally, or a chain's Catch"
 	case !unnamed && !holdsJobs(t):

@@ -550,10 +550,10 @@ control "an unsafe.Pointer is a complex number" internal/json/encode/encode.go \
     's/if u\.Kind\(\) == types\.UnsafePointer \{\n/if u.Kind() == types.UnsafePointer \&\& false {\n/' \
     go test -count=1 ./jsontype
 control "a field in an interface's value is no one's to change" internal/json/encode/encode.go \
-    's/last = Join\(f\.at, [^\n]*/last = f.at/' \
+    's/last = Join\(f\.at, last\)/last = f.at/' \
     go test -count=1 ./jsontype
 control "a field that holds an interface is the user's" internal/json/encode/encode.go \
-    's/if last == f\.at \{/if false {/' \
+    's/if last == "" \|\| last == f\.at \{/if false {/' \
     go test -count=1 ./jsontype
 control "a field of another module's struct can be left out" internal/json/encode/encode.go \
     's/if t = v\.Type\(\); hint\.Ours\(pass, v\.Pkg\(\)\) \{/if t = v.Type(); true {/' \
@@ -562,28 +562,25 @@ control "a report names no other field to leave out" internal/json/encode/encode
     's/case strings\.Contains\(rest, "\."\):/case strings.Contains(rest, "\/"):/' \
     go test -count=1 ./jsontype
 control "the worker reads an interface's value back once its fields are exported" internal/json/encode/encode.go \
-    's/if under\.fix == export \{/if false {/' \
+    's/if f\.reason == noExported \{/if false {/' \
     go test -count=1 ./jsontype
 control "a name exports an embedded field" internal/json/encode/encode.go \
     's/case !v\.Exported\(\):/case false:/' \
     go test -count=1 ./jsontype
 control "a name gives a time.Duration a form" internal/json/encode/encode.go \
-    's/case isDuration\(inner\):/case false:/' \
+    's/case isDuration\(indirect\(v\.Type\(\)\)\):/case false:/' \
     go test -count=1 ./jsontype
 control "a name lets an interface be decoded" internal/json/encode/encode.go \
-    's/case types\.IsInterface\(inner\) \|\| /case /' \
-    go test -count=1 ./jsontype
-control "a name gives a func a form" internal/json/encode/encode.go \
-    's/ \|\| find\(inner, ""\) != nil//' \
+    's/case !s\.Keeps\(v\.Type\(\)\):/case false:/' \
     go test -count=1 ./jsontype
 control "a type that encodes itself can be embedded without a name" internal/json/encode/encode.go \
-    's/case !has\(inner, marshalMethods\) && !has\(inner, unmarshalMethods\):/case true:/' \
+    's/\t\tcase itself:/\t\tcase false:/' \
     go test -count=1 ./jsontype
 control "an embed option leaves room for a name" internal/json/encode/encode.go \
-    's/case embed \|\| !v\.Exported\(\):/case !v.Exported():/' \
+    's/itself && \(embed \|\| !v\.Exported\(\)\)/itself \&\& !v.Exported()/' \
     go test -count=1 ./jsontype
 control "an unexported type encodes itself under a name" internal/json/encode/encode.go \
-    's/case embed \|\| !v\.Exported\(\):/case embed:/' \
+    's/itself && \(embed \|\| !v\.Exported\(\)\)/itself \&\& embed/' \
     go test -count=1 ./jsontype
 control --in-place "a want has another reason than json/v2 gives" testdata/json/encode/encode.go \
     's/\\\(Go struct has no exported fields\\\)/\\(Go struct has no fields\\)/' \
@@ -591,6 +588,75 @@ control --in-place "a want has another reason than json/v2 gives" testdata/json/
 control --in-place "a want has another reason than json/v2 gives for a value in a call" testdata/json/restored/restored.go \
     's/\\\(Go struct has no exported fields\\\)/\\(Go struct has no fields\\)/' \
     sh -c 'cd testdata && go test -count=1 -run TestAJobThatCantBeReadBackFails ./oracle'
+control "a service can be stored once its field is exported" internal/json/encode/encode.go \
+    's/case storage\.Keeps\(v\.Type\(\)\):/case true:/' \
+    go test -count=1 ./jsontype
+control "a blank field can be exported" internal/json/encode/encode.go \
+    's/case v\.Name\(\) == "_":/case false:/' \
+    go test -count=1 ./jsontype
+control "a step has a place to make a service in" internal/json/encode/encode.go \
+    's/case len\(stored\) == 0 && storage\.In == "":/case false:/' \
+    go test -count=1 ./jsontype
+control "a step has a place to set a field in" internal/json/encode/encode.go \
+    's/case len\(others\) == 0 \|\| storage\.In == "":/case len(others) == 0:/' \
+    go test -count=1 ./jsontype
+control "a report names each of many fields" internal/json/encode/encode.go \
+    's/case last > 2:/case false:/' \
+    go test -count=1 ./jsontype
+control "a service with a tag can be exported" internal/json/encode/encode.go \
+    's/(func untagged.*?if )s\.Keeps\(v\.Type\(\)\) \{/$1true {/s' \
+    go test -count=1 ./jsontype
+control "a service with a JSON name of its own is stored" internal/json/encode/encode.go \
+    's/if s\.hides\(v\.Type\(\)\) \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a service without its option is stored" internal/json/encode/encode.go \
+    's/if s\.hides\(t\) \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a struct with a service can be embedded" internal/json/encode/encode.go \
+    's/case s\.hides\(v\.Type\(\)\), itself/case itself/' \
+    go test -count=1 ./jsontype
+control "a field that fails with a report has to go" internal/json/encode/encode.go \
+    's/return find\(t, ""\) == nil && /return /' \
+    go test -count=1 ./jsontype
+control "every name has an upper case" internal/json/encode/encode.go \
+    's/if !token\.IsExported\(name\) \{/if !token.IsExported(name) \&\& false {/' \
+    go test -count=1 ./jsontype
+control "a length of time of another module can be another type" internal/json/encode/encode.go \
+    's/ \|\| f\.typed\(pass, root\)\)/ || true)/' \
+    go test -count=1 ./jsontype
+control "the argument of a generic type is no one's to change" internal/json/encode/encode.go \
+    's/return given \|\| last != ""/return given \&\& false || last != ""/' \
+    go test -count=1 ./jsontype
+control "the value in an interface has the type of its struct" internal/json/encode/encode.go \
+    's/return outer, given \|\| last != ""/return outer, given/' \
+    go test -count=1 ./jsontype
+control "a service in a struct is stored" internal/json/given/given.go \
+    's/return !slices\.ContainsFunc\(encode\.Fields\(t\), [^\n]*/return true/' \
+    go test -count=1 ./jsontype
+control "a type that encodes itself is stored with its fields" internal/json/given/given.go \
+    's/if encode\.Itself\(t\) \{\n\t\treturn true/if false {\n\t\treturn true/' \
+    go test -count=1 ./jsontype
+control "a brace of a channel can lack its other one" internal/event/pattern/pattern.go \
+    's/case !paired\(pattern\):/case false:/' \
+    go test -count=1 ./broadcastchannel
+control "a brace of a channel can be in others" internal/event/pattern/pattern.go \
+    's/r == \x27\{\x27 && open \|\| //' \
+    go test -count=1 ./broadcastchannel
+control "a brace of a channel can close nothing" internal/event/pattern/pattern.go \
+    's/ \|\| r == \x27\}\x27 && !open \{/ {/' \
+    go test -count=1 ./broadcastchannel
+control "a brace of a channel can stay open" internal/event/pattern/pattern.go \
+    's/return !open\n/return true\n/' \
+    go test -count=1 ./broadcastchannel
+control "a type of Go is a column" internal/event/pattern/pattern.go \
+    's/types\.Universe\.Lookup\(by\) == nil && //' \
+    go test -count=1 ./broadcastchannel
+control "integer is a column" internal/event/pattern/pattern.go \
+    's/ && by != "integer"//' \
+    go test -count=1 ./broadcastchannel
+control "number is a column" internal/event/pattern/pattern.go \
+    's/ && by != "number"//' \
+    go test -count=1 ./broadcastchannel
 control "a duration is a number to parse" internal/app/prompt/prompt.go \
     's/types\.Unalias\(checked\)\.\(\*types\.Basic\)/checked.Underlying().(*types.Basic)/' \
     go test -count=1 ./consoleprompt
@@ -6918,7 +6984,7 @@ control "a type that decodes itself is read for its fields" internal/json/decode
     's/if Itself\(t\) \{/if false {/' \
     go test -count=1 ./internal/json/decode
 control "a field that can't be stored should be exported" internal/json/given/given.go \
-    's/if keeps\(field\.Type\(\)\) \{/if true {/' \
+    's/if Keeps\(field\.Type\(\)\) \{/if true {/' \
     go test -count=1 ./jsontype
 control "a field that holds an interface with methods should be exported" internal/json/given/given.go \
     's/return i\.Empty\(\)/return i != nil/' \
@@ -6933,7 +6999,7 @@ control "a type that only decodes itself is read back" internal/json/given/given
     's/ && encode\.Itself\(t\) == decode\.Itself\(t\)//' \
     go test -count=1 ./jsontype
 control "what a pointer or a list holds is always stored" internal/json/given/given.go \
-    's/\t\tt = holder\.Elem\(\)/\t\t_ = holder\n\n\t\treturn true/' \
+    's/return keeps\(holder\.Elem\(\), seen\)/_ = holder\n\n\t\treturn true/' \
     go test -count=1 ./jsontype
 control "a struct of zeros is lost" internal/json/given/given.go \
     's/if !r\.zero\(field\.Type\(\), element\) \{/if !r.zero(field.Type(), element) || true {/' \

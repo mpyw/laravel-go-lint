@@ -13,11 +13,13 @@ package encode
 
 import (
 	"fmt"
+	"go/token"
 	"go/types"
 	"reflect"
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/tools/go/analysis"
@@ -39,8 +41,8 @@ type Failure struct {
 	// in JSON.
 	reason string
 	// fix is what to change in the struct that json/v2 refuses, or in the one that has the
-	// field, and pkg the package that declares that struct's fields.
-	fix string
+	// field, and pkg the package that declares that struct's fields. A fix of "" is none.
+	fix func(s Storage) string
 	pkg *types.Package
 	// held is the Failure of the value of type holds that an interface at the path at holds,
 	// when f is of a value with such an interface.
@@ -49,17 +51,32 @@ type Failure struct {
 	at    string
 }
 
+// A Storage is what a fix has to know of what stores the value.
+type Storage struct {
+	// Keeps reports whether a field of a type is stored and read back, whatever it holds.
+	Keeps func(t types.Type) bool
+	// In is where the program has the value again, and can make what isn't stored, such as
+	// Handle, or "" when it can't.
+	In string
+}
+
+// hides reports whether a value in a field of type t can fail without a report on the
+// field, such as a *sql.DB. No fix may lead to one.
+func (s Storage) hides(t types.Type) bool { return find(t, "") == nil && !s.Keeps(t) }
+
 // Words says why, and what to change in root, the type of the whole value, to go after a
 // "since". They are ours: json/v2 starts its own with one of two phrases, which it picks
 // at random as the program starts (errorModalVerb, errors.go:328), and names the place as
 // a JSON pointer. Its reason is in parentheses.
-func (f *Failure) Words(pass *analysis.Pass, root types.Type) string {
+func (f *Failure) Words(pass *analysis.Pass, root types.Type, s Storage) string {
 	words := "encoding/json/v2 can't encode " + Place(f.path, f.typ)
 	reason, fix := f.reason, ""
+	if f.fix != nil && hint.Ours(pass, f.pkg) {
+		fix = f.fix(s)
+	}
 	switch {
-	case f.fix != "" && hint.Ours(pass, f.pkg):
-		fix = f.fix
-	case reason == "" && isDuration(f.typ):
+	case fix != "":
+	case reason == "" && isDuration(f.typ) && (f.path == "" || isElement(f.path) || f.typed(pass, root)):
 		fix = "use an int64 instead, such as a number of seconds"
 	case f.path == "" || isElement(f.path):
 		if reason == "" {
@@ -101,15 +118,7 @@ func kindOf(t types.Type) string {
 // can't edit the struct of any field on the way there. In a struct of another module, it is
 // the last field before that struct.
 func (f *Failure) without(pass *analysis.Pass, root types.Type) string {
-	last := ""
-	if f.held != nil {
-		last = Join(f.at, lastOurs(pass, f.holds, f.held.path))
-		if last == f.at {
-			last = lastOurs(pass, root, f.at)
-		}
-	} else {
-		last = lastOurs(pass, root, f.path)
-	}
+	last, _ := f.lastOurs(pass, root)
 	switch rest := strings.TrimPrefix(f.path, last); {
 	case last == "":
 		return ""
@@ -120,9 +129,39 @@ func (f *Failure) without(pass *analysis.Pass, root types.Type) string {
 	return leave("the field")
 }
 
+// typed reports whether the user chose the type of the field at f: the field is in a struct
+// of the user's, or has the type that the user gives a generic one, as in
+// sql.Null[time.Duration].
+func (f *Failure) typed(pass *analysis.Pass, root types.Type) bool {
+	last, given := f.lastOurs(pass, root)
+
+	return given || last != "" && !strings.Contains(strings.TrimPrefix(f.path, last), ".")
+}
+
+// lastOurs is the function of that name for the place of f in root, also through an
+// interface.
+func (f *Failure) lastOurs(pass *analysis.Pass, root types.Type) (last string, given bool) {
+	if f.held == nil {
+		return lastOurs(pass, root, f.path)
+	}
+	last, given = lastOurs(pass, f.holds, f.held.path)
+	if last != "" || f.held.path == "" {
+		last = Join(f.at, last)
+	}
+	if last == "" || last == f.at {
+		outer, _ := lastOurs(pass, root, f.at)
+
+		// What an interface holds has the type that the user gives it.
+		return outer, given || last != ""
+	}
+
+	return last, given
+}
+
 // lastOurs returns the path of the last field on the way to path in a t that is declared in
-// a package of the user's, or "".
-func lastOurs(pass *analysis.Pass, t types.Type, path string) (last string) {
+// a package of the user's, or "", and whether the type of the last one of all is an argument
+// of a generic type.
+func lastOurs(pass *analysis.Pass, t types.Type, path string) (last string, given bool) {
 	at := ""
 	for _, place := range strings.Split(path, ".") {
 		name, _, _ := strings.Cut(place, "[")
@@ -133,6 +172,7 @@ func lastOurs(pass *analysis.Pass, t types.Type, path string) (last string) {
 			if t = v.Type(); hint.Ours(pass, v.Pkg()) {
 				last = Join(at, name)
 			}
+			_, given = v.Origin().Type().(*types.TypeParam)
 		}
 		for range strings.Count(place, "[") {
 			t = pointed(t).(interface{ Elem() types.Type }).Elem()
@@ -140,7 +180,7 @@ func lastOurs(pass *analysis.Pass, t types.Type, path string) (last string) {
 		at = Join(at, place)
 	}
 
-	return last
+	return last, given
 }
 
 // pointed returns the type literal that t stands for, or that of what it points to.
@@ -163,15 +203,57 @@ func leave(field string) string {
 func (f *Failure) Under(path string, t types.Type) *Failure {
 	under := *f
 	under.path, under.at, under.held, under.holds = Join(path, f.path), path, f, t
-	if under.fix == export {
-		under.fix = ""
+	if f.reason == noExported {
+		under.fix = nil
 	}
 
 	return &under
 }
 
-// export is the fix for a struct without exported fields.
-const export = "export the fields to store"
+// noExported is what json/v2 says of a struct without exported fields.
+const noExported = "Go struct has no exported fields"
+
+// export returns the fix for the struct s, which has no exported fields: to export those
+// that are stored then. The others stay as they are, unless none is left to export.
+func export(s *types.Struct) func(Storage) string {
+	return func(storage Storage) string {
+		var stored, others []string
+		for v := range s.Fields() {
+			switch {
+			case v.Name() == "_":
+			case storage.Keeps(v.Type()):
+				stored = append(stored, v.Name())
+			default:
+				others = append(others, v.Name())
+			}
+		}
+		switch {
+		case len(stored)+len(others) == 0:
+			return ""
+		case len(stored) == 0 && storage.In == "":
+			return "take " + listed(others) + " out"
+		case len(stored) == 0:
+			return "take " + listed(others) + " out, and make the value in " + storage.In
+		case len(others) == 0 || storage.In == "":
+			return "export " + listed(stored)
+		}
+
+		return "export " + listed(stored) + ", and set " + listed(others) + " in " + storage.In
+	}
+}
+
+// listed names fields, the first three of them and how many more.
+func listed(names []string) string {
+	last := len(names) - 1
+	switch {
+	case last == 0:
+		return "the field " + names[0]
+	case last > 2:
+		names, last = append(slices.Clone(names[:3]), fmt.Sprintf("%d more", last-2)), 3
+	}
+
+	return "the fields " + strings.Join(names[:last], ", ") + " and " + names[last]
+}
 
 // Place names the place at path in a value, which has the type t there: a field, an
 // element of a list, or the value itself.
@@ -269,7 +351,7 @@ func find(t types.Type, path string) *Failure {
 			if f.misquoted {
 				name := f.path[strings.LastIndex(f.path, ".")+1:]
 
-				return &Failure{f.path, f.typ, "invalid use of `string` tag option", "remove the string option from the json tag of " + name, f.pkg, nil, nil, ""}
+				return &Failure{f.path, f.typ, "invalid use of `string` tag option", unless(f.typ, name, "remove the string option from the json tag of "+name), f.pkg, nil, nil, ""}
 			}
 			if failure := find(f.typ, f.path); failure != nil {
 				return failure
@@ -373,10 +455,10 @@ func fieldsOf(t types.Type, path string) (fields []field, refused *Failure) {
 		e := queue[0]
 		queue = queue[1:]
 		s := e.typ.Underlying().(*types.Struct)
-		refuse := func(fix, format string, args ...any) *Failure {
+		refuse := func(fix func(Storage) string, format string, args ...any) *Failure {
 			return &Failure{e.path, e.typ, fmt.Sprintf(format, args...), fix, s.Field(0).Pkg(), nil, nil, ""}
 		}
-		names := map[string]string{}
+		names := map[string]*types.Var{}
 		tagged, encodes := false, false
 		for i := range s.NumFields() {
 			v := s.Field(i)
@@ -387,7 +469,7 @@ func fieldsOf(t types.Type, path string) (fields []field, refused *Failure) {
 			}
 			if !v.Exported() && !v.Embedded() {
 				if hasTag {
-					return nil, refuse("export the field "+v.Name()+`, or tag it json:"-" to keep it out of the JSON`, "unexported Go struct field %s cannot have non-ignored `json:%q` tag", v.Name(), tag)
+					return nil, refuse(untagged(v), "unexported Go struct field %s cannot have non-ignored `json:%q` tag", v.Name(), tag)
 				}
 				continue
 			}
@@ -431,16 +513,16 @@ func fieldsOf(t types.Type, path string) (fields []field, refused *Failure) {
 				f.name = v.Name()
 			}
 			if other, ok := names[f.name]; ok {
-				return nil, refuse("give "+other+" or "+v.Name()+" another name in its json tag", "Go struct fields %s and %s conflict over JSON object name %q", other, v.Name(), f.name)
+				return nil, refuse(renamed(other, v), "Go struct fields %s and %s conflict over JSON object name %q", other.Name(), v.Name(), f.name)
 			}
-			names[f.name] = v.Name()
+			names[f.name] = v
 			fields = append(fields, f)
 			if o.format && unsupported == nil {
-				unsupported = refuse("remove the format option from the json tag of "+v.Name(), "Go struct field %s has unsupported `format` tag option", v.Name())
+				unsupported = refuse(unless(v.Type(), v.Name(), "remove the format option from the json tag of "+v.Name()), "Go struct field %s has unsupported `format` tag option", v.Name())
 			}
 		}
 		if s.NumFields() > 0 && !tagged && !encodes {
-			return nil, refuse(export, "Go struct has no exported fields")
+			return nil, refuse(export(s), noExported)
 		}
 	}
 	if unsupported != nil {
@@ -453,31 +535,79 @@ func fieldsOf(t types.Type, path string) (fields []field, refused *Failure) {
 // nameless is the fix for v, a field that embeds what is no struct, and that json/v2 asks
 // a JSON name for. It takes none for a field that isn't exported. A name is no fix for what
 // it can't encode then, or can't decode, as an interface.
-func nameless(v *types.Var) string {
-	switch inner := indirect(v.Type()); {
-	case !v.Exported():
-		return "give the field " + v.Name() + " an exported name"
-	case isDuration(inner):
-		return "replace " + v.Name() + " with an int64 field, such as Seconds int64"
-	case types.IsInterface(inner) || find(inner, "") != nil:
-		return leave(v.Name())
-	}
+func nameless(v *types.Var) func(Storage) string {
+	return func(s Storage) string {
+		switch {
+		case isDuration(indirect(v.Type())):
+			return "replace " + v.Name() + " with an int64 field, such as Seconds int64"
+		case !s.Keeps(v.Type()):
+			return leave(v.Name())
+		case !v.Exported():
+			first, size := utf8.DecodeRuneInString(v.Name())
+			name := string(unicode.ToUpper(first)) + v.Name()[size:]
+			if !token.IsExported(name) {
+				name = "Value"
+			}
 
-	return named(v)
+			return "declare " + v.Name() + " as a field with a name, such as " + name + " " + types.TypeString(v.Type(), types.RelativeTo(v.Pkg()))
+		}
+
+		return named(v)
+	}
+}
+
+// untagged is the fix for v, a field with a json tag that isn't exported.
+func untagged(v *types.Var) func(Storage) string {
+	return func(s Storage) string {
+		out := ` json:"-" to keep it out of the JSON`
+		if s.Keeps(v.Type()) {
+			return "export the field " + v.Name() + ", or tag it" + out
+		}
+
+		return "tag " + v.Name() + out
+	}
+}
+
+// renamed is the fix for two fields with one JSON name.
+func renamed(v, other *types.Var) func(Storage) string {
+	return func(s Storage) string {
+		for _, v := range []*types.Var{v, other} {
+			if s.hides(v.Type()) {
+				return leave(v.Name())
+			}
+		}
+
+		return "give " + v.Name() + " or " + other.Name() + " another name in its json tag"
+	}
+}
+
+// unless returns the fix for a field called name of type t, unless a value in the field
+// can't be stored after it either. Then the field has to go.
+func unless(t types.Type, name, fix string) func(Storage) string {
+	return func(s Storage) string {
+		if s.hides(t) {
+			return leave(name)
+		}
+
+		return fix
+	}
 }
 
 // optionless is the fix for v, a field that embeds the struct type inner with an option.
 // Without one, json/v2 refuses a type that encodes itself, unless the field has a name. It
 // takes no name beside embed, and none for a field that isn't exported.
-func optionless(v *types.Var, inner types.Type, embed bool) string {
-	switch {
-	case !has(inner, marshalMethods) && !has(inner, unmarshalMethods):
-		return "remove the options from the json tag of " + v.Name()
-	case embed || !v.Exported():
-		return leave(v.Name())
-	}
+func optionless(v *types.Var, inner types.Type, embed bool) func(Storage) string {
+	return func(s Storage) string {
+		itself := has(inner, marshalMethods) || has(inner, unmarshalMethods)
+		switch {
+		case s.hides(v.Type()), itself && (embed || !v.Exported()):
+			return leave(v.Name())
+		case itself:
+			return named(v)
+		}
 
-	return named(v)
+		return "remove the options from the json tag of " + v.Name()
+	}
 }
 
 // named is the fix that gives v a JSON name, which encoding/json gave it by itself.

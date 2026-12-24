@@ -128,7 +128,13 @@ func problem(pattern string) string {
 		if !closed || !uri.Nameable(name) || seen[name] {
 			words := fmt.Sprintf("the broadcast channel %s has an invalid or repeated parameter %s", pattern, part)
 			if field, by, ok := strings.Cut(name, ":"); ok && closed && uri.Nameable(field) && uri.Nameable(by) && !seen[field] {
-				return hint.Add(words, "write {"+field+"}, and find it by "+by+" in the callback")
+				fix := "write {" + field + "}"
+				// A type is no column.
+				if types.Universe.Lookup(by) == nil && by != "integer" && by != "number" {
+					fix += ", and find it by " + by + " in the callback"
+				}
+
+				return hint.Add(words, fix)
 			}
 
 			return hint.Add(words, misread(pattern, part))
@@ -145,6 +151,7 @@ func problem(pattern string) string {
 func misread(pattern, part string) string {
 	dotted := strings.ReplaceAll(strings.Trim(pattern, "/"), "/", ".")
 	switch _, rest, ok := strings.Cut(part, "{"); {
+	case !paired(pattern):
 	case dotted != pattern && problem(dotted) == "":
 		return "name it " + dotted + " here, in the event, and in the browser"
 	case ok && strings.Contains(strings.TrimSuffix(rest, "}"), "}"), ok && !strings.HasPrefix(part, "{") && strings.Contains(rest, "}"):
@@ -152,6 +159,19 @@ func misread(pattern, part string) string {
 	}
 
 	return ""
+}
+
+// paired reports whether each brace of pattern has its other one, and none is in others.
+func paired(pattern string) bool {
+	open := false
+	for _, r := range pattern {
+		if r == '{' && open || r == '}' && !open {
+			return false
+		}
+		open = r == '{' || open && r != '}'
+	}
+
+	return !open
 }
 
 // isChannelName reports whether the framework takes name as that of a public channel

@@ -51,11 +51,11 @@ func Report(pass *analysis.Pass, v Value) {
 		}
 	}
 	if failure := encode.Find(v.As); failure != nil {
-		say("every "+v.Act+" fails", failure.Words(pass, v.As))
+		say("every "+v.Act+" fails", failure.Words(pass, v.As, encode.Storage{Keeps: given.Keeps, In: v.In}))
 		return
 	}
 	if found.Encode != nil {
-		say("this "+v.Act+" fails", found.Encode.Words(pass, v.As))
+		say("this "+v.Act+" fails", found.Encode.Words(pass, v.As, encode.Storage{Keeps: given.Keeps, In: v.In}))
 		return
 	}
 	if v.Back == "" {

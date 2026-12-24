@@ -262,12 +262,12 @@ func unfound(pass *analysis.Pass, t types.Type) string {
 		if method.name != jobtype.Handle && !ends || !slices.Contains(method.allowed, jobtype.PointerSignature(t, method.name)) {
 			continue
 		}
-		use := "dispatch"
+		pointer := "list and dispatch a pointer"
 		if ends {
-			use = "give the batch or the chain"
+			pointer = "list a pointer, and give one to the batch or the chain"
 		}
 
-		return "its " + method.name + " method has a pointer receiver: " + dispatch.Value{Type: t}.Fix(pass, method.name, jobtype.Source(method.name, method.allowed[0]), use)
+		return "its " + method.name + " method has a pointer receiver: " + dispatch.Value{Type: t}.Fix(pass, method.name, jobtype.Source(method.name, method.allowed[0]), pointer)
 	}
 
 	return ""

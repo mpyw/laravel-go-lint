@@ -116,7 +116,7 @@ func TestAPointerIsTheFixForATypeOfAnotherModule(t *testing.T) {
 	job.AddMethod(types.NewFunc(token.NoPos, pkg, "Failed", types.NewSignatureType(receiver, nil, nil, nil, nil, false)))
 	pass := &analysis.Pass{Pkg: types.NewPackage("example.com/app", "app")}
 	for how, want := range map[How]string{One: "list and dispatch a pointer", Heard: ""} {
-		if got := (Value{Type: job, How: how}).Fix(pass, "Failed", "Failed()", "dispatch"); got != want {
+		if got := (Value{Type: job, How: how}).Fix(pass, "Failed", "Failed()", "list and dispatch a pointer"); got != want {
 			t.Errorf("Fix gives %q for a value that is taken as %d, not %q", got, how, want)
 		}
 	}

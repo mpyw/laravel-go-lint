@@ -123,7 +123,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 ```
 
 </td>
-<td><code>every dispatch of requests.Ping fails, since encoding/json/v2 can't encode it (Go struct has no exported fields): export the fields to store</code></td>
+<td><code>every dispatch of requests.Ping fails, since encoding/json/v2 can't encode it (Go struct has no exported fields): export the field url</code></td>
 </tr>
 <tr>
 <td>
@@ -200,7 +200,7 @@ The reports are in the analyzer's own words. The framework's error goes on with 
 
 Each dispatch has a report, as for a job that [can't run](queues.md#a-job-that-the-queue-cant-run). It names the first field that fails for one of the reasons below.
 
-For a `time.Duration`, store a number and convert it where you use it, as `Remind` does. A lock or a client isn't data. Tag a lock `json:"-"`, and the worker gets a new one. Make a client in `Handle`.
+For a `time.Duration`, store a number and convert it where you use it, as `Remind` does. A lock or a client isn't data. Tag a lock `json:"-"`, and the worker gets a new one. Make a client in `Handle`. A job with only a service, such as a `*sql.DB`, stores nothing, and an exported field wouldn't change that: the dispatch fails once the field is set.
 
 > [!NOTE]
 > A later Go may give a `time.Duration` a form. The linter follows the rules of Go 1.27, whichever Go builds the application.
