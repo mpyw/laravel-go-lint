@@ -53,8 +53,8 @@ func (c *check) size(name string, e ast.Expr, field, other *form.Field) {
 			format += "; use rule." + dated + " to compare dates"
 		}
 	case against == form.Sizeless:
-		format += sizeless
-		args = append(args, other.Type)
+		format += sizeless + ", which %s.%s holds"
+		args = append(args, other.Type, c.form.Type, other.Path)
 	case measure == against || measure == form.Unmeasured || against == form.Unmeasured:
 		return
 	default:

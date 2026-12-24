@@ -915,6 +915,24 @@ validation.For(&form,
 <td>
 
 ```go
+type StoreRoom struct {
+	Guests  int  `json:"guests"`
+	Limited bool `json:"limited"`
+}
+
+var form StoreRoom
+validation.For(&form,
+	rule.Field(&form.Guests, rule.LTE(&form.Limited)),
+)
+```
+
+</td>
+<td><code>rule.LTE on requests.StoreRoom.guests fails for every value: it needs a size, and bool has none, which requests.StoreRoom.limited holds</code></td>
+</tr>
+<tr>
+<td>
+
+```go
 type StoreOffer struct {
 	Minimum string `json:"minimum"`
 	Maximum int    `json:"maximum"`

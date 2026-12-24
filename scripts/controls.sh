@@ -1782,6 +1782,9 @@ control "a field without a size has one" internal/validation/rules/size.go \
 control "a size is compared with a field that has none" internal/validation/rules/size.go \
     's/case against == form\.Sizeless:/case false:/' \
     go test -count=1 ./validationrule
+control "the other field without a size isn't named" internal/validation/rules/size.go \
+    's/ \+ ", which %s\.%s holds"(\n\t\targs = append\(args, other\.Type), c\.form\.Type, other\.Path/$1/' \
+    go test -count=1 ./validationrule
 control "the fix of a size rule without another field is a rule of dates" internal/validation/rules/size.go \
     's/other != nil && form\.AreDates/form.AreDates/' \
     go test -count=1 ./validationrule

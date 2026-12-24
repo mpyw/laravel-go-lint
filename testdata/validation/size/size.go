@@ -352,11 +352,11 @@ var Pairs = []Case{
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.copies fails for every value: it needs a size, and bool has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Copies, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.copies fails for every value: it needs a size, and bool has none, which size\.post\.visible holds$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Title, rule.LT(&f.Opens))) // want `rule\.LT on size\.post\.title fails for every value: it needs a size, and time\.Time has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Title, rule.LT(&f.Opens))) // want `rule\.LT on size\.post\.title fails for every value: it needs a size, and time\.Time has none, which size\.post\.opens holds$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -377,7 +377,7 @@ var Pairs = []Case{
 	// The other field has no size, whatever this one is.
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Extra, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.extra fails for every value: it needs a size, and bool has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Extra, rule.GT(&f.Visible))) // want `rule\.GT on size\.post\.extra fails for every value: it needs a size, and bool has none, which size\.post\.visible holds$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -480,7 +480,7 @@ var Elements = []Case{
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
-		return validation.Validate(r.Context(), &f, rule.Field(&f.Any, rule.Each(rule.GT(&f.Visible)))) // want `rule\.GT on size\.post\.Any\.\* fails for every value: it needs a size, and bool has none$`
+		return validation.Validate(r.Context(), &f, rule.Field(&f.Any, rule.Each(rule.GT(&f.Visible)))) // want `rule\.GT on size\.post\.Any\.\* fails for every value: it needs a size, and bool has none, which size\.post\.visible holds$`
 	},
 	func(r *web.Request, n int) (validation.Errors, error) {
 		f := made(n)
@@ -525,7 +525,7 @@ var Inputs = []Case{
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post
-		return sent(r.ValidateInto(&f, rule.Field(&f.Title, rule.GT(&f.Visible)))) // want `rule\.GT on size\.post\.title fails for every value: it needs a size, and bool has none$`
+		return sent(r.ValidateInto(&f, rule.Field(&f.Title, rule.GT(&f.Visible)))) // want `rule\.GT on size\.post\.title fails for every value: it needs a size, and bool has none, which size\.post\.visible holds$`
 	},
 	func(r *web.Request, _ int) (validation.Errors, error) {
 		var f post
