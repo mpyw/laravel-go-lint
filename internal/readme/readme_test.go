@@ -508,17 +508,30 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/schema"
 	"go.laravel.com/validation"
+	"go.laravel.com/web"
 )
 
 type SendMail struct{}
 
 func (SendMail) Handle(context.Context) error { return nil }
 
-type User struct{ ID int64 }
+type User struct {
+	ID    int64
+	Posts []Post ` + "`model:\"has_many\"`" + `
+}
+
+type Post struct {
+	ID     int64
+	UserID int64
+	User   *User ` + "`model:\"belongs_to\"`" + `
+}
+
+func count(context.Context) (int, error) { return 0, nil }
 
 func (User) AuthIdentifier() string    { return "1" }
 func (User) AuthPassword() string      { return "" }
@@ -529,6 +542,14 @@ var (
 	conn     *db.DB
 	form     struct{ Name string }
 	transfer func(context.Context) error
+	r        *web.Request
+	customer mail.Address
+	shipped  mail.Mailable
+	post     *Post
+	values   db.Values
+	_        testing.TB
+
+	CountUsers = laravel.Once(count)
 	_        time.Duration
 	_        cache.Cache
 	_        config.Config

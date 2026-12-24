@@ -805,6 +805,7 @@ var fixtures = map[string]string{
 	"uncalled":    "workflow",
 	"user":        "authuser",
 	"bare":        "appcontext",
+	"unbound":     "appcontext",
 	"channel":     "notification",
 	"ondemand":    "notification",
 	"ownchannel":  "notification",

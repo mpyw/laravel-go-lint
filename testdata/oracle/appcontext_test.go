@@ -14,16 +14,17 @@ import (
 	"go.laravel.com/web"
 
 	"example.com/app/appcontext/bare"
+	"example.com/app/appcontext/unbound"
 )
 
-// TestAContextWithoutTheApplicationPanics runs each case of package bare. One
-// with a want must panic with its words, and one without must not panic. The
-// test has a client of laraveltest, so its cases with t.Context() also show that
-// the client leaves the test's context as it is.
+// TestAContextWithoutTheApplicationPanics runs each case of packages bare and
+// unbound. One with a want must panic with its words, and one without must not
+// panic. The test has a client of laraveltest, so its cases with t.Context()
+// also show that the client leaves the test's context as it is.
 //
-// The cases aren't an area of the oracle, since some need the test itself.
-// bare.Unsure isn't here: the analyzer is silent on it, and the framework
-// panics on most.
+// The cases aren't an area of the oracle, since some need the test itself. The
+// functions called Unsure aren't here: the analyzer is silent on them, and the
+// framework panics on most.
 func TestAContextWithoutTheApplicationPanics(t *testing.T) {
 	options := func() laravel.Options {
 		return laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)}
@@ -39,7 +40,9 @@ func TestAContextWithoutTheApplicationPanics(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 	bare.App, bare.Conn, bare.Client = app, conn, laraveltest.New(t, options())
-	bare.Request = web.NewRequest(httptest.NewRequest("GET", "/", nil).WithContext(app.Context(context.Background())))
+	// NewRequest gives the request a context of its own.
+	bare.Request = web.NewRequest(httptest.NewRequest("GET", "/", nil)).WithContext(app.Context(context.Background()))
+	unbound.App, unbound.Conn, unbound.Request = app, conn, bare.Request
 
 	check := func(name string, place any, run func()) {
 		file, line := placeOf(place)
@@ -53,7 +56,10 @@ func TestAContextWithoutTheApplicationPanics(t *testing.T) {
 			}
 		})
 	}
-	for name, cases := range map[string][]func(){"Roots": bare.Roots, "Names": bare.Names, "Fine": bare.Fine} {
+	for name, cases := range map[string][]func(){
+		"Roots": bare.Roots, "Names": bare.Names, "Fine": bare.Fine,
+		"Queries": unbound.Queries, "Receivers": unbound.Receivers, "Bound": unbound.Fine,
+	} {
 		for _, run := range cases {
 			check(name, run, run)
 		}
