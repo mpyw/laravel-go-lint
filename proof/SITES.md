@@ -23,6 +23,7 @@ Together they hold all the framework code that a call into a checked package can
 `validationform`, `validationrule`, and `webform` check calls of `web` and `validation` too. They are listed since `routing` and `validation/rule` import them.
 `inertiapage` checks calls of `inertia` and `head`, which are listed since `routing` imports them.
 `backgroundctx` checks calls of `laravel`, `web`, and `cache`, and what is given to `db`, `model`, and `httpclient` in them. All are listed. Its reports are no words of a site, since the error is `context canceled`, of the standard library.
+`appcontext` checks calls of any package of the framework, listed or not. Its words are all of `internal/scope`, which is listed.
 
 A report can rest on the words of an imported package, as modeltag's on `db/scan.go:115` does, and a user can call an imported package directly, as Q10 to Q12 say of `db`.
 
@@ -69,7 +70,7 @@ A panic that the standard library or the runtime raises, such as the shift of T3
 
 One question splits Missed from Out of scope: can constants in the user's source decide the mistake?
 Constants are Go constants, and composite literals, nil, and zero values written of them, wherever the user's source gives them to the framework: the arguments of a call, the fields of a value, a type, an Env built from a constant map, the fields of `laravel.Options`, and the arguments of `App.Call`.
-A value that only a call returns, such as `time.Now()`, isn't a constant, with one exception: `context.Background()`, `context.TODO()`, and a test's `t.Context()` count as constants, since each always gives a context without the application. So `internal/scope/scope.go:54` is Missed.
+A value that only a call returns, such as `time.Now()`, isn't a constant, with one exception: `context.Background()`, `context.TODO()`, and a test's `t.Context()` count as constants, since each always gives a context without the application. So constants decide `internal/scope/scope.go:54`.
 A site is Missed when some call that reaches it is decided by constants, even if most calls get the value at run time.
 A call of an exported `Scan` method, such as `date.Date`'s, doesn't count: `database/sql` calls it, with what the driver read.
 
@@ -126,7 +127,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `internal/fake` | 0 | 1 | 0 | 0 | 1 |
 | `internal/queryarg` | 1 | 0 | 0 | 0 | 1 |
 | `internal/routepattern` | 3 | 0 | 0 | 0 | 3 |
-| `internal/scope` | 0 | 3 | 3 | 0 | 6 |
+| `internal/scope` | 1 | 2 | 3 | 0 | 6 |
 | `internal/translations` | 0 | 10 | 2 | 0 | 12 |
 | `internal/values` | 0 | 1 | 1 | 0 | 2 |
 | `lang` | 0 | 2 | 0 | 0 | 2 |
@@ -141,7 +142,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 184 | 591 | 254 | 58 | 1087 |
+| total | 185 | 590 | 254 | 58 | 1087 |
 
 ## Sites
 
@@ -989,7 +990,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `internal/scope/finish.go:94` | panic | `"%s cannot register a callback after its unit of work has already finished; wait for spawned goroutines before returning or start independent work with laravel.Background"` | Out of scope | It depends on whether the unit of work has finished when `laravel.OnFinish` or `laravel.OnFinishFor` runs, as in a goroutine that outlives it, which is state at run time. |
 | `internal/scope/finish.go:168` | error | `"panic: %v"` | Out of scope | It logs a panic in the application's own finish callback when it runs. |
 | `internal/scope/once.go:71` | panic | `"%s: the function calls itself with the same key while it computes the value, directly or through another value it needs, so it would wait for itself forever; compute the inner value with another function or key"` | Missed | #11 |
-| `internal/scope/scope.go:54` | panic | `"%v needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()"` | Missed | #14 |
+| `internal/scope/scope.go:54` | panic | `"%v needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()"` | Reported | appcontext: X1 |
 | `internal/translations/files.go:31` | error | `"the translations can't be read: %w"` | Out of scope | It wraps the error of reading the directory of an `fs.FS` at startup. |
 | `internal/translations/files.go:42` | error | `"the translations can't be read: %w"` | Out of scope | It wraps the error of reading a file of an `fs.FS` at startup. |
 | `internal/translations/files.go:46` | error | `"the translations in %s aren't valid: %w"` | Missed | MR100 |

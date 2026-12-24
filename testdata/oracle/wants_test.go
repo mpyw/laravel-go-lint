@@ -32,6 +32,7 @@ var unrun = map[string][]string{
 	"it ends the process":                         {"schedule/tick.Main"},
 	"no package can import a command":             {"validation/command.form"},
 	"no package can import a test":                {"route/named.Stubs"},
+	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
 	"it is a handler's, not a case's":             {"route/named/routes.Redirect"},
 	"its report is at a method or a field, or at the first of the calls that share it": {
 		"validation/distinct.Rules",

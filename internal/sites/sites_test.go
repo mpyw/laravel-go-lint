@@ -803,6 +803,7 @@ var fixtures = map[string]string{
 	"started":     "workflow",
 	"uncalled":    "workflow",
 	"user":        "authuser",
+	"bare":        "appcontext",
 }
 
 // silent are the fixture packages whose wants are in our words, since the

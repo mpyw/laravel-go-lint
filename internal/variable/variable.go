@@ -9,17 +9,17 @@ import (
 	"slices"
 )
 
-// Changed reports whether body assigns v, assigns the value it points to
-// (*v = ...), which drops what was added before, or takes v's address,
-// which lets other code assign it.
-func Changed(info *types.Info, body *ast.BlockStmt, v *types.Var) bool {
+// Changed reports whether code, such as a function's body, assigns v, assigns
+// the value it points to (*v = ...), which drops what was added before, or takes
+// v's address, which lets other code assign it.
+func Changed(info *types.Info, code ast.Node, v *types.Var) bool {
 	is := func(e ast.Expr) bool {
 		id, ok := ast.Unparen(e).(*ast.Ident)
 
 		return ok && info.Uses[id] == v
 	}
 	found := false
-	ast.Inspect(body, func(n ast.Node) bool {
+	ast.Inspect(code, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.AssignStmt:
 			found = found || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool {

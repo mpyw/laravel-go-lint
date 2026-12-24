@@ -36,6 +36,8 @@
 // go.laravel.com/auth can log in.
 // It checks that background work runs no query or HTTP request with the request
 // that started it, whose context is canceled once the response is sent.
+// It checks that a function that needs the application, in any package, isn't
+// given a context without one, such as context.Background().
 // And it reports the calls that do nothing, with no message, because the
 // changed copy they return is dropped, such as a router's Middleware.
 package main

@@ -1,0 +1,6 @@
+//declscope:namespace table
+package table
+
+// Words are what the panic says after the name in Needs. The test of the table
+// reads them in the framework's source too.
+const Words = " needs the application's context, but ctx doesn't carry it: pass the request, the ctx that your job, listener, or command received, or client.Context() in a test, not context.Background() or t.Context()"

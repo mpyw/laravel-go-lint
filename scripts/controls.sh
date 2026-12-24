@@ -4594,6 +4594,112 @@ control "the app page shows a report the analyzer doesn't give" docs/app.md \
 control "the words of backgroundctx need a row in SITES.md" internal/sites/sites_test.go \
     's/"routes", "background", /"routes", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The application context.
+control "context.TODO isn't a start of a context" internal/appcontext/root/root.go \
+    's/\t\"context\.TODO\": +true,\n//' \
+    go test -count=1 ./appcontext
+control "a test's context isn't a start" internal/appcontext/root/root.go \
+    's/\t\"\(\*testing\.common\)\.Context\": true,\n//' \
+    go test -count=1 ./appcontext
+control "the context of a testing.TB has no application" internal/appcontext/root/root.go \
+    's/(\t"context\.TODO": +true,\n)/$1\t"(testing.TB).Context": true,\n/; s/fn := typeutil\.StaticCallee\(r\.pass\.TypesInfo, e\)/fn, _ := typeutil.Callee(r.pass.TypesInfo, e).(*types.Func)/' \
+    go test -count=1 ./appcontext
+control "context.WithValue isn't followed" internal/appcontext/root/root.go \
+    's/\t\"context\.WithValue\": +true,\n//' \
+    go test -count=1 ./appcontext
+control "signal.NotifyContext isn't followed" internal/appcontext/root/root.go \
+    's/\t\"os\/signal\.NotifyContext\": +true,\n//' \
+    go test -count=1 ./appcontext
+control "a wrapper of any context has no application" internal/appcontext/root/root.go \
+    's/ && r\.Bare\(e\.Args\[0\]\)//' \
+    go test -count=1 ./appcontext
+control "a context that is assigned again keeps its first value" internal/appcontext/root/root.go \
+    's/ && !changed\(r\.pass\.TypesInfo, where, v\)//' \
+    go test -count=1 ./appcontext
+control "a context in a variable that another package may assign is read" internal/appcontext/root/root.go \
+    's/if shared && v\.Exported\(\) \{/if shared \&\& v.Exported() \&\& false {/' \
+    go test -count=1 ./appcontext
+control "the package's variable of a context is read in its declaration only" internal/appcontext/root/root.go \
+    's/if shared \|\| decl\.Pos\(\)/if decl.Pos()/' \
+    go test -count=1 ./appcontext
+control "a context in a var declaration isn't read" internal/appcontext/root/root.go \
+    's/declare\(id, i, n\.Values\)/declare(id, i, nil)/' \
+    go test -count=1 ./appcontext
+control "a context in a short declaration isn't read" internal/appcontext/root/root.go \
+    's/declare\(id, i, n\.Rhs\)/declare(id, i, nil)/' \
+    go test -count=1 ./appcontext
+control "a call of a variable function names one" internal/appcontext/entry/entry.go \
+    's/\t\tif fn == nil \{\n\t\t\treturn\n\t\t\}\n//' \
+    go test -count=1 ./appcontext
+control "the receiver of a method expression isn't an argument" internal/appcontext/entry/entry.go \
+    's/pass\.TypesInfo\.TypeOf\(call\.Fun\)\.\(\*types\.Signature\)\.Params\(\)/fn.Signature().Params()/' \
+    go test -count=1 ./appcontext
+control "each argument has a parameter of its own" internal/appcontext/entry/entry.go \
+    's/i < params\.Len\(\) && types/types/' \
+    go test -count=1 ./appcontext
+control "any argument is the call's context" internal/appcontext/entry/entry.go \
+    's/ && types\.TypeString\(params\.At\(i\)\.Type\(\), nil\) == "context\.Context"//' \
+    go test -count=1 ./appcontext
+control "the report says less than the framework" internal/appcontext/table/words.go \
+    's/, not context\.Background\(\) or t\.Context\(\)\"/\"/' \
+    go test -count=1 ./appcontext
+control --in-place "the table lacks a function" internal/appcontext/table/table.go \
+    's/\t"go\.laravel\.com\/config\.From": +"config\.From",\n//' \
+    go test -count=1 ./internal/appcontext/table
+control --in-place "the table has another name than the framework" internal/appcontext/table/table.go \
+    's/("go\.laravel\.com\/view\.VendorAsset": +)"urls\.To"/$1"view.VendorAsset"/' \
+    sh -c 'cd testdata && go test -count=1 -run TestEachFunctionOfTheTablePanics ./oracle'
+control --in-place "a function of the table isn't called" testdata/oracle/appcontext_table_test.go \
+    's/\t\t"go\.laravel\.com\/cache\.Has":[^\n]*\n//' \
+    sh -c 'cd testdata && go test -count=1 -run TestEachFunctionOfTheTablePanics ./oracle'
+control "a function that may return first always panics" internal/appcontext/table/source_test.go \
+    's/(case r\.ended:\n\t+w\.left = )true/$1false/' \
+    go test -count=1 ./internal/appcontext/table
+control "a panic of another mistake is a way out" internal/appcontext/table/source_test.go \
+    's/(case r\.panics != "" && !ofContext\(r\.panics\):\n)/$1\t\t\tw.left = true\n/' \
+    go test -count=1 ./internal/appcontext/table
+control "a function with two names in its panic has the last" internal/appcontext/table/derive_test.go \
+    's/\} else if len\(maybe\) > 0 \{/} else if len(maybe) > 0 \&\& got == \"\" {/' \
+    go test -count=1 ./internal/appcontext/table
+control "a value that the framework adds to a context is none" internal/appcontext/table/source_test.go \
+    's/return \[\]value\{\{kind: derived\}\}, result\{\}/return args[:1], result{}/' \
+    go test -count=1 ./internal/appcontext/table
+control "a variable that a function literal assigns keeps its value" internal/appcontext/table/source_test.go \
+    's/for _, v := range w\.assigned\(n\.Body\) \{/for _, v := range w.assigned(n.Type) {/' \
+    go test -count=1 ./internal/appcontext/table
+control "a variable that another function may assign by its address keeps its value" internal/appcontext/table/source_test.go \
+    's/ && n\.Op == token\.AND \{/ \&\& n.Op == token.SUB {/' \
+    go test -count=1 ./internal/appcontext/table
+control "a variable that a loop assigns keeps its value" internal/appcontext/table/source_test.go \
+    's/for _, v := range w\.assigned\(stmt\) \{\n\t\tdelete\(w\.vars, v\)/for range w.assigned(stmt) {/' \
+    go test -count=1 ./internal/appcontext/table
+control "an unknown function leaves its arguments as they were" internal/appcontext/table/source_test.go \
+    's/if recv\.kind == built \|\| slices\.ContainsFunc\(args, [^\n]*\{\n/if recv.kind == built {\n/' \
+    go test -count=1 ./internal/appcontext/table
+control "a method leaves its receiver as it was" internal/appcontext/table/source_test.go \
+    's/if recv\.kind == built \|\| slices/if slices/' \
+    go test -count=1 ./internal/appcontext/table
+control "a struct has one variable" internal/appcontext/table/source_test.go \
+    's/\t\tw\.forget\(\)\n\t\tis = value\{\}/\t\tis = value{}/' \
+    go test -count=1 ./internal/appcontext/table
+control "a type assertion that fails gives nil" internal/appcontext/table/source_test.go \
+    's/\{zero\(w\.info\.TypeOf\(e\.Type\)\), \{kind: no\}\}/{{kind: null}, {kind: no}}/' \
+    go test -count=1 ./internal/appcontext/table
+control "a deferred function that recovers leaves the panic" internal/appcontext/table/source_test.go \
+    's/ && recovers\(w\.s\.decls\[fn\.Origin\(\)\]\.Body\) \{\n\t\t\tw\.left = true/ \&\& w.left {\n\t\t\tw.left = true/' \
+    go test -count=1 ./internal/appcontext/table
+control "a receiver that a function makes has unknown fields" internal/appcontext/table/source_test.go \
+    's/return zero\(sel\.Type\(\)\), r/return value{}, r/' \
+    go test -count=1 ./internal/appcontext/table
+control --in-place "a context without the application has no want" testdata/appcontext/bare/bare.go \
+    's/(config\.From\(context\.Background\(\)\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
+control --in-place "a context with the application has a want" testdata/appcontext/bare/fine.go \
+    's/(func\(\) \{ _ = config\.From\(Request\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAContextWithoutTheApplicationPanics ./oracle'
+control "the application context page shows a report the analyzer doesn't give" docs/app-context.md \
+    's/<code>date\.Now needs/<code>date.Today needs/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
 control "a site has no row in SITES.md" proof/SITES.md \
