@@ -256,6 +256,66 @@ func Expression(texts [5]string) (at int, p *Problem, ok bool) {
 	return 0, nil, true
 }
 
+// monthDays are the days of each month, February's in a leap year.
+var monthDays = [13]int{0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+
+// Never reports whether fields that the framework parses name no day that exists, such as
+// February 30, and gives the first day of the month that they name. The day of the month
+// and the month must both match (schedule/cron.go:163-170), unless the day of the week is
+// restricted too: then either day will do, and every month has each day of the week. Every
+// day of every month, February 29 included, falls on each day of the week in some year.
+func Never(texts [5]string) (int, bool) {
+	if texts[2] == "*" || texts[4] != "*" {
+		return 0, false
+	}
+	first := 0
+	for item := range strings.SplitSeq(texts[2], ",") {
+		if strings.EqualFold(item, "L") {
+			return 0, false
+		}
+		span, _, _ := strings.Cut(item, "/")
+		// The framework parses the fields, so low finds no problem.
+		if l, _ := fields[2].low(span); first == 0 || l < first {
+			first = l
+		}
+	}
+	for item := range strings.SplitSeq(texts[3], ",") {
+		low, high, step := fields[3].span(item)
+		for m := low; m <= high; m += step {
+			if first <= monthDays[m] {
+				return 0, false
+			}
+		}
+	}
+
+	return first, true
+}
+
+// span is the values that an item that the framework parses goes over
+// (schedule/cron.go:111-146). The parse finds no step that passes the largest int from the
+// low value.
+func (f field) span(item string) (low, high, step int) {
+	span, stepText, stepped := strings.Cut(item, "/")
+	step = 1
+	if stepped {
+		step, _ = strconv.Atoi(stepText)
+	}
+	low, high = f.min, f.max
+	switch from, to, ranged := strings.Cut(span, "-"); {
+	case span == "*":
+	case ranged:
+		low, _ = f.value(from)
+		high, _ = f.value(to)
+	default:
+		low, _ = f.value(span)
+		if !stepped {
+			high = low
+		}
+	}
+
+	return low, high, step
+}
+
 // Split is Cron's: the expression's five fields, or its problem
 // (schedule/cron.go:70-77, schedule/frequencies.go:37-45).
 func Split(expr string) ([5]string, *Problem) {

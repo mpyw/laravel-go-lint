@@ -19,6 +19,10 @@
 // And it reports a call of go.laravel.com/task that panics for its
 // arguments: Map or Each given a constant limit below 1, or First given no
 // functions.
+//
+// Two reports are in words of ours, since the framework says nothing: a task whose cron
+// fields never name a day that exists, such as February 30, never runs, and a program of
+// Schedule.Exec that is a whole command line is never started.
 package schedule
 
 import (
@@ -26,6 +30,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
 	"github.com/mpyw/laravel-go-lint/internal/schedule/chain"
+	"github.com/mpyw/laravel-go-lint/internal/schedule/program"
 	"github.com/mpyw/laravel-go-lint/internal/schedule/task"
 	"github.com/mpyw/laravel-go-lint/internal/schedule/tick"
 )
@@ -34,13 +39,14 @@ import (
 // laravel.New rejects, and calls of package task that panic.
 var Analyzer = &analysis.Analyzer{
 	Name:     "schedule",
-	Doc:      "report go.laravel.com/schedule tasks that Schedule.Check rejects: a cron expression, time of day, or frequency the scheduler can't parse, or a task's kind and options that don't go together; laravel.Tick literals that laravel.New rejects; and calls of go.laravel.com/task's Map, Each, and First that panic for a limit below 1 or no functions",
+	Doc:      "report go.laravel.com/schedule tasks that Schedule.Check rejects: a cron expression, time of day, or frequency the scheduler can't parse, or a task's kind and options that don't go together; laravel.Tick literals that laravel.New rejects; and calls of go.laravel.com/task's Map, Each, and First that panic for a limit below 1 or no functions; tasks that never run, since their cron fields name no day that exists; and programs of Schedule.Exec that are whole command lines",
 	URL:      "https://mpyw.github.io/laravel-go-lint/scheduling/#schedule",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		chain.Run(pass)
 		tick.Run(pass)
 		task.Run(pass)
+		program.Run(pass)
 		return nil, nil
 	},
 }
