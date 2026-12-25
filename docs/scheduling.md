@@ -1,6 +1,6 @@
 # Scheduling, ticks, tasks and processes
 
-Three things are checked today, by one analyzer. Each report is in the framework's own words, but for a task that [never runs or never starts](#tasks-that-never-run), where the framework says nothing. Where the framework's words don't show the cause, a hint in parentheses follows them.
+Four things are checked today, by one analyzer. Each report is in the framework's own words, but for a task that [never runs or never starts](#tasks-that-never-run), where the framework says nothing. Where the framework's words don't show the cause, a hint in parentheses follows them.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -840,9 +840,3 @@ s.Exec("My Tool.exe", "--all")
 </table>
 
 The cases are in [`never`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/never/never.go) and [`commandline`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/commandline/commandline.go).
-
-## What is still planned
-
-- `process.Run` or `Start` given a whole command line as the program
-
-The plan is in [mpyw/laravel-go-lint#13](https://github.com/mpyw/laravel-go-lint/issues/13), which lists every planned check, in order of value.

@@ -760,10 +760,7 @@ A method that the package calls itself, or calls on an interface, isn't read, si
 
 ## What is still planned
 
-- `auth.Session[U]` where there is no session
-- `Authenticate`, `RedirectIfAuthenticated`, or `RequireVerifiedEmail` before any guard
-- `RequireVerifiedEmail` when no guarded user type implements `auth.MustVerifyEmail`
-- Auth read with a user type that no guard of the program logs in
-- The `Username` of `auth.Session`, when `Options.Users` is visible
+- A login page whose route lacks a parameter that an emailed link fills
+- `VerifyEmail` for a user type whose provider has no `MarkEmailAsVerified`
 
 The plan is in [mpyw/laravel-go-lint#6](https://github.com/mpyw/laravel-go-lint/issues/6), which lists every planned check, in order of value.

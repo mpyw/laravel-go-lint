@@ -1338,7 +1338,6 @@ The cases are in [`marked`](https://github.com/mpyw/laravel-go-lint/tree/main/te
 ## What is still planned
 
 - `ServicesOf[T]` for a type that nothing in the program registers, such as that of a package that isn't installed
-- A checked feature flag that is not registered
 - A menu whose default isn't one of its choices
 - A command's name, alias, or option that stops the boot, such as one that Laravel has
 
