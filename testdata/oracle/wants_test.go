@@ -23,7 +23,7 @@ var unrun = map[string][]string{
 		"database/defaults.generic", "database/destination.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "app/ignored.Signals", "event/method.BroadcastWith", "queue/released.Handle", "schedule/task.race",
 	},
 	"the framework fails for another reason first": {
-		"database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
+		"app/background.Finish", "app/background.Props", "app/background.Stream", "app/background.Then", "database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
 	},
 	"its application needs a second connection":   {"app/background.Elsewhere", "app/outlived.Elsewhere"},
 	"no login dispatches its event":               {"event/signedin.Unsure"},
