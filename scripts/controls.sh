@@ -9664,6 +9664,30 @@ control "any method of what lasts gives the request's context" internal/app/shar
 control "a context that is made of an argument is the request's" internal/app/shared/shared.go \
     's/ok && len\(c\.Args\) == 0/ok/' \
     go test -count=1 ./sharedwrite
+control "a method of the cache isn't read" internal/app/shared/cached.go \
+    's/\t"\(\*" \+ cachedPackage \+ "\.Cache\)\.Remember": true,\n//' \
+    go test -count=1 ./sharedwrite
+control "a cache that the application made is one for all" internal/app/shared/cached.go \
+    's/default:\n\t\t\treturn false\n\t\t\}/default:\n\t\t\treturn true\n\t\t}/' \
+    go test -count=1 ./sharedwrite
+control "a value that lasts no time is stored" internal/app/shared/cached.go \
+    's/constant\.Sign\(ttl\) <= 0/constant.Sign(ttl) < 0/' \
+    go test -count=1 ./sharedwrite
+control "a check of who is signed in is the user" internal/app/shared/cached.go \
+    's/return all \|\| n\.Op/return true || n.Op/' \
+    go test -count=1 ./sharedwrite
+control "a call for some visitors has a key for all" internal/app/shared/cached.go \
+    's/slices\.ContainsFunc\(stack, reads\.asks\)/slices.ContainsFunc(stack, reads.asks) \&\& false/' \
+    go test -count=1 ./sharedwrite
+control "a value that a variable holds is nobody's" internal/app/shared/cached.go \
+    's/read = r\.tainted\[r\.info\.Uses\[n\]\]/read = ""/' \
+    go test -count=1 ./sharedwrite
+control "the session is nobody's" internal/app/shared/cached.go \
+    's/name == cachedRequest\+"Session":/name == cachedRequest+"Sessionz":/' \
+    go test -count=1 ./sharedwrite
+control "what a function inside returns is the value" internal/app/shared/cached.go \
+    's/(ast\.Inspect\(fill\.Body, func\(n ast\.Node\) bool \{\n\t\tif _, ok := n\.\(\*ast\.FuncLit\); ok \{\n\t\t\treturn )false/$1true/' \
+    go test -count=1 ./sharedwrite
 control "Markup has a style called info" internal/app/markup/markup.go \
     's/\t"info": +"<fg=green>",\n//' \
     go test -count=1 ./consolemarkup

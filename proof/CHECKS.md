@@ -47,7 +47,7 @@ Some analyzers use other words:
 | `schedule`, on a task that is due at other times than its chain reads | The scheduler takes the chain as it is, without a message. Only a run shows when the task is due |
 | `workflow`, on an operation of another goroutine | `Handle` returns, and the run is completed, without a message |
 | `oncevalue` | The value is computed again, without a message |
-| `sharedwrite` | The other requests read what was written, without a message |
+| `sharedwrite` | The other requests read what was written, or what was cached for one visitor, without a message |
 | `consolemarkup` | The framework prints the tag, without a message |
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |

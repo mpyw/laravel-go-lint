@@ -829,6 +829,7 @@ import (
 
 	"go.laravel.com"
 	"go.laravel.com/ai"
+	"go.laravel.com/auth"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/console"
@@ -857,7 +858,11 @@ func (Base) Run(context.Context, *console.Console) error { return nil }
 
 func push(context.Context, string) error { return nil }
 
+func countOrdersOf(context.Context, string) (int, error) { return 0, nil }
+
 var _ = ai.Prompt
+
+var _ = auth.ID
 
 func configure(*laravel.Middleware) {}
 
