@@ -114,7 +114,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `task` | 3 | 1 | 0 | 0 | 4 |
 | `auth` | 0 | 12 | 6 | 0 | 18 |
 | `validation/rule` | 5 | 3 | 0 | 0 | 8 |
-| `routing` | 10 | 6 | 2 | 4 | 22 |
+| `routing` | 11 | 5 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
 | `queue` | 10 | 36 | 18 | 5 | 69 |
 | `workflow` | 12 | 18 | 29 | 2 | 61 |
@@ -157,7 +157,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 235 | 636 | 291 | 64 | 1226 |
+| total | 236 | 635 | 291 | 64 | 1226 |
 
 ## Sites
 
@@ -342,7 +342,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `validation/rule/rule.go:218` | panic | `"validation: rule.Each must be used inside validation.For"` | Missed | MR71 |
 | `validation/rule/rule.go:238` | panic | `"validation: rule.When must be used directly inside validation.For"` | Missed | MR71 |
 | `routing/channels.go:129` | error | `"unauthenticated"` | Internal | `errUnauthenticated`, which `Channels.authorize` answers with a 403 and logs in other words (`channels.go:228`), so no user sees it. |
-| `routing/channels.go:140` | panic | `"routing: the broadcast channel %s is registered twice"` | Missed | #4, #7 |
+| `routing/channels.go:140` | panic | `"routing: the broadcast channel %s is registered twice"` | Reported | broadcastchannel: Z17 |
 | `routing/channels.go:150` | panic | `"routing: the broadcast channel %s isn't a channel name with {parameters}"` | Reported | broadcastchannel: Z12 |
 | `routing/channels.go:156` | panic | `"routing: the broadcast channel %s has an invalid or repeated parameter %s"` | Reported | broadcastchannel: Z12 |
 | `routing/channels.go:231` | error | `"the channel's callback refused it: %w"` | Out of scope | It wraps the error that the application's own channel callback returns for a request. |

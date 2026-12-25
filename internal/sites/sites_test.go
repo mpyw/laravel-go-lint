@@ -849,6 +849,8 @@ var fixtures = map[string]string{
 	"pattern":       "broadcastchannel",
 	"subscribed":    "broadcastchannel",
 	"authorized":    "broadcastchannel",
+	"shadowed":      "broadcastchannel",
+	"signedin":      "event",
 	"tags":          "searchmodel",
 	"searchable":    "searchmodel",
 	"hooks":         "searchmodel",
@@ -865,7 +867,7 @@ var fixtures = map[string]string{
 // oracle compares both. Those of transaction are in the words of txbypass. Those
 // of routes have a call's place after the framework's words, whose rows the wants
 // of named account for.
-var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "conflict", "migrations", "transaction"}
+var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "conflict", "migrations", "transaction"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".

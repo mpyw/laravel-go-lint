@@ -111,6 +111,14 @@ var Patterns = []func(channel *routing.Channels){
 	func(channel *routing.Channels) {
 		channel.PrivateRequest("orders.{id:number}", allow) // want `the broadcast channel orders\.\{id:number\} has an invalid or repeated parameter \{id:number\}(?<hint> \(write \{id\}\))$`
 	},
+	func(channel *routing.Channels) {
+		channel.Private("orders.{order}", allowUser)
+		channel.PrivateRequest("orders.{order}", allow) // want `the broadcast channel orders\.\{order\} is registered twice`
+	},
+	func(channel *routing.Channels) {
+		channel.Private("{table}.{row}", allowUser)
+		channel.PrivateRequest("orders.a b", allow) // want `the broadcast channel orders\.a b isn't a channel name with \{parameters\}`
+	},
 	func(channel *routing.Channels) { channel.Private("orders.{order}", allowUser) },
 	func(channel *routing.Channels) { channel.Presence("teams.{team}.rooms.{room}", joinUser) },
 	func(channel *routing.Channels) { channel.PrivateRequest("azAZ09_-=@,;.{_id9}", allow) },
