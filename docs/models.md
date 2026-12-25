@@ -593,15 +593,3 @@ model.Query[User]().
 </tr>
 </tbody>
 </table>
-
-## How it is checked
-
-The analyzers read schemas the way the framework's reflection reads them. Names are made with the framework's own `str.Snake` and `str.Plural`, so they match by construction.
-
-The checks every area has are in [How it is checked](../README.md#how-it-is-checked). One more keeps the schemas honest:
-
-| Check | What it shows |
-| --- | --- |
-| The schema oracle, [`internal/model/schema/oracle_test.go`](https://github.com/mpyw/laravel-go-lint/blob/main/internal/model/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
-
-The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.

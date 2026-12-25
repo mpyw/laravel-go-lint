@@ -26,8 +26,7 @@ type Builder struct {
 	// Makes says that it makes a value, and isn't given one that it could change.
 	Makes bool
 	// Answers says that it makes a *web.Response, which is sent only when a handler
-	// returns it, or an error, as web.Abort, queue.Release, and auth.Deny do. In PHP,
-	// abort(403) stops the request. It never gives nil, as a check would.
+	// returns it, or an error, as web.JSON and queue.Release do. It never gives nil, as a check would.
 	Answers bool
 	// Refuses says that it may panic for a value that isn't nil, as db.Connection does
 	// for a name that isn't configured. Code may call it to check that it doesn't,

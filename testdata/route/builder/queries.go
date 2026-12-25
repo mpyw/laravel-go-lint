@@ -2,9 +2,7 @@ package builder
 
 import (
 	"errors"
-	"net/http"
 
-	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -162,31 +160,23 @@ var Decimals = []Case[numeric.Decimal]{
 var errSecret = errors.New("secret")
 
 // Answers are handlers that make a response and go on, and the same ones when they
-// return it.
+// return it. The refusals, such as web.Abort, are authresult's.
 var Answers = []struct{ Drop, Keep web.Handler }{
 	{
 		func(*web.Request) *web.Response {
-			web.Abort(http.StatusForbidden) // want "Abort only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response"
+			web.JSON(map[string]bool{"closed": true}) // want "JSON only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response"
 
 			return web.Text("the secret")
 		},
-		func(*web.Request) *web.Response { return web.Abort(http.StatusForbidden) },
+		func(*web.Request) *web.Response { return web.JSON(map[string]bool{"closed": true}) },
 	},
 	{
 		func(*web.Request) *web.Response {
-			web.Redirect("/login") // want "Redirect only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response"
+			web.NoContent() // want "NoContent only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response"
 
 			return web.Text("the secret")
 		},
-		func(*web.Request) *web.Response { return web.Redirect("/login") },
-	},
-	{
-		func(*web.Request) *web.Response {
-			web.Fail(errSecret) // want "Fail only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response"
-
-			return web.Text("the secret")
-		},
-		func(*web.Request) *web.Response { return web.Fail(errSecret) },
+		func(*web.Request) *web.Response { return web.NoContent() },
 	},
 }
 
@@ -195,11 +185,11 @@ var Answers = []struct{ Drop, Keep web.Handler }{
 var Verdicts = []struct{ Drop, Keep func() error }{
 	{
 		func() error {
-			auth.Deny("only an owner may do this") // want "Deny only returns an error, so this call has no effect, and the code after it runs: return the error"
+			queue.Delete() // want "Delete only returns an error, so this call has no effect, and the code after it runs: return the error"
 
 			return nil
 		},
-		func() error { return auth.Deny("only an owner may do this") },
+		func() error { return queue.Delete() },
 	},
 	{
 		func() error {

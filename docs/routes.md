@@ -5,7 +5,7 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 | Analyzer | Reports |
 | --- | --- |
 | [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), and [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks |
-| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler makes and doesn't return, such as `web.Abort(403)` |
+| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)` |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
 
 ## What it reports
@@ -538,47 +538,13 @@ The methods that change their receiver have no report, such as those of a `*sche
 
 #### An answer that isn't returned
 
-In Laravel for PHP, `abort(403)` throws, so no code after it runs. In Go, `web.Abort` only makes a response, and `auth.Deny` only an error. Neither does anything until the function returns it.
+In Laravel for PHP, `$this->release(60)` puts a job back on the queue. In Go, `queue.Release` only makes an error, and `web.JSON` only a response. Neither does anything until the function returns it.
 
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
 </thead>
 <tbody>
-<tr>
-<td>
-
-```diff
- func secret(r *web.Request) *web.Response {
- 	if !debug {
--		web.Abort(http.StatusForbidden)
-+		return web.Abort(http.StatusForbidden)
- 	}
-
- 	return web.Text("the secret")
- }
-```
-
-</td>
-<td><code>Abort only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response</code>. Anyone reads the secret</td>
-</tr>
-<tr>
-<td>
-
-```diff
- func edit(user, author int64) error {
- 	if user != author {
--		auth.Deny("Only the author may edit a post.")
-+		return auth.Deny("Only the author may edit a post.")
- 	}
-
- 	return nil
- }
-```
-
-</td>
-<td><code>Deny only returns an error, so this call has no effect, and the code after it runs: return the error</code></td>
-</tr>
 <tr>
 <td>
 
@@ -596,10 +562,27 @@ In Laravel for PHP, `abort(403)` throws, so no code after it runs. In Go, `web.A
 </td>
 <td><code>Release only returns an error, so this call has no effect, and the code after it runs: return the error</code>. The job counts as done</td>
 </tr>
+<tr>
+<td>
+
+```diff
+ func status(r *web.Request) *web.Response {
+ 	if debug {
+-		web.JSON(db.Values{"debug": true})
++		return web.JSON(db.Values{"debug": true})
+ 	}
+
+ 	return web.Text("up")
+ }
+```
+
+</td>
+<td><code>JSON only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response</code></td>
+</tr>
 </tbody>
 </table>
 
-It reads every function that only makes a `*web.Response`, such as `web.Redirect`, `web.Fail`, `web.Invalid`, `web.JSON`, and `inertia.Render`, and those that only make an error: `auth.Deny`, `auth.DenyAsNotFound`, `auth.DenyWithStatus`, `queue.Release`, `queue.Delete`, `queue.Fail`, `workflow.Fatal`, `workflow.RetryAfter`, `workflow.RetryAt`, `console.Exit`, `console.Usagef`, and `web.Errorf`.
+It reads every function that only makes a `*web.Response`, such as `web.JSON`, `web.View`, `web.File`, and `inertia.Render`, and those that only make an error: `queue.Release`, `queue.Delete`, `queue.Fail`, `workflow.Fatal`, `workflow.RetryAfter`, `workflow.RetryAt`, `console.Exit`, and `console.Usagef`. [`authresult`](auth.md#authresult) reports the refusals, such as `web.Abort`, `web.Redirect`, and `auth.Deny`.
 
 #### A dropped context
 
@@ -1415,24 +1398,6 @@ A call isn't compared with the routes either when:
 - the call is a method of a `*urls.Generator`, which has routes of its own.
 
 The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/unsure.go), and those of the parameters that a route needs in [`named`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/named).
-
-## How it is checked
-
-| Check | What it shows |
-| --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route) | The oracle compiles each route of [`path.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/path/path.go) with the framework, twice: as written, and under a prefix. Each report must be the framework's error both times, word for word, and a case without a report must not have one of these errors. |
-| [The parser](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/uri/uri_test.go) | The analyzer reads a path with a copy of the framework's functions. A test compares the copy with the framework's source. |
-| [Proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Route/Path.lean) | A Lean model of the parser proves that a reported path is rejected under every prefix, and in the same words under a prefix that is fine and shares no parameter with it. A differential test holds the model to the Go code. |
-| [Two routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_table_test.go) | The framework compiles the routes of each case of [`conflict.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/conflict/conflict.go) and [`table.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/table/table.go), on a router that adds nothing and on one with a domain, a prefix, and a prefix of names. The routes that it rejects both times for a conflict or a name must be those with a report, in its words. |
-| [Constraints](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_constraint_test.go) | The framework compiles the routes of each case of [`constraint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/constraint.go). A case that is given its router is compiled on three: one that adds nothing, one whose prefix has a parameter, and one whose domain has. The routes that it rejects on every one must be those with a report, in its words. It also makes each constraint of [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/constraint/pattern.go), and must panic with the report. |
-| [Parameters that a handler reads](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_handled_test.go) | The framework boots an application with the routes of each case of [`handled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/handled), and sends it a request. The handler of a case with a report must answer with a 404, though the row that it looks for is there, and one without a report with a 200. |
-| [Dropped results](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. For each case of [`contexts.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/builder/contexts.go), it compares what the context holds. |
-| [The list of functions](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/builder/builder_test.go) | A test derives the functions that `builderresult` reads from the framework's source: those that write to nothing that was there before the call. |
-| [URLs of named routes](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
-| [Parameters that a route needs](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/route_named_test.go) | The framework boots an application with the routes of each package of [`named`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/named), and builds the URL of each case. Each report must be its error, word for word, and a case without a report must have a URL. |
-| [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
-
-The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family R.
 
 ## What is still planned
 

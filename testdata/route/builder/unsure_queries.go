@@ -77,7 +77,6 @@ var UnsureQueries = []func(q *db.Query) *db.Query{
 		return *p
 	},
 	func(q *db.Query) (kept *db.Query) {
-		kept = q
 		kept = kept.Where("status", "=", "live")
 
 		return
@@ -117,6 +116,13 @@ var UnsureQueries = []func(q *db.Query) *db.Query{
 
 		return q
 	},
+}
+
+// UnsureParameters are functions that don't use the new query. One gives it to another
+// variable, and one asks a function that may do anything for it.
+var UnsureParameters = []func(q, other *db.Query){
+	func(q, other *db.Query) { other = q.Where("status", "=", "live") },
+	func(q, other *db.Query) { q = q.WhereGroup(logged) },
 }
 
 // UnsureModels are statements that say why they drop the result: a wrong column

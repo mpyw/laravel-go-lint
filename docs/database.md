@@ -722,6 +722,9 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 | The default of a column, as in `table.Integer("seats").Default(180)` | The blueprint of `schema.Create` and `schema.Alter`, and of `db`'s `SchemaBuilder` | `Create` or `Alter` returns an error, and runs no SQL, so the migration fails |
 | A call that the blueprint refuses on every database, such as `table.Enum("status")` | The same | The same |
 | An entry of a migration list, as in `var All = []db.Migration{{Name: "…"}}` | A package's variable `All` | `migrate` and `migrate:status` return an error, and no migration runs |
+| A column's place in a new table, as in `table.String("slug").After("id")` | The blueprint of `schema.Create` | MySQL and MariaDB refuse the table. On SQLite and PostgreSQL, the place does nothing |
+| An index built with `Online` | A migration that runs in a transaction | PostgreSQL refuses the index. On the other databases, `Online` does nothing |
+| A seeder with the name of an earlier one | A list of `laravel.Seeder` | It never runs, with no message |
 | A migration file that isn't in `All` | `database/migrations` | `migrate` skips it, with no message. Only `migrate:status` warns of it |
 
 #### Column defaults
@@ -882,6 +885,154 @@ An `Enum` and a `Fixed` are checked wherever the blueprint comes from. The other
 
 > [!NOTE]
 > Each call is checked on its own, and `Create` or `Alter` returns only its blueprint's first error. A foreign key without a table is found last.
+
+#### A column's place in a new table
+
+`After` and `First` place a column that `schema.Alter` adds, on MySQL and MariaDB. The framework writes the place into the `create table` of `schema.Create` too, where MySQL and MariaDB have no such words, and refuse the statement. SQLite and PostgreSQL get no place, so a test on SQLite passes.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ schema.Create(ctx, "posts",
+ 	func(table *schema.Blueprint) {
+ 		table.ID()
++		table.String("slug")
+ 		table.String("title")
+-		table.String("slug").After("id")
+ 	})
+```
+
+</td>
+<td><code>After makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: remove After, and add the column where it belongs among the others</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ schema.Create(ctx, "users",
+ 	func(table *schema.Blueprint) {
+ 		table.ID()
+-		table.After("id",
+-			func(table *schema.Blueprint) {
+-				table.String("name")
+-			})
++		table.String("name")
+ 		table.String("email")
+ 	})
+```
+
+</td>
+<td><code>After makes Create fail on MySQL and MariaDB, since a new table has its columns in the order of their calls: move the columns out of After, to where they belong among the others</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is at the method, and in our words. MySQL's own error is of a syntax near ``after `id` ``. The analyzer doesn't know your database, so an application that never runs on MySQL or MariaDB gets the report too. There, `After` and `First` do nothing in any table, and you can remove them.
+
+#### An index built online in a transaction
+
+`Online` builds an index on PostgreSQL without blocking writes, which PostgreSQL refuses to do in a transaction. `migrate` runs each migration in one, unless its entry has `NoTransaction`. The other databases ignore `Online`, so a test on SQLite passes.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ var All = []db.Migration{
+ 	{
+ 		Name: "2026_11_10_160000_index_posts_slug",
+ 		Run:  indexPostsSlug,
++
++		NoTransaction: true,
+ 	},
+ }
+ 
+ func indexPostsSlug(ctx context.Context) error {
+ 	return schema.Alter(ctx, "posts",
+ 		func(table *schema.Blueprint) {
+ 			table.Index("slug").Online()
+ 		})
+ }
+```
+
+</td>
+<td><code>Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: add NoTransaction: true to the db.Migration that runs indexPostsSlug</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ var All = []db.Migration{
+ 	{
+ 		Name: "2026_11_10_170000_create_tags_table",
+ 		Run:  createTags,
+ 	},
+ }
+ 
+ func createTags(ctx context.Context) error {
+ 	return schema.Create(ctx, "tags",
+ 		func(table *schema.Blueprint) {
+ 			table.ID()
+ 			table.String("name")
+-			table.Index("name").Online()
++			table.Index("name")
+ 		})
+ }
+```
+
+</td>
+<td><code>Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: remove Online, which the index of a new table doesn't need</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is at `Online`, and in our words. When the migration does more than to build this index, the report says to move the index to a migration of its own, since the rest of it would lose its transaction. So it does for several indexes: when the second build fails, the first index stays, and the migration can't run again.
+
+The analyzer doesn't know your database. An application that never runs on PostgreSQL gets the report too, and `Online` does nothing there: remove it instead.
+
+> [!WARNING]
+> Move an index only out of a migration that hasn't run yet. Where the old migration has run, as on MySQL or SQLite, the index is there already, and the new migration fails since it builds it a second time.
+
+> [!WARNING]
+> A migration without a transaction that fails halfway starts from the top the next time. A failed build leaves an invalid index behind, so drop it before you run `migrate` again. `drop index concurrently if exists posts_slug_index` does that. Run it by hand, not in the migration, since only PostgreSQL has this statement.
+
+#### Seeders with one name
+
+`db:seed` runs each name once, and `laravel.CallSeeder` finds the first seeder of a name. So a seeder with the name of an earlier one never runs, and nothing says so.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ var All = []laravel.Seeder{
+ 	{Name: "users", Run: seedUsers},
+-	{Name: "users", Run: seedTeams},
++	{Name: "teams", Run: seedTeams},
+ }
+```
+
+</td>
+<td><code>this seeder never runs, since an earlier one in the list has the name `users` too: give it a name of its own</code></td>
+</tr>
+</tbody>
+</table>
+
+The report is at the later seeder, and in our words. When both run the same function, it says to remove the later one. The list is the value of a package's variable, the `Seeders` of a `laravel.Options`, or what a package gives one call of its `laravel.Registrar`, as in `app.Seeders(users, teams)`, where each is written out.
 
 #### The list of migrations
 
@@ -1550,6 +1701,75 @@ var All = []db.Migration{
 </td>
 <td>The names aren't constants. The other entries are still checked, but not the files, since one of these names may be a file's.</td>
 </tr>
+<tr>
+<td>
+
+```go
+schema.Create(ctx, "posts",
+	func(table *schema.Blueprint) {
+		slug := table.String("slug")
+		slug.After("id")
+	})
+```
+
+</td>
+<td>The column is in a variable. A place is read only in the same expression as its column, when it is a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+schema.Create(ctx, "posts",
+	func(table *schema.Blueprint) {
+		table.ID()
+		table.After("id",
+			func(table *schema.Blueprint) {
+				table.Timestamps()
+			})
+	})
+```
+
+</td>
+<td>The function adds no column with a statement that gives one, such as <code>table.String("title")</code>. MySQL refuses this too.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var All = []db.Migration{
+	{
+		Name: "2026_11_10_160000_index_posts_slug",
+		Run:  indexPostsSlug,
+	},
+}
+
+func indexPostsSlug(ctx context.Context) error {
+	if db.From(ctx).Dialect() == db.Postgres {
+		return nil
+	}
+	return schema.Alter(ctx, "posts",
+		func(table *schema.Blueprint) {
+			table.Index("slug").Online()
+		})
+}
+```
+
+</td>
+<td>The function asks for the database, or whether it is in a transaction, so it may build the index only where it can.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var All = []laravel.Seeder{
+	{Name: name, Run: seedUsers},
+	{Name: name, Run: seedTeams},
+}
+```
+
+</td>
+<td>The names aren't constants.</td>
+</tr>
 </tbody>
 </table>
 
@@ -1561,7 +1781,9 @@ A call that a blueprint refuses isn't reported when the name in its words isn't 
 
 `migrate:status` also warns of files that the analyzer leaves alone. A file may hold only helpers, or its migration may run under another name than the file's. The analyzer can't tell whether another package uses an exported name or method, or whether another build uses the function when a build constraint leaves a file out of the package. In a list, it leaves alone an entry in a variable, a `Run` in a variable that may be nil, and every entry when one has an index. It assumes that no other package changes the list, as `migrations.All[0].Run = f` would. It doesn't compare the names of an application's list with those of a Laravel package's.
 
-The cases are in [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults), [`blueprint`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/blueprint), and [`migration`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration).
+An index built online isn't reported in a helper that the migration calls, on another connection, on `db.SchemaBuilder`, in a variable, or in the function of a `db.Transaction`. Nor is it in a package that sets `NoTransaction` with an assignment. A list of seeders isn't read when its package uses its variable, and nor are seeders whose fields have no keys. A name that a list shares with a Laravel package's isn't reported, since the application's seeder replaces the package's.
+
+The cases are in [`defaults`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/defaults), [`blueprint`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/blueprint), [`placed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/placed), [`online`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/online), [`seeded`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/seeded), and [`migration`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration).
 
 ### Silent cases of `dbtransaction`
 
@@ -1703,15 +1925,6 @@ A callback that isn't a function literal isn't read, and neither is a function t
 One report can be wrong: `conn.Within(ctx)` after `conn.Begin`, with the context of the transaction, gives the transaction. Use `tx` there.
 
 The cases are in [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction), and the rest in txbypass's own repository.
-
-## How it is checked
-
-| Check | What it shows |
-| --- | --- |
-| [Fixtures](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database) | The oracle builds each query of [`operator.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/operator/operator.go), [`list.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/list/list.go), [`rows.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/rows/rows.go), and [`embedding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/destination/destination.go) and each write of [`write.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
-| [Cursors and slices](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/cursor_test.go) | The framework runs each case of [`cursor`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/cursor) on a table with two rows: in `db.Transaction`, with `db:seed`, or as a migration. One with a report must fail in its words, and one without must pass. It runs each query of [`bound`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/bound) on SQLite, whose driver must refuse the slice of one with a report. What the drivers of the other databases do comes from reading them. |
-| [Transactions](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
-| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
 
 ## What is still planned
 

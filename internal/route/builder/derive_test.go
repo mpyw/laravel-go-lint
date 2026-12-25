@@ -12,6 +12,7 @@ import (
 	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/go/ssa"
 
+	"github.com/mpyw/laravel-go-lint/internal/auth/enforce"
 	"github.com/mpyw/laravel-go-lint/internal/framework"
 )
 
@@ -205,14 +206,14 @@ func alwaysAnswers(fn *types.Func, body *ssa.Function) bool {
 // candidates are the exported functions whose one result has the type of the receiver,
 // or without one, of the first parameter, or is a context like it, and those without a
 // receiver that make an error, or a value of a type that has such a method, each with the word for
-// what it returns.
+// what it returns. Those that authresult reads, such as web.Abort, are its own.
 func candidates(pkgs []*packages.Package) (copies, makers map[*types.Func]string) {
 	copies, makers = map[*types.Func]string{}, map[*types.Func]string{}
 	kinds := map[*types.TypeName]bool{}
 	var functions []*types.Func
 	for fn := range framework.Declared(pkgs) {
 		sig := fn.Signature()
-		if !fn.Exported() || outside(fn.Pkg().Path()) || sig.Results().Len() != 1 {
+		if !fn.Exported() || outside(fn.Pkg().Path()) || enforce.Reads(fn.FullName()) || sig.Results().Len() != 1 {
 			continue
 		}
 		result := sig.Results().At(0).Type()
