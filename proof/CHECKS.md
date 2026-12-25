@@ -1,0 +1,254 @@
+# How the reports are checked
+
+This is for those who change an analyzer. The [README](../README.md) and the [docs pages](../docs) say what is reported.
+
+A new check adds its row to the tables here, and its cases to the part of its page.
+
+## Every report
+
+A report is a panic that the framework would raise, or a fixed error that it would return. It is in the framework's own words. For a migration file that isn't in `All`, it is the warning of `migrate:status`. Where an analyzer can't be sure, it says nothing.
+
+An analyzer may add to the framework's words, which stay whole before it:
+
+| What it adds | When | Example |
+| --- | --- | --- |
+| A hint, in parentheses at the end | The framework's words don't show what to change | `no channel sends *sms.Text: … (remove the &: a channel sends sms.Text)` |
+| A near name, in parentheses at the end | A name is close to one that exists | `(did you mean "title"?)` |
+| The place of the call | `routeurl` reports a call in another package at the route | `, in the call at app/handlers/comments/comments.go:3` |
+
+Some analyzers use other words:
+
+| Analyzer | Why |
+| --- | --- |
+| `builderresult` | The framework ignores the call, without a message |
+| `keyvalue` | The framework names the value `!BADKEY`, without a message |
+| `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
+| `event` | The framework ignores the method or the listener, without a message |
+| `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
+| `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
+| `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
+| `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
+| `authuser` | The message depends on the route's guard |
+| `inertiapage`, on functions, and `jsontype` | The message varies |
+| `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
+| `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
+| `dbmigrate`, on a column's place, on `Online`, and on seeders | The message is each database's, or the framework skips the seeder without one |
+| `servicetype` | The message doesn't say that services of nearly the type are registered |
+| `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
+| `dbtransaction` | The framework says nothing. The words are txbypass's |
+
+> [!NOTE]
+> `routeurl` and `schedule` can't always see that a function is given to Laravel. They take its shape as the sign.
+
+These checks keep the reports correct:
+
+| Check | What it shows |
+| --- | --- |
+| [`analysistest`](https://pkg.go.dev/golang.org/x/tools/go/analysis/analysistest) over [`testdata`](../testdata) | Each analyzer reports exactly the `// want` comments, against the real `go.laravel.com` module |
+| The [oracle](#the-oracle), [`testdata/oracle`](../testdata/oracle) | The framework itself does what each report says, and doesn't fail in the words of a report on a case without one |
+| Lean proofs, [`proof`](.) | <ul><li>A report is a check that fails. It stays one when the call's other mistakes are fixed.</li><li>With every model readable, every panic of the modeled checks is reported.</li><li>[`INVARIANTS.md`](INVARIANTS.md) lists what each invariant is checked by.</li></ul> |
+| The site list, [`SITES.md`](SITES.md) | <ul><li>Every panic and fixed error of the checked packages has a row. It says whether an analyzer reports it, and if not, why not.</li><li>[`internal/sites`](../internal/sites) finds them in the source, and fails on one without a row.</li><li>It also fails on a report in the framework's words that no row has, but for those that `SITES.md` names.</li></ul> |
+| Differential tests, `-tags leanmodel` | Lean's copy of a Go algorithm and the Go code give the same answer on generated inputs |
+| [`internal/readme`](../internal/readme) | Each example in the README and in the area pages reports what it shows, and the fix that a diff shows has no report |
+
+> [!NOTE]
+> The Lean proofs are about a model of the checks. The differential tests tie Lean's copies of the analyzers' algorithms to the Go code, and the oracle ties the Go code to the framework, case by case. Lean's model of the framework is tied to it only by reading its code.
+
+## The oracle
+
+The oracle runs the cases of the tests against the framework, on SQLite. It leaves out those that it can't run, or where the analyzers are unsure:
+
+| Case | What the framework must do |
+| --- | --- |
+| With a report in the framework's words | Panic with the whole message, or return it as an error. The oracle takes off the hint, which the `// want` marks, and compares the rest whole |
+| Without a report | Not fail with a message that the analyzers report |
+| A call that `builderresult` reports | Change nothing |
+| A value that `keyvalue` reports | Give it the key `!BADKEY`, where a later value may replace it |
+| A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
+| A release that `queuejob` reports | Fail the job before it runs again |
+| A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
+| A callback that `queuejob` says a chain never runs | Never run it, though the chain's job fails |
+| A listener that `event` reports | Never run it |
+| A channel that `broadcastchannel` reports in its own words | Refuse the signed-in user of the case, who may subscribe but for the mistake, or ask the callback that the report names |
+| A function that `inertiapage` reports | Fail the page on a value of that type |
+| A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
+| A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
+| Work that `backgroundctx` reports | Fail when it runs after the response, the commit, or the handler |
+| A parameter that `searchmodel` reports in its own words | Panic at the boot |
+| Services that `servicetype` reports | Panic when they are asked for as the type in the report |
+| A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
+| A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
+| A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |
+| A migration that `dbmigrate` says fails on MySQL or PostgreSQL | Pass on SQLite, and give that database the SQL that its manual rules out |
+| A seeder that `dbmigrate` reports | Never run it in `db:seed` |
+| A migration file that `dbmigrate` reports | Warn of it in `migrate:status`, in the same words |
+
+A call with several mistakes panics at the first. So each other mistake also has a case of its own.
+
+## Application context
+
+| Check | What it shows |
+| --- | --- |
+| [The table of functions](../internal/appcontext/table/table.go) | A test makes the table from the framework's source. It follows each function that takes a context through the code, and keeps those that reach the panic in every case. A framework upgrade that changes one fails the test. |
+| [Each function of the table](../testdata/oracle/appcontext_table_test.go) | The oracle calls all of them with `t.Context()`. Each must panic, with the name that the table has. |
+| [Each receiver](../testdata/oracle/appcontext_unbound_test.go) | [Their table](../internal/appcontext/table/unbound.go) comes from the source too. The oracle calls each function that makes one, each method that gives another, and each method that needs the application, and each must panic with the table's name. |
+| [Where contexts come from](../testdata/appcontext) | The oracle runs each case, in a test that has a client of `laraveltest`. Each case with a report must panic with its words, and each case without one must run. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
+
+## Application, config and console
+
+| Check | What it shows |
+| --- | --- |
+| [Background work](../testdata/app/background) | The oracle sends a request to each case, and holds its work until the response is sent. Each work with a report must then fail with `context canceled`, and each without one must pass. |
+| [Work after a commit](../testdata/app/outlived) | The oracle commits the transaction of each case. Each work with a report must then fail with the framework's words, and each without one must pass. |
+| [Services](../testdata/app/registered) | The oracle builds an application with each case, and asks it for the services. Each with a report must panic, and hold services of the type that the report names. Each without one must not panic. |
+| [Prompts](../testdata/app/prompted) | The oracle runs each prompt. One with a report must return the error in the report's words, and one without must not return such an error. |
+| [Methods of a command](../testdata/app/ignored) | The oracle runs each command, and notes the methods that Laravel calls. It must call each method without a report, and none with one. |
+| [Options](../testdata/app/copied) | The oracle runs each command with an option. `Run` must see its value, unless the option has a report. |
+| [Keys and values](../testdata/app/paired) | The oracle gives each case to a context and to a span, and reads their values. Each case with a report must have a `!BADKEY`, and each without one must not. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
+
+## Authentication and authorization
+
+The cases of `modelcolumn` are in [`column.go`](../testdata/auth/column/column.go), which the oracle runs against the framework, and [`unsure.go`](../testdata/auth/column/unsure.go). For each provider, the oracle builds an application and checks a login in a request.
+
+The oracle runs each case of `authuser` in three requests: without a guard, as a guest, and as a logged-in user. One with a report must panic in all three, on the type that the report names. One without a report must not panic when there is a guard. [A test](../internal/auth/usertype/usertype_test.go) holds the list of functions that read the user to the framework's source.
+
+## Database
+
+| Check | What it shows |
+| --- | --- |
+| [Fixtures](../testdata/database) | The oracle builds each query of [`operator.go`](../testdata/database/operator/operator.go), [`list.go`](../testdata/database/list/list.go), [`rows.go`](../testdata/database/rows/rows.go), and [`embedding.go`](../testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](../testdata/database/destination/destination.go) and each write of [`write.go`](../testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](../testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](../testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](../testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](../testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| [Production databases](../testdata/oracle/production_test.go) | Each case of `placed` and `online` must pass on SQLite. The framework then writes its SQL for MySQL and MariaDB, or for PostgreSQL, to a driver that only records it: a case with a report must give a `create table` with a place, or a `create index concurrently` in a transaction, and one without must not. That the databases refuse these comes from their manuals. `db:seed` runs each list of `seeded`, and a seeder with a report must not run. |
+| [Cursors and slices](../testdata/oracle/cursor_test.go) | The framework runs each case of [`cursor`](../testdata/database/cursor) on a table with two rows: in `db.Transaction`, with `db:seed`, or as a migration. One with a report must fail in its words, and one without must pass. It runs each query of [`bound`](../testdata/database/bound) on SQLite, whose driver must refuse the slice of one with a report. What the drivers of the other databases do comes from reading them. |
+| [Transactions](../testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](../testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
+| Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
+
+## Events, broadcasting and notifications
+
+[The oracle](../testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](../internal/event/channel/channel_test.go) holds the list of channels to the framework's source.
+
+[Another](../testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](../testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](../testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
+
+The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
+
+## Storage, cache and HTTP client
+
+| Check | What it shows |
+| --- | --- |
+| [Paths](../testdata/infra/disk) | The oracle runs each case on an application with local disks. Each one with a report must fail with its words, and each one without must pass. |
+| [The framework's check of a path](../internal/infra/path/path_test.go) | The analyzer has a copy of it. A test compares the copy, and the list of the functions that take a path, with the framework's source. |
+| [Decimals](../testdata/infra/decimal) | The analyzer asks `numeric.Parse` itself. The oracle runs each case. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family SD.
+
+## JSON values
+
+| Check | What it shows |
+| --- | --- |
+| [Dispatches](../testdata/oracle/json_test.go) | The oracle dispatches each case on an application that lists the job. One with a report must fail as the queue encodes it, at the type and for the reason that the report names. Each other must be dispatched and run. |
+| [Random types](../internal/json/encode/encode_test.go) | Types made at random, and one for each rule, are given to `encoding/json/v2` with many values. When the analyzer finds a field, each value must fail, at that type and for that reason. When it finds none, the zero value must encode. So a Go version that changes a rule fails this check. |
+| [Reading back](../testdata/oracle/json_back_test.go) | The oracle runs each job and each workflow on an application that stores it and reads it back. One with a report must fail where the report says, or run without the field that it names. Each other must run whole. |
+| [Random types, decoded](../internal/json/decode/decode_test.go) | The same as above for the types that can't be decoded: each value must encode, and then fail to decode at that type. |
+| [Lean proofs](LaravelGoLint/Json/Encode.lean) | No value of a type that the analyzer reports can be encoded, and some value of each other type can. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Y.
+
+## Models
+
+The analyzers read schemas the way the framework's reflection reads them. Names are made with the framework's own `str.Snake` and `str.Plural`, so they match by construction.
+
+One more check keeps the schemas honest:
+
+| Check | What it shows |
+| --- | --- |
+| The schema oracle, [`internal/model/schema/oracle_test.go`](../internal/model/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
+
+The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.
+
+## Queues and workflows
+
+| Check | What it shows |
+| --- | --- |
+| [Jobs that can't run](../testdata/queue/handle) | The oracle dispatches each on an application that doesn't list it, and on one that does. Both must fail with an error of its type. Each case without a report must be dispatched and run. |
+| [Listed jobs that stop the boot](../testdata/queue/boot) | The oracle boots an application with each. It must fail with the words of the reports, whole, and with no other error, and boot in each case without one. |
+| [Names that a workflow reaches twice](../testdata/queue/repeated) | The oracle runs a workflow with each. The run must fail with the words of the report after the workflow's name, and not for a repeated name in a case without one. |
+| [Listed workflows that can't run](../testdata/queue/listed) | The oracle boots an application with each. It must fail with the words of the report, whole, and boot in each case without one. |
+| [Starts of workflows that can't run](../testdata/queue/started) | The oracle starts each on an application that doesn't list it, and boots one that does. Both must fail with an error of its type. Each case without a report must start. |
+| Optional methods, of [jobs](../testdata/queue/optional) and [workflows](../testdata/queue/uncalled) | The oracle runs each job and each workflow. The framework must call every optional method that the type or its pointer has, but for those with a report. It does the same for methods with another signature, of [jobs](../testdata/queue/jobsignature) and [workflows](../testdata/queue/flowsignature). |
+| [Callbacks of a chain](../testdata/queue/uncaught) | The oracle dispatches each chain, whose job fails. The callback must run, but for one with a report. |
+| [Callbacks of a batch](../testdata/queue/callback) | The oracle dispatches each batch. It must fail with the words of the report, whole, and be dispatched in each case without one. |
+| [Sleeps and tokens beside a task](../testdata/queue/concurrent) | The oracle runs each workflow. The run must fail with the words of the report, whole, and not for a task in a case without one. |
+| Forms that the application doesn't know, of [jobs](../testdata/queue/unknown) and [workflows](../testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
+| [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
+| [The functions that take jobs and workflows](../internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of `queue`, `schedule`, `workflow`, and the root package with a parameter for jobs or workflows, but for `(*queue.Queue).Attempt`, which runs a job in a test, and `(*workflow.Workflows).Save`, which saves a run for one. They don't read the packages for tests either, such as `workflowtest.Start`, which starts a workflow. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family J.
+
+## Routes
+
+| Check | What it shows |
+| --- | --- |
+| [Fixtures](../testdata/route) | The oracle compiles each route of [`path.go`](../testdata/route/path/path.go) with the framework, twice: as written, and under a prefix. Each report must be the framework's error both times, word for word, and a case without a report must not have one of these errors. |
+| [The parser](../internal/route/uri/uri_test.go) | The analyzer reads a path with a copy of the framework's functions. A test compares the copy with the framework's source. |
+| [Proofs](LaravelGoLint/Route/Path.lean) | A Lean model of the parser proves that a reported path is rejected under every prefix, and in the same words under a prefix that is fine and shares no parameter with it. A differential test holds the model to the Go code. |
+| [Two routes](../testdata/oracle/route_table_test.go) | The framework compiles the routes of each case of [`conflict.go`](../testdata/route/conflict/conflict.go) and [`table.go`](../testdata/route/table/table.go), on a router that adds nothing and on one with a domain, a prefix, and a prefix of names. The routes that it rejects both times for a conflict or a name must be those with a report, in its words. |
+| [Constraints](../testdata/oracle/route_constraint_test.go) | The framework compiles the routes of each case of [`constraint.go`](../testdata/route/constraint/constraint.go). A case that is given its router is compiled on three: one that adds nothing, one whose prefix has a parameter, and one whose domain has. The routes that it rejects on every one must be those with a report, in its words. It also makes each constraint of [`pattern.go`](../testdata/route/constraint/pattern.go), and must panic with the report. |
+| [Parameters that a handler reads](../testdata/oracle/route_handled_test.go) | The framework boots an application with the routes of each case of [`handled`](../testdata/route/handled), and sends it a request. The handler of a case with a report must answer with a 404, though the row that it looks for is there, and one without a report with a 200. |
+| [Dropped results](../testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](../testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. For each case of [`contexts.go`](../testdata/route/builder/contexts.go), it compares what the context holds. |
+| [The list of functions](../internal/route/builder/builder_test.go) | A test compares the functions that `builderresult` reads, and their source, with the framework's. |
+| [URLs of named routes](../testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](../testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
+| [Parameters that a route needs](../testdata/oracle/route_named_test.go) | The framework boots an application with the routes of each package of [`named`](../testdata/route/named), and builds the URL of each case. Each report must be its error, word for word, and a case without a report must have a URL. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family R.
+
+## Scheduling, ticks, tasks and processes
+
+| Check | What it shows |
+| --- | --- |
+| [Fixtures](../testdata/schedule) | The oracle runs each case of [`cron.go`](../testdata/schedule/cron/cron.go) against the framework. Each report must be the error `Check` gives, word for word. It builds an application of each case of [`tick.go`](../testdata/schedule/tick/tick.go) but the one of `laravel.Run`, and the reports must be the errors `laravel.New` gives its ticks. It calls each case of [`task.go`](../testdata/schedule/task/task.go), and each report must be the panic. |
+| [Lean proofs](../proof/LaravelGoLint/Schedule) | A port of the analyzer reports a problem only when a port of the framework gives it (`Analyze.sound`), for any registry when the problem is the task's kind or options (`Analyze.sound_task`). When every argument is read, it reports every one (`Analyze.complete`). Each guard that keeps it silent has a theorem that shows the guard is needed. For ticks, a report is right when no other list has the tick's name (`Tick.sound`), and when every value is read, every problem is reported (`Tick.complete`). |
+| [Lean diff test](../internal/schedule/chain/lean_test.go) | The analyzer and the Lean port of the analyzer give the same reports on 3,000 generated chains, and on [3,000 generated lists of ticks](../internal/schedule/tick/lean_test.go). |
+| [Runtime oracle](../internal/schedule/chain/runtime_oracle_test.go) | The framework's `Check` and the Lean port of the framework give the same message on 5,000 generated chains, and `laravel.New` and the port of `checkTicks` the same messages on [1,500 generated lists of ticks](../internal/schedule/tick/runtime_oracle_test.go). |
+| Source tests | The messages, the ranges and names of the fields, the list of `Task` methods, and the conditions that `task.Map`, `task.Each`, and `task.First` open with are read from the framework's source. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family T.
+
+## Validation
+
+| Check | What it shows |
+| --- | --- |
+| [Fixtures](../testdata/validation) | The oracle runs each case of [`regex.go`](../testdata/validation/regex/regex.go), [`imports.go`](../testdata/validation/regex/imports.go), [`moment.go`](../testdata/validation/moment/moment.go), [`sometimes.go`](../testdata/validation/sometimes/sometimes.go), [`naming.go`](../testdata/validation/naming/naming.go), [`pointer.go`](../testdata/validation/pointer/pointer.go), and [`each.go`](../testdata/validation/each/each.go) against the framework. Each report must be the panic, word for word, and a case without a report must not panic. |
+| [Database rules](../testdata/oracle/dbrule_test.go) | Each case of [`database.go`](../testdata/validation/database/database.go) runs without a database. A rule with a report must fail all the same, and one without must ask for the database. |
+| [`rule.Distinct` and upload rules](../testdata/oracle/listrule_test.go) | Each case of [`distinct.go`](../testdata/validation/distinct/distinct.go) runs with a repeat in its value. A rule with a report must pass all the same, and one without must fail. Each case of [`upload.go`](../testdata/validation/upload/upload.go) is given a request with images. A rule with a report must fail all the same, and one without must pass. |
+| [Date rules](../testdata/oracle/daterule_test.go) | Each case of [`dated.go`](../testdata/validation/dated/dated.go) is given a request with a good date in every field. A rule with a report must fail all the same, and one without must pass. |
+| [Size rules](../testdata/oracle/size_test.go) | Each case of [`size.go`](../testdata/validation/size/size.go) runs with values of the size 1, 2, and 3. A rule with a report must fail all three, and one without must pass one and fail another. |
+| [Layouts, and patterns that no text matches](../testdata/oracle/argument_test.go) | Each case of [`layout.go`](../testdata/validation/layout/layout.go) and [`delimiter.go`](../testdata/validation/delimiter/delimiter.go) is given texts. A `rule.DateFormat` with a report must accept its layouts and none of the dates, in many forms. A `rule.Regex` with a report must fail every text, a `rule.NotRegex` with one must pass them, and each pattern that a report says to write must match. |
+| [Random patterns](../internal/validation/argument/pattern_test.go) | Go's `regexp` matches patterns made at random with every short text. A pattern that the analyzer reports must match none. |
+| [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to the framework, which must panic on the `Sometimes`, the `Rules` method, or the JSON name that the analyzer finds, and on none when it finds none. |
+| [Random pointers](../internal/validation/form/pointer_oracle_test.go) | Pointers to parts of such forms, and of other variables that may lead into them, are given to `validation.For`, which must take each field that the analyzer takes, and refuse the others in the words of the report. |
+| [Lean proofs](LaravelGoLint/Validation/Walk.lean) | A report is the framework's first panic. A form that a binding call accepts has no misplaced `Sometimes` at any depth. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
+
+## Web requests and responses
+
+| Check | What it shows |
+| --- | --- |
+| [Fixtures](../testdata/web) | The oracle gives each case of [`binding.go`](../testdata/web/binding/binding.go), [`authorize.go`](../testdata/web/authorize/authorize.go), [`nil.go`](../testdata/web/authorize/nil.go) and [`target.go`](../testdata/web/target/target.go) to the framework. Each report must be its panic, word for word, and a case without a report must not panic in such words. |
+| [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
+| [Inertia visits](../testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](../testdata/web/propfunc/propfunc.go), [`headprop.go`](../testdata/web/headprop/headprop.go), and [`title.go`](../testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A case without a report must render. |
+| Lean proofs, of [fields](LaravelGoLint/Validation/Bind.lean), of [methods](LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family W.

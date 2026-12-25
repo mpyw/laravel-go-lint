@@ -71,7 +71,8 @@ COMING_SOON_RE = re.compile(
     r"The issue lists every planned check, in order of value\.\n"
 )
 
-SECTIONS = ["What it reports", "When it stays silent", "How it is checked", "What is still planned"]
+# How the reports are checked is for contributors, and goes in proof/CHECKS.md.
+SECTIONS = ["What it reports", "When it stays silent", "What is still planned"]
 HEADING_RE = re.compile(r"^(#+) (.+?)[ \t]*$", re.MULTILINE)
 ANALYZER_RE = re.compile(r"^\t(\w+)\.Analyzer,$", re.MULTILINE)
 URL_RE = re.compile(r'^\tURL:\s+"https://mpyw\.github\.io/laravel-go-lint/([\w-]+)/#([^"]*)"', re.MULTILINE)
