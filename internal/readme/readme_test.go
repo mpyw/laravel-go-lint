@@ -721,6 +721,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
+	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
@@ -749,6 +750,7 @@ func rebuildAll(context.Context) error { return nil }
 func deliver(context.Context, string) error { return nil }
 
 var (
+	_ = mail.Send
 	_ = deliver
 	_ = auth.ID
 	_ = rebuildAll

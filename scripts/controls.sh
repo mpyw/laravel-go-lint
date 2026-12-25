@@ -7389,6 +7389,30 @@ control "any method is a Handle" internal/queue/bare/bare.go \
 control "any Handle is a workflow's" internal/queue/bare/bare.go \
     's/!jobtype\.IsWorkflow\(handle\.Signature\(\)\.Recv\(\)\.Type\(\)\) \|\| //' \
     go test -count=1 ./workflow
+control "a send before a sleep is once" internal/queue/replayed/replayed.go \
+    's/add\(framework\+"mail\.", "mail\.", "Send", "Queue"\)/add(framework+"mail.", "mail.", "Queue")/' \
+    go test -count=1 ./workflow
+control "a sleep that a Handle returns is none" internal/queue/replayed/replayed.go \
+    's/case \*ast\.ReturnStmt:\n\t\tif len\(s\.Results\) == 1 \{/case *ast.ReturnStmt:\n\t\tif len(s.Results) == 2 {/' \
+    go test -count=1 ./workflow
+control "a wait for no time suspends" internal/queue/replayed/replayed.go \
+    's/constant\.Sign\(value\) > 0/constant.Sign(value) >= 0/' \
+    go test -count=1 ./workflow
+control "a wait after an inbox suspends" internal/queue/replayed/replayed.go \
+    's/\(until == "run\.Sleep" \|\| !claimed\)/(until != "" || !claimed)/' \
+    go test -count=1 ./workflow
+control "a Handle that may end is read on" internal/queue/replayed/replayed.go \
+    's/if !goesOn\(info, statement\) \{/if !goesOn(info, statement) \&\& false {/' \
+    go test -count=1 ./workflow
+control "a sleep of another value is that of the run" internal/queue/replayed/replayed.go \
+    's/info\.Uses\[id\] != r \{/info.Uses[id] != r \&\& false {/' \
+    go test -count=1 ./workflow
+control "a deferred send runs once" internal/queue/replayed/replayed.go \
+    's/if d, ok := statement\.\(\*ast\.DeferStmt\); ok \{/if d, ok := statement.(*ast.DeferStmt); ok \&\& false {\n\t\t\t_ = d/' \
+    go test -count=1 ./workflow
+control "a Handle with a goto is in order" internal/queue/replayed/replayed.go \
+    's/return ok \&\& b\.Tok == token\.GOTO/return ok \&\& b.Tok == token.GOTO \&\& false/' \
+    go test -count=1 ./workflow
 control "a Handle that another calls ends the run" internal/queue/bare/bare.go \
     's/ \|\| jobtype\.Called\(pass, handle\)//' \
     go test -count=1 ./workflow

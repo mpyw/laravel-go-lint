@@ -1,0 +1,228 @@
+// Package replayed reports the messages that a workflow's Handle sends, and the counters
+// that it changes, outside a step and before a sleep or a wait. Each advance of a run
+// calls Handle from the top, and only the operations of the run are remembered
+// (workflow/run.go:42-52), so the advance that goes on after the sleep does them again. A
+// deferred call runs at the end of every advance. Line numbers are those of
+// go.laravel.com v0.5.0.
+package replayed
+
+import (
+	"go/ast"
+	"go/constant"
+	"go/token"
+	"go/types"
+	"slices"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/inspector"
+	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+)
+
+const (
+	framework = "go.laravel.com/"
+	run       = "(*" + framework + "workflow.Run)."
+)
+
+// writes are the calls that do something again each time, each with the name that a
+// report gives it.
+var writes = map[string]string{}
+
+func init() {
+	// add takes the functions or the methods of one type, which a report names after said.
+	add := func(prefix, said string, names ...string) {
+		for _, name := range names {
+			writes[prefix+name] = said + name
+		}
+	}
+	add(framework+"mail.", "mail.", "Send", "Queue")
+	add("(*"+framework+"mail.Mailer).", "mail.", "Send", "Queue", "SendEmail", "QueueEmail")
+	add(framework+"notification.", "notification.", "Send", "Queue", "SendAll", "QueueAll")
+	add("(*"+framework+"notification.Notifier).", "notification.", "Send", "Queue", "SendAll", "QueueAll")
+	add("(*"+framework+"sms.Texter).", "sms.", "Send", "Queue")
+	add(framework+"model.", "model.", "Increment", "Decrement")
+	add("(*"+framework+"model.Builder[T]).", "", "Increment", "Decrement")
+	add("(*"+framework+"db.Query).", "", "Increment", "Decrement")
+}
+
+// Run reports each such call in the Handle method of a workflow. A Handle that the
+// package calls itself may be another's step.
+func Run(pass *analysis.Pass) {
+	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	for c := range in.Root().Preorder((*ast.FuncDecl)(nil)) {
+		fd := c.Node().(*ast.FuncDecl)
+		if fd.Recv == nil || fd.Name.Name != jobtype.Handle || fd.Body == nil {
+			continue
+		}
+		handle := pass.TypesInfo.Defs[fd.Name].(*types.Func)
+		if !jobtype.IsWorkflow(handle.Signature().Recv().Type()) || jobtype.Called(pass, handle) || jumps(fd.Body) {
+			continue
+		}
+		walk(pass, fd.Body.List, handle.Signature().Params().At(0))
+	}
+}
+
+// A write is a call that may be done again.
+type write struct {
+	call     *ast.CallExpr
+	name     string
+	deferred bool
+}
+
+// walk reads the statements of a Handle in order, up to the first that may end it for
+// another cause than an error.
+func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var) {
+	info := pass.TypesInfo
+	var pending []write
+	// An inbox claims its token at once, so that a wait for it may have its value.
+	claimed := false
+	for _, statement := range statements {
+		ast.Inspect(statement, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if ok {
+				fn := typeutil.StaticCallee(info, call)
+				claimed = claimed || fn != nil && fn.Origin().FullName() == run+"Inbox"
+			}
+
+			return true
+		})
+	}
+	for _, statement := range statements {
+		if d, ok := statement.(*ast.DeferStmt); ok {
+			if name := written(info, d.Call); name != "" {
+				pending = append(pending, write{d.Call, name, true})
+			}
+
+			continue
+		}
+		call := direct(statement)
+		if call != nil {
+			if until := suspends(info, call, r); until != "" && (until == "run.Sleep" || !claimed) {
+				for _, w := range pending {
+					report(pass, w, until)
+				}
+				pending = nil
+			} else if name := written(info, call); name != "" {
+				pending = append(pending, write{call: call, name: name})
+			}
+		}
+		if !goesOn(info, statement) {
+			return
+		}
+	}
+}
+
+func report(pass *analysis.Pass, w write, until string) {
+	if w.deferred {
+		pass.ReportRangef(w.call, "the deferred %s runs at the end of every advance of the run, such as the one that %s suspends, since a suspended run runs its deferred calls: call it in a step of run.Do after %[2]s", w.name, until)
+
+		return
+	}
+	pass.ReportRangef(w.call, "%s runs again when the run goes on after %s, since each advance calls Handle from the top and only a step is remembered: call it in a step of run.Do, with the context of the step", w.name, until)
+}
+
+// direct is the call that a statement always makes first: the call that it is, that it
+// assigns, or that begins an if.
+func direct(statement ast.Stmt) *ast.CallExpr {
+	var x ast.Expr
+	switch s := statement.(type) {
+	case *ast.ExprStmt:
+		x = s.X
+	case *ast.ReturnStmt:
+		if len(s.Results) == 1 {
+			x = s.Results[0]
+		}
+	case *ast.AssignStmt:
+		if len(s.Rhs) == 1 {
+			x = s.Rhs[0]
+		}
+	case *ast.IfStmt:
+		if s.Init != nil {
+			return direct(s.Init)
+		}
+	}
+	call, _ := ast.Unparen(x).(*ast.CallExpr)
+
+	return call
+}
+
+func written(info *types.Info, call *ast.CallExpr) string {
+	fn := typeutil.StaticCallee(info, call)
+	if fn == nil {
+		return ""
+	}
+
+	return writes[fn.Origin().FullName()]
+}
+
+// suspends is the name of the operation of r that call is, when it is certain to suspend
+// a run that reaches it first: a sleep or a wait of a positive time, or WaitFor.
+func suspends(info *types.Info, call *ast.CallExpr, r *types.Var) string {
+	fn := typeutil.StaticCallee(info, call)
+	if fn == nil {
+		return ""
+	}
+	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+	if !ok {
+		return ""
+	}
+	if id, ok := ast.Unparen(selector.X).(*ast.Ident); !ok || info.Uses[id] != r {
+		return ""
+	}
+	positive := func(i int) bool {
+		value := info.Types[call.Args[i]].Value
+
+		return value != nil && constant.Sign(value) > 0
+	}
+	switch fn.Origin().FullName() {
+	case run + "Sleep":
+		if positive(0) {
+			return "run.Sleep"
+		}
+	case run + "WaitFor":
+		return "run.WaitFor"
+	case run + "WaitWithin":
+		if positive(1) {
+			return "run.WaitWithin"
+		}
+	}
+
+	return ""
+}
+
+// goesOn reports whether a run that reaches statement goes on to the next, or returns an
+// error that it got.
+func goesOn(info *types.Info, statement ast.Stmt) bool {
+	if s, ok := statement.(*ast.IfStmt); ok && s.Else == nil && failed(info, s.Cond) {
+		return true
+	}
+	returns := false
+	ast.Inspect(statement, func(n ast.Node) bool {
+		if _, ok := n.(*ast.ReturnStmt); ok {
+			returns = true
+		}
+		_, literal := n.(*ast.FuncLit)
+
+		return !literal
+	})
+
+	return !returns
+}
+
+// failed reports whether cond is err != nil.
+func failed(info *types.Info, cond ast.Expr) bool {
+	b, ok := ast.Unparen(cond).(*ast.BinaryExpr)
+
+	return ok && b.Op == token.NEQ && info.Types[b.Y].IsNil() && types.Identical(info.TypeOf(b.X), types.Universe.Lookup("error").Type())
+}
+
+// jumps reports whether body has a goto, so that its statements don't run in order.
+func jumps(body *ast.BlockStmt) bool {
+	return slices.ContainsFunc(slices.Collect(ast.Preorder(body)), func(n ast.Node) bool {
+		b, ok := n.(*ast.BranchStmt)
+
+		return ok && b.Tok == token.GOTO
+	})
+}

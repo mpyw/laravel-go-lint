@@ -32,6 +32,7 @@ Some analyzers use other words:
 | `sessionvalue` | The assertion gives a zero value, and the comparison is false, without a message |
 | `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
 | `workflow`, on tags | The framework ignores the tag, without a message |
+| `workflow`, on work outside a step | The work is done twice, without a message |
 | `event` | The framework ignores the method or the listener, without a message |
 | `queuedmessage` | The framework ignores the delay and the queue, without a message |
 | `slackaction` | The framework logs a warning, and only when someone clicks |
@@ -296,6 +297,7 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | [`workflow.CurrentStep`](../testdata/queue/instep) | The oracle runs each workflow. The run must fail with the words of the report, and complete in a case without one. |
 | [Tags of a workflow's model](../testdata/queue/wholemodel) | The oracle changes the row of a user that a workflow and a job hold. The workflow must read the old name, and the job the new one. |
 | [Sleeps and tokens beside a task](../testdata/queue/concurrent) | The oracle runs each workflow. The run must fail with the words of the report, whole, and not for a task in a case without one. |
+| [Work outside a step](../testdata/queue/replayed) | The oracle runs each workflow to its end over its sleeps and waits, and counts the emails and the increments. One with a report must do its work twice or more, and one of the right ones at most once. |
 | [Operations on another goroutine](../testdata/queue/abandoned) | The oracle runs each workflow. One with a report must be completed with an operation that is still pending, and no other one may be. Where a step fails once, it must be tried twice, and the step after it must run once. |
 | Forms that the application doesn't know, of [jobs](../testdata/queue/unknown) and [workflows](../testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
