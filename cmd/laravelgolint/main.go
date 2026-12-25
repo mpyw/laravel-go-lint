@@ -63,7 +63,8 @@
 // that an application lists each action of its Slack buttons and menus.
 // It checks that the models listed for go.laravel.com/search have search tags and
 // methods that it takes, which otherwise stop the boot, and that a search filters
-// and sorts only by the columns tagged for it.
+// and sorts only by the columns tagged for it, and has options, terms, and a limit that
+// agree.
 // And it reports the calls that do nothing, with no message, because the
 // changed copy they return is dropped, such as a router's Middleware.
 package main
