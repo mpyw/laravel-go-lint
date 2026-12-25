@@ -926,6 +926,8 @@ The check reads a loop over the call itself. An iterator that a variable holds, 
 
 A write has this report when it is certain to take its row out: a `Delete` of a row of the page, or an update that gives a column that a `WhereEq`, a `Where` with `=`, a `WhereNull`, or a `WhereNotNull` of the query tests a value that the condition refuses. `ChunkByID` orders the rows by their ID, so the report names it only for a query that has no other order.
 
+A variable that is only a row of the page, as `p := &posts[i]` makes one, is read as that row.
+
 The write must have the same context as `Chunk`: one variable, which the loop doesn't change. With `db.Connection(ctx, "archive")` for one of them, the rows may be in another database, and with the context of a transaction in the loop, the write may be rolled back.
 
 There is no report when:
@@ -935,7 +937,15 @@ There is no report when:
 - the query or the page isn't written in the function, or the query has a `Select`
 - the values aren't constants
 - the loop first sets a field of the row, calls a method of it with a pointer receiver, or gives its address or the page to a function. `model.Update` writes nothing when the row holds the new values already
-- a later write in the loop, or a later call of a function that a variable holds, may put the row back
+- a later write in the loop may put the row back. After an update, so may a later call that isn't certain to leave the row alone:
+
+| Later call | Is there still a report on the update? |
+| --- | --- |
+| A log, `append`, a query that only reads, a write of another model or another column | Yes |
+| A function or a method of the same package | Yes, when its body, and those of the functions of the package that it calls, do only such things |
+| `db.Exec` and other raw SQL, `queue.Dispatch`, `mail.Send`, and the like | No |
+| A function of another package | No, unless it returns a value and no error, and is given nothing that may hold a context or a connection |
+| A method of an interface, or a function in a variable | No |
 
 ### dbmigrate
 

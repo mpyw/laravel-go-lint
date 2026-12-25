@@ -364,6 +364,13 @@ func keyedHash(value string) string {
 
 `hashKey` is a long random secret of its own, read from the environment. Don't use `APP_KEY`: when you rotate it, no stored hash matches any more.
 
+> [!WARNING]
+> With an empty `hashKey`, `keyedHash` works and says nothing, and anyone can compute the same hashes. So the program must refuse to start without the key. `env.Require` in your `configure` function does that, when the variable is missing or empty:
+
+```go
+hashKey = []byte(env.Require("HASH_KEY"))
+```
+
 | Other hash | Why not |
 | --- | --- |
 | `hash.Make` | It gives another text each time, as the encryption does, so nothing equals it |
@@ -424,6 +431,9 @@ func keyedHash(value string) string {
 The column is checked in `WhereEq`, `WhereIn`, `Where` with a comparison, and their like, in the lookup of `FirstOrCreate` and `UpdateOrCreate`, in the columns of `Upsert` that conflict, and in `model.Unique` and `model.Exists`. `WhereNull` and `WhereNotNull` work, and have no report. Neither has a condition on `nil` or `""`, one whose value may be `nil`, `db.Raw`, or a subquery, or one of `db.Table`, whose model isn't known.
 
 The report on an order, such as that of `WhereLt`, names no fix, since a hash doesn't keep the order of the values. A value of type `crypt.Encrypted` that was read from the column has a report too: it is encrypted again, to another text.
+
+> [!WARNING]
+> One report is wrong: that on the stored text itself, as `db.Table("accounts").Pluck[string](ctx, "github_token")` reads it. As a `string`, it isn't encrypted again, so `WhereEq("github_token", stored)` finds its row. Find the row by its ID instead, or silence the line. With golangci-lint, a `//nolint:laravelgolint` on it works.
 
 ### modeltag
 

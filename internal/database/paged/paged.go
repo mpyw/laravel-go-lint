@@ -16,7 +16,7 @@
 // a delete of it, or an update of a column that a condition of the query compares
 // with a constant, or with NULL, to a value that no longer passes. Both must have the
 // same context, since another may be of another database, or of a transaction that is
-// rolled back.
+// rolled back. A later call that may write counts as one that puts the row back.
 package paged
 
 import (
@@ -24,6 +24,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"maps"
 	"slices"
 	"strings"
 
@@ -33,6 +34,8 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
+	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -44,7 +47,18 @@ const (
 // Run reports each such write in each loop over Chunk.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	r := reader{pass.TypesInfo, assigned(pass.TypesInfo, in)}
+	r := reader{
+		info:   pass.TypesInfo,
+		values: assigned(pass.TypesInfo, in),
+		bodies: map[*types.Func]*ast.BlockStmt{},
+		models: schema.NewReader(pass.ResultOf[tables.Analyzer].(tables.Tables).Lookup),
+	}
+	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
+		decl := n.(*ast.FuncDecl)
+		if fn, ok := pass.TypesInfo.Defs[decl.Name].(*types.Func); ok && decl.Body != nil {
+			r.bodies[fn] = decl.Body
+		}
+	})
 	in.WithStack([]ast.Node{(*ast.RangeStmt)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if push && !slices.ContainsFunc(stack[:len(stack)-1], isLoop) {
 			// A loop around this one may run it again, until no row is left.
@@ -69,6 +83,9 @@ type reader struct {
 	// values are what each variable of the package is given, nil for one that
 	// isn't a value written for it, such as a range's.
 	values map[types.Object][]ast.Expr
+	// bodies are those of the functions that the package declares.
+	bodies map[*types.Func]*ast.BlockStmt
+	models *schema.Reader
 }
 
 // assigned reads what the package gives its variables.
@@ -192,12 +209,13 @@ func (r reader) loop(pass *analysis.Pass, loop *ast.RangeStmt, stack []ast.Node)
 		return
 	}
 	ctx := r.context(pass, c.Args[0], stack)
-	b := body{reader: r, query: q, ctx: ctx, page: r.info.Defs[page], rows: map[types.Object]bool{}}
+	b := body{reader: r, query: q, ctx: ctx, page: r.info.Defs[page], rows: map[types.Object]bool{}, pointers: map[types.Object]bool{}}
 	if ctx == nil || len(r.values[b.page]) > 0 {
 		// The page is given other rows.
 		return
 	}
 	b.read(loop.Body)
+	b.writes = b.writesIn(loop.Body, nil)
 	message := report
 	if !slices.ContainsFunc(q.links, b.reorders) {
 		message += fix
@@ -283,7 +301,7 @@ func (r reader) failed(e ast.Expr) bool {
 	binary, ok := ast.Unparen(e).(*ast.BinaryExpr)
 
 	return ok && binary.Op == token.NEQ && r.info.Types[binary.Y].IsNil() &&
-		types.Identical(r.info.TypeOf(binary.X), types.Universe.Lookup("error").Type())
+		isError(r.info.TypeOf(binary.X))
 }
 
 // A body is the body of one loop.
@@ -292,9 +310,10 @@ type body struct {
 	query query
 	// ctx is the variable of the context that Chunk is given.
 	ctx *types.Var
-	// page is the variable of the page, and rows are those of its rows.
-	page types.Object
-	rows map[types.Object]bool
+	// page is the variable of the page, and rows are those of its rows. pointers are
+	// the rows that hold the address of one, as p := &posts[i] does.
+	page           types.Object
+	rows, pointers map[types.Object]bool
 	// touched are the places that may change a field of a row, and moved those
 	// that may make it another row.
 	touched, moved []ast.Node
@@ -302,11 +321,14 @@ type body struct {
 	writes []write
 }
 
-// A write is a call that writes rows. One without an Owner calls the value of a
-// variable, a field, or an expression, and may write anything.
+// A write is a call that writes rows. One without an Owner may write anything.
 type write struct {
 	call.Call
+	// at is where the call ends, when it has run.
 	at token.Pos
+	// living reports that the write counts only for a row that is still there, not for
+	// one that is deleted.
+	living bool
 }
 
 // read finds the rows of the page, and what the loop does with them.
@@ -333,8 +355,11 @@ func (b *body) read(block *ast.BlockStmt) {
 				set(n.Value)
 			}
 		case *ast.AssignStmt:
-			for _, to := range n.Lhs {
+			for i, to := range n.Lhs {
 				set(to)
+				if name, ok := to.(*ast.Ident); ok && n.Tok == token.DEFINE && len(n.Lhs) == len(n.Rhs) {
+					b.name(name, n.Rhs[i], harmless)
+				}
 			}
 		case *ast.IncDecStmt:
 			set(n.X)
@@ -342,17 +367,23 @@ func (b *body) read(block *ast.BlockStmt) {
 			harmless[ast.Unparen(n.X)] = true
 		case *ast.CallExpr:
 			b.called(n, harmless)
+		case *ast.StarExpr:
+			harmless[ast.Unparen(n.X)] = true
 		case *ast.UnaryExpr:
 			if n.Op == token.AND && b.within(n.X) && !harmless[n] {
 				b.touched = append(b.touched, n)
 			}
+			if n.Op == token.AND && b.pointer(n.X) {
+				b.moved = append(b.moved, n)
+			}
 		case *ast.SelectorExpr:
+			harmless[ast.Unparen(n.X)] = true
 			// A method with a pointer receiver takes the row's address.
 			if method, ok := b.info.Uses[n.Sel].(*types.Func); ok && b.within(n.X) && isPointer(method.Signature().Recv().Type()) {
 				b.touched = append(b.touched, n)
 			}
 		case *ast.Ident:
-			if b.info.Uses[n] == b.page && !harmless[n] {
+			if (b.is(n) || b.pointer(n)) && !harmless[n] {
 				b.touched = append(b.touched, n)
 			}
 		}
@@ -361,28 +392,180 @@ func (b *body) read(block *ast.BlockStmt) {
 	})
 }
 
-// called reads a call in the loop: what it writes, and which of its arguments it
-// leaves as they are.
+// name reads name := value. A variable that is given a row, or its address, and nothing
+// else, is a row too.
+func (b *body) name(name *ast.Ident, value ast.Expr, harmless map[ast.Node]bool) {
+	v := b.info.Defs[name]
+	if v == nil || len(b.values[v]) != 1 || !b.row(value) {
+		return
+	}
+	b.rows[v] = true
+	if isPointer(v.Type()) {
+		b.pointers[v] = true
+		harmless[ast.Unparen(value)] = true
+	}
+}
+
+// called finds the arguments that a call in the loop leaves as they are.
 func (b *body) called(expr *ast.CallExpr, harmless map[ast.Node]bool) {
 	if name, ok := ast.Unparen(expr.Fun).(*ast.Ident); ok && b.info.Uses[name] == types.Universe.Lookup("len") {
 		harmless[ast.Unparen(expr.Args[0])] = true
 	}
 	c := call.Of(b.info, expr)
-	_, named := typeutil.Callee(b.info, expr).(*types.Func)
-	_, literal := ast.Unparen(expr.Fun).(*ast.FuncLit)
-	fun := b.info.Types[expr.Fun]
-	switch {
-	case !named && !literal && !fun.IsType() && !fun.IsBuiltin():
-		b.writes = append(b.writes, write{call.Call{}, expr.Lparen})
-	case c.Owner == call.Model && (c.Name == "Update" || c.Name == "Delete"):
-		if len(c.Args) > 1 {
-			harmless[ast.Unparen(c.Args[1])] = true
-		}
-		b.writes = append(b.writes, write{c, expr.Lparen})
-	case c.Owner == call.Model && slices.Contains([]string{"Save", "Create", "CreateMany"}, c.Name),
-		(c.Owner == call.Builder || c.Owner == call.Query) && strings.HasPrefix(c.Name, "Update"):
-		b.writes = append(b.writes, write{c, expr.Lparen})
+	if c.Owner == call.Model && (c.Name == "Update" || c.Name == "Delete") && len(c.Args) > 1 {
+		harmless[ast.Unparen(c.Args[1])] = true
 	}
+}
+
+// writesIn gives the writes of code, and those of the functions of the package that it
+// calls, but for those in seen, which is nil for the loop itself.
+func (r reader) writesIn(code *ast.BlockStmt, seen map[*types.Func]bool) (writes []write) {
+	ast.Inspect(code, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.CallExpr:
+			writes = append(writes, r.writesOf(n, seen)...)
+		case *ast.SendStmt:
+			// Who receives it may write.
+			writes = append(writes, write{at: n.End(), living: true})
+		case *ast.RangeStmt:
+			// So may an iterator. One that a call gives is read with the call.
+			if _, called := ast.Unparen(n.X).(*ast.CallExpr); !called && isFunc(r.info.TypeOf(n.X)) {
+				writes = append(writes, write{at: n.End(), living: true})
+			}
+		}
+
+		return true
+	})
+
+	return writes
+}
+
+// writesOf gives what expr writes, or may write.
+func (r reader) writesOf(expr *ast.CallExpr, seen map[*types.Func]bool) []write {
+	c := call.Of(r.info, expr)
+	fn, named := typeutil.Callee(r.info, expr).(*types.Func)
+	_, literal := ast.Unparen(expr.Fun).(*ast.FuncLit)
+	fun := r.info.Types[expr.Fun]
+	switch {
+	case literal || fun.IsType() || fun.IsBuiltin():
+		return nil
+	case !named:
+		return []write{{at: expr.End()}}
+	case c.Owner == call.Model && slices.Contains([]string{"Update", "Delete", "Save", "Create", "CreateMany"}, c.Name),
+		(c.Owner == call.Builder || c.Owner == call.Query) && strings.HasPrefix(c.Name, "Update"):
+		return []write{{Call: c, at: expr.End()}}
+	case steps(c):
+		return []write{{Call: c, at: expr.End(), living: true}}
+	}
+	if code := r.bodies[fn.Origin()]; code != nil {
+		if seen == nil {
+			seen = map[*types.Func]bool{}
+		}
+		if seen[fn.Origin()] {
+			return nil
+		}
+		seen[fn.Origin()] = true
+		writes := r.writesIn(code, seen)
+		for i := range writes {
+			// They are over when this call is.
+			writes[i].at, writes[i].living = expr.End(), true
+		}
+
+		return writes
+	}
+	if r.quiet(fn, c, expr) {
+		return nil
+	}
+
+	return []write{{at: expr.End(), living: true}}
+}
+
+// steps reports whether c is Increment or Decrement, of model or of a query.
+func steps(c call.Call) bool {
+	return (c.Name == "Increment" || c.Name == "Decrement") && slices.Contains([]string{call.Model, call.Builder, call.Query}, c.Owner)
+}
+
+// Packages whose functions write no row of a database.
+var quiet = []string{
+	"bytes", "cmp", "context", "encoding/json", "errors", "fmt", "log", "log/slog", "maps", "math", "slices", "sort",
+	"strconv", "strings", "sync", "sync/atomic", "time", "unicode/utf8",
+	"go.laravel.com/console", "go.laravel.com/crypt", "go.laravel.com/date", "go.laravel.com/hash", "go.laravel.com/lang",
+	"go.laravel.com/log", "go.laravel.com/number", "go.laravel.com/numeric", "go.laravel.com/str", "go.laravel.com/tracing",
+}
+
+// The functions of go.laravel.com, db, and model that are given a context and change no
+// row that is there. Those that take SQL, such as db.Select, may, and so may a
+// Rollback. A new row doesn't put another one back.
+var reads = []string{
+	"Report", "ServicesOf",
+	"From", "Context", "Within", "Connection", "Outside", "Concurrent", "InTransaction", "Begin", "Commit",
+	"Transaction", "TransactionValue", "TransactionWithAttempts", "TransactionValueWithAttempts", "AfterCommit",
+	"Get", "GetInto", "First", "FirstInto", "Find", "FindInto", "FindMany", "Sole", "SoleInto", "Value", "Pluck", "Exists",
+	"Count", "CountDistinct", "Sum", "Avg", "Min", "Max", "Chunk", "ChunkByID", "ChunkByIDDesc", "LazyByID", "LazyByIDDesc",
+	"Refresh", "Load", "LoadMany", "LoadMissing", "LoadManyMissing", "LoadCount", "LoadExists",
+	"Insert", "InsertOrIgnore", "InsertGetID", "DeleteReturning", "DeleteReturningInto", "Delete", "Destroy",
+}
+
+// quiet reports whether expr, a call of fn, which the package doesn't declare, is certain
+// to put no row back.
+func (r reader) quiet(fn *types.Func, c call.Call, expr *ast.CallExpr) bool {
+	given := expr.Args
+	if c.Receiver != nil {
+		given = append(slices.Clone(c.Args), c.Receiver)
+	}
+	if slices.ContainsFunc(given, func(e ast.Expr) bool {
+		// The writes of a literal are read where it is written.
+		_, literal := ast.Unparen(e).(*ast.FuncLit)
+
+		return !literal && isFunc(r.info.TypeOf(e))
+	}) {
+		return false
+	}
+	// The error interface has no package.
+	if fn.Pkg() == nil || slices.Contains(quiet, fn.Pkg().Path()) {
+		return true
+	}
+	if slices.Contains([]string{"go.laravel.com", call.DB, call.Model}, fn.Pkg().Path()) {
+		takes := slices.ContainsFunc(slices.Collect(fn.Signature().Params().Variables()), func(v *types.Var) bool {
+			return types.TypeString(v.Type(), nil) == "context.Context"
+		})
+
+		return !takes || slices.Contains(reads, fn.Name())
+	}
+	// A function that writes needs a context or a connection, and may fail.
+	results := fn.Signature().Results()
+
+	return c.Name != "" && results.Len() > 0 && !isError(results.At(results.Len()-1).Type()) &&
+		!slices.ContainsFunc(given, func(e ast.Expr) bool { return holds(r.info.TypeOf(e), map[types.Type]bool{}) })
+}
+
+// holds reports whether a value of t may hold a context or a connection, as an interface
+// or a function may.
+func holds(t types.Type, seen map[types.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+	seen[t] = true
+	switch u := t.Underlying().(type) {
+	case *types.Basic:
+		return false
+	case *types.Struct:
+		return slices.ContainsFunc(slices.Collect(u.Fields()), func(f *types.Var) bool { return holds(f.Type(), seen) })
+	case *types.Pointer:
+		return holds(u.Elem(), seen)
+	case *types.Slice:
+		return holds(u.Elem(), seen)
+	}
+
+	return true
+}
+
+func isError(t types.Type) bool { return types.Identical(t, types.Universe.Lookup("error").Type()) }
+
+func isFunc(t types.Type) bool {
+	_, ok := t.Underlying().(*types.Signature)
+
+	return ok
 }
 
 func isPointer(t types.Type) bool {
@@ -436,11 +619,20 @@ func (b *body) is(e ast.Expr) bool {
 	return ok && b.info.Uses[name] == b.page
 }
 
+// pointer reports whether e is a variable that holds the address of a row.
+func (b *body) pointer(e ast.Expr) bool {
+	name, ok := ast.Unparen(e).(*ast.Ident)
+
+	return ok && b.pointers[b.info.Uses[name]]
+}
+
 // row reports whether e is a row of the page, or its address.
 func (b *body) row(e ast.Expr) bool {
 	switch e := ast.Unparen(e).(type) {
 	case *ast.UnaryExpr:
 		return e.Op == token.AND && b.row(e.X)
+	case *ast.StarExpr:
+		return b.row(e.X)
 	case *ast.IndexExpr:
 		return b.is(e.X)
 	case *ast.Ident:
@@ -489,9 +681,9 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
 		return false
 	}
 
-	later := slices.DeleteFunc(slices.Clone(b.writes), func(w write) bool { return w.at < expr.End() })
+	later := slices.DeleteFunc(slices.Clone(b.writes), func(w write) bool { return w.at <= expr.End() })
 	if c.Name == "Delete" {
-		return !slices.ContainsFunc(later, b.stores)
+		return !slices.ContainsFunc(later, func(w write) bool { return !w.living && b.stores(w) })
 	}
 
 	return b.unmatches(values, later)
@@ -506,12 +698,24 @@ func (b *body) stores(w write) bool {
 	return len(w.Args) < 2 || !b.other(w)
 }
 
-// other reports whether w writes rows of another model than the query's. Without one,
-// as for a query of db.Table, that isn't known.
+// other reports whether w writes rows of another table than the query's. Without a
+// model, as for a query of db.Table, that isn't known, nor is it for a type parameter.
 func (b *body) other(w write) bool {
-	m := b.updated(w)
+	written, queried := b.tableOf(b.updated(w)), b.tableOf(b.query.model)
 
-	return m != nil && b.query.model != nil && !types.Identical(m, b.query.model)
+	return written != "" && queried != "" && written != queried
+}
+
+// tableOf gives the table of a model, or "" when it isn't known.
+func (b *body) tableOf(t types.Type) string {
+	if t == nil {
+		return ""
+	}
+	if m := b.models.Read(t); m != nil {
+		return m.Table()
+	}
+
+	return ""
 }
 
 // isTuple reports whether t is that of a call of several results.
@@ -631,6 +835,12 @@ func (b *body) restores(l call.Call, w write) bool {
 	if w.Name == "Delete" {
 		return false
 	}
+	if steps(w.Call) && len(w.Args) > 2 {
+		column, _, _ := b.condition(l)
+		stepped, ok := call.Text(b.info, w.Args[len(w.Args)-2])
+
+		return !b.other(w) && (!ok || bare(stepped) == bare(column))
+	}
 	if w.Name != "Update" || len(w.Args) < 2 {
 		// Another update of a query, such as UpdateOrInsert, may write any column.
 		return b.stores(w) || w.Owner != call.Model || w.Name == "Update"
@@ -641,7 +851,16 @@ func (b *body) restores(l call.Call, w write) bool {
 	columns, all := b.columns(w.Args[len(w.Args)-1])
 	column, _, _ := b.condition(l)
 
-	return !all || columns[column] != nil && !b.refuses(l, columns)
+	return !all || slices.ContainsFunc(slices.Collect(maps.Keys(columns)), func(name string) bool {
+		return bare(name) == bare(column) && (name != column || !b.refuses(l, columns))
+	})
+}
+
+// bare is the name of a column without its table and its JSON path.
+func bare(column string) string {
+	column, _, _ = strings.Cut(column, "->")
+
+	return column[strings.LastIndex(column, ".")+1:]
 }
 
 // updated is the model whose rows w writes, or nil when it isn't known, as for an

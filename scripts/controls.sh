@@ -1086,7 +1086,7 @@ control "a method that is given a copy changes a paged row" internal/database/pa
     's/ && isPointer\(method\.Signature\(\)\.Recv\(\)\.Type\(\)\)/ \&\& method.Signature() != nil/' \
     go test -count=1 ./dbquery
 control "a page that is given to a function keeps its fields" internal/database/paged/paged.go \
-    's/== b\.page && !harmless\[n\]/== b.page \&\& !harmless[n] \&\& false/' \
+    's/\(b\.is\(n\) \|\| b\.pointer\(n\)\) && !harmless\[n\]/b.pointer(n) \&\& !harmless[n]/' \
     go test -count=1 ./dbquery
 control "the length of a page changes it" internal/database/paged/paged.go \
     's/b\.info\.Uses\[name\] == types\.Universe\.Lookup\("len"\)/b.info.Uses[name] == nil/' \
@@ -1101,16 +1101,67 @@ control "a later write leaves a paged row outside" internal/database/paged/paged
     's/return b\.refuses\(l, written\) && !slices/return b.refuses(l, written) \&\& len(later) >= 0 || false \&\& !slices/' \
     go test -count=1 ./dbquery
 control "a later write of a value that is refused puts a row back" internal/database/paged/paged.go \
-    's/columns\[column\] != nil && !b\.refuses\(l, columns\)/columns[column] != nil/' \
+    's/ && \(name != column \|\| !b\.refuses\(l, columns\)\)//' \
     go test -count=1 ./dbquery
 control "a later write of another model puts a row back" internal/database/paged/paged.go \
-    's/!types\.Identical\(m, b\.query\.model\)$/m == nil/m' \
+    's/written != queried\n/false\n/' \
     go test -count=1 ./dbquery
 control "a paged row that is deleted and created again is gone" internal/database/paged/paged.go \
-    's/return !slices\.ContainsFunc\(later, b\.stores\)/return true/' \
+    's/return !w\.living && b\.stores\(w\)/return false/' \
     go test -count=1 ./dbquery
 control "a function value writes nothing in a paged loop" internal/database/paged/paged.go \
     's/return w\.Owner == ""/return w.Owner == "" \&\& false/' \
+    go test -count=1 ./dbquery
+control "a function of the package puts no paged row back" internal/database/paged/paged.go \
+    's/writes := r\.writesIn\(code, seen\)/writes := r.writesIn(code, seen)[:0]/' \
+    go test -count=1 ./dbquery
+control "a function of the package may always put a paged row back" internal/database/paged/paged.go \
+    's/code := r\.bodies\[fn\.Origin\(\)\]; code != nil \{/code := r.bodies[fn.Origin()]; code != nil \&\& false {/' \
+    go test -count=1 ./dbquery
+control "a function of another package puts no paged row back" internal/database/paged/paged.go \
+    's/if r\.quiet\(fn, c, expr\) \{/if r.quiet(fn, c, expr) || expr != nil {/' \
+    go test -count=1 ./dbquery
+control "a log may put a paged row back" internal/database/paged/paged.go \
+    's/ \|\| slices\.Contains\(quiet, fn\.Pkg\(\)\.Path\(\)\) \{/ {/' \
+    go test -count=1 ./dbquery
+control "raw SQL puts no paged row back" internal/database/paged/paged.go \
+    's/return !takes \|\| slices\.Contains\(reads, fn\.Name\(\)\)/return !takes || fn.Name() != ""/' \
+    go test -count=1 ./dbquery
+control "a value that keeps a context puts no paged row back" internal/database/paged/paged.go \
+    's/return holds\(r\.info\.TypeOf\(e\), map\[types\.Type\]bool\{\}\)/return holds(r.info.TypeOf(e), map[types.Type]bool{}) \&\& false/' \
+    go test -count=1 ./dbquery
+control "a function that is given away puts no paged row back" internal/database/paged/paged.go \
+    's/return !literal && isFunc\(r\.info\.TypeOf\(e\)\)/return !literal \&\& e == nil/' \
+    go test -count=1 ./dbquery
+control "a send puts no paged row back" internal/database/paged/paged.go \
+    's/case \*ast\.SendStmt:\n(.*)\n.*\n/case *ast.SendStmt:\n$1\n/' \
+    go test -count=1 ./dbquery
+control "an iterator in a paged loop puts no row back" internal/database/paged/paged.go \
+    's/if _, called := (.*); !called && isFunc/if _, called := $1; called \&\& isFunc/' \
+    go test -count=1 ./dbquery
+control "a call around a paged write runs before it" internal/database/paged/paged.go \
+    's/return w\.at <= expr\.End\(\) \}/return w.at <= expr.End()+3 }/' \
+    go test -count=1 ./dbquery
+control "an increment puts no paged row back" internal/database/paged/paged.go \
+    's/return !b\.other\(w\) && \(!ok \|\| bare\(stepped\) == bare\(column\)\)/return !b.other(w) \&\& (!ok || stepped+column == "")/' \
+    go test -count=1 ./dbquery
+control "an increment of any column puts a paged row back" internal/database/paged/paged.go \
+    's/\(!ok \|\| bare\(stepped\) == bare\(column\)\)/(!ok || stepped+column != "")/' \
+    go test -count=1 ./dbquery
+control "two models of one table have two tables" internal/database/paged/paged.go \
+    's/written != queried\n/!types.Identical(b.updated(w), b.query.model)\n/' \
+    go test -count=1 ./dbquery
+control "a paged row has one name" internal/database/paged/paged.go \
+    's/	b\.rows\[v\] = true\n\tif isPointer/\tif isPointer/' \
+    go test -count=1 ./dbquery
+control "a name that is given another row is the paged one" internal/database/paged/paged.go \
+    's/ \|\| len\(b\.values\[v\]\) != 1 \|\| / || /' \
+    go test -count=1 ./dbquery
+control "a name whose address is given is the paged row" internal/database/paged/paged.go \
+    's/if n\.Op == token\.AND && b\.pointer\(n\.X\) \{/if n.Op == token.AND \&\& b.pointer(n.X) \&\& false {/' \
+    go test -count=1 ./dbquery
+control "a paged row that is given by its name keeps its fields" internal/database/paged/paged.go \
+    's/ \|\| b\.pointer\(n\)\) && !harmless/) \&\& !harmless/' \
     go test -count=1 ./dbquery
 control "a paged query with a Select holds each column" internal/database/paged/paged.go \
     's/ \|\| name == "Oldest"\n/ || name == "Oldest" || name == "Select"\n/' \
