@@ -57,3 +57,17 @@ func (Indexed) Name() string { return "indexed" }
 func (Indexed) Arguments() []laravel.Argument {
 	return []laravel.Argument{1: {Name: "B"}, {Name: "C", Many: true}, 0: {Name: "A"}}
 }
+
+// Titled takes an argument whose name isn't a constant.
+type Titled struct {
+	command
+	title string
+}
+
+// Name is the command's name.
+func (Titled) Name() string { return "titled" }
+
+// Arguments lists it.
+func (t Titled) Arguments() []laravel.Argument {
+	return []laravel.Argument{{Name: t.title}}
+}

@@ -293,13 +293,11 @@ type argumentSwitch struct {
 // before it. It reads a method that starts by returning a literal.
 func (c checker) arguments(fn *types.Func) {
 	cursor, ok := c.declaration(fn)
-	if !ok || c.inTest(fn) {
+	// A function that is written elsewhere has no body.
+	if !ok || c.inTest(fn) || cursor.Node().(*ast.FuncDecl).Body == nil {
 		return
 	}
 	body := cursor.Node().(*ast.FuncDecl).Body
-	if body == nil {
-		return
-	}
 	result, ok := body.List[0].(*ast.ReturnStmt)
 	if !ok || len(result.Results) != 1 {
 		return

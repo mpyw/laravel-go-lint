@@ -28,6 +28,9 @@ func Unsure(ctx context.Context, conn *sql.DB, find func() error, given error) [
 	var none error
 	_, other := model.Find[User](ctx, id)
 
+	// A value of a map is of no query.
+	looked, _ := map[string]error{}["a"]
+
 	return []bool{
 		scanned == sql.ErrNoRows,
 		mixed == sql.ErrNoRows,
@@ -37,6 +40,7 @@ func Unsure(ctx context.Context, conn *sql.DB, find func() error, given error) [
 		find() == sql.ErrNoRows,
 		given == sql.ErrNoRows,
 		none == sql.ErrNoRows,
+		looked == sql.ErrNoRows,
 		other == sql.ErrTxDone,
 		other == nil,
 		errors.Unwrap(other) == sql.ErrNoRows,
