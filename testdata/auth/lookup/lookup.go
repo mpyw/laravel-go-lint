@@ -619,6 +619,99 @@ func Located(r *web.Request) (*Member, error) {
 
 func last(u *url.URL) string { return path.Base(u.Path) }
 
+// Contextual gives the request's context to a function, which may read the route that a
+// middleware keeps there, in an argument of the query.
+func Contextual(r *web.Request) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", param(r.Context())).First(r.Context())
+
+	return &member, err
+}
+
+func param(ctx context.Context) string {
+	value, _ := ctx.Value(memberKey{}).(string)
+
+	return value
+}
+
+type memberKey struct{}
+
+// ContextualLater does so with a variable of the context.
+func ContextualLater(r *web.Request) (*Member, error) {
+	ctx := r.Context()
+	member, err := model.Find[Member](ctx, param(ctx))
+
+	return &member, err
+}
+
+// Scoped keeps the context in a variable that another function may read.
+func Scoped(r *web.Request) (*Member, error) {
+	scope = r.Context()
+	member, err := model.Find[Member](r, scoped())
+
+	return &member, err
+}
+
+var scope context.Context
+
+func scoped() string { return param(scope) }
+
+// Valued reads what a middleware keeps in the context itself.
+func Valued(r *web.Request) (*Member, error) {
+	member, err := model.Find[Member](r.Context(), r.Value(memberKey{}))
+
+	return &member, err
+}
+
+// ValuedLater reads it of the context.
+func ValuedLater(r *web.Request) (*Member, error) {
+	member, err := model.Find[Member](r.Context(), r.Context().Value(memberKey{}))
+
+	return &member, err
+}
+
+// Renamed keeps the request in another variable.
+func Renamed(r *web.Request) (*Member, error) {
+	request := r
+	member, err := model.Find[Member](request.Context(), request.BearerToken())
+
+	return &member, err
+}
+
+// Domain finds the member of a route's domain, such as {account}.example.com.
+func Domain(r *web.Request) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", account(r.Host)).First(r.Context())
+
+	return &member, err
+}
+
+func account(host string) string {
+	name, _, _ := strings.Cut(strings.TrimPrefix(host, "http://"), ".")
+
+	return name + "@example.com"
+}
+
+// DomainName reads the host without its port.
+func DomainName(r *web.Request) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", account(r.Hostname())).First(r.Context())
+
+	return &member, err
+}
+
+// DomainRoot reads the host with its scheme.
+func DomainRoot(r *web.Request) (*Member, error) {
+	member, err := model.Query[Member]().Where("email", "=", account(r.Root())).First(r.Context())
+
+	return &member, err
+}
+
+// Shortened keeps the context in a variable that only the query is given.
+func Shortened(r *web.Request) (*Member, error) {
+	ctx := r.Context()
+	member, err := model.Find[Member](ctx, r.BearerToken())
+
+	return &member, err // want `this guard of auth.Via returns the query's not-found error`
+}
+
 // Queried reads a token of the query, which is no part of the route.
 func Queried(r *web.Request) (*Member, error) {
 	member, err := model.Find[Member](r.Context(), r.URL.Query().Get("token"))
@@ -636,9 +729,9 @@ func Aliased(r *web.Request) (Ref, error) {
 	return &member, err // want `this guard of auth.Via returns the query's not-found error`
 }
 
-// Reported gives the two guards above to auth.
+// Reported gives the guards above that have a report to auth.
 func Reported() []web.Middleware {
-	return []web.Middleware{auth.Via(Aliased), auth.Via(Queried)}
+	return []web.Middleware{auth.Via(Aliased), auth.Via(Queried), auth.Via(Shortened)}
 }
 
 // Silent gives the guards without a report to auth.
@@ -646,6 +739,8 @@ func Silent() []web.Middleware {
 	return []web.Middleware{
 		auth.Via(Host), auth.Via(Listed), auth.Via(Refetched), auth.Via(Named), auth.Via(Nested), auth.Via(Pathed), auth.Via(PathedLater),
 		auth.Via(Helped), auth.Via(Read), auth.Via(Held), auth.Via(Trimmed), auth.Via(Located),
+		auth.Via(Contextual), auth.Via(ContextualLater), auth.Via(Scoped), auth.Via(Valued), auth.Via(ValuedLater), auth.Via(Renamed),
+		auth.Via(Domain), auth.Via(DomainName), auth.Via(DomainRoot),
 	}
 }
 

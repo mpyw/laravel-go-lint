@@ -15,7 +15,7 @@
 // one that imports such a package, which a fact tells. A package that closes the
 // client that another one replaces, and doesn't import it, still has a wrong
 // report: the two would have to agree on the order through main, or through a
-// function that one is given. Line numbers are those of go.laravel.com v0.5.0.
+// function or an interface that one is given. Line numbers are those of go.laravel.com v0.5.0.
 package redis
 
 import (

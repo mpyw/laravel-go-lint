@@ -757,7 +757,7 @@ _ = auth.Via(func(r *web.Request) (*Member, error) {
 ```
 
 </td>
-<td>The guard finds the user that its route names, so its 404 may be meant, as that of <code>FromRoute</code> is. A guard that gives <code>r</code> to a function of yours isn't read either, since that function may read the route</td>
+<td>The guard finds the user that its route names, so its 404 may be meant, as that of <code>FromRoute</code> is. A guard that reads the host, as of a <code>{account}.example.com</code> domain, or <code>r.Value</code> isn't read either. Nor is one that gives <code>r</code> or <code>r.Context()</code> to a function that isn't Laravel's, since that function may read the route</td>
 </tr>
 <tr>
 <td>
@@ -780,7 +780,7 @@ _ = auth.Via(func(r *web.Request) (*Member, error) {
 </tbody>
 </table>
 
-A method that its package calls itself, or calls on an interface, isn't read, since the caller may pass its error to `auth.Found`. Nor is one that the package with the `laravel.Users` calls. A type that `laravel.Users` is never given has no report, such as one that another type wraps, and neither has one that it is given as an interface. Nor is a query after a call that takes the context, such as `Exists`, `Get`, or a function of yours, since the user may be known to be there. A guard may look up another model first, such as a token. The cases are in [`lookup`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/lookup.go) and the packages in [its folder](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/lookup).
+A method that its package calls itself, or calls on an interface, isn't read, since the caller may pass its error to `auth.Found`. A call in a test doesn't count. Nor is one that the package with the `laravel.Users` calls. A type that `laravel.Users` is never given has no report, such as one that another type wraps, and neither has one that it is given as an interface. Nor is a query after a call that takes the context, such as `Exists`, `Get`, or a function of yours, since the user may be known to be there. A guard may look up another model first, such as a token. The cases are in [`lookup`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/lookup/lookup.go) and the packages in [its folder](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/lookup).
 
 ## What is still planned
 

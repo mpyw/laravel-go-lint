@@ -81,7 +81,7 @@ func check(pass *analysis.Pass) (reports Reports) {
 		reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), Message: fmt.Sprintf(words[field], subject, where)})
 	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	rebuilt := builtAgain(pass, in)
+	rebuilt, rebuiltInTests := builtAgain(pass, in, false), builtAgain(pass, in, true)
 	handedOver := senders(pass, in, rebuilt)
 	facts := map[*types.Func]Fact{}
 	for cur := range in.Root().Preorder((*ast.CompositeLit)(nil)) {
@@ -90,10 +90,14 @@ func check(pass *analysis.Pass) (reports Reports) {
 			continue
 		}
 		cur = unparenthesized(cur)
+		again := rebuilt
+		if dispatch.InTest(pass, lit.Pos()) {
+			again = rebuiltInTests
+		}
 		fn := returner(pass, cur)
-		certain := fn == nil && handed(pass, cur, rebuilt) ||
+		certain := fn == nil && handed(pass, cur, again) ||
 			fn != nil && slices.ContainsFunc(handedOver, func(s sender) bool { return s.fn == fn })
-		if !certain && (fn == nil || rebuilt(fn)) {
+		if !certain && (fn == nil || again(fn)) {
 			continue
 		}
 		for _, lost := range lostOf(pass, lit) {
@@ -289,12 +293,16 @@ func builds(signature *types.Signature) bool {
 // builtAgain returns a function that reports whether the package may build what a function
 // returns itself, and change the message before the framework gets it: it refers to that
 // Build method, or it opens some mail.Mailable, which may be any. For nil, only the second
-// counts. It opens one with a
-// Build of an interface, as a mailable that wraps another does, or with a type assertion.
-func builtAgain(pass *analysis.Pass, in *inspector.Inspector) func(*types.Func) bool {
+// counts. It opens one with a Build of an interface, as a mailable that wraps another
+// does, or with a type assertion. What the package's tests build counts only with inTests,
+// for an email that a test makes: a test of the application's emails only looks at them.
+func builtAgain(pass *analysis.Pass, in *inspector.Inspector, inTests bool) func(*types.Func) bool {
 	used := map[*types.Func]bool{}
 	anyOf := false
 	in.Preorder([]ast.Node{(*ast.SelectorExpr)(nil), (*ast.TypeAssertExpr)(nil)}, func(n ast.Node) {
+		if !inTests && dispatch.InTest(pass, n.Pos()) {
+			return
+		}
 		switch n := n.(type) {
 		case *ast.SelectorExpr:
 			fn, ok := pass.TypesInfo.Uses[n.Sel].(*types.Func)

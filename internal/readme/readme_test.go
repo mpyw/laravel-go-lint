@@ -1301,16 +1301,17 @@ func lineOf(t *testing.T, path string, line int) string {
 	return strings.Split(string(src), "\n")[line-1]
 }
 
-func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
-	es := examples(t)
-	if len(es) < 43 {
-		t.Fatalf("found only %d examples in the README and the docs pages", len(es))
-	}
+// makeFolder makes a folder in testdata for the test, and returns both. The go command
+// leaves it out of ./..., since its name starts with _, so a test of another package that
+// loads ./... there at the same time doesn't find it half made or half removed. Each
+// package in it has to be named.
+func makeFolder(t *testing.T, name string) (testdata, dir string) {
+	t.Helper()
 	testdata, err := filepath.Abs("../../testdata")
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir, err := os.MkdirTemp(testdata, "readme")
+	dir, err = os.MkdirTemp(testdata, "_"+name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1319,17 +1320,45 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 			t.Error(err)
 		}
 	})
+
+	return testdata, dir
+}
+
+func TestOtherTestsDoNotListAFolderOfThisOne(t *testing.T) {
+	testdata, dir := makeFolder(t, "readme")
+	if err := os.WriteFile(filepath.Join(dir, "made.go"), []byte("package made\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for pattern, want := range map[string]bool{"./...": false, "./" + filepath.Base(dir): true} {
+		pkgs, err := packages.Load(&packages.Config{Mode: packages.NeedName, Dir: testdata}, pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := slices.ContainsFunc(pkgs, func(p *packages.Package) bool { return p.Name == "made" }); got != want {
+			t.Errorf("%s lists the folder: %t, not %t", pattern, got, want)
+		}
+	}
+}
+
+func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
+	es := examples(t)
+	if len(es) < 43 {
+		t.Fatalf("found only %d examples in the README and the docs pages", len(es))
+	}
+	testdata, dir := makeFolder(t, "readme")
 	type span struct {
 		path       string
 		start, end int
 	}
 	spans := make([]span, len(es))
+	patterns := make([]string, len(es))
 	for i, e := range es {
 		path, start, end := write(t, dir, i, e)
 		spans[i] = span{path, start, end}
+		patterns[i] = "./" + filepath.Base(dir) + "/" + filepath.Base(filepath.Dir(path))
 	}
 	cfg := &packages.Config{Mode: packages.LoadAllSyntax, Dir: testdata, Tests: false}
-	pkgs, err := packages.Load(cfg, "./"+filepath.Base(dir)+"/...")
+	pkgs, err := packages.Load(cfg, patterns...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1346,6 +1375,9 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 	})
 	if t.Failed() {
 		t.FailNow()
+	}
+	if len(pkgs) != len(es) {
+		t.Fatalf("%d examples have %d packages", len(es), len(pkgs))
 	}
 	reports, err := analyze(analyzers.All, pkgs)
 	if err != nil {
@@ -1445,19 +1477,7 @@ func TestREADMEOverviewIsTheOutput(t *testing.T) {
 		}
 		want = append(want, o[1]+": "+o[2])
 	}
-	testdata, err := filepath.Abs("../../testdata")
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir, err := os.MkdirTemp(testdata, "overview")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := os.RemoveAll(dir); err != nil {
-			t.Error(err)
-		}
-	})
+	testdata, dir := makeFolder(t, "overview")
 	if err := os.MkdirAll(filepath.Join(dir, "app"), 0o755); err != nil {
 		t.Fatal(err)
 	}

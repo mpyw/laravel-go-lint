@@ -1308,7 +1308,7 @@ _ = mail.To(customer).Send(r, message)
 ```
 
 </td>
-<td>The message is in a variable, which other code may change. So may the caller of a function that returns a <code>mail.Message</code>, and a <code>Build</code> method that its package calls itself isn't read, nor one that the package that sends the email calls. In a package that calls <code>Build</code> on an interface, as a mailable that wraps another does, or reads a <code>mail.Mailable</code> with a type assertion, only a literal that is given to a function of Laravel is read</td>
+<td>The message is in a variable, which other code may change. So may the caller of a function that returns a <code>mail.Message</code>, and a <code>Build</code> method that its package calls itself isn't read, nor one that the package that sends the email calls. In a package that calls <code>Build</code> on an interface, as a mailable that wraps another does, or reads a <code>mail.Mailable</code> with a type assertion, only a literal that is given to a function of Laravel is read. What a test builds or reads doesn't count</td>
 </tr>
 </tbody>
 </table>

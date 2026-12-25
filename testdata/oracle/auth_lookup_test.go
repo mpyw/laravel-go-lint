@@ -107,6 +107,7 @@ func TestALookupThatGivesTheNotFoundErrorAnswers404(t *testing.T) {
 	check("Listed", lookup.Listed, request(lookup.Listed))
 	check("Refetched", lookup.Refetched, request(lookup.Refetched))
 	check("Queried", lookup.Queried, request(lookup.Queried))
+	check("Shortened", lookup.Shortened, request(lookup.Shortened))
 	check("Aliased", lookup.Aliased, request(lookup.Aliased))
 	check("Keys.Member", lookup.Keys.Member, request(lookup.Keys{}.Member))
 }
@@ -230,6 +231,37 @@ func TestAGuardThatGivesTheNotFoundErrorAnswers404(t *testing.T) {
 	insertToken(t, client)
 	for i := range guards {
 		client.GetJSON("/" + strconv.Itoa(i)).AssertStatus(404)
+	}
+}
+
+// TestAGuardOfADomainMeansIts404 sends requests to a route with a domain. The guards that
+// read the host find the member that it names, as the route's parameter does, and answer 404
+// for a host without one. So none has a want.
+func TestAGuardOfADomainMeansIts404(t *testing.T) {
+	for name, guard := range map[string]func(*web.Request) (*lookup.Member, error){
+		"Host": lookup.Domain, "Hostname": lookup.DomainName, "Root": lookup.DomainRoot,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if file, line := placeOf(guard); len(wantsAt(t, file, line)) > 0 {
+				t.Error("an analyzer reports the guard")
+			}
+			client := laraveltest.New(t, laravel.Options{
+				Config:  appConfig(),
+				Drivers: []db.Driver{sqlite.Driver},
+				Logger:  slog.New(slog.DiscardHandler),
+				Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
+					route.Domain("{account}.example.com").Middleware(auth.Via(guard)).Get("/", func(r *web.Request) *web.Response {
+						return web.Text(r.PathValue("account"))
+					})
+				}},
+			})
+			createTables(t, client, "members")
+			if _, err := db.Exec(client.Context(), "insert into members (id, email, password, banned) values (1, 'ann@example.com', '', 0)"); err != nil {
+				t.Fatal(err)
+			}
+			client.Get("http://ann.example.com/").AssertStatus(200).AssertSee("ann")
+			client.Get("http://bob.example.com/").AssertStatus(404)
+		})
 	}
 }
 

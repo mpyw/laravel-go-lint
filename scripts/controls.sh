@@ -1001,6 +1001,9 @@ control "a diff may take all the code away" internal/readme/readme_test.go \
 control "an analyzer that fails is silent" internal/readme/readme_test.go \
     's/if act\.Err != nil \{/if false {/' \
     go test -count=1 -run TestAnalyzeGivesTheErrorOfAnAnalyzer ./internal/readme
+control "other tests list the folders of the examples" internal/readme/readme_test.go \
+    's/"_"\+name/name/' \
+    go test -count=1 -run TestOtherTestsDoNotList ./internal/readme
 control "the README names another framework version" README.md \
     's/mirror `go\.laravel\.com` `v0\.5\.0`/mirror `go.laravel.com` `v0.3.0`/' \
     go test -count=1 -run Version ./internal/readme
@@ -7827,6 +7830,33 @@ control "a guard's function value reads no path" internal/auth/lookup/lookup.go 
 control "a guard that keeps its request reads no path" internal/auth/lookup/lookup.go \
     's/(default:\n\t\t\tmay = )true/$1may/' \
     go test -count=1 ./authlookup
+control "a guard that reads the host means no 404" internal/auth/lookup/lookup.go \
+    's/"Host"(, |\})/$1 eq "}" ? "}" : ""/e' \
+    go test -count=1 ./authlookup
+control "a guard that reads the hostname means no 404" internal/auth/lookup/lookup.go \
+    's/"Hostname"(, |\})/$1 eq "}" ? "}" : ""/e' \
+    go test -count=1 ./authlookup
+control "a guard that reads the host's URL means no 404" internal/auth/lookup/lookup.go \
+    's/"Root"(, |\})/$1 eq "}" ? "}" : ""/e' \
+    go test -count=1 ./authlookup
+control "a guard that reads the value of a middleware means no 404" internal/auth/lookup/lookup.go \
+    's/"Value"(, |\})/$1 eq "}" ? "}" : ""/e' \
+    go test -count=1 ./authlookup
+control "a function that gets a guard's context reads no path" internal/auth/lookup/lookup.go \
+    's/!request && !isContext\(info\.Types\[expr\]\)/!request/' \
+    go test -count=1 ./authlookup
+control "a guard's context in a variable of its own is out of sight" internal/auth/lookup/lookup.go \
+    's/request \|\| parent\.Tok != token\.DEFINE/true/' \
+    go test -count=1 ./authlookup
+control "a guard's context in a variable of the package is in sight" internal/auth/lookup/lookup.go \
+    's/ \|\| parent\.Tok != token\.DEFINE/ || parent == nil/' \
+    go test -count=1 ./authlookup
+control "a guard's request in another variable is in sight" internal/auth/lookup/lookup.go \
+    's/may \|\| request \|\| parent\.Tok/may || parent.Tok/' \
+    go test -count=1 ./authlookup
+control "a lookup that a test calls is the package's" internal/auth/lookup/lookup.go \
+    's/!ok \|\| dispatch\.InTest\(pass, n\.Pos\(\)\)/!ok/' \
+    go test -count=1 ./authlookup
 control "a guard whose result has another name isn't read" internal/auth/lookup/lookup.go \
     's/types\.Unalias\(results\.At\(0\)\.Type\(\)\)/results.At(0).Type()/' \
     go test -count=1 ./authlookup
@@ -11380,7 +11410,7 @@ control "a Build that the package calls is read" internal/event/body/body.go \
     's/return anyOf \|\| used\[method\]/return anyOf/' \
     go test -count=1 ./mailbody
 control "a Build that its package calls has a fact" internal/event/body/body.go \
-    's/\(fn == nil \|\| rebuilt\(fn\)\)/fn == nil/' \
+    's/\(fn == nil \|\| again\(fn\)\)/fn == nil/' \
     go test -count=1 ./mailbody
 control "an email that another package sends has no fact" internal/event/body/body.go \
     's/pass\.ExportObjectFact\(fn, &fact\)/_, _ = fn, fact/' \
@@ -11411,6 +11441,12 @@ control "a mailable that a type assertion reads is sent as it is" internal/event
     go test -count=1 ./mailbody
 control "the Mail of a notification that is read is sent as it is" internal/event/body/body.go \
     's/!rebuilt\(nil\) && //' \
+    go test -count=1 ./mailbody
+control "an email that a test builds is changed" internal/event/body/body.go \
+    's/!inTests && dispatch\.InTest\(pass, n\.Pos\(\)\)/!inTests \&\& false/' \
+    go test -count=1 ./mailbody
+control "an email that a test makes and reads is sent as it is" internal/event/body/body.go \
+    's/again = rebuiltInTests/_ = rebuiltInTests/' \
     go test -count=1 ./mailbody
 control "a body with a want is sent" testdata/event/mailbody/mailbody.go \
     's/View: view, HTML: draft/View: "", HTML: draft/' \

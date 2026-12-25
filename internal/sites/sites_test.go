@@ -922,7 +922,7 @@ var (
 	patternRE = regexp.MustCompile("`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"")
 	wantRE    = regexp.MustCompile(`// want ((?:(?:` + patternRE.String() + `)[ \t]*)+)`)
 	// temporaryRE matches the name of a folder that a test makes in testdata.
-	temporaryRE = regexp.MustCompile(`^(readme|overview)[0-9]+$`)
+	temporaryRE = regexp.MustCompile(`^_(readme|overview)[0-9]+$`)
 )
 
 // readWants gives each pattern of each analyzer's wants in testdata, but for

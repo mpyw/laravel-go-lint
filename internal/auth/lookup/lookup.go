@@ -101,7 +101,7 @@ func check(pass *analysis.Pass) (reports Reports) {
 		reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), Message: fmt.Sprintf(message, words[kind], subject, fix)})
 	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	called := calls(pass.TypesInfo, in)
+	called := calls(pass, in)
 	given := registered(pass, in)
 	for _, found := range lookups(pass, in, called) {
 		faults := faultsOf(pass.TypesInfo, found)
@@ -204,15 +204,15 @@ func lookups(pass *analysis.Pass, in *inspector.Inspector, called func(*types.Fu
 	return found
 }
 
-// calls returns a function that reports whether the package refers to a lookup itself, by
-// its own type or by an interface, such as auth.Users. What calls one may give its error
-// to auth.Found.
-func calls(info *types.Info, in *inspector.Inspector) func(*types.Func) bool {
+// calls returns a function that reports whether the package refers to a lookup itself
+// outside its tests, by its own type or by an interface, such as auth.Users. What calls one
+// may give its error to auth.Found. A test may only look at what it gives.
+func calls(pass *analysis.Pass, in *inspector.Inspector) func(*types.Func) bool {
 	methods := map[*types.Func]bool{}
 	names := map[string]bool{}
 	in.Preorder([]ast.Node{(*ast.SelectorExpr)(nil)}, func(n ast.Node) {
-		fn, ok := info.Uses[n.(*ast.SelectorExpr).Sel].(*types.Func)
-		if !ok {
+		fn, ok := pass.TypesInfo.Uses[n.(*ast.SelectorExpr).Sel].(*types.Func)
+		if !ok || dispatch.InTest(pass, n.Pos()) {
 			return
 		}
 		methods[fn.Origin()] = true
@@ -311,28 +311,36 @@ func faultOf(info *types.Info, found lookup, query *ast.AssignStmt, after []ast.
 	return []fault{{at, fix}}
 }
 
-// ofRoute are the fields and methods of a request that tell of its route or its path.
-var ofRoute = []string{"PathValue", "PathInt", "Pattern", "RequestURI", "Route", "RouteField", "RouteIs", "FullURL", "FullURLWithQuery", "FullURLWithoutQuery"}
+// ofRoute are the fields and methods of a request, and of its context, that may tell of its
+// route: of its path, of its host, whose parts a route's domain names, or of what a
+// middleware keeps in the context.
+var ofRoute = []string{"PathValue", "PathInt", "Pattern", "RequestURI", "Route", "RouteField", "RouteIs", "FullURL", "FullURLWithQuery", "FullURLWithoutQuery", "Host", "Hostname", "Root", "Value"}
 
 // mayReadRoute reports whether body may read a parameter of its route: it does so itself,
-// or it lets a request out of sight, to a function that isn't the framework's or into a
-// variable.
+// or it lets a request or its context out of sight, to a function that isn't the framework's
+// or into a variable. A variable that := makes of a context is read where it is used.
 func mayReadRoute(info *types.Info, body *ast.BlockStmt) bool {
 	may := false
 	ast.PreorderStack(body, nil, func(n ast.Node, stack []ast.Node) bool {
 		expr, ok := n.(ast.Expr)
-		if !ok || !isRequest(info.TypeOf(expr)) {
+		if !ok {
+			return true
+		}
+		request := isRequest(info.TypeOf(expr))
+		if !request && !isContext(info.Types[expr]) {
 			return true
 		}
 		switch parent := stack[len(stack)-1].(type) {
 		case *ast.ParenExpr:
-			// The parentheses are a request too.
+			// The parentheses are a request or a context too.
 		case *ast.SelectorExpr:
 			may = may || slices.Contains(ofRoute, parent.Sel.Name) || parent.Sel.Name == "URL" && !readsQuery(stack)
 		case *ast.CallExpr:
 			fn := typeutil.StaticCallee(info, parent)
 			read, _ := pathvalue.Of(info, parent)
 			may = may || read.Func != "" || fn == nil || !strings.HasPrefix(fn.Pkg().Path()+"/", framework+"/")
+		case *ast.AssignStmt:
+			may = may || request || parent.Tok != token.DEFINE
 		default:
 			may = true
 		}
@@ -360,6 +368,11 @@ func isRequest(t types.Type) bool {
 	name := types.TypeString(types.Unalias(pointer.Elem()), nil)
 
 	return name == framework+"/web.Request" || name == "net/http.Request"
+}
+
+// isContext reports whether an expression is a value of context.Context.
+func isContext(tv types.TypeAndValue) bool {
+	return tv.IsValue() && types.TypeString(types.Unalias(tv.Type), nil) == "context.Context"
 }
 
 // finds returns T when value is a call that gives one T, or a *db.NotFoundError when there
