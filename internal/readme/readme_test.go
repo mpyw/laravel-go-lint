@@ -843,7 +843,21 @@ func authorize(*web.Request) (bool, error) { return false, nil }
 func mayView(*web.Request) (bool, error)   { return false, nil }
 func isStaff(*web.Request) (bool, error)   { return false, nil }
 
+type Approve struct{ InvoiceID int64 }
+
+type Refund struct{ InvoiceID int64 }
+
+func (Approve) Handle(context.Context, *slack.Interaction) error { return nil }
+func (Refund) Handle(context.Context, *slack.Interaction) error  { return nil }
+
+func listedActions() []slack.Action { return nil }
+
 var (
+	customer mail.Address
+	shipped  mail.Message
+	paid     notification.Notification[mail.Address]
+	_        = listedActions
+
 	_ context.Context
 	_ time.Time
 	_ laravel.Listener
@@ -867,11 +881,15 @@ var (
 const infraPreamble = `package %s
 
 import (
+	"context"
 	"fmt"
 	"path"
 	"slices"
 	"strings"
+	"time"
 
+	"go.laravel.com/cache"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/numeric"
 	"go.laravel.com/storage"
@@ -880,6 +898,7 @@ import (
 
 type Form struct{ Avatar *web.Upload }
 
+func generate(context.Context) error { return nil }
 type Bill struct{ Total numeric.Decimal }
 
 var (
@@ -897,6 +916,10 @@ var (
 	_      = strings.TrimPrefix
 	_      numeric.Decimal
 	_      storage.File
+	_      time.Duration
+	_      cache.Cache
+	_      db.Values
+	_      = generate
 	_      *web.Request
 )
 

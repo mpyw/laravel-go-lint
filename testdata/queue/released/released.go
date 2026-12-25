@@ -41,7 +41,7 @@ func (Only) Handle(context.Context) error {
 
 // JobOptions gives the job one try.
 func (Only) JobOptions() queue.Options {
-	return queue.Options{Queue: "slow", Tries: 1, MaxErrors: 1}
+	return queue.Options{Queue: "slow", Tries: 1, MaxErrors: 3}
 }
 
 // Once is embedded for its options.

@@ -9454,6 +9454,228 @@ control --in-place "a listener for a pointer to a user has no want" testdata/eve
 control --in-place "a listener for a user has a want" testdata/event/signedin/signedin.go \
     's/(return laravel\.Listen\(run\[LoggedIn\]\) \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestAListenerForAPointersUserNeverRuns ./oracle'
+# The locks, the messages that are sent at once, and the Slack actions: the cachelock,
+# queuedmessage, and slackaction analyzers.
+control "a lock of a test has a report" internal/infra/lock/lock.go \
+    's/if !dispatch\.InTest\(c\.pass, n\.Pos\(\)\) \{/if !dispatch.InTest(c.pass, n.Pos()) || true {/' \
+    go test -count=1 ./cachelock
+control "a lock of a named store isn't read" internal/infra/lock/lock.go \
+    's/== cache\+"Lock" \|\| fn\.FullName\(\) == "[^"]*"/== cache+"Lock"/' \
+    go test -count=1 ./cachelock
+control "a lock that nobody takes needs a lifetime" internal/infra/lock/lock.go \
+    's/return !slices\.Contains\(idle, u\.method\)/return true/' \
+    go test -count=1 ./cachelock
+control "a lifetime with a unit has none" internal/infra/lock/lock.go \
+    's/if unit \|\| time/if time/' \
+    go test -count=1 ./cachelock
+control "a long lifetime in nanoseconds has no unit" internal/infra/lock/lock.go \
+    's/>= time\.Millisecond \{/>= time.Hour {/' \
+    go test -count=1 ./cachelock
+control "a lifetime below zero is short" internal/infra/lock/lock.go \
+    's/short > 0/short != 0/g' \
+    go test -count=1 ./cachelock
+control "one call that gives the arguments of a lock has several" internal/infra/lock/lock.go \
+    's/if at >= len\(call\.Args\) \{/if false {/' \
+    go test -count=1 ./cachelock
+control "the lifetime of RefreshFor isn't read" internal/infra/lock/lock.go \
+    's/== held\+"RefreshFor"/== held+"Refresh"/' \
+    go test -count=1 ./cachelock
+control "the wait of BlockRun isn't one" internal/infra/lock/lock.go \
+    's/\t\theld \+ "BlockRun": 1,\n//' \
+    go test -count=1 ./internal/infra/lock
+control "Refresh doesn't take a lock" internal/infra/lock/lock.go \
+    's/"BlockRun", "Refresh", /"BlockRun", /' \
+    go test -count=1 ./internal/infra/lock
+control "a lock that another function gets is still free" internal/infra/lock/lock.go \
+    's/(u\.method != "ForceRelease":\n\t+)return/$1continue/' \
+    go test -count=1 ./cachelock
+control "a lock of the whole package is one function's" internal/infra/lock/lock.go \
+    's/ && v\.Parent\(\) != c\.pass\.Pkg\.Scope\(\)//' \
+    go test -count=1 ./cachelock
+control "a lock that a function is given is new" internal/infra/lock/lock.go \
+    's/ && c\.made\[v\] != nil//' \
+    go test -count=1 ./cachelock
+control "a restored lock is new" internal/infra/lock/lock.go \
+    's/call != nil && c\.isNew\(call\)/call != nil/' \
+    go test -count=1 ./cachelock
+control "one Acquire of two is the only one" internal/infra/lock/lock.go \
+    's/if len\(took\) != 1 \|\|/if len(took) == 0 ||/' \
+    go test -count=1 ./cachelock
+control "a mark that is never released guards work" internal/infra/lock/lock.go \
+    's/ \|\| len\(released\) == 0 \|\| / || /' \
+    go test -count=1 ./cachelock
+control "an Acquire on a line of its own is read" internal/infra/lock/lock.go \
+    's/\(alone \|\| dropsFirst\(took\[0\]\.around\)\)/dropsFirst(took[0].around)/' \
+    go test -count=1 ./cachelock
+control "a named result of an Acquire is dropped" internal/infra/lock/lock.go \
+    's/return ok && id\.Name == "_"/return ok \&\& id != nil/' \
+    go test -count=1 ./cachelock
+control "an Acquire whose results are dropped on purpose has a report" internal/infra/lock/lock.go \
+    's/ && !blank\(assign\.Lhs\[1\]\)//' \
+    go test -count=1 ./cachelock
+control "a restored lock is taken by an Acquire" internal/infra/lock/lock.go \
+    's/ \|\| c\.restored\[v\] \{/ {/' \
+    go test -count=1 ./cachelock
+control "a Block whose error is dropped on purpose has a report" internal/infra/lock/lock.go \
+    's/case took\[0\]\.method == "Block" && alone:/case took[0].method == "Block":/' \
+    go test -count=1 ./cachelock
+control "the parentheses around a lock hide its use" internal/infra/lock/lock.go \
+    's/if _, ok := stack\[i-1\]\.\(\*ast\.ParenExpr\); !ok \{/if _, ok := stack[i-1].(*ast.ParenExpr); !ok || true {/' \
+    go test -count=1 ./cachelock
+control "a call that gives two values gives the second alone" internal/infra/lock/lock.go \
+    's/if i < 0 \|\| len\(names\) != len\(values\) \{/if i < 0 {/' \
+    go test -count=1 ./cachelock
+control "a method of a lock that a call is given is called" internal/infra/lock/lock.go \
+    's/if !ok \|\| call\.Fun != stack\[i\] \{/if !ok {/' \
+    go test -count=1 ./cachelock
+control --in-place "a lifetime without a unit has no want" testdata/infra/locked/locked.go \
+    's/(Lock\(Name, 1\)\.Block\(ctx, time\.Second\) \},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestALockWithoutAUnitKeepsNobodyOut ./oracle'
+control --in-place "a lifetime with a unit has a want" testdata/infra/locked/locked.go \
+    's/(Lock\(Name, brief\)\.Block\(ctx, time\.Second\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestALockWithoutAUnitKeepsNobodyOut ./oracle'
+control --in-place "a wait without a unit has no want" testdata/infra/locked/locked.go \
+    's/(Block\(ctx, 5\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAWaitWithoutAUnitFails ./oracle'
+control --in-place "a release by another lock has no want" testdata/infra/locked/locked.go \
+    's/(defer cache\.Lock\(Name, time\.Minute\)\.Release\(ctx\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReleaseByAnotherLockFreesNothing ./oracle'
+control --in-place "work without the lock has no want" testdata/infra/locked/locked.go \
+    's/(_, err := lock\.Acquire\(ctx\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkRunsWithoutTheLock ./oracle'
+control --in-place "work with the lock has a want" testdata/infra/locked/locked.go \
+    's/(ok, err := lock\.Acquire\(ctx\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestWorkRunsWithoutTheLock ./oracle'
+control "the storage page shows a lock's report that cachelock doesn't give" docs/infra.md \
+    's/<code>this wait of 5ns is over/<code>this wait of 6ns is over/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "a text message has no queue" internal/event/placement/placement.go \
+    's/\t"go\.laravel\.com\/sms": [^\n]*\n//' \
+    go test -count=1 ./queuedmessage
+control "any call before Send places a message" internal/event/placement/placement.go \
+    's/if slices\.Contains\(setters, fn\.Name\(\)\) && /if /' \
+    go test -count=1 ./queuedmessage
+control "a delay of zero is lost" internal/event/placement/placement.go \
+    's/ && !zero\(info\.Types\[call\.Args\[0\]\]\.Value\)//' \
+    go test -count=1 ./queuedmessage
+control "the empty queue is a queue" internal/event/placement/placement.go \
+    's/return constant\.StringVal\(value\) == ""/return false/' \
+    go test -count=1 ./queuedmessage
+control "the delays of a test are read" internal/event/placement/placement.go \
+    's/ \|\| dispatch\.InTest\(pass, call\.Pos\(\)\)/ || dispatch.InTest(pass, call.Pos()) \&\& false/' \
+    go test -count=1 ./queuedmessage
+control "the calls before Send are named from the last" internal/event/placement/placement.go \
+    's/\tslices\.Reverse\(names\)\n//' \
+    go test -count=1 ./queuedmessage
+control "two calls before Send are one" internal/event/placement/placement.go \
+    's/if len\(names\) == 1 \{/if true {/' \
+    go test -count=1 ./queuedmessage
+control "the fix for a SendAll is Queue" internal/event/placement/placement.go \
+    's/"Queue" \+ strings\.TrimPrefix\(fn\.Name\(\), "Send"\)/"Queue"/' \
+    go test -count=1 ./queuedmessage
+control "OnQueue doesn't place a message" internal/event/placement/placement.go \
+    's/"OnConnection", "OnQueue"\}/"OnConnection"}/' \
+    go test -count=1 ./internal/event/placement
+control --in-place "a delayed email that is sent has no want" testdata/event/delayed/delayed.go \
+    's/(Delay\(10 ?\* ?time\.Minute\)\.Send\(ctx, welcome\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMessageWithADelayIsSentAtOnce ./oracle'
+control --in-place "a queued email has a want" testdata/event/delayed/delayed.go \
+    's/(Delay\(soon\)\.Queue\(ctx, welcome\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMessageWithADelayIsSentAtOnce ./oracle'
+control "a package without Slack isn't read for its options" internal/event/action/action.go \
+    's/return p\.Path\(\) == "go\.laravel\.com" \|\| /return /' \
+    go test -count=1 ./slackaction
+control "the name of another package's action isn't known" internal/event/action/action.go \
+    's/r\.names\[name\.Method\] = name\.Returns/_ = name/' \
+    go test -count=1 ./slackaction
+control "an ActionName without a body returns a name" internal/event/action/action.go \
+    's/if fd\.Body == nil \|\| len\(fd\.Body\.List\) == 0 \{/if fd.Body == nil {/' \
+    go test -count=1 ./slackaction
+control "a bare return of an ActionName has a value" internal/event/action/action.go \
+    's/if !ok \|\| len\(result\.Results\) != 1 \{/if !ok {/' \
+    go test -count=1 ./slackaction
+control "a number is a name of an action" internal/event/action/action.go \
+    's/ \|\| value\.Kind\(\) != constant\.String//' \
+    go test -count=1 ./slackaction
+control "a computed name of an action is a constant" internal/event/action/action.go \
+    's/if value == nil \|\| value/if value != nil \&\& value/' \
+    go test -count=1 ./slackaction
+control "a list of actions that init adds to is whole" internal/event/action/action.go \
+    's/variable\.Changed\(r\.pass\.TypesInfo, f, v\)/variable.Changed(r.pass.TypesInfo, f, v) \&\& false/' \
+    go test -count=1 ./slackaction
+control "a button of a test is posted" internal/event/action/action.go \
+    's/if dispatch\.InTest\(r\.pass, n\.Pos\(\)\) \{/if dispatch.InTest(r.pass, n.Pos()) \&\& false {/' \
+    go test -count=1 ./slackaction
+control "a list that is assigned later is whole" internal/event/action/action.go \
+    's/selector\.Sel\.Name == field && isList/selector.Sel.Name == "" \&\& isList/' \
+    go test -count=1 ./slackaction
+control "a spread list of actions is one action" internal/event/action/action.go \
+    's/if call\.Ellipsis != token\.NoPos \{/if call.Ellipsis == token.NoPos {/' \
+    go test -count=1 ./slackaction
+control "a package lists no actions" internal/event/action/action.go \
+    's/"\(\*go\.laravel\.com\.Registrar\)\."\+field/"(*go.laravel.com.Registrar)."/' \
+    go test -count=1 ./slackaction
+control "the options of a command answer clicks" internal/event/action/action.go \
+    's/\} else if value\(lit, "Routes"\) != nil \{/} else {/' \
+    go test -count=1 ./slackaction
+control "an action of any type is known" internal/event/action/action.go \
+    's/if types\.IsInterface\(t\) \|\| r\.name\(t\) == "" \{\n(\t+return names)/if r.name(t) == "" {\n$1/' \
+    go test -count=1 ./slackaction
+control "a listed action without a known name is another" internal/event/action/action.go \
+    's/if types\.IsInterface\(t\) \|\| r\.name\(t\) == "" \{\n(\t+return names)/if types.IsInterface(t) {\n$1/' \
+    go test -count=1 ./slackaction
+control "a nil list of actions isn't known" internal/event/action/action.go \
+    's/if r\.pass\.TypesInfo\.Types\[e\]\.IsNil\(\) \{/if false {/' \
+    go test -count=1 ./slackaction
+control "a list of another package isn't found" internal/event/action/action.go \
+    's/\t\tid = selector\.Sel\n/\t\t_ = selector\n/' \
+    go test -count=1 ./slackaction
+control "one unknown list leaves the others certain" internal/event/action/action.go \
+    's/\t\tif p\.Unknown \{\n/\t\tif false {\n/' \
+    go test -count=1 ./slackaction
+control "a button without an application does nothing" internal/event/action/action.go \
+    's/case listed\[used\.Name\] \|\| !app:/case listed[used.Name]:/' \
+    go test -count=1 ./slackaction
+control "a button is reported in another package" internal/event/action/action.go \
+    's/case p\.Path == r\.own\.Path:/case used.at != nil:/' \
+    go test -count=1 ./internal/event/action
+control "each button of an action has a report" internal/event/action/action.go \
+    's/\t\tlisted\[used\.Name\] = true\n//' \
+    go test -count=1 ./slackaction
+control "the fix lists an action in a package that can't import it" internal/event/action/action.go \
+    's/if r\.at != nil \{\n\t+words/if true {\n\t\t\twords/' \
+    go test -count=1 ./slackaction
+control "an action of a type without a name has a declaration" internal/event/action/action.go \
+    's/\tif !ok \{\n\t\treturn\n\t\}\n\tfix := /\t_ = ok\n\tfix := /' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "a pointer to an action has a name of its own" internal/event/action/action.go \
+    's/return strings\.TrimPrefix\(jobtype\.Name\(t\), "\*"\)/return strings.TrimPrefix(jobtype.Name(t), "")/' \
+    go test -count=1 ./slackaction
+control "an ActionName with an argument names an action" internal/event/action/action.go \
+    's/jobtype\.Signature\(t, naming\) == "\(\) string"/jobtype.Signature(t, naming) != ""/' \
+    go test -count=1 ./slackaction
+control "the fix lists a value for a pointer" internal/event/action/action.go \
+    's/star, elem = "&", pointer\.Elem\(\)/star, elem = "", pointer.Elem()/' \
+    go test -count=1 ./slackaction
+control "the fix names an unexported action" internal/event/action/action.go \
+    's/ && named\.Obj\(\)\.Exported\(\)/ \&\& named != nil/' \
+    go test -count=1 ./slackaction
+control "the fix writes a number as a struct" internal/event/action/action.go \
+    's/if _, ok := elem\.Underlying\(\)\.\(\*types\.Struct\); ok && /if /' \
+    go test -count=1 ./slackaction
+control "a users menu has no action" internal/event/action/action.go \
+    's/, slack \+ "UsersSelect"\}/}/' \
+    go test -count=1 ./internal/event/action
+control "a package passes on nothing of its imports" internal/event/action/action.go \
+    's/pass\.ExportPackageFact\(&Fact\{all\}\)/pass.ExportPackageFact(\&Fact{[]Package{r.own}})/' \
+    go test -count=1 ./internal/event/action
+control --in-place "an unlisted action has no want" testdata/event/clicked/routed/routed.go \
+    's/return laravel\.Options\{ \/\/ want[^\n]*/return laravel.Options{ \/\/ want `^the application has actions.Approve`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAClickOnAnUnlistedActionDoesNothing ./oracle'
+control "the events page shows an action's report that slackaction doesn't give" docs/events.md \
+    's/has requests\.Refund: add/has requests.Approve: add/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+# End of the locks and the messages.
 # The paths that a disk is given, and the texts that are read as a decimal: the
 # storagepath and numeric analyzers.
 control "a method of a disk takes no path" internal/infra/path/path.go \
@@ -9578,23 +9800,47 @@ control "a switch without a value compares decimals" internal/infra/equality/equ
 control "a map compares no decimals" internal/infra/equality/equality.go \
     's/c\.report\(n, "this map"[^\n]*/_ = n/' \
     go test -count=1 ./numeric
-control "a comparison with the zero value is one of two amounts" internal/infra/equality/equality.go \
-    's/c\.unset\(at, what, x\)/c.report(at, what, c.pass.TypesInfo.TypeOf(x), "")/' \
+control "a comparison with a decimal's zero value is reported" internal/infra/equality/equality.go \
+    's/if c\.zero\(x\) \|\| c\.zero\(y\) \{/if false {/' \
     go test -count=1 ./numeric
 control "the zero value of a decimal is looked for on one side" internal/infra/equality/equality.go \
-    's/case c\.zero\(x\):/case false:/' \
+    's/if c\.zero\(x\) \|\| /if /' \
     go test -count=1 ./numeric
-control "a struct that was never set is a decimal of zero" internal/infra/equality/equality.go \
-    's/if isDecimal\(c\.pass\.TypesInfo\.TypeOf\(value\)\) \{/if true {/' \
+control "a struct is compared with its copy" internal/infra/equality/equality.go \
+    's/ && \(c\.copied\(x, y\) \|\| c\.copied\(y, x\)\) \{/ \&\& false {/' \
     go test -count=1 ./numeric
-control "two zero values are compared" internal/infra/equality/equality.go \
-    's/case c\.zero\(x\) && c\.zero\(y\):/case false:/' \
+control "the copy of a struct is on the left" internal/infra/equality/equality.go \
+    's/ \|\| c\.copied\(y, x\)\) \{/) {/' \
+    go test -count=1 ./numeric
+control "the copy of a struct is on the right" internal/infra/equality/equality.go \
+    's/\(c\.copied\(x, y\) \|\| /(/' \
+    go test -count=1 ./numeric
+control "an amount is compared with its copy" internal/infra/equality/equality.go \
+    's/path != "" && \(c\.copied/(c.copied/' \
+    go test -count=1 ./numeric
+control "a variable that starts with any value is a copy" internal/infra/equality/equality.go \
+    's/start != nil && types\.ExprString\(ast\.Unparen\(start\)\) == types\.ExprString\(ast\.Unparen\(y\)\)/start != nil/' \
+    go test -count=1 ./numeric
+control "a switch on a call has its call in each case" internal/infra/equality/equality.go \
+    's/case \*ast\.CallExpr:\n\t\t\tfound = true/case *ast.CallExpr:/' \
+    go test -count=1 ./numeric
+control "a switch on what a chan gives has its receive in each case" internal/infra/equality/equality.go \
+    's/n\.Op == token\.ARROW/false/' \
     go test -count=1 ./numeric
 control "a variable that gets an amount holds none" internal/infra/equality/equality.go \
-    's/(variable\.Changed\(c\.pass\.TypesInfo, file, v\)) \{/$1 \&\& false {/' \
+    's/if (variable\.Changed\(c\.pass\.TypesInfo, file, v\)) \|\|/if $1 \&\& false ||/' \
+    go test -count=1 ./numeric
+control "a variable that a method fills holds none" internal/infra/equality/equality.go \
+    's/ \|\| c\.pointed\(file, v\)//' \
+    go test -count=1 ./numeric
+control "any method of a variable fills it" internal/infra/equality/equality.go \
+    's/found = found \|\| pointer/found = pointer || true/' \
+    go test -count=1 ./numeric
+control "a variable that another package sees holds none" internal/infra/equality/equality.go \
+    's/if v\.Exported\(\) && [^\n]*\{/if false {/' \
     go test -count=1 ./numeric
 control "any variable holds the zero value of a decimal" internal/infra/equality/equality.go \
-    's/\|\| !c\.empty\[v\]/|| false/' \
+    's/return ok && start == nil && /return /' \
     go test -count=1 ./numeric
 control "a literal with an amount is the zero value" internal/infra/equality/equality.go \
     's/return len\(e\.Elts\) == 0/return true/' \
@@ -9656,9 +9902,6 @@ control "a type of its own is called a numeric.Decimal" internal/infra/equality/
 control --in-place "two amounts that == takes for different ones have no want" testdata/infra/equality/equality.go \
     's/(return a == b) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestEqualAmountsAreDifferentForGo ./oracle'
-control --in-place "a zero that == doesn't find has no want" testdata/infra/equality/equality.go \
-    's/(return d == zero) \/\/ want[^\n]*/$1/' \
-    sh -c 'cd testdata && go test -count=1 -run TestEqualAmountsAreDifferentForGo ./oracle'
 control --in-place "two amounts that are found equal have a want" testdata/infra/equality/equality.go \
     's/(return a\.Cmp\(b\) == 0 \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestEqualAmountsAreDifferentForGo ./oracle'
@@ -9703,6 +9946,9 @@ control "the literal of an empty Backoff is reported" internal/queue/unread/unre
     go test -count=1 ./queuejob
 control "a MaxErrors of one is reported" internal/queue/unread/unread.go \
     's/MakeInt64\(1\)\)/MakeInt64(0))/' \
+    go test -count=1 ./queuejob
+control "the options of a job that releases itself have a report of their own" internal/queue/unread/unread.go \
+    's/told\[fn\] \|\| //' \
     go test -count=1 ./queuejob
 control "a MaxErrors that isn't constant is read" internal/queue/unread/unread.go \
     's/value != nil && //' \
@@ -9753,16 +9999,19 @@ control "a session gives back no nil" internal/web/held/held.go \
     's/, types\.UntypedNil//' \
     go test -count=1 ./sessionvalue
 control "a session gives back any list" internal/web/held/held.go \
-    's/(case \*types\.Slice:\n\t\t)return isAny\(u\.Elem\(\)\)/$1return true/' \
+    's/(case \*types\.Slice:\n\t\t)return mayBe[^\n]*/$1return true/' \
+    go test -count=1 ./sessionvalue
+control "a type parameter is no type that a session gives back" internal/web/held/held.go \
+    's/return param \|\| /_ = param\n\treturn /' \
     go test -count=1 ./sessionvalue
 control "a session gives back a map with any key" internal/web/held/held.go \
-    's/types\.Identical\(u\.Key\(\), types\.Typ\[types\.String\]\) && isAny/isAny/' \
+    's/mayBe\(u\.Key\(\), types\.Typ\[types\.String\]\) && mayBe/mayBe/' \
     go test -count=1 ./sessionvalue
 control "a session gives back a map of any type" internal/web/held/held.go \
-    's/ && isAny\(u\.Elem\(\)\)//' \
+    's/(String\]\)) && mayBe\([^\n]*/$1/' \
     go test -count=1 ./sessionvalue
-control "a session value may have methods" internal/web/held/held.go \
-    's/i\.NumMethods\(\) == 0/i.NumMethods() >= 0/' \
+control "a session value is never an interface" internal/web/held/held.go \
+    's/return types\.IsInterface\(t\)/return false/' \
     go test -count=1 ./sessionvalue
 control "Value reads the old input" internal/web/held/held.go \
     's/get\.Sel\.Name == "Get" && //' \

@@ -11,6 +11,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
 	"github.com/mpyw/laravel-go-lint/broadcastchannel"
 	"github.com/mpyw/laravel-go-lint/builderresult"
+	"github.com/mpyw/laravel-go-lint/cachelock"
 	"github.com/mpyw/laravel-go-lint/consolecommand"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
@@ -25,6 +26,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/modeltag"
 	"github.com/mpyw/laravel-go-lint/notification"
 	"github.com/mpyw/laravel-go-lint/numeric"
+	"github.com/mpyw/laravel-go-lint/queuedmessage"
 	"github.com/mpyw/laravel-go-lint/queuejob"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
@@ -33,6 +35,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/searchquery"
 	"github.com/mpyw/laravel-go-lint/servicetype"
 	"github.com/mpyw/laravel-go-lint/sessionvalue"
+	"github.com/mpyw/laravel-go-lint/slackaction"
 	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
@@ -75,5 +78,8 @@ var All = []*analysis.Analyzer{
 	consolecommand.Analyzer,
 	keyvalue.Analyzer,
 	authresult.Analyzer,
+	cachelock.Analyzer,
+	queuedmessage.Analyzer,
+	slackaction.Analyzer,
 	sessionvalue.Analyzer,
 }

@@ -41,12 +41,33 @@ var comparers = map[string]comparer{
 // Run reports each comparison of two values that hold a Decimal, and each map with such
 // a key.
 func Run(pass *analysis.Pass) {
-	c := checker{pass, map[*types.Var]bool{}}
+	c := checker{pass, map[*types.Var]ast.Expr{}}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	in.Preorder([]ast.Node{(*ast.ValueSpec)(nil)}, func(n ast.Node) {
-		for _, name := range n.(*ast.ValueSpec).Names {
-			if v, ok := pass.TypesInfo.Defs[name].(*types.Var); ok && len(n.(*ast.ValueSpec).Values) == 0 {
-				c.empty[v] = true
+	in.Preorder([]ast.Node{(*ast.ValueSpec)(nil), (*ast.AssignStmt)(nil)}, func(n ast.Node) {
+		var names []ast.Expr
+		var values []ast.Expr
+		switch n := n.(type) {
+		case *ast.ValueSpec:
+			for _, name := range n.Names {
+				names = append(names, name)
+			}
+			values = n.Values
+		case *ast.AssignStmt:
+			names, values = n.Lhs, n.Rhs
+		}
+		for i, name := range names {
+			id, ok := name.(*ast.Ident)
+			if !ok {
+				continue
+			}
+			// An assignment defines only the names that are new.
+			v, ok := pass.TypesInfo.Defs[id].(*types.Var)
+			switch {
+			case !ok:
+			case len(values) == 0:
+				c.starts[v] = nil
+			case len(values) == len(names):
+				c.starts[v] = values[i]
 			}
 		}
 	})
@@ -75,54 +96,69 @@ func Run(pass *analysis.Pass) {
 
 type checker struct {
 	pass *analysis.Pass
-	// empty are the variables that are declared without a value.
-	empty map[*types.Var]bool
+	// starts has the value that each variable is declared with, or nil for one that is
+	// declared without a value.
+	starts map[*types.Var]ast.Expr
 }
 
-// compare reports at the code that compares x with y, which what names.
+// compare reports at the code that compares x with y, which what names. There is no
+// report where == may be meant: a comparison with the zero value asks whether anything was
+// ever set, and one of a struct with a copy that was made of it, whether anything was
+// assigned since.
 func (c checker) compare(at ast.Node, what string, x, y ast.Expr) {
-	switch {
-	case c.zero(x) && c.zero(y):
-		return
-	case c.zero(x):
-		c.unset(at, what, y)
-
-		return
-	case c.zero(y):
-		c.unset(at, what, x)
-
+	if c.zero(x) || c.zero(y) {
 		return
 	}
 	t, other := c.pass.TypesInfo.TypeOf(x), c.pass.TypesInfo.TypeOf(y)
-	fix := ""
-	if isDecimal(t) && isDecimal(other) {
-		fix = write(what, operand(x)+".Equal("+types.ExprString(ast.Unparen(y))+")")
-	}
 	if types.IsInterface(t) {
 		t = other
+	}
+	if path, _ := find(t); path != "" && (c.copied(x, y) || c.copied(y, x)) {
+		return
+	}
+	fix := ""
+	if isDecimal(c.pass.TypesInfo.TypeOf(x)) && isDecimal(other) {
+		call := operand(x) + ".Equal(" + types.ExprString(ast.Unparen(y)) + ")"
+		switch {
+		case what == "==":
+			fix = "write " + call
+		case what == "!=":
+			fix = "write !" + call
+		case !runs(x):
+			fix = "write " + call + " as a case of a switch without a value"
+		}
 	}
 	c.report(at, what, t, fix)
 }
 
-// unset reports the comparison of value with the zero Decimal, whose pointer is nil: no
-// zero that was parsed, read, or computed has that. There is no report for a struct that
-// holds a Decimal, where the comparison asks whether the struct was ever set.
-func (c checker) unset(at ast.Node, what string, value ast.Expr) {
-	if isDecimal(c.pass.TypesInfo.TypeOf(value)) {
-		c.pass.ReportRangef(at, "%s takes an amount of zero that was parsed, read, or computed for another one than numeric.Decimal{}, since it compares the pointer that a numeric.Decimal holds: %s", what, write(what, operand(value)+".IsZero()"))
+// copied reports whether x is a variable that starts with the value of y.
+func (c checker) copied(x, y ast.Expr) bool {
+	id, ok := ast.Unparen(x).(*ast.Ident)
+	if !ok {
+		return false
 	}
+	v, _ := c.pass.TypesInfo.Uses[id].(*types.Var)
+	start := c.starts[v]
+
+	return start != nil && types.ExprString(ast.Unparen(start)) == types.ExprString(ast.Unparen(y))
 }
 
-// write is the fix of a comparison that what names, with call in its place.
-func write(what, call string) string {
-	switch what {
-	case "==":
-		return "write " + call
-	case "!=":
-		return "write !" + call
-	}
+// runs reports whether e calls a function or receives from a chan. A switch does that
+// once, and a call in each case would do it again.
+func runs(e ast.Expr) bool {
+	found := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.CallExpr:
+			found = true
+		case *ast.UnaryExpr:
+			found = found || n.Op == token.ARROW
+		}
 
-	return "write " + call + " as a case of a switch without a value"
+		return !found
+	})
+
+	return found
 }
 
 // call reports a call of one of comparers on a list of values that hold a Decimal.
@@ -173,26 +209,61 @@ func (c checker) report(at ast.Node, what string, t types.Type, fix string) {
 }
 
 // zero reports whether e is certain to be the zero value of its type: a literal without
-// a field, or a variable that is declared without a value and never assigned one.
+// a field, or a variable that is declared without a value and never gets one.
 func (c checker) zero(e ast.Expr) bool {
 	switch e := ast.Unparen(e).(type) {
 	case *ast.CompositeLit:
 		return len(e.Elts) == 0
 	case *ast.Ident:
 		v, ok := c.pass.TypesInfo.Uses[e].(*types.Var)
-		if !ok || !c.empty[v] {
+		if !ok {
 			return false
 		}
-		for _, file := range c.pass.Files {
-			if variable.Changed(c.pass.TypesInfo, file, v) {
-				return false
-			}
-		}
+		start, ok := c.starts[v]
 
-		return true
+		return ok && start == nil && !c.set(v)
 	}
 
 	return false
+}
+
+// set reports whether anything may give v a value: the package, by an assignment, its
+// address, or a method that takes its address, such as Scan, or another package that sees
+// it.
+func (c checker) set(v *types.Var) bool {
+	if v.Exported() && v.Parent() == v.Pkg().Scope() {
+		return true
+	}
+	for _, file := range c.pass.Files {
+		if variable.Changed(c.pass.TypesInfo, file, v) || c.pointed(file, v) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// pointed reports whether file calls a method of v that has a pointer receiver.
+func (c checker) pointed(file *ast.File, v *types.Var) bool {
+	found := false
+	ast.Inspect(file, func(n ast.Node) bool {
+		sel, ok := n.(*ast.SelectorExpr)
+		if !ok {
+			return !found
+		}
+		id, ok := ast.Unparen(sel.X).(*ast.Ident)
+		if ok && c.pass.TypesInfo.Uses[id] == v {
+			method, ok := c.pass.TypesInfo.Uses[sel.Sel].(*types.Func)
+			if ok {
+				_, pointer := types.Unalias(method.Signature().Recv().Type()).(*types.Pointer)
+				found = found || pointer
+			}
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // operand writes e in front of a method's name.

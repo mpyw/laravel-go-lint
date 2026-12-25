@@ -142,10 +142,6 @@ var Reads = []Case{
 		_, held := s.Get("v").(numeric.Decimal) // want `gives back no numeric\.Decimal: read it with s\.Value\[numeric\.Decimal\]\("v"\)$`
 		return held
 	}},
-	{numeric.FromInt(1), func(s s) bool {
-		_, held := s.Get("v").(fmt.Stringer) // want `gives back no fmt\.Stringer$`
-		return held
-	}},
 
 	// A comparison holds only for the same type.
 	{2, func(s s) bool {
@@ -245,6 +241,12 @@ var Reads = []Case{
 		return held
 	}},
 	{7, func(s s) bool { return as[float64](s) }},
+	{[]int{1}, func(s s) bool { return lists[any](s) }},
+	{map[string]int{"a": 1}, func(s s) bool { return maps[string, any](s) }},
+	{nil, func(s s) bool {
+		var none fmt.Stringer
+		return s.Get("v") == none
+	}},
 	{7, func(s s) bool { return s.Get("v") == s.Get("v") }},
 }
 
@@ -289,6 +291,18 @@ func as[T any](s s) bool {
 	return held
 }
 
+func lists[T any](s s) bool {
+	_, held := s.Get("v").([]T)
+
+	return held
+}
+
+func maps[K comparable, T any](s s) bool {
+	_, held := s.Get("v").(map[K]T)
+
+	return held
+}
+
 // A Store isn't a session.
 type Store struct{}
 
@@ -303,6 +317,7 @@ func unsure(s s, store Store, read func(string) any, value any) {
 	_, _ = store.Get("id").(int)
 	_, _ = read("id").(int)
 	_, _ = value.(int)
+	_, _ = s.Get("id").(fmt.Stringer)
 	_ = s.Get
 	one, two := s.Get("one"), s.Get("two")
 	_, _ = one.(int)

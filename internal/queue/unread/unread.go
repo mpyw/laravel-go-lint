@@ -28,8 +28,9 @@ const (
 )
 
 // Run reports these options in each literal that a JobOptions method returns. A package
-// that calls the method itself may change what it returns.
-func Run(pass *analysis.Pass) {
+// that calls the method itself may change what it returns. A method in told has a report
+// with the same fix, of package release.
+func Run(pass *analysis.Pass, told map[*types.Func]bool) {
 	for _, file := range pass.Files {
 		for _, decl := range file.Decls {
 			method, ok := decl.(*ast.FuncDecl)
@@ -38,7 +39,7 @@ func Run(pass *analysis.Pass) {
 			}
 			fn := pass.TypesInfo.Defs[method.Name].(*types.Func)
 			results := fn.Signature().Results()
-			if results.Len() != 1 || jobtype.Spell(results.At(0).Type()) != "go.laravel.com/queue.Options" || jobtype.Called(pass, fn) {
+			if told[fn] || results.Len() != 1 || jobtype.Spell(results.At(0).Type()) != "go.laravel.com/queue.Options" || jobtype.Called(pass, fn) {
 				continue
 			}
 			ast.Inspect(method.Body, func(n ast.Node) bool {

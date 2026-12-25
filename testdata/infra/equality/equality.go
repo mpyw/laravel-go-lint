@@ -85,6 +85,35 @@ var Comparisons = []Comparison{
 		}
 	},
 
+	func(a, b numeric.Decimal) bool {
+		switch *one(a) {
+		case b: // want `^this case takes .* holds$`
+			return true
+		}
+		return false
+	},
+	func(a, b numeric.Decimal) bool {
+		amounts := make(chan numeric.Decimal, 1)
+		amounts <- a
+		switch <-amounts {
+		case b: // want `^this case takes .* holds$`
+			return true
+		}
+		return false
+	},
+
+	// A copy of another value, and a copy of an amount alone.
+	func(a, b numeric.Decimal) bool {
+		line, other := Line{Amount: a}, Line{Amount: b}
+		before := other
+		return line == before // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+	},
+	func(a, b numeric.Decimal) bool {
+		before := a
+		a = b
+		return a == before // want `: write a\.Equal\(before\)$`
+	},
+
 	// The values that hold an amount.
 	func(a, b numeric.Decimal) bool {
 		return Line{Amount: a} == Line{Amount: b} // want `^== takes two equal values of equality\.Line for different ones, unless one is a copy of the other, since it compares the pointer that the numeric\.Decimal in Amount holds$`
@@ -166,40 +195,63 @@ var Comparisons = []Comparison{
 // never is declared without a value, and nothing assigns it.
 var never numeric.Decimal
 
-// Zeros find an amount that was set to zero equal to the zero value, but for those with
-// a report.
-var Zeros = []func(d numeric.Decimal) bool{
+// Limit is declared without a value, and another package may give it one.
+var Limit numeric.Decimal
+
+// Set compare with a variable that is declared without a value, and gets d in a way that
+// is no assignment here.
+var Set = []func(d numeric.Decimal) bool{
 	func(d numeric.Decimal) bool {
-		return d == numeric.Decimal{} // want `^== takes an amount of zero that was parsed, read, or computed for another one than numeric\.Decimal\{\}, since it compares the pointer that a numeric\.Decimal holds: write d\.IsZero\(\)$`
+		var total numeric.Decimal
+		if err := total.Scan(d.String()); err != nil {
+			panic(err)
+		}
+		return d == total // want `: write d\.Equal\(total\)$`
 	},
 	func(d numeric.Decimal) bool {
-		return !((numeric.Decimal{}) != *one(d)) // want `^!= takes an amount of zero that was parsed, read, or computed for another one than numeric\.Decimal\{\}, since it compares the pointer that a numeric\.Decimal holds: write !\(\*one\(d\)\)\.IsZero\(\)$`
+		return d == Limit // want `: write d\.Equal\(Limit\)$`
 	},
 	func(d numeric.Decimal) bool {
-		return d == never // want `: write d\.IsZero\(\)$`
+		var total numeric.Decimal
+		return total.UnmarshalText([]byte(d.String())) == nil && d.Equal(total)
 	},
+}
+
+// Unset ask whether an amount was ever set, which == answers. One that was set to zero
+// isn't the zero value.
+var Unset = []func(d numeric.Decimal) bool{
+	func(d numeric.Decimal) bool { return d == numeric.Decimal{} },
+	func(d numeric.Decimal) bool { return (numeric.Decimal{}) == *one(d) },
+	func(d numeric.Decimal) bool { return d == never },
 	func(d numeric.Decimal) bool {
 		var zero numeric.Decimal
-		return d == zero // want `: write d\.IsZero\(\)$`
+		return d == zero && zero.IsZero()
 	},
 	func(d numeric.Decimal) bool {
 		switch d {
-		case numeric.Decimal{}: // want `^this case takes an amount of zero that was parsed, read, or computed for another one than numeric\.Decimal\{\}, since it compares the pointer that a numeric\.Decimal holds: write d\.IsZero\(\) as a case of a switch without a value$`
+		case numeric.Decimal{}:
 			return true
 		}
 		return false
 	},
-	func(d numeric.Decimal) bool { return d.IsZero() },
-	func(d numeric.Decimal) bool { return d.Equal(never) },
-	func(d numeric.Decimal) bool { return never == (numeric.Decimal{}) && d.IsZero() },
-}
-
-// Unset ask whether a value was ever set, which == answers. One whose amount was set to
-// zero isn't the zero value.
-var Unset = []func(d numeric.Decimal) bool{
 	func(d numeric.Decimal) bool { return Line{Amount: d} == Line{} },
 	func(d numeric.Decimal) bool { return Price(d) == Price{} },
-	func(d numeric.Decimal) bool { return Line{} == Line{} && Line{Amount: d} == Line{} },
+}
+
+// Snapshots ask whether a value was assigned since a copy was made of it, which ==
+// answers.
+var Snapshots = []func(line Line, edit func(*Line)) (changed bool){
+	func(line Line, edit func(*Line)) bool {
+		before := line
+		edit(&line)
+		return line != before
+	},
+	func(line Line, edit func(*Line)) bool {
+		at := &line
+		var before = *at
+		edit(at)
+		return !(before == (*at))
+	},
 }
 
 // unsure has comparisons that nobody can judge here.

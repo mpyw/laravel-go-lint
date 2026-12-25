@@ -65,18 +65,27 @@ func TestEqualAmountsAreDifferentForGo(t *testing.T) {
 			}
 		})
 	}
-	for _, isZero := range equality.Zeros {
-		file, line := placeOf(isZero)
-		t.Run(fmt.Sprintf("Zeros:%d", line), func(t *testing.T) {
+	for _, equals := range equality.Set {
+		file, line := placeOf(equals)
+		t.Run(fmt.Sprintf("Set:%d", line), func(t *testing.T) {
 			defer notePanic(t)
+			equality.Limit = numeric.MustParse("12.50")
 			reported := len(wantsAt(t, file, line)) > 0
-			if !isZero(numeric.Decimal{}) || isZero(numeric.MustParse("12.50")) {
-				t.Error("the comparison doesn't tell the zero value from 12.50")
+			if equal := equals(numeric.MustParse("12.50")); equal == reported {
+				t.Errorf("12.50 is equal to 12.50: %t, and an analyzer reports the comparison: %t", equal, reported)
 			}
-			for _, zero := range []numeric.Decimal{numeric.FromInt(0), numeric.MustParse("0.00"), numeric.FromInt(1).Sub(numeric.FromInt(1))} {
-				if equal := isZero(zero); equal == reported {
-					t.Errorf("%s is the zero value: %t, and an analyzer reports the comparison: %t", zero, equal, reported)
-				}
+		})
+	}
+	for _, changed := range equality.Snapshots {
+		file, line := placeOf(changed)
+		t.Run(fmt.Sprintf("Snapshots:%d", line), func(t *testing.T) {
+			defer notePanic(t)
+			if len(wantsAt(t, file, line)) > 0 {
+				t.Error("an analyzer reports the comparison")
+			}
+			held := equality.Line{Name: "a", Amount: numeric.MustParse("12.50")}
+			if changed(held, func(*equality.Line) {}) || !changed(held, func(l *equality.Line) { l.Name = "b" }) {
+				t.Error("the comparison doesn't tell a line that was changed from one that wasn't")
 			}
 		})
 	}

@@ -193,8 +193,9 @@ func form(t types.Type) string {
 }
 
 // holds reports whether a session value may be a t: one of the types that
-// json.Unmarshal gives an any, or an interface without methods, as that of a type
-// parameter may be. None of the first has a method.
+// json.Unmarshal gives an any, or an interface, since a comparison with one holds when
+// both are nil. A type parameter may stand for one of them, and its underlying type is
+// an interface too.
 func holds(t types.Type) bool {
 	switch u := types.Unalias(t).(type) {
 	case *types.Basic:
@@ -203,17 +204,19 @@ func holds(t types.Type) bool {
 			return true
 		}
 	case *types.Slice:
-		return isAny(u.Elem())
+		return mayBe(u.Elem(), types.NewInterfaceType(nil, nil))
 	case *types.Map:
-		return types.Identical(u.Key(), types.Typ[types.String]) && isAny(u.Elem())
+		return mayBe(u.Key(), types.Typ[types.String]) && mayBe(u.Elem(), types.NewInterfaceType(nil, nil))
 	}
-	i, ok := t.Underlying().(*types.Interface)
 
-	return ok && i.NumMethods() == 0
+	return types.IsInterface(t)
 }
 
-func isAny(t types.Type) bool {
-	return types.Identical(t, types.NewInterfaceType(nil, nil))
+// mayBe reports whether t is want, or a type parameter, which may stand for it.
+func mayBe(t, want types.Type) bool {
+	_, param := types.Unalias(t).(*types.TypeParam)
+
+	return param || types.Identical(t, want)
 }
 
 // returns reports whether Value gives back a t that was put in the session as it was.
