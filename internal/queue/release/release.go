@@ -42,9 +42,10 @@ const (
 // Run reports the first release of each Handle method and of each middleware that a
 // job with a single try runs, once for all the jobs that share it. The package must
 // declare the method or the middleware. A test declares such a job to see what a
-// release does, so a release in one has no report.
-func Run(pass *analysis.Pass, jobs []dispatch.Value) {
-	seen := map[token.Pos]bool{}
+// release does, so a release in one has no report. It returns the JobOptions methods
+// that a report says to change.
+func Run(pass *analysis.Pass, jobs []dispatch.Value) (told map[*types.Func]bool) {
+	seen, told := map[token.Pos]bool{}, map[*types.Func]bool{}
 	for _, job := range jobs {
 		if !jobtype.IsJob(job.Type) || !once(pass, job.Type) {
 			continue
@@ -54,14 +55,20 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 			continue
 		}
 		why, change := none, job.Type
-		if method := jobtype.Method(job.Type, options); method != nil {
+		method := jobtype.Method(job.Type, options)
+		if method != nil {
 			why, change = low, jobtype.Declarer(method)
 		}
 		if words := schema.TypeWords(never+what+why, job.Type, declared(change)); words != "" {
 			seen[at.Pos()] = true
+			if method != nil {
+				told[method.Origin()] = true
+			}
 			pass.ReportRangef(at, "%s", words)
 		}
 	}
+
+	return told
 }
 
 // declared is what a fix calls t, whose methods are those of its declaration: the text
@@ -101,7 +108,7 @@ func once(pass *analysis.Pass, t types.Type) bool {
 	}
 	for _, element := range literal.Elts {
 		field, ok := element.(*ast.KeyValueExpr)
-		if !ok || !single(field.Key.(*ast.Ident).Name, pass.TypesInfo.Types[field.Value].Value) {
+		if !ok || !Single(field.Key.(*ast.Ident).Name, pass.TypesInfo.Types[field.Value].Value) {
 			return false
 		}
 	}
@@ -109,9 +116,9 @@ func once(pass *analysis.Pass, t types.Type) bool {
 	return true
 }
 
-// single reports whether a job is known to have a single try with value, or nil when
+// Single reports whether a job is known to have a single try with value, or nil when
 // it isn't a constant, in the field of queue.Options called field.
-func single(field string, value constant.Value) bool {
+func Single(field string, value constant.Value) bool {
 	switch field {
 	case "Tries":
 		return value != nil && constant.Compare(value, token.LEQ, constant.MakeInt64(1))

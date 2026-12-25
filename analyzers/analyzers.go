@@ -36,6 +36,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/searchmodel"
 	"github.com/mpyw/laravel-go-lint/searchquery"
 	"github.com/mpyw/laravel-go-lint/servicetype"
+	"github.com/mpyw/laravel-go-lint/sessionvalue"
 	"github.com/mpyw/laravel-go-lint/slackaction"
 	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/validationform"
@@ -84,4 +85,5 @@ var All = []*analysis.Analyzer{
 	slackaction.Analyzer,
 	durationunit.Analyzer,
 	modelwrite.Analyzer,
+	sessionvalue.Analyzer,
 }

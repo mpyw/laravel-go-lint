@@ -10171,6 +10171,281 @@ control --in-place "a decimal's want isn't what the framework says" testdata/inf
 control --in-place "a text that is no decimal has no want" testdata/infra/decimal/decimal.go \
     's/(numeric\.MustParse\("1_000"\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# Values that Go takes for others than PHP does: decimals compared with ==, the options
+# of a job with a single try, and the types of session values.
+control "only == compares two decimals" internal/infra/equality/equality.go \
+    's/n\.Op == token\.EQL \|\| n\.Op == token\.NEQ/n.Op == token.EQL/' \
+    go test -count=1 ./numeric
+control "a switch compares no decimals" internal/infra/equality/equality.go \
+    's/if n\.Tag == nil \{/if true {/' \
+    go test -count=1 ./numeric
+control "a switch without a value compares decimals" internal/infra/equality/equality.go \
+    's/if n\.Tag == nil \{/if false {/' \
+    go test -count=1 ./numeric
+control "a map compares no decimals" internal/infra/equality/equality.go \
+    's/c\.report\(n, "this map"[^\n]*/_ = n/' \
+    go test -count=1 ./numeric
+control "a comparison with a decimal's zero value is reported" internal/infra/equality/equality.go \
+    's/if c\.zero\(x\) \|\| c\.zero\(y\) \{/if false {/' \
+    go test -count=1 ./numeric
+control "the zero value of a decimal is looked for on one side" internal/infra/equality/equality.go \
+    's/if c\.zero\(x\) \|\| /if /' \
+    go test -count=1 ./numeric
+control "a struct is compared with its copy" internal/infra/equality/equality.go \
+    's/ && \(c\.copied\(x, y\) \|\| c\.copied\(y, x\)\) \{/ \&\& false {/' \
+    go test -count=1 ./numeric
+control "the copy of a struct is on the left" internal/infra/equality/equality.go \
+    's/ \|\| c\.copied\(y, x\)\) \{/) {/' \
+    go test -count=1 ./numeric
+control "the copy of a struct is on the right" internal/infra/equality/equality.go \
+    's/\(c\.copied\(x, y\) \|\| /(/' \
+    go test -count=1 ./numeric
+control "an amount is compared with its copy" internal/infra/equality/equality.go \
+    's/path != "" && \(c\.copied/(path != "" || true) \&\& (c.copied/' \
+    go test -count=1 ./numeric
+control "a variable that starts with any value is a copy" internal/infra/equality/equality.go \
+    's/start != nil && types\.ExprString\(ast\.Unparen\(start\)\) == types\.ExprString\(ast\.Unparen\(y\)\)/start != nil/' \
+    go test -count=1 ./numeric
+control "a switch on a call has its call in each case" internal/infra/equality/equality.go \
+    's/case \*ast\.CallExpr:\n\t\t\tfound = true/case *ast.CallExpr:/' \
+    go test -count=1 ./numeric
+control "a switch on what a chan gives has its receive in each case" internal/infra/equality/equality.go \
+    's/n\.Op == token\.ARROW/n.Op == token.AND/' \
+    go test -count=1 ./numeric
+control "a variable that gets an amount holds none" internal/infra/equality/equality.go \
+    's/if (variable\.Changed\(c\.pass\.TypesInfo, file, v\)) \|\|/if $1 \&\& false ||/' \
+    go test -count=1 ./numeric
+control "a variable that a method fills holds none" internal/infra/equality/equality.go \
+    's/ \|\| c\.pointed\(file, v\)//' \
+    go test -count=1 ./numeric
+control "any method of a variable fills it" internal/infra/equality/equality.go \
+    's/found = found \|\| pointer/found = pointer || true/' \
+    go test -count=1 ./numeric
+control "a variable that another package sees holds none" internal/infra/equality/equality.go \
+    's/if v\.Exported\(\) && [^\n]*\{/if false {/' \
+    go test -count=1 ./numeric
+control "any variable holds the zero value of a decimal" internal/infra/equality/equality.go \
+    's/return ok && start == nil && /return ok \&\& (start == nil || true) \&\& /' \
+    go test -count=1 ./numeric
+control "a literal with an amount is the zero value" internal/infra/equality/equality.go \
+    's/return len\(e\.Elts\) == 0/return true/' \
+    go test -count=1 ./numeric
+control "a decimal isn't compared with an interface" internal/infra/equality/equality.go \
+    's/\t\tt = other/\t\t_ = other/' \
+    go test -count=1 ./numeric
+control "an interface has the method Equal" internal/infra/equality/equality.go \
+    's/ && isDecimal\(other\)//' \
+    go test -count=1 ./numeric
+control "the fix of != is that of ==" internal/infra/equality/equality.go \
+    's/"write !" \+ call/"write " + call/' \
+    go test -count=1 ./numeric
+control "the argument of Equal keeps its parentheses" internal/infra/equality/equality.go \
+    's/types\.ExprString\(ast\.Unparen\(y\)\)/types.ExprString(y)/' \
+    go test -count=1 ./numeric
+control "what a pointer points to has its method without parentheses" internal/infra/equality/equality.go \
+    's/case \*ast\.StarExpr, \*ast\.UnaryExpr:/case *ast.UnaryExpr:/' \
+    go test -count=1 ./numeric
+control "what a chan gives has its method without parentheses" internal/infra/equality/equality.go \
+    's/case \*ast\.StarExpr, \*ast\.UnaryExpr:/case *ast.StarExpr:/' \
+    go test -count=1 ./numeric
+control "a field without a name is compared" internal/infra/equality/equality.go \
+    's/field\.Name\(\) == "_"/false/' \
+    go test -count=1 ./numeric
+control "an array without elements holds a decimal" internal/infra/equality/equality.go \
+    's/u\.Len\(\) > 0/true/' \
+    go test -count=1 ./numeric
+control "a type declared as a decimal holds none" internal/infra/equality/equality.go \
+    's/== "go\.laravel\.com\/numeric" \{/== "" {/' \
+    go test -count=1 ./numeric
+control "the place of a decimal is a field's alone" internal/infra/equality/equality.go \
+    's/return field\.Name\(\) \+ dotted\(path\)/return field.Name()/' \
+    go test -count=1 ./numeric
+control "a dot stands before an index" internal/infra/equality/equality.go \
+    's/ \|\| path\[0\] == .\[.//' \
+    go test -count=1 ./numeric
+control "one call that gives a list and an amount has a fix" internal/infra/equality/equality.go \
+    's/case len\(call\.Args\) == 2:/default:/' \
+    go test -count=1 ./numeric
+control "a function of two amounts is given one" internal/infra/equality/equality.go \
+    's/case !to\.one:/case false:/' \
+    go test -count=1 ./numeric
+control "a list of structs has a decimal's method" internal/infra/equality/equality.go \
+    's/case !isDecimal\(slice\.Elem\(\)\):/case false:/' \
+    go test -count=1 ./numeric
+control "any function compares the elements of a list" internal/infra/equality/equality.go \
+    's/(to, ok := comparers\[fn\.FullName\(\)\]\n\tif )!ok/$1false/' \
+    go test -count=1 ./numeric
+control "a function in a variable that compares a list names one" internal/infra/equality/equality.go \
+    's/if fn == nil \{/if false {/' \
+    go test -count=1 ./numeric
+control "a list of a type parameter's type is a slice" internal/infra/equality/equality.go \
+    's/(slice, ok := [^\n]*\n\tif )!ok/$1false/' \
+    go test -count=1 ./numeric
+control "a type of its own is called a numeric.Decimal" internal/infra/equality/equality.go \
+    's/\} else if !isDecimal\(t\) \{/} else if false {/' \
+    go test -count=1 ./numeric
+control --in-place "two amounts that == takes for different ones have no want" testdata/infra/equality/equality.go \
+    's/(return a == b) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestEqualAmountsAreDifferentForGo ./oracle'
+control --in-place "two amounts that are found equal have a want" testdata/infra/equality/equality.go \
+    's/(return a\.Cmp\(b\) == 0 \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestEqualAmountsAreDifferentForGo ./oracle'
+control "the options of a test's job are reported" internal/queue/unread/unread.go \
+    's/\|\| dispatch\.InTest\(/|| false \&\& dispatch.InTest(/' \
+    go test -count=1 ./queuejob
+control "options that the package changes itself are reported" internal/queue/unread/unread.go \
+    's/ \|\| jobtype\.Called\(pass, fn\)//' \
+    go test -count=1 ./queuejob
+control "a JobOptions method may have two results" internal/queue/unread/unread.go \
+    's/results\.Len\(\) != 1 \|\| //' \
+    go test -count=1 ./queuejob
+control "a JobOptions method may return anything" internal/queue/unread/unread.go \
+    's/jobtype\.Spell\(results\.At\(0\)\.Type\(\)\) != "go\.laravel\.com\/queue\.Options"/false/' \
+    go test -count=1 ./queuejob
+control "a function called JobOptions gives the options of a job" internal/queue/unread/unread.go \
+    's/method\.Recv == nil \|\| //' \
+    go test -count=1 ./queuejob
+control "any method gives the options of a job" internal/queue/unread/unread.go \
+    's/method\.Name\.Name != "JobOptions" \|\| //' \
+    go test -count=1 ./queuejob
+control "a function in JobOptions returns the options of the job" internal/queue/unread/unread.go \
+    's/return !nested/return !nested || true/' \
+    go test -count=1 ./queuejob
+control "each return of JobOptions has a value" internal/queue/unread/unread.go \
+    's/ok && len\(result\.Results\) == 1 \{/ok {/' \
+    go test -count=1 ./queuejob
+control "options in parentheses aren't read" internal/queue/unread/unread.go \
+    's/ast\.Unparen\(result\.Results\[0\]\)/result.Results[0]/' \
+    go test -count=1 ./queuejob
+control "options of several tries are reported" internal/queue/unread/unread.go \
+    's/if !ok \|\| !release\.Single/if !ok || false \&\& !release.Single/' \
+    go test -count=1 ./queuejob
+control "an empty Backoff is reported" internal/queue/unread/unread.go \
+    's/ && !isEmpty\(pass\.TypesInfo, field\.Value\)//' \
+    go test -count=1 ./queuejob
+control "a nil Backoff is reported" internal/queue/unread/unread.go \
+    's/ \|\| info\.Types\[e\]\.IsNil\(\)//' \
+    go test -count=1 ./queuejob
+control "the literal of an empty Backoff is reported" internal/queue/unread/unread.go \
+    's/len\(literal\.Elts\) == 0/len(literal.Elts) < 0/' \
+    go test -count=1 ./queuejob
+control "a MaxErrors of one is reported" internal/queue/unread/unread.go \
+    's/MakeInt64\(1\)\)/MakeInt64(0))/' \
+    go test -count=1 ./queuejob
+control "the options of a job that releases itself have a report of their own" internal/queue/unread/unread.go \
+    's/told\[fn\] \|\| //' \
+    go test -count=1 ./queuejob
+control "a MaxErrors that isn't constant is read" internal/queue/unread/unread.go \
+    's/value != nil && //' \
+    go test -count=1 ./queuejob
+control --in-place "options that a single try ignores have no want" testdata/queue/unread/unread.go \
+    's/(Backoff: \[\]time\.Duration\{10 \* time\.Second\}\}) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobWithASingleTryIgnoresTheseOptions ./oracle'
+control --in-place "options that a job reads have a want" testdata/queue/unread/unread.go \
+    's/(queue\.Options\{Tries: 3, MaxErrors: 3, [^\n]*)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobWithASingleTryIgnoresTheseOptions ./oracle'
+control "the old input of a session isn't read" internal/web/held/held.go \
+    's/session \+ "Get", session \+ "OldInput"/session + "Get"/' \
+    go test -count=1 ./sessionvalue
+control "a function in a variable reads a session" internal/web/held/held.go \
+    's/; fn != nil \{/; true {/' \
+    go test -count=1 ./sessionvalue
+control "a type switch on a session value is an assertion" internal/web/held/held.go \
+    's/if n\.Type != nil \{/if true {/' \
+    go test -count=1 ./sessionvalue
+control "only == compares a session value" internal/web/held/held.go \
+    's/case token\.NEQ:/case token.LSS:/' \
+    go test -count=1 ./sessionvalue
+control "a session value is compared on the left alone" internal/web/held/held.go \
+    's/\tr\.check\(n, n\.Y[^\n]*\n//' \
+    go test -count=1 ./sessionvalue
+control "each of several assertions on a session value is reported" internal/web/held/held.go \
+    's/r\.asserted\[v\] > 1 \|\| //' \
+    go test -count=1 ./sessionvalue
+control "a variable keeps its session value" internal/web/held/held.go \
+    's/return (variable\.Changed\(r\.pass\.TypesInfo, file, v\)) \}/return $1 \&\& false }/' \
+    go test -count=1 ./sessionvalue
+control "a field that is assigned a session value is a variable" internal/web/held/held.go \
+    's/assign\.Tok != token\.DEFINE \|\| //' \
+    go test -count=1 ./sessionvalue
+control "the first of several values that are defined is read" internal/web/held/held.go \
+    's/ \|\| len\(assign\.Rhs\) != 1 \{/ {/' \
+    go test -count=1 ./sessionvalue
+control "a session gives back no string" internal/web/held/held.go \
+    's/case types\.String, types\.Float64/case types.Float64/' \
+    go test -count=1 ./sessionvalue
+control "a session gives back no number" internal/web/held/held.go \
+    's/case types\.String, types\.Float64, types\.Bool/case types.String, types.Bool/' \
+    go test -count=1 ./sessionvalue
+control "a session gives back no bool" internal/web/held/held.go \
+    's/types\.Float64, types\.Bool, /types.Float64, /' \
+    go test -count=1 ./sessionvalue
+control "a session gives back no nil" internal/web/held/held.go \
+    's/, types\.UntypedNil//' \
+    go test -count=1 ./sessionvalue
+control "a session gives back any list" internal/web/held/held.go \
+    's/(case \*types\.Slice:\n\t\t)return mayBe[^\n]*/$1return true/' \
+    go test -count=1 ./sessionvalue
+control "a type parameter is no type that a session gives back" internal/web/held/held.go \
+    's/return param \|\| /_ = param\n\treturn /' \
+    go test -count=1 ./sessionvalue
+control "a session gives back a map with any key" internal/web/held/held.go \
+    's/mayBe\(u\.Key\(\), types\.Typ\[types\.String\]\) && mayBe/mayBe/' \
+    go test -count=1 ./sessionvalue
+control "a session gives back a map of any type" internal/web/held/held.go \
+    's/(String\]\)) && mayBe\([^\n]*/$1/' \
+    go test -count=1 ./sessionvalue
+control "a session value is never an interface" internal/web/held/held.go \
+    's/return types\.IsInterface\(t\)/return false/' \
+    go test -count=1 ./sessionvalue
+control "Value reads the old input" internal/web/held/held.go \
+    's/get\.Sel\.Name == "Get" && //' \
+    go test -count=1 ./sessionvalue
+control "a method expression names the session" internal/web/held/held.go \
+    's/r\.pass\.TypesInfo\.Types\[get\.X\]\.IsValue\(\) && //' \
+    go test -count=1 ./sessionvalue
+control "Value gives back what only writes itself" internal/web/held/held.go \
+    's/return encode\.Itself\(t\) && decode\.Itself\(t\)/return true/' \
+    go test -count=1 ./sessionvalue
+control "Value gives back a type that JSON refuses" internal/web/held/held.go \
+    's/(seen\[t\] = true\n\tif )encode\.Find\(t\) != nil/$1false/' \
+    go test -count=1 ./sessionvalue
+control "a read of a type that JSON refuses has no report" internal/web/held/held.go \
+    's/r\.pass\.ReportRangef\(at, "%s", words\+"Put panics on each "\+name\)//' \
+    go test -count=1 ./sessionvalue
+control "a type that writes itself comes back as its fields" internal/web/held/held.go \
+    's/(isn.t certain\.\nfunc form\(t types\.Type\) string \{\n\tif )encode\.Itself\(t\)/$1false/' \
+    go test -count=1 ./sessionvalue
+control "Value gives back a map with any key" internal/web/held/held.go \
+    's/types\.Identical\(u\.Key\(\), types\.Typ\[types\.String\]\) && returns/returns/' \
+    go test -count=1 ./sessionvalue
+control "Value gives back an unexported field" internal/web/held/held.go \
+    's/!field\.Exported\(\) \|\| //' \
+    go test -count=1 ./sessionvalue
+control "Value gives back an embedded field" internal/web/held/held.go \
+    's/field\.Embedded\(\) \|\| //' \
+    go test -count=1 ./sessionvalue
+control "Value gives back a field that JSON leaves out" internal/web/held/held.go \
+    's/== "-"/== "x"/' \
+    go test -count=1 ./sessionvalue
+control "Value gives back each field" internal/web/held/held.go \
+    's/ \|\| !returns\(field\.Type\(\), seen\)//' \
+    go test -count=1 ./sessionvalue
+control "Value gives back no type that holds itself" internal/web/held/held.go \
+    's/(if seen\[t\] \{\n\t\t)return true/$1return false/' \
+    go test -count=1 ./sessionvalue
+control "a list of bytes comes back as a list" internal/web/held/held.go \
+    's/types\.Uint8/types.Uint16/' \
+    go test -count=1 ./sessionvalue
+control "a type is named with its own package" internal/web/held/held.go \
+    's/if pkg == r\.pass\.Pkg \{/if false {/' \
+    go test -count=1 ./sessionvalue
+control --in-place "a session value that never holds has no want" testdata/web/remembered/remembered.go \
+    's/(s\.Get\("v"\)\.\(int64\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASessionHoldsOnlyWhatJSONGives ./oracle'
+control --in-place "a session value that holds has a want" testdata/web/remembered/remembered.go \
+    's/(return ok\(s\.Value\[int64\]\("v"\)\) \}\},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASessionHoldsOnlyWhatJSONGives ./oracle'
 control "the storage page shows a report the analyzer doesn't give" docs/infra.md \
     's/<code>invalid argument: storage paths can'\''t climb/<code>invalid argument: storage paths may not climb/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme

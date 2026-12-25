@@ -473,6 +473,7 @@ const webPreamble = `package %s
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/netip"
 
@@ -486,6 +487,7 @@ import (
 
 var (
 	_ context.Context
+	_ = fmt.Sprintf
 	_ validation.Rules
 	_ rule.Check
 	_ auth.Denial
@@ -910,6 +912,7 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -926,6 +929,7 @@ import (
 type Form struct{ Avatar *web.Upload }
 
 func generate(context.Context) error { return nil }
+type Bill struct{ Total numeric.Decimal }
 
 var (
 	form   Form
@@ -935,8 +939,10 @@ var (
 	name   string
 	id     int64
 	input  string
+	prices []numeric.Decimal
 	_      = fmt.Sprintf
 	_      = path.Join
+	_      = slices.Contains[[]string]
 	_      = strings.TrimPrefix
 	_      numeric.Decimal
 	_      storage.File
@@ -948,6 +954,8 @@ var (
 	_      = urls.Route
 	_      *web.Request
 )
+
+var order, invoice Bill
 `
 
 // The search preamble declares what the search page's examples use. The request is
