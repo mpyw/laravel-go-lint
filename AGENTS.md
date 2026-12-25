@@ -190,6 +190,27 @@ These run no framework code, so they may run anywhere: `go build`, `go vet`, `go
 
 Before claiming the full gate passes, run `scripts/sandboxed.sh`.
 
+## The controls in CI
+
+`scripts/controls.sh` takes hours of CPU, so a pull request doesn't run all of it. `scripts/plan-controls.py` chooses the controls and splits them into at most 8 shards of even length. The summary of the job "Plan the controls" says how many run, and why.
+
+| Run of CI | Controls that run |
+| --- | --- |
+| A pull request | Each one whose entry, file, or command the change can affect. All, when the change touches `controls.sh` outside its entries, `plan-controls.py`, `ci.yml`, or a `go.mod` or `go.sum` |
+| A push to `main` | All |
+| `gh workflow run ci.yml --ref <branch>` | All, for a pull request that you want to see whole |
+
+What a command reads is found in the code: the packages that its tests are built from, and the files, the folders, and the fixture packages that the strings in that code name. A control whose command isn't a plain `go test` of one package, or one of the scripts that `Repo.reads` names, always runs.
+
+- When all controls run, the job "What the controls read" runs each command in a copy that holds only the files that it is said to read. When it fails, the plan misses a file, and pull requests may have left out controls wrongly. Write the file's path as a string in the test, or teach `Repo.reads`. It can't see a test that passes without a file that it does read, as one that skips when the file is missing does, so don't write such a test.
+- To see the plan of a branch, run `python3 -I scripts/plan-controls.py plan --base origin/main` with the branch checked out.
+- The seconds of each control come from the logs of `main`'s last green run. They only make the shards even, and the minutes in the summary are for a runner as fast as those were. With all controls, shards planned for 15 minutes took 15 to 27, on runners of different speed.
+
+> [!WARNING]
+> Don't cancel the run of CI on the newest commit of `main`, even when a pull request tested the same files. The pull request ran only a part of the controls. You may cancel the run of a commit that a newer one has replaced, since the newer one's run has all the controls too.
+
+`tag.yml` and `release.yml` refuse a commit without a green run that had every control. So release only a commit whose run on `main` is green. When it was canceled, run it again with `gh run rerun <id>`. When the run on `main` is red, fix that before anything else is merged.
+
 ## Working as an agent
 
 - Every PR gets a review before merge from a reviewer that didn't write it. Green CI is not that review.

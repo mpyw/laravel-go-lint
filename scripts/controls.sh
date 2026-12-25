@@ -14,17 +14,18 @@ cd "$(dirname "$0")/.."
 export LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel"
 export LGL_ORACLE_SEEDS=3
 
-# LGL_CONTROLS_SHARD=k/n runs only the controls whose place in this file
-# is k modulo n, counting from 1, so n runs, one per k, run each control
-# once. Some controls edit a file in place, so shards run in parallel
-# only in checkouts of their own, as CI's jobs are. Unset, all run.
-shard=${LGL_CONTROLS_SHARD:-1/1}
-if ! [[ $shard =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || [ "${BASH_REMATCH[1]}" -gt "${BASH_REMATCH[2]}" ]; then
-    echo "LGL_CONTROLS_SHARD is $shard, not k/n with 1 <= k <= n, such as 2/4" >&2
+# LGL_CONTROLS_PLACES, such as "12 7 40", runs only the controls at these places
+# in this file, counting from 1, and starts them in this order. CI's plan,
+# scripts/plan-controls.py, gives each shard its own, and names the shard in
+# LGL_CONTROLS_SHARD. Some controls edit a file in place, so shards run in
+# parallel only in checkouts of their own, as CI's jobs are. Unset, all run.
+places=${LGL_CONTROLS_PLACES:-}
+if ! [[ $places =~ ^([1-9][0-9]*( |$))*$ ]]; then
+    echo "LGL_CONTROLS_PLACES is $places, not a list of places, such as 12 7 40" >&2
     exit 2
 fi
-shard_k=${BASH_REMATCH[1]} shard_n=${BASH_REMATCH[2]}
-# LGL_CONTROLS_FILTER, a bash regex, runs only the controls of the shard whose
+shard=${LGL_CONTROLS_SHARD:-1/1}
+# LGL_CONTROLS_FILTER, a bash regex, runs only those of these controls whose
 # name, file, bug or command it matches, such as suggest\.go|Name\.lean.
 filter=${LGL_CONTROLS_FILTER:-}
 # LGL_CONTROLS_JOBS is how many controls on Go files run at once. The
@@ -45,14 +46,13 @@ fi
 # $work/<place>.secs. A line is printed as each finishes, and the outcomes in
 # the order of this file once all have.
 work=$(mktemp -d)
-place=0 ran=0 counting=false finished=0 start=$SECONDS
+place=0 finished=0 start=$SECONDS
 running=()
 
 # heavy <command> says whether the command takes many GB of memory: 7.5 for
 # TestEverySiteHasARow, and about 3 for the others, which load every fixture or
 # every example. A CI runner has 16, and dies when a step needs more, so
-# control runs one of them at a time. heavy_place is the place of the last.
-heavy_place=
+# only one of them runs at a time.
 heavy() {
     [[ $* =~ TestEverySiteHasARow|TestDocsExamplesReport|TestNoWantLeavesOutAHint|TestNoAnalyzerPanicsOnTheFixtures|coverage\.sh ]] ||
         [[ $* != *" -run "* && $* =~ \./(\.\.\.|analyzers|internal/(sites|readme|oddcode))/?$ ]]
@@ -60,68 +60,59 @@ heavy() {
 
 # control [--lean | --in-place] <name> <file> <perl substitution> <command that must fail>
 #
+# This only notes the control, by its place in this file. The loops at the end
+# run it.
+#
 # A bug in a Go file is never written to the checkout. The edited copy reaches
 # the go command through -overlay, set in GOFLAGS so that the go commands the
-# tests start build it too. So controls on Go files run in parallel, but for the
-# heavy ones: the next of those waits for the last, and later controls for it.
+# tests start build it too. So controls on Go files run in parallel: they are
+# of the kind light, or heavy, of which one runs at a time.
 #
-# A bug in any other file is written in place, so it runs alone: the running
-# controls finish first, and later ones wait for it. So is a bug in a Go file
-# marked --in-place, whose check reads the file from disk rather than building
-# it, which -overlay doesn't reach: a fixture whose want comments the analyzers
-# and the oracle read, a file a test parses, or a file coverage.sh measures.
+# A bug in any other file is written in place, so its kind is alone: it runs
+# when nothing else does. So does a bug in a Go file marked --in-place, whose
+# check reads the file from disk rather than building it, which -overlay
+# doesn't reach: a fixture whose want comments the analyzers and the oracle
+# read, a file a test parses, or a file coverage.sh measures.
 #
 # With --lean, the bug is in the Lean model. lglmodel is built with it,
 # and the bug must still build, so that the command catches it, not lake
 # build. Then lglmodel is built again from the restored file, so that
 # later controls run the real model.
+kinds=() calls=()
 control() {
     place=$((place + 1))
-    if [ $(((place - 1) % shard_n + 1)) -ne "$shard_k" ]; then
-        return
-    fi
     if [ -n "$filter" ] && ! [[ "$*" =~ $filter ]]; then
         return
     fi
-    ran=$((ran + 1))
-    if $counting; then
+    local kind=alone lean=false call
+    if [ "$1" = --lean ]; then
+        lean=true
+    elif [ "$1" != --in-place ] && [[ $2 == *.go ]]; then
+        kind=light
+        if heavy "${@:4}"; then
+            kind=heavy
+        fi
+    fi
+    if [ -n "${LGL_CONTROLS_LIST:-}" ]; then
+        printf '%s\037' "$kind" "$@"
+        printf '\036'
         return
     fi
-    local lean=false in_place=false
-    case "$1" in
-    --lean)
-        lean=true in_place=true
+    if [[ $1 == --* ]]; then
         shift
-        ;;
-    --in-place)
-        in_place=true
-        shift
-        ;;
-    esac
-    if ! $in_place && [[ $2 == *.go ]]; then
-        local after=
-        if heavy "${@:4}"; then
-            after=$heavy_place heavy_place=$place
-        fi
-        while [ "$(jobs -rp | wc -l)" -ge "$jobs_max" ] || { [ -n "$after" ] && [ ! -f "$work/$after.secs" ]; }; do
-            print_finished
-            sleep 0.2
-        done
-        timed overlay_control "$@" &
-        running+=("$place")
-    else
-        if [ ${#running[@]} -gt 0 ]; then
-            progress "${c_dim}waiting     ${c_off}" "for $(jobs -rp | wc -l | tr -d " ") running controls, to run $1 alone"
-            while [ ${#running[@]} -gt 0 ]; do
-                print_finished
-                sleep 0.2
-            done
-        fi
-        wait
-        running+=("$place")
-        timed in_place_control "$lean" "$@"
-        print_finished
     fi
+    if [ "$kind" = alone ]; then
+        printf -v call '%q ' in_place_control "$lean" "$@"
+    else
+        printf -v call '%q ' overlay_control "$@"
+    fi
+    kinds[place]=$kind calls[place]=$call
+}
+
+# begin <place> runs the control at a place, which timed reads.
+begin() {
+    place=$1
+    eval "timed ${calls[place]}"
 }
 
 # timed <function> <args> runs a control, writing its outcome and the seconds
@@ -8823,21 +8814,66 @@ control --in-place "a wrapper's inner words aren't checked" testdata/schedule/cr
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 }
 
-# Count the controls this run takes, so that each line can say how far it is.
-counting=true
 controls
-total=$ran
+in_all=$place
+# With LGL_CONTROLS_LIST, control printed each control for plan-controls.py: its
+# kind and its arguments, a \037 after each, and a \036 at the end.
+if [ -n "${LGL_CONTROLS_LIST:-}" ]; then
+    exit
+fi
+
+# The controls to run, by kind, each in the order it was asked for.
+heavies=() lights=() alones=() total=0
+for p in ${places:-$(seq "$in_all")}; do
+    if [ -z "${kinds[p]:-}" ]; then
+        if [ -z "$filter" ]; then
+            echo "LGL_CONTROLS_PLACES has $p, but there are $in_all controls" >&2
+            exit 2
+        fi
+        continue
+    fi
+    total=$((total + 1))
+    case ${kinds[p]} in
+    heavy) heavies+=("$p") ;;
+    light) lights+=("$p") ;;
+    alone) alones+=("$p") ;;
+    esac
+done
 if [ "$total" -eq 0 ]; then
     echo "no control ran in shard $shard" >&2
     exit 2
 fi
-place=0 ran=0 counting=false
-controls
+
+# A free slot goes to the next heavy control when no other heavy one runs, and
+# else to the next light one, so that no slot waits for a heavy one to end.
+h=0 l=0 heavy_place=
+while [ "$h" -lt "${#heavies[@]}" ] || [ "$l" -lt "${#lights[@]}" ]; do
+    print_finished
+    if [ "$(jobs -rp | wc -l)" -ge "$jobs_max" ]; then
+        sleep 0.2
+    elif [ "$h" -lt "${#heavies[@]}" ] && { [ -z "$heavy_place" ] || [ -f "$work/$heavy_place.secs" ]; }; then
+        heavy_place=${heavies[h]}
+        h=$((h + 1))
+        running+=("$heavy_place")
+        begin "$heavy_place" &
+    elif [ "$l" -lt "${#lights[@]}" ]; then
+        running+=("${lights[l]}")
+        begin "${lights[l]}" &
+        l=$((l + 1))
+    else
+        sleep 0.2
+    fi
+done
 while [ ${#running[@]} -gt 0 ]; do
     print_finished
     sleep 0.2
 done
 wait
+for p in ${alones[@]+"${alones[@]}"}; do
+    running+=("$p")
+    begin "$p"
+    print_finished
+done
 # The verify.sh controls build the proofs with their bug. Leave lglmodel
 # built from the real files.
 rebuild_lean
@@ -8845,7 +8881,7 @@ rebuild_lean
 echo
 echo "== $total controls, in file order"
 missed=0
-for ((p = 1; p <= place; p++)); do
+for ((p = 1; p <= in_all; p++)); do
     [ -f "$work/$p" ] || continue
     while IFS= read -r line; do
         printf '%s  %s\n' "$(colored "${line%% *}")" "${line#* }"
@@ -8855,7 +8891,7 @@ for ((p = 1; p <= place; p++)); do
     fi
 done
 if [ "$missed" -ne 0 ]; then
-    echo "$missed of $total controls not caught (shard $shard, $place controls in all)"
+    echo "$missed of $total controls not caught (shard $shard, $in_all controls in all)"
     exit 1
 fi
-echo "all $total controls caught (shard $shard, $place controls in all)"
+echo "all $total controls caught (shard $shard, $in_all controls in all)"
