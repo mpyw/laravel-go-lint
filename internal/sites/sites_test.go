@@ -1191,7 +1191,7 @@ func read(t *testing.T, path string) string {
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
 // each site of model, factory, schedule, task, auth, validation/rule, routing,
-// middleware, queue, workflow, search, notification, sms, slack, console, the root package, and the
+// middleware, queue, workflow, search, notification, sms, slack, console, ai, the root package, and the
 // go.laravel.com packages the others import, and no row for a site that isn't there. Each want of the fixtures is the
 // words of a Reported row, but for those of the silent packages.
 func TestEverySiteHasARow(t *testing.T) {
@@ -1205,7 +1205,7 @@ func TestEverySiteHasARow(t *testing.T) {
 	}
 	root := framed["go.laravel.com"]
 	var checked []*packages.Package
-	for _, name := range []string{"model", "factory", "schedule", "task", "auth", "validation/rule", "routing", "middleware", "queue", "workflow", "notification", "sms", "slack", "console", "search"} {
+	for _, name := range []string{"model", "factory", "schedule", "task", "auth", "validation/rule", "routing", "middleware", "queue", "workflow", "notification", "sms", "slack", "console", "search", "ai"} {
 		checked = append(checked, framed["go.laravel.com/"+name])
 	}
 	pkgs := listed(checked, root)
