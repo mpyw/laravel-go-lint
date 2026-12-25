@@ -33,7 +33,7 @@ var Analyzer = &analysis.Analyzer{
 		jobs := dispatch.Jobs(pass)
 		handle.Run(pass, jobs)
 		boot.Jobs(pass, jobs)
-		callback.Run(pass, dispatch.Callbacks(pass))
+		callback.Run(pass, known.Apart(pass, dispatch.Callbacks(pass)))
 		release.Run(pass, append(jobs, dispatch.Variables(pass)...))
 		optional.Jobs(pass, known.Jobs(pass, jobs))
 

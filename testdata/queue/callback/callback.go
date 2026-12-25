@@ -5,6 +5,7 @@ package callback
 import (
 	"context"
 
+	"go.laravel.com"
 	"go.laravel.com/queue"
 )
 
@@ -32,6 +33,21 @@ func (*Ended) Then(context.Context) error { return nil }
 // Catch runs the callback.
 func (*Ended) Catch(context.Context, *queue.Batch, error) error { return nil }
 
+// Twofold is listed as a pointer, which has every method.
+type Twofold struct{}
+
+// Finally runs the callback.
+func (Twofold) Finally(context.Context) error { return nil }
+
+// Then runs the callback.
+func (*Twofold) Then(context.Context) error { return nil }
+
+// Catch runs the callback.
+func (*Twofold) Catch(context.Context, error) error { return nil }
+
+// Options lists it.
+func Options() laravel.Options { return laravel.Options{Jobs: []any{Import{}, &Twofold{}}} }
+
 // A Case dispatches a batch on an application that knows some jobs.
 type Case struct {
 	Known []any
@@ -58,6 +74,16 @@ var Cases = []Case{
 	}},
 	{[]any{Import{}, Ended{}}, func(ctx context.Context) error {
 		_, err := queue.NewBatch(Import{}).Catch(Ended{}).Dispatch(ctx) // want `the batch's Catch callback callback\.Ended has no Catch method(?<hint> \(its Catch method has a pointer receiver and the callback is a value: give the method a value receiver, or list and give a pointer\))$`
+		return err
+	}},
+
+	// The application knows another form, and says so first.
+	{[]any{Import{}, &Twofold{}}, func(ctx context.Context) error {
+		_, err := queue.NewBatch(Import{}).Then(Twofold{}).Dispatch(ctx) // want `callback\.Twofold isn't a job the application knows: add callback\.Twofold\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &callback\.Twofold\{\}, and can't have both: give that\))$`
+		return err
+	}},
+	{[]any{Import{}, &Twofold{}}, func(ctx context.Context) error {
+		_, err := queue.NewChain(Import{}).Catch(Twofold{}).Dispatch(ctx) // want `callback\.Twofold isn't a job the application knows: add callback\.Twofold\{\} to laravel\.Options\.Jobs(?<hint> \(the list has &callback\.Twofold\{\}, and can't have both: give that\))$`
 		return err
 	}},
 

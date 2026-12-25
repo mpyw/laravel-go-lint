@@ -585,7 +585,7 @@ These methods are optional, so the framework says nothing when a value lacks one
 
 Besides the calls above, the analyzer reads a job that is only listed, in `laravel.Options{Jobs: []any{...}}` or `(*laravel.Registrar).Jobs`. Each method with a pointer receiver has one report in a package, at the first value of its type.
 
-A method with another signature has its report where it is declared, whether or not the package dispatches the job. A `JobOptions` counts when it takes or gives the framework's options. A method that the package calls itself has a purpose of its own, and no report. A `Middleware`, a `Failed`, or a `UniqueID` with another signature [stops the boot](#a-listed-job-that-stops-the-boot).
+A method with another signature has its report where it is declared, whether or not the package dispatches the job. A `JobOptions` counts when it takes or gives the framework's options. A method that the package calls itself has a purpose of its own, and no report. A call in a test doesn't count. One in another package isn't seen, and the report stays. A `Middleware`, a `Failed`, or a `UniqueID` with another signature [stops the boot](#a-listed-job-that-stops-the-boot).
 
 A method may come from a type that the job embeds, as `Failed` does in one example. Then the report names that type, where the method is.
 
@@ -596,6 +596,9 @@ A pointer has all the methods, so it is the other fix. The queue tells a pointer
 
 > [!WARNING]
 > Once the queue calls a `JobName`, the job has another name. A job that was stored under the name of its type before then fails, since the application no longer knows it.
+
+> [!WARNING]
+> Once the queue calls a `JobOptions`, its options hold for the jobs that are stored already too, such as the `Tries` and the `Timeout`. New ones go to its `Queue`, so have a worker work that queue before you deploy.
 
 A `UniqueID` or a `DebounceID` counts only when `JobOptions` sets `Unique` or `UniqueFor`, or `DebounceFor`. The analyzer reads the options when the same package declares `JobOptions` and it returns a literal. When it can't read them, the method is reported all the same.
 
@@ -868,7 +871,7 @@ A batch looks up the method when it is dispatched. So the dispatch returns an er
 
 List the new callback in `laravel.Options.Jobs` too. A job can't have a `Catch` method beside its `Handle`: such a type stops the boot. A chain's `Then` is no place for a callback: it takes jobs, which run when all before them have succeeded.
 
-A callback with a pointer receiver on a value is reported in the same way, with the fixes of a [method that the queue never calls](#a-method-that-the-queue-never-calls).
+A value whose method for the place has a pointer receiver is reported in the same way, with the fixes of a [method that the queue never calls](#a-method-that-the-queue-never-calls), when it has another method of a callback itself. One with no such method is reported where it is [listed](#a-listed-job-that-stops-the-boot).
 
 ### workflow
 
@@ -1330,6 +1333,9 @@ Each method with a pointer receiver has one report in a package, at the first va
 > [!WARNING]
 > Once the framework calls a `WorkflowName`, the workflow has another name. The unfinished runs that were saved under the name of its type then fail, since the application no longer knows a workflow of that name.
 
+> [!WARNING]
+> Once the framework calls a `WorkflowOptions`, new runs go to its `Queue`, and the unfinished ones stay on theirs. Have a worker work both when you deploy, or no new run goes on.
+
 > [!NOTE]
 > A type has one `Handle` method, so it is a job or a workflow, and never both. A workflow given to `queue.Dispatch` is `queuejob`'s to report, and a job given to `workflow.Start` is `workflow`'s. Both read `Failed`, which has one signature for jobs and workflows, and each only on its own.
 
@@ -1705,7 +1711,7 @@ func (SendMail) JobOptions() int { return 5 }
 ```
 
 </td>
-<td>The method neither takes nor gives the framework's options, so it may be for something else. So may one that the package calls itself.</td>
+<td>The method neither takes nor gives the framework's options, so it may be for something else. So may one that the package calls itself. A call in a test doesn't count. One in another package isn't seen, and the report stays.</td>
 </tr>
 <tr>
 <td>

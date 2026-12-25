@@ -5676,7 +5676,7 @@ control "the words of a chain's callback need a row in SITES.md" internal/sites/
     's/\"flowsignature\", \"uncaught\", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a sleep with an option has no name" internal/queue/outstanding/outstanding.go \
-    's/ && len\(n\.Args\) < 2//' \
+    's/ && !r\.optioned\(n\)//' \
     go test -count=1 ./workflow
 control "a task that was waited for is outstanding" internal/queue/outstanding/outstanding.go \
     's/case \*ast\.Ident:\n\t\t\t\tover = r\.mentions\(n, t\)/case *ast.Ident:\n\t\t\t\tover = false/' \
@@ -5715,7 +5715,7 @@ control "a workflow of a command has the path of its package" internal/queue/out
     's/if pass\.Pkg\.Name\(\) == \"main\" \{/if false {/' \
     go test -count=1 ./workflow
 control "a job sleeps as a workflow does" internal/queue/outstanding/outstanding.go \
-    's/if !jobtype\.IsWorkflow\(t\) \{/if false {/' \
+    's/if !jobtype\.IsWorkflow\(t\) \|\| /if /' \
     go test -count=1 ./workflow
 control "any method of a workflow is its Handle" internal/queue/outstanding/outstanding.go \
     's/ \|\| fd\.Name\.Name != jobtype\.Handle//' \
@@ -5744,6 +5744,15 @@ control --in-place "a run that sleeps beside a task has no want" testdata/queue/
 control --in-place "a run that waits for its task has a want" testdata/queue/concurrent/concurrent.go \
     's/(func \(Waited\) Handle[^}]*\}[^}]*Sleep\(0\))/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "a callback in the form that isn't listed has two reports" queuejob/queuejob.go \
+    's/known\.Apart\(pass, dispatch\.Callbacks\(pass\)\)/dispatch.Callbacks(pass)/' \
+    go test -count=1 ./queuejob
+control "a call that gives a sleep its arguments gives no name" internal/queue/outstanding/outstanding.go \
+    's/\treturn several\n/\treturn several \&\& false\n/' \
+    go test -count=1 ./workflow
+control "a workflow has the name of the type that it embeds" internal/queue/outstanding/outstanding.go \
+    's/ \|\| embedded\(pass, jobtype\.Declarer\(handle\)\)//' \
+    go test -count=1 ./workflow
 # A job or a workflow in a form that the application doesn't know, both analyzers.
 control "what a package dispatches isn't a fact" internal/queue/known/known.go \
     's/\t\tpass\.ExportPackageFact\(&Fact\{imported\}\)\n//' \

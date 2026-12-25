@@ -73,6 +73,19 @@ func (Embedding) Handle(run *workflow.Run) error {
 	return run.Sleep(0)
 }
 
+// Base gives its Handle to a type that embeds it, which has another name.
+type Base struct{}
+
+// Handle runs the workflow.
+func (Base) Handle(run *workflow.Run) error {
+	run.Go("count", count)
+
+	return run.Sleep(0)
+}
+
+// Based is the workflow.
+type Based struct{ *Base }
+
 // Generic has its type argument in its name.
 type Generic[T any] struct{ Value T }
 

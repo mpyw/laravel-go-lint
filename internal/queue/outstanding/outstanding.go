@@ -57,10 +57,11 @@ func Run(pass *analysis.Pass) {
 
 // nameOf is the name that the application stores the workflow of handle under
 // (define, workflow/workflow.go:223), or "" when handle isn't a workflow's, or when the
-// name isn't known: when WorkflowName isn't a constant, or only a pointer has it.
+// name isn't known: when WorkflowName isn't a constant, or only a pointer has it, or when
+// a type of the package embeds that of handle, and may be the workflow.
 func nameOf(pass *analysis.Pass, handle *types.Func) string {
 	t := handle.Signature().Recv().Type()
-	if !jobtype.IsWorkflow(t) {
+	if !jobtype.IsWorkflow(t) || embedded(pass, jobtype.Declarer(handle)) {
 		return ""
 	}
 	const method = "WorkflowName"
@@ -87,6 +88,17 @@ func nameOf(pass *analysis.Pass, handle *types.Func) string {
 	}
 
 	return ""
+}
+
+// embedded reports whether the package has a field that embeds t, or a pointer to it.
+func embedded(pass *analysis.Pass, t types.Type) bool {
+	for _, obj := range pass.TypesInfo.Defs {
+		if v, ok := obj.(*types.Var); ok && v.Embedded() && types.Identical(jobtype.Addressed(v.Type()), types.NewPointer(t)) {
+			return true
+		}
+	}
+
+	return false
 }
 
 type reader struct {
@@ -183,7 +195,7 @@ func (r reader) after(t task, statements []ast.Stmt) {
 					break
 				}
 				over = r.mentions(n, t)
-				if !over && !r.reported[n] && len(n.Args) < 2 {
+				if !over && !r.reported[n] && !r.optioned(n) {
 					r.reported[n] = true
 					r.pass.ReportRangef(n, "the workflow %s %s", r.name, words)
 				}
@@ -205,6 +217,17 @@ func (r reader) mentions(n ast.Node, t task) bool {
 	})
 
 	return found
+}
+
+// optioned reports whether call has an option, or may get one from the only call that
+// gives its arguments, as in run.Sleep(pause()).
+func (r reader) optioned(call *ast.CallExpr) bool {
+	if len(call.Args) != 1 {
+		return len(call.Args) > 1
+	}
+	_, several := r.pass.TypesInfo.TypeOf(call.Args[0]).(*types.Tuple)
+
+	return several
 }
 
 // called gives the variable that call calls a method on, and the method's full name. The

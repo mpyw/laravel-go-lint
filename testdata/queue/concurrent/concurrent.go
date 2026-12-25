@@ -50,6 +50,7 @@ var Cases = []Case{
 	{Jumping{}, Jumping.Handle},
 	{Argued{}, Argued.Handle},
 	{Before{}, Before.Handle},
+	{Paused{}, Paused.Handle},
 }
 
 // Dropped starts a task that nothing can wait for.
@@ -303,6 +304,18 @@ func (Argued) Handle(run *workflow.Run) error {
 	task := run.Go("count", count)
 
 	return run.SleepUntil(after(task))
+}
+
+func pause() (time.Duration, workflow.SleepOption) { return 0, workflow.Named("pause") }
+
+// Paused gets the name of its sleep with the time.
+type Paused struct{}
+
+// Handle runs the workflow.
+func (Paused) Handle(run *workflow.Run) error {
+	run.Go("count", count)
+
+	return run.Sleep(pause())
 }
 
 // Before sleeps before its task starts.
