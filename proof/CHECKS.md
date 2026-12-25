@@ -36,6 +36,7 @@ Some analyzers use other words:
 | `dbmigrate`, on a column's place, on `Online`, and on seeders | The message is each database's, or the framework skips the seeder without one |
 | `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
+| `searchmodel`, on a `SearchIndexed` that a search ignores, and `searchquery`, on a limit | The framework ignores the method or the limit, without a message |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
 > [!NOTE]
@@ -78,6 +79,8 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
 | Work that `backgroundctx` reports | Fail when it runs after the response, the commit, or the handler |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
+| A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
+| A limit that `searchquery` reports | Find more than the limit |
 | Services that `servicetype` reports | Panic when they are asked for as the type in the report |
 | A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |

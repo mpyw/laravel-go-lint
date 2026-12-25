@@ -152,6 +152,10 @@ func (m *Model) Refused(column string, use Use, unnamed string) Problem {
 	return Problem{schema.TypeWords("`%s` has no column `%s`", m.tagged, column), fix}
 }
 
+// Runs reports whether a search of the model gets to its own mistakes: New refuses no
+// tag of the model, so that the model can be listed.
+func (m *Model) Runs() bool { return !m.unread }
+
 // allows reports whether a search may use column so. The key's needs no tag.
 func (m *Model) allows(column string, use Use) bool {
 	field := m.fields[column]
