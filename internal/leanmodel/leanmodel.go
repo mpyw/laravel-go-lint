@@ -62,6 +62,8 @@ func Start(t *testing.T) *Model {
 
 // Ask sends a request to the Lean model, and reads its answer into answer. A
 // request is a JSON object with "fn" naming the model's function.
+//
+//declscope:ignore overexported // the differential tests, behind leanmodel and the oracles' tags
 func (m *Model) Ask(t rapid.TB, request map[string]any, answer any) {
 	t.Helper()
 	if err := m.in.Encode(request); err != nil {

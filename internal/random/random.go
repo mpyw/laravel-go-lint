@@ -104,6 +104,8 @@ func (r Rand) OneIn(n int) bool { return r.IntN(n) == n-1 }
 
 // Perm gives the numbers from 0 up to n, without n, in any order. The smallest
 // input gives them in theirs.
+//
+//declscope:ignore overexported // the gen_test.go files of internal/model/check and internal/validation/form, behind tags
 func (r Rand) Perm(n int) []int {
 	order := make([]int, n)
 	for i := range order {
