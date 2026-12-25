@@ -1,12 +1,13 @@
 # Web requests and responses
 
-Three analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing.
+Four analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
+| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error), which answers with a 500 |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -919,6 +920,41 @@ A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two,
 | What does `Value` give for a key that isn't there | The zero value, and `false`. So a comparison with `0` or `""` then holds, as `null == 0` does in PHP, where the old code never did. Read the `bool` when that matters |
 | Is `Value[int64]` always right | Not for a number above 2^53, as some generated IDs are. The session loses its last digits. Put it in as a string |
 
+### webresponse
+
+#### `web.Fail` of a nil error
+
+`web.Fail` of nil answers with a 500, whose error says only that it was given nil. The usual cause is a second condition that returns the error of an earlier step, after the code has dealt with it. Return the response that the condition is for.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func update(r *web.Request) *web.Response {
+ 	err := save(r)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+ 	if r.Method != "PUT" {
+-		return web.Fail(err)
++		return web.Abort(405)
+ 	}
+
+ 	return web.Text("saved")
+ }
+```
+
+</td>
+<td><code>Fail needs an error, but it was given nil (err is nil here)</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `webform`
@@ -1316,6 +1352,51 @@ func show(r *web.Request) int {
 </table>
 
 The cases are in [`remembered.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/remembered/remembered.go).
+
+### Silent cases of `webresponse`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func update(r *web.Request) *web.Response {
+	err := save(r)
+	if err == nil || r.Method != "PUT" {
+		return web.Fail(err)
+	}
+
+	return web.Text("saved")
+}
+```
+
+</td>
+<td>The error isn't nil on every way to the call.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func update(r *web.Request) *web.Response {
+	var err error
+	retry := func() { err = save(r) }
+	retry()
+
+	return web.Fail(err)
+}
+```
+
+</td>
+<td>A function literal shares the variable, so its value isn't known.</td>
+</tr>
+</tbody>
+</table>
+
+The analyzer is silent too on a call in a test, and on a call that `go` or `defer` makes. The cases are in [`failnil`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/failnil).
 
 ## What is still planned
 

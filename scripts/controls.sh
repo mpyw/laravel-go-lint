@@ -5024,6 +5024,34 @@ control "the routes page shows a dropped result the analyzer doesn't report" doc
 control "the routes page lists a kept result that is dropped" docs/routes.md \
     's/admin := route\.Prefix\("\/admin"\)\n_ = admin/route.Prefix("\/admin")/' \
     go test -count=1 ./internal/readme
+# Exclusions of middleware that match none, the middlewareexclusion analyzer.
+control "a function literal in a test is reported" internal/route/exclusion/exclusion.go \
+    's/ \|\| inTest\(pass, call\.Pos\(\)\)//' \
+    go test -count=1 ./middlewareexclusion
+control "a function that isn't middleware is matched by code" internal/route/exclusion/exclusion.go \
+    's/== laravel\+"\/web\.MiddlewareFunc"/!= ""/' \
+    go test -count=1 ./middlewareexclusion
+control "a method value of another type is read" internal/route/exclusion/exclusion.go \
+    's/ \|\| info\.Selections\[sel\]\.Kind\(\) != types\.MethodVal//' \
+    go test -count=1 ./middlewareexclusion
+control "an argument that is no literal is one" internal/route/exclusion/exclusion.go \
+    's/ast\.Unparen\(call\.Args\[0\]\)\.\(\*ast\.FuncLit\); !ok/ast.Unparen(call.Args[0]).(*ast.FuncLit); !ok \&\& false/' \
+    go test -count=1 ./middlewareexclusion
+control "a middleware that the program uses is excluded" internal/route/exclusion/exclusion.go \
+    's/used\[e\.Name\] \|\| //' \
+    go test -count=1 ./middlewareexclusion
+control "a global stack that is read is kept" internal/route/exclusion/exclusion.go \
+    's/if p\.Moved \{/if false {/' \
+    go test -count=1 ./middlewareexclusion
+control "an exclusion in a test is reported" internal/route/exclusion/exclusion.go \
+    's/if !inTest\(pass, n\.Pos\(\)\) \{/if true {/' \
+    go test -count=1 ./middlewareexclusion
+control "options in a test build an application" internal/route/exclusion/exclusion.go \
+    's/ \&\& !inTest\(pass, n\.Pos\(\)\) \&\& types/ \&\& types/' \
+    go test -count=1 ./middlewareexclusion
+control "a report is made twice" internal/route/exclusion/exclusion.go \
+    's/ \|\| done\[e\]//' \
+    go test -count=1 ./middlewareexclusion
 # The parameters of a named route's URL, the routeurl analyzer.
 control "a named route's function in a variable has a callee" internal/route/params/params.go \
     's/fn == nil \|\| //' \
@@ -6912,6 +6940,25 @@ control "a field of another module can be declared" internal/web/prop/prop.go \
 control "the field to declare is of another type" internal/web/prop/prop.go \
     's/(\t+)value := loaded\(f\.of/$1f.in = types.Typ[types.Int]\n$1value := loaded(f.of/' \
     go test -count=1 ./inertiapage
+# web.Fail of a nil error, the webresponse analyzer.
+control "web.Fail of a value that isn't found nil is reported" internal/web/nilfail/nilfail.go \
+    's/!checked\(instr\.Block\(\), arg\)/false/' \
+    go test -count=1 ./webresponse
+control "a comparison on one of two ways finds nil" internal/web/nilfail/nilfail.go \
+    's/ \|\| len\(block\.Preds\) != 1//' \
+    go test -count=1 ./webresponse
+control "the other side of a comparison finds nil" internal/web/nilfail/nilfail.go \
+    's/compare\.Op == token\.EQL \&\& block == above\.Succs\[0\] \|\| compare\.Op == token\.NEQ \&\& block == above\.Succs\[1\]/compare.Op == token.EQL || compare.Op == token.NEQ/' \
+    go test -count=1 ./webresponse
+control "a comparison of another value finds nil" internal/web/nilfail/nilfail.go \
+    's/ \|\| compare\.X != v \&\& compare\.Y != v//' \
+    go test -count=1 ./webresponse
+control "a comparison of two values finds nil" internal/web/nilfail/nilfail.go \
+    's/!isNil\(compare\.X\) \&\& !isNil\(compare\.Y\) \|\| //' \
+    go test -count=1 ./webresponse
+control "web.Fail in a test is reported" internal/web/nilfail/nilfail.go \
+    's/if strings\.HasSuffix\(pass\.Fset\.Position\(instr\.Pos\(\)\)\.Filename, "_test\.go"\) \{/if strings.HasSuffix("", "_test.go") {/' \
+    go test -count=1 ./webresponse
 control "a pointer to a pointer to a pointer is one to a form" internal/web/destination/destination.go \
     's/(u\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\)); !ok \{/$1; !ok \&\& false {/' \
     go test -count=1 ./webform
