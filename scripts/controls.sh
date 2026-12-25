@@ -12651,7 +12651,7 @@ control "an upload in any directory is reported" internal/infra/upload/upload.go
     's/ \|\| f\.info\.Types\[call\.Args\[2\]\]\.Value == nil//' \
     go test -count=1 ./storagepath
 control "a name beside anything is the visitor's" internal/infra/upload/upload.go \
-    's/default:\n\t\t\treturn false/default:\n\t\t\tfound = true/' \
+    's/found = true\n\t\tdefault:\n\t\t\treturn false/found = true\n\t\tdefault:\n\t\t\tfound = true/' \
     go test -count=1 ./storagepath
 control "a name in another function is the visitor's" internal/infra/upload/upload.go \
     's/ \|\| !joins\(fn\) && fn\.FullName\(\) != "fmt\.Sprintf"//' \
@@ -12671,8 +12671,20 @@ control "a name that other code may change is reported" internal/infra/upload/up
 control "a name whose disk is looked in is reported" internal/infra/upload/upload.go \
     's/f\.looked = true\n/f.looked = false\n/' \
     go test -count=1 ./storagepath
-control "a name that the code sets is reported" internal/infra/upload/upload.go \
-    's/f\.looked = f\.looked \|\| slices\.ContainsFunc\(n\.Lhs, f\.isName\)/_ = slices.ContainsFunc(n.Lhs, f.isName)/' \
+control "a name that may reach a condition another way is reported" internal/infra/upload/upload.go \
+    's/default:\n\t\t\treturn false\n\t\t\}\n\t\te = /default:\n\t\t\treturn true\n\t\t}\n\t\te = /' \
+    go test -count=1 ./storagepath
+control "a name that is transformed by str is the visitor's" internal/infra/upload/upload.go \
+    's/ && path != "go\.laravel\.com\/str"//' \
+    go test -count=1 ./storagepath
+control "a name in a list is followed" internal/infra/upload/upload.go \
+    's/if _, ok := t\.Underlying\(\)\.\(\*types\.Struct\); !ok \{/if false {/' \
+    go test -count=1 ./storagepath
+control "a name that is selected out of a literal is followed" internal/infra/upload/upload.go \
+    's/case \*ast\.SelectorExpr, \*ast\.IndexExpr:\n\t\t\treturn false/case *ast.SelectorExpr, *ast.IndexExpr:\n\t\t\treturn true/' \
+    go test -count=1 ./storagepath
+control "a name that is set on a field is followed" internal/infra/upload/upload.go \
+    's/return parent\.Tok == token\.DEFINE && /return parent.Tok != token.DEFINE || /' \
     go test -count=1 ./storagepath
 control --in-place "a test's assertion that fails has no want" testdata/infra/disk/assert.go \
     's/(files\.AssertMissing\("\/avatars\/1\.png"\)) \/\/ want[^\n]*/$1/' \

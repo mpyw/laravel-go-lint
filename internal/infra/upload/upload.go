@@ -108,8 +108,8 @@ type function struct {
 	info *types.Info
 	// values are those of the package's variables.
 	values map[*types.Var]ast.Expr
-	// looked is whether the code looks at what is on a disk, or sets the name of
-	// an upload, so that it may see to two uploads of one name.
+	// looked is whether the code looks at what is on a disk, so that it may see
+	// to two uploads of one name.
 	looked bool
 	// checked are the places where the code asks something of an upload's name,
 	// or gives an upload to other code that may rename it.
@@ -119,29 +119,21 @@ type function struct {
 // read looks through a declaration.
 func read(info *types.Info, values map[*types.Var]ast.Expr, root ast.Node) *function {
 	f := &function{info: info, values: values}
+	var stack []ast.Node
 	ast.Inspect(root, func(n ast.Node) bool {
+		if n == nil {
+			stack = stack[:len(stack)-1]
+
+			return true
+		}
 		switch n := n.(type) {
-		case *ast.AssignStmt:
-			f.looked = f.looked || slices.ContainsFunc(n.Lhs, f.isName)
-		case *ast.IfStmt:
-			f.asks(n.Init, n.Cond)
-		case *ast.SwitchStmt:
-			f.asks(n.Init, n.Tag)
-		case *ast.CaseClause:
-			for _, e := range n.List {
-				f.asks(e)
-			}
-		case *ast.ForStmt:
-			f.asks(n.Cond)
-		case *ast.BinaryExpr:
-			if n.Op != token.ADD {
-				f.asks(n)
-			}
-		case *ast.IndexExpr:
-			f.asks(n.Index)
 		case *ast.CallExpr:
 			f.call(n)
 		}
+		if e, ok := n.(ast.Expr); ok && !f.defines(e) && f.named(e, 0) && !f.harmless(e, stack) {
+			f.checked = append(f.checked, e.Pos())
+		}
+		stack = append(stack, n)
 
 		return true
 	})
@@ -149,27 +141,82 @@ func read(info *types.Info, values map[*types.Var]ast.Expr, root ast.Node) *func
 	return f
 }
 
-// asks notes the places where a node reads an upload's name.
-func (f *function) asks(nodes ...ast.Node) {
-	for _, node := range nodes {
-		if node == nil {
-			continue
-		}
-		ast.Inspect(node, func(n ast.Node) bool {
-			if e, ok := n.(ast.Expr); ok && f.named(e, 0) {
-				f.checked = append(f.checked, e.Pos())
+// defines reports whether e is the name of a variable where it gets its value.
+func (f *function) defines(e ast.Expr) bool {
+	id, ok := e.(*ast.Ident)
 
+	return ok && f.info.Defs[id] != nil
+}
+
+// harmless reports whether the name of an upload that is read at e, below the
+// nodes of stack, can't end up in a condition that the code here doesn't show:
+// it is a part of a path, an argument of a call, which call sees to, a value of
+// a new variable, whose reads are seen to in turn, a part of a record, or the
+// result of the function.
+func (f *function) harmless(e ast.Expr, stack []ast.Node) bool {
+	// The declaration is below every expression, and ends the walk.
+	for i := len(stack) - 1; ; i-- {
+		switch parent := stack[i].(type) {
+		case *ast.ParenExpr:
+		case *ast.BinaryExpr:
+			// A name in a longer path is read where the path is.
+			return parent.Op == token.ADD && f.named(parent, 0)
+		case *ast.CallExpr, *ast.ReturnStmt:
+			return true
+		case *ast.KeyValueExpr:
+			if parent.Value != e {
 				return false
 			}
-
-			return true
-		})
+		case *ast.CompositeLit:
+			return f.record(parent, stack[:i])
+		case *ast.AssignStmt:
+			return parent.Tok == token.DEFINE && len(parent.Lhs) == len(parent.Rhs) && f.follows(parent.Lhs[slices.Index(parent.Rhs, e)])
+		case *ast.ValueSpec:
+			return len(parent.Names) == len(parent.Values) && f.follows(parent.Names[slices.Index(parent.Values, e)])
+		default:
+			return false
+		}
+		e = stack[i].(ast.Expr)
 	}
 }
 
+// follows reports whether e is a new variable that nothing sets again.
+func (f *function) follows(e ast.Expr) bool {
+	// A := has only names on its left.
+	v, ok := f.info.Defs[e.(*ast.Ident)].(*types.Var)
+
+	return ok && f.values[v] != nil
+}
+
+// record reports whether a literal keeps what it is given, such as a model, or
+// db.Values, and isn't taken apart where it is written.
+func (f *function) record(literal *ast.CompositeLit, stack []ast.Node) bool {
+	t := types.Unalias(f.info.TypeOf(literal))
+	if named, ok := t.(*types.Named); ok && named.Obj().Pkg() != nil && laravelPackage(named.Obj().Pkg().Path()) {
+		return true
+	}
+	if _, ok := t.Underlying().(*types.Struct); !ok {
+		return false
+	}
+	for i := len(stack) - 1; ; i-- {
+		switch stack[i].(type) {
+		case *ast.ParenExpr, *ast.UnaryExpr:
+		case *ast.SelectorExpr, *ast.IndexExpr:
+			return false
+		default:
+			return true
+		}
+	}
+}
+
+func laravelPackage(path string) bool {
+	return path == "go.laravel.com" || strings.HasPrefix(path, "go.laravel.com/")
+}
+
 // call notes what a call may do about an upload's name: look for a file of the
-// name, or be given the name, or the upload, by a function that isn't the
-// framework's or one that only writes text.
+// name, or be given the name, or the upload, by a function that may ask
+// something of it. The framework's functions don't, but for those of str, whose
+// results may be compared. Nor do those that only write text.
 func (f *function) call(call *ast.CallExpr) {
 	fn, _ := typeutil.Callee(f.info, call).(*types.Func)
 	if fn != nil && fn.Pkg() != nil {
@@ -180,11 +227,15 @@ func (f *function) call(call *ast.CallExpr) {
 			return
 		}
 		switch {
-		case path == "go.laravel.com" || strings.HasPrefix(path, "go.laravel.com/"):
+		case laravelPackage(path) && path != "go.laravel.com/str":
 			return
-		case path == "fmt" || path == "log" || path == "log/slog" || joins(fn):
+		case path == "log" || path == "log/slog" || path == "fmt" && strings.Contains(fn.Name(), "rint") && !strings.HasPrefix(fn.Name(), "S"):
 			return
 		}
+	}
+	// A path that is put together is read where the path is.
+	if f.named(call, 0) {
+		return
 	}
 	given := call.Args
 	if selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && f.info.Selections[selector] != nil {

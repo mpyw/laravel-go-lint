@@ -7,8 +7,10 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
 	"path"
 
+	"go.laravel.com/db"
 	"go.laravel.com/storage"
 	"go.laravel.com/web"
 )
@@ -56,4 +58,18 @@ var Cases = []Case{
 		}
 		return "", nil
 	},
+	func(ctx context.Context, photo *web.Upload) (string, error) {
+		// What is kept of the name leads to no condition.
+		kept(&document{Name: photo.Name}, db.Values{"name": (photo.Name)})
+		fmt.Println(fmt.Sprintf("%s", photo.Name))
+		keptAt := "avatars/" + photo.Name
+		var also = "avatars/" + photo.Name
+		slog.Info("upload", "at", keptAt, "also", also, "of", document{Name: photo.Name})
+		fmt.Println(photo.Name)
+		return photo.StoreAs(ctx, public, "avatars", photo.Name) // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name`
+	},
 }
+
+type document struct{ Name string }
+
+func kept(...any) {}

@@ -719,7 +719,7 @@ if form.Avatar.Name == "logo.png" {
 ```
 
 </td>
-<td>The code asks something of the name, so it may let in only the names that it means to replace.</td>
+<td>The code asks something of the name, so it may let in only the names that it means to replace. A name that reaches other code, or a map or a list, counts as asked about.</td>
 </tr>
 <tr>
 <td>

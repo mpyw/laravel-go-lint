@@ -175,6 +175,9 @@ func Spread(ctx context.Context, photo *web.Upload, parts []any) {
 	storage.Use("public").WriteStream(ctx, "a", bytes.NewReader([]byte(photo.Name)))
 	slog.Info(photo.Name)
 	keep(&record{Name: "x"})
+}
+
+func InADirectory(ctx context.Context, photo *web.Upload) {
 	photo.StoreAs(ctx, storage.Use("public"), id(), photo.Name)
 }
 
@@ -245,4 +248,69 @@ func Method(ctx context.Context, f *form) {
 func Arrayed(ctx context.Context, files [2]*web.Upload) {
 	use(files)
 	files[0].StoreAs(ctx, storage.Use("public"), "avatars", files[0].Name)
+}
+
+// Read takes the name apart in ways that may lead to a condition, so that the
+// code below them is left alone.
+func Read(ctx context.Context, photo *web.Upload, ch chan string, names map[string]bool) {
+	names[photo.Name] = true
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func Sent(ctx context.Context, photo *web.Upload, ch chan string) {
+	ch <- photo.Name
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func Mapped(ctx context.Context, photo *web.Upload) {
+	kept := map[int]string{0: photo.Name}
+	use(kept)
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func Keyed(ctx context.Context, photo *web.Upload) {
+	use(map[string]int{photo.Name: 0})
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func Listing(ctx context.Context, photo *web.Upload) {
+	use([]string{photo.Name})
+	use2 := []string{photo.Name}
+	use(use2)
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func Selected(ctx context.Context, photo *web.Upload) {
+	got := (record{photo.Name}).Name
+	use(got)
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func Assigned(ctx context.Context, photo *web.Upload, into *record) {
+	into.Name = photo.Name
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func Declared(ctx context.Context, photo *web.Upload) {
+	var later = photo.Name
+	later = "a"
+	use(later)
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func Added(ctx context.Context, photo *web.Upload) {
+	use("avatars/"+photo.Name == "avatars/logo.png")
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func Lowered(ctx context.Context, photo *web.Upload) {
+	lower := str.ASCII(photo.Name)
+	use(lower)
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+func Printed(ctx context.Context, photo *web.Upload, id string) {
+	label := fmt.Sprintf("%s-%s", id, photo.Name)
+	use(label)
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
 }
