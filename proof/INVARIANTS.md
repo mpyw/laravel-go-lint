@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 358 |
+| Oracle | 359 |
 | Test | 134 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 557 |
+| Total | 558 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -178,6 +178,7 @@ Each link checks one step from the framework to a report.
 | E22 | Adding a column or relationship never adds a "no column" or "no relationship" report. With the embeds unchanged, more columns add no column report of any kind. More relationships add no path report, but its kind can change: a missing segment can become a `morph_to` that isn't last. A "no relationship" report of the larger world is one of the smaller world on the same path, maybe at an earlier segment. A relationship by a name the model already has shadows the old one, so it doesn't count as adding. | Lean | `Monotone.analyzeName_antitone`, `Monotone.analyzeWhere_antitone`, `Monotone.analyzeWrite_antitone`, `Monotone.analyzeField_antitone`, `Monotone.missing_antitone`, `Monotone.analyze_antitone`, `Monotone.check_antitone`, `Monotone.analyze_eq_report_iff`. `Monotone.find_insert`: a relationship with a new name, inserted anywhere, extends the world. Counterexamples: `Monotone.morphTo_appears`, `Monotone.shadow_adds_report`. |
 | E23 | Messages name the model by reflect's name, the embedded model's for a join row. | Oracle | `column.go:91` (`Box[int]`), and every `User has no column` want. |
 | E24 | A call is reported in the framework's words, before any name in it is checked, when it gives more than one relationship name, more than one column to Latest, Oldest, Unique, or Exists, or more than one route parameter to FromRoute, or when it gives a join table write, or a factory's Attach or AttachWith, keys that aren't models and no relationship name. A call that spreads its names with `...` is silent, and so is any other call without a name (MR34). | Oracle | `relation.go:91-94`, `:107-113`, `:128`, `:141`. `column.go:55`, `:59-60`, `:153-154`. `testdata/factory/relation/relation.go:141`, `:221-222`, `:245`, `:254-255`, `:259`. |
+| E25 | A report on a condition on an encrypted column means that no value that the program writes there equals it: `Encrypt` gives another text each time (`crypt/encrypted.go:49`), and the database compares that text. So `=` and `In` match no row, `!=` and `NotIn` every row that holds a value, a comparison orders the stored text, `FirstOrCreate` and `UpdateOrCreate` find none, `Upsert` meets no conflict, `model.Unique` passes every value, and `model.Exists` none. There is none on nil, `""`, a value that may be nil, a raw expression, a subquery, `like`, or a column that isn't written in the call. | Oracle | `TestNoValueEqualsAnEncryptedColumn` runs each case of `encrypted/encrypted.go` on a row with a token. Controls "a nil compares with an encrypted column", "an empty text compares with an encrypted column", "a pointer to an encrypted value isn't read", "a like compares with an encrypted column", "any column is encrypted", "a raw expression is compared as a value". |
 
 ## F. Suggestions and -fix
 
@@ -967,6 +968,12 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a child that Has takes is a parent |
 | a child that can be a parent is a parent |
 | the time of the last change is close to that of the creation |
+| a nil compares with an encrypted column |
+| an empty text compares with an encrypted column |
+| a pointer to an encrypted value isn't read |
+| a like compares with an encrypted column |
+| any column is encrypted |
+| a raw expression is compared as a value |
 | a key in the related model belongs here |
 | an interface is the user's to change |
 | a callback can declare the Handle method of a job |

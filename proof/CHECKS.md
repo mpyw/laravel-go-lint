@@ -276,6 +276,8 @@ One more check keeps the schemas honest:
 
 [The oracle](../testdata/oracle/model_write_test.go) runs each case of `modelwrite`, and reads the rows afterwards. A case without a report must have the row that its model has, or must not write the row 7 that the request asks for. [A test](../internal/model/trash/trash_test.go) runs the analyzer on an application for each way to set `deleted_at`, and each way to only read it.
 
+[The oracle of encrypted columns](../testdata/oracle/encrypted_test.go) runs each case of [`encrypted`](../testdata/model/encrypted) on a row with an encrypted token. One with a report must not give what a database that compares the values gives, and one without must.
+
 The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.
 
 ## Queues and workflows

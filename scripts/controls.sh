@@ -610,6 +610,24 @@ control "a child that can be a parent is a parent" internal/model/fix/fix.go \
 control "the time of the last change is close to that of the creation" internal/model/fix/fix.go \
     's/return c == "updated_at"/return false/' \
     go test -count=1 ./modelcolumn
+control "a nil compares with an encrypted column" internal/model/encrypted/encrypted.go \
+    's/return t\.Kind\(\) != types\.UntypedNil/return t.Kind() != types.Invalid/' \
+    go test -count=1 ./modelcolumn
+control "an empty text compares with an encrypted column" internal/model/encrypted/encrypted.go \
+    's/return constant\.StringVal\(tv\.Value\) != ""/return true/' \
+    go test -count=1 ./modelcolumn
+control "a pointer to an encrypted value isn't read" internal/model/encrypted/encrypted.go \
+    's/if p, ok := types\.Unalias\(t\)\.\(\*types\.Pointer\); ok \{/if p, ok := types.Unalias(t).(*types.Pointer); ok \&\& false {/' \
+    go test -count=1 ./modelcolumn
+control "a like compares with an encrypted column" internal/model/encrypted/encrypted.go \
+    's/spec\.report, ok = operators\[operator\]/spec.report = operators[operator]/' \
+    go test -count=1 ./modelcolumn
+control "any column is encrypted" internal/model/encrypted/encrypted.go \
+    's/if c\.Column == name && isEncrypted\(t\) \{/if c.Column == name \&\& t != nil {/' \
+    go test -count=1 ./modelcolumn
+control "a raw expression is compared as a value" internal/model/encrypted/encrypted.go \
+    's/\n\treturn isEncrypted\(tv\.Type\)\n/\n\treturn tv.Type != nil\n/' \
+    go test -count=1 ./modelcolumn
 control "a key in the related model belongs here" internal/model/fix/fix.go \
     's/if related != nil && related\.HasColumn\([^\n]*\{/if false {/' \
     go test -count=1 ./modeltag

@@ -1213,6 +1213,28 @@ func tableFromConfig() string { return "lands" }
 
 var _ = model.Query[Land]().Where("lands.whatever", "=", 1)
 `,
+		"[Account]": `package %s
+
+import (
+	"context"
+
+	"go.laravel.com/crypt"
+	"go.laravel.com/model"
+)
+
+type Account struct {
+	ID        int64
+	Token     crypt.Encrypted[string] ` + "`db:\"github_token\"`" + `
+	TokenHash string
+}
+
+var (
+	ctx         context.Context
+	token, hash string
+	_           = model.Query[Account]
+	_           = []any{ctx, token, hash}
+)
+`,
 		"shops": modelsPreamble + `
 type Nokey struct{ Name string }
 

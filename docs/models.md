@@ -347,6 +347,42 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 </tbody>
 </table>
 
+#### A condition on an encrypted column
+
+Each encryption of a value gives another text, and a `crypt.Encrypted` column holds that text. So no row is equal to a value, and every row differs from it. Nothing fails: a lookup finds no row, `model.Unique` lets a duplicate through, and `FirstOrCreate` makes a row on each call. Keep a hash of the value in a column of its own, and compare that. The report is in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-model.Query[Account]().WhereEq("github_token", token).First(ctx)
++model.Query[Account]().WhereEq("token_hash", hash).First(ctx)
+```
+
+</td>
+<td><code>no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a hash of the value, kept in a column of its own</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-model.Unique[Account]("github_token")
++model.Unique[Account]("token_hash")
+```
+
+</td>
+<td><code>model.Unique lets through a value that a row already holds, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a hash of the value, kept in a column of its own</code></td>
+</tr>
+</tbody>
+</table>
+
+The column is checked in `WhereEq`, `WhereIn`, `Where` with a comparison, and their like, in the lookup of `FirstOrCreate` and `UpdateOrCreate`, in the columns of `Upsert` that conflict, and in `model.Unique` and `model.Exists`. `WhereNull` and `WhereNotNull` work, and have no report. Neither has a condition on `nil` or `""`, one whose value may be `nil`, `db.Raw`, or a subquery, or one of `db.Table`, whose model isn't known.
+
 ### modeltag
 
 A report on a scope says that the related model has the method, and means that it needs it.
