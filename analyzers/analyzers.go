@@ -41,6 +41,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/oncevalue"
 	"github.com/mpyw/laravel-go-lint/queuedmessage"
 	"github.com/mpyw/laravel-go-lint/queuejob"
+	"github.com/mpyw/laravel-go-lint/rawinput"
 	"github.com/mpyw/laravel-go-lint/redisclient"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
@@ -81,6 +82,7 @@ var All = []*analysis.Analyzer{
 	webform.Analyzer,
 	inertiapage.Analyzer,
 	webresponse.Analyzer,
+	rawinput.Analyzer,
 	queuejob.Analyzer,
 	workflow.Analyzer,
 	authuser.Analyzer,
