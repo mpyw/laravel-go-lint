@@ -9311,7 +9311,7 @@ control "a button is reported in another package" internal/event/action/action.g
     's/case p\.Path == r\.own\.Path:/case used.at != nil:/' \
     go test -count=1 ./internal/event/action
 control "each button of an action has a report" internal/event/action/action.go \
-    's/\t\tlisted\[used\.Name\] = true\n\t\treports/\t\treports/' \
+    's/\t\tlisted\[used\.Name\] = true\n//' \
     go test -count=1 ./slackaction
 control "the fix lists an action in a package that can't import it" internal/event/action/action.go \
     's/if r\.at != nil \{\n\t+words/if true {\n\t\t\twords/' \
@@ -9329,7 +9329,7 @@ control "the fix lists a value for a pointer" internal/event/action/action.go \
     's/star, elem = "&", pointer\.Elem\(\)/star, elem = "", pointer.Elem()/' \
     go test -count=1 ./slackaction
 control "the fix names an unexported action" internal/event/action/action.go \
-    's/ && types\.Unalias\(elem\)\.\(\*types\.Named\)\.Obj\(\)\.Exported\(\)//' \
+    's/ && named\.Obj\(\)\.Exported\(\)/ \&\& named != nil/' \
     go test -count=1 ./slackaction
 control "the fix writes a number as a struct" internal/event/action/action.go \
     's/if _, ok := elem\.Underlying\(\)\.\(\*types\.Struct\); ok && /if /' \
