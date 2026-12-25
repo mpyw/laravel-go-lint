@@ -42,6 +42,26 @@ var Never = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Age, rule.Between(8, 0))) // want `^rule\.Between fails for every value, since its min, 8, is more than its max, 0$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Age, rule.Between(-1, -10))) // want `^rule\.Between fails for every value, since its min, -1, is more than its max, -10$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Ratio, rule.Between(2, 0.5))) // want `^rule\.Between fails for every value, since its min, 2, is more than its max, 0\.5: swap them$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Code, rule.DecimalBetween(2, 0))) // want `^rule\.DecimalBetween fails for every value, since its min, 2, is more than its max, 0$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
 			rule.Field(&f.Code, DigitsBetween(6, 4))) // want `^rule\.DigitsBetween fails for every value, since its min, 6, is more than its max, 4: swap them$`
 	},
 	func(r *web.Request) (validation.Errors, error) {

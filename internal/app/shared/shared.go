@@ -42,10 +42,10 @@ func Run(pass *analysis.Pass) {
 		case *ast.CallExpr:
 			flag(pass, n)
 		case *ast.IncDecStmt:
-			write(pass, stack, n.X, nil)
+			write(pass, stack, n.X)
 		case *ast.AssignStmt:
 			for _, lhs := range n.Lhs {
-				write(pass, stack, lhs, n.Rhs)
+				write(pass, stack, lhs)
 			}
 		}
 
@@ -97,28 +97,23 @@ func isRequest(t types.Type) bool {
 }
 
 // write reports lhs when it writes into the Config that every request shares: a chain of
-// fields, elements, and pointers from config.From(r) or app.Config(). There is no fix for
-// one of values, or a key, that comes from a variable of the function, as a request's does:
-// no code before the start has it.
-func write(pass *analysis.Pass, stack []ast.Node, lhs ast.Expr, values []ast.Expr) {
+// fields, elements, and pointers from config.From(r) or app.Config(). The report gives no
+// fix: the write may be for one user, as after a check of who that is, and one made before
+// the application starts is for everyone.
+func write(pass *analysis.Pass, stack []ast.Node, lhs ast.Expr) {
 	for e := lhs; ; {
 		switch x := ast.Unparen(e).(type) {
 		case *ast.SelectorExpr:
 			e = x.X
 		case *ast.IndexExpr:
 			e = x.X
-			values = append(slices.Clip(values), x.Index)
 		case *ast.StarExpr:
 			e = x.X
 		case *ast.CallExpr:
 			if !isConfig(pass.TypesInfo, stack, x) {
 				return
 			}
-			fix := ": set it before the application starts"
-			if usesLocal(pass.TypesInfo, values) {
-				fix = ""
-			}
-			pass.ReportRangef(lhs, "this changes the configuration of every request, since they all share one Config%s", fix)
+			pass.ReportRangef(lhs, "this changes the configuration of every request, since they all share one Config")
 
 			return
 		default:
@@ -188,29 +183,6 @@ func lasts(info *types.Info, stack []ast.Node, e ast.Expr) bool {
 	return false
 }
 
-// usesLocal reports whether one of the expressions uses a name that a function around it
-// declares, and not the expression itself.
-func usesLocal(info *types.Info, expressions []ast.Expr) bool {
-	found := false
-	for _, e := range expressions {
-		ast.Inspect(e, func(n ast.Node) bool {
-			id, ok := n.(*ast.Ident)
-			if !ok {
-				return true
-			}
-			// A field or a method has no scope.
-			obj := info.Uses[id]
-			if _, ok := obj.(*types.PkgName); !ok && obj != nil && obj.Parent() != nil {
-				found = found || obj.Parent() != obj.Pkg().Scope() && (obj.Pos() < e.Pos() || e.End() <= obj.Pos())
-			}
-
-			return true
-		})
-	}
-
-	return found
-}
-
 func nameOf(info *types.Info, call *ast.CallExpr) string {
 	fn, _ := typeutil.Callee(info, call).(*types.Func)
 	if fn == nil {
@@ -220,7 +192,9 @@ func nameOf(info *types.Info, call *ast.CallExpr) string {
 	return fn.Origin().FullName()
 }
 
-// flag reports a Before or ForGuests of a flag that a package variable holds.
+// flag reports a Before or ForGuests of a flag that a package variable holds. The report
+// gives no fix, as that of a write gives none: where the flag is defined, no condition
+// around the call holds.
 func flag(pass *analysis.Pass, call *ast.CallExpr) {
 	name := nameOf(pass.TypesInfo, call)
 	if name != before && name != guests {
@@ -232,11 +206,7 @@ func flag(pass *analysis.Pass, call *ast.CallExpr) {
 	if v == nil {
 		return
 	}
-	fix := ": call " + sel.Sel.Name + " where the flag is defined"
-	if usesLocal(pass.TypesInfo, call.Args) {
-		fix = ""
-	}
-	pass.ReportRangef(sel.Sel, "this changes %s for every request, since they all share the flag%s", v.Name(), fix)
+	pass.ReportRangef(sel.Sel, "this changes %s for every request, since they all share the flag", v.Name())
 }
 
 // packageVariable is the package variable that e reads, itself or through calls of Before and

@@ -2831,7 +2831,7 @@ control "the fix of rule.Password is never given" internal/validation/rules/text
     's/fix = "declare " \+ field\.Var\.Name\(\) \+ " as string"/fix = ""/' \
     go test -count=1 ./validationrule
 control "the fix of rule.Password is given inside rule.Each" internal/validation/rules/text.go \
-    's/ && !inEach\(field\) \{\n\t\t\tfix/ {\n\t\t\tfix/' \
+    's/ && !inEach\(field\) && isBare/ \&\& isBare/' \
     go test -count=1 ./validationrule
 control "a type with methods can be a string" internal/validation/rules/text.go \
     's/ && types\.NewMethodSet\(types\.NewPointer\(named\)\)\.Len\(\) == 0//' \
@@ -2917,6 +2917,12 @@ control "the constants of a rule aren't read" validationrule/validationrule.go \
     go test -count=1 ./validationrule
 control "rule.Between of one number fails" internal/validation/argument/bounds.go \
     's/token\.GTR, high\)/token.GEQ, high)/' \
+    go test -count=1 ./validationrule
+control "rule.Between is to swap a max of 0" internal/validation/argument/bounds.go \
+    's/if constant\.Sign\(high\) > 0 \{/if true {/' \
+    go test -count=1 ./validationrule
+control "rule.Between has no max to swap" internal/validation/argument/bounds.go \
+    's/if constant\.Sign\(high\) > 0 \{/if false {/' \
     go test -count=1 ./validationrule
 control "rule.DigitsBetween of no digit swaps them" internal/validation/argument/bounds.go \
     's/below\(high, 1\):/below(high, 0):/' \
@@ -8930,10 +8936,10 @@ control "a request under an alias is none" internal/app/shared/shared.go \
     's/types\.Unalias\(p\.Elem\(\)\)\.\(/p.Elem().(/' \
     go test -count=1 ./sharedwrite
 control "a counter of the Config is its own" internal/app/shared/shared.go \
-    's/write\(pass, stack, n\.X, nil\)/_ = n/' \
+    's/write\(pass, stack, n\.X\)/_ = n/' \
     go test -count=1 ./sharedwrite
 control "an element of the Config is a copy" internal/app/shared/shared.go \
-    's/case \*ast\.IndexExpr:\n\t+e = x\.X\n\t+values = [^\n]*\n//' \
+    's/case \*ast\.IndexExpr:\n\t+e = x\.X\n//' \
     go test -count=1 ./sharedwrite
 control "a Config behind a pointer is a copy" internal/app/shared/shared.go \
     's/case \*ast\.StarExpr:\n\t+e = x\.X\n//' \
@@ -8995,24 +9001,6 @@ control "any method of what lasts gives the request's context" internal/app/shar
 control "a context that is made of an argument is the request's" internal/app/shared/shared.go \
     's/ok && len\(c\.Args\) == 0/ok/' \
     go test -count=1 ./sharedwrite
-control "a value of a request is known before the start" internal/app/shared/shared.go \
-    's/if usesLocal\(pass\.TypesInfo, values\) \{/if false {/' \
-    go test -count=1 ./sharedwrite
-control "a key of a request is known before the start" internal/app/shared/shared.go \
-    's/\t+values = append\(slices\.Clip\(values\), x\.Index\)\n//' \
-    go test -count=1 ./sharedwrite
-control "a hook of a request is known where the flag is defined" internal/app/shared/shared.go \
-    's/if usesLocal\(pass\.TypesInfo, call\.Args\) \{/if false {/' \
-    go test -count=1 ./sharedwrite
-control "a value's own variable is the function's" internal/app/shared/shared.go \
-    's/ && \(obj\.Pos\(\) < e\.Pos\(\) \|\| e\.End\(\) <= obj\.Pos\(\)\)//' \
-    go test -count=1 ./sharedwrite
-control "a field of a package variable is the function's" internal/app/shared/shared.go \
-    's/ && obj\.Parent\(\) != nil//' \
-    go test -count=1 ./sharedwrite
-control "the name of a package is the function's" internal/app/shared/shared.go \
-    's/!ok && obj != nil/(ok || !ok) \&\& obj != nil/' \
-    go test -count=1 ./sharedwrite
 control "Markup has a style called info" internal/app/markup/markup.go \
     's/\t"info": +"<fg=green>",\n//' \
     go test -count=1 ./consolemarkup
@@ -9020,7 +9008,7 @@ control "a style's own closing tag closes nothing" internal/app/markup/markup.go
     's/if t\.name == "\/"\+o\.name \{/if false {/' \
     go test -count=1 ./consolemarkup
 control "an empty closing tag closes no style" internal/app/markup/markup.go \
-    's/closed\(open\[len\(open\)-1\]\)\n//' \
+    's/closed\(open\[len\(open\)-1\], t\.at\)\n//' \
     go test -count=1 ./consolemarkup
 control "an escaped tag is read" internal/app/markup/markup.go \
     's/i\+\+\n\n\t+continue/continue/' \
@@ -9077,7 +9065,7 @@ control "Line reads markup" internal/app/markup/markup.go \
     's/fn == nil \|\| fn\.FullName\(\) != markup/fn == nil/' \
     go test -count=1 ./consolemarkup
 control "a </> closes the first tag" internal/app/markup/markup.go \
-    's/closed\(open\[len\(open\)-1\]\)/closed(open[0])/' \
+    's/closed\(open\[len\(open\)-1\], t\.at\)/closed(open[0], t.at)/' \
     go test -count=1 ./consolemarkup
 control "a tag that is closed stays open" internal/app/markup/markup.go \
     's/\t+open = open\[:len\(open\)-1\]\n//' \
@@ -9102,6 +9090,12 @@ control "a color for the reader to choose is a mistake" internal/app/markup/mark
     go test -count=1 ./consolemarkup
 control "a word without a value is one to choose" internal/app/markup/markup.go \
     's/return ok && !strings/return (ok || true) \&\& !strings/' \
+    go test -count=1 ./consolemarkup
+control "tags around no words are meant as styles" internal/app/markup/markup.go \
+    's/ && strings\.ContainsFunc\(text\[t\.end:end\], isWord\)//' \
+    go test -count=1 ./consolemarkup
+control "a digit between tags is no word" internal/app/markup/markup.go \
+    's/ \|\| unicode\.IsDigit\(r\)//' \
     go test -count=1 ./consolemarkup
 control "the framework's options differ from the analyzer's" internal/app/markup/markup.go \
     's/"blink", "reverse"/"reverse"/' \
