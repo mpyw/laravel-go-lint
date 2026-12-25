@@ -261,6 +261,34 @@ var (
 )
 `
 
+// The writes preamble has the model and the application of the examples of modelwrite that
+// handle a request.
+const writesPreamble = `package %s
+
+import (
+	"time"
+
+	"go.laravel.com"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+)
+
+type Post struct {
+	ID        int64      ` + "`json:\"id\"`" + `
+	Title     string     ` + "`json:\"title\"`" + `
+	DeletedAt *time.Time ` + "`json:\"-\"`" + `
+}
+
+var (
+	_ = laravel.Options{Logger: nil}
+	_ = date.Now
+	_ = db.Values{}
+	_ = model.Query[Post]
+)
+`
+
 // The factories preamble declares what the factories page's examples
 // use: the factories of testdata/factory/relation, and its Book, Tag, and
 // Author, whose books are has_many.
@@ -974,6 +1002,12 @@ type setting struct {
 // example of shelves doesn't import it.
 var settings = map[string]setting{
 	"models.md": {modelsPreamble, map[string]string{
+		// The writes that go wrong are of a Post whose fields JSON names. The delete is
+		// one of a program.
+		"func Store(":   fmt.Sprintf(writesPreamble, "%s"),
+		"func Edit(":    fmt.Sprintf(writesPreamble, "%s"),
+		"func Import(":  fmt.Sprintf(writesPreamble, "%s"),
+		"func Destroy(": fmt.Sprintf(writesPreamble, "main // %s") + "\nfunc main() {}\n",
 		// The method is declared on a Post of the example's own.
 		"scope=Featured": "package %s\n\nimport \"go.laravel.com/model\"\n\nvar _ model.Model\n",
 		"func (Land)": `package %s

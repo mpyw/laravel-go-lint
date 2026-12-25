@@ -25,6 +25,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
+	"github.com/mpyw/laravel-go-lint/modelwrite"
 	"github.com/mpyw/laravel-go-lint/notification"
 	"github.com/mpyw/laravel-go-lint/numeric"
 	"github.com/mpyw/laravel-go-lint/queuedmessage"
@@ -82,4 +83,5 @@ var All = []*analysis.Analyzer{
 	queuedmessage.Analyzer,
 	slackaction.Analyzer,
 	durationunit.Analyzer,
+	modelwrite.Analyzer,
 }

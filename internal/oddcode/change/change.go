@@ -144,6 +144,9 @@ var All = slices.Concat([]Change{
 
 		return true
 	}},
+	{"the two values of a map", func(c code, n ast.Node, up []ast.Node) bool { return c.pairs(n, up, "map[int]%s", "%s[0]") }},
+	{"the two values of an assertion", func(c code, n ast.Node, up []ast.Node) bool { return c.pairs(n, up, "any", "%s.(%s)") }},
+	{"the two values of a channel", func(c code, n ast.Node, up []ast.Node) bool { return c.pairs(n, up, "chan %s", "<-%s") }},
 	{"variables for what is assigned", func(c code, n ast.Node, up []ast.Node) bool {
 		if stmt, ok := n.(*ast.AssignStmt); ok && stmt.Tok == token.DEFINE && inBlock(stmt, up) {
 			c.Begin(n)
@@ -790,6 +793,26 @@ func (c code) several(n ast.Node, targets, values []ast.Expr, ts []types.Type) {
 	}
 	c.Before(values[0], fmt.Sprintf("odd%d[%s](", len(values), c.SpellAll(n, ts)))
 	c.After(values[len(values)-1], ")")
+}
+
+// pairs assigns the first of two values where a statement assigns one: what form gives for a
+// variable of a type.
+func (c code) pairs(n ast.Node, up []ast.Node, of, form string) bool {
+	stmt, ok := n.(*ast.AssignStmt)
+	if !ok || stmt.Tok != token.ASSIGN && stmt.Tok != token.DEFINE || len(stmt.Lhs) != 1 || len(stmt.Rhs) != 1 || !inBlock(stmt, up) {
+		return true
+	}
+	t := c.Spell(n, c.typesOf(stmt.Lhs)[0])
+	name := fmt.Sprintf("odd%d", n.Pos())
+	fill := func(text string, values ...any) string {
+		return fmt.Sprintf(text, values[:strings.Count(text, "%s")]...)
+	}
+	c.Begin(n)
+	c.Before(n, "var "+name+" "+fill(of, t)+"\n")
+	c.After(stmt.Lhs[0], ", _")
+	c.Swap(n, stmt.Rhs[0].Pos(), stmt.Rhs[0].End(), fill(form, name, t))
+
+	return true
 }
 
 // body rewrites the body of a function.

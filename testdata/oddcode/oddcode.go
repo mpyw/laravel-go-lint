@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"go.laravel.com"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/routing"
@@ -109,3 +110,18 @@ func snoozes() (slack.Action, slack.Action) { return Snooze{}, struct{ Snooze }{
 func registered(app *laravel.Registrar) { app.SlackActions(snoozes()) }
 
 func subscribed() (string, func(*web.Request) (bool, error)) { return "pages", nil }
+
+// A Nicked has a field that one map gives together with another.
+type Nicked struct {
+	ID   int64
+	Nick string
+	Has  bool
+}
+
+var nicks map[int64]string
+
+func nick(ctx context.Context, n *Nicked, id int64) error {
+	n.Nick, n.Has = nicks[id]
+
+	return model.Update(ctx, n, db.Values{"has": true})
+}
