@@ -52,6 +52,20 @@ func (*Unkeyed) Arguments() []laravel.Argument {
 	}
 }
 
+// Unnamed takes many values before another argument, and has no name.
+type Unnamed struct{ command }
+
+// Name is the command's name.
+func (Unnamed) Name() string { return "unnamed" }
+
+// Arguments lists them.
+func (Unnamed) Arguments() []laravel.Argument {
+	return []laravel.Argument{
+		{Many: true}, // want `an argument takes one value, not many, since the framework reads Many on the last argument alone: list it last, or remove Many`
+		{Name: "MODE"},
+	}
+}
+
 // Late requires an argument after an optional one.
 type Late struct{ command }
 
@@ -91,7 +105,7 @@ func (Ordered) Name() string { return "ordered" }
 func (Ordered) Arguments() []laravel.Argument {
 	return []laravel.Argument{
 		{Name: "FROM", Required: true},
-		{Name: "TO", Required: false},
+		{Name: "TO", Required: false, Many: false},
 		{Name: "REST", Many: true},
 	}
 }
@@ -111,6 +125,7 @@ type Case struct {
 var Cases = []Case{
 	{Early{}, Early.Arguments, []string{"1", "2", "fast"}, "unexpected argument `fast`"},
 	{&Unkeyed{}, (*Unkeyed).Arguments, []string{"1", "2", "fast"}, "unexpected argument `fast`"},
+	{Unnamed{}, Unnamed.Arguments, []string{"1", "2", "fast"}, "unexpected argument `fast`"},
 	{Late{}, Late.Arguments, []string{"a"}, ""},
 	{Between{}, Between.Arguments, []string{"a", "b"}, ""},
 	{Ordered{}, Ordered.Arguments, []string{"a", "b", "c", "d"}, ""},

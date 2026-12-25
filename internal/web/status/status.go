@@ -77,7 +77,7 @@ func dropped(info *types.Info, e ast.Expr) (int64, bool) {
 // alone, since a method may give it to say that there is no status. Another
 // package than a web one may have a StatusCode of its own meaning.
 func method(pass *analysis.Pass, decl *ast.FuncDecl) {
-	if decl.Name.Name != "StatusCode" || decl.Recv == nil || decl.Body == nil || len(decl.Body.List) != 1 ||
+	if decl.Name.Name != "StatusCode" || decl.Recv == nil || decl.Body == nil ||
 		!slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool { return p.Path() == "go.laravel.com/web" }) {
 		return
 	}

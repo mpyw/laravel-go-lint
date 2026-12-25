@@ -7676,6 +7676,25 @@ control "a field of another module can be declared" internal/web/prop/prop.go \
 control "the field to declare is of another type" internal/web/prop/prop.go \
     's/(\t+)value := loaded\(f\.of/$1f.in = types.Typ[types.Int]\n$1value := loaded(f.of/' \
     go test -count=1 ./inertiapage
+# The routes that answer nothing: a second fallback, and routing.In without values.
+control "the fallbacks of two domains are of one" internal/route/table/table.go \
+    's/\[2\]string\{on\.domain, on\.prefix\}/[2]string{"", on.prefix}/' \
+    go test -count=1 ./routetable
+control "the fallbacks of two prefixes are of one" internal/route/table/table.go \
+    's/\[2\]string\{on\.domain, on\.prefix\}/[2]string{on.domain, ""}/' \
+    go test -count=1 ./routetable
+control "the first fallback is unanswered too" internal/route/table/table.go \
+    's/if on\.table\.fallbacks\[at\] \{/if true {/' \
+    go test -count=1 ./routetable
+control "routing.In with values is reported" internal/route/constraint/constraint.go \
+    's/ \|\| len\(given\.Args\) != 0//' \
+    go test -count=1 ./routetable
+control "any constraint without arguments is routing.In" internal/route/constraint/constraint.go \
+    's/ \|\| fn\.FullName\(\) != "go\.laravel\.com\/routing\.In"//' \
+    go test -count=1 ./routetable
+control "routing.In in a test is reported" internal/route/constraint/constraint.go \
+    's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./routetable
 # web.Fail of a nil error, the webresponse analyzer.
 control "web.Fail of a value that isn't found nil is reported" internal/web/nilfail/nilfail.go \
     's/!checked\(instr\.Block\(\), arg\)/false/' \
@@ -7694,6 +7713,28 @@ control "a comparison of two values finds nil" internal/web/nilfail/nilfail.go \
     go test -count=1 ./webresponse
 control "web.Fail in a test is reported" internal/web/nilfail/nilfail.go \
     's/if strings\.HasSuffix\(pass\.Fset\.Position\(instr\.Pos\(\)\)\.Filename, "_test\.go"\) \{/if strings.HasSuffix("", "_test.go") {/' \
+    go test -count=1 ./webresponse
+# The statuses that answer with a 500, the webresponse analyzer.
+control "a status of 4xx is reported" internal/web/status/status.go \
+    's/status < 400 \|\| status >= 600/status != 500/' \
+    go test -count=1 ./webresponse
+control "a status of 600 is kept" internal/web/status/status.go \
+    's/status >= 600/status > 600/' \
+    go test -count=1 ./webresponse
+control "a StatusCode of 0 is reported" internal/web/status/status.go \
+    's/ \|\| status == 0//' \
+    go test -count=1 ./webresponse
+control "an error that renders itself is reported" internal/web/status/status.go \
+    's/ \|\|\n\t+jobtype\.Signature\(pointer, "Respond"\)[^\n]*\{/ {/' \
+    go test -count=1 ./webresponse
+control "a StatusCode of a type that is no error is reported" internal/web/status/status.go \
+    's/jobtype\.Signature\(pointer, "Error"\) != "\(\) string" \|\|/false ||/' \
+    go test -count=1 ./webresponse
+control "a StatusCode of a package without web is reported" internal/web/status/status.go \
+    's/!slices\.ContainsFunc\(pass\.Pkg\.Imports\(\), func\(p \*types\.Package\) bool \{ return p\.Path\(\) == "go\.laravel\.com\/web" \}\)/!slices.ContainsFunc(pass.Pkg.Imports(), func(p *types.Package) bool { return true }) \&\& false/' \
+    go test -count=1 ./webresponse
+control "a status in a test is reported" internal/web/status/status.go \
+    's/"_test\.go"/"_nothing"/' \
     go test -count=1 ./webresponse
 control "a pointer to a pointer to a pointer is one to a form" internal/web/destination/destination.go \
     's/(u\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\)); !ok \{/$1; !ok \&\& false {/' \
@@ -9229,6 +9270,25 @@ control "the words of consolecommand need a row in SITES.md" internal/sites/site
 control "the site list leaves out the console package" internal/sites/sites_test.go \
     's/"slack", "console", /"slack", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The arguments of a command that the framework reads otherwise than they are listed.
+control "Many on the last argument is reported" internal/app/command/arguments.go \
+    's/ \&\& i < len\(all\)-1//' \
+    go test -count=1 ./consolecommand
+control "a required argument before the optional ones is reported" internal/app/command/arguments.go \
+    's/i >= required/i >= 0/' \
+    go test -count=1 ./consolecommand
+control "an argument that may be required is counted as optional" internal/app/command/arguments.go \
+    's/counted \&\& one\.required\.at/one.required.at/' \
+    go test -count=1 ./consolecommand
+control "a list with indexes is read in order" internal/app/command/arguments.go \
+    's/; indexed \{/; indexed \&\& false {/' \
+    go test -count=1 ./consolecommand
+control "a Many that is false is one" internal/app/command/arguments.go \
+    's/if !constant\.BoolVal\(value\) \{/if !constant.BoolVal(value) \&\& false {/' \
+    go test -count=1 ./consolecommand
+control "the arguments of a command in a test are reported" internal/app/command/arguments.go \
+    's/ \|\| c\.inTest\(fn\)//' \
+    go test -count=1 ./consolecommand
 # The keys and values of a log and a trace, the keyvalue analyzer.
 control "a key without a value has one" internal/app/pair/pair.go \
     's/return args\[i\], "no value/return nil, "no value/' \
@@ -12106,6 +12166,19 @@ control "an email that a test makes and reads is sent as it is" internal/event/b
 control "a body with a want is sent" testdata/event/mailbody/mailbody.go \
     's/View: view, HTML: draft/View: "", HTML: draft/' \
     sh -c 'cd testdata && go test -count=1 -run TestABodyThatAnotherReplacesIsNotSent ./oracle'
+# A name with a "#" of a Slack action.
+control "an ActionName without a # is reported" internal/event/action/action.go \
+    's/!strings\.Contains\(name, "#"\) \|\| //' \
+    go test -count=1 ./slackaction
+control "an ActionName of a type that is no action is reported" internal/event/action/action.go \
+    's/jobtype\.Signature\(action, "Handle"\) != handle \|\| jobtype/jobtype/' \
+    go test -count=1 ./slackaction
+control "an ActionName of the pointer alone names the value" internal/event/action/action.go \
+    's/action := t\n/action := types.NewPointer(t)\n/' \
+    go test -count=1 ./slackaction
+control "an ActionName in a test is reported" internal/event/action/action.go \
+    's/ \|\| dispatch\.InTest\(r\.pass, fd\.Pos\(\)\)//' \
+    go test -count=1 ./slackaction
 # End of the locks and the messages.
 # The HTTP writes whose response is dropped, the httpresult analyzer.
 control "Retry fails no refused request" internal/infra/unread/unread.go \
@@ -12559,6 +12632,25 @@ control "the storage page shows a report the analyzer doesn't give" docs/infra.m
 control "the reasons of a refused path need a row in SITES.md" internal/sites/sites_test.go \
     's/r\.site\.format != refusedPath && //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# A comparison of the error of a query with sql.ErrNoRows, the dbnotfound analyzer.
+control "a comparison with any value of database/sql is one with ErrNoRows" internal/database/notfound/notfound.go \
+    's/o\.Name\(\) == "ErrNoRows"/true/' \
+    go test -count=1 ./dbnotfound
+control "an error that may be of another call is one of a query" internal/database/notfound/notfound.go \
+    's/(source\(edge, seen\)\n\t+if !ok \{\n\t+)return "", false/$1continue/' \
+    go test -count=1 ./dbnotfound
+control "a nil error is one of a query" internal/database/notfound/notfound.go \
+    's/ \|\| query == ""//' \
+    go test -count=1 ./dbnotfound
+control "any function is a query" internal/database/notfound/notfound.go \
+    's/ \|\| !queries\[fn\.Origin\(\)\.FullName\(\)\]//' \
+    go test -count=1 ./dbnotfound
+control "model.Delete, which runs hooks, is a query" internal/database/notfound/notfound.go \
+    's/(\t"go\.laravel\.com\/model\.Find": )/\t"go.laravel.com\/model.Delete": true,\n$1/' \
+    go test -count=1 ./dbnotfound
+control "a comparison in a test of ErrNoRows is reported" internal/database/notfound/notfound.go \
+    's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./dbnotfound
 # The search area.
 control "a search tag's option may be anything" internal/search/declared/tag.go \
     's/if n, err := strconv\.Atoi\(weight\); !ok \|\| err != nil \|\| n < 1 \{/if _, err := strconv.Atoi(weight); false \&\& ok \&\& err == nil {/' \

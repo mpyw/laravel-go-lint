@@ -26,14 +26,14 @@ type argumentSwitch struct {
 // arguments reports what the framework reads otherwise than the list of fn, the
 // Arguments method of a command, says: a Many that isn't on the last argument,
 // and a required argument that a run may leave out, since an optional one comes
-// before it. It reads a method that returns a literal and does nothing else.
+// before it. It reads a method that starts by returning a literal.
 func (c checker) arguments(fn *types.Func) {
 	cursor, ok := c.declaration(fn)
 	if !ok || c.inTest(fn) {
 		return
 	}
 	body := cursor.Node().(*ast.FuncDecl).Body
-	if body == nil || len(body.List) != 1 {
+	if body == nil {
 		return
 	}
 	result, ok := body.List[0].(*ast.ReturnStmt)

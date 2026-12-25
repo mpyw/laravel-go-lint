@@ -55,5 +55,5 @@ func (Indexed) Name() string { return "indexed" }
 
 // Arguments lists them.
 func (Indexed) Arguments() []laravel.Argument {
-	return []laravel.Argument{1: {Name: "A", Many: true}, 0: {Name: "B"}}
+	return []laravel.Argument{1: {Name: "B"}, {Name: "C", Many: true}, 0: {Name: "A"}}
 }
