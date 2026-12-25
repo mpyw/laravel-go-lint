@@ -80,8 +80,10 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Routes](docs/routes.md) | [`routetable`](docs/routes.md#routetable) | Routes that stop the boot, and handlers that read a parameter their route lacks |
 | | [`routeurl`](docs/routes.md#routeurl) | URLs of named routes with wrong or missing parameters |
 | | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped |
+| | [`middlewareexclusion`](docs/routes.md#middlewareexclusion) | Calls that leave out or replace no middleware |
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
 | | [`inertiapage`](docs/web.md#inertiapage) | Inertia pages that fail each time they render |
+| | [`webresponse`](docs/web.md#webresponse) | `web.Fail` of a nil error, which answers with a 500 |
 | | [`sessionvalue`](docs/web.md#sessionvalue) | Session values read as a type that the session never gives back |
 | [Validation](docs/validation.md) | [`validationform`](docs/validation.md#validationform) | Mistakes in a form's fields, or in its `Rules` method |
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |

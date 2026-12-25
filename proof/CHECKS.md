@@ -22,6 +22,7 @@ Some analyzers use other words:
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
 | `keyvalue` | The framework names the value `!BADKEY`, without a message |
+| `middlewareexclusion` | The framework runs the middleware as it did, without a message |
 | `modelwrite` | The framework writes nothing, writes what the request says, or removes the row, without a message |
 | `numeric`, on decimals compared with `==` | Go compares them, without a message |
 | `queuejob`, on options that do nothing | The queue doesn't read them, without a message |
@@ -76,6 +77,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | With a report in the framework's words | Panic with the whole message, or return it as an error. The oracle takes off the hint, which the `// want` marks, and compares the rest whole |
 | Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
+| A call that `middlewareexclusion` reports | Run the middleware all the same |
 | A value that `keyvalue` reports | Give it the key `!BADKEY`, where a later value may replace it |
 | An update that `modelwrite` reports | Return no error, and leave the row with another value than the model has |
 | A request that `modelwrite` reports | Store, change, or delete the row whose ID it sends |
@@ -258,6 +260,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family J.
 | [The list of functions](../internal/route/builder/builder_test.go) | A test derives the functions that `builderresult` reads from the framework's source: those that write to nothing that was there before the call, and call nothing whose effect isn't known. It lists the functions of the same shape that do more, with what they do. |
 | [URLs of named routes](../testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](../testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
 | [Parameters that a route needs](../testdata/oracle/route_named_test.go) | The framework boots an application with the routes of each package of [`named`](../testdata/route/named), and builds the URL of each case. Each report must be its error, word for word, and a case without a report must have a URL. |
+| [Exclusions of middleware](../testdata/oracle/exclusion_test.go) | The oracle runs each case of [`literal.go`](../testdata/route/excluded/literal/literal.go): the middleware of a case with a report stays, and that of one without goes or is replaced. It serves the application of [`excluding.go`](../testdata/route/excluded/app/excluding/excluding.go), whose global middleware run on the routes that leave them out, and those of `moved`, `changed`, and `given`, which move `TrimStrings` to the web group, so that their route leaves it out. The last two do so in their `main`, which no test can import, so the test makes the same change. A test holds the global middleware to the framework's source. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family R.
@@ -301,6 +304,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
 | [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
 | [Inertia visits](../testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](../testdata/web/propfunc/propfunc.go), [`headprop.go`](../testdata/web/headprop/headprop.go), and [`title.go`](../testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A case without a report must render. |
 | [Forms that are never authorized](../testdata/oracle/auth_unenforced_test.go) | The oracle gives each case of [`unasked.go`](../testdata/web/unasked/unasked.go) a request. The call that is reported must run no `Authorize` method, and the one that the report names must run it, and give its denial. |
+| [`web.Fail` of nil](../testdata/oracle/failnil_test.go) | The oracle gives each case of [`failnil.go`](../testdata/web/failnil/failnil.go) a request. The response of a case with a report must hold the framework's error, and that of one without must not. |
 | [Session values](../testdata/web/remembered) | The oracle puts the value of each case in a session, and reads it in the same request and in the next. A read with a report must not hold, and one without must. |
 | Lean proofs, of [fields](LaravelGoLint/Validation/Bind.lean), of [methods](LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |

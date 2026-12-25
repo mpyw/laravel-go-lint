@@ -501,6 +501,8 @@ var (
 	_ inertia.Props
 	_ *web.Request
 )
+
+func save(*web.Request) error { return nil }
 `
 
 // The database preamble declares what the database page's examples use.
@@ -598,6 +600,8 @@ func answer(any, error) *web.Response { return nil }
 type SignedUp struct{ Name string }
 
 type Sync struct{}
+
+func noIndex(r *web.Request, next web.Next) *web.Response { return next(r) }
 
 func published(q *db.Query) *db.Query { return q.Where("status", "=", "published") }
 
@@ -1088,9 +1092,12 @@ var (
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
-	"auth.md":        {authPreamble, nil, "func _(r *web.Request, channel *routing.Channels) {\n"},
-	"scheduling.md":  {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
-	"routes.md":      {routesPreamble, nil, "func _(route *routing.Router) {\n"},
+	"auth.md":       {authPreamble, nil, "func _(r *web.Request, channel *routing.Channels) {\n"},
+	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
+	"routes.md": {routesPreamble, map[string]string{
+		// The report on a global middleware is only in a program.
+		"TrimStrings": fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
+	}, "func _(route *routing.Router) {\n"},
 	"validation.md":  {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":    {databasePreamble, nil, ""},
 	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},

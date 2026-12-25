@@ -24,6 +24,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/jsontype"
 	"github.com/mpyw/laravel-go-lint/keyvalue"
 	"github.com/mpyw/laravel-go-lint/mailbody"
+	"github.com/mpyw/laravel-go-lint/middlewareexclusion"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
@@ -45,6 +46,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
+	"github.com/mpyw/laravel-go-lint/webresponse"
 	"github.com/mpyw/laravel-go-lint/workflow"
 )
 
@@ -63,8 +65,10 @@ var All = []*analysis.Analyzer{
 	routetable.Analyzer,
 	builderresult.Analyzer,
 	routeurl.Analyzer,
+	middlewareexclusion.Analyzer,
 	webform.Analyzer,
 	inertiapage.Analyzer,
+	webresponse.Analyzer,
 	queuejob.Analyzer,
 	workflow.Analyzer,
 	authuser.Analyzer,
