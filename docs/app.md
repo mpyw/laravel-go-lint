@@ -1480,7 +1480,7 @@ if auth.ID(r) == "1" {
 ```
 
 </td>
-<td>The call may be for one visitor alone. A call in a branch of an <code>if</code>, a <code>switch</code>, or a <code>select</code> isn't read, nor one after an <code>if</code> on who the visitor is.</td>
+<td>The call may be for one visitor alone. A call in a branch of an <code>if</code>, a <code>switch</code>, or a <code>select</code> isn't read, nor one after an <code>if</code> or a <code>switch</code> that returns, unless it asks whether anyone is signed in or whether an error is <code>nil</code>.</td>
 </tr>
 </tbody>
 </table>

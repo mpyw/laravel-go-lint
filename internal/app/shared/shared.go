@@ -455,17 +455,53 @@ func cachedConditional(stack []ast.Node) bool {
 	return false
 }
 
-// guarded reports whether an if before pos ends code for some visitors.
+// guarded reports whether code may end before pos for some visitors: an if or a switch
+// that returns before it, whose condition isn't one that says nothing of who they are.
 func (r cachedReads) guarded(code ast.Node, pos token.Pos) (guarded bool) {
 	ast.Inspect(code, func(n ast.Node) bool {
-		if s, ok := n.(*ast.IfStmt); ok && s.End() < pos && r.source(s.Cond) != "" {
-			guarded = true
+		switch n := n.(type) {
+		case *ast.FuncLit:
+			// Its returns don't end the code around it.
+			return n == code || n.End() > pos
+		case *ast.IfStmt:
+			guarded = guarded || n.End() < pos && !r.anyone(n.Cond) && returns(n)
+		case *ast.SwitchStmt, *ast.TypeSwitchStmt, *ast.SelectStmt:
+			guarded = guarded || n.End() < pos && returns(n)
 		}
 
 		return !guarded
 	})
 
 	return guarded
+}
+
+// anyone reports whether cond is the same for every visitor who is signed in: a
+// comparison with nil or "", or a check of whether anyone is.
+func (r cachedReads) anyone(cond ast.Expr) bool {
+	switch x := ast.Unparen(cond).(type) {
+	case *ast.BinaryExpr:
+		return (x.Op == token.EQL || x.Op == token.NEQ) && (r.isNobody(x.X) || r.isNobody(x.Y))
+	case *ast.UnaryExpr:
+		call, ok := ast.Unparen(x.X).(*ast.CallExpr)
+
+		return ok && nameOf(r.info, call) == cachedAuth+"Check"
+	}
+
+	return false
+}
+
+// returns reports whether a return of the function is in n.
+func returns(n ast.Node) (found bool) {
+	ast.Inspect(n, func(n ast.Node) bool {
+		if _, ok := n.(*ast.ReturnStmt); ok {
+			found = true
+		}
+		_, literal := n.(*ast.FuncLit)
+
+		return !literal
+	})
+
+	return found
 }
 
 // returned is what the value that fill returns is read with, or "".

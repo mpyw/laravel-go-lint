@@ -178,6 +178,42 @@ var Right = []func(r *web.Request) (string, error){
 			return statsOf(ctx, auth.ID(ctx))
 		})
 	},
+	// The guard is a function of the application.
+	func(r *web.Request) (string, error) {
+		switch {
+		case !owns(r):
+			return "", nil
+		}
+		return cache.Remember(r, "switched", time.Hour, func(ctx context.Context) (string, error) {
+			return statsOf(ctx, auth.ID(ctx))
+		})
+	},
+	func(r *web.Request) (string, error) {
+		if !owns(r) {
+			return "", nil
+		}
+		return cache.Remember(r, "called", time.Hour, func(ctx context.Context) (string, error) {
+			return statsOf(ctx, auth.ID(ctx))
+		})
+	},
+	func(r *web.Request) (string, error) {
+		if owns(r) {
+			return cache.Remember(r, "theirs", time.Hour, func(ctx context.Context) (string, error) {
+				return statsOf(ctx, auth.ID(ctx))
+			})
+		}
+		return "", nil
+	},
+	func(r *web.Request) (string, error) {
+		for _, other := range []bool{owns(r)} {
+			if other {
+				return "", nil
+			}
+		}
+		return cache.Remember(r, "looped", time.Hour, func(ctx context.Context) (string, error) {
+			return statsOf(ctx, auth.ID(ctx))
+		})
+	},
 	// A cache of the application's own, and one that a variable holds.
 	func(r *web.Request) (string, error) {
 		return cache.New(cache.NewMemoryStore(), auth.ID(r)).Memo().Remember(r, "memoized", time.Hour, func(ctx context.Context) (string, error) {
@@ -219,3 +255,5 @@ var Right = []func(r *web.Request) (string, error){
 		})
 	},
 }
+
+func owns(r *web.Request) bool { return auth.ID(r) == "1" }
