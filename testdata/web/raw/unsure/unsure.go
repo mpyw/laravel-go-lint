@@ -409,30 +409,39 @@ func AskedOther(r *web.Request) *web.Response {
 	return web.JSON(db.Table("users").OrderByRaw(sort + name))
 }
 
+// Stopped adds the text and answers.
 func Stopped(r *web.Request) *web.Response {
+	where := "1 = 1"
+	if r.Method == "HEAD" {
+		where += r.FormValue("name")
+
+		return web.NoContent()
+	}
+
+	return web.JSON(db.Table("users").WhereRaw(where))
+}
+
+func StoppedCase(r *web.Request) *web.Response {
 	where := "1 = 1"
 	switch r.Method {
 	case "HEAD":
 		where += r.FormValue("name")
-		panic(where)
-	case "GET":
-		if r.FormValue("sort") != "" {
-			where += r.FormValue("sort")
-			os.Exit(1)
-		}
-	case "POST":
-		return web.JSON(db.Table("users").WhereRaw(where))
+		os.Exit(1)
 	}
-	found := "1 = 1"
+
+	return web.JSON(db.Table("users").WhereRaw(where))
+}
+
+func StoppedSelect(r *web.Request) *web.Response {
+	where := "1 = 1"
 	select {
 	case <-r.Done():
-		found += r.FormValue("sort")
-
-		return web.NoContent()
+		where += r.FormValue("name")
+		panic("done")
 	default:
 	}
 
-	return web.JSON(db.Table("users").WhereRaw(found))
+	return web.JSON(db.Table("users").WhereRaw(where))
 }
 
 func Shown(r *web.Request) *web.Response {
@@ -580,6 +589,11 @@ func Programs(r *web.Request) *web.Response {
 	if _, err := process.Run(r, "env", "-c", "echo "+r.FormValue("name")); err != nil {
 		return web.Fail(err)
 	}
+
+	return web.NoContent()
+}
+
+func ProgramsOfShell(r *web.Request) *web.Response {
 	if _, err := process.Run(r, "sh", "-x", "echo "+r.FormValue("name")); err != nil {
 		return web.Fail(err)
 	}
@@ -811,7 +825,7 @@ func Unkeyed(r *web.Request) *web.Response {
 
 // FolderOfParts has a part before the text that may be a folder that doesn't exist.
 func FolderOfParts(r *web.Request) *web.Response {
-	return web.File(os.Getenv("EXPORTS") + "/report-" + r.PostFormValue("name"))
+	return web.File(os.Getenv("EXPORTS") + "report-" + r.PostFormValue("name"))
 }
 
 // Enclosed writes the field in parentheses.

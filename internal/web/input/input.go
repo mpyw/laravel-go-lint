@@ -739,7 +739,8 @@ func (f *Function) field(sel *ast.SelectorExpr) *Input {
 }
 
 // decoded gives the call that reads the input into form, or nil, with the rules that the
-// framework then checks. Another call that reads into it uses the whole form.
+// framework then checks. Another call that reads into it, or another value that it is given,
+// uses the whole form.
 func (f *Function) decoded(form *types.Var) (read ast.Node, origin Origin, rules *credential.Rules) {
 	ast.Inspect(f.root, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
@@ -777,12 +778,7 @@ func (f *Function) decoded(form *types.Var) (read ast.Node, origin Origin, rules
 
 		return true
 	})
-	// Any other value that the function gives it may be one that is safe.
-	for _, id := range f.uses[form] {
-		if assign, ok := f.Parent(id).(*ast.AssignStmt); ok && assign != read && target(assign, id) >= 0 {
-			return nil, 0, nil
-		}
-	}
+
 	return read, origin, rules
 }
 

@@ -7926,9 +7926,6 @@ control "a text of a form with a method of its own is reported" internal/web/inp
 control "a field of a type that reads itself is reported" internal/web/input/input.go \
     's/ \|\| types\.Unalias\(selection\.Type\(\)\) != types\.Typ\[types\.String\]//' \
     go test -count=1 ./rawinput
-control "a form that the function replaces is reported" internal/web/input/input.go \
-    's/assign != read \&\& target/assign == nil \&\& target/' \
-    go test -count=1 ./rawinput
 control "a comparison says nothing of a text" internal/web/input/input.go \
     's/return f\.asksEmpty\(up, use\)/return true/' \
     go test -count=1 ./rawinput
@@ -7975,7 +7972,13 @@ control "any condition is the one of a fallback" internal/web/input/input.go \
     's/if !ok \|\| test\.Op != token\.EQL \{\n\t+return false/if !ok || test.Op != token.EQL || f.root != nil {\n\t\treturn true/' \
     go test -count=1 ./rawinput
 control "a text that is added before a return is used after it" internal/web/input/input.go \
-    's/if f\.leaves\(n\.(List|Body), from\) \{/if false \&\& f.leaves(n.$1, from) {/g' \
+    's/if f\.leaves\(n\.List, from\) \{/if false \&\& f.leaves(n.List, from) {/' \
+    go test -count=1 ./rawinput
+control "a text that a clause adds before it ends the program is used after it" internal/web/input/input.go \
+    's/(case \*ast\.CaseClause:\n\t+if )f\.leaves/$1false \&\& f.leaves/' \
+    go test -count=1 ./rawinput
+control "a text that a select adds before it panics is used after it" internal/web/input/input.go \
+    's/(case \*ast\.CommClause:\n\t+if )f\.leaves/$1false \&\& f.leaves/' \
     go test -count=1 ./rawinput
 control "a text of one clause of a switch is used in another" internal/web/input/input.go \
     's/(case \*ast\.CaseClause, \*ast\.CommClause:\n\t+return )false/$1true/' \
@@ -8050,7 +8053,7 @@ control "a page that the function changes is reported" internal/web/raw/raw.go \
     's/if !c\.answered\(f, use\) \{/if false {/' \
     go test -count=1 ./rawinput
 control "a page of a function inside the handler is reported" internal/web/raw/raw.go \
-    's/return ok \&\& f\.Answers\(stmt\)/return ok || f.Answers(stmt)/' \
+    's/return ok \&\& f\.Answers\(stmt\)/return ok \&\& (stmt != nil || f.Answers(stmt))/' \
     go test -count=1 ./rawinput
 control "a page of another type is reported" internal/web/raw/raw.go \
     's/ \|\| strings\.HasPrefix\(key, "Content-"\)//' \
