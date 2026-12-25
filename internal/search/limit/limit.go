@@ -12,7 +12,7 @@ import (
 )
 
 // Run reports each Limit of a search that only Paginate or SimplePaginate runs
-// (search/query.go:271, :306). The framework refuses one below 1, so there is no report
+// (search/query.go:285, :312). The framework refuses one below 1, so there is no report
 // of that. The report names no fix: the number may be the size of a page, or the most
 // models of all pages.
 func Run(pass *analysis.Pass, chains []chain.Chain) {

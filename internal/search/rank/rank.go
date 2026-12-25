@@ -17,7 +17,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
-	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/search/chain"
 	"github.com/mpyw/laravel-go-lint/internal/search/declared"
 )
@@ -32,14 +31,17 @@ var orders = map[string]string{"OrderBy": "", "OrderByDesc": "", "Latest": "crea
 // Run reports each search that fails for its options, always or on one side of the
 // condition of a When (checkMode, search/semantic.go:111). As searchquery's reports of
 // columns, it doesn't ask whether the program lists the model.
-func Run(pass *analysis.Pass, chains []chain.Chain) {
+//
+// It returns the places of the orders that a report asks to remove, whatever their
+// columns are: each search with one ranks by meaning.
+func Run(pass *analysis.Pass, chains []chain.Chain) map[token.Pos]bool {
 	schemas := schema.NewReader(pass.ResultOf[tables.Analyzer].(tables.Tables).Lookup)
-	reported := map[token.Pos]bool{}
+	reported, removed := map[token.Pos]bool{}, map[token.Pos]bool{}
 	for _, c := range chains {
 		if model := declared.Read(schemas, c.Model); model == nil || !model.Runs() {
 			continue
 		}
-		s := search{Chain: c, info: pass.TypesInfo}
+		s := search{Chain: c, info: pass.TypesInfo, removed: removed}
 		s.report = func(at ast.Expr, fix, format string, args ...any) {
 			// Two methods may run the search of one variable.
 			if words := schema.TypeWords(format, args...); words != "" && !reported[at.Pos()] {
@@ -56,6 +58,8 @@ func Run(pass *analysis.Pass, chains []chain.Chain) {
 		s.checkOrder()
 		s.checkTerms()
 	}
+
+	return removed
 }
 
 type search struct {
@@ -64,6 +68,8 @@ type search struct {
 	report func(at ast.Expr, fix, format string, args ...any)
 	// ranked are the steps that set the search's mode.
 	ranked []chain.Step
+	// removed are the places that Run returns.
+	removed map[token.Pos]bool
 }
 
 // mode is the framework's name of a search with the step with, when one of the steps
@@ -98,7 +104,10 @@ func (s *search) checkOptions() {
 			if step.When != nil || when == nil || slices.ContainsFunc(s.ranked, func(r chain.Step) bool { return r.When != when }) {
 				continue
 			}
-			fix = fmt.Sprintf("call %s where %s is called, in the function given to When", step.Name, s.ranked[len(s.ranked)-1].Name)
+			// The function may have the option already, with a value of its own.
+			if !slices.ContainsFunc(s.Steps, func(other chain.Step) bool { return other.Name == step.Name && other.When == when }) {
+				fix = fmt.Sprintf("call %s where %s is called, in the function given to When", step.Name, s.ranked[len(s.ranked)-1].Name)
+			}
 		}
 		if step.Name == "Weights" {
 			s.report(step.At, fix, "Weights weighs a hybrid search's text and semantic rankings, but the search of `%s` is a text search; call Hybrid, or remove Weights", s.Model)
@@ -126,6 +135,12 @@ func (s *search) checkOrder() {
 		return
 	}
 	s.report(step.At, "", "a %s search of `%s` ranks its matches by similarity, so it can't also order them by `%s`; remove OrderBy, Latest, or Oldest, or search with text alone", mode, s.Model, constant.StringVal(column))
+	for _, step := range s.Steps {
+		_, sorts := orders[step.Name]
+		if sorts && !step.Shared && slices.ContainsFunc(s.ranked, func(r chain.Step) bool { return r.With(step) }) {
+			s.removed[step.At.Pos()] = true
+		}
+	}
 }
 
 // checkTerms reports the terms of a search that ranks by meaning when they are blank, or
@@ -162,8 +177,8 @@ func (s *search) checkTerms() {
 }
 
 // optional reports whether e is a text of the request's query string that nothing before
-// the search looks at: the field of a struct that (*web.Request).Query gives and that has
-// no rules, the Get of its URL's Query, or a variable of one.
+// the search runs looks at: the field of a struct that (*web.Request).Query gives and
+// that has no Rules or Authorize, the Get of its URL's Query, or a variable of one.
 func (s *search) optional(e ast.Expr) bool {
 	switch e := ast.Unparen(e).(type) {
 	case *ast.Ident:
@@ -200,9 +215,16 @@ func (s *search) optional(e ast.Expr) bool {
 		v, _ := s.info.Uses[x].(*types.Var)
 		value, at := chain.Source(s.info, s.File, v)
 		query, ok := ast.Unparen(value).(*ast.CallExpr)
+		if !ok || at != 1 || !s.calls(query, "(*go.laravel.com/web.Request).Query") || has(v, "Rules") || has(v, "Authorize") {
+			return false
+		}
+		index, ok := query.Fun.(*ast.IndexExpr)
+		if !ok {
+			return false
+		}
+		request, ok := ast.Unparen(index.X).(*ast.SelectorExpr).X.(*ast.Ident)
 
-		return ok && at == 1 && s.calls(query, "(*go.laravel.com/web.Request).Query") &&
-			jobtype.Method(types.NewPointer(v.Type()), "Rules") == nil && !s.seen(x, e.Sel.Name)
+		return ok && !s.seen(request, "") && !s.seen(x, e.Sel.Name)
 	}
 
 	return false
@@ -215,9 +237,29 @@ func (s *search) calls(e *ast.CallExpr, name string) bool {
 	return fn != nil && fn.Origin().FullName() == name
 }
 
-// seen reports whether the code before the search uses the variable of id in another
-// place than id. When field isn't "", a use of another field doesn't count.
+// has reports whether v's type, or a struct that it embeds, has a method called name. Of
+// two embedded structs with one, the framework may call both.
+func has(v *types.Var, name string) bool {
+	_, index, _ := types.LookupFieldOrMethod(v.Type(), true, nil, name)
+
+	return index != nil
+}
+
+// seen reports whether code that may come before the search runs uses the variable of id
+// in another place than id. When field isn't "", a use of another field doesn't count.
+// The search runs at its last method. One in a function literal may run after any code
+// around the literal, where the variable is declared.
 func (s *search) seen(id *ast.Ident, field string) bool {
+	v, run := s.info.Uses[id], s.Run.Selector.Pos()
+	var around *ast.FuncLit
+	ast.Inspect(s.File, func(n ast.Node) bool {
+		lit, ok := n.(*ast.FuncLit)
+		if ok && around == nil && lit.Pos() < run && run < lit.End() && (v.Pos() < lit.Pos() || lit.End() < v.Pos()) {
+			around = lit
+		}
+
+		return true
+	})
 	found := false
 	ast.Inspect(s.File, func(n ast.Node) bool {
 		if sel, ok := n.(*ast.SelectorExpr); ok && field != "" && sel.Sel.Name != field {
@@ -228,7 +270,9 @@ func (s *search) seen(id *ast.Ident, field string) bool {
 			}
 		}
 		use, ok := n.(*ast.Ident)
-		found = found || ok && use != id && use.Pos() < s.Terms.Pos() && s.info.Uses[use] == s.info.Uses[id]
+		if ok && use != id && s.info.Uses[use] == v {
+			found = found || use.Pos() < run || around != nil && around.End() < use.Pos()
+		}
 
 		return !found
 	})

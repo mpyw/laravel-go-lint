@@ -125,7 +125,7 @@ func TestTheBootPanicsOnASearchNeedsReindexWithoutAStruct(t *testing.T) {
 // fails with neither. A search with a want may fail in other words too with the other
 // value, since a line of code has one report.
 func TestASearchFailsOnTheRankingReported(t *testing.T) {
-	app, err := searchApp(laravel.Options{Searchable: []any{models.Post{}}})
+	app, err := searchApp(laravel.Options{Searchable: []any{models.Post{}, models.Ticket{}}})
 	if err != nil {
 		t.Fatal(err)
 	}

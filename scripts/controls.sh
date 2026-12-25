@@ -9564,7 +9564,7 @@ control "a condition on the terms does not count" internal/search/rank/rank.go \
     's/slices\.ContainsFunc\(s\.ranked, func\(r chain\.Step\) bool \{ return r\.When != nil \}\) \|\| !s\.optional/!s.optional/' \
     go test -count=1 ./searchquery
 control "what is done before the search does not count" internal/search/rank/rank.go \
-    's/use\.Pos\(\) < s\.Terms\.Pos\(\)/use.Pos() < 0/' \
+    's/found \|\| use\.Pos\(\) < run/found || use.Pos() < 0/' \
     go test -count=1 ./searchquery
 control "a look at the terms in a variable does not count" internal/search/rank/rank.go \
     's/value != nil && !s\.seen\(e, ""\) && /value != nil \&\& /' \
@@ -9579,7 +9579,7 @@ control "a method of the form is another field" internal/search/rank/rank.go \
     's/if _, ok := s\.info\.Uses\[sel\.Sel\]\.\(\*types\.Var\); ok \{/if true {/' \
     go test -count=1 ./searchquery
 control "a form with rules may lack its terms" internal/search/rank/rank.go \
-    's/, "Rules"\) == nil/, "Rule") == nil/' \
+    's/has\(v, "Rules"\)/has(v, "Rule")/' \
     go test -count=1 ./searchquery
 control "any function gives the terms of a request" internal/search/rank/rank.go \
     's/fn\.Origin\(\)\.FullName\(\) == name/name != ""/' \
@@ -9643,6 +9643,33 @@ control "a variable that changes holds its first value" internal/search/chain/ch
     go test -count=1 ./searchquery
 control "a variable of the package never changes" internal/search/chain/chain.go \
     's/ \|\| v\.Parent\(\) == v\.Pkg\(\)\.Scope\(\)//' \
+    go test -count=1 ./searchquery
+control "a look after search.Query comes too late" internal/search/rank/rank.go \
+    's/s\.Run\.Selector\.Pos\(\)/s.Terms.Pos()/' \
+    go test -count=1 ./searchquery
+control "a function runs where it is written" internal/search/rank/rank.go \
+    's/ \|\| around != nil && around\.End\(\) < use\.Pos\(\)//' \
+    go test -count=1 ./searchquery
+control "a function with the variable in it is around the search" internal/search/rank/rank.go \
+    's/ && \(v\.Pos\(\) < lit\.Pos\(\) \|\| lit\.End\(\) < v\.Pos\(\)\)//' \
+    go test -count=1 ./searchquery
+control "a form with an Authorize may lack its terms" internal/search/rank/rank.go \
+    's/has\(v, "Authorize"\)/has(v, "Authorized")/' \
+    go test -count=1 ./searchquery
+control "a look at the request of a form does not count" internal/search/rank/rank.go \
+    's/!s\.seen\(request, ""\) && !s\.seen\(x/request != nil \&\& !s.seen(x/' \
+    go test -count=1 ./searchquery
+control "the hint adds an option that the function has" internal/search/rank/rank.go \
+    's/other\.Name == step\.Name && other\.When == when/false/' \
+    go test -count=1 ./searchquery
+control "an order that a report removes has another for its column" internal/search/column/column.go \
+    's/ \|\| removed\[c\.Selector\.Pos\(\)\]//' \
+    go test -count=1 ./searchquery
+control "an order that may stay has no report for its column" internal/search/rank/rank.go \
+    's/return r\.With\(step\) \}/return true || r.With(step) }/' \
+    go test -count=1 ./searchquery
+control "an order that another search uses has no report for its column" internal/search/rank/rank.go \
+    's/sorts && !step\.Shared && /sorts \&\& /' \
     go test -count=1 ./searchquery
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.

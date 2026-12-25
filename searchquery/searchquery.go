@@ -22,9 +22,8 @@ var Analyzer = &analysis.Analyzer{
 	URL:      "https://mpyw.github.io/laravel-go-lint/search/#searchquery",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
-		column.Run(pass)
 		chains := chain.All(pass)
-		rank.Run(pass, chains)
+		column.Run(pass, rank.Run(pass, chains))
 		limit.Run(pass, chains)
 
 		return nil, nil

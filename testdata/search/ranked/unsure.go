@@ -32,7 +32,7 @@ func checked(*http.Request) bool { return true }
 // A loader gives a filter with terms.
 type loader struct{}
 
-func (loader) load() (Filter, error) { return Filter{Q: "go"}, nil }
+func (loader) load[T any]() (t T, err error) { return t, nil }
 
 // Unsure are searches that have no report.
 func Unsure(ctx context.Context, on, off bool, column, terms string, values url.Values) {
@@ -61,7 +61,8 @@ func Unsure(ctx context.Context, on, off bool, column, terms string, values url.
 	search.Query[models.Post](Values{values}.Get("q")).Semantic().Get(ctx)
 	search.Query[models.Post]((url.Values).Get(values, "q")).Semantic().Get(ctx)
 	search.Query[models.Post](Filter{Q: "go"}.Q).Semantic().Get(ctx)
-	loaded, _ := loader{}.load()
+	var from loader
+	loaded, _ := from.load[Filter]()
 	search.Query[models.Post](loaded.Q).Semantic().Get(ctx)
 	search.Query[models.Post]("go" + column).Semantic().Get(ctx)
 }
@@ -103,6 +104,10 @@ var Handlers = []func(r *web.Request, u *url.URL, all []*http.Request){
 		search.Query[models.Post](params.Q).Semantic().Get(r)
 	},
 	func(r *web.Request, _ *url.URL, _ []*http.Request) {
+		read, _ := (r.Query[Filter])()
+		search.Query[models.Post](read.Q).Semantic().Get(r)
+		again, _ := (*web.Request).Query[Filter](r)
+		search.Query[models.Post](again.Q).Semantic().Get(r)
 		params, err := r.Query[Filter]()
 		search.Query[models.Post](err.Error() + params.Tag).Semantic().Get(r)
 		filters := []Filter{params}

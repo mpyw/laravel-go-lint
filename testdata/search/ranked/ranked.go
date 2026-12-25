@@ -49,6 +49,23 @@ var Searches = []func(ctx context.Context, on bool) error{
 		_, err := search.Query[models.Post]("go").When(on, (*search.Builder[models.Post]).Semantic).Weights(1, 2).Get(ctx) // want "Weights weighs a hybrid search's text and semantic rankings, but the search of `models.Post` is a semantic search; call Hybrid in place of Semantic, or remove Weights$"
 		return err
 	},
+	// Two methods run it, and it has one report.
+	func(ctx context.Context, on bool) error {
+		q := search.Query[models.Post]("go").MinSimilarity(0.5) // want "MinSimilarity sets the least similarity of a semantic or hybrid search, but the search of `models.Post` is a text search; call Semantic or Hybrid, or remove MinSimilarity$"
+		if on {
+			_, err := q.Keys(ctx)
+			return err
+		}
+		_, err := q.Get(ctx)
+		return err
+	},
+	// The function has the option already.
+	func(ctx context.Context, on bool) error {
+		_, err := search.Query[models.Post]("go").When(on, func(q *search.Builder[models.Post]) *search.Builder[models.Post] {
+			return q.Semantic().MinSimilarity(0.7)
+		}).MinSimilarity(0.5).Get(ctx) // want "MinSimilarity sets the least similarity of a semantic or hybrid search, but the search of `models.Post` is a text search; call Semantic or Hybrid, or remove MinSimilarity$"
+		return err
+	},
 
 	// An order in place of the similarity.
 	func(ctx context.Context, _ bool) error {
@@ -64,6 +81,24 @@ var Searches = []func(ctx context.Context, on bool) error{
 	},
 	func(ctx context.Context, on bool) error {
 		_, err := search.Query[models.Post]("go").Oldest("slug").When(on, (*search.Builder[models.Post]).Semantic).Raw(ctx) // want "a semantic search of `models.Post` ranks its matches by similarity, so it can't also order them by `slug`; remove OrderBy, Latest, or Oldest, or search with text alone"
+		return err
+	},
+	// The column has no report of its own, but where the order may stay.
+	func(ctx context.Context, _ bool) error {
+		_, err := search.Query[models.Ticket]("go").Semantic().Latest().OrderBy("title").Get(ctx) // want "a semantic search of `models.Ticket` ranks its matches by similarity, so it can't also order them by `created_at`; remove OrderBy, Latest, or Oldest, or search with text alone$"
+		return err
+	},
+	func(ctx context.Context, on bool) error {
+		_, err := search.Query[models.Ticket]("go").When(on, (*search.Builder[models.Ticket]).Semantic).Latest().Get(ctx) // want "a semantic search of `models.Ticket` ranks its matches by similarity, so it can't also order them by `created_at`; remove OrderBy, Latest, or Oldest, or search with text alone$" "`models.Ticket` has no column `created_at`(?<hint> \\(give Latest a column, such as \"code\": without one, it sorts by created_at\\))$"
+		return err
+	},
+	func(ctx context.Context, on bool) error {
+		q := search.Query[models.Ticket]("go").Latest() // want "a semantic search of `models.Ticket` ranks its matches by similarity, so it can't also order them by `created_at`; remove OrderBy, Latest, or Oldest, or search with text alone$" "`models.Ticket` has no column `created_at`(?<hint> \\(give Latest a column, such as \"code\": without one, it sorts by created_at\\))$"
+		if on {
+			_, err := q.Semantic().Get(ctx)
+			return err
+		}
+		_, err := q.Get(ctx)
 		return err
 	},
 

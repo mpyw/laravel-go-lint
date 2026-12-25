@@ -634,7 +634,7 @@ To let the user choose, sort only when the search doesn't rank by meaning, with 
 
 #### Terms that may be missing
 
-A search that ranks by meaning fails without terms, and a text search doesn't: it lists every model that its filters and `SearchIndexed` keep. So a page with an empty search box answers with an error, which its author, who types something, doesn't see. The report is on a text of the query string that no code before the search looks at.
+A search that ranks by meaning fails without terms, and a text search doesn't: it lists every model that its filters and `SearchIndexed` keep. So a page with an empty search box answers with an error, which its author, who types something, doesn't see. The report is on a text of the query string when no code before the method that runs the search, such as `Get`, looks at it, or at the request.
 
 <table>
 <thead>
@@ -670,7 +670,7 @@ A search that ranks by meaning fails without terms, and a text search doesn't: i
 </tbody>
 </table>
 
-`r.Query` trims the text already. Compare that of `r.URL.Query().Get("q")` after `strings.TrimSpace`. If a search without terms is a mistake of the user, give the struct a `Rules` method with `rule.Required` instead.
+`r.Query` trims the text already. Compare that of `r.URL.Query().Get("q")` after `strings.TrimSpace`. If a search without terms is a mistake of the user, give the struct a `Rules` method with `rule.Required` instead, which ends the report too. The analyzer doesn't see a middleware that refuses requests without terms, so there the report is wrong.
 
 #### A limit that a paginator ignores
 
