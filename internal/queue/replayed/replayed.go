@@ -256,7 +256,10 @@ func builtHere(info *types.Info, query ast.Expr) bool {
 // selector, once its type arguments are off.
 func calledOn(call *ast.CallExpr) ast.Expr {
 	fun := ast.Unparen(call.Fun)
-	if instance, ok := fun.(*ast.IndexExpr); ok {
+	switch instance := fun.(type) {
+	case *ast.IndexExpr:
+		fun = ast.Unparen(instance.X)
+	case *ast.IndexListExpr:
 		fun = ast.Unparen(instance.X)
 	}
 
