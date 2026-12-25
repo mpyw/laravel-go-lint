@@ -18,7 +18,6 @@ func Unsure(r *web.Request, query *db.Query) {
 	_ = db.Transaction(r, func(tx context.Context) error {
 		// The request has no transaction, so this work starts at once.
 		r.Background(func(context.Context) error { return model.Create(tx, &Order{}) })
-		laravel.Background(r, func(context.Context) error { return model.Create(tx, &Order{}) })
 		laravel.Background(db.Outside(tx), func(context.Context) error { return model.Create(tx, &Order{}) })
 		// So does a refresh, and the first call computes the value here.
 		_, err := cache.Flexible(tx, "orders", 0, time.Hour, func(context.Context) (int, error) {
@@ -67,14 +66,13 @@ func Record(ctx context.Context) {
 	laravel.Background(ctx, func(context.Context) error { return model.Create(ctx, &Order{}) })
 }
 
-// Cleanup runs a function after the response that the work after a commit gives. Its
-// report has no hint, since the function is given no context. The oracle doesn't run it:
-// nothing gets the error.
+// Cleanup runs a function after the response that the work after a commit gives. The
+// oracle doesn't run it: nothing gets the error.
 func Cleanup(r *web.Request) error {
 	return db.Transaction(r, func(tx context.Context) error {
 		return db.AfterCommit(tx, func(context.Context) error {
 			r.AfterResponse(func() {
-				_ = model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+				_ = model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use context\.WithoutCancel\(r\) instead of tx, whose transaction has ended\))$`
 			})
 
 			return nil
