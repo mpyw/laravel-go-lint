@@ -85,6 +85,11 @@ var Pausing = []func() ai.DynamicTool{
 	func() ai.DynamicTool {
 		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.WithSchema(ai.Schema{Name: "refund"}).NeedsApproval())) // want `keep NeedsApproval, and give that tool to the agent that the handler runs`
 	},
+	func() ai.DynamicTool {
+		own := refund
+
+		return ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(own.NeedsApproval())) // want `it calls own, which never runs, since own needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give own\.NeedsApproval\(\) to the agent that the handler runs`
+	},
 	// The later one of a name counts, and it needs approval too.
 	func() ai.DynamicTool {
 		return ai.AgentTool("billing", "Handles refunds.", billing.Tools(refund.NeedsApproval())) // want `this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give refund\.NeedsApproval\(\) to the agent that the handler runs`

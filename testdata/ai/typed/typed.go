@@ -234,6 +234,42 @@ type node struct {
 
 type nodes []node
 
+// Rank gives the values of its enum as JSON decodes them.
+type Rank int
+
+// Schema gives the schema of a rank.
+func (Rank) Schema() ai.Schema {
+	return ai.Schema{Raw: map[string]any{"type": "integer", "enum": []any{1.0, 2.0}}}
+}
+
+// Agreed is always true.
+type Agreed bool
+
+// Schema gives the schema of a consent.
+func (Agreed) Schema() ai.Schema {
+	return ai.Schema{Raw: map[string]any{"type": "boolean", "enum": []any{true}}}
+}
+
+// Label is one of two words.
+type Label string
+
+// Schema gives the schema of a label.
+func (Label) Schema() ai.Schema {
+	return ai.Schema{Raw: map[string]any{"type": "string", "enum": []any{"a", "b"}}}
+}
+
+// fixed has each fix that the reports give.
+type fixed struct {
+	Ranks  []Rank            `json:"ranks"`
+	Agreed []Agreed          `json:"agreed"`
+	Labels [1]Label          `json:"labels"`
+	Level  int               `json:"level" ai:"min=1,max=3"`
+	Text   string            `json:"text" ai:"enum=1|2|3"`
+	Ok     bool              `json:"ok"`
+	Extra  map[string]string `json:"extra"`
+	Status string            `json:"status" ai:"enum=open|closed"`
+}
+
 // Passing have enums that an answer can pass.
 var Passing = []Case{
 	{[]string{`{"name":"a","pointer":"a","bytes":"YQ==","at":"2026-01-02T03:04:05Z","any":"a","color":"a","shade":"a","byte":"YQ==","empty":"","tree":[],"by":{}}`}, func(ctx context.Context) error {
@@ -241,6 +277,11 @@ var Passing = []Case{
 	}},
 	{[]string{`{"name":"a","pointer":"a","bytes":"YQ==","at":"2026-01-02T03:04:05Z","any":"a","color":"a","shade":"a","byte":"YQ==","empty":"","tree":[],"by":{}}`}, func(ctx context.Context) error {
 		_, err := ai.AgentOf[kept]("typed").Prompt("q").Run(ctx)
+
+		return err
+	}},
+	{[]string{`{"ranks":[1,2],"agreed":[true],"labels":["a"],"level":2,"text":"1","ok":false,"extra":{"a":"b"},"status":"open"}`}, func(ctx context.Context) error {
+		_, err := ai.AgentOf[fixed]("typed").Prompt("q").Run(ctx)
 
 		return err
 	}},

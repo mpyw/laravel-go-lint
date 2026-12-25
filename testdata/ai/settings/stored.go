@@ -74,6 +74,20 @@ var Stored = []func(ctx context.Context) error{
 		return err
 	},
 	func(ctx context.Context) error {
+		for _, err := range Support.Messages(ai.UserMessage("q")).Meta("ticket", "T-1").Remember().Stream(ctx).Events() {
+			if err != nil {
+				return err
+			}
+		}
+
+		return nil
+	},
+	func(ctx context.Context) error {
+		_, err := ai.Structured[struct{}]("q").Meta("ticket", "T-1").ForUser(ai.OwnerFor("7")).Run(ctx)
+
+		return err
+	},
+	func(ctx context.Context) error {
 		_, err := Support.Prompt("q").ForUser(ai.OwnerFor("7")).ConversationTitle("Refunds").Run(ctx)
 
 		return err
