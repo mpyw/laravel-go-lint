@@ -1,8 +1,9 @@
 // Package argument reads the arguments that a rule of
 // go.laravel.com/validation/rule is built with, and finds those that can't
 // work: a value that rule.After and the like panic on, a layout of
-// rule.DateFormat without a date or a time, and a pattern of rule.Regex or
-// rule.NotRegex that no text matches. Line numbers are those of go.laravel.com
+// rule.DateFormat without a date or a time, a pattern of rule.Regex or
+// rule.NotRegex that no text matches, constants that no value passes, and a
+// rule of the application's own whose method validation never calls. Line numbers are those of go.laravel.com
 // v0.5.0.
 package argument
 

@@ -216,6 +216,15 @@ func isUpload(t types.Type) bool {
 	return ok && isDeclared(p.Elem(), webPath, "Upload")
 }
 
+// IsUpload reports whether input fills a field of type t with a *web.Upload.
+func IsUpload(t types.Type) bool {
+	if value := sometimesValue(t); value != nil {
+		t = value
+	}
+
+	return isUpload(t)
+}
+
 // ListsUploads reports whether a field of type t is a slice or an array of uploads to
 // which a request can't bind a list, as []*web.Upload itself is.
 func ListsUploads(t types.Type) bool {

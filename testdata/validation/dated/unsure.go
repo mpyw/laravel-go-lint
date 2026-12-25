@@ -70,6 +70,6 @@ func Unsure(f *rare) []validation.Rules {
 		// The framework never gets it.
 		validation.For(f, rule.Field(&f.LeavesAt, rule.When(false, rule.Date))),
 		// It reads no date.
-		validation.For(f, rule.Field(&f.LeavesAt, rule.Required, rule.Timezone)),
+		validation.For(f, rule.Field(&f.LeavesAt, rule.Required, rule.Confirmed)),
 	}
 }
