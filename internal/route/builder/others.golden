@@ -1,0 +1,367 @@
+(*go.laravel.com/cache.Cache).Resolve: calls (interface).NamedCache
+(*go.laravel.com/db.Column).After: changes its receiver
+(*go.laravel.com/db.Column).AutoIncrement: changes its receiver
+(*go.laravel.com/db.Column).Change: changes its receiver
+(*go.laravel.com/db.Column).Charset: changes its receiver
+(*go.laravel.com/db.Column).Collation: changes its receiver
+(*go.laravel.com/db.Column).Comment: changes its receiver
+(*go.laravel.com/db.Column).Default: changes its receiver, changes argument 0
+(*go.laravel.com/db.Column).First: changes its receiver
+(*go.laravel.com/db.Column).Fixed: changes its receiver
+(*go.laravel.com/db.Column).FullText: changes its receiver
+(*go.laravel.com/db.Column).Index: changes its receiver
+(*go.laravel.com/db.Column).Instant: changes its receiver
+(*go.laravel.com/db.Column).Invisible: changes its receiver
+(*go.laravel.com/db.Column).Length: changes its receiver
+(*go.laravel.com/db.Column).Lock: changes its receiver
+(*go.laravel.com/db.Column).Nullable: changes its receiver
+(*go.laravel.com/db.Column).Precision: changes its receiver
+(*go.laravel.com/db.Column).Primary: changes its receiver
+(*go.laravel.com/db.Column).SpatialIndex: changes its receiver
+(*go.laravel.com/db.Column).StartingValue: changes its receiver
+(*go.laravel.com/db.Column).StoredAs: changes its receiver
+(*go.laravel.com/db.Column).Unique: changes its receiver
+(*go.laravel.com/db.Column).Unsigned: changes its receiver
+(*go.laravel.com/db.Column).UseCurrent: changes its receiver
+(*go.laravel.com/db.Column).UseCurrentOnUpdate: changes its receiver
+(*go.laravel.com/db.Column).Using: changes its receiver
+(*go.laravel.com/db.Column).VirtualAs: changes its receiver
+(*go.laravel.com/db.DroppedColumns).Instant: changes its receiver
+(*go.laravel.com/db.DroppedColumns).Lock: changes its receiver
+(*go.laravel.com/db.ForeignKey).CascadeOnDelete: changes its receiver
+(*go.laravel.com/db.ForeignKey).CascadeOnUpdate: changes its receiver
+(*go.laravel.com/db.ForeignKey).Deferrable: changes its receiver
+(*go.laravel.com/db.ForeignKey).Lock: changes its receiver
+(*go.laravel.com/db.ForeignKey).Name: changes its receiver
+(*go.laravel.com/db.ForeignKey).NoActionOnDelete: changes its receiver
+(*go.laravel.com/db.ForeignKey).NoActionOnUpdate: changes its receiver
+(*go.laravel.com/db.ForeignKey).NullOnDelete: changes its receiver
+(*go.laravel.com/db.ForeignKey).NullOnUpdate: changes its receiver
+(*go.laravel.com/db.ForeignKey).References: changes its receiver
+(*go.laravel.com/db.ForeignKey).RestrictOnDelete: changes its receiver
+(*go.laravel.com/db.ForeignKey).RestrictOnUpdate: changes its receiver
+(*go.laravel.com/db.Index).Algorithm: changes its receiver
+(*go.laravel.com/db.Index).Language: changes its receiver
+(*go.laravel.com/db.Index).Lock: changes its receiver
+(*go.laravel.com/db.Index).Name: changes its receiver
+(*go.laravel.com/db.Index).Online: changes its receiver
+(*go.laravel.com/factory.Faker).With: calls (*sync.Once).Do
+(*go.laravel.com/feature.Flag[S, V]).Before: changes its receiver
+(*go.laravel.com/feature.Flag[S, V]).ForGuests: changes its receiver
+(*go.laravel.com/httpclienttest.Fake).AllowStrayRequests: calls (*sync.Mutex).Lock
+(*go.laravel.com/httpclienttest.Fake).PreventStrayRequests: calls (*sync.Mutex).Lock
+(*go.laravel.com/httpclienttest.Fake).Respond: calls (*sync.Mutex).Lock
+(*go.laravel.com/httpclienttest.Sequence).WhenEmpty: calls (*sync.Mutex).Lock
+(*go.laravel.com/inertia.Prop).AppendAt: changes its receiver
+(*go.laravel.com/inertia.Prop).As: changes its receiver
+(*go.laravel.com/inertia.Prop).DeepMerge: changes its receiver
+(*go.laravel.com/inertia.Prop).For: changes its receiver
+(*go.laravel.com/inertia.Prop).Fresh: changes its receiver
+(*go.laravel.com/inertia.Prop).Live: calls (go.laravel.com/broadcast.Event).BroadcastOn, changes its receiver
+(*go.laravel.com/inertia.Prop).LiveOn: calls (interface).BroadcastAs, changes its receiver
+(*go.laravel.com/inertia.Prop).MatchOn: changes its receiver
+(*go.laravel.com/inertia.Prop).Merge: changes its receiver
+(*go.laravel.com/inertia.Prop).Once: changes its receiver
+(*go.laravel.com/inertia.Prop).Prepend: changes its receiver
+(*go.laravel.com/inertia.Prop).PrependAt: changes its receiver
+(*go.laravel.com/inertia.Prop).Rescue: changes its receiver
+(*go.laravel.com/inertia.Prop).Throttle: changes its receiver
+(*go.laravel.com/inertia.Prop).Until: changes its receiver
+(*go.laravel.com/inertia.Prop).Wrapper: changes its receiver
+(*go.laravel.com/laraveltest.Client).AssertDatabaseCount: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Client).AssertDatabaseEmpty: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Client).AssertDatabaseHas: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Client).AssertDatabaseMissing: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Client).AssertModelExists: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Client).AssertModelMissing: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Client).AssertNothingReported: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Client).AssertReported: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Client).Freeze: calls (testing.TB).Context
+(*go.laravel.com/laraveltest.Client).FreezeSecond: calls (testing.TB).Context
+(*go.laravel.com/laraveltest.Client).Seed: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Client).Travel: calls (testing.TB).Context
+(*go.laravel.com/laraveltest.Client).TravelBack: calls (testing.TB).Context
+(*go.laravel.com/laraveltest.Client).TravelTo: calls (testing.TB).Context
+(*go.laravel.com/laraveltest.Client).WithSession: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.CommandResult).AssertErrorOutputContains: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.CommandResult).AssertErrorOutputMissing: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.CommandResult).AssertExitCode: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.CommandResult).AssertFailed: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.CommandResult).AssertNoOutput: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.CommandResult).AssertOutputContains: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.CommandResult).AssertOutputMissing: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.CommandResult).AssertSuccessful: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Disk).AssertContents: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Disk).AssertExists: calls (testing.TB).Helper
+(*go.laravel.com/laraveltest.Disk).AssertMissing: calls (testing.TB).Helper
+(*go.laravel.com/processtest.Fake).PreventStrayProcesses: calls (*sync.Mutex).Lock
+(*go.laravel.com/processtest.Fake).Respond: calls (*sync.Mutex).Lock
+(*go.laravel.com/processtest.Sequence).WhenEmpty: calls (*sync.Mutex).Lock
+(*go.laravel.com/queuetest.Result).AssertBatchCancelled: calls (testing.TB).Helper
+(*go.laravel.com/queuetest.Result).AssertChained: calls (testing.TB).Helper
+(*go.laravel.com/queuetest.Result).AssertDeleted: calls (testing.TB).Helper
+(*go.laravel.com/queuetest.Result).AssertFailed: calls (testing.TB).Helper
+(*go.laravel.com/queuetest.Result).AssertFailedWith: calls (testing.TB).Helper
+(*go.laravel.com/queuetest.Result).AssertReleased: calls (testing.TB).Helper
+(*go.laravel.com/queuetest.Result).AssertReleasedAfter: calls (testing.TB).Helper
+(*go.laravel.com/queuetest.Result).AssertSucceeded: calls (testing.TB).Helper
+(*go.laravel.com/routing.Route).Limits: changes its receiver
+(*go.laravel.com/routing.Route).Middleware: changes its receiver
+(*go.laravel.com/routing.Route).Name: changes its receiver
+(*go.laravel.com/routing.Route).Precognitive: changes its receiver
+(*go.laravel.com/routing.Route).Timeout: changes its receiver
+(*go.laravel.com/routing.Route).Where: changes its receiver
+(*go.laravel.com/routing.Route).WithHead: changes its receiver
+(*go.laravel.com/routing.Route).Without: changes its receiver
+(*go.laravel.com/schedule.Task).After: changes its receiver
+(*go.laravel.com/schedule.Task).AppendOutputTo: changes its receiver
+(*go.laravel.com/schedule.Task).At: changes its receiver
+(*go.laravel.com/schedule.Task).Before: changes its receiver
+(*go.laravel.com/schedule.Task).Between: changes its receiver
+(*go.laravel.com/schedule.Task).Blocking: changes its receiver
+(*go.laravel.com/schedule.Task).Cron: changes its receiver
+(*go.laravel.com/schedule.Task).Daily: changes its receiver
+(*go.laravel.com/schedule.Task).DailyAt: changes its receiver
+(*go.laravel.com/schedule.Task).Days: changes its receiver
+(*go.laravel.com/schedule.Task).DaysOfMonth: changes its receiver
+(*go.laravel.com/schedule.Task).Environments: changes its receiver
+(*go.laravel.com/schedule.Task).EveryFifteenMinutes: changes its receiver
+(*go.laravel.com/schedule.Task).EveryFifteenSeconds: changes its receiver
+(*go.laravel.com/schedule.Task).EveryFiveMinutes: changes its receiver
+(*go.laravel.com/schedule.Task).EveryFiveSeconds: changes its receiver
+(*go.laravel.com/schedule.Task).EveryFourHours: changes its receiver
+(*go.laravel.com/schedule.Task).EveryFourMinutes: changes its receiver
+(*go.laravel.com/schedule.Task).EveryMinute: changes its receiver
+(*go.laravel.com/schedule.Task).EverySecond: changes its receiver
+(*go.laravel.com/schedule.Task).EverySixHours: changes its receiver
+(*go.laravel.com/schedule.Task).EveryTenMinutes: changes its receiver
+(*go.laravel.com/schedule.Task).EveryTenSeconds: changes its receiver
+(*go.laravel.com/schedule.Task).EveryThirtyMinutes: changes its receiver
+(*go.laravel.com/schedule.Task).EveryThirtySeconds: changes its receiver
+(*go.laravel.com/schedule.Task).EveryThreeHours: changes its receiver
+(*go.laravel.com/schedule.Task).EveryThreeMinutes: changes its receiver
+(*go.laravel.com/schedule.Task).EveryTwentySeconds: changes its receiver
+(*go.laravel.com/schedule.Task).EveryTwoHours: changes its receiver
+(*go.laravel.com/schedule.Task).EveryTwoMinutes: changes its receiver
+(*go.laravel.com/schedule.Task).EveryTwoSeconds: changes its receiver
+(*go.laravel.com/schedule.Task).Fridays: changes its receiver
+(*go.laravel.com/schedule.Task).Hourly: changes its receiver
+(*go.laravel.com/schedule.Task).HourlyAt: changes its receiver
+(*go.laravel.com/schedule.Task).LastDayOfMonth: changes its receiver
+(*go.laravel.com/schedule.Task).Mondays: changes its receiver
+(*go.laravel.com/schedule.Task).Monthly: changes its receiver
+(*go.laravel.com/schedule.Task).MonthlyOn: changes its receiver
+(*go.laravel.com/schedule.Task).Name: changes its receiver
+(*go.laravel.com/schedule.Task).OnConnection: changes its receiver
+(*go.laravel.com/schedule.Task).OnFailure: changes its receiver
+(*go.laravel.com/schedule.Task).OnOneRunner: changes its receiver
+(*go.laravel.com/schedule.Task).OnQueue: changes its receiver
+(*go.laravel.com/schedule.Task).OnSuccess: changes its receiver
+(*go.laravel.com/schedule.Task).Quarterly: changes its receiver
+(*go.laravel.com/schedule.Task).QuarterlyOn: changes its receiver
+(*go.laravel.com/schedule.Task).Saturdays: changes its receiver
+(*go.laravel.com/schedule.Task).SendOutputTo: changes its receiver
+(*go.laravel.com/schedule.Task).Skip: changes its receiver
+(*go.laravel.com/schedule.Task).Sundays: changes its receiver
+(*go.laravel.com/schedule.Task).Thursdays: changes its receiver
+(*go.laravel.com/schedule.Task).Tuesdays: changes its receiver
+(*go.laravel.com/schedule.Task).TwiceDaily: changes its receiver
+(*go.laravel.com/schedule.Task).TwiceDailyAt: changes its receiver
+(*go.laravel.com/schedule.Task).TwiceMonthly: changes its receiver
+(*go.laravel.com/schedule.Task).UnlessBetween: changes its receiver
+(*go.laravel.com/schedule.Task).Wednesdays: changes its receiver
+(*go.laravel.com/schedule.Task).Weekdays: changes its receiver
+(*go.laravel.com/schedule.Task).Weekends: changes its receiver
+(*go.laravel.com/schedule.Task).Weekly: changes its receiver
+(*go.laravel.com/schedule.Task).WeeklyOn: changes its receiver
+(*go.laravel.com/schedule.Task).When: changes its receiver
+(*go.laravel.com/schedule.Task).WithoutOverlapping: changes its receiver
+(*go.laravel.com/schedule.Task).WithoutOverlappingFor: changes its receiver
+(*go.laravel.com/schedule.Task).Yearly: changes its receiver
+(*go.laravel.com/schedule.Task).YearlyOn: changes its receiver
+(*go.laravel.com/web.Response).Fragment: changes its receiver
+(*go.laravel.com/web.Response).Then: changes its receiver
+(*go.laravel.com/web.Response).With: changes its receiver
+(*go.laravel.com/web.Response).WithBody: changes its receiver, changes argument 0
+(*go.laravel.com/web.Response).WithCookie: changes its receiver, changes argument 0
+(*go.laravel.com/web.Response).WithError: calls a function that a variable holds, changes its receiver
+(*go.laravel.com/web.Response).WithErrors: calls a function that a variable holds, changes its receiver, changes argument 0
+(*go.laravel.com/web.Response).WithFragment: changes its receiver
+(*go.laravel.com/web.Response).WithHeader: changes its receiver
+(*go.laravel.com/web.Response).WithInput: changes its receiver
+(*go.laravel.com/web.Response).WithQuery: changes its receiver
+(*go.laravel.com/web.Response).WithStatus: changes its receiver
+(*go.laravel.com/web.Response).WithoutCookie: changes its receiver
+(*go.laravel.com/webtest.JSON).Contains: calls (testing.TB).Helper
+(*go.laravel.com/webtest.JSON).Count: calls (testing.TB).Helper
+(*go.laravel.com/webtest.JSON).CountBetween: calls (testing.TB).Helper
+(*go.laravel.com/webtest.JSON).Each: calls (testing.TB).Helper
+(*go.laravel.com/webtest.JSON).Equals: calls (testing.TB).Helper
+(*go.laravel.com/webtest.JSON).Etc: changes its receiver
+(*go.laravel.com/webtest.JSON).First: calls (testing.TB).Helper
+(*go.laravel.com/webtest.JSON).Has: calls (testing.TB).Helper
+(*go.laravel.com/webtest.JSON).HasAny: calls (testing.TB).Helper
+(*go.laravel.com/webtest.JSON).Missing: calls (testing.TB).Helper
+(*go.laravel.com/webtest.JSON).Scope: calls (testing.TB).Helper
+(*go.laravel.com/webtest.JSON).Where: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertAccepted: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertAuthenticated: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertAuthenticatedAs: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertBadRequest: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertClientError: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertConflict: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertCookie: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertCookieExpired: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertCookieMissing: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertCookiePresent: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertCreated: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertDeferred: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertDeferredIn: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertDontSee: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertDontSeeHTML: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertDontSeeText: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertDownload: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertError: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertErrorWhere: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertExactJSON: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertExactJSONStructure: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertFailedDependency: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertFlash: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertFlashMissing: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertForbidden: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertFound: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertGone: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertGuest: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertHeader: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertHeaderContains: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertHeaderMissing: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertHeaderPresent: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertInertia: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertInertiaMatches: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertInternalServerError: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertInvalid: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertInvalidIn: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertInvalidMessage: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertInvalidMessageIn: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertJSON: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertJSONCount: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertJSONFragment: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertJSONMatches: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertJSONMissing: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertJSONMissingPath: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertJSONPath: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertJSONPathWhere: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertJSONStructure: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertLink: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertLinkMissing: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertMeta: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertMetaMissing: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertMethodNotAllowed: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertMovedPermanently: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertNoContent: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertNotAcceptable: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertNotFound: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertNotModified: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertNotReported: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertNothingReported: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertOK: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertPaymentRequired: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertPermanentRedirect: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertProp: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertPropCount: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertPropMissing: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertRedirect: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertRedirectBack: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertRedirectBackWithErrors: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertRedirectBackWithoutErrors: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertRedirectContains: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertRedirectToRoute: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertRedirectToSignedRoute: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertRenders: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertReported: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertReportedWhere: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertRequestTimeout: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSchema: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSee: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSeeHTML: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSeeInOrder: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSeeText: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSeeTextInOrder: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertServerError: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertServiceUnavailable: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSessionHas: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSessionHasInput: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSessionMissing: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSessionMissingInput: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSessionPresent: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSessionWhere: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSimilarJSON: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertStatus: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSuccessful: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertSuccessfulPrecognition: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertTemporaryRedirect: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertTitle: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertTooManyRequests: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertUnauthorized: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertUnprocessable: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertUnsupportedMediaType: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertValid: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertValidIn: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertViewHas: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertViewIs: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertViewMissing: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertViewPresent: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).AssertViewWhere: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).LoadDeferredGroups: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).LoadDeferredProps: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).Reload: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).ReloadExcept: calls (testing.TB).Helper
+(*go.laravel.com/webtest.Response).ReloadOnly: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).Advance: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertCancelled: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertCompleted: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertCompletedWith: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertFailed: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertFailedWith: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertRetrying: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertSleeping: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertStepNotRan: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertStepRan: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertStepTries: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).AssertWaitingFor: calls (testing.TB).Helper
+(*go.laravel.com/workflowtest.Run).Resume: calls (testing.TB).Helper
+(go.laravel.com/validation.Field).Confirmation: calls (*sync.Map).Load, changes its receiver
+(go.laravel.com/validation.Field).Other: calls (*sync.Map).Load, changes its receiver
+go.laravel.com/auth/social.Redirect: calls crypto/rand.Text
+go.laravel.com/auth/social.RedirectWith: calls crypto/rand.Text
+go.laravel.com/broadcast.From: calls (interface).Broadcast
+go.laravel.com/cache.From: calls (go.laravel.com/cache.application).Cache
+go.laravel.com/config.ReadEnv: calls github.com/joho/godotenv.Read
+go.laravel.com/config.ReadTestingEnv: calls github.com/joho/godotenv.Read
+go.laravel.com/date.Today: calls (go.laravel.com/internal/scope.clocked).Clock
+go.laravel.com/date.TodayIn: calls (go.laravel.com/internal/scope.clocked).Clock
+go.laravel.com/db.ReadFromWriter: calls (*sync.Mutex).Lock
+go.laravel.com/factory.FakerOf: calls (interface).Config
+go.laravel.com/httpclient.New: calls log/slog.Default
+go.laravel.com/httpclienttest.New: calls (go.laravel.com/internal/fake.Client).Context
+go.laravel.com/httpclienttest.NewSequence: calls (*sync.Mutex).Lock
+go.laravel.com/inertia.Live: calls (go.laravel.com/broadcast.Event).BroadcastOn
+go.laravel.com/inertia.RenderPage: calls (go.laravel.com/inertia.Page).Component
+go.laravel.com/laraveltest.New: calls (testing.TB).Helper
+go.laravel.com/mail.AttachUpload: calls (go.laravel.com/mail.Upload).Path
+go.laravel.com/pagination.New: calls a iter.Seq[string], changes argument 2
+go.laravel.com/pagination.NewCursor: calls a iter.Seq[string], changes argument 1
+go.laravel.com/pagination.NewSimple: calls a iter.Seq[string], changes argument 1
+go.laravel.com/process.New: calls log/slog.Default
+go.laravel.com/processtest.New: calls (go.laravel.com/internal/fake.Client).Context
+go.laravel.com/processtest.NewSequence: calls (*sync.Mutex).Lock
+go.laravel.com/queue.From: calls (interface).Queue
+go.laravel.com/queuetest.Attempt: calls (testing.TB).Helper
+go.laravel.com/storage.From: calls (interface).Storage
+go.laravel.com/validation/rule.Contains: calls (reflect.Value).Set
+go.laravel.com/validation/rule.DoesntContain: calls (reflect.Value).Set
+go.laravel.com/validation/rule.In: calls (reflect.Value).Set
+go.laravel.com/validation/rule.NotIn: calls (reflect.Value).Set
+go.laravel.com/web.NewRequest: calls context.WithCancel
+go.laravel.com/web.Proxy: calls a iter.Seq[string]
+go.laravel.com/workflowtest.Start: calls (interface).Context
