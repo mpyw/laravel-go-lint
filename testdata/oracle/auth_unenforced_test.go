@@ -1,7 +1,6 @@
 package oracle_test
 
 import (
-	"context"
 	"fmt"
 	"testing"
 
@@ -11,18 +10,21 @@ import (
 	"example.com/app/auth/unenforced"
 	"example.com/app/auth/user"
 	"example.com/app/web/unasked"
+	"example.com/app/web/unasked/validated"
 )
 
 // TestADroppedCheckRefusesNobody runs each case of package unenforced as a member that its
 // check refuses. The code after the check must run when the case drops the outcome, which a
 // want says, and must not run when it follows the report. Then it runs what follows the
-// report as the owner, whom the check must let in.
+// report as the owner, whom the check must let in. A stranger must get a refusal, and no 500,
+// which would log an error for each request.
 //
 // unenforced.Silent isn't here: the analyzer is silent on it.
 func TestADroppedCheckRefusesNobody(t *testing.T) {
 	visit := userVisitor(t)
+	status := 0
 	reaches := func(t *testing.T, run func(r *web.Request), id int64) bool {
-		unenforced.Done = false
+		unenforced.Done, status = false, 0
 		path := "/member"
 		if id == 0 {
 			path = "/guest"
@@ -51,13 +53,16 @@ func TestADroppedCheckRefusesNobody(t *testing.T) {
 			if reaches(t, fixed, stranger) {
 				t.Error("the code after the check runs for a stranger, though the case follows the report")
 			}
+			if status != 0 && (status < 300 || status >= 500) {
+				t.Errorf("a stranger gets a %d, though the case follows the report", status)
+			}
 			if stranger != 0 && !reaches(t, fixed, 2) {
 				t.Error("the check refuses the owner")
 			}
 		})
 	}
 	handle := func(h unenforced.Handler) func(r *web.Request) {
-		return func(r *web.Request) { h(r) }
+		return func(r *web.Request) { status = h(r).Status }
 	}
 	for _, c := range unenforced.Handlers {
 		check("Handlers", c.Dropped, handle(c.Dropped), handle(c.Kept), 1)
@@ -65,10 +70,17 @@ func TestADroppedCheckRefusesNobody(t *testing.T) {
 	for _, c := range unenforced.Strangers {
 		check("Strangers", c.Dropped, handle(c.Dropped), handle(c.Kept), 0)
 	}
-	for _, c := range unenforced.Failings {
-		fail := func(f unenforced.Failing) func(r *web.Request) {
-			return func(r *web.Request) { _ = f(context.Context(r)) }
+	fail := func(f unenforced.Failing) func(r *web.Request) {
+		return func(r *web.Request) {
+			if err := f(r); err != nil {
+				status = web.StatusOf(err)
+			}
 		}
+	}
+	for _, c := range unenforced.Links {
+		check("Links", c.Dropped, fail(c.Dropped), fail(c.Kept), 0)
+	}
+	for _, c := range unenforced.Failings {
 		check("Failings", c.Dropped, fail(c.Dropped), fail(c.Kept), 1)
 	}
 	for _, c := range unenforced.Plains {
@@ -81,7 +93,8 @@ func TestADroppedCheckRefusesNobody(t *testing.T) {
 
 // TestAReadFormIsNotAuthorized runs each case of package unasked, whose forms refuse
 // everyone. A call with a want must run no Authorize method, and give no error. The call that
-// the report names must run it once, and give its denial.
+// the report names, which package validated has at the same place, must run it once, and give
+// its denial.
 //
 // unasked.Silent isn't here: the analyzer is silent on it.
 func TestAReadFormIsNotAuthorized(t *testing.T) {
@@ -94,16 +107,19 @@ func TestAReadFormIsNotAuthorized(t *testing.T) {
 
 		return unasked.Asked, err
 	}
-	for _, c := range unasked.Cases {
-		file, line := placeOf(c.Skipped)
+	if len(unasked.Cases) != len(validated.Cases) {
+		t.Fatal("a case has no call that follows its report")
+	}
+	for i, c := range unasked.Cases {
+		file, line := placeOf(c)
 		t.Run(fmt.Sprintf("Cases:%d", line), func(t *testing.T) {
 			if len(wantsAt(t, file, line)) == 0 {
 				t.Error("no analyzer reports the case")
 			}
-			if asked, err := run(t, c.Skipped); asked != 0 || err != nil {
+			if asked, err := run(t, c); asked != 0 || err != nil {
 				t.Errorf("an analyzer says that the call runs no Authorize method, but %d ran, and it gives %v", asked, err)
 			}
-			if asked, err := run(t, c.Asking); asked != 1 || web.StatusOf(err) != 403 {
+			if asked, err := run(t, validated.Cases[i]); asked != 1 || web.StatusOf(err) != 403 {
 				t.Errorf("the call that the report names runs the method %d times, and gives %v", asked, err)
 			}
 		})

@@ -6413,7 +6413,7 @@ control "the error of auth.Can is a denial" internal/auth/enforce/enforce.go \
     's/case c\.outcome == answers:/case false:/' \
     go test -count=1 ./authresult
 control "a call of auth.Check is a check of the user" internal/auth/enforce/enforce.go \
-    's/auth\.CheckPassword":/auth.Check":/' \
+    's/\t"go\.laravel\.com\/auth\.CheckPassword"/\t"go.laravel.com\/auth.Check": {"auth.Check", holds, ""},\n$&/' \
     go test -count=1 ./authresult
 control "a check that a test drops is reported" internal/auth/enforce/enforce.go \
     's/"_test\.go"/"_tests.go"/' \
@@ -6458,28 +6458,19 @@ control "the words of authresult need a row in SITES.md" internal/sites/sites_te
     's/"unenforced", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a form that is only bound is authorized" internal/web/unasked/unasked.go \
-    's/if instead == "" \|\| t == nil/if instead != "" || t == nil/' \
+    's/case hasAuthorize\(t\):/case !hasAuthorize(t):/' \
     go test -count=1 ./webform
 control "a form that is read as JSON is authorized" internal/web/unasked/unasked.go \
     's/"JSON":     "Validate"/"JSON":     ""/' \
     go test -count=1 ./webform
 control "a method that the package calls never runs" internal/web/unasked/unasked.go \
-    's/run\[method\] \|\|/run[nil] ||/' \
-    go test -count=1 ./webform
-control "a method that is called in an interface runs for no form" internal/web/unasked/unasked.go \
-    's/any = true/any = false/' \
-    go test -count=1 ./webform
-control "a function that validates the form too never authorizes it" internal/web/unasked/unasked.go \
-    's/types\.Identical\(given, t\) \|\| handsOn/false || handsOn/' \
+    's/if used\[method\] \&\& /if used[nil] \&\& /' \
     go test -count=1 ./webform
 control "the validation of another form authorizes this one" internal/web/unasked/unasked.go \
-    's/ \&\& types\.Identical\(given, t\) \|\| handsOn/ || handsOn/' \
-    go test -count=1 ./webform
-control "a function that takes an Authorize method runs none" internal/web/unasked/unasked.go \
-    's/ \|\| handsOn\(info, n, t\)//' \
+    's/validated\.At\(f\.form\) != nil/validated.Len() > 0/' \
     go test -count=1 ./webform
 control "a function that takes any value authorizes it" internal/web/unasked/unasked.go \
-    's/Lookup\(nil, "Authorize"\) != nil \{/Len() >= 0 {/' \
+    's/asker != nil \&\& takesRequest\(asker\.Obj\(\)\.\(\*types\.Func\)\)/asker == nil || true/' \
     go test -count=1 ./webform
 control "a form that a middleware reads is never authorized" internal/web/unasked/unasked.go \
     's/web\.Next"/web.Handler"/' \
@@ -6488,16 +6479,40 @@ control "a form that Validate panics on is reported as never authorized" interna
     's/form\.Requested\(t, false, true\) != nil/form.Requested(t, false, true) != nil \&\& false/' \
     go test -count=1 ./webform
 control "a list that Validate refuses is a form" internal/web/unasked/unasked.go \
-    's/t\.Underlying\(\)\.\(\*types\.Struct\); !ok/t.(*types.Named); !ok/' \
+    's/t\.Underlying\(\)\.\(\*types\.Struct\)\n/t.(*types.Named)\n/' \
     go test -count=1 ./webform
 control "a form that a test binds is reported" internal/web/unasked/unasked.go \
     's/"_test\.go"/"_tests.go"/' \
     go test -count=1 ./webform
+control "a form that the package validates elsewhere is never authorized" internal/web/unasked/unasked.go \
+    's/validated\.At\(f\.form\) != nil \|\| //' \
+    go test -count=1 ./webform
+control "a method of a form that is given no request may authorize it" internal/web/unasked/unasked.go \
+    's/used\[method\] \&\& takesRequest\(method\)/used[method]/' \
+    go test -count=1 ./webform
+control "a form in an interface is never authorized" internal/web/unasked/unasked.go \
+    's/\n\tif held \{/\n\tif held \&\& false {/' \
+    go test -count=1 ./webform
+control "a function that takes several forms authorizes none" internal/web/unasked/unasked.go \
+    's/return holdsAsker\(t\.Elem\(\), depth-1\)/return false/' \
+    go test -count=1 ./webform
+control "a function takes no form that it authorizes" internal/web/unasked/unasked.go \
+    's/holdsAsker\(t\.Params\(\), depth\) \|\| //' \
+    go test -count=1 ./webform
+control "a function gives no form that it authorizes" internal/web/unasked/unasked.go \
+    's/ \|\| holdsAsker\(t\.Results\(\), depth\)//' \
+    go test -count=1 ./webform
+control "a struct holds no form that is authorized" internal/web/unasked/unasked.go \
+    's/range t\.Fields\(\)/range (\&types.Struct{}).Fields()/' \
+    go test -count=1 ./webform
+control --in-place "a link that fails its check gets a 500" testdata/auth/unenforced/unenforced.go \
+    's/(urls\.Verify\(r, r\.URL\); err != nil \{\n\t+return web)\.Abort\(403\)/$1.Fail(err)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
 control --in-place "a form that is authorized has a want" testdata/web/unasked/unasked.go \
     's/r\.Bind(\[UpdatePost\]\(\) \/\/ want)/r.Validate$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'
-control --in-place "the call that a report names authorizes nothing" testdata/web/unasked/unasked.go \
-    's/r\.Validate\[UpdatePost\]/r.Bind[UpdatePost]/' \
+control --in-place "the call that a report names authorizes nothing" testdata/web/unasked/validated/validated.go \
+    's/r\.Validate\[unasked\.UpdatePost\]/r.Bind[unasked.UpdatePost]/' \
     sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'
 control "the words of a form that is never authorized need a row in SITES.md" internal/sites/sites_test.go \
     's/"unasked", //' \

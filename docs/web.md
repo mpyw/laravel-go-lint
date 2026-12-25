@@ -493,7 +493,7 @@ Only a call that validates a form authorizes it. `Bind`, `BindInto`, `JSON`, and
 ```
 
 </td>
-<td><code>Request.Bind never runs the Authorize method of requests.RenameTeam, since it only reads the input: call Request.Validate, which runs the method first, and then the form's rules</code></td>
+<td><code>Request.Bind never runs the Authorize method of requests.RenameTeam, since it only reads the input: call Request.Validate, which runs the method before it reads the input</code></td>
 </tr>
 <tr>
 <td>
@@ -514,13 +514,15 @@ Only a call that validates a form authorizes it. `Bind`, `BindInto`, `JSON`, and
 ```
 
 </td>
-<td><code>Request.JSONInto never runs the Authorize method of requests.DeleteTeam, since it only reads the input: call Request.ValidateInto, which runs the method first, and then the form's rules</code></td>
+<td><code>Request.JSONInto never runs the Authorize method of requests.DeleteTeam, since it only reads the input: call Request.ValidateInto, which runs the method before it reads the input</code></td>
 </tr>
 </tbody>
 </table>
 
 > [!IMPORTANT]
 > The call that validates runs `Authorize` before it reads the input, so each field is still empty there. A method that compares a field, as in `f.TeamID == user.TeamID`, has to read the route instead, with `model.FromRoute` or `r.PathValue`.
+>
+> It also reads JSON in another way than `r.JSON` does: only an object in a request whose `Content-Type` is JSON, field by field, without the `UnmarshalJSON` method of a field. So send such a request once after the change.
 
 #### A destination that isn't a pointer to a form
 
@@ -893,7 +895,7 @@ func rename(r *web.Request) error {
 ```
 
 </td>
-<td>The package calls the method itself. A form that the same function also validates, or gives to a function that takes any type with an <code>Authorize</code> method, isn't reported either. Nor is one that a middleware reads, since the handler may validate it.</td>
+<td>The package calls the method itself. The same goes for another method of the form that is given the request. A form that the package validates anywhere isn't reported either, and none is in a package that names an interface with an <code>Authorize</code> method, since the form may be in it. Nor is one that a middleware reads, since the handler may validate it.</td>
 </tr>
 <tr>
 <td>

@@ -311,14 +311,18 @@ These functions are read:
 
 | Functions | What the code has to do with the result |
 | --- | --- |
-| `auth.Authorize`, `auth.AuthorizeFor`, `auth.Authenticated`, `auth.Allow`, `urls.Verify`, and `Verify` of a `urls.Generator` | Return the error when it isn't nil, in a handler with `web.Fail` |
+| `auth.Authorize`, `auth.AuthorizeFor`, `auth.Authenticated`, and `auth.Allow` | Return the error when it isn't nil, in a handler with `web.Fail` |
+| `urls.Verify`, and `Verify` of a `urls.Generator` | Return `web.Abort(403)` when the error isn't nil. The error has no status, so `web.Fail` would answer each tampered link with a 500, and log it |
 | `auth.Can`, `auth.Allows`, and the `Allowed` method of an ability | Stop when the answer is false |
 | `auth.CheckPassword` and `r.HasValidSignature` | Stop when the answer is false |
-| `web.Fail`, `web.Abort`, `web.Abortf`, `web.Invalid`, `web.InvalidErrors`, `web.Redirect`, `web.RedirectRoute`, and `web.Back`, also with methods after them, as in `web.Back().WithInput()` | Return the response |
+| `web.Fail`, `web.Abort`, `web.Abortf`, `web.Invalid`, and `web.InvalidErrors` | Return the response |
+| `web.Redirect`, `web.RedirectRoute`, and `web.Back`, also with methods after them, as in `web.Back().WithInput()` | Return the response. The report says that the call does nothing, since a redirect needn't be a refusal |
 | `auth.Deny`, `auth.DenyAsNotFound`, `auth.DenyWithStatus`, and `web.Errorf` | Return the error |
 
 > [!IMPORTANT]
 > `return auth.Allow(…)` ends the ability with this one answer. When other conditions follow, return only an error, as in `if err := auth.Allow(…); err != nil { return err }`. Else the ability never comes to the others.
+
+An ability that is checked only for what it does itself, such as writing an audit log, is reported too: the check still refuses nobody.
 
 The report names no fix when a `return` at that place wouldn't stop the code that the check is for: in a function literal without a result, and after `go` and `defer`.
 

@@ -4,6 +4,7 @@ package unenforced
 import (
 	"context"
 	"errors"
+	"net/url"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/urls"
@@ -227,7 +228,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				web.Redirect("/login") // want `^web\.Redirect refuses nobody here, since it only makes a response, which is dropped: return it$`
+				web.Redirect("/login") // want `^web\.Redirect does nothing here, since it only makes a response, which is dropped: return it$`
 			}
 			return done()
 		},
@@ -241,7 +242,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				web.RedirectRoute("login") // want `^web\.RedirectRoute refuses nobody here, since it only makes a response, which is dropped: return it$`
+				web.RedirectRoute("login") // want `^web\.RedirectRoute does nothing here, since it only makes a response, which is dropped: return it$`
 			}
 			return done()
 		},
@@ -255,7 +256,7 @@ var Handlers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
 			if r.User[user.Member]().ID != 2 {
-				web.Back().With("status", "The post isn't yours.").WithInput() // want `^web\.Back refuses nobody here, since it only makes a response, which is dropped: return it$`
+				web.Back().With("status", "The post isn't yours.").WithInput() // want `^web\.Back does nothing here, since it only makes a response, which is dropped: return it$`
 			}
 			return done()
 		},
@@ -447,26 +448,44 @@ var Strangers = []Case[Handler]{
 	},
 	{
 		func(r *web.Request) *web.Response {
-			urls.Verify(r, r.URL) // want `^urls\.Verify refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
+			urls.Verify(r, r.URL) // want `^urls\.Verify refuses nobody here, since its error is dropped: return web\.Abort\(403\) when its error isn't nil$`
 			return done()
 		},
 		func(r *web.Request) *web.Response {
 			if err := urls.Verify(r, r.URL); err != nil {
-				return web.Fail(err)
+				return web.Abort(403)
 			}
 			return done()
 		},
 	},
 	{
 		func(r *web.Request) *web.Response {
-			(&urls.Generator{Key: "key"}).Verify(r.URL) // want `^Generator\.Verify refuses nobody here, since its error is dropped: return web\.Fail\(err\) when its error isn't nil$`
+			(&urls.Generator{Key: "key"}).Verify(r.URL) // want `^Generator\.Verify refuses nobody here, since its error is dropped: return web\.Abort\(403\) when its error isn't nil$`
 			return done()
 		},
 		func(r *web.Request) *web.Response {
 			if err := (&urls.Generator{Key: "key"}).Verify(r.URL); err != nil {
-				return web.Fail(err)
+				return web.Abort(403)
 			}
 			return done()
+		},
+	},
+}
+
+// Links are checks of an unsigned link in functions that give an error.
+var Links = []Case[Failing]{
+	{
+		func(ctx context.Context) error {
+			urls.Verify(ctx, &url.URL{Path: "/invoice"}) // want `^urls\.Verify refuses nobody here, since its error is dropped: return web\.Errorf\(403, "Invalid signature\."\) when its error isn't nil$`
+			done()
+			return nil
+		},
+		func(ctx context.Context) error {
+			if err := urls.Verify(ctx, &url.URL{Path: "/invoice"}); err != nil {
+				return web.Errorf(403, "Invalid signature.")
+			}
+			done()
+			return nil
 		},
 	},
 }
@@ -511,6 +530,7 @@ func Signed(r *web.Request) (int, error) {
 // Visited gives nothing, and its check a bool.
 func Visited(r *web.Request) {
 	r.HasValidSignature() // want `^Request\.HasValidSignature refuses nobody here, since its answer is dropped: stop when it is false$`
+	urls.Verify(r, r.URL) // want `^urls\.Verify refuses nobody here, since its error is dropped: stop when its error isn't nil$`
 }
 
 // Paired drops one of two checks.

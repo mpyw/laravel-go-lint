@@ -1,16 +1,39 @@
 package unasked
 
-import (
-	"go.laravel.com/web"
-
-	"example.com/app/web/unasked/helper"
-)
+import "go.laravel.com/web"
 
 // Called is a form whose method the package runs itself.
 type Called struct{ Title string }
 
 // Authorize lets everyone in.
 func (*Called) Authorize(*web.Request) error { return nil }
+
+// Checked has another method that the package runs, which runs the first.
+type Checked struct{ Title string }
+
+// Authorize lets everyone in.
+func (*Checked) Authorize(*web.Request) error { return nil }
+
+// Check asks it.
+func (f *Checked) Check(r *web.Request) error { return f.Authorize(r) }
+
+// Again is validated, and then read again.
+type Again struct{ Title string }
+
+// Authorize lets everyone in.
+func (Again) Authorize(*web.Request) error { return nil }
+
+// Bagged is validated with a bag.
+type Bagged struct{ Title string }
+
+// Authorize lets everyone in.
+func (Bagged) Authorize(*web.Request) error { return nil }
+
+// Logged is read by a middleware alone.
+type Logged struct{ Title string }
+
+// Authorize lets everyone in.
+func (Logged) Authorize(*web.Request) error { return nil }
 
 // Bare has no method.
 type Bare struct{ Title string }
@@ -57,37 +80,19 @@ var Silent = []func(r *web.Request) error{
 	func(r *web.Request) error { _, err := r.JSON[Names](); return err },
 	func(r *web.Request) error { return Authorize(r) },
 
-	// The function validates the form too.
 	func(r *web.Request) error {
-		if _, err := r.Validate[UpdatePost](); err != nil {
+		form, err := r.Bind[Checked]()
+		if err != nil {
 			return err
 		}
-		_, err := r.Bind[UpdatePost]()
-		return err
-	},
-	func(r *web.Request) error {
-		var form UpdatePost
-		if err := r.ValidateIntoBag("post", &form); err != nil {
-			return err
-		}
-		return r.BindInto(&form)
+		return form.Check(r)
 	},
 
-	// Another package may run the method.
-	func(r *web.Request) error {
-		form, err := r.Bind[UpdatePost]()
-		if err != nil {
-			return err
-		}
-		return helper.Ask(r, &form)
-	},
-	func(r *web.Request) error {
-		form, err := r.Bind[UpdatePost]()
-		if err != nil {
-			return err
-		}
-		return helper.AskAny(form, r)
-	},
+	// Another function validates the form.
+	func(r *web.Request) error { _, err := r.Bind[Again](); return err },
+	func(r *web.Request) error { _, err := r.Validate[Again](); return err },
+	func(r *web.Request) error { return r.BindInto(&Bagged{}) },
+	func(r *web.Request) error { return r.ValidateIntoBag("post", &Bagged{}) },
 
 	// The form isn't known.
 	func(r *web.Request) error {
@@ -108,7 +113,7 @@ func Read[T any](r *web.Request) (T, error) { return r.Bind[T]() }
 
 // Log is a middleware, after which the handler validates the form.
 func Log(r *web.Request, next web.Next) *web.Response {
-	if _, err := r.Bind[UpdatePost](); err != nil {
+	if _, err := r.Bind[Logged](); err != nil {
 		return web.Fail(err)
 	}
 

@@ -20,12 +20,16 @@ type outcome int
 const (
 	// denies gives one error, which is the denial.
 	denies outcome = iota
+	// verifies gives one error, which has no status, so web.Fail would answer with a 500.
+	verifies
 	// answers gives a bool, and an error only when the check itself fails.
 	answers
 	// holds gives a bool alone.
 	holds
 	// responds makes the response that refuses, and does nothing else.
 	responds
+	// redirects makes a response that may be a refusal or not, and does nothing else.
+	redirects
 	// refuses makes the error that refuses, and does nothing else.
 	refuses
 )
@@ -50,8 +54,8 @@ var checks = map[string]check{
 	"go.laravel.com/auth.AuthorizeFor":                {"auth.AuthorizeFor", denies, ""},
 	"go.laravel.com/auth.Authenticated":               {"auth.Authenticated", denies, ""},
 	"go.laravel.com/auth.Allow":                       {"auth.Allow", denies, ""},
-	"go.laravel.com/urls.Verify":                      {"urls.Verify", denies, ""},
-	"(*go.laravel.com/urls.Generator).Verify":         {"Generator.Verify", denies, ""},
+	"go.laravel.com/urls.Verify":                      {"urls.Verify", verifies, ""},
+	"(*go.laravel.com/urls.Generator).Verify":         {"Generator.Verify", verifies, ""},
 	"go.laravel.com/auth.Can":                         {"auth.Can", answers, "auth.Authorize"},
 	"go.laravel.com/auth.Allows":                      {"auth.Allows", answers, "auth.AuthorizeFor"},
 	"(go.laravel.com/auth.Ability[U]).Allowed":        {"Ability.Allowed", answers, "auth.Authorize with the ability"},
@@ -63,9 +67,9 @@ var checks = map[string]check{
 	"go.laravel.com/web.Abortf":                       {"web.Abortf", responds, ""},
 	"go.laravel.com/web.Invalid":                      {"web.Invalid", responds, ""},
 	"go.laravel.com/web.InvalidErrors":                {"web.InvalidErrors", responds, ""},
-	"go.laravel.com/web.Redirect":                     {"web.Redirect", responds, ""},
-	"go.laravel.com/web.RedirectRoute":                {"web.RedirectRoute", responds, ""},
-	"go.laravel.com/web.Back":                         {"web.Back", responds, ""},
+	"go.laravel.com/web.Redirect":                     {"web.Redirect", redirects, ""},
+	"go.laravel.com/web.RedirectRoute":                {"web.RedirectRoute", redirects, ""},
+	"go.laravel.com/web.Back":                         {"web.Back", redirects, ""},
 	"go.laravel.com/web.Errorf":                       {"web.Errorf", refuses, ""},
 	"go.laravel.com/auth.Deny":                        {"auth.Deny", refuses, ""},
 	"go.laravel.com/auth.DenyAsNotFound":              {"auth.DenyAsNotFound", refuses, ""},
@@ -94,7 +98,7 @@ func Run(pass *analysis.Pass) {
 			switch {
 			case !ok:
 			case d.whole:
-				pass.ReportRangef(call, "%s refuses nobody here, since %s", c.name, c.dropped(at))
+				pass.ReportRangef(call, "%s %s", c.name, c.dropped(at))
 			case c.outcome == answers:
 				pass.ReportRangef(call, "%s refuses nobody here, since its error is nil for a user who may not: call %s, and stop when its error isn't nil", c.name, c.instead)
 			}
@@ -221,10 +225,10 @@ func placeIn(sig *types.Signature, other place) place {
 	return other
 }
 
-// dropped says why c refuses nobody when its outcome is dropped at a place, and the fix
+// dropped says that c does nothing when its outcome is dropped at a place, why, and the fix
 // when one is certain.
 func (c check) dropped(at place) string {
-	var why string
+	does, why := "refuses nobody", ""
 	var fixes map[place]string
 	switch c.outcome {
 	case denies:
@@ -232,6 +236,13 @@ func (c check) dropped(at place) string {
 		fixes = map[place]string{
 			handler: "return web.Fail(err) when its error isn't nil",
 			failing: "return its error when it isn't nil",
+			plain:   "stop when its error isn't nil",
+		}
+	case verifies:
+		why = "its error is dropped"
+		fixes = map[place]string{
+			handler: "return web.Abort(403) when its error isn't nil",
+			failing: `return web.Errorf(403, "Invalid signature.") when its error isn't nil`,
 			plain:   "stop when its error isn't nil",
 		}
 	case answers:
@@ -248,16 +259,20 @@ func (c check) dropped(at place) string {
 			failing: "return an error when it is false",
 			plain:   "stop when it is false",
 		}
-	case responds:
+	case responds, redirects:
+		if c.outcome == redirects {
+			does = "does nothing"
+		}
 		why = "it only makes a response, which is dropped"
 		fixes = map[place]string{handler: "return it"}
 	case refuses:
 		why = "it only makes an error, which is dropped"
 		fixes = map[place]string{handler: "return web.Fail with it", failing: "return it"}
 	}
+	words := does + " here, since " + why
 	if fix := fixes[at]; fix != "" {
-		return why + ": " + fix
+		words += ": " + fix
 	}
 
-	return why
+	return words
 }

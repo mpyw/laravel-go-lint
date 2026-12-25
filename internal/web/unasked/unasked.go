@@ -36,37 +36,52 @@ var forms = map[string]int{
 }
 
 // Run reports each such call for a form whose Authorize method the framework would run if
-// the call validated the form. It is silent when the code may run the method another way.
+// the call validated the form. It is silent when the package may run the method another way.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	run, any := authorizing(pass)
-	if any {
-		return
-	}
+	var found []finding
+	var validated typeutil.Map
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if !push || strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") {
-			return push
+		if !push {
+			return true
 		}
 		name, t := formOf(pass.TypesInfo, n.(*ast.CallExpr))
-		instead := asking[name]
-		if instead == "" || t == nil {
-			return true
-		}
-		method := authorize(t)
-		if method == nil || run[method] || asked(pass.TypesInfo, stack, t) {
-			return true
-		}
-		// The call in the fix panics for a form with a problem, which an embedded pointer that
-		// may be nil counts as.
-		if form.Requested(t, false, true) != nil {
-			return true
-		}
-		if words := schema.TypeWords("Request."+name+" never runs the Authorize method of %s, since it only reads the input: call Request."+instead+", which runs the method first, and then the form's rules", t); words != "" {
-			pass.ReportRangef(n, "%s", words)
+		switch {
+		case t == nil:
+		case asking[name] == "":
+			validated.Set(t, true)
+		case strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") || inMiddleware(pass.TypesInfo, stack):
+		case hasAuthorize(t):
+			found = append(found, finding{n, name, t})
 		}
 
 		return true
 	})
+	// Few packages come here, and only they need a look at each name.
+	if len(found) == 0 {
+		return
+	}
+	used, held := uses(pass.TypesInfo)
+	if held {
+		return
+	}
+	for _, f := range found {
+		// The call in the fix panics for a form with a problem, which an embedded pointer that
+		// may be nil counts as.
+		if validated.At(f.form) != nil || asks(f.form, used) || form.Requested(f.form, false, true) != nil {
+			continue
+		}
+		if words := schema.TypeWords("Request."+f.name+" never runs the Authorize method of %s, since it only reads the input: call Request."+asking[f.name]+", which runs the method before it reads the input", f.form); words != "" {
+			pass.ReportRangef(f.call, "%s", words)
+		}
+	}
+}
+
+// A finding is a call of the method called name that only reads a form.
+type finding struct {
+	call ast.Node
+	name string
+	form types.Type
 }
 
 // formOf is the name of the method of web.Request that call runs, when it takes a form, and
@@ -98,93 +113,101 @@ func formOf(info *types.Info, call *ast.CallExpr) (string, types.Type) {
 	return name, pointer.Elem()
 }
 
-// authorize is the Authorize method of a form of type t, or nil. The framework runs it, or
-// panics on its signature.
-func authorize(t types.Type) *types.Func {
-	if _, ok := t.Underlying().(*types.Struct); !ok {
-		return nil
-	}
-	sel := types.NewMethodSet(types.NewPointer(t)).Lookup(nil, "Authorize")
-	if sel == nil {
-		return nil
-	}
-
-	return sel.Obj().(*types.Func).Origin()
-}
-
-// takesRequest reports whether fn has the signature func(*web.Request) error.
-func takesRequest(fn *types.Func) bool {
-	sig := fn.Signature()
-
-	return sig.Params().Len() == 1 && sig.Params().At(0).Type().String() == "*go.laravel.com/web.Request" &&
-		sig.Results().Len() == 1 && sig.Results().At(0).Type().String() == "error"
-}
-
-// authorizing are the Authorize methods that the package names, called or not. It reports
-// also whether one is an interface's, since any form may be in it.
-func authorizing(pass *analysis.Pass) (run map[*types.Func]bool, any bool) {
-	run = map[*types.Func]bool{}
-	for _, obj := range pass.TypesInfo.Uses {
-		fn, ok := obj.(*types.Func)
-		if !ok || fn.Name() != "Authorize" || !takesRequest(fn) {
-			continue
-		}
-		run[fn.Origin()] = true
-		if recv := fn.Signature().Recv(); recv != nil && types.IsInterface(recv.Type()) {
-			any = true
-		}
-	}
-
-	return run, any
-}
-
-// asked reports whether the outermost function of stack may authorize a form of type t in
-// another way: it validates one, it gives one to a function that takes what has an Authorize
-// method, or it holds a middleware, after which the handler may validate the form.
-func asked(info *types.Info, stack []ast.Node, t types.Type) bool {
-	found := false
+// inMiddleware reports whether a function of stack is a middleware, after which the handler
+// may validate the form.
+func inMiddleware(info *types.Info, stack []ast.Node) bool {
 	for _, n := range stack {
-		switch n.(type) {
-		case *ast.FuncDecl, *ast.FuncLit:
+		var sig *ast.FuncType
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			sig = n.Type
+		case *ast.FuncLit:
+			sig = n.Type
 		default:
 			continue
 		}
-		ast.Inspect(n, func(n ast.Node) bool {
-			switch n := n.(type) {
-			case *ast.FuncType:
-				for _, param := range n.Params.List {
-					found = found || info.TypeOf(param.Type).String() == "go.laravel.com/web.Next"
-				}
-			case *ast.CallExpr:
-				name, given := formOf(info, n)
-				found = found || given != nil && asking[name] == "" && types.Identical(given, t) || handsOn(info, n, t)
+		for _, param := range sig.Params.List {
+			if info.TypeOf(param.Type).String() == "go.laravel.com/web.Next" {
+				return true
 			}
-
-			return !found
-		})
-
-		break
+		}
 	}
 
-	return found
+	return false
 }
 
-// handsOn reports whether call gives a t, or a pointer to one, to a parameter whose
-// interface or constraint has an Authorize method.
-func handsOn(info *types.Info, call *ast.CallExpr, t types.Type) bool {
-	fn := typeutil.StaticCallee(info, call)
-	if fn == nil {
+// hasAuthorize reports whether a form of type t has an Authorize method. The framework runs
+// it, or panics on its signature.
+func hasAuthorize(t types.Type) bool {
+	_, ok := t.Underlying().(*types.Struct)
+
+	return ok && types.NewMethodSet(types.NewPointer(t)).Lookup(nil, "Authorize") != nil
+}
+
+// uses are the methods that the package names, called or not. It reports also whether a type
+// that the package names holds an interface with an Authorize method: a form may be in it.
+func uses(info *types.Info) (methods map[*types.Func]bool, held bool) {
+	methods = map[*types.Func]bool{}
+	for _, obj := range info.Uses {
+		if fn, ok := obj.(*types.Func); ok {
+			obj = fn.Origin()
+			methods[fn.Origin()] = true
+		}
+		held = held || holdsAsker(obj.Type(), 4)
+	}
+
+	return methods, held
+}
+
+// holdsAsker reports whether t is an interface with the Authorize method of a form, or has
+// one within depth steps: in a function's parameters and results, a field, or an element.
+func holdsAsker(t types.Type, depth int) bool {
+	if t == nil || depth == 0 {
 		return false
 	}
-	params := fn.Origin().Signature().Params()
-	args := entry.Args(info, call)
-	for i := range min(params.Len(), len(args)) {
-		given := info.TypeOf(args[i])
-		if pointer, ok := given.Underlying().(*types.Pointer); ok {
-			given = pointer.Elem()
+	switch t := t.Underlying().(type) {
+	case *types.Interface:
+		asker := types.NewMethodSet(t).Lookup(nil, "Authorize")
+
+		return asker != nil && takesRequest(asker.Obj().(*types.Func))
+	case *types.Signature:
+		return holdsAsker(t.Params(), depth) || holdsAsker(t.Results(), depth)
+	case *types.Tuple:
+		for v := range t.Variables() {
+			if holdsAsker(v.Type(), depth-1) {
+				return true
+			}
 		}
-		held, ok := params.At(i).Type().Underlying().(*types.Interface)
-		if ok && types.Identical(given, t) && types.NewMethodSet(held).Lookup(nil, "Authorize") != nil {
+	case *types.Struct:
+		for v := range t.Fields() {
+			if holdsAsker(v.Type(), depth-1) {
+				return true
+			}
+		}
+	case interface{ Elem() types.Type }:
+		return holdsAsker(t.Elem(), depth-1)
+	}
+
+	return false
+}
+
+// asks reports whether used has a method of a form of type t that is given the request:
+// Authorize, or one that may call it.
+func asks(t types.Type, used map[*types.Func]bool) bool {
+	for sel := range types.NewMethodSet(types.NewPointer(t)).Methods() {
+		method := sel.Obj().(*types.Func).Origin()
+		if used[method] && takesRequest(method) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// takesRequest reports whether a parameter of fn is a *web.Request.
+func takesRequest(fn *types.Func) bool {
+	for v := range fn.Signature().Params().Variables() {
+		if v.Type().String() == "*go.laravel.com/web.Request" {
 			return true
 		}
 	}

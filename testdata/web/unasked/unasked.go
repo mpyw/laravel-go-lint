@@ -60,68 +60,33 @@ type Tagged[T any] struct {
 // Authorize refuses everyone.
 func (Tagged[T]) Authorize(*web.Request) error { return refuse() }
 
-// A Case reads one form twice: Skipped never asks its Authorize method, and Asking does.
-type Case struct {
-	Skipped, Asking func(r *web.Request) error
-}
-
-// Cases are the calls that read a form.
-var Cases = []Case{
-	{
-		func(r *web.Request) error {
-			_, err := r.Bind[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method first, and then the form's rules$`
-			return err
-		},
-		func(r *web.Request) error {
-			_, err := r.Validate[UpdatePost]()
-			return err
-		},
+// Cases are the calls that read a form. Package validated has the calls that the reports name.
+var Cases = []func(r *web.Request) error{
+	func(r *web.Request) error {
+		_, err := r.Bind[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method before it reads the input$`
+		return err
 	},
-	{
-		func(r *web.Request) error {
-			var form DeletePost
-			return r.BindInto(&form) // want `^Request\.BindInto never runs the Authorize method of unasked\.DeletePost, since it only reads the input: call Request\.ValidateInto, which runs the method first, and then the form's rules$`
-		},
-		func(r *web.Request) error {
-			var form DeletePost
-			return r.ValidateInto(&form)
-		},
+	func(r *web.Request) error {
+		var form DeletePost
+		return r.BindInto(&form) // want `^Request\.BindInto never runs the Authorize method of unasked\.DeletePost, since it only reads the input: call Request\.ValidateInto, which runs the method before it reads the input$`
 	},
-	{
-		func(r *web.Request) error {
-			_, err := r.JSON[MovePost]() // want `^Request\.JSON never runs the Authorize method of unasked\.MovePost, since it only reads the input: call Request\.Validate, which runs the method first, and then the form's rules$`
-			return err
-		},
-		func(r *web.Request) error {
-			_, err := r.Validate[MovePost]()
-			return err
-		},
+	func(r *web.Request) error {
+		_, err := r.JSON[MovePost]() // want `^Request\.JSON never runs the Authorize method of unasked\.MovePost, since it only reads the input: call Request\.Validate, which runs the method before it reads the input$`
+		return err
 	},
-	{
-		func(r *web.Request) error {
-			var form Tagged[string]
-			return (*web.Request).JSONInto(r, &form) // want `^Request\.JSONInto never runs the Authorize method of unasked\.Tagged\[string\], since it only reads the input: call Request\.ValidateInto, which runs the method first, and then the form's rules$`
-		},
-		func(r *web.Request) error {
-			var form Tagged[string]
-			return (*web.Request).ValidateInto(r, &form)
-		},
+	func(r *web.Request) error {
+		var form Tagged[string]
+		return (*web.Request).JSONInto(r, &form) // want `^Request\.JSONInto never runs the Authorize method of unasked\.Tagged\[string\], since it only reads the input: call Request\.ValidateInto, which runs the method before it reads the input$`
 	},
 
-	// This function gives the form to one that asks no method of it.
-	{
-		func(r *web.Request) error {
-			log := helper.Log
-			form, err := r.Bind[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method first, and then the form's rules$`
-			log(form, nil)
-			_, _ = r.Query[Bare]()
-			helper.Log(&form, nil)
-			return err
-		},
-		func(r *web.Request) error {
-			form, err := r.Validate[UpdatePost]()
-			helper.Log(form, nil)
-			return err
-		},
+	// This one validates another form, calls a method of this one that takes no request, and
+	// gives it to functions that ask nothing of it.
+	func(r *web.Request) error {
+		log := helper.Log
+		form, err := r.Bind[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method before it reads the input$`
+		log(form, nil)
+		helper.Log(form.Rules(), nil)
+		_, _ = r.Query[Bare]()
+		return err
 	},
 }
