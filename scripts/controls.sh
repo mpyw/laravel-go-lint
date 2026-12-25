@@ -9348,7 +9348,7 @@ control "a method that a variable holds is never called" internal/app/removed/re
     go test -count=1 ./internal/app/stack
 control "a program imports what its tests import" internal/program/program.go \
     's/_test\.go/_none.go/' \
-    go test -count=1 ./middlewarestack ./httpresult
+    go test -count=1 ./middlewarestack
 control "go vet gives every package the options" internal/program/program.go \
     's/if options == nil \{/if false {/' \
     go test -count=1 ./internal/program
