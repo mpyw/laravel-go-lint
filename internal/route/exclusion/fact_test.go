@@ -144,10 +144,13 @@ func main() {}
 		// What go test writes is no program of the user's.
 		test := types.NewPackage(pkg.PkgPath+".test", "main")
 		test.Scope().Insert(types.NewFunc(pkg.Syntax[0].Pos(), test, "main", types.NewSignatureType(nil, nil, nil, nil, nil, false)))
+		own := pkg.Types
 		pkg.Types = test
 		if got := runAll(t, pkg, "example.com/app"); len(got) > 0 {
 			t.Errorf("%s has the reports %q", test.Path(), got)
 		}
+		// The next package imports this one.
+		pkg.Types = own
 	}
 }
 

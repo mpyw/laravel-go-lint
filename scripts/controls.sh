@@ -4827,6 +4827,9 @@ control "the function that Group is given isn't read" internal/route/table/table
 control "a router that starts in a literal is lost around it" internal/route/table/table.go \
     's/; !ok \|\| w\.info\.Defs\[id\] == nil \{/; !ok || id != nil {/' \
     go test -count=1 ./routetable
+control "what only a test imports routes a handler" internal/route/handler/handler.go \
+    's/whole\.Facts\(pass\)/append(whole.Facts(pass)[:0], pass.AllPackageFacts()...)/' \
+    go test -count=1 ./routetable
 control "a handler that a middleware gives a parameter has none" internal/route/handler/handler.go \
     's/if pass\.ResultOf\[pathvalue\.Analyzer\]\.\(bool\) \|\| /if /' \
     go test -count=1 ./routetable
@@ -5768,6 +5771,9 @@ control "the routes page lists a kept result that is dropped" docs/routes.md \
     's/admin := route\.Prefix\("\/admin"\)\n_ = admin/route.Prefix("\/admin")/' \
     go test -count=1 ./internal/readme
 # Exclusions of middleware that match none, the middlewareexclusion analyzer.
+control "what only a test imports moves a middleware" internal/route/exclusion/exclusion.go \
+    's/program\.Facts\(pass\)/append(program.Facts(pass)[:0], pass.AllPackageFacts()...)/' \
+    go test -count=1 ./middlewareexclusion
 control "a function literal in a test is reported" internal/route/exclusion/exclusion.go \
     's/ \|\| inTest\(pass, call\.Pos\(\)\)//' \
     go test -count=1 ./middlewareexclusion
@@ -5919,6 +5925,12 @@ control "a test's application is the program's" internal/route/named/named.go \
     go test -count=1 ./routeurl
 control "a test's named routes count for every call" internal/route/named/named.go \
     's/r\.Test && !test \|\| //' \
+    go test -count=1 ./routeurl
+control "what only a test imports names a route" internal/route/named/named.go \
+    's/gather\(program\.Facts\(pass\), own\)/gather(append(program.Facts(pass)[:0], pass.AllPackageFacts()...), own)/' \
+    go test -count=1 ./routeurl
+control "a call in a test has only the routes of the program" internal/route/named/named.go \
+    's/gather\(pass\.AllPackageFacts\(\), own\)/gather(program.Facts(pass), own)/' \
     go test -count=1 ./routeurl
 control "a call in a test is one of the program" internal/route/named/named.go \
     's/certain\[c\.test\], c\.test/certain[false], false/' \
@@ -7374,6 +7386,9 @@ control "a Handle that another calls ends the run" internal/queue/bare/bare.go \
     's/ \|\| jobtype\.Called\(pass, handle\)//' \
     go test -count=1 ./workflow
 # A job or a workflow in a form that the application doesn't know, both analyzers.
+control "what only a test imports lists a job" internal/queue/known/known.go \
+    's/program\.Facts\(pass\)/append(program.Facts(pass)[:0], pass.AllPackageFacts()...)/' \
+    go test -count=1 ./queuejob
 control "what a package dispatches isn't a fact" internal/queue/known/known.go \
     's/\t\tpass\.ExportPackageFact\(&Fact\{imported\}\)\n//' \
     go test -count=1 ./queuejob
@@ -10130,6 +10145,9 @@ control --in-place "a request whose ID is stored has no want" testdata/model/req
 control --in-place "a request whose ID is dropped has a want" testdata/model/requested/requested.go \
     's/(r\.Validate\[StorePost\]\(\))(\n\t\tif err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\tpost := )/$1 \/\/ want `reads`$2/' \
     sh -c 'cd testdata && go test -count=1 -run TestARequestChoosesTheIDOfItsModel ./oracle'
+control "what only a test imports sets deleted_at" internal/model/trash/trash.go \
+    's/program\.Facts\(pass\)/append(program.Facts(pass)[:0], pass.AllPackageFacts()...)/' \
+    go test -count=1 ./modelwrite
 control "the framework is part of the program" internal/model/trash/trash.go \
     's/if path := pass\.Pkg\.Path\(\); path == framework \|\| [^{]*\{/if path := pass.Pkg.Path(); path == "" {/' \
     go test -count=1 ./internal/model/trash
@@ -11948,11 +11966,14 @@ control "a package that replaces a connection has a report" internal/infra/redis
     's/methods \+ "Add", //' \
     go test -count=1 ./redisclient
 control "a package that imports one that replaces a connection has a report" internal/infra/redis/redis.go \
-    's/len\(pass\.AllPackageFacts\(\)\) > 0 \|\| //' \
+    's/len\(program\.Facts\(pass\)\) > 0 \|\|/len(program.Facts(pass)) > 99 ||/' \
     go test -count=1 ./redisclient
 control "a package keeps the fact of its import to itself" internal/infra/redis/redis.go \
     's/if changes \{/if changes \&\& len(pass.AllPackageFacts()) == 0 {/' \
     go test -count=1 ./internal/infra/redis
+control "what only a test imports replaces a connection" internal/infra/redis/redis.go \
+    's/program\.Facts\(pass\)/append(program.Facts(pass)[:0], pass.AllPackageFacts()...)/' \
+    go test -count=1 ./redisclient
 control "a package that removes a connection has a report" internal/infra/redis/redis.go \
     's/, methods \+ "Remove"\}/}/' \
     go test -count=1 ./redisclient
@@ -12394,6 +12415,9 @@ control --in-place "a delayed email that is sent has no want" testdata/event/del
 control --in-place "a queued email has a want" testdata/event/delayed/delayed.go \
     's/(Delay\(soon\)\.Queue\(ctx, welcome\) \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestAMessageWithADelayIsSentAtOnce ./oracle'
+control "what only a test imports lists an action" internal/event/action/action.go \
+    's/program\.Facts\(pass\)/append(program.Facts(pass)[:0], pass.AllPackageFacts()...)/' \
+    go test -count=1 ./slackaction
 control "a package without Slack isn't read for its options" internal/event/action/action.go \
     's/return p\.Path\(\) == "go\.laravel\.com" \|\| /return /' \
     go test -count=1 ./slackaction

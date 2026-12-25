@@ -31,6 +31,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 )
@@ -79,7 +80,7 @@ func check(pass *analysis.Pass) bool {
 	}
 	// A driver gives a package only the facts of its direct imports, so each package has
 	// one for those below it too.
-	changes := len(pass.AllPackageFacts()) > 0 || pathvalue.Reaches(pass.Pkg) && changesRegistry(pass.TypesInfo)
+	changes := len(program.Facts(pass)) > 0 || pathvalue.Reaches(pass.Pkg) && changesRegistry(pass.TypesInfo)
 	if changes {
 		pass.ExportPackageFact(new(Changes))
 	}

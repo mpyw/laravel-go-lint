@@ -29,6 +29,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	whole "github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/reads"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
@@ -107,7 +108,7 @@ func check(pass *analysis.Pass) Reports {
 		return nil
 	}
 	packages := map[string]Package{}
-	for _, f := range pass.AllPackageFacts() {
+	for _, f := range whole.Facts(pass) {
 		for _, p := range f.Fact.(*Fact).Packages {
 			packages[p.Path] = p
 		}
