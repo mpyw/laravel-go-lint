@@ -15,5 +15,6 @@ func TestAnalyzer(t *testing.T) {
 		t.Fatal(err)
 	}
 	analysistest.Run(t, dir, workflow.Analyzer, "example.com/app/queue/listed", "example.com/app/queue/repeated", "example.com/app/queue/started", "example.com/app/queue/uncalled",
+		"example.com/app/queue/concurrent/...", "example.com/app/queue/flowsignature",
 		"example.com/app/queue/unstarted/...")
 }

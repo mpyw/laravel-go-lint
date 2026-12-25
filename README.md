@@ -85,8 +85,8 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A login column that the user model doesn't have |
-| [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or that stop the boot, and job options that are ignored |
-| | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, step names used twice, and workflow options that are ignored |
+| [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
+| | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
 | [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Background work that uses a request or a transaction that is over |
 | | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
@@ -121,7 +121,7 @@ Some analyzers use other words:
 | Analyzer | Why |
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
-| `queuejob` on dispatches, methods, and releases, and `workflow` on starts and methods | The framework ignores the method or the release without a message there, or its message depends on what the application lists |
+| `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
 | `event` | The framework ignores the method or the listener, without a message |
 | `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
@@ -163,6 +163,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
 | A release that `queuejob` reports | Fail the job before it runs again |
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
+| A callback that `queuejob` says a chain never runs | Never run it, though the chain's job fails |
 | A listener that `event` reports | Never run it |
 | A channel that `broadcastchannel` reports in its own words | Refuse the signed-in user of the case, who may subscribe but for the mistake, or ask the callback that the report names |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
