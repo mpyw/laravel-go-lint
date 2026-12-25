@@ -55,7 +55,7 @@ func Unsure(ctx context.Context, given *search.Builder[models.Post], on bool, ap
 		search.Query[models.Post]("go").Limit(10).When(on, fn).Paginate(ctx, first)
 	}
 	search.Query[models.Post]("go").Limit(10).When(on, apply).Paginate(ctx, first)
-	search.Query[models.Post]("go").Limit(10).When(on, func(*search.Builder[models.Post]) *search.Builder[models.Post] {
+	search.Query[models.Post]("go").Limit(10).When(on, func(_ *search.Builder[models.Post]) *search.Builder[models.Post] {
 		return search.Query[models.Post]("laravel")
 	}).Paginate(ctx, first)
 	search.Query[models.Post]("go").Limit(10).When(give()).Paginate(ctx, first)
