@@ -8570,6 +8570,15 @@ control "a condition on a copy of a user says nothing of its secret" internal/au
 control "rows without a password have one" internal/auth/origin/origin.go \
     's/f\.Row\(held\(t\)\), f\.filtered\)/f.Row(held(t)), func(Secret) bool { return false })/' \
     go test -count=1 ./userpassword
+control "a query of a function of the program holds whole rows" internal/auth/origin/origin.go \
+    's/ \&\& !f\.plainQuery\(method\.X\)/ \&\& false \&\& !f.plainQuery(method.X)/' \
+    go test -count=1 ./userpassword
+control "a scope of the program filters no rows" internal/auth/origin/origin.go \
+    's/return !slices\.ContainsFunc\(e\.Args, f\.scopes\)/return true/' \
+    go test -count=1 ./userpassword
+control "a form that reads its own JSON hashes nothing" internal/auth/stored/stored.go \
+    's/ \|\| f\.forms\[form\]\.unmarshals \&\& unmarshals\(t\)//' \
+    go test -count=1 ./userpassword
 control "a struct whose field hides a method hides no secret" internal/auth/origin/origin.go \
     's/\(user \|\| credential\.Authenticatable\(field\.Type\(\)\)\)/user/' \
     go test -count=1 ./userpassword

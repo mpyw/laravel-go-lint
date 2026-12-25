@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -54,11 +55,13 @@ func Run(pass *analysis.Pass, facts *credential.Facts) {
 }
 
 // A source is how a form gets the input: from which request, whether the framework checks its
-// rules, and the rules that the call gives in place of those of the form's method.
+// rules, the rules that the call gives in place of those of the form's method, and whether
+// encoding/json/v2 decodes it, which calls the form's own methods.
 type source struct {
-	request ast.Expr
-	checks  bool
-	fields  []ast.Expr
+	request    ast.Expr
+	checks     bool
+	fields     []ast.Expr
+	unmarshals bool
 }
 
 // function is one function's body.
@@ -141,12 +144,14 @@ func (f *function) collect() {
 // read notes that call reads the input into v. One that is read twice has no rules that are
 // known to be checked.
 func (f *function) read(v *types.Var, call *ast.CallExpr, fields []ast.Expr) {
-	again := f.forms[v] != nil
+	before := f.forms[v]
 	fun := ast.Unparen(call.Fun)
 	if instance, ok := fun.(*ast.IndexExpr); ok {
 		fun = ast.Unparen(instance.X)
 	}
-	s := &source{checks: !again && slices.Contains(checked, f.callee(call).Name()), fields: fields}
+	name := f.callee(call).Name()
+	s := &source{checks: before == nil && slices.Contains(checked, name), fields: fields}
+	s.unmarshals = strings.HasPrefix(name, "JSON") || before != nil && before.unmarshals
 	if sel, ok := fun.(*ast.SelectorExpr); ok {
 		s.request = sel.X
 	}
@@ -494,7 +499,8 @@ func (f *function) input(value ast.Expr) bool {
 }
 
 // typed reports whether field of form holds a password as a person typed it: neither a name
-// nor a rule says that it may be a hash, no other name has the form, nothing sets it, and the function does nothing else
+// nor a rule says that it may be a hash, the form reads no JSON of its own, no other name has
+// the form, nothing sets it, and the function does nothing else
 // with it than to ask whether it is empty, but for the use at given.
 func (f *function) typed(form *types.Var, field *types.Var, given ast.Expr) bool {
 	t := form.Type()
@@ -514,7 +520,7 @@ func (f *function) typed(form *types.Var, field *types.Var, given ast.Expr) bool
 	}
 	rules := f.rules(form, t)
 	if !f.own(form) || hashed.MatchString(field.Name()) || hashed.MatchString(tag) || imported.MatchString(name) ||
-		rules.Unknown || slices.Contains(rules.Odd, field.Name()) {
+		rules.Unknown || slices.Contains(rules.Odd, field.Name()) || f.forms[form].unmarshals && unmarshals(t) {
 		return false
 	}
 	typed := true
@@ -538,6 +544,16 @@ func (f *function) typed(form *types.Var, field *types.Var, given ast.Expr) bool
 	})
 
 	return typed
+}
+
+// unmarshals reports whether *t reads its own JSON, and so may hash as it does. Bind and
+// Validate decode field by field, and call no such method of the form.
+func unmarshals(t types.Type) bool {
+	methods := types.NewMethodSet(types.NewPointer(t))
+
+	return slices.ContainsFunc([]string{"UnmarshalJSON", "UnmarshalJSONFrom", "UnmarshalText"}, func(name string) bool {
+		return methods.Lookup(nil, name) != nil
+	})
 }
 
 // rules gives the rules of the form: those of the call that reads it, or of its method.

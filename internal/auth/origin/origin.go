@@ -1,7 +1,8 @@
 // Package origin tells which secrets of a user, a password hash or a remember token, an
 // expression is certain to hold. It knows where the value comes from: a read of the
 // framework that gives every column, the logged-in user, or a literal whose password is what
-// hash.Make returned. A value of any other origin may have an empty secret, so it holds none
+// hash.Make returned. A query that a function of the program may filter gives no rows that are
+// known. A value of any other origin may have an empty secret, so it holds none
 // that is known.
 package origin
 
@@ -117,8 +118,8 @@ type Function struct {
 	Sent  []ast.Expr
 	// Lacks are the names of the secrets that a logged-in user may be without.
 	Lacks map[string]bool
-	// visited are the variables that are being read.
-	visited map[*types.Var]bool
+	// visited are the variables that are being read, and queried those that hold a query.
+	visited, queried map[*types.Var]bool
 }
 
 // Secrets gives the secrets that e is certain to hold when a request finds its user.
@@ -178,12 +179,125 @@ func (f *Function) called(call *ast.CallExpr) []Secret {
 	case !reads[fn.FullName()]:
 		return nil
 	}
+	// A method of model.Builder reads the rows of the query that it is called on.
+	if method, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && fn.Signature().Recv() != nil && !f.plainQuery(method.X) {
+		return nil
+	}
 	t := f.Pass.TypesInfo.TypeOf(call)
 	if results, ok := t.(*types.Tuple); ok {
 		t = results.At(0).Type()
 	}
 
 	return slices.DeleteFunc(f.Row(held(t)), f.filtered)
+}
+
+// plainQuery reports whether e is a query of a model that is the framework's alone:
+// model.Query gives it, and no function of the program gets or gives it on the way. Such a
+// function may filter the rows, as a scope does, out of sight of filtered.
+func (f *Function) plainQuery(e ast.Expr) bool {
+	switch e := ast.Unparen(e).(type) {
+	case *ast.CallExpr:
+		fn := f.callee(e)
+		if fn == nil || fn.Pkg().Path() != modelPath {
+			return false
+		}
+		if fn.FullName() != modelPath+".Query" {
+			method, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr)
+			if !ok || !f.plainQuery(method.X) {
+				return false
+			}
+		}
+
+		return !slices.ContainsFunc(e.Args, f.scopes)
+	case *ast.Ident:
+		return f.plainVariable(e)
+	}
+
+	return false
+}
+
+// plainVariable reports whether each value that the function gives the variable is a plain
+// query, and nothing takes its address.
+func (f *Function) plainVariable(id *ast.Ident) bool {
+	v := f.local(id)
+	if v == nil {
+		return false
+	}
+	if f.queried[v] {
+		// As in q = q.Latest("id"). The first value is read where q is met.
+		return true
+	}
+	if f.queried == nil {
+		f.queried = map[*types.Var]bool{}
+	}
+	f.queried[v] = true
+	defer delete(f.queried, v)
+	reached := false
+	for _, a := range f.assignments(v) {
+		if !f.plainQuery(a.value) {
+			return false
+		}
+		reached = reached || f.reaches(a, v, id)
+	}
+
+	return reached && !f.uses(v, func(_ *ast.Ident, stack []ast.Node) bool {
+		address, ok := stack[len(stack)-1].(*ast.UnaryExpr)
+
+		return ok && address.Op == token.AND
+	})
+}
+
+// scopes reports whether an argument of a method of a query may let a function of the
+// program filter it: it is such a function, or a query that isn't plain, or code that gives
+// one to such a function.
+func (f *Function) scopes(arg ast.Expr) bool {
+	t := f.Pass.TypesInfo.TypeOf(arg)
+	if _, ok := t.Underlying().(*types.Signature); ok {
+		if _, literal := ast.Unparen(arg).(*ast.FuncLit); !literal {
+			return true
+		}
+	} else if isQuery(t) {
+		return !f.plainQuery(arg)
+	}
+	found := false
+	ast.Inspect(arg, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		if fn := f.callee(call); fn != nil && program.Framework(fn.Pkg()) {
+			// Such as q.Scope(active) in a function literal.
+			found = found || slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
+				_, function := f.Pass.TypesInfo.TypeOf(arg).Underlying().(*types.Signature)
+				_, literal := ast.Unparen(arg).(*ast.FuncLit)
+
+				return function && !literal
+			})
+
+			return true
+		}
+		found = found || isQuery(f.Pass.TypesInfo.TypeOf(call)) || slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
+			return isQuery(f.Pass.TypesInfo.TypeOf(arg))
+		})
+
+		return true
+	})
+
+	return found
+}
+
+// isQuery reports whether t is a query of the framework.
+func isQuery(t types.Type) bool {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+	named, ok := types.Unalias(t).(*types.Named)
+	if !ok || named.Obj().Pkg() == nil {
+		return false
+	}
+	name := named.Obj().Pkg().Path() + "." + named.Obj().Name()
+
+	return name == modelPath+".Builder" || name == "go.laravel.com/db.Query"
 }
 
 // filtered reports whether the function gives a method of a query the name of the column of

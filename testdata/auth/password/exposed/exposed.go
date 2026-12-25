@@ -56,7 +56,7 @@ type Referred struct {
 }
 
 // Sent are the cases whose response holds the password hash and the remember token.
-var Sent = []Case{single, created, value, direct, list, listed, mapped, paginated, items, resource, wrapped, held, literal, unkeyed, props, assigned, shared, rendered, wrappedProp, referred, copied, declared, checked, otherwise, looped, touched, inserted, pointed, nested, chained, twins, verified, registered}
+var Sent = []Case{single, created, value, direct, list, listed, mapped, paginated, items, resource, wrapped, held, literal, unkeyed, props, assigned, shared, rendered, wrappedProp, referred, copied, declared, checked, otherwise, looped, touched, inserted, pointed, nested, chained, twins, verified, registered, refined}
 
 func single(r *web.Request) *web.Response {
 	user := auth.User[models.User](r)
@@ -315,7 +315,7 @@ func twins(r *web.Request) *web.Response {
 }
 
 // Clean are the cases whose response holds no secret.
-var Clean = []Case{hidden, marshaled, shadowed, dropped, relation, unset, public, copiedOut, fromFunction, fromList, createdEmpty, nilField, filled, emptied, emptiedOne, emptiedPointer, forgotten, hiddenBy, selected, scrubbed, replaced, element, ranged, aliased, addressed, reassigned, failed, absent, notFound, caseFailed, constant, emptyList, restricted, mappedPage, itemsEmptied, early, embeddedOut, columnless, concealed, veiled, replacedMethod, withoutPassword, withoutToken, askedMethod, askedFunction, askedBefore, askedSwitch, askedLater, askedCopy, askedItem, askedLoop, emptiedToken, unfilled}
+var Clean = []Case{hidden, marshaled, shadowed, dropped, relation, unset, public, copiedOut, fromFunction, fromList, createdEmpty, nilField, filled, emptied, emptiedOne, emptiedPointer, forgotten, hiddenBy, selected, scrubbed, replaced, element, ranged, aliased, addressed, reassigned, failed, absent, notFound, caseFailed, constant, emptyList, restricted, mappedPage, itemsEmptied, early, embeddedOut, columnless, concealed, veiled, replacedMethod, withoutPassword, withoutToken, askedMethod, askedFunction, askedBefore, askedSwitch, askedLater, askedCopy, askedItem, askedLoop, emptiedToken, unfilled, invitedHere, invitedThere, passed, scoped, grouped, narrowed, united, joined, within, parametered, fielded, counted}
 
 func hidden(r *web.Request) *web.Response {
 	hidden, err := model.Find[models.Hidden](r, 1)
@@ -1127,4 +1127,147 @@ func registered(r *web.Request) *web.Response {
 	}
 
 	return web.JSON(users) // want `models\.User\.Password` `models\.User\.RememberToken`
+}
+
+// A query that only the framework has holds whole rows.
+func refined(r *web.Request) *web.Response {
+	query := model.Query[models.User]()
+	query = query.When(true, func(q *model.Builder[models.User]) *model.Builder[models.User] { return q.Latest("id") })
+	users, err := query.Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users) // want `models\.User\.Password` `models\.User\.RememberToken`
+}
+
+func unchosen() *model.Builder[models.User] {
+	return model.Query[models.User]().WhereEq("password", "")
+}
+
+// A query of a function of the program may be filtered there.
+func invitedHere(r *web.Request) *web.Response {
+	users, err := unchosen().Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func invitedThere(r *web.Request) *web.Response {
+	users, err := models.Invited().Latest("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func passed(r *web.Request) *web.Response {
+	users, err := models.WithoutPassword(model.Query[models.User]()).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func scoped(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().Scope(models.WithoutPassword).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func grouped(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().WhereGroup(func(q *model.Builder[models.User]) *model.Builder[models.User] {
+		return models.WithoutPassword(q)
+	}).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func narrowed(r *web.Request) *web.Response {
+	query := model.Query[models.User]()
+	query = models.WithoutPassword(query)
+	users, err := query.Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func united(r *web.Request) *web.Response {
+	users, err := models.Invited().Union(models.Invited()).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func joined(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().WhereEq("password", "").Union(models.Invited()).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func within(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().WhereGroup(func(q *model.Builder[models.User]) *model.Builder[models.User] {
+		return q.Scope(models.WithoutPassword)
+	}).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func parametered(r *web.Request) *web.Response { return chosen(r, models.Invited()) }
+
+func chosen(r *web.Request, query *model.Builder[models.User]) *web.Response {
+	users, err := query.Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+type search struct{ query *model.Builder[models.User] }
+
+func fielded(r *web.Request) *web.Response {
+	users, err := search{models.Invited()}.query.Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+// A function of the program that gets a query may change what a pointer to it holds.
+func counted(r *web.Request) *web.Response {
+	query := model.Query[models.User]()
+	users, err := query.WhereEq("password", blank(query)).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+
+func blank(query *model.Builder[models.User]) string {
+	*query = *query.WhereEq("password", "")
+
+	return ""
 }

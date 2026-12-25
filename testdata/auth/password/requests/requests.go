@@ -2,6 +2,9 @@
 package requests
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+
 	"go.laravel.com/hash"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -142,6 +145,58 @@ type Checked struct {
 // Authorize lets everyone in.
 func (f *Checked) Authorize(r *web.Request) error {
 	hashed, err := hash.Make(r, f.Password)
+	f.Password = hashed
+
+	return err
+}
+
+// Selfmade reads its own JSON, and hashes the password as it does.
+type Selfmade struct {
+	Password string `json:"password"`
+}
+
+// UnmarshalJSON hashes what it reads.
+func (f *Selfmade) UnmarshalJSON(data []byte) error {
+	type plain Selfmade
+	if err := json.Unmarshal(data, (*plain)(f)); err != nil {
+		return err
+	}
+
+	return f.hash()
+}
+
+func (f *Selfmade) hash() error {
+	hashed, err := hash.Hasher{Rounds: hash.MinRounds}.Make(f.Password)
+	f.Password = hashed
+
+	return err
+}
+
+// Streamed does so from a stream of tokens.
+type Streamed struct {
+	Password string `json:"password"`
+}
+
+// UnmarshalJSONFrom hashes what it reads.
+func (f *Streamed) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
+	type plain Streamed
+	if err := json.UnmarshalDecode(decoder, (*plain)(f)); err != nil {
+		return err
+	}
+	hashed, err := hash.Hasher{Rounds: hash.MinRounds}.Make(f.Password)
+	f.Password = hashed
+
+	return err
+}
+
+// Texted reads a JSON string as the password.
+type Texted struct {
+	Password string `json:"password"`
+}
+
+// UnmarshalText hashes what it reads.
+func (f *Texted) UnmarshalText(text []byte) error {
+	hashed, err := hash.Hasher{Rounds: hash.MinRounds}.Make(string(text))
 	f.Password = hashed
 
 	return err

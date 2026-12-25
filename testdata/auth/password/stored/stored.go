@@ -20,7 +20,7 @@ import (
 type Case func(r *web.Request) error
 
 // Plain are the cases whose user has the password that the request sent.
-var Plain = []Case{literal, literalPointer, direct, assigned, saved, bound, into, declared, trimmed, embedded, compared, invited, edited, inline, inlineOptional, inlineOdd, based, repointed, checkedForm, fresh, elsewhere}
+var Plain = []Case{literal, literalPointer, direct, assigned, saved, bound, into, declared, trimmed, embedded, compared, invited, edited, inline, inlineOptional, inlineOdd, based, repointed, checkedForm, fresh, elsewhere, unread}
 
 func literal(r *web.Request) error {
 	form, err := r.Validate[requests.Register]()
@@ -242,10 +242,10 @@ func repointed(r *web.Request) error {
 var Enclosed = []Case{transaction, outside}
 
 // Rehashed are the cases that store a hash.
-var Rehashed = []Case{hashed, formAgain, modelAgain, setByCall, hooked, updated, taken, aliased, copiedPointer, secondName, thirdName, namedForm, builtForm, loopedForm, parameterForm, returnedUser, loopedUser, concealed}
+var Rehashed = []Case{hashed, formAgain, modelAgain, setByCall, hooked, updated, taken, aliased, copiedPointer, secondName, thirdName, namedForm, builtForm, loopedForm, parameterForm, returnedUser, loopedUser, concealed, selfRead, streamRead}
 
 // Hashed are the cases that store a hash, or that the analyzer can't decide.
-var Hashed = []Case{hashed, formAgain, modelAgain, setByCall, setByPointer, hooked, rehashed, typed, typedForm, constant, prefixed, plain, fromFunction, formMethod, formOutside, formReassigned, formGiven, updated, twice, notAForm, unwritten, addressed, helper, parenthesized, starred, ranged, addressOf, copied, replaced, constantValue, pointedAt, webFunction, otherStruct, named, tagged, rowOfAnother, importUsers, patterned, listed, built, unnamed, asked, looked, inlineUnknown, inlineSpread, inlineSize, inlinePointer, twiceRead, measured, updatedLater, unboundForm}
+var Hashed = []Case{hashed, formAgain, modelAgain, setByCall, setByPointer, hooked, rehashed, typed, typedForm, constant, prefixed, plain, fromFunction, formMethod, formOutside, formReassigned, formGiven, updated, twice, notAForm, unwritten, addressed, helper, parenthesized, starred, ranged, addressOf, copied, replaced, constantValue, pointedAt, webFunction, otherStruct, named, tagged, rowOfAnother, importUsers, patterned, listed, built, unnamed, asked, looked, inlineUnknown, inlineSpread, inlineSize, inlinePointer, twiceRead, measured, updatedLater, unboundForm, textRead}
 
 func hashed(r *web.Request) error {
 	form, err := r.Validate[requests.Register]()
@@ -1090,4 +1090,43 @@ func unboundForm(r *web.Request) error {
 	}
 
 	return nil
+}
+
+// The form's own methods hash while encoding/json/v2 decodes it.
+func selfRead(r *web.Request) error {
+	form, err := r.JSON[requests.Selfmade]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func streamRead(r *web.Request) error {
+	var form requests.Streamed
+	if err := r.JSONInto(&form); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+// The body is a string here, so the case doesn't run.
+func textRead(r *web.Request) error {
+	form, err := r.JSON[requests.Texted]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+// Bind decodes field by field, and never calls UnmarshalJSON.
+func unread(r *web.Request) error {
+	form, err := r.Bind[requests.Selfmade]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password}) // want `leave the field alone when none was`
 }

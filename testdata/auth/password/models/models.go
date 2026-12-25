@@ -256,3 +256,9 @@ func (u User) HasPassword() bool { return u.Password != "" }
 
 // Greet reads nothing of the user.
 func (*User) Greet() {}
+
+// Invited are the users who haven't chosen a password yet.
+func Invited() *model.Builder[User] { return model.Query[User]().WhereEq("password", "") }
+
+// WithoutPassword keeps the rows of q that have none.
+func WithoutPassword(q *model.Builder[User]) *model.Builder[User] { return q.WhereEq("password", "") }
