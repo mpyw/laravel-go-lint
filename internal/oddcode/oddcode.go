@@ -83,7 +83,10 @@ func Check(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Packag
 			t.Errorf("no package builds with this change: %s", c.Name)
 		}
 		if len(variants) >= batch || j == len(change.All)-1 {
-			report(t, analyzers, nil, variants)
+			if !report(t, analyzers, nil, variants) {
+				// One batch shows the panic, and the others take minutes.
+				t.FailNow()
+			}
 			variants = nil
 		}
 	}
@@ -93,8 +96,9 @@ func Check(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Packag
 	}
 }
 
-// report fails for each panic of an analyzer on the packages and the variants.
-func report(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Package, variants []*rewrite.Variant) {
+// report fails for each panic of an analyzer on the packages and the variants, and
+// says whether there is none.
+func report(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Package, variants []*rewrite.Variant) bool {
 	t.Helper()
 	of := map[*types.Package]*rewrite.Variant{}
 	for _, v := range variants {
@@ -121,6 +125,8 @@ func report(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Packa
 		}
 		t.Errorf("%s panics on %s with %s, as written in %s: %s", p.analyzer, p.pkg.Path(), v.Change, dir, p.words)
 	}
+
+	return len(panics) == 0
 }
 
 // panicked is what an analyzer did on a package.
