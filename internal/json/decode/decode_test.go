@@ -260,6 +260,9 @@ func TestFindAgreesWithJSON(t *testing.T) {
 		}
 	}
 	check([]shapesPackage{shapes(t, imports, "")}, func(_ int, format string, args ...any) { t.Errorf(format, args...) })
+	if t.Failed() {
+		return
+	}
 	random.Batch(t, 3, generatedPackages, func(r random.Rand) shapesPackage { return shapes(t, imports, decodeTypes(r)) }, check)
 	t.Logf("outcomes: %v", counts)
 	for kind, least := range map[string]int{"silent": 100, "itself": 9, "inside": 100} {

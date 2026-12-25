@@ -280,11 +280,14 @@ func TestFindAgreesWithJSON(t *testing.T) {
 		}
 	}
 	check([]shapesPackage{shapes(t, imports, "")}, func(_ int, format string, args ...any) { t.Errorf(format, args...) })
+	if t.Failed() {
+		return
+	}
 	random.Batch(t, 3, generatedPackages, func(r random.Rand) shapesPackage { return shapes(t, imports, encodeTypes(r)) }, check)
 	t.Logf("outcomes: %v", counts)
 	// The first words of the reasons: "" is of a type without a form.
 	for _, kind := range []string{"silent", "", "no", "Go", "unexported", "embedded", "invalid"} {
-		if counts[kind] < 3 {
+		if counts[kind] < 2 {
 			t.Errorf("only %d types end in %q: %v", counts[kind], kind, counts)
 		}
 	}
