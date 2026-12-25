@@ -44,6 +44,20 @@ func Unpublish(ctx context.Context, comment *models.Comment) error {
 	return model.Delete(ctx, comment)
 }
 
+// PurgeReplies is a job whose name says what it does.
+type PurgeReplies struct{}
+
+func (PurgeReplies) Handle(ctx context.Context) error {
+	return model.Delete(ctx, &models.Reply{ID: 1})
+}
+
+// Remover is a function in a variable, which has no name of its own.
+var Remover = func(ctx context.Context, reply *models.Reply) error { return model.Delete(ctx, reply) }
+
+type names []string
+
+func Forget(ctx context.Context, list *names) error { return model.Delete(ctx, list) }
+
 func Untag(ctx context.Context, tag *models.Tag) error { return model.Delete(ctx, tag) }
 
 func Discard(ctx context.Context, draft *models.Draft) error { return model.Delete(ctx, draft) }

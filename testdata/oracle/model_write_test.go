@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -37,8 +38,10 @@ func writeContext(t *testing.T) context.Context {
 	t.Cleanup(func() { _ = app.Close() })
 	ctx := app.Context(t.Context())
 	statements := []string{
-		"create table posts (id integer primary key, title text not null, slug text not null default 'old', editor text not null default 'old', body text, votes integer not null default 0, status text not null default 'old', published_at datetime, deleted_at datetime)",
+		"create table posts (id integer primary key, title text not null, slug text not null default 'old', editor text not null default 'old', thread_id integer not null default 0, body text, votes integer not null default 0, status text not null default 'old', published_at datetime, deleted_at datetime)",
 		"insert into posts (id, title) values (1, 'old')",
+		"create table threads (id integer primary key)",
+		"insert into threads (id) values (1)",
 	}
 	for _, table := range []string{"comments", "replies"} {
 		statements = append(statements, "create table "+table+" (id integer primary key, deleted_at datetime)", "insert into "+table+" (id) values (1)")
@@ -111,11 +114,11 @@ func TestAHookWritesAValueThatTheModelHolds(t *testing.T) {
 	}
 }
 
-// TestARequestChoosesTheIDOfItsModel sends {"id": 7, "title": "sent"} to each case of
+// TestARequestChoosesTheIDOfItsModel sends {"id": 7, "ID": 7, "title": "sent"} to each case of
 // package bound. The case with a want must store, change, or delete the row 7, and one of
 // Safe must not.
 func TestARequestChoosesTheIDOfItsModel(t *testing.T) {
-	for group, cases := range map[string][]bound.Case{"Created": bound.Created, "Loaded": bound.Loaded, "Safe": bound.Safe} {
+	for group, cases := range map[string][]bound.Case{"Created": bound.Created, "Loaded": slices.Concat(bound.Loaded, bound.Reloaded), "Safe": bound.Safe} {
 		for _, c := range cases {
 			file, line := startOf(c)
 			t.Run(fmt.Sprintf("%s:%d", group, line), func(t *testing.T) {
@@ -128,9 +131,9 @@ func TestARequestChoosesTheIDOfItsModel(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				request := httptest.NewRequest("POST", "/", strings.NewReader(`{"id": 7, "title": "sent"}`)).WithContext(ctx)
+				request := httptest.NewRequest("POST", "/", strings.NewReader(`{"id": 7, "ID": 7, "title": "sent"}`))
 				request.Header.Set("Content-Type", "application/json")
-				if err := c(web.NewRequest(request)); err != nil {
+				if err := c(web.NewRequest(request).WithContext(ctx)); err != nil {
 					// The rule of a note refuses the ID.
 					if group == "Safe" && rowsOf(t, ctx, "posts", 7) == 0 {
 						return
@@ -176,6 +179,7 @@ func TestDeleteRemovesARowThatHasDeletedAt(t *testing.T) {
 
 			return err
 		}},
+		"Remover": {"replies", func(ctx context.Context) error { return handlers.Remover(ctx, &models.Reply{ID: 1}) }},
 		"Empty": {"replies", func(ctx context.Context) error {
 			_, err := handlers.Empty(ctx)
 

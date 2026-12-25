@@ -44,7 +44,7 @@ func Hidden(column string) bool { return column == "deleted_at" }
 func Options() laravel.Options {
 	_ = handlers.Destroy
 
-	return laravel.Options{ // want `^model\.Delete at example\.com/app/model/trashed/handlers/handlers\.go:14, example\.com/app/model/trashed/handlers/handlers\.go:18 removes the rows of models\.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at$` `^model\.Destroy at example\.com/app/model/trashed/handlers/handlers\.go:22 removes the rows of models\.Comment for good` `^the Delete method of model\.Builder at example\.com/app/model/trashed/handlers/handlers\.go:26 removes the rows of models\.Reply for good`
+	return laravel.Options{ // want `^model\.Delete at example\.com/app/model/trashed/handlers/handlers\.go:14, example\.com/app/model/trashed/handlers/handlers\.go:18 removes the rows of models\.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at$` `^model\.Destroy at example\.com/app/model/trashed/handlers/handlers\.go:22 removes the rows of models\.Comment for good` `^the Delete method of model\.Builder at example\.com/app/model/trashed/handlers/handlers\.go:26 removes the rows of models\.Reply for good` `^model\.Delete at example\.com/app/model/trashed/handlers/handlers\.go:55 removes the rows of models\.Reply for good`
 		Migrations: []db.Migration{{Name: "create_posts", Run: createPosts}},
 	}
 }

@@ -18,8 +18,30 @@ type (
 	Post struct {
 		model.Model
 
-		ID    int64  `json:"id"`
+		ID       int64  `json:"id"`
+		Title    string `json:"title"`
+		ThreadID int64  `json:"-"`
+	}
+
+	Thread struct {
+		ID    int64
+		Posts []Post `model:"has_many"`
+	}
+
+	// Plain has the name of its field in JSON.
+	Plain struct {
+		ID    int64
 		Title string `json:"title"`
+	}
+
+	// Based has the ID of another struct.
+	Based struct {
+		Base
+		Title string `json:"title"`
+	}
+
+	Base struct {
+		ID int64 `json:"id"`
 	}
 
 	// Hidden has an ID that no request can set.
@@ -46,6 +68,7 @@ type (
 )
 
 func (Hidden) TableName() string   { return "posts" }
+func (Plain) TableName() string    { return "posts" }
 func (Numbered) TableName() string { return "posts" }
 
 func (n *Numbered) Creating(context.Context) error {
@@ -54,7 +77,7 @@ func (n *Numbered) Creating(context.Context) error {
 	return nil
 }
 
-// A Case handles a request whose input is {"id": 7, "title": "sent"}.
+// A Case handles a request whose input is {"id": 7, "ID": 7, "title": "sent"}.
 type Case func(r *web.Request) error
 
 // Created are the cases that store a new model.
@@ -112,6 +135,50 @@ var Created = []Case{
 
 		return model.Create(r, post)
 	},
+	func(r *web.Request) error {
+		post := &Post{}
+		if err := r.BindInto(post); err != nil { // want `since BindInto reads "id"`
+			return err
+		}
+
+		return model.Create(r, post)
+	},
+	func(r *web.Request) error {
+		var post Post
+		if err := (*web.Request).ValidateIntoBag(r, "post", &post, rule.Field(&post.Title, rule.Required)); err != nil { // want `since ValidateIntoBag reads "id"`
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		thread, err := model.Find[Thread](r, 1)
+		if err != nil {
+			return err
+		}
+		post, err := r.Bind[Post]() // want `the row that model\.CreateRelated stores, since Bind reads "id"`
+		if err != nil {
+			return err
+		}
+
+		return model.CreateRelated(r, &thread, &post)
+	},
+	func(r *web.Request) error {
+		post, err := r.Bind[Plain]() // want `since Bind reads "ID" into the bound\.Plain`
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		memo, err := r.Validate[models.Memo]() // want `it may set, with the Rules method of models\.Memo, and copy them`
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &memo)
+	},
 	// The rules have to move with the fields, and so does who may send them.
 	func(r *web.Request) error {
 		page, err := r.ValidateIn[models.Page]("page") // want `into the models\.Page: read the request into a struct that has only the fields it may set, with the Authorize and Rules methods of models\.Page, and copy them into a models\.Page$`
@@ -157,6 +224,22 @@ var Loaded = []Case{
 		}
 
 		return model.Delete(r, &post)
+	},
+}
+
+// Reloaded reads a model into a variable that was declared before.
+var Reloaded = []Case{
+	func(r *web.Request) error {
+		var post Post
+		var err error
+		if post, err = model.Find[Post](r, 1); err != nil {
+			return err
+		}
+		if err := r.BindInto(&post); err != nil { // want `the row that model\.Save writes, since BindInto reads "id" into the bound\.Post that was loaded`
+			return err
+		}
+
+		return model.Save(r, &post)
 	},
 }
 
@@ -285,7 +368,75 @@ var Unsure = []Case{
 	func(r *web.Request) error {
 		return save(r, &Post{ID: 1})
 	},
+	func(r *web.Request) error {
+		post, err := r.Validate[Based]()
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		sent := Post{}
+		post := Post(sent)
+		if err := r.BindInto(&post); err != nil {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		sent := Post{}
+		post := sent
+		if err := r.BindInto(&post); err != nil {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		values, err := r.Bind[map[string]any]()
+		if err != nil {
+			return err
+		}
+		_, err = model.Query[Post]().Update(r, values)
+
+		return err
+	},
+	func(r *web.Request) error {
+		_, err := r.Bind[Post]()
+		if err != nil {
+			return err
+		}
+		if err := r.BindInto(blank()); err != nil {
+			return err
+		}
+		if err := r.ValidateIntoBag(page()); err != nil {
+			return err
+		}
+		post, err := first(r.Bind[Post]())
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	// The ID was looked at.
+	func(r *web.Request) error {
+		post, err := r.Bind[Post]()
+		if err != nil || post.ID != 0 {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
 }
+
+func blank() *Post { return &Post{} }
+
+func page() (string, any) { return "page", &models.Page{} }
+
+func first(post Post, err error) (Post, error) { return post, err }
 
 func save(r *web.Request, post *Post) error {
 	if err := r.BindInto(post); err != nil {

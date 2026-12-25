@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/crypt"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/validation"
 )
 
 type (
@@ -37,6 +38,14 @@ type (
 	Vault struct {
 		ID     int64
 		Secret crypt.Encrypted[string]
+		Name   validation.Sometimes[string]
+	}
+
+	// A Named model is written with a type parameter for its other fields.
+	Named[T any] struct {
+		ID    int64
+		Title string
+		Other T `db:"-"`
 	}
 
 	// Hooked has a hook that adds the column to the values.
@@ -54,7 +63,8 @@ type (
 	}
 )
 
-func (Hooked) TableName() string { return "posts" }
+func (Hooked) TableName() string   { return "posts" }
+func (Named[T]) TableName() string { return "posts" }
 
 func (h *Hooked) Updating(_ context.Context, values db.Values) error {
 	values["title"] = h.Title
@@ -152,6 +162,15 @@ var Same = []Case{
 
 func check(*Post) error { return nil }
 
+var count int
+
+// next gives another text each time.
+func next() string {
+	count++
+
+	return strings.Repeat("n", count)
+}
+
 func rename(post *Post) { post.Title = "renamed" }
 
 // Before are the cases that give a value which the statements before put into the field.
@@ -186,6 +205,28 @@ var Before = []Case{
 		_ = model.Update(ctx, post, db.Values{"title": form.Title}) // want `since post\.Title already holds this value$`
 
 		return nil
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = "first"
+		post.Title = form.Title
+
+		return model.Update(ctx, post, db.Values{"title": form.Title}) // want `since post\.Title already holds this value$`
+	},
+	func(ctx context.Context, post *Post) error {
+		switch {
+		case form.Title != "":
+			post.Title = form.Title
+
+			return model.Update(ctx, post, db.Values{"title": form.Title}) // want `since post\.Title already holds this value: remove`
+		}
+
+		return nil
+	},
+	func(ctx context.Context, post *Post) error {
+		body := "new"
+		post.Body = &body
+
+		return model.Update(ctx, post, db.Values{"body": &body}) // want `since post\.Body already holds this value: remove`
 	},
 }
 
@@ -231,6 +272,36 @@ var Written = []Case{
 
 		return model.Update(ctx, post, db.Values{"title": title})
 	},
+	func(ctx context.Context, post *Post) error {
+		post.Title += form.Title
+
+		return model.Update(ctx, post, db.Values{"title": form.Title})
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = next()
+
+		return model.Update(ctx, post, db.Values{"title": next()})
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = post.Slug
+		post.Slug = "x"
+
+		return model.Update(ctx, post, db.Values{"title": post.Slug, "slug": "y"})
+	},
+	func(ctx context.Context, post *Post) error {
+		column := "slug"
+
+		return model.Update(ctx, post, db.Values{column: post.Title})
+	},
+	// The values are read before the model changes.
+	func(ctx context.Context, post *Post) error {
+		func() {
+			defer model.Update(ctx, post, db.Values{"title": post.Title + "!"})
+			post.Title = "new"
+		}()
+
+		return nil
+	},
 	// Save writes each field.
 	func(ctx context.Context, post *Post) error {
 		post.Title = form.Title
@@ -273,11 +344,71 @@ var Unsure = []Case{
 
 		return model.Update(ctx, post, db.Values{"title": form.Title})
 	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
+		for err := model.Update(ctx, post, db.Values{"title": form.Title}); err != nil; {
+			return err
+		}
+
+		return nil
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
+		switch {
+		case model.Update(ctx, post, db.Values{"title": form.Title}) == nil:
+		}
+
+		return nil
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
+
+		return model.Update(given(ctx, post))
+	},
+	func(ctx context.Context, post *Post) error {
+		post.Title = form.Title
+
+		return model.Update(ctx, itself(post), db.Values{"title": itself(post).Title})
+	},
+}
+
+func given(ctx context.Context, post *Post) (context.Context, *Post, db.Values) {
+	return ctx, post, db.Values{"title": post.Title}
+}
+
+func itself(post *Post) *Post { return post }
+
+// Deferred reads the title before the function changes it, so the row keeps the old one.
+func Deferred(ctx context.Context, post *Post) {
+	defer model.Update(ctx, post, db.Values{"title": post.Title})
+	go model.Update(ctx, post, db.Values{"title": post.Title})
+	post.Title = "new"
+}
+
+var (
+	shared = &Post{ID: 1}
+	// The value isn't in a statement.
+	_ = model.Update(context.Background(), shared, db.Values{"title": form.Title})
+)
+
+func (p *Post) name() string { return p.Title }
+
+// Method gives a method, which isn't a value that a field holds.
+func Method(ctx context.Context, post *Post) error {
+	return model.Update(ctx, post, db.Values{"title": post.name})
+}
+
+// Generic updates a model that isn't known.
+func Generic[T any, P interface{ *Post }](ctx context.Context, m *T, post P, named *Named[T]) error {
+	_ = model.Update(ctx, m, db.Values{"title": m})
+	_ = model.Update(ctx, post, db.Values{"title": post})
+
+	return model.Update(ctx, named, db.Values{"title": named.Title}) // want `compares named\.Title with itself$`
 }
 
 // Secrets writes a secret again, which moves it to the current key.
 func Secrets(ctx context.Context, vault *Vault) error {
-	return model.Update(ctx, vault, db.Values{"secret": vault.Secret})
+	return model.Update(ctx, vault, db.Values{"secret": vault.Secret, "name": vault.Name})
 }
 
 // Hooks updates a model whose hook writes the title.

@@ -25,6 +25,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
+	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
 const (
@@ -41,8 +42,6 @@ type Ruled struct{}
 
 // AFact marks Ruled as an analysis fact.
 func (*Ruled) AFact() {}
-
-func (*Ruled) String() string { return "names an ID" }
 
 // methods are those of a form that the framework calls.
 var methods = []string{"Authorize", "Rules"}
@@ -142,7 +141,8 @@ func wordsOf(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) string {
 	if !ok {
 		return ""
 	}
-	code := functionAround(stack)
+	// The declaration around the call has all that uses its variables.
+	code := stack[1]
 	v, fresh := given(pass.TypesInfo, code, call, at, stack)
 	if v == nil {
 		return ""
@@ -163,39 +163,23 @@ func wordsOf(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) string {
 	return schema.TypeWords(loaded, name, writers[writer].does, fn.Name(), key.name, model, key.moved(model))
 }
 
-// functionAround gives the innermost function that holds the last node of stack.
-func functionAround(stack []ast.Node) ast.Node {
-	around := stack[0]
-	for _, n := range stack {
-		switch n.(type) {
-		case *ast.FuncDecl, *ast.FuncLit:
-			around = n
-		}
-	}
-
-	return around
-}
-
 // given finds the variable that call reads the request into, and whether it holds a new
 // model, not one that the framework loaded. It is nil when that isn't known.
 func given(info *types.Info, code ast.Node, call *ast.CallExpr, at int, stack []ast.Node) (v *types.Var, fresh bool) {
 	if at < 0 {
 		assignment, ok := stack[len(stack)-2].(*ast.AssignStmt)
-		if !ok || len(assignment.Lhs) != 2 {
+		if !ok {
 			return nil, false
 		}
 
 		return variableOf(info, assignment.Lhs[0]), true
 	}
-	// A method expression has the request first, and has no report.
-	if selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); !ok || info.Selections[selector].Kind() != types.MethodVal || len(call.Args) <= at {
+	arguments := entry.Args(info, call)
+	if len(arguments) <= at {
 		return nil, false
 	}
-	v = variableOf(info, call.Args[at])
-	if v == nil {
-		return nil, false
-	}
-	fresh, ok := origin(info, code, v)
+	v = variableOf(info, arguments[at])
+	fresh, ok := origin(info, code, call, v)
 	if !ok {
 		return nil, false
 	}
@@ -218,19 +202,22 @@ func variableOf(info *types.Info, e ast.Expr) *types.Var {
 	return v
 }
 
-// origin reports whether v is declared in code as a new model, and not as one that a
-// function of the framework gives. ok is false for any other, such as a parameter.
-func origin(info *types.Info, code ast.Node, v *types.Var) (fresh, ok bool) {
+// origin reports whether v holds a new model before call, by the last thing that code
+// assigns to it, and not one that a function of the framework gives. ok is false for any
+// other, such as a parameter.
+func origin(info *types.Info, code ast.Node, call *ast.CallExpr, v *types.Var) (fresh, ok bool) {
 	ast.Inspect(code, func(n ast.Node) bool {
+		if n == nil || n.Pos() >= call.Pos() {
+			return false
+		}
 		switch n := n.(type) {
 		case *ast.ValueSpec:
-			if len(n.Values) == 0 && len(n.Names) == 1 && info.Defs[n.Names[0]] == v {
-				_, pointer := v.Type().Underlying().(*types.Pointer)
-				fresh, ok = true, !pointer
+			if len(n.Values) == 0 && slices.ContainsFunc(n.Names, func(id *ast.Ident) bool { return info.Defs[id] == v }) {
+				fresh, ok = true, true
 			}
 		case *ast.AssignStmt:
 			for i, target := range n.Lhs {
-				if id, isName := target.(*ast.Ident); isName && info.Defs[id] == v {
+				if id, isName := target.(*ast.Ident); isName && info.ObjectOf(id) == v {
 					fresh, ok = made(info, n.Rhs[min(i, len(n.Rhs)-1)])
 				}
 			}
@@ -308,10 +295,7 @@ func modelOf(t types.Type) types.Type {
 // request can set it, or when that isn't known, as when a rule of the model names it, or a
 // hook may change it.
 func keyOf(pass *analysis.Pass, t types.Type) (k key, ok bool) {
-	model, ok := modelOf(t).(*types.Named)
-	if !ok || model.TypeArgs().Len() > 0 || schema.HasTypeParam(model) || !schema.TypeSpellable(model) {
-		return key{}, false
-	}
+	model := modelOf(t)
 	fields, ok := model.Underlying().(*types.Struct)
 	if !ok {
 		return key{}, false

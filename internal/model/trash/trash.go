@@ -182,7 +182,7 @@ func read(pass *analysis.Pass) (deletes []Delete, sets bool, application analysi
 // nameOf is the name of a type with its package's path, or "" for one without a name.
 func nameOf(t types.Type) string {
 	named, ok := types.Unalias(t).(*types.Named)
-	if !ok || named.Obj().Pkg() == nil {
+	if !ok {
 		return ""
 	}
 
@@ -231,9 +231,6 @@ func instance(info *types.Info, e ast.Expr) (t types.Type) {
 // kept reports whether a model has a field DeletedAt for its deleted_at column, and no
 // hook that may keep a copy of what is deleted.
 func kept(model *types.Named) bool {
-	if model.TypeArgs().Len() > 0 || schema.HasTypeParam(model) || !schema.TypeSpellable(model) {
-		return false
-	}
 	if _, ok := model.Underlying().(*types.Struct); !ok {
 		return false
 	}
@@ -323,18 +320,27 @@ func isField(e ast.Expr) bool {
 // setsField reports whether the use of a field DeletedAt, the last node of stack, may set
 // it: an assignment, its address, or a value for it in a literal.
 func setsField(info *types.Info, stack []ast.Node) bool {
-	for i, n := range slices.Backward(stack[:len(stack)-1]) {
-		switch n := n.(type) {
-		case *ast.AssignStmt:
-			return slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool { return e == stack[i+1] })
-		case *ast.UnaryExpr:
-			return n.Op == token.AND
-		case *ast.KeyValueExpr:
-			return n.Key == stack[i+1] && !isField(n.Value) && !info.Types[n.Value].IsNil()
-		case *ast.SelectorExpr, *ast.ParenExpr:
-		default:
-			return false
-		}
+	at := len(stack) - 2
+	for isPart(stack[at]) {
+		at--
+	}
+	switch n := stack[at].(type) {
+	case *ast.AssignStmt:
+		return slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool { return e == stack[at+1] })
+	case *ast.UnaryExpr:
+		return n.Op == token.AND
+	case *ast.KeyValueExpr:
+		return n.Key == stack[at+1] && !isField(n.Value) && !info.Types[n.Value].IsNil()
+	}
+
+	return false
+}
+
+// isPart reports whether n is a field of a value, or what a pointer points to.
+func isPart(n ast.Node) bool {
+	switch n.(type) {
+	case *ast.SelectorExpr, *ast.StarExpr:
+		return true
 	}
 
 	return false

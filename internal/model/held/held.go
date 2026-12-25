@@ -55,12 +55,17 @@ type field struct {
 	// variable that it starts with.
 	model ast.Expr
 	root  types.Object
-	index []int
+	of    *types.Var
 }
 
 func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 	fn := typeutil.StaticCallee(pass.TypesInfo, call)
 	if fn == nil || fn.FullName() != "go.laravel.com/model.Update" || len(call.Args) != 3 {
+		return
+	}
+	switch stack[len(stack)-2].(type) {
+	case *ast.DeferStmt, *ast.GoStmt:
+		// The values are read now, and the model later.
 		return
 	}
 	values, ok := ast.Unparen(call.Args[2]).(*ast.CompositeLit)
@@ -82,11 +87,11 @@ func check(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
 		if i < 0 {
 			continue
 		}
-		f := field{pass.TypesInfo, model, root, columns[i].Index}
+		f := field{pass.TypesInfo, model, root, columns[i].Field}
 		words, fix := itself, variable
 		value := ast.Unparen(entry.Value)
 		if !f.is(value) {
-			if !f.assigned(value, call, stack) {
+			if !f.assigned(value, stack) {
 				continue
 			}
 			words, fix = already, remove
@@ -108,14 +113,10 @@ func columnsOf(t types.Type) []schema.ColumnField {
 	if !ok {
 		return nil
 	}
-	named, ok := types.Unalias(pointer.Elem()).(*types.Named)
-	if !ok || named.TypeArgs().Len() > 0 || schema.HasTypeParam(named) {
+	if _, ok := pointer.Elem().Underlying().(*types.Struct); !ok || has(pointer.Elem(), "Updating") {
 		return nil
 	}
-	if _, ok := named.Underlying().(*types.Struct); !ok || has(named, "Updating") {
-		return nil
-	}
-	columns, _ := schema.ColumnFields(named)
+	columns, _ := schema.ColumnFields(pointer.Elem())
 
 	return columns
 }
@@ -136,24 +137,19 @@ func has(t types.Type, method string) bool {
 // is reports whether e is the field.
 func (f field) is(e ast.Expr) bool {
 	selector, ok := e.(*ast.SelectorExpr)
-	if !ok || !same(f.info, selector.X, f.model) {
-		return false
-	}
-	selection := f.info.Selections[selector]
 
-	return selection != nil && selection.Kind() == types.FieldVal && slices.Equal(selection.Index(), f.index)
+	return ok && f.info.Uses[selector.Sel] == f.of && same(f.info, selector.X, f.model)
 }
 
 // assigned reports whether the statements right before the one that makes call assign
 // value to the field, and nothing else but fields of the model.
-func (f field) assigned(value ast.Expr, call *ast.CallExpr, stack []ast.Node) bool {
+func (f field) assigned(value ast.Expr, stack []ast.Node) bool {
 	if !same(f.info, value, value) || rootOf(f.info, value) == f.root {
 		return false
 	}
-	before := before(call, stack)
-	for _, statement := range slices.Backward(before) {
+	for _, statement := range slices.Backward(before(stack)) {
 		assignment, ok := statement.(*ast.AssignStmt)
-		if !ok || assignment.Tok != token.ASSIGN || len(assignment.Lhs) != len(assignment.Rhs) {
+		if !ok || assignment.Tok != token.ASSIGN {
 			return false
 		}
 		for i, target := range assignment.Lhs {
@@ -171,8 +167,8 @@ func (f field) assigned(value ast.Expr, call *ast.CallExpr, stack []ast.Node) bo
 }
 
 // before gives the statements before the one that makes call, in its block. There are none
-// for a statement that may do something else first, such as a loop.
-func before(call *ast.CallExpr, stack []ast.Node) []ast.Stmt {
+// for a loop, whose body may run first.
+func before(stack []ast.Node) []ast.Stmt {
 	for i, n := range slices.Backward(stack) {
 		var statements []ast.Stmt
 		switch n := n.(type) {
@@ -183,23 +179,17 @@ func before(call *ast.CallExpr, stack []ast.Node) []ast.Stmt {
 		default:
 			continue
 		}
-		at := slices.IndexFunc(statements, func(s ast.Stmt) bool { return s == stack[i+1] })
-		switch statement := stack[i+1].(type) {
-		case *ast.ExprStmt, *ast.AssignStmt, *ast.ReturnStmt:
-			return statements[:max(at, 0)]
-		case *ast.IfStmt:
-			if statement.Init != nil && call.End() <= statement.Init.End() {
-				return statements[:max(at, 0)]
-			}
+		if _, ok := stack[i+1].(*ast.ForStmt); ok {
+			return nil
 		}
-
-		return nil
+		// A case that makes the call itself isn't one of its statements.
+		return statements[:max(0, slices.IndexFunc(statements, func(s ast.Stmt) bool { return s == stack[i+1] }))]
 	}
 
 	return nil
 }
 
-// uses counts the assignments to the field before call in the function around it. It also
+// uses counts the assignments to the field before call in the declaration around it. It also
 // reports whether anything reads the field once it is assigned, in the call too, or may, as
 // a function that is given the model. value is what the call writes.
 func (f field) uses(stack []ast.Node, call *ast.CallExpr, value ast.Expr) (assignments int, read bool) {
@@ -214,7 +204,7 @@ func (f field) uses(stack []ast.Node, call *ast.CallExpr, value ast.Expr) (assig
 			skipped[e] = true
 		}
 	}
-	ast.Inspect(stack[slices.IndexFunc(stack, isFunction)], func(n ast.Node) bool {
+	ast.Inspect(stack[1], func(n ast.Node) bool {
 		if n == nil || skipped[n] || n.Pos() >= call.End() {
 			return false
 		}
@@ -232,7 +222,7 @@ func (f field) uses(stack []ast.Node, call *ast.CallExpr, value ast.Expr) (assig
 				assign(n.Tok)
 			}
 		case *ast.SelectorExpr:
-			if selection := f.info.Selections[n]; selection != nil && selection.Kind() == types.FieldVal && same(f.info, n.X, f.model) {
+			if _, isField := f.info.Uses[n.Sel].(*types.Var); isField && same(f.info, n.X, f.model) {
 				read = read || assignments > 0 && f.is(n)
 
 				return false
@@ -245,15 +235,6 @@ func (f field) uses(stack []ast.Node, call *ast.CallExpr, value ast.Expr) (assig
 	})
 
 	return assignments, read
-}
-
-func isFunction(n ast.Node) bool {
-	switch n.(type) {
-	case *ast.FuncDecl, *ast.FuncLit:
-		return true
-	}
-
-	return false
 }
 
 // rootOf gives the variable that e starts with, such as post of post.Author.Name, or nil.
