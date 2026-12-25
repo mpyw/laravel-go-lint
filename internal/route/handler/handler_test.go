@@ -1,6 +1,9 @@
 package handler_test
 
 import (
+	"bytes"
+	"go/token"
+	"go/types"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -9,6 +12,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+	"golang.org/x/tools/go/gcexportdata"
 	"golang.org/x/tools/go/packages"
 
 	"github.com/mpyw/laravel-go-lint/internal/route/handler"
@@ -27,6 +31,24 @@ func TestFactHasTheHandlersOfIndirectImports(t *testing.T) {
 		return p.Path == blog && slices.ContainsFunc(p.Readers, func(r reads.Reader) bool { return r.Name == blog+".Show" && r.Reads[0].Name == "post" })
 	}) {
 		t.Errorf("the fact of package sites is %+v, without what blog.Show reads", fact)
+	}
+}
+
+// go vet reads the imports of a package from export data, which leaves out what only the bodies
+// of their functions use. So package starter seems to reach no framework, and still has to
+// pass on the route of package worker.
+func TestFactPassesThroughAPackageWithoutTheFramework(t *testing.T) {
+	pkg := load(t, "starter")
+	const worker = "example.com/app/route/handled/worker"
+	fact, _ := factOf(t, pkg)
+	if pathvalue.Reaches(pkg.Types) {
+		t.Error("package starter reaches the framework, so it shows nothing here")
+	}
+	if !slices.ContainsFunc(fact.Packages, func(p handler.Package) bool { return p.Path == worker && len(p.Routes) == 1 }) {
+		t.Errorf("the fact of package starter is %+v, without the route of package worker", fact)
+	}
+	if _, reports := factOf(t, load(t, "started")); len(reports) > 0 {
+		t.Errorf("package started has the report %q, though the handler has a route with the parameter", reports[0].Message)
 	}
 }
 
@@ -69,13 +91,18 @@ func load(t *testing.T, name string) *packages.Package {
 func factOf(t *testing.T, pkg *packages.Package) (*handler.Fact, handler.Reports) {
 	t.Helper()
 	var direct []analysis.PackageFact
+	var imports []*types.Package
 	for path, imported := range pkg.Imports {
 		if strings.HasPrefix(path, "example.com/app/") {
 			fact, _ := factOf(t, imported)
 			direct = append(direct, analysis.PackageFact{Package: imported.Types, Fact: fact})
+			imported.Types.SetImports(exported(t, imported).Imports())
 		}
+		imports = append(imports, imported.Types)
 	}
-	exported := &handler.Fact{}
+	// Another package may have left it with those of its export data.
+	pkg.Types.SetImports(imports)
+	fact := &handler.Fact{}
 	reports, err := handler.Analyzer.Run(&analysis.Pass{
 		Analyzer:          handler.Analyzer,
 		Fset:              pkg.Fset,
@@ -84,11 +111,26 @@ func factOf(t *testing.T, pkg *packages.Package) (*handler.Fact, handler.Reports
 		TypesInfo:         pkg.TypesInfo,
 		ResultOf:          map[*analysis.Analyzer]any{inspect.Analyzer: inspector.New(pkg.Syntax), pathvalue.Analyzer: false},
 		AllPackageFacts:   func() []analysis.PackageFact { return direct },
-		ExportPackageFact: func(fact analysis.Fact) { exported = fact.(*handler.Fact) },
+		ExportPackageFact: func(f analysis.Fact) { fact = f.(*handler.Fact) },
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	return exported, reports.(handler.Reports)
+	return fact, reports.(handler.Reports)
+}
+
+// exported is a package as one that imports it reads it from its export data.
+func exported(t *testing.T, pkg *packages.Package) *types.Package {
+	t.Helper()
+	var data bytes.Buffer
+	if err := gcexportdata.Write(&data, pkg.Fset, pkg.Types); err != nil {
+		t.Fatal(err)
+	}
+	read, err := gcexportdata.Read(&data, token.NewFileSet(), map[string]*types.Package{}, pkg.PkgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return read
 }

@@ -261,6 +261,34 @@ var (
 )
 `
 
+// The writes preamble has the model and the application of the examples of modelwrite that
+// handle a request.
+const writesPreamble = `package %s
+
+import (
+	"time"
+
+	"go.laravel.com"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+)
+
+type Post struct {
+	ID        int64      ` + "`json:\"id\"`" + `
+	Title     string     ` + "`json:\"title\"`" + `
+	DeletedAt *time.Time ` + "`json:\"-\"`" + `
+}
+
+var (
+	_ = laravel.Options{Logger: nil}
+	_ = date.Now
+	_ = db.Values{}
+	_ = model.Query[Post]
+)
+`
+
 // The factories preamble declares what the factories page's examples
 // use: the factories of testdata/factory/relation, and its Book, Tag, and
 // Author, whose books are has_many.
@@ -445,6 +473,7 @@ const webPreamble = `package %s
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/netip"
 
@@ -458,6 +487,7 @@ import (
 
 var (
 	_ context.Context
+	_ = fmt.Sprintf
 	_ validation.Rules
 	_ rule.Check
 	_ auth.Denial
@@ -534,6 +564,7 @@ const routesPreamble = `package %s
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
@@ -544,6 +575,7 @@ import (
 	"go.laravel.com/log"
 	"go.laravel.com/middleware"
 	"go.laravel.com/model"
+	"go.laravel.com/queue"
 	"go.laravel.com/routing"
 	"go.laravel.com/urls"
 	"go.laravel.com/view"
@@ -561,8 +593,14 @@ func answer(any, error) *web.Response { return nil }
 
 type SignedUp struct{ Name string }
 
+type Sync struct{}
+
+func published(q *db.Query) *db.Query { return q.Where("status", "=", "published") }
+
 var (
 	_ model.Request
+	_ = queue.Release
+	_ time.Duration
 
 	ctx      context.Context
 	id       int64
@@ -602,13 +640,18 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
 	"go.laravel.com/web"
 	"go.laravel.com/workflow"
 )
 
+func deliver(context.Context, string) error { return nil }
+
 var (
+	_ = deliver
+	_ model.CreatingHook
 	_ context.Context
 	_ = fmt.Sprintf
 	_ = strconv.FormatInt
@@ -632,6 +675,7 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
 	"go.laravel.com/workflow"
@@ -643,10 +687,14 @@ func (Import) Handle(ctx context.Context) error { return nil }
 
 func sendAfter(context.Context, time.Duration) error { return nil }
 
+func deliver(context.Context, string) error { return nil }
+
 func exported(path string) {}
 
 var (
 	_    = sendAfter
+	_    = deliver
+	_    model.CreatingHook
 	_    = exported
 	_    context.Context
 	_    sync.Mutex
@@ -882,6 +930,7 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -898,6 +947,7 @@ import (
 type Form struct{ Avatar *web.Upload }
 
 func generate(context.Context) error { return nil }
+type Bill struct{ Total numeric.Decimal }
 
 var (
 	form   Form
@@ -907,8 +957,10 @@ var (
 	name   string
 	id     int64
 	input  string
+	prices []numeric.Decimal
 	_      = fmt.Sprintf
 	_      = path.Join
+	_      = slices.Contains[[]string]
 	_      = strings.TrimPrefix
 	_      numeric.Decimal
 	_      storage.File
@@ -920,6 +972,8 @@ var (
 	_      = urls.Route
 	_      *web.Request
 )
+
+var order, invoice Bill
 `
 
 // The search preamble declares what the search page's examples use. The request is
@@ -974,6 +1028,12 @@ type setting struct {
 // example of shelves doesn't import it.
 var settings = map[string]setting{
 	"models.md": {modelsPreamble, map[string]string{
+		// The writes that go wrong are of a Post whose fields JSON names. The delete is
+		// one of a program.
+		"func Store(":   fmt.Sprintf(writesPreamble, "%s"),
+		"func Edit(":    fmt.Sprintf(writesPreamble, "%s"),
+		"func Import(":  fmt.Sprintf(writesPreamble, "%s"),
+		"func Destroy(": fmt.Sprintf(writesPreamble, "main // %s") + "\nfunc main() {}\n",
 		// The method is declared on a Post of the example's own.
 		"scope=Featured": "package %s\n\nimport \"go.laravel.com/model\"\n\nvar _ model.Model\n",
 		"func (Land)": `package %s
@@ -1114,8 +1174,8 @@ func write(t *testing.T, dir string, i int, e example) (string, int, int) {
 
 // A report is what an analyzer says, and where.
 type report struct {
-	pos     token.Position
-	message string
+	pos               token.Position
+	message, analyzer string
 }
 
 // analyze runs the analyzers on the packages. An analyzer that fails is an
@@ -1134,7 +1194,7 @@ func analyze(list []*analysis.Analyzer, pkgs []*packages.Package) ([]report, err
 			continue
 		}
 		for _, d := range act.Diagnostics {
-			reports = append(reports, report{act.Package.Fset.Position(d.Pos), d.Message})
+			reports = append(reports, report{act.Package.Fset.Position(d.Pos), d.Message, act.Analyzer.Name})
 		}
 	}
 
@@ -1164,6 +1224,13 @@ const onPurpose = "// reported on purpose"
 // led to it.
 func counts(side, line string, inExample bool) bool {
 	return inExample || side == newSide && !strings.HasSuffix(line, onPurpose)
+}
+
+// dropsResults says whether an example's report is only of the result that it drops.
+// Most examples show one call, and leave out what the program does with its result, so
+// builderresult counts on the page about it alone.
+func dropsResults(page, analyzer string) bool {
+	return analyzer == "builderresult" && page != "routes.md"
 }
 
 func TestCounts(t *testing.T) {
@@ -1252,7 +1319,7 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 	got := make([][]string, len(es))
 	for _, r := range reports {
 		for i, s := range spans {
-			if r.pos.Filename == s.path && counts(es[i].side, lineOf(t, s.path, r.pos.Line), r.pos.Line >= s.start && r.pos.Line <= s.end) {
+			if r.pos.Filename == s.path && !dropsResults(es[i].page, r.analyzer) && counts(es[i].side, lineOf(t, s.path, r.pos.Line), r.pos.Line >= s.start && r.pos.Line <= s.end) {
 				// The pages name the example's package requests.
 				got[i] = append(got[i], strings.ReplaceAll(r.message, fmt.Sprintf("example%d.", i), "requests."))
 			}

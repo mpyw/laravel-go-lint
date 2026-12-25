@@ -22,7 +22,12 @@ Some analyzers use other words:
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
 | `keyvalue` | The framework names the value `!BADKEY`, without a message |
+| `modelwrite` | The framework writes nothing, writes what the request says, or removes the row, without a message |
+| `numeric`, on decimals compared with `==` | Go compares them, without a message |
+| `queuejob`, on options that do nothing | The queue doesn't read them, without a message |
+| `sessionvalue` | The assertion gives a zero value, and the comparison is false, without a message |
 | `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
+| `workflow`, on tags | The framework ignores the tag, without a message |
 | `event` | The framework ignores the method or the listener, without a message |
 | `queuedmessage` | The framework ignores the delay and the queue, without a message |
 | `slackaction` | The framework logs a warning, and only when someone clicks |
@@ -70,14 +75,22 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
 | A value that `keyvalue` reports | Give it the key `!BADKEY`, where a later value may replace it |
+| An update that `modelwrite` reports | Return no error, and leave the row with another value than the model has |
+| A request that `modelwrite` reports | Store, change, or delete the row whose ID it sends |
+| A delete that `modelwrite` reports | Remove the row, though it has a `deleted_at` |
 | A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
 | A release that `queuejob` reports | Fail the job before it runs again |
+| An option that `queuejob` says does nothing | Run the job once, though it fails |
+| A comparison of decimals that `numeric` reports | Take two equal amounts for different ones, and a copy for the same |
+| A read of a session value that `sessionvalue` reports | Never hold, in the request that puts the value and in the next |
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
 | A callback that `queuejob` says a chain never runs | Never run it, though the chain's job fails |
+| A tag that `workflow` reports | Give the run the model as it was stored, after its row has changed |
 | A listener that `event` reports | Never run it |
 | A channel that `broadcastchannel` reports in its own words | Refuse the signed-in user of the case, who may subscribe but for the mistake, or ask the callback that the report names |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
+| A column that `jsontype` says a job lacks | Give the job an empty one, though the row has a value, or empty it in the row |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
@@ -163,6 +176,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
 | [Decimals](../testdata/infra/decimal) | The analyzer asks `numeric.Parse` itself. The oracle runs each case. |
 | [Locks](../testdata/oracle/lock_test.go) | The oracle runs each case on the `memory` store, beside another that wants the same lock. The other waits in vain, or the work runs beside it, just where a report says so. |
 | [Durations](../testdata/oracle/lock_test.go) | The oracle stores values and takes locks without a unit. Each must be gone at once, or give up its wait. The places are found from their types, so no list of them can be out of date. |
+| [Decimals compared with `==`](../testdata/infra/equality) | The oracle gives each case two equal amounts, made in seven ways, and a copy. A case with a report must take the two for different ones, and one without must find them equal. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family SD.
@@ -172,6 +186,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family SD.
 | Check | What it shows |
 | --- | --- |
 | [Dispatches](../testdata/oracle/json_test.go) | The oracle dispatches each case on an application that lists the job. One with a report must fail as the queue encodes it, at the type and for the reason that the report names. Each other must be dispatched and run. |
+| [Hidden columns](../testdata/json/hidden) | The oracle runs each job and each workflow with a user whose row has a password and a token. One with a report must read an empty password, or leave the row without the columns that the report names. Each other must read and keep both. |
 | [Random types](../internal/json/encode/encode_test.go) | Types made at random, and one for each rule, are given to `encoding/json/v2` with many values. When the analyzer finds a field, each value must fail, at that type and for that reason. When it finds none, the zero value must encode. So a Go version that changes a rule fails this check. |
 | [Reading back](../testdata/oracle/json_back_test.go) | The oracle runs each job and each workflow on an application that stores it and reads it back. One with a report must fail where the report says, or run without the field that it names. Each other must run whole. |
 | [Random types, decoded](../internal/json/decode/decode_test.go) | The same as above for the types that can't be decoded: each value must encode, and then fail to decode at that type. |
@@ -190,6 +205,8 @@ One more check keeps the schemas honest:
 | --- | --- |
 | The schema oracle, [`internal/model/schema/oracle_test.go`](../internal/model/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
 
+[The oracle](../testdata/oracle/model_write_test.go) runs each case of `modelwrite`, and reads the rows afterwards. A case without a report must have the row that its model has, or must not write the row 7 that the request asks for. [A test](../internal/model/trash/trash_test.go) runs the analyzer on an application for each way to set `deleted_at`, and each way to only read it.
+
 The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.
 
 ## Queues and workflows
@@ -204,9 +221,13 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | Optional methods, of [jobs](../testdata/queue/optional) and [workflows](../testdata/queue/uncalled) | The oracle runs each job and each workflow. The framework must call every optional method that the type or its pointer has, but for those with a report. It does the same for methods with another signature, of [jobs](../testdata/queue/jobsignature) and [workflows](../testdata/queue/flowsignature). |
 | [Callbacks of a chain](../testdata/queue/uncaught) | The oracle dispatches each chain, whose job fails. The callback must run, but for one with a report. |
 | [Callbacks of a batch](../testdata/queue/callback) | The oracle dispatches each batch. It must fail with the words of the report, whole, and be dispatched in each case without one. |
+| [Chains and batches where the queue takes none](../testdata/queue/enclosed) | The oracle runs each in a job of a batch, or when its task is due. It must fail with the words of the report, whole, and run in each case without one. |
+| [`workflow.CurrentStep`](../testdata/queue/instep) | The oracle runs each workflow. The run must fail with the words of the report, and complete in a case without one. |
+| [Tags of a workflow's model](../testdata/queue/wholemodel) | The oracle changes the row of a user that a workflow and a job hold. The workflow must read the old name, and the job the new one. |
 | [Sleeps and tokens beside a task](../testdata/queue/concurrent) | The oracle runs each workflow. The run must fail with the words of the report, whole, and not for a task in a case without one. |
 | Forms that the application doesn't know, of [jobs](../testdata/queue/unknown) and [workflows](../testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
+| [Options that a single try ignores](../testdata/queue/unread) | The oracle runs a worker on each job, which fails. One with a report must run once, and each other one again. |
 | [The functions that take jobs and workflows](../internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of `queue`, `schedule`, `workflow`, and the root package with a parameter for jobs or workflows, but for `(*queue.Queue).Attempt`, which runs a job in a test, and `(*workflow.Workflows).Save`, which saves a run for one. They don't read the packages for tests either, such as `workflowtest.Start`, which starts a workflow. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
@@ -222,8 +243,8 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family J.
 | [Two routes](../testdata/oracle/route_table_test.go) | The framework compiles the routes of each case of [`conflict.go`](../testdata/route/conflict/conflict.go) and [`table.go`](../testdata/route/table/table.go), on a router that adds nothing and on one with a domain, a prefix, and a prefix of names. The routes that it rejects both times for a conflict or a name must be those with a report, in its words. |
 | [Constraints](../testdata/oracle/route_constraint_test.go) | The framework compiles the routes of each case of [`constraint.go`](../testdata/route/constraint/constraint.go). A case that is given its router is compiled on three: one that adds nothing, one whose prefix has a parameter, and one whose domain has. The routes that it rejects on every one must be those with a report, in its words. It also makes each constraint of [`pattern.go`](../testdata/route/constraint/pattern.go), and must panic with the report. |
 | [Parameters that a handler reads](../testdata/oracle/route_handled_test.go) | The framework boots an application with the routes of each case of [`handled`](../testdata/route/handled), and sends it a request. The handler of a case with a report must answer with a 404, though the row that it looks for is there, and one without a report with a 200. |
-| [Dropped results](../testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](../testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. For each case of [`contexts.go`](../testdata/route/builder/contexts.go), it compares what the context holds. |
-| [The list of functions](../internal/route/builder/builder_test.go) | A test compares the functions that `builderresult` reads, and their source, with the framework's. |
+| [Dropped results](../testdata/oracle/builder_test.go) | The framework runs each case of [`builder.go`](../testdata/route/builder/builder.go). After a reported call it must answer requests as it does without the call. With the value that the call returns it must answer in another way. For [`queries.go`](../testdata/route/builder/queries.go), it compares the SQL of a query, the links of a page, dates, decimals, and what a handler answers that doesn't return a response. For each case of [`contexts.go`](../testdata/route/builder/contexts.go), it compares what the context holds. |
+| [The list of functions](../internal/route/builder/builder_test.go) | A test derives the functions that `builderresult` reads from the framework's source: those that write to nothing that was there before the call, and call nothing whose effect isn't known. It lists the functions of the same shape that do more, with what they do. |
 | [URLs of named routes](../testdata/oracle/route_params_test.go) | The framework builds the URL of each case of [`params.go`](../testdata/route/params/params.go) for seven routes, with no parameter to three. Each report must be its error for all of them, word for word. A case without a report must not have one of these errors for all of them. |
 | [Parameters that a route needs](../testdata/oracle/route_named_test.go) | The framework boots an application with the routes of each package of [`named`](../testdata/route/named), and builds the URL of each case. Each report must be its error, word for word, and a case without a report must have a URL. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
@@ -269,6 +290,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
 | [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
 | [Inertia visits](../testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](../testdata/web/propfunc/propfunc.go), [`headprop.go`](../testdata/web/headprop/headprop.go), and [`title.go`](../testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A case without a report must render. |
 | [Forms that are never authorized](../testdata/oracle/auth_unenforced_test.go) | The oracle gives each case of [`unasked.go`](../testdata/web/unasked/unasked.go) a request. The call that is reported must run no `Authorize` method, and the one that the report names must run it, and give its denial. |
+| [Session values](../testdata/web/remembered) | The oracle puts the value of each case in a session, and reads it in the same request and in the next. A read with a report must not hold, and one without must. |
 | Lean proofs, of [fields](LaravelGoLint/Validation/Bind.lean), of [methods](LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 

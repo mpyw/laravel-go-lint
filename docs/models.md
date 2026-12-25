@@ -1,12 +1,13 @@
 # Models
 
-The `go.laravel.com/model` package is checked today, by three analyzers.
+The `go.laravel.com/model` package is checked today, by four analyzers.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`modelrelation`](#modelrelation) | Relationship names and paths that calls pass, factory methods included, the kinds of relationship a call can't take, model types that aren't the relationship's, and aggregates without their field. Also the [parents](factories.md#modelrelation) that a factory's `For` and `Recycle` can't take |
 | [`modelcolumn`](#modelcolumn) | Column names that calls pass, and types passed as models that aren't models. Also the [`Username` of `auth.ModelUsers`](auth.md#modelcolumn) |
 | [`modeltag`](#modeltag) | `model` and `db` struct tags the framework can't read, and tags that name a column or relationship the models don't have |
+| [`modelwrite`](#modelwrite) | An [update](#an-update-that-writes-nothing) of a value that the model already holds, a [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, and a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row |
 
 [Overview](../README.md#overview) shows a program and the reports on it.
 
@@ -34,7 +35,7 @@ type User struct {
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none. `u`, `p`, `c`, and `a` are a `User`, a `Post`, a `Comment`, and an `Address`, `admin` is a `Role`, and `comments` is a function of a `*model.Builder[Comment]`.
 
-A report is in the framework's words. Where these don't show what to change, a hint follows them in parentheses.
+A report is in the framework's words, but for those of [`modelwrite`](#modelwrite). Where these don't show what to change, a hint follows them in parentheses.
 
 ### modelrelation
 
@@ -461,6 +462,183 @@ The tags above are split across lines to fit here. In Go, a tag is one literal.
 
 modeltag checks a struct type that declares a field tagged `model:` or `db:`, since it reports only on those fields. The framework's base struct, `model.Model`, has only unexported fields. Embedding it, by value or by pointer, adds no column and no relationship, so the analyzers read the model as they would without it.
 
+### modelwrite
+
+These writes compile, and return no error. The framework says nothing about them, so the reports are in the analyzer's own words.
+
+#### An update that writes nothing
+
+`model.Update` compares each value with the model's field, and leaves out one that is equal. So a field that is set before the call hides its own change: the model in memory looks right, and the row keeps the old value. In Laravel for PHP, `$post->title = $title; $post->update([...])` saves both.
+
+Give `model.Update` the new value, and leave the field alone. It fills the field from the row afterwards. To set fields first, call `model.Save(ctx, &p)`, which writes every column.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-p.Title = name
+ if err := model.Update(ctx, &p, db.Values{
+-	"title": p.Title,
++	"title": name,
+ }); err != nil {
+ 	return
+ }
+```
+
+</td>
+<td><code>model.Update leaves title as it is in the database, since it compares p.Title with itself: assign the new value to a variable instead of p.Title, and give model.Update the variable</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-p.Title = name
+ if err := model.Update(ctx, &p, db.Values{
+ 	"title": name,
+ }); err != nil {
+ 	return
+ }
+```
+
+</td>
+<td><code>model.Update leaves title as it is in the database, since p.Title already holds this value: remove the assignment to p.Title</code></td>
+</tr>
+</tbody>
+</table>
+
+The report has no fix when something between the assignment and the call reads the field, or when the function doesn't assign it.
+
+A `*time.Time` is reported only where it is certain not to be nil. The framework finds two nil ones different, so `p.PublishedAt = nil` and then `"published_at": p.PublishedAt` does write `NULL`. An untyped `nil` as the value writes nothing.
+
+#### A model that a request is read into
+
+A request sets each field that JSON shows. That includes the ID: `model.Create` stores the one that it is given, and `model.Save`, `model.Update`, and `model.Delete` write the row that has it. So a client can take an ID that the database gives to a later row, or change a row that the handler never loaded or authorized.
+
+The client can also set the other columns, such as `is_admin` or `user_id`. Laravel's documentation says never to validate a request into a model. The analyzer reports only the ID, since a form may be meant to have the others.
+
+Read the request into a struct that has only the fields that it may set. When the model has a `Rules` or an `Authorize` method that `r.Validate` runs, the struct needs it too. There is no fix in the report of a filled or loaded model with such a method: on a new struct, an `Authorize` that refuses a locked post would find no post locked. Call it on the model before you copy the fields. `r.ValidateInto` and `r.BindInto` empty each field that the request leaves out, the ID too, in a model as in a struct. `r.JSONInto` keeps them, so fill its struct from the model first.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
++type StorePost struct {
++	Title string `json:"title"`
++}
++
+ func Store(r *web.Request) *web.Response {
+-	post, err := r.Validate[Post]()
++	form, err := r.Validate[StorePost]()
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
++	post := Post{Title: form.Title}
+ 	err = model.Create(r, &post)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.NoContent()
+ }
+```
+
+</td>
+<td><code>the request can choose the ID of the row that model.Create stores, since Validate reads "id" into the requests.Post: read the request into a struct that has only the fields it may set, and copy them into a requests.Post</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
++type EditPost struct {
++	Title string `json:"title"`
++}
++
+ func Edit(r *web.Request) *web.Response {
+ 	post, err := model.FromRoute[Post](r)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+-	err = r.ValidateInto(&post)
++	form, err := r.Validate[EditPost]()
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
++	post.Title = form.Title
+ 	err = model.Save(r, &post)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.NoContent()
+ }
+```
+
+</td>
+<td><code>the request can choose the row that model.Save writes, since ValidateInto reads "id" into the requests.Post that was loaded: read the request into a struct that has only the fields it may set, and copy them into the requests.Post</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A delete that isn't soft
+
+Laravel Go has no soft deletes. `table.SoftDeletes()` makes a `deleted_at` column, and nothing in the framework uses it. `model.Delete`, `model.Destroy`, and the `Delete` of a query remove the rows, also of a model with a `DeletedAt` field.
+
+The analyzer reports such a delete when no package of the program sets `deleted_at`. An application that sets it has soft deletes of its own, and may remove rows on purpose.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func Destroy(r *web.Request) *web.Response {
+ 	post, err := Live().FromRoute(r)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+-	err = model.Delete(r, &post)
++	err = model.Update(r, &post, db.Values{
++		"deleted_at": date.Now(r),
++	})
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.NoContent()
+ }
+
+ func Live() *model.Builder[Post] {
+ 	return model.Query[Post]().
+ 		WhereNull("deleted_at")
+ }
+```
+
+</td>
+<td><code>model.Delete removes the rows of main.Post for good, since Laravel Go has no soft deletes, and nothing in the application sets deleted_at</code></td>
+</tr>
+</tbody>
+</table>
+
+> [!WARNING]
+> The report names no fix, since an update alone isn't one. Each query of the model then has to leave the deleted rows out, as `Live` does here. A query that doesn't still finds them: a deleted user can log in, and a deleted post is on the page.
+
+When the rows are to go, drop the `deleted_at` column, or give the function a name that says so, such as `ForceDelete` or `PurgePosts`.
+
+The delete is mostly in another package than `main`. Then the report is at the `main` function, since only the program has every package, and names each place, as in `model.Delete at app/handlers/posts/posts.go:42 removes the rows of models.Post for good`.
+
 ## When it stays silent
 
 A report has to be a panic the framework would raise. Where the analyzers can't be sure of that, they say nothing:
@@ -593,3 +771,82 @@ model.Query[User]().
 </tr>
 </tbody>
 </table>
+
+`modelwrite` leaves these cases alone too, though some of them go wrong:
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+p.Title = name
+values := db.Values{"title": p.Title}
+model.Update(ctx, &p, values)
+```
+
+</td>
+<td>The values are in a variable. The update writes nothing all the same</td>
+</tr>
+<tr>
+<td>
+
+```go
+p.Title = name
+model.Update(ctx, &p, db.Values{"votes": 1})
+```
+
+</td>
+<td>The title isn't saved, but a program may set a field only to show it</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Import(r *web.Request) *web.Response {
+	post, err := r.Validate[Post]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	post.ID = 0
+	if err := model.Create(r, &post); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.NoContent()
+}
+```
+
+</td>
+<td>The function sets or reads the ID itself. The request can still set every other field</td>
+</tr>
+<tr>
+<td>
+
+```go
+db.Table("posts").WhereEq("id", 1).Delete(ctx)
+```
+
+</td>
+<td>A query without a model removes rows in Laravel for PHP too</td>
+</tr>
+</tbody>
+</table>
+
+Nor does it report anything when one of these is true:
+
+- The model has an `Updating` hook, which may add the column to the update, or a `Creating` or `Deleting` hook, which may set the ID or keep a copy of the row.
+- The ID that `model.Create` stores isn't a number. A client may make a UUID on purpose.
+- A rule of the model names its ID, as `rule.Field(&p.ID, rule.Prohibited)` does, and `r.Validate` runs it, or the model has an `UnmarshalJSON` of its own.
+- The function compares the models with `model.Is` before the write.
+- The function that deletes names `deleted_at` or `DeletedAt` itself, or its name says that the rows go, such as `Purge` or `Prune`.
+- The code is in a test.
+
+> [!WARNING]
+> These reports are wrong, and need a `//nolint:modelwrite` in golangci-lint:
+>
+> - An import whose clients are meant to choose the number of an ID, or a request whose ID a middleware refuses.
+> - A delete, when something else than the Go code of this program sets `deleted_at`: a trigger in a `.sql` file, or another program on the same database, such as a second command of the module. Also when the column is left over, or when a listener for `model.Deleted` keeps a copy.

@@ -137,6 +137,18 @@ var Forms = []Case[*routing.Router]{
 		func(route *routing.Router) *routing.Router { return (*routing.Router).Prefix(route, "/admin") },
 	},
 	{
+		func(route *routing.Router) { route = route.Prefix("/admin") }, // want "this call of Prefix has no effect, since nothing uses the new router that it gives route"
+		func(route *routing.Router) *routing.Router {
+			route = route.Prefix("/admin")
+			return route
+		},
+	},
+	// These make a value, and nothing uses it.
+	{
+		func(*routing.Router) { routing.New() }, // want "New only returns a new router, so this call has no effect: use the router it returns"
+		func(*routing.Router) *routing.Router { return routing.New() },
+	},
+	{
 		func(route *routing.Router) { App{route}.Prefix("/admin") }, // want "Prefix returns a new router and leaves the old one as it was, so this call has no effect: use the router it returns"
 		func(route *routing.Router) *routing.Router { return App{route}.Prefix("/admin") },
 	},

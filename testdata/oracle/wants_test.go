@@ -20,7 +20,7 @@ import (
 // only when the oracle can't run it.
 var unrun = map[string][]string{
 	"it is generic, so it can't be a case of a group": {
-		"database/defaults.generic", "database/destination.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "app/ignored.Signals", "event/method.BroadcastWith", "queue/released.Handle", "schedule/task.race",
+		"database/defaults.generic", "database/destination.generic", "database/embedding.generic", "database/list.generic", "database/operator.generic", "event/listener.watch", "app/ignored.Signals", "event/method.BroadcastWith", "model/held.Generic", "queue/released.Handle", "schedule/task.race",
 	},
 	"the framework fails for another reason first": {
 		"app/background.Finish", "app/background.Props", "app/background.Stream", "app/background.Then", "database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
@@ -35,10 +35,12 @@ var unrun = map[string][]string{
 	"two analyzers report its uses":               {"app/background.Forms", "app/background.Kept", "app/background.Shared"},
 	"its event has a type without a name":         {"event/method.Unnamed"},
 	"its want is in a function inside the case":   {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started"},
+	"it panics in a goroutine of its own":         {"queue/instep.Waiting"},
+	"another case loses the same column":          {"json/hidden.Handle"},
 	"a package registers its routes":              {"route/handled/mounts.Register", "route/handled/mounts.routes"},
 	"it ends the process":                         {"schedule/tick.Main", "infra/rate.VAT"},
-	"no package can import a command":             {"appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "queue/concurrent/worker.Handle", "validation/command.form"},
-	"no package can import a test":                {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/named.Stubs"},
+	"no package can import a command":             {"appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "validation/command.form"},
+	"no package can import a test":                {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/builder.guest", "route/builder.release", "route/named.Stubs"},
 	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
 	"it only shows where a duration goes":         {"infra/unitless.given"},
 	"it is a handler's, not a case's":             {"app/outlived.Served", "route/named/routes.Redirect"},
@@ -46,6 +48,7 @@ var unrun = map[string][]string{
 		"auth/unenforced.Counted", "auth/unenforced.NoFix", "auth/unenforced.Paired", "auth/unenforced.Signed", "auth/unenforced.Visited",
 	},
 	"its report is at a method or a field, or at the first of the calls that share it": {
+		"queue/wholemodel.Embedding", "queue/wholemodel.Onboard", "queue/wholemodel.Remind",
 		"validation/distinct.Rules",
 		"validation/naming.Contact", "validation/naming.List", "validation/naming.Once", "validation/naming.Return", "validation/naming.Shipment", "validation/naming.Table",
 		"validation/signature/own.Calls", "validation/signature/own.Client", "validation/signature/own.Rules", "validation/signature/own.Shipment",

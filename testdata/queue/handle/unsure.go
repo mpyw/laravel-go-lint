@@ -46,10 +46,6 @@ func Unsure(ctx context.Context, job any, runner Runner, jobs []any) {
 	_, _ = queue.Bulk(ctx, []Runner{runner})
 	_ = queue.NewChain(pair())
 
-	// They are dispatched with their own method, and nested wrongly here.
-	_, _ = queue.Dispatch(ctx, queue.NewChain(Send{}))
-	_, _ = queue.Dispatch(ctx, queue.NewBatch(Send{}))
-
 	// A callback isn't a job, and has a method of its own.
 	_ = queue.NewBatch(Send{}).Then(Pointed{})
 

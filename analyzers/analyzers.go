@@ -25,6 +25,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
+	"github.com/mpyw/laravel-go-lint/modelwrite"
 	"github.com/mpyw/laravel-go-lint/notification"
 	"github.com/mpyw/laravel-go-lint/numeric"
 	"github.com/mpyw/laravel-go-lint/queuedmessage"
@@ -35,6 +36,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/searchmodel"
 	"github.com/mpyw/laravel-go-lint/searchquery"
 	"github.com/mpyw/laravel-go-lint/servicetype"
+	"github.com/mpyw/laravel-go-lint/sessionvalue"
 	"github.com/mpyw/laravel-go-lint/slackaction"
 	"github.com/mpyw/laravel-go-lint/storagepath"
 	"github.com/mpyw/laravel-go-lint/validationform"
@@ -82,4 +84,6 @@ var All = []*analysis.Analyzer{
 	queuedmessage.Analyzer,
 	slackaction.Analyzer,
 	durationunit.Analyzer,
+	modelwrite.Analyzer,
+	sessionvalue.Analyzer,
 }

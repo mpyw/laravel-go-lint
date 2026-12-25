@@ -5,13 +5,13 @@ Storage paths, decimal numbers, cache locks, and durations are checked today, by
 | Analyzer | Reports |
 | --- | --- |
 | [`storagepath`](#storagepath) | A [path](#a-path-that-every-disk-refuses) that every disk refuses, such as `/avatars/1.png`, also when [only its start is known](#a-path-that-is-partly-known), and the [directory of an upload](#an-upload) |
-| [`numeric`](#numeric) | A [constant text](#a-text-that-is-no-decimal) that isn't a decimal number, such as `1,000.00` |
+| [`numeric`](#numeric) | A [constant text](#a-text-that-is-no-decimal) that isn't a decimal number, such as `1,000.00`, and [decimals compared with `==`](#decimals-compared-with-), which is false for equal amounts |
 | [`cachelock`](#cachelock) | [Work that runs without its cache lock](#work-without-the-lock), since the result of `Acquire` is dropped, and a [`Release`](#a-lock-that-is-never-released) that never frees the lock |
 | [`durationunit`](#durationunit) | A number without a unit that any part of the framework takes as a duration, such as `cache.Put(ctx, key, value, 60)`, which is 60 nanoseconds |
 
 ## What it reports
 
-In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
+In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, `prices` is a list of them, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
 
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -242,6 +242,109 @@ A path of constants and other values has a report when it is wrong whatever the 
 </tr>
 </tbody>
 </table>
+
+#### Decimals compared with `==`
+
+In PHP, `$order->total == $invoice->total` compares two amounts. In Go, `==` compares the fields of a `numeric.Decimal`, and one of them is a pointer to the number. So 12.50 from one row isn't equal to 12.50 from another, nor to `numeric.MustParse("12.50")`. Nothing fails, and the branch isn't taken. `Equal` and `Cmp` compare the numbers, and take 1.5 and 1.50 for equal.
+
+A map, a `switch`, and the functions of `slices` that take no function compare in the same way.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-if order.Total == invoice.Total {
++if order.Total.Equal(invoice.Total) {
+ 	fmt.Println("paid")
+ }
+```
+
+</td>
+<td><code>== takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write order.Total.Equal(invoice.Total)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-if order.Total != invoice.Total {
++if !order.Total.Equal(invoice.Total) {
+ 	fmt.Println("still open")
+ }
+```
+
+</td>
+<td><code>!= takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write !order.Total.Equal(invoice.Total)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-switch order.Total {
++switch {
+-case numeric.FromInt(0):
++case order.Total.Equal(numeric.FromInt(0)):
+ 	fmt.Println("free")
+ }
+```
+
+</td>
+<td><code>this case takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write order.Total.Equal(numeric.FromInt(0)) as a case of a switch without a value</code><br><code>IsZero</code> says the same here.</td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_ = slices.Contains(prices, invoice.Total)
++_ = slices.ContainsFunc(prices,
++	invoice.Total.Equal)
+```
+
+</td>
+<td><code>slices.Contains takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write slices.ContainsFunc(prices, invoice.Total.Equal)</code><br><code>slices.Index</code>, <code>slices.Equal</code>, and <code>slices.Compact</code> are read too.</td>
+</tr>
+<tr>
+<td>
+
+```diff
+-counts := map[numeric.Decimal]int{}
++counts := map[string]int{}
+ for _, price := range prices {
+-	counts[price]++
++	counts[price.Round(2).String()]++
+ }
+```
+
+</td>
+<td><code>this map takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds</code><br>Each price gets an entry of its own. The text of 1.5 isn't that of 1.50, so round to the digits that your amounts have. <code>Round</code> drops what is after them.</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Line struct {
+ 	Name  string
+ 	Price numeric.Decimal
+ }
+
+ func same(a, b Line) bool {
+-	return a == b
++	return a.Name == b.Name &&
++		a.Price.Equal(b.Price)
+ }
+```
+
+</td>
+<td><code>== takes two equal values of requests.Line for different ones, unless one is a copy of the other, since it compares the pointer that the numeric.Decimal in Price holds</code></td>
+</tr>
+</tbody>
+</table>
+
+A `date.Date` holds no pointer, so `==` is right for it.
 
 ### cachelock
 
@@ -494,10 +597,89 @@ _ = numeric.MustParse(strings.TrimPrefix("$19.99", "$"))
 </td>
 <td>Only a constant is read.</td>
 </tr>
+<tr>
+<td>
+
+```go
+if order.Total == (numeric.Decimal{}) {
+	fmt.Println("no total yet")
+}
+```
+
+</td>
+<td>This can ask whether the total was ever set, and <code>==</code> answers that: a total that was set to zero isn't equal to it. If you ask whether the total is zero, write <code>order.Total.IsZero()</code>, which is true for both. If zero and unset differ, a <code>*numeric.Decimal</code> says so more clearly. A variable that is declared without a value, and never assigned one, is read in the same way.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Item struct {
+	Name  string
+	Price numeric.Decimal
+}
+
+func changed(item Item, edit func(*Item)) bool {
+	before := item
+	edit(&item)
+
+	return item != before
+}
+```
+
+</td>
+<td><code>before</code> starts as a copy of <code>item</code>, so the two are equal until something is assigned. But an equal price that is assigned counts as a change.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Line struct {
+	Name  string
+	Price numeric.Decimal
+}
+
+func empty(line Line) bool { return line == Line{} }
+```
+
+</td>
+<td>This asks whether the line was ever set, and <code>==</code> answers it. A price that was set to zero counts as set.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Discount struct{ Amount *numeric.Decimal }
+
+func same(a, b Discount) bool { return a == b }
+```
+
+</td>
+<td>This is wrong too, as it is for any pointer in Go. The analyzer reads only a <code>numeric.Decimal</code> that is in the value itself.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func has[T comparable](list []T, value T) bool {
+	for _, item := range list {
+		if item == value {
+			return true
+		}
+	}
+
+	return false
+}
+
+_ = has(prices, order.Total)
+```
+
+</td>
+<td>This is wrong for a <code>numeric.Decimal</code>, but the analyzer doesn't follow a value into a generic function.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`disk.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/disk.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/unsure.go), and [`decimal.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/decimal/decimal.go).
+The cases are in [`disk.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/disk.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/unsure.go), [`decimal.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/decimal/decimal.go), and [`equality.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/equality/equality.go).
 
 ### Silent cases of `cachelock`
 

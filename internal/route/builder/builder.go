@@ -1,12 +1,17 @@
 // Package builder reports the calls whose result is dropped of the functions
 // and methods of go.laravel.com that return a changed copy, such as
-// route.Middleware(auth.Authenticate{}) or log.With(ctx, "tenant", id) as a
-// statement of its own. The framework says nothing, and no route gets the
-// middleware, and no log line the tenant.
+// q.Where("active", "=", true), route.Middleware(auth.Authenticate{}), or
+// log.With(ctx, "tenant", id) as a statement of its own. The framework says
+// nothing: the query has no condition, no route gets the middleware, and no log line
+// the tenant.
 package builder
 
 import (
 	"go/ast"
+	"go/token"
+	"go/types"
+	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -14,107 +19,182 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-// The owners of the builders, as types.Func.FullName writes them.
-const (
-	router      = "(*go.laravel.com/routing.Router)."
-	throttle    = "(go.laravel.com/middleware.Throttle)."
-	requirement = "(go.laravel.com/middleware.FeatureRequirement[S, V])."
-	handler     = "(go.laravel.com/web.Handler)."
-	request     = "(*go.laravel.com/web.Request)."
-	web         = "go.laravel.com/web."
-	view        = "go.laravel.com/view."
-	auth        = "go.laravel.com/auth."
-	broadcast   = "go.laravel.com/broadcast."
-	db          = "go.laravel.com/db."
-	log         = "go.laravel.com/log."
-	social      = "go.laravel.com/auth/social."
-)
-
-// builders are the exported functions and methods of routing, middleware,
-// web, and view that return a changed copy of their receiver, or of their
-// first argument, and do nothing else, with what each returns, and those of
-// every package that do so with a context.
-// TestBuildersAreTheFrameworks and TestBuildersDoNothingElse hold them to the
-// framework's source.
-var builders = map[string]string{
-	router + "Domain":         "router",
-	router + "JSON":           "router",
-	router + "Limits":         "router",
-	router + "Middleware":     "router",
-	router + "Name":           "router",
-	router + "Precognitive":   "router",
-	router + "Prefix":         "router",
-	router + "Timeout":        "router",
-	router + "Where":          "router",
-	router + "WithHead":       "router",
-	router + "Without":        "router",
-	throttle + "Globally":     "throttle",
-	throttle + "WithBucket":   "throttle",
-	throttle + "WithKey":      "throttle",
-	throttle + "WithLimits":   "throttle",
-	requirement + "For":       "requirement",
-	requirement + "Otherwise": "requirement",
-	handler + "Through":       "handler",
-	handler + "Within":        "handler",
-	request + "WithContext":   "request",
-	request + "WithHTTP":      "request",
-	web + "Capture":           "request",
-	web + "LogHandler":        "handler",
-	view + "Share":            "request",
-
-	auth + "WithUser":                  "context",
-	broadcast + "ExceptSocket":         "context",
-	broadcast + "ToOthers":             "context",
-	broadcast + "WithRequestSocket":    "context",
-	db + "Concurrent":                  "context",
-	db + "Outside":                     "context",
-	db + "TrackWrites":                 "context",
-	log + "With":                       "context",
-	log + "WithHidden":                 "context",
-	log + "Without":                    "context",
-	log + "WithoutHidden":              "context",
-	social + "Fake":                    "context",
-	social + "FakeDenied":              "context",
-	"go.laravel.com/event.Muted":       "context",
-	"go.laravel.com/factory.WithFaker": "context",
-	"go.laravel.com/head.NewContext":   "context",
-	"go.laravel.com/search.Muted":      "context",
-	"go.laravel.com/vite.WithCSPNonce": "context",
-	"(*go.laravel.com.App).Context":    "context",
-	"(*go.laravel.com/db.DB).Context":  "context",
+// A Builder is a function whose only effect is its result.
+type Builder struct {
+	// Returns is the word for what it returns, such as "router".
+	Returns string
+	// Makes says that it makes a value, and isn't given one that it could change.
+	Makes bool
+	// Answers says that it makes a *web.Response, which is sent only when a handler
+	// returns it, or an error, as web.JSON and queue.Release do. It never gives nil, as a check would.
+	Answers bool
+	// Refuses says that it may panic for a value that isn't nil, as db.Connection does
+	// for a name that isn't configured. Code may call it to see whether it does.
+	Refuses bool
+	// Calls are the places of the arguments that it calls.
+	Calls []int
 }
 
-// refusing are those that panic for more than a nil, and otherwise do nothing else
-// either, such as Connection for a name that isn't configured. Code may call one to
-// check that it doesn't, and says so with _ =, which has no report.
-var refusing = map[string]string{
-	db + "Connection": "context",
-	db + "Writer":     "context",
-}
-
-// Run reports each call of a builder in a statement that drops its result.
+// Run reports each call of a builder in a statement that drops its result, or that
+// gives it to a variable that nothing reads.
 func Run(pass *analysis.Pass) {
+	runUnread(pass)
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	statements := []ast.Node{(*ast.ExprStmt)(nil), (*ast.AssignStmt)(nil), (*ast.GoStmt)(nil), (*ast.DeferStmt)(nil)}
-	in.Preorder(statements, func(n ast.Node) {
+	in.WithStack(statements, func(n ast.Node, push bool, stack []ast.Node) bool {
+		if !push {
+			return false
+		}
+		_, assigned := n.(*ast.AssignStmt)
 		for _, e := range dropped(n) {
 			call, ok := ast.Unparen(e).(*ast.CallExpr)
 			if !ok {
 				continue
 			}
-			fn := typeutil.StaticCallee(pass.TypesInfo, call)
-			if fn == nil {
+			fn, b, ok := called(pass, call)
+			if !ok || meant(pass, call, assigned) || !quiet(pass, call, fn, b) {
 				continue
 			}
-			returned, ok := builders[fn.FullName()]
-			if _, assigned := n.(*ast.AssignStmt); !ok && !assigned {
-				returned, ok = refusing[fn.FullName()]
-			}
-			if ok {
-				pass.ReportRangef(call, "%s returns a new %s and leaves the old one as it was, so this call has no effect: use the %[2]s it returns", fn.Name(), returned)
+			switch {
+			case b.Answers:
+				fix := ""
+				if returned(pass, call, stack) {
+					fix = ": return the " + b.Returns
+				}
+				pass.ReportRangef(call, "%s only returns %s, so this call has no effect, and the code after it runs%s", fn.Name(), answers[b.Returns], fix)
+			case b.Makes:
+				pass.ReportRangef(call, "%s only returns a new %s, so this call has no effect: use the %[2]s it returns", fn.Name(), b.Returns)
+			default:
+				pass.ReportRangef(call, "%s returns a new %s and leaves the old one as it was, so this call has no effect: use the %[2]s it returns", fn.Name(), b.Returns)
 			}
 		}
+
+		return true
 	})
+}
+
+// meant says whether code may drop a result on purpose: to see that the framework
+// doesn't refuse a value with a panic, which _ = says, or that it does, or that the old
+// value stays as it was, as a test may.
+func meant(pass *analysis.Pass, call *ast.CallExpr, assigned bool) bool {
+	test := strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_test.go")
+
+	return test && assigned || (test || assigned) && refuses(pass, call)
+}
+
+// refuses says whether a builder in an expression may refuse its value: the call itself,
+// one before it in the chain, one in an argument, or one in a function that it is given.
+func refuses(pass *analysis.Pass, e ast.Expr) bool {
+	may := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok {
+			_, b, _ := called(pass, call)
+			may = may || b.Refuses
+		}
+
+		return !may
+	})
+
+	return may
+}
+
+// returned says whether the function around a statement can return what a call gives, the
+// last node of stack being the statement. After go or defer, it has gone on by then.
+func returned(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) bool {
+	switch stack[len(stack)-1].(type) {
+	case *ast.GoStmt, *ast.DeferStmt:
+		return false
+	}
+	var results *types.Tuple
+	for _, n := range stack {
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			results = pass.TypesInfo.Defs[n.Name].(*types.Func).Signature().Results()
+		case *ast.FuncLit:
+			results = pass.TypesInfo.TypeOf(n).(*types.Signature).Results()
+		}
+	}
+
+	return results.Len() > 0 && types.Identical(results.At(results.Len()-1).Type(), pass.TypesInfo.TypeOf(call))
+}
+
+// answers are what a function that Answers returns, by its word.
+var answers = map[string]string{"error": "an error", "response": "a response and doesn't send it"}
+
+// called is the builder that a call names.
+func called(pass *analysis.Pass, call *ast.CallExpr) (*types.Func, Builder, bool) {
+	fn := typeutil.StaticCallee(pass.TypesInfo, call)
+	if fn == nil || fn.Pkg() == nil || !strings.HasPrefix(fn.Pkg().Path(), "go.laravel.com") {
+		return nil, Builder{}, false
+	}
+	b, ok := Builders[fn.Origin().FullName()]
+
+	return fn, b, ok
+}
+
+// quiet says whether the functions that a builder calls, such as that of
+// WhereGroup, are written in the call and have no effect either.
+func quiet(pass *analysis.Pass, call *ast.CallExpr, fn *types.Func, b Builder) bool {
+	if len(b.Calls) == 0 || len(call.Args) == 0 {
+		return true
+	}
+	// (*db.Query).WhereGroup(q, f) is given its receiver first.
+	first := 0
+	if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok {
+		if s := pass.TypesInfo.Selections[sel]; s != nil && s.Kind() == types.MethodExpr {
+			first = 1
+		}
+	}
+	if _, several := pass.TypesInfo.TypeOf(call.Args[0]).(*types.Tuple); several {
+		return false
+	}
+	last := first + fn.Signature().Params().Len() - 1
+	for _, place := range b.Calls {
+		for i := first + place; i < len(call.Args) && (i == first+place || i > last); i++ {
+			lit, ok := ast.Unparen(call.Args[i]).(*ast.FuncLit)
+			if !ok || !harmlessly(pass, lit) {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
+// harmlessly says whether a function literal only makes what it returns: what it
+// assigns to is its own, and what it calls has no effect.
+func harmlessly(pass *analysis.Pass, lit *ast.FuncLit) bool {
+	own := func(e ast.Expr) bool {
+		id, ok := e.(*ast.Ident)
+		if !ok {
+			return false
+		}
+		obj := pass.TypesInfo.ObjectOf(id)
+
+		return obj == nil || lit.Pos() <= obj.Pos() && obj.Pos() < lit.End()
+	}
+	ok := true
+	ast.Inspect(lit.Body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.SendStmt, *ast.GoStmt, *ast.DeferStmt, *ast.SelectStmt, *ast.RangeStmt:
+			ok = false
+		case *ast.UnaryExpr:
+			ok = ok && n.Op != token.ARROW
+		case *ast.IncDecStmt:
+			ok = ok && own(n.X)
+		case *ast.AssignStmt:
+			ok = ok && !slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool { return !own(e) })
+		case *ast.CallExpr:
+			if !pass.TypesInfo.Types[n.Fun].IsType() {
+				fn, b, known := called(pass, n)
+				ok = ok && known && quiet(pass, n, fn, b)
+			}
+		}
+
+		return ok
+	})
+
+	return ok
 }
 
 // dropped are the expressions of a statement whose values it drops.

@@ -32,6 +32,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/route/params"
+	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 	"github.com/mpyw/laravel-go-lint/internal/route/table"
 )
@@ -348,10 +349,10 @@ type ownCall struct {
 
 // read reads a package's named routes and its calls. Those of the framework's
 // own packages aren't read: resource.go names the routes of a Resource, which
-// Name can't tell.
+// Name can't tell. A package that doesn't reach the framework has none.
 func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 	p.Path = pass.Pkg.Path()
-	if p.Path == laravel || strings.HasPrefix(p.Path, laravel+"/") {
+	if p.Path == laravel || strings.HasPrefix(p.Path, laravel+"/") || !pathvalue.Reaches(pass.Pkg) {
 		return p, nil
 	}
 	// functions has the function that each parameter of a function is given
@@ -474,12 +475,10 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 // application gives its router to: the fields Web, API, and Bare of
 // laravel.Routes (laravel.go:376-387).
 func takesRouter(fn *types.Func) bool {
-	var shape []string
-	for v := range fn.Signature().Params().Variables() {
-		shape = append(shape, types.TypeString(v.Type(), nil))
-	}
+	params := fn.Signature().Params()
 
-	return fn.Signature().Results().Len() == 0 && slices.Equal(shape, []string{"*" + laravel + "/routing.Router", "*" + laravel + "/config.Config"})
+	return fn.Signature().Results().Len() == 0 && params.Len() == 2 &&
+		types.TypeString(params.At(0).Type(), nil) == "*"+laravel+"/routing.Router" && types.TypeString(params.At(1).Type(), nil) == "*"+laravel+"/config.Config"
 }
 
 const (

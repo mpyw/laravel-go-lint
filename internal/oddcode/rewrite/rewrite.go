@@ -411,6 +411,7 @@ type Variant struct {
 // helpers are the declarations that each variant has in a file of its own.
 const helpers = `
 func odd[A any](a A) A { return a }
+func oddly[A any](f func() A) A { return f() }
 func odd2[A, B any](a A, b B) (A, B) { return a, b }
 func odd3[A, B, C any](a A, b B, c C) (A, B, C) { return a, b, c }
 func odd4[A, B, C, D any](a A, b B, c C, d D) (A, B, C, D) { return a, b, c, d }
