@@ -85,6 +85,12 @@ var Migrations = []db.Migration{
 		}
 		return nil
 	}},
+	{Name: "after_another_check", Run: func(c context.Context) (err error) {
+		if canceled := context.Canceled; canceled != nil {
+			return schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() }) // want "^Online makes this migration fail on PostgreSQL, since PostgreSQL can't build an index online in a transaction: move the index to a migration of its own, with NoTransaction: true$"
+		}
+		return nil
+	}},
 	{Name: "after_a_drop", Run: func(c context.Context) (err error) {
 		err = schema.DropIfExists(c, "tags")
 		if err != nil {

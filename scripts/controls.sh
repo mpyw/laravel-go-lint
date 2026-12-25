@@ -4084,7 +4084,7 @@ control "a result in parentheses is another one" internal/database/online/online
     's/return ast\.Unparen\(e\) == alter/return e == alter/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "any if of a migration checks its table" internal/database/online/online.go \
-    's/ \|\| !is\(set\.Rhs\[0\]\)//' \
+    's/!is\(set\.Rhs\[0\]\)/set == nil/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "an if without a call checks a table" internal/database/online/online.go \
     's/if !ok \|\| !is\(set/if !is(set/' \
@@ -4093,10 +4093,10 @@ control "what runs in an else keeps its transaction" internal/database/online/on
     's/ \|\| first\.Else != nil//' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "what runs after a check keeps its transaction" internal/database/online/online.go \
-    's/ \|\| len\(body\.List\) != 2//' \
+    's/return ok && len\(last\.Results\) == 1 && null\(last\.Results\[0\]\)/return last == nil || len(last.Results) == 1 \&\& null(last.Results[0])/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "what runs when an index is built keeps its transaction" internal/database/online/online.go \
-    's/ \|\| cond\.Op != token\.NEQ//' \
+    's/cond\.Op != token\.NEQ/cond.Op == token.ILLEGAL/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a migration returns nil whatever it returns" internal/database/online/online.go \
     's/ && null\(last\.Results\[0\]\)//' \
@@ -4174,7 +4174,7 @@ control "a seeder without keys has them" internal/database/seeders/seeders.go \
     's/if !ok \{\n\t\t\treturn "", nil/if !ok \&\& len(lit.Elts) == 0 {\n\t\t\treturn "", nil/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a seeder is reported at its list" internal/database/seeders/seeders.go \
-    's/ReportRangef\(entry,/ReportRangef(lit,/' \
+    's/ReportRangef\(entry,/ReportRangef(elts[0],/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control --in-place "a column's place in a new table has no want" testdata/database/placed/placed.go \
     's/(t\.Text\("a"\)\.After\("id"\) \}\)) \/\/ want[^\n]*/$1/' \

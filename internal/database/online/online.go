@@ -169,13 +169,14 @@ func (r reader) only(body *ast.BlockStmt, alter *ast.CallExpr) bool {
 		return slices.ContainsFunc(first.Results, is)
 	case *ast.IfStmt:
 		set, ok := first.Init.(*ast.AssignStmt)
-		if !ok || !is(set.Rhs[0]) || first.Else != nil || len(body.List) != 2 {
+		if !ok || !is(set.Rhs[0]) || first.Else != nil {
 			return false
 		}
 		cond, ok := ast.Unparen(first.Cond).(*ast.BinaryExpr)
 		if !ok || cond.Op != token.NEQ || !null(cond.Y) {
 			return false
 		}
+		// A function with a result has more than an if without an else.
 		last, ok := body.List[1].(*ast.ReturnStmt)
 
 		return ok && len(last.Results) == 1 && null(last.Results[0])
