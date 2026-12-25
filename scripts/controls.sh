@@ -4055,7 +4055,7 @@ control "a parameter that a handler reads twice has two reports" internal/route/
     go test -count=1 ./routetable
 control "a report on another package's route is there" internal/route/handler/handler.go \
     's/if s\.Package == own\.Path \{/if s.at != nil {/' \
-    go test -count=1 ./routetable
+    go test -count=1 -run TestReportsAreInTheirPackage ./internal/route/handler
 control "a route that the framework refuses has no parameters" internal/route/handler/handler.go \
     's/uri\.Paths\(m\.domain, m\.path\)\n\t\t\tif !ok \{/uri.Paths(m.domain, m.path)\n\t\t\tif !ok \&\& false {/' \
     go test -count=1 ./routetable

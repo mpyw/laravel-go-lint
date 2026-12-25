@@ -20,19 +20,8 @@ import (
 // package must also have the handlers that it imports only through another. The analyzer's own
 // test can't tell, since its driver gives a package the facts of all that it imports.
 func TestFactHasTheHandlersOfIndirectImports(t *testing.T) {
-	dir, err := filepath.Abs("../../../testdata")
-	if err != nil {
-		t.Fatal(err)
-	}
-	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: dir}, "example.com/app/route/handled/sites")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if packages.PrintErrors(pkgs) > 0 {
-		t.Fatal("package sites doesn't build")
-	}
 	const blog = "example.com/app/route/handled/blog"
-	fact := factOf(t, pkgs[0])
+	fact, _ := factOf(t, load(t, "sites"))
 	fact.AFact()
 	if !slices.ContainsFunc(fact.Packages, func(p handler.Package) bool {
 		return p.Path == blog && slices.ContainsFunc(p.Readers, func(r reads.Reader) bool { return r.Name == blog+".Show" && r.Reads[0].Name == "post" })
@@ -41,18 +30,53 @@ func TestFactHasTheHandlersOfIndirectImports(t *testing.T) {
 	}
 }
 
+// A driver that runs in one process may give a package the facts of another as they are, with
+// where its routes are. That place is in another package, so no report may be there. The
+// analyzer's own test can't tell, since its driver encodes each fact.
+func TestReportsAreInTheirPackage(t *testing.T) {
+	pkg := load(t, "mounts")
+	_, reports := factOf(t, pkg)
+	if len(reports) == 0 {
+		t.Error("package mounts has no reports")
+	}
+	for _, report := range reports {
+		if file := pkg.Fset.Position(report.Pos).Filename; !slices.Contains(pkg.GoFiles, file) {
+			t.Errorf("a report of package mounts is in %s: %s", file, report.Message)
+		}
+	}
+}
+
+// load loads a package of the fixtures of handlers.
+func load(t *testing.T, name string) *packages.Package {
+	t.Helper()
+	dir, err := filepath.Abs("../../../testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: dir}, "example.com/app/route/handled/"+name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if packages.PrintErrors(pkgs) > 0 {
+		t.Fatalf("package %s doesn't build", name)
+	}
+
+	return pkgs[0]
+}
+
 // factOf runs the analyzer on a package of the fixtures as go vet does, after those that it
-// imports.
-func factOf(t *testing.T, pkg *packages.Package) *handler.Fact {
+// imports, and returns its fact and its reports.
+func factOf(t *testing.T, pkg *packages.Package) (*handler.Fact, handler.Reports) {
 	t.Helper()
 	var direct []analysis.PackageFact
 	for path, imported := range pkg.Imports {
 		if strings.HasPrefix(path, "example.com/app/") {
-			direct = append(direct, analysis.PackageFact{Package: imported.Types, Fact: factOf(t, imported)})
+			fact, _ := factOf(t, imported)
+			direct = append(direct, analysis.PackageFact{Package: imported.Types, Fact: fact})
 		}
 	}
 	exported := &handler.Fact{}
-	_, err := handler.Analyzer.Run(&analysis.Pass{
+	reports, err := handler.Analyzer.Run(&analysis.Pass{
 		Analyzer:          handler.Analyzer,
 		Fset:              pkg.Fset,
 		Files:             pkg.Syntax,
@@ -66,5 +90,5 @@ func factOf(t *testing.T, pkg *packages.Package) *handler.Fact {
 		t.Fatal(err)
 	}
 
-	return exported
+	return exported, reports.(handler.Reports)
 }
