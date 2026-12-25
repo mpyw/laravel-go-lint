@@ -178,6 +178,14 @@ func Table() *Q { return &Q{} }
 // Refuse makes an error.
 func Refuse() error { return fmt.Errorf("no") }
 
+// Check may find nothing wrong.
+func Check(ok bool) error {
+	if ok {
+		return nil
+	}
+	return Refuse()
+}
+
 // Save returns an error too, and has an effect.
 func Save(q *Q) error { q.limit = nil; return nil }
 

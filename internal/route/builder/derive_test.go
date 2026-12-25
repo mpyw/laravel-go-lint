@@ -129,15 +129,17 @@ func derive(prog *ssa.Program, pkgs []*packages.Package, harmless map[string]map
 	out := derived{builders: map[string]Builder{}, others: map[string]string{}}
 	refuses := &panics{}
 	for fn, word := range copies {
-		out.add(read.get(fns[fn.FullName()]), fn, Builder{Returns: word, Refuses: refuses.may(fns[fn.FullName()])})
+		b := Builder{Returns: word, Answers: alwaysAnswers(fn, fns[fn.FullName()]), Refuses: refuses.may(fns[fn.FullName()])}
+		out.add(read.get(fns[fn.FullName()]), fn, b)
 	}
 	for fn, word := range makers {
 		e := read.get(fns[fn.FullName()])
-		if word == "error" && len(e.does)+len(e.changes) > 0 {
-			// Most functions that return an error do something that may fail.
+		if word == "error" && (len(e.does)+len(e.changes) > 0 || !alwaysAnswers(fn, fns[fn.FullName()])) {
+			// Most functions that return an error do something that may fail, or check it.
 			continue
 		}
-		out.add(e, fn, Builder{Returns: word, Makes: true, Refuses: refuses.may(fns[fn.FullName()])})
+		b := Builder{Returns: word, Makes: true, Answers: alwaysAnswers(fn, fns[fn.FullName()]), Refuses: refuses.may(fns[fn.FullName()])}
+		out.add(e, fn, b)
 	}
 	for name, effects := range harmless {
 		for what := range effects {
@@ -176,9 +178,28 @@ func (d derived) add(e *effect, fn *types.Func, b Builder) {
 	for _, place := range slices.Sorted(maps.Keys(e.calls)) {
 		b.Calls = append(b.Calls, place-receiver)
 	}
-	result := types.TypeString(fn.Signature().Results().At(0).Type(), nil)
-	b.Answers = receiver == 0 && (result == "error" || result == "*go.laravel.com/web.Response")
 	d.builders[fn.FullName()] = b
+}
+
+// answerTypes are what a function returns that does something only when the function
+// around the call returns it too.
+var answerTypes = []string{"error", "*go.laravel.com/web.Response"}
+
+// alwaysAnswers says whether a function always makes one. One that may give nil is a check,
+// such as broadcast.ValidateSocket, after which the code has to go on.
+func alwaysAnswers(fn *types.Func, body *ssa.Function) bool {
+	if fn.Signature().Recv() != nil || !slices.Contains(answerTypes, types.TypeString(fn.Signature().Results().At(0).Type(), nil)) {
+		return false
+	}
+	for _, b := range body.Blocks {
+		if ret, ok := b.Instrs[len(b.Instrs)-1].(*ssa.Return); ok {
+			if c, ok := ret.Results[0].(*ssa.Const); ok && c.IsNil() {
+				return false
+			}
+		}
+	}
+
+	return true
 }
 
 // candidates are the exported functions whose one result has the type of the receiver,

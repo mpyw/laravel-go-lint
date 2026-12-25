@@ -4677,6 +4677,9 @@ control "a panic for a value is none" internal/route/builder/effects_test.go \
 control "a panic for nil refuses a value" internal/route/builder/effects_test.go \
     's/if !forNil\(b\) \{/if true {/' \
     go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a check that may give nil has to be returned" internal/route/builder/derive_test.go \
+    's/ok && c\.IsNil\(\)/ok \&\& false \&\& c.IsNil()/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
 control --in-place "a dropped query has no want" testdata/route/builder/queries.go \
     's/(func\(q \*db\.Query\) \{ q\.Where\("status", "=", "live"\) \},) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestADroppedQueryHasNoEffect ./oracle'
