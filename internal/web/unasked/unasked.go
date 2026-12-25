@@ -41,15 +41,20 @@ func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	var found []finding
 	var validated typeutil.Map
+	// any is whether a call may validate any form.
+	any := false
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if !push {
 			return true
 		}
 		name, t := formOf(pass.TypesInfo, n.(*ast.CallExpr))
 		switch {
-		case t == nil:
+		case name == "":
+		case asking[name] == "" && (t == nil || schema.HasTypeParam(t)):
+			any = true
 		case asking[name] == "":
 			validated.Set(t, true)
+		case t == nil:
 		case strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") || inMiddleware(pass.TypesInfo, stack):
 		case hasAuthorize(t):
 			found = append(found, finding{n, name, t})
@@ -62,7 +67,7 @@ func Run(pass *analysis.Pass) {
 		return
 	}
 	used, held := uses(pass.TypesInfo)
-	if held || validatesLater(pass.TypesInfo, in) {
+	if any || held || validatesLater(pass.TypesInfo, in, &validated) {
 		return
 	}
 	for _, f := range found {
@@ -78,8 +83,9 @@ func Run(pass *analysis.Pass) {
 }
 
 // validatesLater reports whether the package takes a method that validates a form
-// as a value, which may then run for any form.
-func validatesLater(info *types.Info, in *inspector.Inspector) bool {
+// as a value, which may then run for any form. One with a type argument, such as
+// r.Validate[Post], runs for that form, which it adds to validated.
+func validatesLater(info *types.Info, in *inspector.Inspector, validated *typeutil.Map) bool {
 	found := false
 	in.WithStack([]ast.Node{(*ast.SelectorExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if !push {
@@ -90,20 +96,24 @@ func validatesLater(info *types.Info, in *inspector.Inspector) bool {
 			return true
 		}
 		name := strings.TrimPrefix(fn.Origin().FullName(), request)
-		if _, takes := forms[name]; !takes || asking[name] != "" {
+		place, takes := forms[name]
+		if !takes || asking[name] != "" {
 			return true
 		}
-		// What calls it where it is stands around it, and around its type
-		// argument and parentheses.
+		if place < 0 {
+			t := info.Instances[n.(*ast.SelectorExpr).Sel].TypeArgs.At(0)
+			validated.Set(t, true)
+			found = found || schema.HasTypeParam(t)
+
+			return true
+		}
+		// What calls it where it is stands around it and its parentheses.
 		at := len(stack) - 1
 		for {
-			switch stack[at-1].(type) {
-			case *ast.IndexExpr, *ast.ParenExpr:
-				at--
-				continue
+			if _, ok := stack[at-1].(*ast.ParenExpr); !ok {
+				break
 			}
-
-			break
+			at--
 		}
 		call, called := stack[at-1].(*ast.CallExpr)
 		found = found || !called || call.Fun != stack[at]

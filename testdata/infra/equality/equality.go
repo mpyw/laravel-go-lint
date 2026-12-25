@@ -109,6 +109,12 @@ var Comparisons = []Comparison{
 		return line == before // want `^== takes two equal values of equality\.Line .* in Amount holds$`
 	},
 	func(a, b numeric.Decimal) bool {
+		var kept, last struct{ before Line }
+		line := Line{Amount: a}
+		kept.before, last.before = line, Line{Amount: b}
+		return line == last.before // want `^== takes two equal values of equality\.Line .* in Amount holds$`
+	},
+	func(a, b numeric.Decimal) bool {
 		before := a
 		a = b
 		return a == before // want `: write a\.Equal\(before\)$`
@@ -251,6 +257,18 @@ var Snapshots = []func(line Line, edit func(*Line)) (changed bool){
 		var before = *at
 		edit(at)
 		return !(before == (*at))
+	},
+	func(line Line, edit func(*Line)) bool {
+		var before Line
+		before = line
+		edit(&line)
+		return line != before
+	},
+	func(line Line, edit func(*Line)) bool {
+		var kept struct{ before Line }
+		(kept.before) = line
+		edit(&line)
+		return line != kept.before
 	},
 }
 

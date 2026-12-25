@@ -198,7 +198,10 @@ func (r reader) refused(in transaction, loop *ast.RangeStmt) (queries []ast.Node
 	var visit func(n ast.Node) bool
 	visit = func(n ast.Node) bool {
 		switch n := n.(type) {
-		case *ast.FuncLit, *ast.GoStmt, *ast.DeferStmt:
+		case *ast.DeferStmt:
+			// It runs after the loop.
+			return false
+		case *ast.FuncLit, *ast.GoStmt:
 			// Its queries may run once the loop has ended, but what it says of
 			// the error may decide what runs before.
 			unsure = r.uses(n, failure) || unsure

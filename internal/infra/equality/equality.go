@@ -41,7 +41,7 @@ var comparers = map[string]comparer{
 // Run reports each comparison of two values that hold a Decimal, and each map with such
 // a key.
 func Run(pass *analysis.Pass) {
-	c := checker{pass, map[*types.Var]ast.Expr{}}
+	c := checker{pass, map[*types.Var]ast.Expr{}, map[copied]bool{}}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.ValueSpec)(nil), (*ast.AssignStmt)(nil)}, func(n ast.Node) {
 		var names []ast.Expr
@@ -56,6 +56,9 @@ func Run(pass *analysis.Pass) {
 			names, values = n.Lhs, n.Rhs
 		}
 		for i, name := range names {
+			if len(values) == len(names) {
+				c.copies[c.copy(name, values[i])] = true
+			}
 			id, ok := name.(*ast.Ident)
 			if !ok {
 				continue
@@ -99,6 +102,30 @@ type checker struct {
 	// starts has the value that each variable is declared with, or nil for one that is
 	// declared without a value.
 	starts map[*types.Var]ast.Expr
+	copies map[copied]bool
+}
+
+// A copied is an assignment of the value of from to to, a variable or a part of one. The code of
+// each says which one it is.
+type copied struct {
+	of       types.Object
+	to, from string
+}
+
+func (c checker) copy(to, from ast.Expr) copied {
+	return copied{c.root(to), types.ExprString(ast.Unparen(to)), types.ExprString(ast.Unparen(from))}
+}
+
+// root is the variable that e is, or is a field of, or nil.
+func (c checker) root(e ast.Expr) types.Object {
+	switch e := ast.Unparen(e).(type) {
+	case *ast.Ident:
+		return c.pass.TypesInfo.ObjectOf(e)
+	case *ast.SelectorExpr:
+		return c.root(e.X)
+	}
+
+	return nil
 }
 
 // compare reports at the code that compares x with y, which what names. There is no
@@ -113,7 +140,7 @@ func (c checker) compare(at ast.Node, what string, x, y ast.Expr) {
 	if types.IsInterface(t) {
 		t = other
 	}
-	if path, _ := find(t); path != "" && (c.copied(x, y) || c.copied(y, x)) {
+	if path, _ := find(t); path != "" && (c.copies[c.copy(x, y)] || c.copies[c.copy(y, x)]) {
 		return
 	}
 	fix := ""
@@ -129,18 +156,6 @@ func (c checker) compare(at ast.Node, what string, x, y ast.Expr) {
 		}
 	}
 	c.report(at, what, t, fix)
-}
-
-// copied reports whether x is a variable that starts with the value of y.
-func (c checker) copied(x, y ast.Expr) bool {
-	id, ok := ast.Unparen(x).(*ast.Ident)
-	if !ok {
-		return false
-	}
-	v, _ := c.pass.TypesInfo.Uses[id].(*types.Var)
-	start := c.starts[v]
-
-	return start != nil && types.ExprString(ast.Unparen(start)) == types.ExprString(ast.Unparen(y))
 }
 
 // runs reports whether e calls a function or receives from a chan. A switch does that

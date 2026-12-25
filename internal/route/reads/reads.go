@@ -7,7 +7,6 @@ import (
 	"cmp"
 	"fmt"
 	"go/ast"
-	"go/constant"
 	"go/token"
 	"go/types"
 	"maps"
@@ -17,8 +16,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/route/need"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
-	"github.com/mpyw/laravel-go-lint/internal/route/table"
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
@@ -173,12 +172,13 @@ func (f *Finder) function(fn *ast.FuncType, body *ast.BlockStmt) (reader Reader)
 	}
 	w := &walk{Finder: f, request: v}
 	w.block(body.List, true)
+	info := f.pass.TypesInfo
 	optional := map[string]bool{}
 	for i, s := range w.sources {
 		plain := s.reads[0].Func == "PathValue"
 		needed, carried := f.fails(body, s.call)
 		if plain {
-			needed, carried = !f.optional(body, s.call), false
+			needed, carried = need.Text(info, body, s.call), false
 		}
 		for j := range s.reads {
 			w.sources[i].reads[j].Carried = carried && s.certain
@@ -279,7 +279,7 @@ func (w *walk) some(certain bool, nodes ...ast.Node) {
 // response.
 func (w *walk) leaves(stmt ast.Stmt) bool {
 	if branch, ok := stmt.(*ast.IfStmt); ok && branch.Else == nil {
-		if value := w.present(branch.Cond, token.NEQ); value != nil && fault(w.pass.TypesInfo.TypeOf(value)) {
+		if value := w.present(branch.Cond, token.NEQ); value != nil && need.Fault(w.pass.TypesInfo.TypeOf(value)) {
 			return false
 		}
 	}
@@ -306,26 +306,6 @@ func (f *Finder) present(cond ast.Expr, op token.Token) ast.Expr {
 	}
 
 	return compared.X
-}
-
-func isError(t types.Type) bool { return types.Identical(t, types.Universe.Lookup("error").Type()) }
-
-// refused are the errors for which a body leaves.
-func (f *Finder) refused(body *ast.BlockStmt) map[types.Object]bool {
-	refused := map[types.Object]bool{}
-	ast.Inspect(body, func(n ast.Node) bool {
-		branch, ok := n.(*ast.IfStmt)
-		if !ok || !slices.ContainsFunc(branch.Body.List, leaving) {
-			return true
-		}
-		if id, ok := f.present(branch.Cond, token.NEQ).(*ast.Ident); ok && isError(f.pass.TypesInfo.TypeOf(id)) {
-			refused[f.pass.TypesInfo.ObjectOf(id)] = true
-		}
-
-		return true
-	})
-
-	return refused
 }
 
 // call adds what a call reads: a parameter, or what the function that is given the request
@@ -441,30 +421,17 @@ func given(info *types.Info, stmt ast.Stmt, is func(e ast.Expr) bool) types.Obje
 		return nil
 	}
 	v := named(info, assign.Lhs[len(assign.Lhs)-1])
-	if v == nil || !fault(v.Type()) {
+	if v == nil || !need.Fault(v.Type()) {
 		return nil
 	}
 
 	return v
 }
 
-// fault reports whether a value of type t, when it isn't nil, says that a function failed: an
-// error, or a response in place of the handler's.
-func fault(t types.Type) bool {
-	return types.Implements(t, types.Universe.Lookup("error").Type().Underlying().(*types.Interface)) || types.TypeString(t, nil) == "*"+laravel+"/web.Response"
-}
-
 // refuses reports whether a statement leaves with an error, or a response, whenever err isn't
 // nil, and does nothing else.
 func refuses(info *types.Info, branch *ast.IfStmt, err types.Object) bool {
-	var absent func(e ast.Expr) bool
-	absent = func(e ast.Expr) bool {
-		compared, ok := ast.Unparen(e).(*ast.BinaryExpr)
-
-		return ok && (compared.Op == token.LOR && (absent(compared.X) || absent(compared.Y)) ||
-			compared.Op == token.NEQ && named(info, compared.X) == err && info.Types[compared.Y].IsNil())
-	}
-	if !absent(branch.Cond) || len(branch.Body.List) == 0 {
+	if !need.Failed(info, branch.Cond, err) || len(branch.Body.List) == 0 {
 		return false
 	}
 	last, ok := branch.Body.List[len(branch.Body.List)-1].(*ast.ReturnStmt)
@@ -477,90 +444,5 @@ func refuses(info *types.Info, branch *ast.IfStmt, err types.Object) bool {
 		}
 	}
 
-	return fault(info.TypeOf(last.Results[len(last.Results)-1]))
-}
-
-// optional reports whether a function goes on when the text that a call of PathValue reads is
-// empty: it compares a value from it with "" or 0, or goes on after the error of one.
-func (f *Finder) optional(body *ast.BlockStmt, call *ast.CallExpr) bool {
-	info := f.pass.TypesInfo
-	from := map[types.Object]bool{}
-	refused := f.refused(body)
-	mentions := func(n ast.Node) bool {
-		found := false
-		ast.Inspect(n, func(n ast.Node) bool {
-			id, ok := n.(*ast.Ident)
-			found = found || n == call || ok && from[info.Uses[id]]
-
-			return !found
-		})
-
-		return found
-	}
-	hold := func(names, values []ast.Expr) {
-		for i, value := range values {
-			if !mentions(value) {
-				continue
-			}
-			// When the function leaves for the error, the other values are of a read
-			// that found something.
-			last, ok := ast.Unparen(names[len(names)-1]).(*ast.Ident)
-			fails := ok && refused[info.ObjectOf(last)]
-			for j, e := range names {
-				if id, ok := ast.Unparen(e).(*ast.Ident); ok && id.Name != "_" && (len(values) == 1 || i == j) && (!fails || id == last) {
-					from[info.ObjectOf(id)] = true
-				}
-			}
-		}
-	}
-	ast.Inspect(body, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.AssignStmt:
-			hold(n.Lhs, n.Rhs)
-		case *ast.ValueSpec:
-			var names []ast.Expr
-			for _, id := range n.Names {
-				names = append(names, id)
-			}
-			hold(names, n.Values)
-		}
-
-		return true
-	})
-	nothing := func(e ast.Expr) bool {
-		value := info.Types[e].Value
-
-		return value != nil && (value.ExactString() == `""` || constant.Compare(constant.ToFloat(value), token.EQL, constant.MakeFloat64(0)))
-	}
-	found := false
-	ast.Inspect(body, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.BinaryExpr:
-			err := f.present(n, token.EQL)
-			found = found || nothing(n.Y) && mentions(n.X) || nothing(n.X) && mentions(n.Y) || err != nil && isError(info.TypeOf(err)) && mentions(err)
-		case *ast.IfStmt:
-			err := f.present(n.Cond, token.NEQ)
-			found = found || err != nil && isError(info.TypeOf(err)) && mentions(err) && !slices.ContainsFunc(n.Body.List, leaving)
-		case *ast.CaseClause:
-			// The value of the switch is most often the read.
-			found = found || slices.ContainsFunc(n.List, nothing)
-		case *ast.CallExpr:
-			fn := table.Function(info, n.Fun)
-			found = found || fn != nil && fn.FullName() == "cmp.Or" && slices.ContainsFunc(n.Args, func(e ast.Expr) bool { return mentions(e) })
-		}
-
-		return !found
-	})
-
-	return found
-}
-
-// leaving reports whether a statement goes on elsewhere, as the last one of a block may.
-func leaving(stmt ast.Stmt) bool {
-	switch stmt.(type) {
-	case *ast.ReturnStmt, *ast.BranchStmt:
-		return true
-	}
-
-	return false
+	return need.Fault(info.TypeOf(last.Results[len(last.Results)-1]))
 }
