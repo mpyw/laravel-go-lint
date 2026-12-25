@@ -114,7 +114,7 @@ func parts(v reflect.Value) []reflect.Value {
 	var out []reflect.Value
 	switch v.Kind() {
 	case reflect.Struct:
-		if path := v.Type().PkgPath(); path != "" && path != "go.laravel.com/validation" && !strings.HasSuffix(path, "/forms") {
+		if path := v.Type().PkgPath(); path != "" && path != "go.laravel.com/validation" && !strings.Contains(path, "/app/forms") {
 			return nil
 		}
 		for i := range v.NumField() {
