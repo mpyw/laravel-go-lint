@@ -32,6 +32,7 @@ Some analyzers use other words:
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
+| `dbmigrate`, on a column's place, on `Online`, and on seeders | The message is each database's, or the framework skips the seeder without one |
 | `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `searchmodel`, on a `SearchIndexed` that a search ignores, and `searchquery`, on a limit | The framework ignores the method or the limit, without a message |
@@ -81,6 +82,8 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 | A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |
+| A migration that `dbmigrate` says fails on MySQL or PostgreSQL | Pass on SQLite, and give that database the SQL that its manual rules out |
+| A seeder that `dbmigrate` reports | Never run it in `db:seed` |
 | A migration file that `dbmigrate` reports | Warn of it in `migrate:status`, in the same words |
 
 A call with several mistakes panics at the first. So each other mistake also has a case of its own.
@@ -123,6 +126,7 @@ The oracle runs each case of `authuser` in three requests: without a guard, as a
 | Check | What it shows |
 | --- | --- |
 | [Fixtures](../testdata/database) | The oracle builds each query of [`operator.go`](../testdata/database/operator/operator.go), [`list.go`](../testdata/database/list/list.go), [`rows.go`](../testdata/database/rows/rows.go), and [`embedding.go`](../testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](../testdata/database/destination/destination.go) and each write of [`write.go`](../testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](../testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](../testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](../testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](../testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| [Production databases](../testdata/oracle/production_test.go) | Each case of `placed` and `online` must pass on SQLite. The framework then writes its SQL for MySQL and MariaDB, or for PostgreSQL, to a driver that only records it: a case with a report must give a `create table` with a place, or a `create index concurrently` in a transaction, and one without must not. That the databases refuse these comes from their manuals. `db:seed` runs each list of `seeded`, and a seeder with a report must not run. |
 | [Cursors and slices](../testdata/oracle/cursor_test.go) | The framework runs each case of [`cursor`](../testdata/database/cursor) on a table with two rows: in `db.Transaction`, with `db:seed`, or as a migration. One with a report must fail in its words, and one without must pass. It runs each query of [`bound`](../testdata/database/bound) on SQLite, whose driver must refuse the slice of one with a report. What the drivers of the other databases do comes from reading them. |
 | [Transactions](../testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](../testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
 | Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |

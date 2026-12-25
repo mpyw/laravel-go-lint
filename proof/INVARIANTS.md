@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 285 |
+| Oracle | 288 |
 | Test | 112 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 462 |
+| Total | 465 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -392,7 +392,7 @@ The validation area, `go.laravel.com/validation` and its package `rule`. Fixture
 
 ## Q. Database queries and columns
 
-The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), a value that it can't read as a list (Q6 to Q9), a destination that rows can't be scanned into (Q10 to Q14), a value that it can't read as an embedding (Q15 to Q17), an update or delete on a query that can't take it (Q18 to Q22), a query in the loop of a cursor that holds its transaction (Q37 to Q41), a `db.Rows` that can't be written (Q42, Q43), and a slice that raw SQL binds to `in (?)` (Q44, Q45). The `dbmigrate` analyzer reports a column's default that the framework refuses (Q23 to Q26), and the mistakes in a list of migrations (Q27 to Q30). The `dbtransaction` analyzer reports a query outside the transaction around it (Q31). The `dbmigrate` analyzer also reports the calls that a blueprint refuses on every database (Q32 to Q36). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators, lists, and embeddings to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, three read one type, which Q9, Q14, and Q17 hold to it, the check of updates and deletes keeps six flags along a chain, from a table that Q22 holds to it, that of defaults reads the types of a value and its arguments, which Q26 holds to it, that of migrations walks a list once with the names before each entry, as the loop that Q30 holds it to does, that of a blueprint's calls counts the arguments of a call and looks for one method in a chain, which Q36 holds to it, and Q2 uses the readers of families A and B.
+The `dbquery` analyzer reports a constant operator that the query builder refuses (Q1 to Q5), a value that it can't read as a list (Q6 to Q9), a destination that rows can't be scanned into (Q10 to Q14), a value that it can't read as an embedding (Q15 to Q17), an update or delete on a query that can't take it (Q18 to Q22), a query in the loop of a cursor that holds its transaction (Q37 to Q41), a `db.Rows` that can't be written (Q42, Q43), and a slice that raw SQL binds to `in (?)` (Q44, Q45). The `dbmigrate` analyzer reports a column's default that the framework refuses (Q23 to Q26), and the mistakes in a list of migrations (Q27 to Q30). The `dbtransaction` analyzer reports a query outside the transaction around it (Q31). The `dbmigrate` analyzer also reports the calls that a blueprint refuses on every database (Q32 to Q36), a column that `Create` gives a place, which MySQL and MariaDB refuse (Q46), an index built online in a transaction, which PostgreSQL refuses (Q47), and a seeder that never runs (Q48). `go.laravel.com/db`'s builder keeps the first error of its chain (`db/query.go:217-224`), and each method that compiles the query returns it (`db/read.go:33`, `db/write.go:515`). `model.Builder` passes its operators, lists, and embeddings to a `db.Query`. Fixture paths are under `testdata/database/`. There is no Lean model: one check is a lookup in a list of nine strings, which Q3 holds to the source, three read one type, which Q9, Q14, and Q17 hold to it, the check of updates and deletes keeps six flags along a chain, from a table that Q22 holds to it, that of defaults reads the types of a value and its arguments, which Q26 holds to it, that of migrations walks a list once with the names before each entry, as the loop that Q30 holds it to does, that of a blueprint's calls counts the arguments of a call and looks for one method in a chain, which Q36 holds to it, those of a place, of an index built online, and of a seeder's name look for one method or one name, and Q2 uses the readers of families A and B.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -441,6 +441,9 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 | Q43 | The order in which `db.Rows` checks its rows and columns, where it reads the columns of a struct, and the words are the framework's. | Test | `TestWordsAreTheFrameworks` (`internal/database/rows`). Controls "the analyzer's words of db.Rows differ from the framework's". |
 | Q44 | A report on a slice says that raw SQL gives the whole slice to an `in (?)` as one value. The framework writes only a `db.Expr` in place of a `?`, and binds any other argument as one value (`db/expand.go:162`), on every database. What comes then is the driver's, so the report is in our words. Read in their source, the drivers of SQLite and MySQL refuse a slice, and pgx binds a nil one as NULL, which finds nothing. For any other, it or the database refuses the query, or the query finds nothing, unless the parameter's type is an array's or JSON's. So on PostgreSQL, `tags in (?)` with a slice for a column of an array works, as `tags = ?` does, and is reported all the same: this report can be of code that does what it is meant to. The slice isn't bytes, and neither its type nor a pointer to it has a method, so that it can't choose what it binds as. Its items are values that `db.In` can bind each on its own: basic ones, bytes, interfaces, and types with a `Value` or a `MarshalText` method. For any other, `db.In` is no fix, and there is no report. | Oracle | `TestASliceIsBoundAsOneValue` runs each case of `bound/bound.go` on SQLite: its driver must refuse the slice of one with a want, and one without must pass. The oracle has no other database. `bound/unsure.go` (analysistest only). Controls "a value that isn't a slice is a list", "a slice with a method is a list", "bytes are a list", "a list of what no driver binds is reported", "bytes are no item", "a type with a value of its own is no item", "a type with a text of its own is no item", "a method with type parameters gives a value to bind", "a list whose type isn't known is named", "a slice that the driver refuses has no want", "a list that passes has a want". |
 | Q45 | The slice is the value of a placeholder that is alone in an `in (?)` of constant SQL. The analyzer finds the placeholders as the framework does: not in quotes, and not as `??`. It is silent when their number isn't that of the values, since then it isn't known which gets the slice, on values given with `...`, and on every other shape, such as `= any(?)`, which is right on PostgreSQL. The functions that take SQL and its values, with their places, and how a placeholder is found are the framework's. | Test | `TestQueriesAreTheFrameworks`, `TestExpandIsTheFrameworks` (`internal/database/bound`), `bound/bound.go`, `bound/unsure.go`. Controls "raw SQL whose arguments one call gives is read", "values given as a slice are read", "SQL with more placeholders than values is read", "a list is reported at the SQL", "a slice is refused wherever it is bound", "a list of two placeholders is in (?)", "a list that starts with a value is in (?)", "IN in capitals is no list", "in (?) has no spaces in it", "a quoted question mark is a placeholder", "the operator ?? is two placeholders", "a function that takes raw SQL has no place", "a method that takes raw SQL has no place", "a call without variadic arguments hands them on". |
+| Q46 | A report on `After` or `First` in `Create` says that MySQL and MariaDB refuse the table. The framework writes the place into the column's definition whatever the statement is (`db/schema_grammar.go:425-430`), and their manuals have `FIRST` and `AFTER` in `ALTER TABLE` only, not in `CREATE TABLE`. SQLite and PostgreSQL get no place, so the call does nothing there. The report is in our words. The column is added to the function's own blueprint (Q33) in the same expression, and its place is a constant that isn't empty, since the framework writes none for `""`. An `After` of the blueprint has a report when its function, written in the call, adds a column to its own blueprint with a statement of its own. Without the place, the columns stand in the order of their calls. | Oracle | `placed/placed.go` (`Tables`), `placed.Unsure` (analysistest only). `TestAPlaceInANewTableIsInItsSQL` runs each case on SQLite, where it must pass, and reads the SQL that MySQL and MariaDB get from a driver that only records it. That they refuse it comes from their manuals. Controls "a column has no place in Alter", "one call gives a column and its place", "a column of another blueprint has a place in Create", "columns have no place in Alter", "an After without columns places some", "an empty name is a place", "a place in a variable is known", "a function of After in parentheses adds nothing", "a function given to After by its name is read", "a statement of any kind adds a column", "any call in After adds a column", "any method of a blueprint adds a column", "a column of any blueprint is added in After", "a method without a result adds a column", "what is chained to a column has no start", "a column is told to move without its place", "a column's place in a new table has no want". |
+| Q47 | A report on `Online` says that PostgreSQL refuses the migration. The framework writes `create index concurrently` there for every index but a primary key (`db/schema_grammar.go:299`, `:311-343`), and runs a migration in a transaction unless it has `NoTransaction` (`db/migrate.go:185-215`), where PostgreSQL refuses that. The other databases get a plain index. The report is in our words. The migration is a `db.Migration` with keys, whose `Run` is a literal or a function of the package, and whose own context `schema.Create` or `schema.Alter` is given, by its name and unchanged. The analyzer is silent on a function that calls a `Dialect` or an `InTransaction`, and in a package that mentions `NoTransaction` outside a literal. The report says to add `NoTransaction` only when the function does nothing but to build this one index and to return the error. Any other statement would lose the transaction, and an index that is built before a build that fails stays, so that the migration can't run again. The index of a new table needs no `Online`: no one else sees the table before the commit. | Oracle | `online/online.go` (`Migrations`), `online/unsure.go`, `online/set` (analysistest only). `TestAnIndexBuiltOnlineIsInATransaction` runs each case with a `db.Migrator` on SQLite, where it must pass, and on the recording driver as PostgreSQL. That PostgreSQL refuses it comes from the framework's docs (`docs/schema.md:458`) and PostgreSQL's. Controls "a list that gets NoTransaction later is read", "a function in parentheses is no migration", "a migration with NoTransaction has a transaction", "a NoTransaction in a variable is known", "a migration's function that is given is declared", "a migration that leaves its context out has one", "a function that two migrations share is read twice", "a function that asks for the database is read", "a function that asks for a transaction is read", "a context that a migration replaces is its transaction's", "a closure in a migration runs in its transaction", "the schema builder has the migration's transaction", "every function of the schema defines a table", "another connection has the migration's transaction", "a function that defines a table elsewhere is read", "an index of a new table needs Online", "a migration that does more loses its transaction", "a table that changes in more ways loses its transaction", "a result in parentheses is another one", "any if of a migration checks its table", "an if without a call checks a table", "what runs in an else keeps its transaction", "what runs after a check keeps its transaction", "what runs when an index is built keeps its transaction", "a migration returns nil whatever it returns", "a return without a value returns nil", "two statements build one index", "a loop builds one index", "a call that is given two indexes builds one", "an index of a blueprint that the function replaces is built", "a closure in a table's function builds an index", "any index is built online", "a primary key is built online", "an index of another blueprint is built online", "an index built online in a transaction has no want". |
+| Q48 | A report on a seeder says that it never runs. A run of seeders runs each name once (`laravel/seed.go:233-236`), and `CallSeeder`, `App.Seed`, and `db:seed` with a name find the first of the name (`:134`). The framework says nothing, so the report is in ours. The list is a `[]laravel.Seeder` written out as the value of a package's variable that the package itself doesn't use, or as a `Seeders`, or the arguments of one call of `Registrar.Seeders` (`laravel/package.go:229`), and both seeders have a constant name and a `Run`. When both name one function, the report says to remove the later one, since under a name of its own it would run twice. | Oracle | `seeded/seeded.go`, `seeded/unsure.go` (analysistest only). `TestASeederWithTheNameOfAnotherNeverRuns` runs `db:seed` with each list and counts the runs of each function. Controls "any method called Seeders registers seeders", "a package registers its seeders with any method", "a list given to Seeders is a seeder", "a list that the package chooses from is a list of seeders", "a test that reads a list uses it", "an application has no seeders", "a list of seeders in parentheses isn't read", "any list of names is of seeders", "an entry without a function is a seeder", "two functions are one", "two functions without a name are one", "one method of two values is one function", "a function of another package has no name", "a seeder's name in a variable is known", "a seeder without keys has them", "a seeder is reported at its list", "a seeder that never runs has no want". |
 
 ## R. Routes
 
@@ -3726,6 +3729,75 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the analyzer's words of a foreign key without a table differ from the framework's |
 | a full-text index fails in one way on every database |
 | a blueprint's want isn't what the framework says |
+| a column has no place in Alter |
+| one call gives a column and its place |
+| a column of another blueprint has a place in Create |
+| columns have no place in Alter |
+| an After without columns places some |
+| an empty name is a place |
+| a place in a variable is known |
+| a function of After in parentheses adds nothing |
+| a function given to After by its name is read |
+| a statement of any kind adds a column |
+| any call in After adds a column |
+| any method of a blueprint adds a column |
+| a column of any blueprint is added in After |
+| a method without a result adds a column |
+| what is chained to a column has no start |
+| a column is told to move without its place |
+| a list that gets NoTransaction later is read |
+| a function in parentheses is no migration |
+| a migration with NoTransaction has a transaction |
+| a NoTransaction in a variable is known |
+| a migration's function that is given is declared |
+| a migration that leaves its context out has one |
+| a function that two migrations share is read twice |
+| a function that asks for the database is read |
+| a function that asks for a transaction is read |
+| a context that a migration replaces is its transaction's |
+| a closure in a migration runs in its transaction |
+| the schema builder has the migration's transaction |
+| every function of the schema defines a table |
+| another connection has the migration's transaction |
+| a function that defines a table elsewhere is read |
+| an index of a new table needs Online |
+| a migration that does more loses its transaction |
+| a table that changes in more ways loses its transaction |
+| a result in parentheses is another one |
+| any if of a migration checks its table |
+| an if without a call checks a table |
+| what runs in an else keeps its transaction |
+| what runs after a check keeps its transaction |
+| what runs when an index is built keeps its transaction |
+| a migration returns nil whatever it returns |
+| a return without a value returns nil |
+| two statements build one index |
+| a loop builds one index |
+| a call that is given two indexes builds one |
+| any method called Seeders registers seeders |
+| a package registers its seeders with any method |
+| a list given to Seeders is a seeder |
+| an index of a blueprint that the function replaces is built |
+| a closure in a table's function builds an index |
+| any index is built online |
+| a primary key is built online |
+| an index of another blueprint is built online |
+| a list that the package chooses from is a list of seeders |
+| a test that reads a list uses it |
+| an application has no seeders |
+| a list of seeders in parentheses isn't read |
+| any list of names is of seeders |
+| an entry without a function is a seeder |
+| two functions are one |
+| two functions without a name are one |
+| one method of two values is one function |
+| a function of another package has no name |
+| a seeder's name in a variable is known |
+| a seeder without keys has them |
+| a seeder is reported at its list |
+| a column's place in a new table has no want |
+| an index built online in a transaction has no want |
+| a seeder that never runs has no want |
 | a list of any name is the application's |
 | an All of any type is a list of migrations |
 | a list of the package's tests is the application's |
@@ -4133,3 +4205,9 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR452 | A search by meaning of the query string's terms has a wrong report when a middleware refuses a request without them (SE14). |
 | MR453 | A `SearchIndexed` of a struct that embeds a builder through another struct, or beside one, isn't reported, though a search ignores it (SE16). Nor is the panic of the boot on one that embeds a pointer. |
 | MR454 | A `SearchIndex` with another signature isn't reported. The framework ignores it, and names the index after the table. |
+| MR470 | A column's place in `Create` isn't reported (Q46) when it is in a variable, when the column is, when the function of the blueprint's `After` is given by its name, or when that adds its columns only under a condition, in a variable, or with a method that returns none, such as `Timestamps` and `Morphs`. |
+| MR471 | An index built online in a transaction isn't reported (Q47) in a function that the migration calls, in a closure, on `db.SchemaBuilder`, on a context derived from the migration's, when the index is in a variable, in the function of `After`, or in a `db.Migration` without keys. |
+| MR472 | Nor is one in the function of a `db.Transaction` or a `WithoutForeignKeyConstraints`, where PostgreSQL refuses it too. `NoTransaction` doesn't help there. |
+| MR473 | A seeder with the name of an earlier one isn't reported (Q48) in a list that `append` makes, in one that its package uses, in a list in a function, in two calls of `Registrar.Seeders`, or without keys. An application's seeder with the name of a package's replaces it on purpose (`laravel/seed.go:123`). A `CallSeeder` or an `App.Seed` of an unknown name returns an error (`laravel/seed.go:140`, `:143`), which #10 lists. |
+| MR474 | An index, a primary key, or a foreign key on a column that `Create` doesn't add isn't reported. #10 lists it. Every database refuses it, SQLite too, since the framework's driver turns off its reading of an unknown `"column"` as text (`db/sqlite/sqlite.go:66`), so a test that migrates shows it at once (`TestAnIndexOnAMissingColumnFailsOnSQLite`). |
+| MR475 | An index on a `Text`, `Binary`, or `JSON` column isn't reported. MySQL refuses it without a length, and SQLite and PostgreSQL take it, but the analyzer doesn't know the database, and nothing in the code speaks of MySQL. |
