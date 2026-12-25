@@ -16,15 +16,16 @@ import (
 
 	"example.com/app/infra/response/chosen"
 	refused "example.com/app/infra/response/dropped"
+	shared "example.com/app/infra/response/sent"
 )
 
 // The reports of httpresult aren't an area of the oracle: the framework says nothing of
 // them, so they are in words of ours, and this test reads what each case gives when the
 // server refuses its request.
 
-// TestARefusedWriteGivesNoError runs each case of package sent against a server that
-// answers with a 500. One with a want must get there and give no error. One that asks the
-// client to fail must give one.
+// TestARefusedWriteGivesNoError runs each case of packages dropped and sent against a server
+// that answers with a 500. One that an analyzer reports must get there and give no error. One
+// that asks the client to fail must give one.
 func TestARefusedWriteGivesNoError(t *testing.T) {
 	requests := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -67,16 +68,41 @@ func TestARefusedWriteGivesNoError(t *testing.T) {
 			}
 		})
 	}
+	// The cases with the client of the application, whose reports are in the command.
+	var starts []int
+	for _, c := range shared.Cases {
+		_, line := startOf(c)
+		starts = append(starts, line)
+	}
+	wants := commandWants(t, "infra/response/unheard", starts)
+	customized := application(t, chosen.Options)
+	for i, c := range shared.Cases {
+		t.Run(fmt.Sprintf("Sent:%d", starts[i]), func(t *testing.T) {
+			before := requests
+			if err := c(app.Context(t.Context()), server.URL); err != nil || requests == before {
+				t.Errorf("an analyzer says that the refusal goes unnoticed, but the case gives %v after %d requests", err, requests-before)
+			}
+			if len(wants[starts[i]]) != 1 {
+				t.Errorf("the case has the wants %v", wants[starts[i]])
+			}
+			if err := c(customized.Context(t.Context()), server.URL); err == nil {
+				t.Error("the client of an application that sets it up doesn't fail a refused request")
+			}
+		})
+	}
+	for i, c := range shared.Followed {
+		t.Run(fmt.Sprintf("Followed:%d", i), func(t *testing.T) {
+			if err := c(app.Context(t.Context()), server.URL); err == nil {
+				t.Error("the refusal goes unnoticed with what the report says to call")
+			}
+		})
+	}
 	t.Run("Options.HTTP", func(t *testing.T) {
 		file, line := startOf(chosen.Own)
 		if len(wantsAt(t, file, line)) == 0 {
 			t.Error("no analyzer reports the request with a client of its own")
 		}
-		ctx := application(t, chosen.Options).Context(t.Context())
-		if err := chosen.Ensured(ctx, server.URL); err == nil {
-			t.Error("the client of the application doesn't fail a refused request")
-		}
-		if err := chosen.Own(ctx, server.URL); err != nil {
+		if err := chosen.Own(customized.Context(t.Context()), server.URL); err != nil {
 			t.Errorf("a client of its own gives %v", err)
 		}
 	})

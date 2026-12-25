@@ -8,7 +8,7 @@ import (
 
 // A test asks its fake what was sent.
 func sends(ctx context.Context) error {
-	_, err := httpclient.Post(ctx, "https://example.com")
+	_, err := httpclient.New(httpclient.Options{}).Post(ctx, "https://example.com")
 
 	return err
 }

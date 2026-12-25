@@ -3,6 +3,7 @@
 package unread
 
 import (
+	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -14,11 +15,16 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/program"
 )
 
 const (
 	httpPath    = "go.laravel.com/httpclient"
 	laravelPath = "go.laravel.com"
+
+	words = "a status such as 500 from %s goes unnoticed, since the response is dropped and the error is nil for any status: %s"
 )
 
 // writes are the methods that change something on the server.
@@ -27,38 +33,122 @@ var writes = []string{"Post", "Put", "Patch"}
 // quiet are the options of a client that fail a refused request, or that may.
 var quiet = []string{"EnsureSuccessful", "Retry", "AfterResponse", "Transport", "CheckRedirect"}
 
-// customized is the fact of a package that gives an application's HTTP client options of
-// its own, which every client that a function of httpclient starts has.
-type customized struct{}
+// A Fact is what a package, and all those that it imports, say of the client of an
+// application. A driver gives a package only the facts of its direct imports, so each has the
+// rest too.
+type Fact struct {
+	// Customized is whether one of them names laravel.Options.HTTP, which may give the
+	// client options that fail a refused request.
+	Customized bool
+	// Application is whether one of them makes one, with a laravel.Options.
+	Application bool
+	// Writes are those with the client of the application, whose response is dropped.
+	Writes []Write
+}
 
-// AFact marks customized as a fact.
-func (*customized) AFact() {}
+// AFact marks Fact as an analysis fact.
+func (*Fact) AFact() {}
 
-// Customized says whether the package, or one that it imports, sets the HTTP option of
-// an application.
-var Customized = &analysis.Analyzer{
-	Name:       "customized",
-	Doc:        "find the packages that set laravel.Options.HTTP",
+// A Write is a call whose response the code drops.
+type Write struct {
+	// Package is the path of the package that has the call, Place the call's file and line,
+	// Method what it calls, and Fix what to call.
+	Package, Place, Method, Fix string
+	at                          token.Pos
+}
+
+// Analyzer records the Fact of each package, and gives its Reports. A client that
+// httpclient.New makes has no options of the application, so a write with it is reported
+// where it is. Any other is reported in the program, package main, which has all the others
+// below it: only there it is known that no package sets the client up.
+var Analyzer = &analysis.Analyzer{
+	Name:       "laravelunread",
+	Doc:        "find the writes over HTTP whose response is dropped, and the packages that set laravel.Options.HTTP",
 	Requires:   []*analysis.Analyzer{inspect.Analyzer},
-	FactTypes:  []analysis.Fact{(*customized)(nil)},
-	ResultType: reflect.TypeFor[bool](),
-	Run: func(pass *analysis.Pass) (any, error) {
-		if pass.Pkg.Path() == laravelPath || strings.HasPrefix(pass.Pkg.Path(), laravelPath+"/") {
-			return false, nil
-		}
-		set := custom(pass, pass.ResultOf[inspect.Analyzer].(*inspector.Inspector))
-		if set {
-			pass.ExportPackageFact(&customized{})
-		}
-
-		return set || len(pass.AllPackageFacts()) > 0, nil
-	},
+	FactTypes:  []analysis.Fact{(*Fact)(nil)},
+	ResultType: reflect.TypeFor[program.Reports](),
+	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
 }
 
 // Run reports each write whose response the code drops.
 func Run(pass *analysis.Pass) {
+	for _, d := range pass.ResultOf[Analyzer].(program.Reports) {
+		pass.Report(d)
+	}
+}
+
+func check(pass *analysis.Pass) (reports program.Reports) {
+	if program.ReadsOptions(pass.Pkg) {
+		return nil
+	}
+	var fact Fact
+	for _, f := range pass.AllPackageFacts() {
+		below := f.Fact.(*Fact)
+		fact.Customized = fact.Customized || below.Customized
+		fact.Application = fact.Application || below.Application
+		fact.Writes = append(fact.Writes, below.Writes...)
+	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	options := pass.ResultOf[Customized].(bool)
+	customized, application := options(pass, in)
+	fact.Customized = fact.Customized || customized
+	fact.Application = fact.Application || application
+	report := func(pos token.Pos, w Write, place string) {
+		reports = append(reports, analysis.Diagnostic{Pos: pos, Message: fmt.Sprintf(words, place, w.Fix)})
+	}
+	alone, shared := dropped(pass, in)
+	for _, w := range alone {
+		report(w.at, w, "this "+w.Method)
+	}
+	fact.Writes = append(fact.Writes, shared...)
+	slices.SortFunc(fact.Writes, func(a, b Write) int { return strings.Compare(a.Place, b.Place) })
+	// Two imports may know of one write.
+	fact.Writes = slices.CompactFunc(fact.Writes, func(a, b Write) bool { return a.Place == b.Place })
+	if fact.Customized {
+		fact.Writes = nil
+	}
+	if fact.Customized || fact.Application || len(fact.Writes) > 0 {
+		pass.ExportPackageFact(&fact)
+	}
+	main := program.Main(pass.Pkg)
+	if main == nil || !fact.Application {
+		return reports
+	}
+	for _, w := range fact.Writes {
+		if w.Package == pass.Pkg.Path() {
+			report(w.at, w, "this "+w.Method)
+		} else if hint.Ours(pass, types.NewPackage(w.Package, "")) {
+			report(main.Pos(), w, "the "+w.Method+" at "+w.Place)
+		}
+	}
+
+	return reports
+}
+
+// options reports whether the package names the HTTP option of an application, and whether
+// it makes the options of one. It reads no test.
+func options(pass *analysis.Pass, in *inspector.Inspector) (customized, application bool) {
+	for n := range in.PreorderSeq((*ast.Ident)(nil), (*ast.CompositeLit)(nil)) {
+		if inTest(pass, n) {
+			continue
+		}
+		switch n := n.(type) {
+		case *ast.Ident:
+			customized = customized || program.Option(pass.TypesInfo, n) == "HTTP"
+		case *ast.CompositeLit:
+			application = application || len(n.Elts) > 0 && types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) == laravelPath+".Options"
+		}
+	}
+
+	return customized, application
+}
+
+func inTest(pass *analysis.Pass, n ast.Node) bool {
+	return strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go")
+}
+
+// dropped gives the writes of the package whose response the code drops: those with a client
+// of httpclient.New, and those with the client of the application.
+func dropped(pass *analysis.Pass, in *inspector.Inspector) (alone, shared []Write) {
 	for c := range in.Root().Preorder((*ast.AssignStmt)(nil), (*ast.ValueSpec)(nil)) {
 		var lhs []ast.Expr
 		var rhs []ast.Expr
@@ -75,7 +165,7 @@ func Run(pass *analysis.Pass) {
 			continue
 		}
 		call, ok := ast.Unparen(rhs[0]).(*ast.CallExpr)
-		if !ok || strings.HasSuffix(pass.Fset.File(call.Pos()).Name(), "_test.go") {
+		if !ok || inTest(pass, call) {
 			continue
 		}
 		method := callee(pass, call)
@@ -83,7 +173,7 @@ func Run(pass *analysis.Pass) {
 			continue
 		}
 		app, ok := whole(pass, call)
-		if !ok || app && options {
+		if !ok {
 			continue
 		}
 		var body ast.Node
@@ -101,36 +191,19 @@ func Run(pass *analysis.Pass) {
 		if body == nil || !read(pass, body, result, lhs[1]) {
 			continue
 		}
-		report(pass, call, method)
-	}
-}
-
-// custom reports whether the package sets the HTTP option of an application.
-func custom(pass *analysis.Pass, in *inspector.Inspector) bool {
-	option := func(e ast.Expr) bool {
-		id, ok := e.(*ast.Ident)
-		if !ok {
-			return false
+		name := method.Name()
+		w := Write{Package: pass.Pkg.Path(), Place: program.Place(pass, call.Pos()), Method: name, Fix: "call EnsureSuccessful() before " + name, at: call.Pos()}
+		if method.Signature().Recv() == nil {
+			w.Fix = "call httpclient.EnsureSuccessful()." + name + " instead"
 		}
-		field, ok := pass.TypesInfo.Uses[id].(*types.Var)
-
-		return ok && field.IsField() && field.Name() == "HTTP" && field.Pkg() != nil && field.Pkg().Path() == laravelPath
-	}
-	found := false
-	for n := range in.PreorderSeq((*ast.KeyValueExpr)(nil), (*ast.AssignStmt)(nil)) {
-		switch n := n.(type) {
-		case *ast.KeyValueExpr:
-			found = found || option(n.Key)
-		case *ast.AssignStmt:
-			found = found || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool {
-				sel, ok := ast.Unparen(e).(*ast.SelectorExpr)
-
-				return ok && option(sel.Sel)
-			})
+		if app {
+			shared = append(shared, w)
+		} else {
+			alone = append(alone, w)
 		}
 	}
 
-	return found
+	return alone, shared
 }
 
 func blank(e ast.Expr) bool {
@@ -212,13 +285,4 @@ func read(pass *analysis.Pass, fn ast.Node, results *ast.FieldList, e ast.Expr) 
 	})
 
 	return found
-}
-
-func report(pass *analysis.Pass, call *ast.CallExpr, method *types.Func) {
-	name := method.Name()
-	fix := "call EnsureSuccessful() before " + name
-	if method.Signature().Recv() == nil {
-		fix = "call httpclient.EnsureSuccessful()." + name + " instead"
-	}
-	pass.Reportf(call.Pos(), "a status such as 500 from this %s goes unnoticed, since the response is dropped and the error is nil for any status: %s", name, fix)
 }

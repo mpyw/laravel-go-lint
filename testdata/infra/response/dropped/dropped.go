@@ -13,19 +13,20 @@ import (
 // A Case sends a request to url.
 type Case func(ctx context.Context, url string) error
 
-// Unnoticed are the cases that give no error when the server refuses the request.
-var Unnoticed = []Case{plain, chained, put, patch, standalone, declared, later, named, closure, retried, kept}
+// Unnoticed are the cases that give no error when the server refuses the request. Their client
+// has no options of an application.
+var Unnoticed = []Case{plain, chained, put, patch, declared, later, named, closure, retried, kept}
 
 var order = map[string]int{"total": 1}
 
 func plain(ctx context.Context, url string) error {
-	_, err := httpclient.Post(ctx, url) // want `^a status such as 500 from this Post goes unnoticed, since the response is dropped and the error is nil for any status: call httpclient\.EnsureSuccessful\(\)\.Post instead$`
+	_, err := httpclient.New(httpclient.Options{}).Post(ctx, url) // want `^a status such as 500 from this Post goes unnoticed, since the response is dropped and the error is nil for any status: call EnsureSuccessful\(\) before Post$`
 
 	return err
 }
 
 func chained(ctx context.Context, url string) error {
-	if _, err := httpclient.JSON(order).Post(ctx, url); err != nil { // want `a status such as 500 from this Post goes unnoticed, .*call EnsureSuccessful\(\) before Post`
+	if _, err := httpclient.New(httpclient.Options{}).JSON(order).Post(ctx, url); err != nil { // want `a status such as 500 from this Post goes unnoticed, .*call EnsureSuccessful\(\) before Post`
 		return err
 	}
 
@@ -33,32 +34,26 @@ func chained(ctx context.Context, url string) error {
 }
 
 func put(ctx context.Context, url string) error {
-	_, err := (httpclient.Token("secret").AcceptJSON()).Put(ctx, url) // want `from this Put goes unnoticed, .*before Put`
+	_, err := (httpclient.New(httpclient.Options{}).Token("secret").AcceptJSON()).Put(ctx, url) // want `from this Put goes unnoticed, .*before Put`
 
 	return err
 }
 
 func patch(ctx context.Context, url string) error {
-	_, err := httpclient.Patch(ctx, url) // want `from this Patch goes unnoticed, .*httpclient\.EnsureSuccessful\(\)\.Patch instead`
-
-	return err
-}
-
-func standalone(ctx context.Context, url string) error {
-	_, err := httpclient.New(httpclient.Options{}).JSON(order).Post(ctx, url) // want `from this Post goes unnoticed`
+	_, err := httpclient.New(httpclient.Options{}).Patch(ctx, url) // want `from this Patch goes unnoticed, .*call EnsureSuccessful\(\) before Patch`
 
 	return err
 }
 
 func declared(ctx context.Context, url string) error {
-	var _, err = httpclient.Post(ctx, url) // want `from this Post goes unnoticed`
+	var _, err = httpclient.New(httpclient.Options{}).Post(ctx, url) // want `from this Post goes unnoticed`
 
 	return err
 }
 
 func later(ctx context.Context, url string) error {
 	var err error
-	_, err = httpclient.Post(ctx, url) // want `from this Post goes unnoticed`
+	_, err = httpclient.New(httpclient.Options{}).Post(ctx, url) // want `from this Post goes unnoticed`
 	if err != nil {
 		slog.Error("charge", "error", err)
 	}
@@ -67,14 +62,14 @@ func later(ctx context.Context, url string) error {
 }
 
 func named(ctx context.Context, url string) (err error) {
-	_, err = httpclient.Post(ctx, url) // want `from this Post goes unnoticed`
+	_, err = httpclient.New(httpclient.Options{}).Post(ctx, url) // want `from this Post goes unnoticed`
 
 	return
 }
 
 func closure(ctx context.Context, url string) error {
 	send := func() error {
-		_, err := httpclient.Post(ctx, url) // want `from this Post goes unnoticed`
+		_, err := httpclient.New(httpclient.Options{}).Post(ctx, url) // want `from this Post goes unnoticed`
 
 		return err
 	}
@@ -85,9 +80,18 @@ func closure(ctx context.Context, url string) error {
 func always(error, int) bool { return true }
 
 func retried(ctx context.Context, url string) error {
-	_, err := httpclient.RetryWhen(always).Post(ctx, url) // want `from this Post goes unnoticed`
+	_, err := httpclient.New(httpclient.Options{}).RetryWhen(always).Post(ctx, url) // want `from this Post goes unnoticed`
 
 	return err
+}
+
+type outcome struct{ err error }
+
+func kept(ctx context.Context, url string) error {
+	var last outcome
+	_, last.err = httpclient.New(httpclient.Options{}).Post(ctx, url) // want `from this Post goes unnoticed`
+
+	return last.err
 }
 
 // Noticed are the cases that fail for a refused request, or that the analyzer can't
@@ -95,26 +99,26 @@ func retried(ctx context.Context, url string) error {
 var Noticed = []Case{ensured, ensuredChain, retrying, hooked, transported, redirected, variable, returned, read, both, bound, get, deleted, send, dropped, blanked, method}
 
 func ensured(ctx context.Context, url string) error {
-	_, err := httpclient.EnsureSuccessful().Post(ctx, url)
+	_, err := httpclient.New(httpclient.Options{}).EnsureSuccessful().Post(ctx, url)
 
 	return err
 }
 
 func ensuredChain(ctx context.Context, url string) error {
-	_, err := httpclient.JSON(order).EnsureSuccessful().AcceptJSON().Post(ctx, url)
+	_, err := httpclient.New(httpclient.Options{}).JSON(order).EnsureSuccessful().AcceptJSON().Post(ctx, url)
 
 	return err
 }
 
 func retrying(ctx context.Context, url string) error {
-	_, err := httpclient.Retry(1).Post(ctx, url)
+	_, err := httpclient.New(httpclient.Options{}).Retry(1).Post(ctx, url)
 
 	return err
 }
 
 func hooked(ctx context.Context, url string) error {
 	var status int
-	_, err := httpclient.AfterResponse(func(res *httpclient.Response) { status = res.Status }).Post(ctx, url)
+	_, err := httpclient.New(httpclient.Options{}).AfterResponse(func(res *httpclient.Response) { status = res.Status }).Post(ctx, url)
 	if err == nil && status >= 400 {
 		return io.ErrUnexpectedEOF
 	}
@@ -123,13 +127,13 @@ func hooked(ctx context.Context, url string) error {
 }
 
 func transported(ctx context.Context, url string) error {
-	_, err := httpclient.Transport(http.DefaultTransport).Post(ctx, url)
+	_, err := httpclient.New(httpclient.Options{}).Transport(http.DefaultTransport).Post(ctx, url)
 
 	return err
 }
 
 func redirected(ctx context.Context, url string) error {
-	_, err := httpclient.CheckRedirect(nil).Post(ctx, url)
+	_, err := httpclient.New(httpclient.Options{}).CheckRedirect(nil).Post(ctx, url)
 
 	return err
 }
@@ -151,7 +155,7 @@ func returned(ctx context.Context, url string) error {
 }
 
 func read(ctx context.Context, url string) error {
-	res, err := httpclient.Post(ctx, url)
+	res, err := httpclient.New(httpclient.Options{}).Post(ctx, url)
 	if err != nil {
 		return err
 	}
@@ -160,7 +164,7 @@ func read(ctx context.Context, url string) error {
 }
 
 func both(ctx context.Context, url string) error {
-	res, _ := httpclient.Post(ctx, url)
+	res, _ := httpclient.New(httpclient.Options{}).Post(ctx, url)
 
 	return res.EnsureSuccessful()
 }
@@ -173,31 +177,31 @@ func bound(ctx context.Context, url string) error {
 }
 
 func get(ctx context.Context, url string) error {
-	_, err := httpclient.Get(ctx, url)
+	_, err := httpclient.New(httpclient.Options{}).Get(ctx, url)
 
 	return err
 }
 
 func deleted(ctx context.Context, url string) error {
-	_, err := httpclient.Delete(ctx, url)
+	_, err := httpclient.New(httpclient.Options{}).Delete(ctx, url)
 
 	return err
 }
 
 func send(ctx context.Context, url string) error {
-	_, err := httpclient.Send(ctx, http.MethodPost, url)
+	_, err := httpclient.New(httpclient.Options{}).Send(ctx, http.MethodPost, url)
 
 	return err
 }
 
 func dropped(ctx context.Context, url string) error {
-	_, _ = httpclient.Post(ctx, url)
+	_, _ = httpclient.New(httpclient.Options{}).Post(ctx, url)
 
 	return nil
 }
 
 func blanked(ctx context.Context, url string) error {
-	_, err := httpclient.Post(ctx, url)
+	_, err := httpclient.New(httpclient.Options{}).Post(ctx, url)
 	_ = err
 
 	return nil
@@ -207,13 +211,4 @@ func method(ctx context.Context, url string) error {
 	_, err := (*httpclient.Client).Post(client, ctx, url)
 
 	return err
-}
-
-type outcome struct{ err error }
-
-func kept(ctx context.Context, url string) error {
-	var last outcome
-	_, last.err = httpclient.Post(ctx, url) // want `from this Post goes unnoticed`
-
-	return last.err
 }

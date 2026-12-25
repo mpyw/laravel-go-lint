@@ -506,7 +506,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 
 #### A dropped response
 
-`EnsureSuccessful` makes the error of each status that isn't successful.
+`EnsureSuccessful` gives an error for each status outside 200 to 299.
 
 <table>
 <thead>
@@ -518,7 +518,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 
 ```diff
 -_, err := httpclient.JSON(order).Post(r, url)
-+_, err := httpclient.EnsureSuccessful().JSON(order).Post(r, url)
++_, err := httpclient.JSON(order).EnsureSuccessful().Post(r, url)
  fmt.Println(err)
 ```
 
@@ -528,8 +528,19 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 </tbody>
 </table>
 
-> [!IMPORTANT]
-> `laravel.Options.HTTP` sets up the client that every function of `httpclient` starts from, and may add `EnsureSuccessful` to it. The analyzer is silent for such a chain in a package that sets the option, or imports one that does. It can't see the option from a package that imports neither, such as one with handlers, and reports there although the request does fail. Turn the analyzer off with `-httpresult=false` in such a program, or call `EnsureSuccessful` in the chain.
+When one status is fine, such as a 409 for an order that is already there, `EnsureSuccessful` would make an error of it. Read the response there instead, and check its status:
+
+```go
+response, err := httpclient.JSON(order).Put(r, url)
+if err != nil {
+	return err
+}
+if response.Status != http.StatusConflict {
+	return response.EnsureSuccessful()
+}
+```
+
+`laravel.Options.HTTP` sets up the client that every function of `httpclient` starts from, and may add `EnsureSuccessful` to it. So the report is in package `main`, which imports all the others, and only when no package of the program names that option: at the call when it is there, and else at the `main` function, with the file and the line of the call. A program that makes no `laravel.Options` has no report. A client that `httpclient.New` makes has none of the application's options, so its call is reported where it is, in any package.
 
 ## When it stays silent
 
@@ -913,6 +924,20 @@ fmt.Println(err)
 
 </td>
 <td>A `Get` changes nothing, and may only ask whether the server answers.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = laravel.Options{HTTP: func(c *httpclient.Client) *httpclient.Client {
+	return c.EnsureSuccessful()
+}}
+_, err := httpclient.Post(r, url)
+fmt.Println(err)
+```
+
+</td>
+<td>The application sets its client up, which may fail a refused request.</td>
 </tr>
 </tbody>
 </table>

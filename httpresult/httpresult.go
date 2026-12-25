@@ -5,7 +5,6 @@ package httpresult
 
 import (
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/inspect"
 
 	"github.com/mpyw/laravel-go-lint/internal/infra/unread"
 )
@@ -15,7 +14,7 @@ var Analyzer = &analysis.Analyzer{
 	Name:     "httpresult",
 	Doc:      "report a Post, Put, or Patch of httpclient whose response is dropped, as in _, err := httpclient.JSON(order).Post(ctx, url), whose error is nil for a status such as 500 without EnsureSuccessful",
 	URL:      "https://mpyw.github.io/laravel-go-lint/infra/#httpresult",
-	Requires: []*analysis.Analyzer{inspect.Analyzer, unread.Customized},
+	Requires: []*analysis.Analyzer{unread.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		unread.Run(pass)
 
