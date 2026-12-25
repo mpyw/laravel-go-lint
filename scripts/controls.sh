@@ -1001,6 +1001,9 @@ control "a diff may take all the code away" internal/readme/readme_test.go \
 control "an analyzer that fails is silent" internal/readme/readme_test.go \
     's/if act\.Err != nil \{/if false {/' \
     go test -count=1 -run TestAnalyzeGivesTheErrorOfAnAnalyzer ./internal/readme
+control "other tests list the folders of the examples" internal/readme/readme_test.go \
+    's/"_"\+name/name/' \
+    go test -count=1 -run TestOtherTestsDoNotList ./internal/readme
 control "the README names another framework version" README.md \
     's/mirror `go\.laravel\.com` `v0\.5\.0`/mirror `go.laravel.com` `v0.3.0`/' \
     go test -count=1 -run Version ./internal/readme
@@ -1432,6 +1435,127 @@ control "Run is read as First" internal/schedule/task/task.go \
     go test -count=1 ./schedule
 control "First given a function is reported" internal/schedule/task/task.go \
     's/len\(call\.Args\) == 1/len(call.Args) >= 1/' \
+    go test -count=1 ./schedule
+# Tasks that never run or start.
+control "a day with a day of the week never comes" internal/schedule/cron/cron.go \
+    's/if texts\[4\] != "\*" \{/if false {/' \
+    go test -count=1 ./schedule
+control "the last day is a day that no month has" internal/schedule/cron/cron.go \
+    's/if strings\.EqualFold\(item, "L"\) \{\n\t+return 0, false\n\t+\}\n\t+span/span/' \
+    go test -count=1 ./schedule
+control "February never has a day 29" internal/schedule/cron/cron.go \
+    's/31, 29, 31/31, 28, 31/' \
+    go test -count=1 ./schedule
+control "the first day named is the only one" internal/schedule/cron/cron.go \
+    's/ \|\| l < first//' \
+    go test -count=1 ./schedule
+control "only the first month of a range is looked at" internal/schedule/cron/cron.go \
+    's/m \+= step/m += step + 100/' \
+    go test -count=1 ./schedule
+control "a month's step is ignored" internal/schedule/cron/cron.go \
+    's/step, _ = strconv\.Atoi\(stepText\)/_, _ = strconv.Atoi(stepText)/' \
+    go test -count=1 ./schedule
+control "a stepped month stops at its first value" internal/schedule/cron/cron.go \
+    's/if !stepped \{\n\t+high = low\n\t+\}\n\t+\}\n\n\treturn low, high, step/high = low\n\t}\n\n\treturn low, high, step/' \
+    go test -count=1 ./schedule
+control "a star of months names none" internal/schedule/cron/cron.go \
+    's/case span == "\*":\n\tcase ranged:\n\t\tlow, _/case ranged:\n\t\tlow, _/' \
+    go test -count=1 ./schedule
+control "a task with a name it can't read never runs" internal/schedule/chain/chain.go \
+    's/!st\.name\.known \|\| st\.fail != noFail/st.fail != noFail/' \
+    go test -count=1 ./schedule
+control "a task that may have failed never runs" internal/schedule/chain/chain.go \
+    's/!st\.name\.known \|\| st\.fail != noFail/!st.name.known/' \
+    go test -count=1 ./schedule
+control "a task whose kind check may fail never runs" internal/schedule/chain/chain.go \
+    's/if !t\.fails\.known \{/if false \&\& !t.fails.known {/' \
+    go test -count=1 ./schedule
+control "a field it can't read names no day" internal/schedule/chain/chain.go \
+    's/!ok \|\| p != nil \{/!ok || p != nil \&\& !ok {/' \
+    go test -count=1 ./schedule
+control "a parse that panics is a day that never comes" internal/schedule/chain/chain.go \
+    's/!ok \|\| p != nil \{/p != nil || !ok \&\& p != nil {/' \
+    go test -count=1 ./schedule
+control "a day that never comes is reported at the constructor" internal/schedule/chain/chain.go \
+    's/return st\.fields\[2\]\.call,/return 0,/' \
+    go test -count=1 ./schedule
+control "a method expression of Exec is read from its receiver" internal/schedule/program/program.go \
+    's/args = args\[1:\]/args = args/' \
+    go test -count=1 ./schedule
+control "a method expression of Exec without a program has one" internal/schedule/program/program.go \
+    's/len\(args\) == 0/false/' \
+    go test -count=1 ./schedule
+control "any program of Exec is a command line" internal/schedule/program/program.go \
+    's/ \|\| !isLine\(line\)//' \
+    go test -count=1 ./schedule
+control "a first word with a path is a program's" internal/schedule/program/program.go \
+    's/ \|\| strings\.ContainsAny\(words\[0\], `\/\\`\)//' \
+    go test -count=1 ./schedule
+control "an interpreter is given any file" internal/schedule/program/program.go \
+    's/slices\.Contains\(scripts\[words\[0\]\], path\.Ext\(words\[1\]\)\)/(scripts[words[0]] != nil \&\& path.Ext(words[1]) != "")/' \
+    go test -count=1 ./schedule
+control "an interpreter's script is a program's name" internal/schedule/program/program.go \
+    's/return slices\.Contains\(scripts\[words\[0\]\], path\.Ext\(words\[1\]\)\) \|\| /return path.Ext("") != "" || /' \
+    go test -count=1 ./schedule
+control "an option after a word is part of a name" internal/schedule/program/program.go \
+    's/ \|\| slices\.ContainsFunc\(words\[1:\], isOption\)//' \
+    go test -count=1 ./schedule
+control "a number after a dash is an option" internal/schedule/program/program.go \
+    's/unicode\.IsLetter\(\[\]rune\(name\)\[0\]\)/(unicode.IsLetter([]rune(name)[0]) || true)/' \
+    go test -count=1 ./schedule
+control "any word is an option" internal/schedule/program/program.go \
+    's/name != word && //' \
+    go test -count=1 ./schedule
+control "a dash alone is an option" internal/schedule/program/program.go \
+    's/name != "" && //' \
+    go test -count=1 ./schedule
+control "a line with a quote has a fix" internal/schedule/program/program.go \
+    's/case strings\.ContainsAny\(line, "[^\n]*~"\) \|\| /case /' \
+    go test -count=1 ./schedule
+control "a variable of the environment is a program" internal/schedule/program/program.go \
+    's/isShell\(s\) \|\| variable\.MatchString\(words\[0\]\)/isShell(s)/' \
+    go test -count=1 ./schedule
+control "a pipe is an argument" internal/schedule/program/program.go \
+    's/case isShell\(line\):/case false:/' \
+    go test -count=1 ./schedule
+control "a pipe with arguments is given to Shell" internal/schedule/program/program.go \
+    's/if more \{\n\t+return ""\n\t+\}\n\n\t+return ": call/return ": call/' \
+    go test -count=1 ./schedule
+control "the other arguments are left out of the fix" internal/schedule/program/program.go \
+    's/words = append\(words, "\.\.\."\)/words = append(words)/' \
+    go test -count=1 ./schedule
+control "a program of one word is a command line" internal/schedule/program/program.go \
+    's/len\(words\) < 2 \|\| //' \
+    go test -count=1 ./schedule
+control "a tool with a command is a program's name" internal/schedule/program/program.go \
+    's/ \|\| slices\.Contains\(tools, words\[0\]\)//' \
+    go test -count=1 ./schedule
+control "a pipe is part of a name" internal/schedule/program/program.go \
+    's/isKnown\(words\) \|\| isShell\(s\) \|\| /isKnown(words) || /' \
+    go test -count=1 ./schedule
+control "an && is part of a name" internal/schedule/program/program.go \
+    's/ \|\| strings\.Contains\(s, "&&"\)//' \
+    go test -count=1 ./schedule
+control "an & makes a command line" internal/schedule/program/program.go \
+    's/strings\.Contains\(s, "&&"\)/strings.Contains(s, "\&")/' \
+    go test -count=1 ./schedule
+control "a variable before a program is an argument" internal/schedule/program/program.go \
+    's/~"\) \|\| variable\.MatchString\(words\[0\]\):/~"):/' \
+    go test -count=1 ./schedule
+control "a line with a semicolon has a fix" internal/schedule/program/program.go \
+    's/case strings\.ContainsAny\(line, "&;"\) \|\| /case /' \
+    go test -count=1 ./schedule
+control "a program whose name may hold a space has a fix" internal/schedule/program/program.go \
+    's/ \|\| !isKnown\(words\) && [^\n]*:\n/:\n/' \
+    go test -count=1 ./schedule
+control "a tool's command has no fix" internal/schedule/program/program.go \
+    's/!isKnown\(words\) && !isOption/!isOption/' \
+    go test -count=1 ./schedule
+control "a program before an option may hold a space" internal/schedule/program/program.go \
+    's/ && !isOption\(words\[1\]\)//' \
+    go test -count=1 ./schedule
+control "a program before a path may hold a space" internal/schedule/program/program.go \
+    's/ && words\[1\]\[0\] != [^:]*:/:/' \
     go test -count=1 ./schedule
 control "the functions of any package named task are read" internal/schedule/task/task.go \
     's/switch fn\.FullName\(\) \{/switch pkgPath + "." + fn.Name() {/' \
@@ -2681,6 +2805,247 @@ control "the validation page shows a size rule in words the analyzer doesn't giv
     's/it needs a size, and/it takes a size, and/' \
     go test -count=1 ./internal/readme
 
+# The rules that read text or a list, on a field that holds neither.
+control "a text rule isn't read" internal/validation/rules/rules.go \
+    's/c\.text\(name, e, field\)/_ = name/' \
+    go test -count=1 ./validationrule
+control "a collection rule isn't read" internal/validation/rules/rules.go \
+    's/c\.collection\(name, e, field\)/_ = name/' \
+    go test -count=1 ./validationrule
+control "rule.Password on a field isn't read" internal/validation/rules/rules.go \
+    's/c\.password\(e, field\)/_ = field/' \
+    go test -count=1 ./validationrule
+control "a text rule on text is reported" internal/validation/rules/text.go \
+    's/ \|\| form\.IsText\(value\) \|\|/ ||/' \
+    go test -count=1 ./validationrule
+control "a text rule that reads numbers is reported on a number" internal/validation/rules/text.go \
+    's/ \|\| rule == writtenRule && form\.IsNumber\(value\) \{/ {/' \
+    go test -count=1 ./validationrule
+control "the fix of a text rule is never rule.Each" internal/validation/rules/text.go \
+    's/(held != nil[^\n]*\{\n\t\t)format \+= eachFix/$1_ = held/' \
+    go test -count=1 ./validationrule
+control "an upload's type is named without its pointer" internal/validation/rules/text.go \
+    's/named = field\.Type/named = value/' \
+    go test -count=1 ./validationrule
+control "rule.Password on a string is reported" internal/validation/rules/text.go \
+    's/ \|\| types\.Identical\(value, types\.Typ\[types\.String\]\)//' \
+    go test -count=1 ./validationrule
+control "the fix of rule.Password is never given" internal/validation/rules/text.go \
+    's/fix = "declare " \+ field\.Var\.Name\(\) \+ " as string"/fix = ""/' \
+    go test -count=1 ./validationrule
+control "the fix of rule.Password is given inside rule.Each" internal/validation/rules/text.go \
+    's/ && !inEach\(field\) && isBare/ \&\& isBare/' \
+    go test -count=1 ./validationrule
+control "a type with methods can be a string" internal/validation/rules/text.go \
+    's/ && types\.NewMethodSet\(types\.NewPointer\(named\)\)\.Len\(\) == 0//' \
+    go test -count=1 ./validationrule
+control "a method of a pointer is none of its type's" internal/validation/rules/text.go \
+    's/NewMethodSet\(types\.NewPointer\(named\)\)/NewMethodSet(named)/' \
+    go test -count=1 ./validationrule
+control "a pointer to text can be a string" internal/validation/rules/text.go \
+    's/isBare\(field\.Type\)/isBare(value)/' \
+    go test -count=1 ./validationrule
+control "a complex number is a value that input binds" internal/validation/form/text.go \
+    's/types\.IsFloat\|types\.IsString\) != 0\n\t\}/types.IsFloat|types.IsString|types.IsComplex) != 0\n\t}/' \
+    go test -count=1 ./validationrule
+control "a func is a value that input binds" internal/validation/form/text.go \
+    's/\n\treturn false\n\}\n\n\/\/ IsScalar/\n\treturn true\n}\n\n\/\/ IsScalar/' \
+    go test -count=1 ./validationrule
+control "a struct is no value that input binds" internal/validation/form/text.go \
+    's/\*types\.Map, \*types\.Struct:/*types.Map:/' \
+    go test -count=1 ./validationrule
+control "a decimal is no number to a text rule" internal/validation/form/text.go \
+    's/isDeclared\(t, "go\.laravel\.com\/numeric", "Decimal"\) \|\| isDeclared\(t, "math\/big", "Int"\) \{\n\t\treturn true/false {\n\t\treturn true/' \
+    go test -count=1 ./validationrule
+control "a time.Time may hold a list" internal/validation/form/text.go \
+    's/isDeclared\(t, "time", "Time"\) \|\| //' \
+    go test -count=1 ./validationrule
+control "a struct never holds a list" internal/validation/form/text.go \
+    's/return ok && b\.Info\(\)&\(types\.IsBoolean\|types\.IsInteger\|types\.IsFloat\|types\.IsString\) != 0\n\}\n$/return !ok || b.Info() != 0\n}\n/' \
+    go test -count=1 ./validationrule
+control "a text rule isn't known" internal/validation/rules/text.go \
+    's/\t"Email": +stringRule,\n//' \
+    go test -count=1 -run TestTextRulesAreTheFrameworks ./internal/validation/rules
+control "a text rule reads no number" internal/validation/rules/text.go \
+    's/("Regex": +)writtenRule/$1stringRule/' \
+    go test -count=1 -run TestTextRulesAreTheFrameworks ./internal/validation/rules
+control "a collection rule isn't known" internal/validation/rules/text.go \
+    's/\t"List": +true,\n//' \
+    go test -count=1 -run TestCollectionRulesAreTheFrameworks ./internal/validation/rules
+control "rule.Password's methods aren't copies" internal/validation/rules/rules.go \
+    's/\t"\(" \+ rulePath \+ "\.PasswordRule\)\.Max": +true,\n//' \
+    go test -count=1 -run TestCopiesAreTheFrameworks ./internal/validation/rules
+
+# The comparisons of a field with itself.
+control "a comparison of a field with itself isn't read" internal/validation/rules/rules.go \
+    's/c\.itself\(name, e, field, other\)/false/' \
+    go test -count=1 ./validationrule
+control "a comparison with another field is one with itself" internal/validation/rules/text.go \
+    's/ \|\| field\.Path != other\.Path//' \
+    go test -count=1 ./validationrule
+control "a comparison of dates without a date is one with itself" internal/validation/rules/text.go \
+    's/value != nil && read == 0/value == nil && read != 0/' \
+    go test -count=1 ./validationrule
+control "a comparison of sizes without a size is one with itself" internal/validation/rules/text.go \
+    's/form\.MeasureOf\(field\.Type\) == form\.Sizeless \{/false {/' \
+    go test -count=1 ./validationrule
+control "rule.Different of an upload with itself always fails" internal/validation/rules/text.go \
+    's/case "Different":\n\t\tif !noUpload/case "Different":\n\t\tif false && !noUpload/' \
+    go test -count=1 ./validationrule
+control "rule.Same of an upload with itself never fails" internal/validation/rules/text.go \
+    's/case "Same":\n\t\tif !noUpload/case "Same":\n\t\tif false && !noUpload/' \
+    go test -count=1 ./validationrule
+control "a list of uploads that a request binds is no upload" internal/validation/rules/text.go \
+    's/!form\.HoldsUploads\(t\) && //' \
+    go test -count=1 ./validationrule
+control "a list type of uploads is no upload" internal/validation/rules/text.go \
+    's/!form\.ListsUploads\(t\) && //' \
+    go test -count=1 ./validationrule
+control "a Sometimes of an upload is none" internal/validation/form/form.go \
+    's/(func IsUpload\(t types\.Type\) bool \{\n\tif value := sometimesValue\(t\); value != nil)/$1 && false/' \
+    go test -count=1 ./validationrule
+control "rule.GTE of an interface with itself never fails" internal/validation/rules/text.go \
+    's/measure == form\.Unmeasured \|\| //' \
+    go test -count=1 ./validationrule
+control "rule.LTE of a bool with itself never fails" internal/validation/rules/text.go \
+    's/ \|\| measure == form\.Sizeless//' \
+    go test -count=1 ./validationrule
+control "rule.DateEquals of text with itself never fails" internal/validation/rules/text.go \
+    's/read != form\.Calendar && read != form\.Instant/read == 0/' \
+    go test -count=1 ./validationrule
+
+# Constants that no value passes.
+control "the constants of a rule aren't read" validationrule/validationrule.go \
+    's/argument\.Bounds\(pass\.TypesInfo, fn\.FullName\(\), call\)/""/' \
+    go test -count=1 ./validationrule
+control "rule.Between of one number fails" internal/validation/argument/bounds.go \
+    's/token\.GTR, high\)/token.GEQ, high)/' \
+    go test -count=1 ./validationrule
+control "rule.Between is to swap a max of 0" internal/validation/argument/bounds.go \
+    's/if constant\.Sign\(high\) > 0 \{/if true {/' \
+    go test -count=1 ./validationrule
+control "rule.Between has no max to swap" internal/validation/argument/bounds.go \
+    's/if constant\.Sign\(high\) > 0 \{/if false {/' \
+    go test -count=1 ./validationrule
+control "rule.DigitsBetween of no digit swaps them" internal/validation/argument/bounds.go \
+    's/below\(high, 1\):/below(high, 0):/' \
+    go test -count=1 ./validationrule
+control "rule.Between of negative numbers has no places" internal/validation/argument/bounds.go \
+    's/function != boundsRules\+"Between" && below/below/' \
+    go test -count=1 ./validationrule
+control "rule.Digits of no digit passes" internal/validation/argument/bounds.go \
+    's/below\(values\[0\], 1\)/below(values[0], 0)/' \
+    go test -count=1 ./validationrule
+control "rule.Decimal of no place fails" internal/validation/argument/bounds.go \
+    's/if below\(values\[0\], 0\) \{\n\t\t\tname, reason = "Decimal"/if below(values[0], 1) {\n\t\t\tname, reason = "Decimal"/' \
+    go test -count=1 ./validationrule
+control "rule.MultipleOf of zero passes" internal/validation/argument/bounds.go \
+    's/constant\.Sign\(values\[0\]\) == 0/constant.Sign(values[0]) < 0/' \
+    go test -count=1 ./validationrule
+control "a UUID has a version 16" internal/validation/argument/bounds.go \
+    's/MakeInt64\(15\)/MakeInt64(16)/' \
+    go test -count=1 ./validationrule
+control "a UUID has a version below 0" internal/validation/argument/bounds.go \
+    's/below\(values\[0\], 0\) \|\| //' \
+    go test -count=1 ./validationrule
+control "rule.Password's limits aren't read" internal/validation/argument/bounds.go \
+    's/case maximum <= 0 \|\| maximum >= minimum:/case true:/' \
+    go test -count=1 ./validationrule
+control "a password with no maximum is too short" internal/validation/argument/bounds.go \
+    's/maximum <= 0 \|\| //' \
+    go test -count=1 ./validationrule
+control "a password of the minimum is too long" internal/validation/argument/bounds.go \
+    's/maximum >= minimum/maximum > minimum/' \
+    go test -count=1 ./validationrule
+control "the first Min of a password decides" internal/validation/argument/bounds.go \
+    's/; !decided \{/; !decided || name == "Min" {/' \
+    go test -count=1 ./validationrule
+control "a password's Max is to be its own" internal/validation/argument/bounds.go \
+    's/call Max with %d or more", minimum, maximum, minimum\)/call Max with %d or more", minimum, maximum, maximum)/' \
+    go test -count=1 ./validationrule
+control "rule.Password needs no 8 characters without Min" internal/validation/argument/bounds.go \
+    's/minimum = 8/minimum = 1/' \
+    go test -count=1 ./validationrule
+
+# A rule's Implicit method that validation never calls.
+control "the methods of a rule aren't read" validationrule/validationrule.go \
+    's/argument\.CustomUnseen\(pass, fn\.Name\(\), call\)/_ = call/' \
+    go test -count=1 ./validationrule
+control "a pointer receiver is called" internal/validation/argument/custom.go \
+    's/jobtype\.PointerSignature\(t, customImplicit\) != "\(\) bool"/true/' \
+    go test -count=1 ./validationrule
+control "a pointer receiver of another signature is reported as one" internal/validation/argument/custom.go \
+    's/(PointerSignature\(t, customImplicit\)) != "\(\) bool"/$1 == ""/' \
+    go test -count=1 ./validationrule
+control "a method that takes a value is meant for validation" internal/validation/argument/custom.go \
+    's/if sig\.Params\(\)\.Len\(\) != 0 \{/if false {/' \
+    go test -count=1 ./validationrule
+control "an error is a result of the framework's" internal/validation/argument/custom.go \
+    's/slices\.Equal\(results, \[\]string\{"error"\}\) \|\| //' \
+    go test -count=1 ./validationrule
+control "a bool and an error is a result of the framework's" internal/validation/argument/custom.go \
+    's/ \|\| slices\.Equal\(results, \[\]string\{"bool", "error"\}\)//' \
+    go test -count=1 ./validationrule
+control "a type made from bool is a bool" internal/validation/argument/custom.go \
+    's/ \|\| slices\.Equal\(results, \[\]string\{"named"\}\)//' \
+    go test -count=1 ./validationrule
+control "a bool is another result" internal/validation/argument/custom.go \
+    's/results = append\(results, "bool"\)/results = append(results, "named")/' \
+    go test -count=1 ./validationrule
+control "a pointer rule's signature names the pointer" internal/validation/argument/custom.go \
+    's/t = pointer\.Elem\(\)/t = pointer/' \
+    go test -count=1 ./validationrule
+control "rule.When's rules aren't its rules" internal/validation/argument/custom.go \
+    's/"When": 1/"When": 2/' \
+    go test -count=1 -run TestCustomRulesAreTheFrameworks ./internal/validation/argument
+control "validation asserts no Implicit" internal/validation/argument/custom.go \
+    's/const customImplicit = "Implicit"/const customImplicit = "Implied"/' \
+    go test -count=1 -run TestCustomMethodsAreTheFrameworks ./internal/validation/argument
+control "a pointer to a rule with a Bail is a fix" internal/validation/argument/custom.go \
+    's/ \|\| jobtype\.PointerSignature\(t, "Bail"\) == "\(\) bool"//' \
+    go test -count=1 ./validationrule
+control "an unseen Bail is reported" internal/validation/argument/custom.go \
+    's/const customImplicit = "Implicit"/const customImplicit = "Bail"/; s/jobtype\.PointerSignature\(t, "Bail"\)/""/' \
+    go test -count=1 ./validationrule
+control "a rule in an interface has its methods" internal/validation/argument/custom.go \
+    's/if types\.IsInterface\(t\) \{/if false {/' \
+    go test -count=1 ./validationrule
+control "a rule in an interface has its methods again" internal/validation/argument/custom.go \
+    's/if types\.IsInterface\(t\) \{/if false {/' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "an Implicit that the package calls is a mistake" internal/validation/argument/custom.go \
+    's/ \|\| jobtype\.Called\(pass, found\.Origin\(\)\)//' \
+    go test -count=1 ./validationrule
+control "an Implicit that returns false is missed" internal/validation/argument/custom.go \
+    's/if customRefuses\(pass, jobtype\.Method/if false \&\& customRefuses(pass, jobtype.Method/' \
+    go test -count=1 ./validationrule
+control "an Implicit of another signature that returns false is missed" internal/validation/argument/custom.go \
+    's/ \|\| customRefuses\(pass, found\)//' \
+    go test -count=1 ./validationrule
+control "an Implicit that sets no result may return true" internal/validation/argument/custom.go \
+    's/(result\.Results\) == 0 \{\n\t\t)return true/$1return false/' \
+    go test -count=1 ./validationrule
+control "an Implicit that returns true returns false" internal/validation/argument/custom.go \
+    's/ && !constant\.BoolVal\(value\)//' \
+    go test -count=1 ./validationrule
+control "an error that is a constant is a bool" internal/validation/argument/custom.go \
+    's/ && value\.Kind\(\) == constant\.Bool//' \
+    go test -count=1 ./validationrule
+control "a pointer receiver's rule whose text isn't known is given" internal/validation/argument/custom.go \
+    's/(rule is a value, so [^\n]*, t\)\n\t\t)if words == ""/$1if words == "-"/' \
+    go test -count=1 ./validationrule
+control "a signature's rule whose text isn't known is given" internal/validation/argument/custom.go \
+    's/(another signature, so [^\n]*, t\)\n\t)if words == ""/$1if words == "-"/' \
+    go test -count=1 ./validationrule
+
+# The page of the rules above.
+control "the validation page shows a password's fix that the analyzer doesn't give" docs/validation.md \
+    's/call Max with 8 or more/call Min with 6 or less/' \
+    go test -count=1 ./internal/readme
+control "the validation page shows a rule on itself in words the analyzer doesn't give" docs/validation.md \
+    's/never fails, since it compares/never fails as it compares/' \
+    go test -count=1 ./internal/readme
+
 # The fixes and the hints that the reports of the validation area end with.
 control "a database rule on any struct goes to one of its fields" internal/validation/rules/rules.go \
     's/ && form\.HasComparedField\(field\.Type\)//' \
@@ -3421,6 +3786,55 @@ control "the analyzer's words of db.Rows differ from the framework's" internal/d
 control --in-place "a want of db.Rows isn't what the framework says" testdata/database/rows/rows.go \
     's/given int64`/given int32`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The values that no placeholder of raw SQL takes, dbquery's too.
+control "more values than placeholders have no report" internal/database/bound/bound.go \
+    's/len\(args\) > len\(lists\) && /false \&\& /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a comment may hold a placeholder" internal/database/bound/bound.go \
+    's/countable\(sql\) && /(true || countable(sql)) \&\& /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a comment of two dashes is countable" internal/database/bound/bound.go \
+    's/`--\|/`/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a block comment is countable" internal/database/bound/bound.go \
+    's/\|\/\\\*\|#/|#/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a comment of # is countable" internal/database/bound/bound.go \
+    's/\|#\|/|/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "?? is countable" internal/database/bound/bound.go \
+    's/\|\\\?\\\?\|/|/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a numbered placeholder is countable" internal/database/bound/bound.go \
+    's/\|\\\?\[0-9\]//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a named parameter is countable" internal/database/bound/bound.go \
+    's/\[:@\$\\\[\\\\\]`/[\$\\[\\\\]`/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a value of any type is one to a driver" internal/database/bound/bound.go \
+    's/bindable\(pass\.TypesInfo, args\) \{/(true || bindable(pass.TypesInfo, args)) {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a complex number is one to a driver" internal/database/bound/bound.go \
+    's/\|types\.IsString\) != 0/|types.IsString|types.IsComplex) != 0/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "bytes are no value to a driver" internal/database/bound/bound.go \
+    's/return isBytes\(t\) \|\| types\.TypeString/return types.TypeString/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a time is no value to a driver" internal/database/bound/bound.go \
+    's/"time\.Time"/"time.Month"/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a Value method of any result is a Valuer's" internal/database/bound/bound.go \
+    's/ &&\n\t\ttypes\.TypeString\(signature\.Results\(\)\.At\(0\)\.Type\(\), nil\) == "database\/sql\/driver\.Value"//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "an option of pgx is a value" internal/database/bound/bound.go \
+    's/ \|\| jobtype\.Method\(t, "RewriteQuery"\) != nil//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a QueryExecMode is a value" internal/database/bound/bound.go \
+    's/pgx\/v5\.QueryExecMode"/pgx\/v5.QueryMode"/' \
+    go test -count=1 -run TestOptionsArePgxs ./internal/database/bound
+control --in-place "a query with a surplus value that fails has no want" testdata/database/bound/surplus.go \
+    's/byName, name\)\) \},/byName)) },/' \
+    sh -c 'cd testdata && go test -count=1 -run TestSQLiteRunsAQueryWithAValueWithoutAPlaceholder ./oracle'
 # The slices that raw SQL binds to in (?), dbquery's too.
 control "raw SQL whose arguments one call gives is read" internal/database/bound/bound.go \
     's/ \|\| place >= len\(c\.Args\)//' \
@@ -3849,7 +4263,7 @@ control --in-place "a file that the framework warns of has no want" testdata/dat
     's/ \/\/ want .*//' \
     sh -c 'cd testdata && go test -count=1 -run TestStatusWarnsOfTheFilesReported ./oracle'
 control "the words of migrate:status need a row in SITES.md" internal/sites/sites_test.go \
-    's/"migrations", "transaction"\}/"transaction"}/' \
+    's/(var silent = .*)"migrations", /$1/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The calls of a blueprint, the dbmigrate analyzer's third check.
 control "an Enum with values has none" internal/database/blueprint/blueprint.go \
@@ -4204,7 +4618,7 @@ control --in-place "a missed query runs inside its transaction" testdata/databas
     's/query\(made\)/query(made.WithContext(ctx))/' \
     sh -c 'cd testdata && go test -count=1 -run TestAQueryWithAnOuterContextRunsOutside ./oracle'
 control "the words of txbypass need a row in SITES.md" internal/sites/sites_test.go \
-    's/, "transaction"\}/}/' \
+    's/(var silent = .*)"transaction", /$1/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # Handlers that read a parameter that none of their routes has.
 control "a handler isn't read with its route" internal/route/table/table.go \
@@ -5026,6 +5440,70 @@ control "the routes page shows a dropped result the analyzer doesn't report" doc
 control "the routes page lists a kept result that is dropped" docs/routes.md \
     's/admin := route\.Prefix\("\/admin"\)\n_ = admin/route.Prefix("\/admin")/' \
     go test -count=1 ./internal/readme
+# Exclusions of middleware that match none, the middlewareexclusion analyzer.
+control "a function literal in a test is reported" internal/route/exclusion/exclusion.go \
+    's/ \|\| inTest\(pass, call\.Pos\(\)\)//' \
+    go test -count=1 ./middlewareexclusion
+control "a function that isn't middleware is matched by code" internal/route/exclusion/exclusion.go \
+    's/== laravel\+"\/web\.MiddlewareFunc"/!= ""/' \
+    go test -count=1 ./middlewareexclusion
+control "a method value of another type is read" internal/route/exclusion/exclusion.go \
+    's/ \|\| info\.Selections\[sel\]\.Kind\(\) != types\.MethodVal//' \
+    go test -count=1 ./middlewareexclusion
+control "an argument that is no literal is one" internal/route/exclusion/exclusion.go \
+    's/ast\.Unparen\(call\.Args\[0\]\)\.\(\*ast\.FuncLit\); !ok/ast.Unparen(call.Args[0]).(*ast.FuncLit); !ok \&\& false/' \
+    go test -count=1 ./middlewareexclusion
+control "a middleware that the program uses is excluded" internal/route/exclusion/exclusion.go \
+    's/if used\[e\.Name\] \{/if false {/' \
+    go test -count=1 ./middlewareexclusion
+control "a global stack that is read is kept" internal/route/exclusion/exclusion.go \
+    's/if p\.Unsure \{/if false {/' \
+    go test -count=1 ./middlewareexclusion
+control "an exclusion in a test is reported" internal/route/exclusion/exclusion.go \
+    's/if !inTest\(pass, n\.Pos\(\)\) \{/if true {/' \
+    go test -count=1 ./middlewareexclusion
+control "a literal in Replace is fixed as one in Remove" internal/route/exclusion/exclusion.go \
+    's/: take the old middleware out with Remove, and add this one where its order is right/: give it the function that you add as middleware/' \
+    go test -count=1 ./middlewareexclusion
+control "options in a test build an application" internal/route/exclusion/exclusion.go \
+    's/options \&\& !inTest\(pass, n\.Pos\(\)\)/options/' \
+    go test -count=1 ./middlewareexclusion
+control "a package with the options is the program for its routes" internal/route/exclusion/exclusion.go \
+    's/pkg\.Name\(\) != "main" \|\| //' \
+    go test -count=1 ./internal/route/exclusion
+control "what go test writes is a program for its routes" internal/route/exclusion/exclusion.go \
+    's/ \|\| strings\.HasSuffix\(pkg\.Path\(\), "\.test"\)//' \
+    go test -count=1 ./internal/route/exclusion
+control "a program without an application is one" internal/route/exclusion/exclusion.go \
+    's/if !application \{/if false {/' \
+    go test -count=1 ./internal/route/exclusion
+control "empty options run routes" internal/route/exclusion/exclusion.go \
+    's/(\t\t\toptions := [^\n]*\n)/$1\t\t\tp.Application = p.Application || options\n/' \
+    go test -count=1 ./internal/route/exclusion
+control "another module's exclusion is the user's" internal/route/exclusion/exclusion.go \
+    's/if !hint\.Ours\(pass, types\.NewPackage\(e\.Package, ""\)\) \{/if hint.Ours(nil, nil) {/' \
+    go test -count=1 ./internal/route/exclusion
+control "a function in a variable is known" internal/route/exclusion/exclusion.go \
+    's/(case \*types\.Nil:\n\t\treturn true\n)/$1\tcase *types.Var:\n\t\treturn true\n/' \
+    go test -count=1 ./internal/route/exclusion
+control "a method of an interface is known" internal/route/exclusion/exclusion.go \
+    's/return recv == nil \|\| !types\.IsInterface\(recv\.Type\(\)\)/return recv == nil || true/' \
+    go test -count=1 ./internal/route/exclusion
+control "a package's own function for the stacks is known" internal/route/exclusion/exclusion.go \
+    's/return object\.FullName\(\) == .*/return false/' \
+    go test -count=1 ./internal/route/exclusion
+control "a function that is assigned is known" internal/route/exclusion/exclusion.go \
+    's/ \|\| object\.Name\(\) == "Middleware"\)/)/' \
+    go test -count=1 ./internal/route/exclusion
+control "a method of the global stack reads it" internal/route/exclusion/exclusion.go \
+    's/said\[stack\.Sel\] = true/_ = stack/' \
+    go test -count=1 ./internal/route/exclusion
+control "an exclusion counts only in its own package" internal/route/exclusion/exclusion.go \
+    's/ExportPackageFact\(fact\)/ExportPackageFact(\&Fact{Packages: []Package{own}})/' \
+    go test -count=1 ./internal/route/exclusion
+control "a package of Laravel in another module moves nothing" internal/route/exclusion/exclusion.go \
+    's/path == laravel \|\| path == laravel\+"\/middleware"/path == laravel || strings.HasPrefix(path, laravel+"\/")/' \
+    go test -count=1 ./internal/route/exclusion
 # The parameters of a named route's URL, the routeurl analyzer.
 control "a named route's function in a variable has a callee" internal/route/params/params.go \
     's/fn == nil \|\| //' \
@@ -6447,6 +6925,127 @@ control "a call that gives a sleep its arguments gives no name" internal/queue/o
 control "a workflow has the name of the type that it embeds" internal/queue/outstanding/outstanding.go \
     's/ \|\| embedded\(pass, jobtype\.Declarer\(handle\)\)//' \
     go test -count=1 ./workflow
+# Operations of a run on another goroutine.
+control "a step on another goroutine suspends the run" internal/queue/bare/bare.go \
+    's/\trun \+ "Step": +\w+,\n//' \
+    go test -count=1 ./workflow
+control "a step without a value on another goroutine suspends the run" internal/queue/bare/bare.go \
+    's/\trun \+ "Do": +\w+,\n//' \
+    go test -count=1 ./workflow
+control "a sleep on another goroutine suspends the run" internal/queue/bare/bare.go \
+    's/\trun \+ "Sleep": +\w+,\n//' \
+    go test -count=1 ./workflow
+control "a sleep until a time on another goroutine suspends the run" internal/queue/bare/bare.go \
+    's/\trun \+ "SleepUntil": +\w+,\n//' \
+    go test -count=1 ./workflow
+control "a wait on another goroutine suspends the run" internal/queue/bare/bare.go \
+    's/\trun \+ "WaitFor": +\w+,\n//' \
+    go test -count=1 ./workflow
+control "a wait with a timeout on another goroutine suspends the run" internal/queue/bare/bare.go \
+    's/\trun \+ "WaitWithin": +\w+,\n//' \
+    go test -count=1 ./workflow
+control "a read of an inbox on another goroutine suspends the run" internal/queue/bare/bare.go \
+    's/\t"\(\*" \+ workflow \+ "\.Inbox\[T\]\)\.Next": +\w+,\n//' \
+    go test -count=1 ./workflow
+control "a read of an inbox with a timeout on another goroutine suspends the run" internal/queue/bare/bare.go \
+    's/\t"\(\*" \+ workflow \+ "\.Inbox\[T\]\)\.NextWithin": +\w+,\n//' \
+    go test -count=1 ./workflow
+control "a wait for a task on another goroutine suspends the run" internal/queue/bare/bare.go \
+    's/\twait: +call,\n//' \
+    go test -count=1 ./workflow
+control "a literal in a goroutine runs on it" internal/queue/bare/bare.go \
+    's/if !started\(info, c\) \{/if false {/' \
+    go test -count=1 ./workflow
+control "an operation that go starts itself runs in Handle" internal/queue/bare/bare.go \
+    's/if c\.ParentEdgeKind\(\) == edge\.GoStmt_Call \{/if false {/' \
+    go test -count=1 ./workflow
+control "a WaitGroup runs its function in Handle" internal/queue/bare/bare.go \
+    's/"\(\*sync\.WaitGroup\)\.Go"/""/' \
+    go test -count=1 ./workflow
+control "a Handle that goes on with the run leaves an operation" internal/queue/bare/bare.go \
+    's/last > op\.from/last > op.from \&\& false/' \
+    go test -count=1 ./workflow
+control "a loop never comes back to what is before" internal/queue/bare/bare.go \
+    's/if from != token\.NoPos \{/if false {/' \
+    go test -count=1 ./workflow
+control "a loop of Handle runs on another goroutine" internal/queue/bare/bare.go \
+    's/if from != token\.NoPos \{/if true {/' \
+    go test -count=1 ./workflow
+control "a deferred operation is reached where it stands" internal/queue/bare/bare.go \
+    's/case \*ast\.DeferStmt:\n\t+return token\.NoPos, false\n//' \
+    go test -count=1 ./workflow
+control "a goto goes nowhere" internal/queue/bare/bare.go \
+    's/branch\.Tok == token\.GOTO/branch.Tok == token.FALLTHROUGH/' \
+    go test -count=1 ./workflow
+control "any label is a goto's" internal/queue/bare/bare.go \
+    's/branch\.Tok == token\.GOTO/branch.Tok != token.FALLTHROUGH/' \
+    go test -count=1 ./workflow
+control "a function that is given the run does nothing with it" internal/queue/bare/bare.go \
+    's/(calledOn\(c\)\n\t+if !ok \{\n\t+)return nil/${1}continue/' \
+    go test -count=1 ./workflow
+control "a type argument hides an operation" internal/queue/bare/bare.go \
+    's/c\.ParentEdgeKind\(\) == edge\.IndexExpr_X/false/' \
+    go test -count=1 ./workflow
+control "a task in a list is dropped" internal/queue/bare/bare.go \
+    's/(held\(info, made\)\n\t+)if !ok \{/${1}if !ok \&\& false {/' \
+    go test -count=1 ./workflow
+control "a task that is dropped may be anywhere" internal/queue/bare/bare.go \
+    's/case \*ast\.ExprStmt:\n\t+return nil, true\n//' \
+    go test -count=1 ./workflow
+control "an inbox beside another value is held alone" internal/queue/bare/bare.go \
+    's/ && len\(parent\.Lhs\) == 1//' \
+    go test -count=1 ./workflow
+control "an inbox in a variable of before is dropped" internal/queue/bare/bare.go \
+    's/info\.Defs\[id\] != nil && //' \
+    go test -count=1 ./workflow
+control "a dropped task has a variable" internal/queue/bare/bare.go \
+    's/if v != nil \{/if true {/' \
+    go test -count=1 ./workflow
+control "a call that gives a step its arguments has options" internal/queue/bare/bare.go \
+    's/len\(call\.Args\) < 2/false/' \
+    go test -count=1 ./workflow
+control "a list of options is a call" internal/queue/bare/bare.go \
+    's/(option\)\.\(\*ast\.CallExpr\)\n\t+)if !ok \{\n\t+return true\n\t+\}\n/${1}_ = ok\n/' \
+    go test -count=1 ./workflow
+control "an option of a variable has a name" internal/queue/bare/bare.go \
+    's/fn == nil \|\| fn\.FullName\(\) != workflow\+"\.Backoff"/fn.FullName() != workflow+".Backoff"/' \
+    go test -count=1 ./workflow
+control "a step with a backoff is tried once" internal/queue/bare/bare.go \
+    's/fn\.FullName\(\) != workflow\+"\.Backoff" && //' \
+    go test -count=1 ./workflow
+control "a step with a timeout is tried once" internal/queue/bare/bare.go \
+    's/ && fn\.FullName\(\) != workflow\+"\.Timeout"//' \
+    go test -count=1 ./workflow
+control "a step that is tried once suspends the run" internal/queue/bare/bare.go \
+    's/suspending\[name\] == step && !triedAgain\(info, call\), //' \
+    go test -count=1 ./workflow
+control "a wait for a task that is tried once suspends the run" internal/queue/bare/bare.go \
+    's/name == wait && !again:/name == wait \&\& !again \&\& false:/' \
+    go test -count=1 ./workflow
+control "a function that Handle calls runs on another goroutine" internal/queue/bare/bare.go \
+    's/return c\.Parent\(\)\.ParentEdgeKind\(\) == edge\.GoStmt_Call/return true/' \
+    go test -count=1 ./workflow
+control "any function starts a goroutine" internal/queue/bare/bare.go \
+    's/return fn != nil && fn\.FullName\(\) == "\(\*sync\.WaitGroup\)\.Go"/return fn != nil/' \
+    go test -count=1 ./workflow
+control "a function in a variable has a name" internal/queue/bare/bare.go \
+    's/return fn != nil && fn\.FullName/return fn.FullName/' \
+    go test -count=1 ./workflow
+control "a function in parentheses is no goroutine's" internal/queue/bare/bare.go \
+    's/c = c\.UnparenEnclosing\(\)\n\tswitch/switch/' \
+    go test -count=1 ./workflow
+control "a function named Handle is a method" internal/queue/bare/bare.go \
+    's/fd\.Recv == nil \|\| //' \
+    go test -count=1 ./workflow
+control "any method is a Handle" internal/queue/bare/bare.go \
+    's/fd\.Recv == nil \|\| fd\.Name\.Name != jobtype\.Handle/fd.Recv == nil/' \
+    go test -count=1 ./workflow
+control "any Handle is a workflow's" internal/queue/bare/bare.go \
+    's/!jobtype\.IsWorkflow\(handle\.Signature\(\)\.Recv\(\)\.Type\(\)\) \|\| //' \
+    go test -count=1 ./workflow
+control "a Handle that another calls ends the run" internal/queue/bare/bare.go \
+    's/ \|\| jobtype\.Called\(pass, handle\)//' \
+    go test -count=1 ./workflow
 # A job or a workflow in a form that the application doesn't know, both analyzers.
 control "what a package dispatches isn't a fact" internal/queue/known/known.go \
     's/\t\tpass\.ExportPackageFact\(&Fact\{imported\}\)\n//' \
@@ -6914,6 +7513,25 @@ control "a field of another module can be declared" internal/web/prop/prop.go \
 control "the field to declare is of another type" internal/web/prop/prop.go \
     's/(\t+)value := loaded\(f\.of/$1f.in = types.Typ[types.Int]\n$1value := loaded(f.of/' \
     go test -count=1 ./inertiapage
+# web.Fail of a nil error, the webresponse analyzer.
+control "web.Fail of a value that isn't found nil is reported" internal/web/nilfail/nilfail.go \
+    's/!checked\(instr\.Block\(\), arg\)/false/' \
+    go test -count=1 ./webresponse
+control "a comparison on one of two ways finds nil" internal/web/nilfail/nilfail.go \
+    's/ \|\| len\(block\.Preds\) != 1//' \
+    go test -count=1 ./webresponse
+control "the other side of a comparison finds nil" internal/web/nilfail/nilfail.go \
+    's/compare\.Op == token\.EQL \&\& block == above\.Succs\[0\] \|\| compare\.Op == token\.NEQ \&\& block == above\.Succs\[1\]/compare.Op == token.EQL || compare.Op == token.NEQ/' \
+    go test -count=1 ./webresponse
+control "a comparison of another value finds nil" internal/web/nilfail/nilfail.go \
+    's/ \|\| compare\.X != v \&\& compare\.Y != v//' \
+    go test -count=1 ./webresponse
+control "a comparison of two values finds nil" internal/web/nilfail/nilfail.go \
+    's/!isNil\(compare\.X\) \&\& !isNil\(compare\.Y\) \|\| //' \
+    go test -count=1 ./webresponse
+control "web.Fail in a test is reported" internal/web/nilfail/nilfail.go \
+    's/if strings\.HasSuffix\(pass\.Fset\.Position\(instr\.Pos\(\)\)\.Filename, "_test\.go"\) \{/if strings.HasSuffix("", "_test.go") {/' \
+    go test -count=1 ./webresponse
 control "a pointer to a pointer to a pointer is one to a form" internal/web/destination/destination.go \
     's/(u\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\)); !ok \{/$1; !ok \&\& false {/' \
     go test -count=1 ./webform
@@ -7140,6 +7758,141 @@ control "the auth page shows a check in words the analyzer doesn't give" docs/au
 control "the words of authresult need a row in SITES.md" internal/sites/sites_test.go \
     's/"unenforced", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a lookup with a defer is read" internal/auth/lookup/lookup.go \
+    's/case \*ast\.DeferStmt:\n\t\t\tcertain = false/case *ast.DeferStmt:/' \
+    go test -count=1 ./authlookup
+control "a lookup that asks first whether the row is there is read" internal/auth/lookup/lookup.go \
+    's/n\.End\(\) > query\.Pos\(\)/n != nil/' \
+    go test -count=1 ./authlookup
+control "a guard that finds the user twice is read" internal/auth/lookup/lookup.go \
+    's/ \|\| types\.Identical\(other, found\.user\)//' \
+    go test -count=1 ./authlookup
+control "a method of Users finds another model whose user may be gone" internal/auth/lookup/lookup.go \
+    's/found\.kind != "" \|\| other == nil/other == nil/' \
+    go test -count=1 ./authlookup
+control "an error that other code reads is given back as it is" internal/auth/lookup/lookup.go \
+    's/ \|\| m\.uses\(stmt, m\.failure\)//' \
+    go test -count=1 ./authlookup
+control "a user that other code reads says nothing" internal/auth/lookup/lookup.go \
+    's/m\.uses\(stmt, m\.user\) \|\| //' \
+    go test -count=1 ./authlookup
+control "a return before the one of the error answers nothing" internal/auth/lookup/lookup.go \
+    's/(case \*ast\.ReturnStmt, \*ast\.BranchStmt, \*ast\.LabeledStmt:)\n\t\t\tmay = true/$1/' \
+    go test -count=1 ./authlookup
+control "an error branch may answer otherwise" internal/auth/lookup/lookup.go \
+    's/return at, true/if at != nil {\n\t\t\t\t\treturn at, true\n\t\t\t\t}\n\n\t\t\t\tcontinue/' \
+    go test -count=1 ./authlookup
+control "an else branch may answer otherwise" internal/auth/lookup/lookup.go \
+    's/if !ok \{\n\t\t\t\t\t\treturn nil, false/if !ok {\n\t\t\t\t\t\tcontinue/' \
+    go test -count=1 ./authlookup
+control "an error compared with sql.ErrNoRows is compared with nil" internal/auth/lookup/lookup.go \
+    's/ \|\| !m\.info\.Types\[binary\.Y\]\.IsNil\(\)//' \
+    go test -count=1 ./authlookup
+control "an error that a function literal changes is given back as it is" internal/auth/lookup/lookup.go \
+    's/certain = certain && !m\.uses\(n, m\.failure\)/_ = n/' \
+    go test -count=1 ./authlookup
+control "an error whose address is taken is given back as it is" internal/auth/lookup/lookup.go \
+    's/n\.Op == token\.AND && m\.is\(n\.X, m\.failure\)/$&\x20\&\& false/' \
+    go test -count=1 ./authlookup
+control "an error that the lookup doesn't declare is given back as it is" internal/auth/lookup/lookup.go \
+    's/certain := m\.failure\.Pos\(\) >= found\.start && m\.failure\.Pos\(\) < found\.body\.End\(\)/certain := true/' \
+    go test -count=1 ./authlookup
+control "auth.Found is asked for where the error may be nil" internal/auth/lookup/lookup.go \
+    's/failed = failed \|\| returns\(stmt\.Body\)/failed = true/' \
+    go test -count=1 ./authlookup
+control "auth.Found is asked for in place of a changed user" internal/auth/lookup/lookup.go \
+    's/failed && info\.Types\[at\.Results\[0\]\]\.IsNil\(\)/failed/' \
+    go test -count=1 ./authlookup
+control "a query of many models finds one" internal/auth/lookup/lookup.go \
+    's/"Sole":/"Sole", "Get":/; s/return info\.TypeOf\(call\)\.\(\*types\.Tuple\)\.At\(0\)\.Type\(\)/found := info.TypeOf(call).(*types.Tuple).At(0).Type()\n\t\tif many, ok := found.(*types.Slice); ok {\n\t\t\treturn many.Elem()\n\t\t}\n\n\t\treturn found/' \
+    go test -count=1 ./authlookup
+control "a query of another model finds a user" internal/auth/lookup/lookup.go \
+    's/one == nil \|\| !types\.Identical\(one, found\.user\)/one == nil/' \
+    go test -count=1 ./authlookup
+control "a guard that finds a model of its route means no 404" internal/auth/lookup/lookup.go \
+    's/read\.Func != ""/read.Func == "-"/' \
+    go test -count=1 ./authlookup
+control "a guard that reads the path means no 404" internal/auth/lookup/lookup.go \
+    's/ofRoute = \[\]string\{"PathValue", /ofRoute = []string{/' \
+    go test -count=1 ./authlookup
+control "a guard that reads the URL's path means no 404" internal/auth/lookup/lookup.go \
+    's/ \|\| parent\.Sel\.Name == "URL" && !readsQuery\(stack\)/; _ = readsQuery/' \
+    go test -count=1 ./authlookup
+control "a guard that reads the query means a 404" internal/auth/lookup/lookup.go \
+    's/ && !readsQuery\(stack\)/; _ = readsQuery/' \
+    go test -count=1 ./authlookup
+control "a guard's helper reads no path" internal/auth/lookup/lookup.go \
+    's/ \|\| !strings\.HasPrefix\(fn\.Pkg\(\)\.Path\(\)\+"\/", framework\+"\/"\)$//m' \
+    go test -count=1 ./authlookup
+control "a guard's function value reads no path" internal/auth/lookup/lookup.go \
+    's/fn == nil \|\| !strings\.HasPrefix\(fn\.Pkg/fn != nil \&\& !strings.HasPrefix(fn.Pkg/' \
+    go test -count=1 ./authlookup
+control "a guard that keeps its request reads no path" internal/auth/lookup/lookup.go \
+    's/(default:\n\t\t\tmay = )true/$1may/' \
+    go test -count=1 ./authlookup
+control "a guard that reads the host means no 404" internal/auth/lookup/lookup.go \
+    's/"Host"(, |\})/$1 eq "}" ? "}" : ""/e' \
+    go test -count=1 ./authlookup
+control "a guard that reads the hostname means no 404" internal/auth/lookup/lookup.go \
+    's/"Hostname"(, |\})/$1 eq "}" ? "}" : ""/e' \
+    go test -count=1 ./authlookup
+control "a guard that reads the host's URL means no 404" internal/auth/lookup/lookup.go \
+    's/"Root"(, |\})/$1 eq "}" ? "}" : ""/e' \
+    go test -count=1 ./authlookup
+control "a guard that reads the value of a middleware means no 404" internal/auth/lookup/lookup.go \
+    's/"Value"(, |\})/$1 eq "}" ? "}" : ""/e' \
+    go test -count=1 ./authlookup
+control "a function that gets a guard's context reads no path" internal/auth/lookup/lookup.go \
+    's/!request && !isContext\(info\.Types\[expr\]\)/!request/' \
+    go test -count=1 ./authlookup
+control "a guard's context in a variable of its own is out of sight" internal/auth/lookup/lookup.go \
+    's/request \|\| parent\.Tok != token\.DEFINE/true/' \
+    go test -count=1 ./authlookup
+control "a guard's context in a variable of the package is in sight" internal/auth/lookup/lookup.go \
+    's/ \|\| parent\.Tok != token\.DEFINE/ || parent == nil/' \
+    go test -count=1 ./authlookup
+control "a guard's request in another variable is in sight" internal/auth/lookup/lookup.go \
+    's/may \|\| request \|\| parent\.Tok/may || parent.Tok/' \
+    go test -count=1 ./authlookup
+control "a lookup that a test calls is the package's" internal/auth/lookup/lookup.go \
+    's/!ok \|\| dispatch\.InTest\(pass, n\.Pos\(\)\)/!ok/' \
+    go test -count=1 ./authlookup
+control "a guard whose result has another name isn't read" internal/auth/lookup/lookup.go \
+    's/types\.Unalias\(results\.At\(0\)\.Type\(\)\)/results.At(0).Type()/' \
+    go test -count=1 ./authlookup
+control "a guard whose user isn't known finds one" internal/auth/lookup/lookup.go \
+    's/types\.Unalias\(results\.At\(0\)\.Type\(\)\)/results.At(0).Type()/; s/one == nil \|\| //' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "a lookup that another package gives to auth has no fact" internal/auth/lookup/lookup.go \
+    's/pass\.ExportObjectFact\(found\.method, &Fact\{faults\[0\]\.fix\}\)/_ = faults/' \
+    go test -count=1 ./authlookup
+control "a lookup is auth's without laravel.Users" internal/auth/lookup/lookup.go \
+    's/if found\.method != nil && !slices/if false \&\& !slices/' \
+    go test -count=1 ./authlookup
+control "a lookup that the package given it calls too is only auth's" internal/auth/lookup/lookup.go \
+    's/ && !called\(g\.method\)//' \
+    go test -count=1 ./authlookup
+control "a test gives the application its Users" internal/auth/lookup/lookup.go \
+    's/ \|\| dispatch\.InTest\(pass, call\.Pos\(\)\)/ || false \&\& dispatch.InTest(pass, call.Pos())/' \
+    go test -count=1 ./authlookup
+control "a query of another package finds a model" internal/auth/lookup/lookup.go \
+    's/ \|\| fn\.Pkg\(\)\.Path\(\) != modelPath//' \
+    go test -count=1 ./authlookup
+control "a guard given to Or isn't read" internal/auth/lookup/lookup.go \
+    's/ \|\| fn\.Name\(\) == "Or"//' \
+    go test -count=1 ./authlookup
+control "a lookup that the package calls itself is read" internal/auth/lookup/lookup.go \
+    's/return methods\[method\] \|\| /return /' \
+    go test -count=1 ./authlookup
+control "a lookup that the package calls on an interface is read" internal/auth/lookup/lookup.go \
+    's/ \|\| names\[method\.Name\(\)\]//' \
+    go test -count=1 ./authlookup
+control "a lookup with a want gives nil and nil" testdata/auth/lookup/lookup.go \
+    's/return &member, err (\/\/ want `a session)/return auth.Found(&member, err) $1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestALookupThatGivesTheNotFoundErrorAnswers404 ./oracle'
+control "the advice lets a banned member in" testdata/auth/lookup/lookup.go \
+    's/if errors\.Is\(err, sql\.ErrNoRows\) \{\n\t\treturn nil, nil\n\t\}\n\n\treturn nil, err/return auth.Found(&member, err)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheAdviceKeepsABannedMemberOut ./oracle'
 control "a form that is only bound is authorized" internal/web/unasked/unasked.go \
     's/case hasAuthorize\(t\):/case !hasAuthorize(t):/' \
     go test -count=1 ./webform
@@ -8183,6 +8936,200 @@ control "a middleware on the routes page takes a handler as next" docs/routes.md
 control "the words of keyvalue need a row in SITES.md" internal/sites/sites_test.go \
     's/"bound", "paired", /"bound", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# Values that nothing shares, writes to what every request shares, and tags that are
+# printed: the oncevalue, sharedwrite, and consolemarkup analyzers.
+control "a test's memo is thrown away" internal/app/once/once.go \
+    's/ \|\| strings\.HasSuffix\(pass[^\n]*"_test\.go"\)/ || strings.HasSuffix("", "_")/' \
+    go test -count=1 ./oncevalue
+control "any function that a call returns is a memo" internal/app/once/once.go \
+    's/name := makers\[fn\.FullName\(\)\]; name != ""/name := makers["go.laravel.com.Once"]; fn != nil/' \
+    go test -count=1 ./oncevalue
+control "a function held in a field is a memo's maker" internal/app/once/once.go \
+    's/if fn == nil \{\n\t+return\n\t+\}\n//' \
+    go test -count=1 ./oncevalue
+control "OnceFor makes no memo" internal/app/once/once.go \
+    's/\t"go\.laravel\.com\.OnceFor": "OnceFor",\n//' \
+    go test -count=1 ./oncevalue
+control "a write before the application starts is a request's" internal/app/shared/shared.go \
+    's/!serving\(pass\.TypesInfo, stack\) \|\| //' \
+    go test -count=1 ./sharedwrite
+control "a test's write is a request's" internal/app/shared/shared.go \
+    's/ \|\| strings\.HasSuffix\(pass[^\n]*"_test\.go"\)/ || strings.HasSuffix("", "_")/' \
+    go test -count=1 ./sharedwrite
+control "a function literal serves no request" internal/app/shared/shared.go \
+    's/case \*ast\.FuncLit:\n\t+t = info\.TypeOf\(f\)\n//' \
+    go test -count=1 ./sharedwrite
+control "a request of net/http is web's" internal/app/shared/shared.go \
+    's/ && named\.Obj\(\)\.Pkg\(\)\.Path\(\) == "go\.laravel\.com\/web"//' \
+    go test -count=1 ./sharedwrite
+control "a request under an alias is none" internal/app/shared/shared.go \
+    's/types\.Unalias\(p\.Elem\(\)\)\.\(/p.Elem().(/' \
+    go test -count=1 ./sharedwrite
+control "a counter of the Config is its own" internal/app/shared/shared.go \
+    's/write\(pass, stack, n\.X\)/_ = n/' \
+    go test -count=1 ./sharedwrite
+control "an element of the Config is a copy" internal/app/shared/shared.go \
+    's/case \*ast\.IndexExpr:\n\t+e = x\.X\n//' \
+    go test -count=1 ./sharedwrite
+control "a Config behind a pointer is a copy" internal/app/shared/shared.go \
+    's/case \*ast\.StarExpr:\n\t+e = x\.X\n//' \
+    go test -count=1 ./sharedwrite
+control "the application's Config is a request's own" internal/app/shared/shared.go \
+    's/case appConfig:/case "":/' \
+    go test -count=1 ./sharedwrite
+control "the context's Config is a request's own" internal/app/shared/shared.go \
+    's/case configFrom:/case "":/' \
+    go test -count=1 ./sharedwrite
+control "a call through a variable has a name" internal/app/shared/shared.go \
+    's/if fn == nil \{\n\t+return ""\n\t+\}\n//' \
+    go test -count=1 ./sharedwrite
+control "Before of a flag writes nothing" internal/app/shared/shared.go \
+    's/if name != before && name != guests \{\n\t+return\n/if name != guests {\n\t\treturn\n/' \
+    go test -count=1 ./sharedwrite
+control "ForGuests of a flag writes nothing" internal/app/shared/shared.go \
+    's/if name != before && name != guests \{\n\t+return\n/if name != before {\n\t\treturn\n/' \
+    go test -count=1 ./sharedwrite
+control "a local flag is shared" internal/app/shared/shared.go \
+    's/ \|\| v\.Parent\(\) != v\.Pkg\(\)\.Scope\(\)//' \
+    go test -count=1 ./sharedwrite
+control "an alias of a flag's type is a variable" internal/app/shared/shared.go \
+    's/v == nil \|\| v\.Parent/v.Parent/' \
+    go test -count=1 ./sharedwrite
+control "any call that gives a flag gives a shared one" internal/app/shared/shared.go \
+    's/if name := nameOf\(info, x\); name != before && name != guests \{\n\t+return nil\n\t+\}\n//' \
+    go test -count=1 ./sharedwrite
+control "a handler's own application is every request's" internal/app/shared/shared.go \
+    's/(case appConfig:\n[^\n]*\n\t+)return lasts\([^\n]*/${1}return true/' \
+    go test -count=1 ./sharedwrite
+control "a parameter that changes is what was given" internal/app/shared/shared.go \
+    's/return !variable\.Changed\(info, n, v\)/return !variable.Changed(info, n, v) || true/' \
+    go test -count=1 ./sharedwrite
+control "the parameters around a handler are its own" internal/app/shared/shared.go \
+    's/\(outermost \|\| serves/(outermost \&\& false || serves/' \
+    go test -count=1 ./sharedwrite
+control "a request of a handler that a function gives is another" internal/app/shared/shared.go \
+    's/ \|\| serves\(info, n\)\) && /) \&\& /' \
+    go test -count=1 ./sharedwrite
+control "a parameter of any function is what a request shares" internal/app/shared/shared.go \
+    's/\(outermost \|\| serves\(info, n\)\)/(outermost || true)/' \
+    go test -count=1 ./sharedwrite
+control "a field holds an application of its own" internal/app/shared/shared.go \
+    's/if info\.Selections\[x\] != nil \{/if false {/' \
+    go test -count=1 ./sharedwrite
+control "a package variable holds an application of its own" internal/app/shared/shared.go \
+    's/if v\.Parent\(\) == v\.Pkg\(\)\.Scope\(\) \{/if false {/' \
+    go test -count=1 ./sharedwrite
+control "a type is a variable that lasts" internal/app/shared/shared.go \
+    's/if v == nil \{\n\t+return false\n\t+\}\n//' \
+    go test -count=1 ./sharedwrite
+control "the context of a request is another's" internal/app/shared/shared.go \
+    's/sel\.Sel\.Name == "Context"/false/' \
+    go test -count=1 ./sharedwrite
+control "any method of what lasts gives the request's context" internal/app/shared/shared.go \
+    's/ && sel\.Sel\.Name == "Context"//' \
+    go test -count=1 ./sharedwrite
+control "a context that is made of an argument is the request's" internal/app/shared/shared.go \
+    's/ok && len\(c\.Args\) == 0/ok/' \
+    go test -count=1 ./sharedwrite
+control "Markup has a style called info" internal/app/markup/markup.go \
+    's/\t"info": +"<fg=green>",\n//' \
+    go test -count=1 ./consolemarkup
+control "a style's own closing tag closes nothing" internal/app/markup/markup.go \
+    's/if t\.name == "\/"\+o\.name \{/if false {/' \
+    go test -count=1 ./consolemarkup
+control "an empty closing tag closes no style" internal/app/markup/markup.go \
+    's/closed\(open\[len\(open\)-1\], t\.at\)\n//' \
+    go test -count=1 ./consolemarkup
+control "an escaped tag is read" internal/app/markup/markup.go \
+    's/i\+\+\n\n\t+continue/continue/' \
+    go test -count=1 ./consolemarkup
+control "a tag without an end is read" internal/app/markup/markup.go \
+    's/if end < 0 \{\n\t+break\n\t+\}\n//' \
+    go test -count=1 ./consolemarkup
+control "a tag inside a tag is read" internal/app/markup/markup.go \
+    's/\t\ti \+= end\n//' \
+    go test -count=1 ./consolemarkup
+control "any tag is meant as a style" internal/app/markup/markup.go \
+    's/!slices\.ContainsFunc\(attributes, isStyle\) \|\| //' \
+    go test -count=1 ./consolemarkup
+control "Markup takes no tag" internal/app/markup/markup.go \
+    's/ \|\| taken\(attributes\)//' \
+    go test -count=1 ./consolemarkup
+control "a key may be given twice" internal/app/markup/markup.go \
+    's/seen\[key\] \|\| !known/!known/' \
+    go test -count=1 ./consolemarkup
+control "the attribute that is named is one that Markup knows" internal/app/markup/markup.go \
+    's/return !known\(a\)/return known(a)/' \
+    go test -count=1 ./consolemarkup
+control "bg and options are no keys" internal/app/markup/markup.go \
+    's/key == "fg" \|\| key == "bg" \|\| key == "options"\)/key == "fg")/' \
+    go test -count=1 ./consolemarkup
+control "any color is one" internal/app/markup/markup.go \
+    's/return isColor\(value\)/return true/' \
+    go test -count=1 ./consolemarkup
+control "any option is one" internal/app/markup/markup.go \
+    's/if !slices\.Contains\(options, option\) \{/if option == "" {/' \
+    go test -count=1 ./consolemarkup
+control "an ANSI color is none" internal/app/markup/markup.go \
+    's/if slices\.Contains\(ansiNames, value\) \{/if false {/' \
+    go test -count=1 ./consolemarkup
+control "a short hex color is none" internal/app/markup/markup.go \
+    's/if len\(hex\) == 3 \{/if false {/' \
+    go test -count=1 ./consolemarkup
+control "a hex color of any length is one" internal/app/markup/markup.go \
+    's/len\(hex\) == 6 && err == nil/err == nil/' \
+    go test -count=1 ./consolemarkup
+control "a hex color may hold any letter" internal/app/markup/markup.go \
+    's/len\(hex\) == 6 && err == nil/len(hex) == 6 \&\& (err == nil || true)/' \
+    go test -count=1 ./consolemarkup
+control "any family is in the palette" internal/app/markup/markup.go \
+    's/slices\.Contains\(families, family\)/(slices.Contains(families, family) || true)/' \
+    go test -count=1 ./consolemarkup
+control "any shade is in the palette" internal/app/markup/markup.go \
+    's/slices\.Contains\(shades, shade\)/(slices.Contains(shades, shade) || true)/' \
+    go test -count=1 ./consolemarkup
+control "a color without a dash has a shade" internal/app/markup/markup.go \
+    's/if at < 0 \{/if false {/' \
+    go test -count=1 ./consolemarkup
+control "Line reads markup" internal/app/markup/markup.go \
+    's/fn == nil \|\| fn\.FullName\(\) != markup/fn == nil/' \
+    go test -count=1 ./consolemarkup
+control "a </> closes the first tag" internal/app/markup/markup.go \
+    's/closed\(open\[len\(open\)-1\], t\.at\)/closed(open[0], t.at)/' \
+    go test -count=1 ./consolemarkup
+control "a tag that is closed stays open" internal/app/markup/markup.go \
+    's/\t+open = open\[:len\(open\)-1\]\n//' \
+    go test -count=1 ./consolemarkup
+control "a </> alone closes a tag" internal/app/markup/markup.go \
+    's/if len\(open\) > 0 \{/if true {/' \
+    go test -count=1 ./consolemarkup
+control "a closing tag of another name opens nothing" internal/app/markup/markup.go \
+    's/\t\topen = append\(open, t\)/\t\tif !strings.HasPrefix(t.name, "\/") {\n\t\t\topen = append(open, t)\n\t\t}/' \
+    go test -count=1 ./consolemarkup
+control "any closing tag is a tag's own" internal/app/markup/markup.go \
+    's/if t\.name == "\/"\+o\.name \{/if strings.HasPrefix(t.name, "\/") {/' \
+    go test -count=1 ./consolemarkup
+control "the last tag is reported" internal/app/markup/markup.go \
+    's/t\.at < first/(t.at < first || true)/' \
+    go test -count=1 ./consolemarkup
+control "a tag that Markup knows takes a report back" internal/app/markup/markup.go \
+    's/w != "" && t\.at < first/t.at < first/' \
+    go test -count=1 ./consolemarkup
+control "a color for the reader to choose is a mistake" internal/app/markup/markup.go \
+    's/ \|\| slices\.ContainsFunc\(attributes, isPlaceholder\)//' \
+    go test -count=1 ./consolemarkup
+control "a word without a value is one to choose" internal/app/markup/markup.go \
+    's/return ok && !strings/return (ok || true) \&\& !strings/' \
+    go test -count=1 ./consolemarkup
+control "tags around no words are meant as styles" internal/app/markup/markup.go \
+    's/ && strings\.ContainsFunc\(text\[t\.end:end\], isWord\)//' \
+    go test -count=1 ./consolemarkup
+control "a digit between tags is no word" internal/app/markup/markup.go \
+    's/ \|\| unicode\.IsDigit\(r\)//' \
+    go test -count=1 ./consolemarkup
+control "the framework's options differ from the analyzer's" internal/app/markup/markup.go \
+    's/"blink", "reverse"/"reverse"/' \
+    go test -count=1 ./internal/app/markup
 # The writes of models, the modelwrite analyzer.
 control "any function of three arguments is Update" internal/model/held/held.go \
     's/fn\.FullName\(\) != "go\.laravel\.com\/model\.Update" \|\| //' \
@@ -10123,6 +11070,58 @@ control --in-place "a listener for a pointer to a user has no want" testdata/eve
 control --in-place "a listener for a user has a want" testdata/event/signedin/signedin.go \
     's/(return laravel\.Listen\(run\[LoggedIn\]\) \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestAListenerForAPointersUserNeverRuns ./oracle'
+# The closes of shared Redis clients, redisclient's.
+control "the close of a shared client has no report" internal/infra/redis/redis.go \
+    's/selector\.Sel\.Name == "Close"/selector.Sel.Name == "Shut"/' \
+    go test -count=1 ./redisclient
+control "a close in a test has a report" internal/infra/redis/redis.go \
+    's/ && !dispatch\.InTest\(pass, call\.Pos\(\)\)/ \&\& (true || !dispatch.InTest(pass, call.Pos()))/' \
+    go test -count=1 ./redisclient
+control "a close in main has a report" internal/infra/redis/redis.go \
+    's/!inMain\(pass, stack\) &&/(true || !inMain(pass, stack)) \&\&/' \
+    go test -count=1 ./redisclient
+control "a method called main is the program's" internal/infra/redis/redis.go \
+    's/decl\.Recv == nil && //' \
+    go test -count=1 ./redisclient
+control "redis.Connection gives no shared client" internal/infra/redis/redis.go \
+    's/, redis \+ "Connection"\}/}/' \
+    go test -count=1 ./redisclient
+control "a registry of the code's own is the application's" internal/infra/redis/redis.go \
+    's/name == lookup && c\.isRegistry\(selector\.X, seen\)/name == lookup \&\& (true || c.isRegistry(selector.X, seen))/' \
+    go test -count=1 ./redisclient
+control "a second result is a client" internal/infra/redis/redis.go \
+    's/if at != 0 \{/if false \&\& at != 0 {/' \
+    go test -count=1 ./redisclient
+control "a variable that other code sets is a shared client" internal/infra/redis/redis.go \
+    's/ \|\| c\.unknown\[v\] \{/ {/' \
+    go test -count=1 ./redisclient
+control "a parameter holds what it is given later" internal/infra/redis/redis.go \
+    's/if c\.given\[v\] == nil \{\n\t\treturn nil\n\t\}/if false {\n\t\treturn nil\n\t}/' \
+    go test -count=1 ./redisclient
+control "a variable with one shared client is one" internal/infra/redis/redis.go \
+    's/!slices\.ContainsFunc\(c\.given\[v\]/slices.ContainsFunc(c.given[v]/' \
+    go test -count=1 ./redisclient
+control "a type assertion hides the client" internal/infra/redis/redis.go \
+    's/return at == 0 && c\.holds\(e\.X, 0, seen, wanted\)/return false/' \
+    go test -count=1 ./redisclient
+control "a conversion hides the client" internal/infra/redis/redis.go \
+    's/return at == 0 && c\.holds\(e\.Args\[0\], 0, seen, wanted\)/return false/' \
+    go test -count=1 ./redisclient
+control "a package that replaces a connection has a report" internal/infra/redis/redis.go \
+    's/methods \+ "Add", //' \
+    go test -count=1 ./redisclient
+control "a package that imports one that replaces a connection has a report" internal/infra/redis/redis.go \
+    's/len\(pass\.AllPackageFacts\(\)\) > 0 \|\| //' \
+    go test -count=1 ./redisclient
+control "a package keeps the fact of its import to itself" internal/infra/redis/redis.go \
+    's/if changes \{/if changes \&\& len(pass.AllPackageFacts()) == 0 {/' \
+    go test -count=1 ./internal/infra/redis
+control "a package that removes a connection has a report" internal/infra/redis/redis.go \
+    's/, methods \+ "Remove"\}/}/' \
+    go test -count=1 ./redisclient
+control --in-place "a close that the oracle sees has no want" testdata/infra/closed/closed.go \
+    's/(redis\.From\(ctx\)\.Close\(\) \},) +\/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAClosedClientFailsEveryLaterCommand ./oracle'
 # The locks, the messages that are sent at once, and the Slack actions: the cachelock,
 # queuedmessage, and slackaction analyzers.
 control "a lock of a test has a report" internal/infra/lock/lock.go \
@@ -10392,6 +11391,66 @@ control --in-place "an unlisted action has no want" testdata/event/clicked/route
 control "the events page shows an action's report that slackaction doesn't give" docs/events.md \
     's/has requests\.Refund: add/has requests.Approve: add/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "an empty HTML is a body" internal/event/body/body.go \
+    's/return constantValue == nil \|\| constant\.StringVal\(constantValue\) != ""/return constantValue == nil || true/' \
+    go test -count=1 ./mailbody
+control "a View that may be empty replaces the HTML" internal/event/body/body.go \
+    's/constantText\(pass, view\) != ""/view != nil/' \
+    go test -count=1 ./mailbody
+control "a Sprintf of a verb holds text" internal/event/body/body.go \
+    's/ && !strings\.HasPrefix\(format, "%"\)/ \&\& !strings.HasPrefix(format, "\\x00")/' \
+    go test -count=1 ./mailbody
+control "any call may hold text" internal/event/body/body.go \
+    's/\n\t\}\n\n\treturn false\n\}\n\n\/\/ handed/\n\t}\n\n\treturn true\n}\n\n\/\/ handed/' \
+    go test -count=1 ./mailbody
+control "a sum holds no text" internal/event/body/body.go \
+    's/value\.Op == token\.ADD && \(nonEmpty/value.Op == token.SUB \&\& (nonEmpty/' \
+    go test -count=1 ./mailbody
+control "a Build that the package calls is read" internal/event/body/body.go \
+    's/return anyOf \|\| used\[method\]/return anyOf/' \
+    go test -count=1 ./mailbody
+control "a Build that its package calls has a fact" internal/event/body/body.go \
+    's/\(fn == nil \|\| again\(fn\)\)/fn == nil/' \
+    go test -count=1 ./mailbody
+control "an email that another package sends has no fact" internal/event/body/body.go \
+    's/pass\.ExportObjectFact\(fn, &fact\)/_, _ = fn, fact/' \
+    go test -count=1 ./mailbody
+control "an email is sent as it is without a call of the framework" internal/event/body/body.go \
+    's/return s\.fn == fn \}\)\n/return s.fn == fn || true })\n/; s/fn != nil && slices/fn != nil || slices/' \
+    go test -count=1 ./mailbody
+control "an email that a function gives is that of its type" internal/event/body/body.go \
+    's/ok && types\.IsInterface\(pass\.TypesInfo\.TypeOf\(e\)\)/ok \&\& call == nil/' \
+    go test -count=1 ./mailbody
+control "each send of an email has a report" internal/event/body/body.go \
+    's/return other\.fn == s\.fn \}/return false \&\& other.fn == s.fn }/' \
+    go test -count=1 ./mailbody
+control "a test sends the application's emails" internal/event/body/body.go \
+    's/ \|\| dispatch\.InTest\(pass, e\.Pos\(\)\)/ || false \&\& dispatch.InTest(pass, e.Pos())/' \
+    go test -count=1 ./mailbody
+control "a function of the application gets the message as it is" internal/event/body/body.go \
+    's/ \|\| !strings\.HasPrefix\(fn\.Pkg\(\)\.Path\(\), framework\)//' \
+    go test -count=1 ./mailbody
+control "the Mail of any struct is a notification's" internal/event/body/body.go \
+    's/!rebuilt\(nil\) && isNamed\(pass\.TypesInfo\.TypeOf\(cur\.Parent\(\)\.Parent\(\)\.Node\(\)\.\(ast\.Expr\)\), notificationPath, "Messages"\)/!rebuilt(nil)/' \
+    go test -count=1 ./mailbody
+control "a mailable that wraps another changes nothing" internal/event/body/body.go \
+    's/anyOf = anyOf \|\| types\.IsInterface/anyOf = anyOf || false \&\& types.IsInterface/' \
+    go test -count=1 ./mailbody
+control "a mailable that a type assertion reads is sent as it is" internal/event/body/body.go \
+    's/anyOf = anyOf \|\| isNamed/anyOf = anyOf || false \&\& isNamed/' \
+    go test -count=1 ./mailbody
+control "the Mail of a notification that is read is sent as it is" internal/event/body/body.go \
+    's/!rebuilt\(nil\) && //' \
+    go test -count=1 ./mailbody
+control "an email that a test builds is changed" internal/event/body/body.go \
+    's/!inTests && dispatch\.InTest\(pass, n\.Pos\(\)\)/!inTests \&\& false/' \
+    go test -count=1 ./mailbody
+control "an email that a test makes and reads is sent as it is" internal/event/body/body.go \
+    's/again = rebuiltInTests/_ = rebuiltInTests/' \
+    go test -count=1 ./mailbody
+control "a body with a want is sent" testdata/event/mailbody/mailbody.go \
+    's/View: view, HTML: draft/View: "", HTML: draft/' \
+    sh -c 'cd testdata && go test -count=1 -run TestABodyThatAnotherReplacesIsNotSent ./oracle'
 # End of the locks and the messages.
 # The paths that a disk is given, and the texts that are read as a decimal: the
 # storagepath and numeric analyzers.

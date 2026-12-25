@@ -126,7 +126,7 @@ var Frequencies = []func(Ctx, *Sched){
 			Weekdays().Weekends().Mondays().Tuesdays().Wednesdays().Thursdays().Fridays().
 			Saturdays().Sundays().Monthly().Quarterly().Yearly()
 	},
-	func(_ Ctx, s *Sched) { s.Command("emails:send").YearlyOn(time.February, 30, "00:00") },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").YearlyOn(time.February, 29, "00:00") },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").QuarterlyOn(31, "23:00").TwiceDailyAt(0, 23, 59) },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").HourlyAt(n) },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").HourlyAt(60) },             // want `the task emails:send: the cron expression "60 \* \* \* \*": the minute "60" isn't from 0 to 59`

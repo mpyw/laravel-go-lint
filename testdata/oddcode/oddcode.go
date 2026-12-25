@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
@@ -68,6 +69,17 @@ func _[T any](ctx context.Context) {
 	type form struct{ Name T }
 	var f form
 	_, _ = validation.Validate(ctx, &f, rule.Field(&f.Name, rule.Required))
+}
+
+// Odd is a rule whose method is declared by an interface alone.
+type Odd interface {
+	validation.Rule
+	Implicit() error
+}
+
+func ruled(o Odd) {
+	var f struct{ A string }
+	validation.For(&f, rule.Field(&f.A, o))
 }
 
 // Endless is a pointer to itself.
@@ -134,3 +146,21 @@ func waits(run *workflow.Run) {
 	wg.Go(func() { _ = workflow.CurrentStep(run) })
 	wg.Wait()
 }
+
+// An Account logs in, and Ref is another name for a pointer to one.
+type Account struct{ ID string }
+
+func (a Account) AuthIdentifier() string  { return a.ID }
+func (Account) AuthPassword() string      { return "" }
+func (Account) AuthRememberToken() string { return "" }
+
+type Ref = *Account
+
+func bearer(r *web.Request) (Ref, error) {
+	id := r.BearerToken()
+	account, err := model.Find[Account](r.Context(), id)
+
+	return &account, err
+}
+
+var _ = auth.Via(bearer)

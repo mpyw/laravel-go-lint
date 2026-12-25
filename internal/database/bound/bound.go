@@ -7,12 +7,22 @@
 // db.In gives it. The drivers of SQLite and MySQL refuse a slice. PostgreSQL's
 // takes one only for a column that holds an array or JSON, and then compares the
 // column with the whole slice.
+//
+// It also reports more values than the SQL has placeholders, as in
+//
+//	db.Select[User](ctx, "select * from users where id = ?", id, team)
+//
+// SQLite's driver doesn't count them, so it runs the query and drops the last
+// values, or gives them to a later ? of the query. MySQL's and PostgreSQL's
+// refuse it. PostgreSQL's takes some of the first arguments as options of the
+// query, and not as values, so a call with such an option has no report.
 package bound
 
 import (
 	"go/ast"
 	"go/types"
 	"regexp"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -39,7 +49,10 @@ var queries = map[string]map[string]int{
 // format is in our words, since those of the failure are each driver's.
 const format = "in (?) doesn't get the items of %[1]s, since db binds a %[2]s as one value: write db.In(%[1]s) instead of %[1]s"
 
-// Run reports each slice that is the only value of an in (?).
+const surplus = "SQLite drops %[1]s, or gives it to a later ? of the query, and other databases refuse the query, since this SQL has %[2]d ? outside quotes for %[3]d values: remove %[1]s, or write a ? for it"
+
+// Run reports each slice that is the only value of an in (?), and each call
+// with more values than placeholders.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
@@ -54,6 +67,14 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		args, lists := c.Args[place+1:], placeholders(sql)
+		// An option leaves it unknown which value a placeholder gets.
+		if slices.ContainsFunc(args, func(arg ast.Expr) bool { return isOption(pass.TypesInfo.TypeOf(arg)) }) {
+			return
+		}
+		if len(args) > len(lists) && countable(sql) && bindable(pass.TypesInfo, args) {
+			extra := args[len(lists)]
+			pass.ReportRangef(extra, surplus, types.ExprString(ast.Unparen(extra)), len(lists), len(args))
+		}
 		// With another number of values, as when a comment holds a question mark,
 		// it isn't known which value a placeholder gets.
 		if len(args) != len(lists) {
@@ -98,6 +119,64 @@ func placeholders(sql string) (lists []bool) {
 	}
 
 	return lists
+}
+
+// unsure matches what may make a database count other placeholders than
+// placeholders does: a comment, a numbered or a named parameter, the brackets
+// that SQLite quotes a name with, the ?? that SQLite reads as a ?, and a
+// backslash, which MySQL reads as an escape.
+var unsure = regexp.MustCompile(`--|/\*|#|\?\?|\?[0-9]|[:@$\[\\]`)
+
+// countable reports whether each database counts the placeholders of sql as
+// placeholders does.
+func countable(sql string) bool {
+	return !unsure.MatchString(sql)
+}
+
+// bindable reports whether database/sql takes each of args for a value, so that
+// a driver that doesn't count them runs the query. A db.Expr, which may hold
+// placeholders of its own, isn't one, and neither is a value of an interface,
+// which may hold one.
+func bindable(info *types.Info, args []ast.Expr) bool {
+	return !slices.ContainsFunc(args, func(arg ast.Expr) bool {
+		return !isScalar(info.TypeOf(arg))
+	})
+}
+
+// mode is a type of pgx, which the driver of PostgreSQL is.
+const mode = "github.com/jackc/pgx/v5.QueryExecMode"
+
+// isOption reports whether pgx may take a value of type t for an option of the
+// query. It takes a QueryExecMode and a value with a RewriteQuery method from the
+// front of the arguments (conn.go of pgx v5.12.0, in exec and Query). The other
+// two that Query takes there, a slice and a map, aren't values to isScalar.
+func isOption(t types.Type) bool {
+	return types.TypeString(types.Unalias(t), nil) == mode || jobtype.Method(t, "RewriteQuery") != nil
+}
+
+// isScalar reports whether database/sql takes a value of type t: a boolean, a
+// number, a string, bytes, a time.Time, and a driver.Valuer.
+func isScalar(t types.Type) bool {
+	if basic, ok := t.Underlying().(*types.Basic); ok {
+		return basic.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString) != 0
+	}
+
+	return isBytes(t) || types.TypeString(t, nil) == "time.Time" || isValuer(t)
+}
+
+// valuer is the method of a driver.Valuer.
+const valuer = "Value"
+
+// isValuer reports whether t has the method of a driver.Valuer.
+func isValuer(t types.Type) bool {
+	method := jobtype.Method(t, valuer)
+	if method == nil {
+		return false
+	}
+	signature := method.Signature()
+
+	return signature.Params().Len() == 0 && signature.Results().Len() == 2 &&
+		types.TypeString(signature.Results().At(0).Type(), nil) == "database/sql/driver.Value"
 }
 
 // isList reports whether t is a slice that db.In can give an in (?). Bytes are one

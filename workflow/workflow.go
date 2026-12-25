@@ -6,13 +6,16 @@
 // value isn't known when it is started as a pointer. A run that reaches one step twice
 // fails, and so does one that sleeps without a name while a task is outstanding, or that
 // gives workflow.CurrentStep the run, not the context of a step. A field tagged
-// queue:"model" is stored as any other, since only a job's tag is read.
+// queue:"model" is stored as any other, since only a job's tag is read. It reports too the
+// operations that Handle leaves to a goroutine of a go statement or a WaitGroup, when it
+// does nothing more with the run: the run is completed, and never tries them again.
 package workflow
 
 import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
+	"github.com/mpyw/laravel-go-lint/internal/queue/bare"
 	"github.com/mpyw/laravel-go-lint/internal/queue/boot"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/known"
@@ -28,7 +31,7 @@ import (
 // workflow that it never calls, and steps, sleeps, and waits that a run reaches twice.
 var Analyzer = &analysis.Analyzer{
 	Name:     "workflow",
-	Doc:      "report workflows that stop the boot when they are listed, and fail each time they are started, since their type has no method Handle(run *workflow.Run) error, as a value whose Handle has a pointer receiver, or has a Failed method with another signature than the framework's, workflows that are started as a pointer and listed as a value, or the other way round, which the application doesn't know, steps, sleeps, waits, and inbox reads that a run reaches twice under one name, which fails it, sleeps without a name and generated tokens that a run reaches while a task of run.Go is outstanding, which fails it too, calls of workflow.CurrentStep that are given the run and not the context of a step, which panic, fields tagged queue:\"model\", which only a job's store by the ID of the model, and optional methods of a workflow, such as WorkflowOptions, that the framework never calls since they have a pointer receiver or another signature than the framework's",
+	Doc:      "report workflows that stop the boot when they are listed, and fail each time they are started, since their type has no method Handle(run *workflow.Run) error, as a value whose Handle has a pointer receiver, or has a Failed method with another signature than the framework's, workflows that are started as a pointer and listed as a value, or the other way round, which the application doesn't know, steps, sleeps, waits, and inbox reads that a run reaches twice under one name, which fails it, sleeps without a name and generated tokens that a run reaches while a task of run.Go is outstanding, which fails it too, calls of workflow.CurrentStep that are given the run and not the context of a step, which panic, steps, sleeps, and waits that a go statement or a WaitGroup's Go calls last, so that the run is completed without them, fields tagged queue:\"model\", which only a job's store by the ID of the model, and optional methods of a workflow, such as WorkflowOptions, that the framework never calls since they have a pointer receiver or another signature than the framework's",
 	URL:      "https://mpyw.github.io/laravel-go-lint/queues/#workflow",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, boot.Analyzer, known.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
@@ -37,6 +40,7 @@ var Analyzer = &analysis.Analyzer{
 		boot.Workflows(pass, workflows)
 		repeat.Run(pass)
 		outstanding.Run(pass)
+		bare.Run(pass)
 		step.Run(pass)
 		wholemodel.Run(pass)
 		optional.Workflows(pass, known.Workflows(pass, workflows))

@@ -388,6 +388,8 @@ const authPreamble = `package %s
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"strconv"
 
 	"go.laravel.com"
@@ -421,6 +423,8 @@ var (
 	_      laravel.UserProvider
 	_      auth.Users[Member] = Accounts{}
 	_      = strconv.Itoa
+	_      = sql.ErrNoRows
+	_      = errors.Is
 	_      *routing.Channels
 	_      *web.Request
 	_      model.Model
@@ -435,6 +439,7 @@ const validationPreamble = `package %s
 import (
 	"context"
 	"database/sql/driver"
+	"net/netip"
 	"time"
 
 	"go.laravel.com/date"
@@ -454,12 +459,27 @@ type Tag struct {
 	Names string
 }
 
+// MustAgree is a rule of the validation page's own.
+type MustAgree struct{}
+
+func (MustAgree) Validate(context.Context, validation.Field) error { return nil }
+
+func (*MustAgree) Implicit() bool { return true }
+
+// KnownCode is one whose Bail validation doesn't find.
+type KnownCode struct{}
+
+func (KnownCode) Validate(context.Context, validation.Field) error { return nil }
+
+func (*KnownCode) Bail() bool { return true }
+
 var (
 	pattern string
 	_       context.Context
 	_       driver.Value
 	_       date.Date
 	_       time.Time
+	_       netip.Addr
 	_       model.Model
 	_       validation.Rules
 	_       rule.Check
@@ -497,6 +517,8 @@ var (
 	_ inertia.Props
 	_ *web.Request
 )
+
+func save(*web.Request) error { return nil }
 `
 
 // The database preamble declares what the database page's examples use.
@@ -595,6 +617,8 @@ type SignedUp struct{ Name string }
 
 type Sync struct{}
 
+func noIndex(r *web.Request, next web.Next) *web.Response { return next(r) }
+
 func published(q *db.Query) *db.Query { return q.Where("status", "=", "published") }
 
 var (
@@ -637,6 +661,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"sync"
 	"time"
 
 	"go.laravel.com"
@@ -655,6 +680,7 @@ var (
 	_ context.Context
 	_ = fmt.Sprintf
 	_ = strconv.FormatInt
+	_ sync.Mutex
 	_ time.Duration
 	_ laravel.Options
 	_ queue.Options
@@ -727,6 +753,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/console"
 	"go.laravel.com/db"
+	"go.laravel.com/feature"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/log"
 	"go.laravel.com/model"
@@ -772,6 +799,7 @@ var (
 	_     = log.With
 	_     tracing.Span
 	_     = semconv.UserIDKey
+	_     feature.Global
 )
 `
 
@@ -939,6 +967,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/numeric"
 	"go.laravel.com/queue"
+	"go.laravel.com/redis"
 	"go.laravel.com/storage"
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
@@ -950,6 +979,7 @@ func generate(context.Context) error { return nil }
 type Bill struct{ Total numeric.Decimal }
 
 var (
+	_      = redis.From
 	form   Form
 	client *laraveltest.Client
 	image  []byte
@@ -1082,9 +1112,12 @@ var (
 `,
 		"shops.": factoriesPreamble + "\ntype Nokey struct{ Name string }\n\nvar shops *factory.Factory[Shop]\n",
 	}, ""},
-	"auth.md":        {authPreamble, nil, "func _(r *web.Request, channel *routing.Channels) {\n"},
-	"scheduling.md":  {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
-	"routes.md":      {routesPreamble, nil, "func _(route *routing.Router) {\n"},
+	"auth.md":       {authPreamble, nil, "func _(r *web.Request, channel *routing.Channels) {\n"},
+	"scheduling.md": {schedulingPreamble, nil, "func _(ctx context.Context, s *schedule.Schedule) {\n"},
+	"routes.md": {routesPreamble, map[string]string{
+		// The report on a global middleware is only in a program.
+		"TrimStrings": fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
+	}, "func _(route *routing.Router) {\n"},
 	"validation.md":  {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":    {databasePreamble, nil, ""},
 	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
@@ -1112,6 +1145,8 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
 			strings.HasPrefix(line, "var vat = "),
+			strings.HasPrefix(line, "var orderCount = "),
+			strings.HasPrefix(line, "var search = "),
 			strings.HasPrefix(line, ") "), // the results of a function whose parameters have lines of their own
 			strings.HasPrefix(line, "}"):
 			continue
@@ -1266,16 +1301,17 @@ func lineOf(t *testing.T, path string, line int) string {
 	return strings.Split(string(src), "\n")[line-1]
 }
 
-func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
-	es := examples(t)
-	if len(es) < 43 {
-		t.Fatalf("found only %d examples in the README and the docs pages", len(es))
-	}
+// makeFolder makes a folder in testdata for the test, and returns both. The go command
+// leaves it out of ./..., since its name starts with _, so a test of another package that
+// loads ./... there at the same time doesn't find it half made or half removed. Each
+// package in it has to be named.
+func makeFolder(t *testing.T, name string) (testdata, dir string) {
+	t.Helper()
 	testdata, err := filepath.Abs("../../testdata")
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir, err := os.MkdirTemp(testdata, "readme")
+	dir, err = os.MkdirTemp(testdata, "_"+name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1284,17 +1320,45 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 			t.Error(err)
 		}
 	})
+
+	return testdata, dir
+}
+
+func TestOtherTestsDoNotListAFolderOfThisOne(t *testing.T) {
+	testdata, dir := makeFolder(t, "readme")
+	if err := os.WriteFile(filepath.Join(dir, "made.go"), []byte("package made\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for pattern, want := range map[string]bool{"./...": false, "./" + filepath.Base(dir): true} {
+		pkgs, err := packages.Load(&packages.Config{Mode: packages.NeedName, Dir: testdata}, pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := slices.ContainsFunc(pkgs, func(p *packages.Package) bool { return p.Name == "made" }); got != want {
+			t.Errorf("%s lists the folder: %t, not %t", pattern, got, want)
+		}
+	}
+}
+
+func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
+	es := examples(t)
+	if len(es) < 43 {
+		t.Fatalf("found only %d examples in the README and the docs pages", len(es))
+	}
+	testdata, dir := makeFolder(t, "readme")
 	type span struct {
 		path       string
 		start, end int
 	}
 	spans := make([]span, len(es))
+	patterns := make([]string, len(es))
 	for i, e := range es {
 		path, start, end := write(t, dir, i, e)
 		spans[i] = span{path, start, end}
+		patterns[i] = "./" + filepath.Base(dir) + "/" + filepath.Base(filepath.Dir(path))
 	}
 	cfg := &packages.Config{Mode: packages.LoadAllSyntax, Dir: testdata, Tests: false}
-	pkgs, err := packages.Load(cfg, "./"+filepath.Base(dir)+"/...")
+	pkgs, err := packages.Load(cfg, patterns...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1311,6 +1375,9 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 	})
 	if t.Failed() {
 		t.FailNow()
+	}
+	if len(pkgs) != len(es) {
+		t.Fatalf("%d examples have %d packages", len(es), len(pkgs))
 	}
 	reports, err := analyze(analyzers.All, pkgs)
 	if err != nil {
@@ -1410,19 +1477,7 @@ func TestREADMEOverviewIsTheOutput(t *testing.T) {
 		}
 		want = append(want, o[1]+": "+o[2])
 	}
-	testdata, err := filepath.Abs("../../testdata")
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir, err := os.MkdirTemp(testdata, "overview")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := os.RemoveAll(dir); err != nil {
-			t.Error(err)
-		}
-	})
+	testdata, dir := makeFolder(t, "overview")
 	if err := os.MkdirAll(filepath.Join(dir, "app"), 0o755); err != nil {
 		t.Fatal(err)
 	}

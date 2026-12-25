@@ -768,6 +768,10 @@ var fixtures = map[string]string{
 	"command":       "validationform",
 	"each":          "validationrule",
 	"pointer":       "validationrule",
+	"bounds":        "validationrule",
+	"custom":        "validationrule",
+	"selfsame":      "validationrule",
+	"untext":        "validationrule",
 	"list":          "dbquery",
 	"embedding":     "dbquery",
 	"destination":   "dbquery",
@@ -786,6 +790,12 @@ var fixtures = map[string]string{
 	"background":    "backgroundctx",
 	"registered":    "servicetype",
 	"prompted":      "consoleprompt",
+	"never":         "schedule",
+	"commandline":   "schedule",
+	"memo":          "oncevalue",
+	"writing":       "sharedwrite",
+	"marked":        "consolemarkup",
+	"abandoned":     "workflow",
 	"ignored":       "consolecommand",
 	"copied":        "consolecommand",
 	"paired":        "keyvalue",
@@ -817,6 +827,9 @@ var fixtures = map[string]string{
 	"authorize":     "webform",
 	"binding":       "webform",
 	"target":        "webform",
+	"literal":       "middlewareexclusion",
+	"serving":       "middlewareexclusion",
+	"failnil":       "webresponse",
 	"headprop":      "inertiapage",
 	"propfunc":      "inertiapage",
 	"title":         "inertiapage",
@@ -852,8 +865,14 @@ var fixtures = map[string]string{
 	"equality":      "numeric",
 	"rate":          "numeric",
 	"locked":        "cachelock",
+	"closed":        "redisclient",
+	"daemon":        "redisclient",
 	"unitless":      "durationunit",
 	"delayed":       "queuedmessage",
+	"lookup":        "authlookup",
+	"enrolled":      "authlookup",
+	"mailbody":      "mailbody",
+	"outbox":        "mailbody",
 	"clicked":       "slackaction",
 	"routed":        "slackaction",
 	"empty":         "slackaction",
@@ -893,14 +912,17 @@ var fixtures = map[string]string{
 // a warning that migrate:status prints, which is no error, so it has no row. The
 // oracle compares both. Those of transaction are in the words of txbypass. Those
 // of routes have a call's place after the framework's words, whose rows the wants
-// of named account for.
-var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "unitless", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "unasked", "limited", "filtered", "held", "requested", "server", "equality", "unread", "remembered", "wholemodel", "hidden", "conflict", "migrations", "transaction"}
+// of named account for. Those of literal and serving are
+// middlewareexclusion's own.
+var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "closed", "daemon", "unitless", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "unasked", "limited", "filtered", "held", "requested", "server", "equality", "unread", "remembered", "wholemodel", "hidden", "conflict", "migrations", "transaction", "lookup", "enrolled", "mailbody", "outbox", "literal", "serving", "writing", "bounds", "custom", "selfsame", "untext", "never", "commandline", "memo", "marked", "abandoned"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
 var (
 	patternRE = regexp.MustCompile("`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"")
 	wantRE    = regexp.MustCompile(`// want ((?:(?:` + patternRE.String() + `)[ \t]*)+)`)
+	// temporaryRE matches the name of a folder that a test makes in testdata.
+	temporaryRE = regexp.MustCompile(`^_(readme|overview)[0-9]+$`)
 )
 
 // readWants gives each pattern of each analyzer's wants in testdata, but for
@@ -910,6 +932,11 @@ var (
 func readWants(root string) (map[string][]string, error) {
 	out := map[string][]string{}
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		// The tests of internal/readme, which may run at the same time, make and
+		// remove folders of these names.
+		if d != nil && d.IsDir() && temporaryRE.MatchString(d.Name()) {
+			return filepath.SkipDir
+		}
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.Contains(path, string(filepath.Separator)+"oracle"+string(filepath.Separator)) {
 			return err
 		}

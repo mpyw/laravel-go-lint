@@ -1,12 +1,13 @@
 # Routes
 
-The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them, are checked today, by three analyzers.
+The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and the URLs that are built of them, are checked today, by three analyzers. A fourth, `middlewareexclusion`, reads the calls that leave a middleware out.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), and [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks |
 | [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)` |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
+| [`middlewareexclusion`](#middlewareexclusion) | `Without`, `Remove`, and `Replace` that match no middleware, for a [function literal](#a-function-literal) or a [global middleware](#a-global-middleware) |
 
 ## What it reports
 
@@ -807,6 +808,84 @@ The analyzer has to know the route's whole name, and a router may have a prefix 
 
 To silence a wrong report on a function that another one calls, give the function another shape, such as `func(*routing.Router)`. The analyzer then leaves its routes alone. With golangci-lint, a `//nolint:laravelgolint` at the route hides the report of every call of it, also of calls that are wrong, and what the other analyzers report on that line. `go vet` has only `-routeurl=false`, which turns the analyzer off.
 
+### middlewareexclusion
+
+The framework says nothing when a middleware to leave out or replace isn't there. The middleware that the code meant runs as it did.
+
+#### A function literal
+
+Middleware of a type is matched by the type. A function, made with `web.MiddlewareFunc` or `web.WrapMiddleware`, is matched by its code. So a function literal that is written in the call matches nothing, also when its body is that of the middleware.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-route.Get("/about", show).Without(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response { return noIndex(r, next) }))
++route.Get("/about", show).Without(web.MiddlewareFunc(noIndex))
+```
+
+</td>
+<td><code>Without excludes nothing for this function literal, since it tells functions apart by their code: give it the function that you add as middleware</code></td>
+</tr>
+</tbody>
+</table>
+
+The same holds for `Remove` and `Replace` of a `web.Stack` and of `*laravel.Middleware`.
+
+`Replace` gives the stack the function that it looks for, so it can't put one function in the place of another. The report on it asks for two calls: `Remove` takes the old middleware out, and `Append` or `Prepend` adds the new one. The new one is then at the end or the start of the stack, not in the old one's place, so check that the order is still right:
+
+```go
+m.Web.Remove(web.MiddlewareFunc(noIndex))
+m.Web.Append(web.MiddlewareFunc(noArchive))
+```
+
+#### A global middleware
+
+Laravel runs its global middleware on every request before it chooses a route. A route's `Without` takes middleware out of the stack of the route only, so it can't turn one of these off: `SecurityHeaders`, `TrustHosts`, `HandleCORS`, `SpoofMethods`, `TrimStrings`, and `ConvertEmptyStrings`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = laravel.Options{Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+-	route.Post("/snippets", show).Without(middleware.TrimStrings{})
++	route.Post("/snippets", show)
+ }}}
+```
+
+</td>
+<td><code>Without excludes no middleware.TrimStrings, since Laravel runs it on every request before it chooses a route: remove it from Without</code></td>
+</tr>
+</tbody>
+</table>
+
+The fix changes nothing that the program does: the input of the route is trimmed, as it was. To turn `TrimStrings`, `ConvertEmptyStrings`, or `SecurityHeaders` off for the route, keep the `Without`, and move the middleware to the `web` group in the `Middleware` function of `laravel.Options`:
+
+```go
+m.Remove(middleware.TrimStrings{})
+m.Web.Prepend(middleware.TrimStrings{})
+```
+
+The routes of `API` and `Bare` then run without it. Add it to `m.API` too when they need it. To leave single fields as they are, name them in `Except` instead, as in `m.Replace(middleware.TrimStrings{Except: []string{"snippet"}})`, and remove the `Without`. `ConvertEmptyStrings` has an `Except` too.
+
+The report is only in a program, package `main`, since `main` may change the options that another package builds. The call is mostly in another package. Then the report is at the `main` function, and names the call:
+
+```text
+cmd/server/main.go:9:6: Without, in the call at app/routes/web.go:12, excludes no middleware.TrimStrings in this application, since Laravel runs it on every request before it chooses a route
+```
+
+This report names no fix. Another application of the module may share the route and move the middleware, and then it needs the call.
+
 ## When it stays silent
 
 ### Silent cases of `routetable`
@@ -1406,6 +1485,48 @@ A call isn't compared with the routes either when:
 - the call is a method of a `*urls.Generator`, which has routes of its own.
 
 The cases are in [`params.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/params.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/route/params/unsure.go), and those of the parameters that a route needs in [`named`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/named).
+
+### Silent cases of `middlewareexclusion`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+skipped := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response { return next(r) })
+route.Middleware(skipped).Get("/about", show).Without(skipped)
+```
+
+</td>
+<td>A function literal in a variable may be added as middleware too.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Get("/about", show).Without(middleware.ValidateCSRFToken{})
+```
+
+</td>
+<td>The <code>web</code> group runs this middleware, and <code>Without</code> takes it out.</td>
+</tr>
+</tbody>
+</table>
+
+A global middleware isn't reported either when:
+
+- the program names its type anywhere else, such as `m.Web.Append(middleware.TrimStrings{})`, since a route may then have it in its stack,
+- the program reads `Global` of `*laravel.Middleware` other than to call a method, such as `m.Web = append(m.Web, m.Global...)`,
+- the program doesn't know the function that changes its stacks where it gives it to the application, such as one in a variable or a parameter in `laravel.Options{Middleware: change}`, or assigns it, as in `o.Middleware = change`,
+- no program that builds `laravel.Options` imports the call's package,
+- the call is in a package of another module, whose docs may ask the application to move the middleware,
+- the call is in a test.
+
+The cases are in [`excluded`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/route/excluded).
 
 ## What is still planned
 

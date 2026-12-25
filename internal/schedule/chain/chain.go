@@ -46,8 +46,11 @@ func check(pass *analysis.Pass, s *types.Var, call *ast.CallExpr) {
 	if !ok || receiver(pass.TypesInfo, calls[0]) != s {
 		return
 	}
-	if at, name, p, ok := analyze(pass.TypesInfo, calls); ok {
+	st := replay(pass.TypesInfo, calls)
+	if at, name, p, ok := st.report(); ok {
 		pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, hint.Add(p.message(), p.hint()))
+	} else if at, expr, day, ok := st.never(); ok {
+		pass.ReportRangef(selector(calls[at]).Sel, "the task %s never runs, since no month of the cron expression %q has a day %d or later", st.name.v, expr, day)
 	}
 }
 
@@ -144,19 +147,27 @@ var ctors = map[string]bool{"Call": true, "Command": true, "Exec": true, "Shell"
 // analyze replays the calls and returns the call to report at, the task's
 // name, and the problem, when it knows them. It is Analyze.analyze.
 func analyze(info *types.Info, calls []*ast.CallExpr) (int, string, problem, bool) {
+	st := replay(info, calls)
+
+	return st.report()
+}
+
+// replay is what the analyzer knows of the task after the calls. It knows
+// nothing, not its name either, after a method that its table doesn't hold.
+func replay(info *types.Info, calls []*ast.CallExpr) state {
 	a := args{info}
 	st := start(a, calls[0])
 	for i, call := range calls[1:] {
 		steps, ok := opsOf(a, call)
 		if !ok {
-			return 0, "", problem{}, false
+			return state{}
 		}
 		for _, s := range steps {
 			st.step(i+1, s)
 		}
 	}
 
-	return st.report()
+	return st
 }
 
 // A problemKind is what a problem gets wrong: a cron field or a time,
@@ -491,6 +502,31 @@ func (st *state) report() (int, string, problem, bool) {
 	}
 
 	return st.fields[at].call, st.name.v, problem{cron: *p}, true
+}
+
+// never is a task that the analyzer knows Check accepts, and that runs on no day: the call
+// that wrote the day of the month, the expression, and the first day that it names.
+func (st *state) never() (int, string, int, bool) {
+	if !st.name.known || st.fail != noFail {
+		return 0, "", 0, false
+	}
+	for _, t := range st.kindTests() {
+		// report gives a test that fails for certain.
+		if !t.fails.known {
+			return 0, "", 0, false
+		}
+	}
+	var texts [5]string
+	// A field that isn't known is empty, which Expression gives as a problem.
+	for i, f := range st.fields {
+		texts[i] = f.text.v
+	}
+	if _, p, ok := cron.Expression(texts); !ok || p != nil {
+		return 0, "", 0, false
+	}
+	day, ok := cron.Never(texts)
+
+	return st.fields[2].call, strings.Join(texts[:], " "), day, ok
 }
 
 // args reads a call's arguments: a constant, or unknown.

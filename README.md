@@ -74,33 +74,40 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`modelwrite`](docs/models.md#modelwrite) | Updates that write nothing, IDs that a client chooses, and deletes that aren't soft |
 | [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
 | | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
-| [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the query builder, the database, or the driver refuses |
+| [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the builder, database, or driver refuses, and values that SQLite drops |
 | | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, also only in production, or never run, and seeders that never run |
 | | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
 | [Routes](docs/routes.md) | [`routetable`](docs/routes.md#routetable) | Routes that stop the boot, and handlers that read a parameter their route lacks |
 | | [`routeurl`](docs/routes.md#routeurl) | URLs of named routes with wrong or missing parameters |
 | | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped |
+| | [`middlewareexclusion`](docs/routes.md#middlewareexclusion) | Calls that leave out or replace no middleware |
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
 | | [`inertiapage`](docs/web.md#inertiapage) | Inertia pages that fail each time they render |
+| | [`webresponse`](docs/web.md#webresponse) | `web.Fail` of a nil error, which answers with a 500 |
 | | [`sessionvalue`](docs/web.md#sessionvalue) | Session values read as a type that the session never gives back |
 | [Validation](docs/validation.md) | [`validationform`](docs/validation.md#validationform) | Mistakes in a form's fields, or in its `Rules` method |
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`authresult`](docs/auth.md#authresult) | Checks that refuse nobody, since their result is dropped |
+| | [`authlookup`](docs/auth.md#authlookup) | User lookups that answer 404 for a user who is gone |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A login column that the user model doesn't have |
 | [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
-| [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
+| [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
 | | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
 | | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
 | | [`consolecommand`](docs/app.md#consolecommand) | Command methods, such as `Flags`, that are ignored, and options that are lost |
 | | [`keyvalue`](docs/app.md#keyvalue) | Log and trace values without a key, and keys without a value |
+| | [`oncevalue`](docs/app.md#oncevalue) | Memoized functions that are called once and thrown away |
+| | [`sharedwrite`](docs/app.md#sharedwrite) | Writes of a request to the config or a flag that every request shares |
+| | [`consolemarkup`](docs/app.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
 | | [`queuedmessage`](docs/events.md#queuedmessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
 | | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that do nothing, since their action isn't listed |
+| | [`mailbody`](docs/events.md#mailbody) | Email bodies that another body replaces, and are never sent |
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
 | | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
@@ -108,6 +115,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
 | | [`cachelock`](docs/infra.md#cachelock) | Cache locks that don't guard their work, or that are never released |
+| | [`redisclient`](docs/infra.md#redisclient) | A `Close` of a Redis client that the application shares |
 | | [`durationunit`](docs/infra.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).

@@ -1,12 +1,13 @@
 # Storage, cache and HTTP client
 
-Storage paths, decimal numbers, cache locks, and durations are checked today, by an analyzer each. The other checks are [planned](#what-is-still-planned).
+Storage paths, decimal numbers, cache locks, Redis clients, and durations are checked today, by an analyzer each. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
 | [`storagepath`](#storagepath) | A [path](#a-path-that-every-disk-refuses) that every disk refuses, such as `/avatars/1.png`, also when [only its start is known](#a-path-that-is-partly-known), and the [directory of an upload](#an-upload) |
 | [`numeric`](#numeric) | A [constant text](#a-text-that-is-no-decimal) that isn't a decimal number, such as `1,000.00`, and [decimals compared with `==`](#decimals-compared-with-), which is false for equal amounts |
 | [`cachelock`](#cachelock) | [Work that runs without its cache lock](#work-without-the-lock), since the result of `Acquire` is dropped, and a [`Release`](#a-lock-that-is-never-released) that never frees the lock |
+| [`redisclient`](#redisclient) | A [`Close` of a shared Redis client](#closing-a-shared-client), such as `defer redis.From(r).Close()`, which fails every later command on it |
 | [`durationunit`](#durationunit) | A number without a unit that any part of the framework takes as a duration, such as `cache.Put(ctx, key, value, 60)`, which is 60 nanoseconds |
 
 ## What it reports
@@ -428,6 +429,38 @@ To release a lock in another process, such as a job, give it `lock.Owner()`, and
 
 `Run` and `BlockRun` do all of it, and are the shorter way when the work fits in a function.
 
+### redisclient
+
+The framework keeps one client for each Redis connection, and gives it to each caller: to `redis.From`, to `redis.Connection`, to the cache, and to the sessions. The application closes them when it closes. These reports are in our words, since the framework says nothing when the client is closed.
+
+#### Closing a shared client
+
+After a `Close`, every command on the connection fails with `redis: client is closed`, in this request and in all the others, until the application restarts. The error doesn't say who closed the client.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ reports := redis.Connection(r, "reports")
+-defer reports.Close()
+ _ = reports.Incr(r, "reports:count").Err()
+```
+
+</td>
+<td><code>every later command on this Redis connection fails, since this Close closes the client that the application shares: remove the Close</code></td>
+</tr>
+</tbody>
+</table>
+
+The analyzer reads the client of `redis.From`, of `redis.Connection`, and of `Client` of `redis.Manager(ctx)`, also through a local variable that holds nothing else.
+
+A `defer client.Close()` in a helper that `main` calls has a report too. The application closes the client when it closes, so removing the line is harmless there as well.
+
 ### durationunit
 
 A `time.Duration` counts nanoseconds, and Go takes a plain number for one. Laravel for PHP takes a plain number in many of the same places, and each place has its unit: `Cache::put('report', $team, 60)` counts seconds, `cookie('seen', '1', 60)` and the lifetime of a session count minutes, and the sleep of `Http::retry(3, 100)` counts milliseconds. The same 60 in Go compiles, and is over at once. The framework takes it as it is, and in most places nothing says so.
@@ -731,6 +764,44 @@ A file of a test has no report: it may take a lock wrongly to see what happens. 
 
 The cases are in [`locked.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/locked/locked.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/locked/unsure.go).
 
+### Silent cases of `redisclient`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+news := redis.From(r).Subscribe(r, "news")
+defer news.Close()
+```
+
+</td>
+<td>This is right. A subscription has a connection of its own.</td>
+</tr>
+<tr>
+<td>
+
+```go
+closing := func(client redis.Client) error { return client.Close() }
+_ = closing(redis.From(r))
+```
+
+</td>
+<td>This closes the shared client. The analyzer doesn't follow a client into a function, nor out of one.</td>
+</tr>
+</tbody>
+</table>
+
+A package that calls `Add` or `Remove` of `redis.Manager(ctx)` anywhere has no report, and neither has one that imports such a package, itself or through others: `Add` leaves a replaced client open, so closing it is right. A file of a test has no report: it may close a client to make its commands fail. Nor has the `main` function of a program, which ends right after. A client in a field or a package variable has none, and neither has one of a registry that `redis.New` makes.
+
+One right `Close` still has a report: that of a replaced client in a package that doesn't import the one that calls `Add`. It is rare, since the client must be taken before the `Add` and closed after it, and the two packages can keep that order only through `main`, or through a function or an interface that one of them is given. Close the client in the package that replaces it, or silence the line. With golangci-lint, a `//nolint:laravelgolint` on it works.
+
+The cases are in [`closed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/closed/closed.go) and [`freed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/swapped/freed/freed.go).
+
 ### Silent cases of `durationunit`
 
 <table>
@@ -826,6 +897,5 @@ A zero or a negative number has no report, since it often stands for no limit. N
 - An `httpclient` chain that breaks a client rule
 - A decimal divided by a constant zero
 - A disk from `storage.Use` where the disk must be known, and a local disk with a bad mount or no root
-- Closing a Redis client of the framework
 
 The plan is in [mpyw/laravel-go-lint#3](https://github.com/mpyw/laravel-go-lint/issues/3), which lists every planned check, in order of value.

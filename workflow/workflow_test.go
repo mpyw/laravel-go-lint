@@ -16,5 +16,5 @@ func TestAnalyzer(t *testing.T) {
 	}
 	analysistest.Run(t, dir, workflow.Analyzer, "example.com/app/queue/listed", "example.com/app/queue/repeated", "example.com/app/queue/started", "example.com/app/queue/uncalled",
 		"example.com/app/queue/concurrent/...", "example.com/app/queue/flowsignature", "example.com/app/queue/instep", "example.com/app/queue/wholemodel",
-		"example.com/app/queue/unstarted/...")
+		"example.com/app/queue/unstarted/...", "example.com/app/queue/abandoned")
 }

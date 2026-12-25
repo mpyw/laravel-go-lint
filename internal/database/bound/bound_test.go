@@ -1,7 +1,15 @@
 package bound
 
 import (
+	"go/ast"
+	"go/importer"
+	"go/parser"
+	"go/token"
+	"go/types"
 	"maps"
+	"os/exec"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -42,6 +50,62 @@ func TestExpandIsTheFrameworks(t *testing.T) {
 	} {
 		if !strings.Contains(got, part) {
 			t.Errorf("expand is\n%s\nwithout\n%s", got, part)
+		}
+	}
+}
+
+// TestOptionsArePgxs holds isOption to the source of pgx: the types that exec and
+// Query take from the front of the arguments, and the name of QueryExecMode.
+func TestOptionsArePgxs(t *testing.T) {
+	list := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/jackc/pgx/v5")
+	list.Dir = "../../../testdata"
+	dir, err := list.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(strings.TrimSpace(string(dir)), "conn.go"), nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var taken []string
+	ast.Inspect(file, func(n ast.Node) bool {
+		labeled, ok := n.(*ast.LabeledStmt)
+		if !ok || labeled.Label.Name != "optionLoop" {
+			return true
+		}
+		ast.Inspect(labeled, func(n ast.Node) bool {
+			if clause, ok := n.(*ast.CaseClause); ok {
+				for _, e := range clause.List {
+					if name := types.ExprString(e); !slices.Contains(taken, name) {
+						taken = append(taken, name)
+					}
+				}
+			}
+
+			return true
+		})
+
+		return false
+	})
+	slices.Sort(taken)
+	if want := []string{"QueryExecMode", "QueryResultFormats", "QueryResultFormatsByOID", "QueryRewriter"}; !slices.Equal(taken, want) {
+		t.Errorf("pgx takes %v as options, but isOption and isScalar were written for %v", taken, want)
+	}
+
+	// The fixtures don't require pgx, so its mode is declared here.
+	fset := token.NewFileSet()
+	declared, err := parser.ParseFile(fset, "pgx.go", "package pgx; type QueryExecMode int32; type Mode = QueryExecMode; type Other int32", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := types.Config{Importer: importer.Default()}
+	pkg, err := config.Check("github.com/jackc/pgx/v5", fset, []*ast.File{declared}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{"QueryExecMode": true, "Mode": true, "Other": false} {
+		if got := isOption(pkg.Scope().Lookup(name).Type()); got != want {
+			t.Errorf("isOption(%s) is %t", name, got)
 		}
 	}
 }
