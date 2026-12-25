@@ -90,7 +90,8 @@ func Run(pass *analysis.Pass) {
 			return true
 		}
 		first, ok := senders[fn.Origin().FullName()]
-		if !ok || isExpression(pass.TypesInfo, call) || chosen(pass.TypesInfo, call, stack) {
+		// A call whose arguments are the results of another has fewer of them.
+		if !ok || len(call.Args) < first || isExpression(pass.TypesInfo, call) || chosen(pass.TypesInfo, call, stack) {
 			return true
 		}
 		all := fn.Name() == "SendAll" || fn.Name() == "QueueAll"
@@ -139,10 +140,8 @@ func check(pass *analysis.Pass, elsewhere map[*types.Func]bool, t types.Type, at
 // isExpression reports whether call is one of a method expression, whose first
 // argument is the receiver.
 func isExpression(info *types.Info, call *ast.CallExpr) bool {
-	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
+	// A call of a dot import has no selector, and so no selection.
+	sel, _ := unindexed(call.Fun).(*ast.SelectorExpr)
 	s := info.Selections[sel]
 
 	return s != nil && s.Kind() == types.MethodExpr
@@ -165,19 +164,15 @@ func chosen(info *types.Info, call *ast.CallExpr, stack []ast.Node) bool {
 		if locale(c) {
 			return true
 		}
-		// A generic method, as Notifier.Send with its type arguments, has them after it.
-		fun := ast.Unparen(c.Fun)
-		if index, ok := fun.(*ast.IndexExpr); ok {
-			fun = index.X
-		}
-		sel, ok := fun.(*ast.SelectorExpr)
+		sel, ok := unindexed(c.Fun).(*ast.SelectorExpr)
 		if !ok {
 			break
 		}
 		e = sel.X
 	}
-	// The calls that are made on what call gives.
-	for i := len(stack) - 2; i >= 0; i-- {
+	// The calls that are made on what call gives. The stack starts at a file, so the
+	// loop ends before it does.
+	for i := len(stack) - 2; ; i-- {
 		switch n := stack[i].(type) {
 		case *ast.SelectorExpr, *ast.ParenExpr, *ast.IndexExpr:
 		case *ast.CallExpr:
@@ -188,6 +183,14 @@ func chosen(info *types.Info, call *ast.CallExpr, stack []ast.Node) bool {
 			return false
 		}
 	}
+}
 
-	return false
+// unindexed is fun without the type arguments that may follow it.
+func unindexed(fun ast.Expr) ast.Expr {
+	fun = ast.Unparen(fun)
+	if index, ok := fun.(*ast.IndexExpr); ok {
+		return ast.Unparen(index.X)
+	}
+
+	return fun
 }

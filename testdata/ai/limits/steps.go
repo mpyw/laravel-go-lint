@@ -95,3 +95,10 @@ func Unknown(ctx context.Context, n int, agent ai.Definition[string], conditions
 	// A definition may be given another limit later.
 	_ = ai.Agent("support").StopWhen(ai.StepCountIs(20))
 }
+
+// Held has a condition that a variable holds, which may be any.
+func Held(ctx context.Context, stop ai.StopCondition) error {
+	_, err := ai.Prompt("go").Tools(Lookup).StopWhen(stop).Run(ctx)
+
+	return err
+}

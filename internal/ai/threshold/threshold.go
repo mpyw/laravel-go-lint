@@ -68,24 +68,9 @@ func Run(pass *analysis.Pass) {
 // a threshold above 1. Only a field of a bool with an ask tag reads it
 // (ai/classification.go:969, :976, :896).
 func classified(pass *analysis.Pass, call *ast.CallExpr) {
-	fun := ast.Unparen(call.Fun)
-	if index, ok := fun.(*ast.IndexExpr); ok {
-		fun = ast.Unparen(index.X)
-	}
-	var id *ast.Ident
-	switch fun := fun.(type) {
-	case *ast.Ident:
-		id = fun
-	case *ast.SelectorExpr:
-		id = fun.Sel
-	default:
-		return
-	}
-	instance, ok := pass.TypesInfo.Instances[id]
-	if !ok {
-		return
-	}
-	t := instance.TypeArgs.At(0)
+	// The call gives a *ai.PendingTypedClassification[T].
+	result := pass.TypesInfo.TypeOf(call).(*types.Pointer).Elem()
+	t := types.Unalias(result).(*types.Named).TypeArgs().At(0)
 	s, ok := t.Underlying().(*types.Struct)
 	if !ok {
 		return

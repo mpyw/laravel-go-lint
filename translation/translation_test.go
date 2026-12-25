@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, translation.Analyzer, "example.com/app/localization/shop/pages", "example.com/app/localization/broken/pages", "example.com/app/localization/bare")
+	analysistest.Run(t, dir, translation.Analyzer, "example.com/app/localization/shop/pages", "example.com/app/localization/broken/pages", "example.com/app/localization/garbled/pages", "example.com/app/localization/bare")
 }

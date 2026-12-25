@@ -313,9 +313,6 @@ func steps(pass *analysis.Pass, run call) {
 			break
 		}
 		switch {
-		// Failover and the like are of a ProviderTarget, which gives no prompt.
-		case c.of != "Pending" && c.of != "Definition":
-			return
 		case c.name() == "MaxSteps" && limit == nil:
 			limit = c.expr.Args[0]
 		case c.name() == "RepairUnknownTools" && repairs == nil:

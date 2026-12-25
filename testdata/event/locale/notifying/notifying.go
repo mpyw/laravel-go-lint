@@ -42,3 +42,27 @@ var Unasked = []func(context.Context) error{
 func Chosen(ctx context.Context, user users.Embedded) error {
 	return notification.Locale("es").Send(ctx, users.Note[users.Embedded]{}, user)
 }
+
+// Forwarded notifies with the results of another call, which the analyzer doesn't
+// follow.
+func Forwarded() error { return notification.Send(forward()) }
+
+func forward() (context.Context, users.Note[users.Embedded], users.Embedded) {
+	return context.Background(), users.Note[users.Embedded]{}, users.Embedded{}
+}
+
+// Lists sends to a list of any type that a slice of users.Contextual has, which is
+// read at no call.
+func Lists[S ~[]users.Contextual](ctx context.Context, list S) error {
+	return notification.SendAll[users.Contextual](ctx, users.Note[*users.Contextual]{}, list)
+}
+
+// Written are calls that write their type arguments.
+func Written(ctx context.Context, n *notification.Notifier, user users.Expressed) {
+	_ = notification.Send[users.Expressed](ctx, users.Note[users.Expressed]{}, user) // want "of users\\.Expressed, since it has another signature.*"
+	_ = notification.Locale("es").Send(ctx, users.Note[users.Picked]{}, users.Picked{})
+	_ = (*notification.Notifier).Send[users.Picked](n, ctx, users.Note[users.Picked]{}, users.Picked{})
+	_ = notifier().Send(ctx, users.Note[users.Sought]{}, users.Sought{}) // want "of users\\.Sought, since it has another signature.*"
+}
+
+func notifier() *notification.Notifier { return nil }

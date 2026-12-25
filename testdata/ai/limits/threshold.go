@@ -91,3 +91,9 @@ func Text(ctx context.Context) {
 }
 
 func itself(s string) string { return s }
+
+// Any classifies into a type that its caller chooses, or into one without fields.
+func Any[T any]() {
+	_ = ai.ClassifyAs[T]("go")
+	_ = ai.ClassifyAs[int]("go")
+}
