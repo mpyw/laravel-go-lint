@@ -7,6 +7,9 @@
 // that can't stand beside one that the same function registers before it, for
 // its path or its name. It also reports a pattern of routing.Matches that
 // doesn't compile, which panics before the routes are compiled.
+//
+// One check is of routes that boot: a handler that reads a parameter that none
+// of its routes has, such as model.FromRoute[Order](r) on /orders/{id}.
 package routetable
 
 import (
@@ -15,21 +18,24 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/route/clash"
 	"github.com/mpyw/laravel-go-lint/internal/route/constraint"
+	"github.com/mpyw/laravel-go-lint/internal/route/handler"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 	"github.com/mpyw/laravel-go-lint/internal/route/table"
 )
 
-// Analyzer reports routes that the framework rejects when it boots.
+// Analyzer reports routes that the framework rejects when it boots, and handlers that read a
+// parameter that their routes lack.
 var Analyzer = &analysis.Analyzer{
 	Name:     "routetable",
-	Doc:      "report go.laravel.com/routing routes that stop the application from booting: a constant path that the router can't read, such as /users/user-{id}, or one with a parameter twice, a Where on a parameter that the route is certain to lack, such as {user}, a pattern of routing.Matches that doesn't compile, and two routes with one name, or that match the same requests",
+	Doc:      "report go.laravel.com/routing routes that stop the application from booting: a constant path that the router can't read, such as /users/user-{id}, or one with a parameter twice, a Where on a parameter that the route is certain to lack, such as {user}, a pattern of routing.Matches that doesn't compile, and two routes with one name, or that match the same requests. Report also a handler that reads a parameter that none of its routes has, such as model.FromRoute[Order](r) on /orders/{id}",
 	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#routetable",
-	Requires: []*analysis.Analyzer{inspect.Analyzer},
+	Requires: []*analysis.Analyzer{inspect.Analyzer, handler.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		registration.Run(pass)
-		tables, whole := table.Of(pass)
-		constraint.Run(pass, whole)
-		clash.Run(pass, tables)
+		registered := table.Of(pass)
+		constraint.Run(pass, registered.Whole)
+		clash.Run(pass, registered.Tables)
+		handler.Run(pass)
 		return nil, nil
 	},
 }
