@@ -635,8 +635,19 @@ var Sets = []Case{
 	}},
 }
 
+func condition() (string, any) { return "notified", false }
+
+func target() (context.Context, *post) { return context.Background(), &post{} }
+
 // Unsure aren't read.
 func Unsure(ctx context.Context, all []post, table string) error {
+	for posts, err := range model.Query[post]().WhereEq(condition()).Chunk(ctx, 2) {
+		if err != nil {
+			return err
+		}
+		_ = model.Delete(target())
+		_ = model.Update(ctx, &posts[0], db.Values{"notified": true})
+	}
 	q := model.Query[post]().WhereEq("notified", false)
 	q = q.WhereEq("votes", 1)
 	for posts, err := range q.Chunk(ctx, 2) {

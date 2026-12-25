@@ -299,7 +299,8 @@ func (b *body) row(e ast.Expr) bool {
 // leaves reports whether expr takes a row of the page out of what the query matches.
 func (b *body) leaves(expr *ast.CallExpr) bool {
 	c := call.Of(b.info, expr)
-	if c.Name != "Update" && c.Name != "Delete" {
+	// The arguments may be one call of several results.
+	if c.Name != "Update" && c.Name != "Delete" || len(expr.Args) == 1 && isTuple(b.info.TypeOf(expr.Args[0])) {
 		return false
 	}
 	var values ast.Expr
@@ -334,6 +335,13 @@ func (b *body) leaves(expr *ast.CallExpr) bool {
 	return c.Name == "Delete" || b.unmatches(values)
 }
 
+// isTuple reports whether t is that of a call of several results.
+func isTuple(t types.Type) bool {
+	_, ok := t.(*types.Tuple)
+
+	return ok
+}
+
 // orNil gives t, or a type for none, so that types.Identical may compare them.
 func orNil(t types.Type) types.Type {
 	if t == nil {
@@ -356,6 +364,9 @@ func (b *body) byID(l call.Call) bool {
 
 // equality reads l as a condition that a column equals a value.
 func (b *body) equality(l call.Call) (column string, value ast.Expr, ok bool) {
+	if len(l.Args) < 2 {
+		return "", nil, false
+	}
 	switch l.Name {
 	case "WhereEq":
 		value = l.Args[1]
