@@ -3,47 +3,38 @@
 package declared
 
 import (
-	"encoding/json"
 	"fmt"
-	"math/rand/v2"
+	"go/types"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
-	"golang.org/x/tools/go/packages"
-
+	"github.com/mpyw/laravel-go-lint/internal/generated"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
-// oracleModels is how many models each seed has.
-const oracleModels = 80
+// Each seed has oracleCases packages, of oracleModels models each.
+const (
+	oracleCases  = 10
+	oracleModels = 8
+)
 
 // oracleColumns are the columns that each model is searched by: those that the
 // fields of the generated structs have, and one that none has.
 var oracleColumns = []string{"id", "code", "title", "body", "user_id", "votes", "at", "place", "box_e0_title", "box_e1_votes", "nope"}
 
-const oracleHead = `package main
+const oracleHead = `package w0
 
 import (
 	"context"
-	"encoding/json"
-	"log/slog"
-	"os"
-	"strings"
 	"time"
-
-	"go.laravel.com"
-	"go.laravel.com/config"
-	"go.laravel.com/crypt"
-	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
-	"go.laravel.com/search"
 )
+
+var _ context.Context
 
 type Level string
 
@@ -55,9 +46,29 @@ var _ time.Time
 
 `
 
-// oracleTail runs each model alone, then the searches of those that New takes, on an
-// application that lists them all. Its engine finds nothing.
-const oracleTail = `
+// oracleMain runs each model alone, then the searches of those of its package that New
+// takes, on an application that lists them all. Its engine finds nothing. It takes the
+// imports of the packages, the columns, and the models of each package.
+const oracleMain = `package main
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"os"
+	"strings"
+
+	"go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/crypt"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/search"
+
+%s)
+
+var columns = %#v
+
 type result struct {
 	Errors   []string          ` + "`json:\"errors\"`" + `
 	Searches map[string]string ` + "`json:\"searches\"`" + `
@@ -84,6 +95,11 @@ func searches[T any](ctx context.Context) map[string]string {
 }
 
 func main() {
+	_ = json.NewEncoder(os.Stdout).Encode([][]result{
+%s	})
+}
+
+func run(models ...model) []result {
 	out := make([]result, len(models))
 	var listed []any
 	for i, m := range models {
@@ -111,14 +127,15 @@ func main() {
 			out[i].Searches = m.search(app.Context(context.Background()))
 		}
 	}
-	_ = json.NewEncoder(os.Stdout).Encode(out)
+
+	return out
 }
 `
 
 // An oracleGen writes structs at random. counts holds how many it wrote of each
 // shape that the floor asks for.
 type oracleGen struct {
-	r      *rand.Rand
+	r      random.Rand
 	src    strings.Builder
 	embeds []string
 	counts map[string]int
@@ -129,7 +146,7 @@ func (g *oracleGen) pick(of []string) string { return of[g.r.IntN(len(of))] }
 // oracleTag gives a search tag, most often one that the framework takes for a
 // string.
 func (g *oracleGen) oracleTag() string {
-	switch g.r.IntN(12) {
+	switch 11 - g.r.IntN(12) {
 	case 0:
 		return g.pick([]string{"txt", "", "text,", "weight", "weight=0", "text,weight=-1", "text,weight=two", "filterable;sortable", "Text", "text,weight=1.5"})
 	case 1:
@@ -146,14 +163,14 @@ func (g *oracleGen) oracleStruct(name, key string) {
 	fmt.Fprintf(&g.src, "type %s struct {\n%s", name, key)
 	used := map[string]bool{}
 	for range 1 + g.r.IntN(6) {
-		if len(g.embeds) > 0 && g.r.IntN(4) == 0 {
+		if len(g.embeds) > 0 && g.r.OneIn(4) {
 			embed := g.pick(g.embeds)
 			if used[embed] {
 				continue
 			}
 			used[embed] = true
 			switch star := g.pick([]string{"", "", "*"}); {
-			case g.r.IntN(3) == 0:
+			case g.r.OneIn(3):
 				g.counts["an embed with columns of its own"]++
 				fmt.Fprintf(&g.src, "\tBox%s %s `db:\",embed\"`\n", strings.ToUpper(embed), embed)
 			default:
@@ -168,11 +185,11 @@ func (g *oracleGen) oracleStruct(name, key string) {
 		}
 		used[field] = true
 		typ := g.pick([]string{"string", "string", "string", "Level", "*string", "**Level", "int64", "uint8", "*bool", "float64", "time.Time", "Point", "*Point", "[]string", "complex64", "map[string]int", "uintptr", "any"})
-		if g.r.IntN(2) == 0 {
+		if g.r.OneIn(2) {
 			typ = "string"
 		}
 		var tags []string
-		switch g.r.IntN(12) {
+		switch 11 - g.r.IntN(12) {
 		case 0:
 			tags = append(tags, `db:"-"`)
 		case 1:
@@ -190,36 +207,28 @@ func (g *oracleGen) oracleStruct(name, key string) {
 	g.src.WriteString("}\n\n")
 }
 
-// oracleSource writes a program that gives its models to the framework.
+// oracleSource writes a package of models, M0 and so on.
 func (g *oracleGen) oracleSource() string {
 	g.src.WriteString(oracleHead)
-	for i := range 6 {
-		name := fmt.Sprintf("E%d", i)
-		if i%3 == 2 {
-			name = strings.ToLower(name)
-		}
+	for _, name := range []string{"E0", "E1", "e2"} {
 		g.oracleStruct(name, "")
 		g.embeds = append(g.embeds, name)
 	}
 	keys := []string{"\tID int64\n", "\tID int64\n", "\tID string `db:\"code\"`\n", "\tID string `search:\"filterable\"`\n", "\tID int64\n", "\tID string\n", "\tID string `search:\"text\"`\n"}
-	var list strings.Builder
 	for i := range oracleModels {
 		name := fmt.Sprintf("M%d", i)
-		if g.r.IntN(3) == 0 {
+		if g.r.OneIn(3) {
 			g.counts["a document"]++
 			g.oracleStruct("D"+name, g.pick(append(keys, "", "", "")))
 			fmt.Fprintf(&g.src, "func (%s%s) SearchDocument(context.Context) (D%s, error) { return D%s{}, nil }\n\n", g.pick([]string{"", "*"}), name, name, name)
 			if g.r.IntN(5) > 0 {
 				// The model's own tags stop the boot.
 				fmt.Fprintf(&g.src, "type %s struct {\n\tID int64%s\n\tTitle string\n}\n\n", name, g.pick([]string{"", " `db:\"code\"`"}))
-				fmt.Fprintf(&list, "\t{%s{}, searches[%s]},\n", name, name)
 				continue
 			}
 		}
 		g.oracleStruct(name, g.pick(keys))
-		fmt.Fprintf(&list, "\t{%s{}, searches[%s]},\n", name, name)
 	}
-	fmt.Fprintf(&g.src, "var columns = %#v\n\nvar models = []model{\n%s}\n%s", oracleColumns, list.String(), oracleTail)
 
 	return g.src.String()
 }
@@ -236,91 +245,36 @@ var oracleIdle = regexp.MustCompile(`has a search tag, but it isn't a column: |'
 // It runs the framework, so it builds with the schemaoracle tag, and needs
 // go.laravel.com in the module cache.
 func TestReadAgreesWithTheFramework(t *testing.T) {
-	seeds := uint64(10)
-	if n, err := strconv.ParseUint(os.Getenv("LGL_ORACLE_SEEDS"), 10, 64); err == nil {
+	seeds := 10
+	if n, err := strconv.Atoi(os.Getenv("LGL_ORACLE_SEEDS")); err == nil {
 		seeds = n
 	}
 	counts := map[string]int{}
-	for seed := range seeds {
-		g := &oracleGen{r: rand.New(rand.NewPCG(seed, 61)), counts: counts}
-		dir := t.TempDir()
-		for _, name := range []string{"go.mod", "go.sum"} {
-			b, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", name))
-			if err != nil {
-				t.Fatal(err)
+	imports := generated.Load(t, "context", "time")
+	draw := func(r random.Rand) string { return (&oracleGen{r: r, counts: counts}).oracleSource() }
+	random.Batch(t, seeds, oracleCases, draw, func(sources []string, fail random.Fail) {
+		files := map[string]string{}
+		var list, models strings.Builder
+		for i, src := range sources {
+			files[fmt.Sprintf("w%d/w0.go", i)] = src
+			fmt.Fprintf(&list, "\tw%d \"example.com/app/w%d\"\n", i, i)
+			models.WriteString("\t\trun(")
+			for k := range oracleModels {
+				fmt.Fprintf(&models, "model{w%d.M%d{}, searches[w%d.M%d]}, ", i, k, i, k)
 			}
-			if err := os.WriteFile(filepath.Join(dir, name), b, 0o600); err != nil {
-				t.Fatal(err)
-			}
+			models.WriteString("),\n")
 		}
-		if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(g.oracleSource()), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		env := append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
-		cmd := exec.Command("go", "run", ".")
-		cmd.Dir, cmd.Env, cmd.Stderr = dir, env, os.Stderr
-		b, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("seed %d: the generated program failed: %v\n%s", seed, err, g.src.String())
-		}
-		var framework []struct {
-			Errors   []string          `json:"errors"`
-			Searches map[string]string `json:"searches"`
-		}
-		if err := json.Unmarshal(b, &framework); err != nil {
-			t.Fatal(err)
-		}
-		pkgs, err := packages.Load(&packages.Config{Mode: packages.NeedTypes | packages.NeedName | packages.NeedImports, Dir: dir, Env: env}, ".")
-		if err != nil || len(pkgs) != 1 || len(pkgs[0].Errors) > 0 {
-			t.Fatalf("seed %d: loading the generated package: %v %v", seed, err, pkgs)
-		}
-		reader := schema.NewReader(nil)
-		for i, want := range framework {
-			name := fmt.Sprintf("M%d", i)
-			m := Read(reader, pkgs[0].Types.Scope().Lookup(name).Type())
-			if m == nil {
-				t.Errorf("seed %d: Read can't read %s", seed, name)
-				continue
-			}
-			var got, errors []string
-			for _, problem := range m.Problems {
-				got = append(got, "search: "+problem.Words)
-			}
-			for _, e := range want.Errors {
-				if oracleIdle.MatchString(e) {
-					counts["idle"]++
-					continue
-				}
-				counts[oracleKind(e)]++
-				errors = append(errors, e)
-			}
-			if !slices.Equal(got, errors) {
-				t.Errorf("seed %d %s: the framework says %q, but Read finds %q", seed, name, errors, got)
-			}
-			if want.Errors == nil {
-				counts["clean"]++
-			}
-			for _, column := range oracleColumns {
-				for action, use := range map[string]Use{"filter": Filter, "sort": Sort} {
-					words := m.Refused(column, use, "").Words
-					if words != "" {
-						words = "search: " + words
-					}
-					e := want.Searches[action+" "+column]
-					if words != e {
-						t.Errorf("seed %d: a search of %s that uses %s to %s: the framework says %q, but Refused says %q", seed, name, column, action, e, words)
-					}
-					if want.Errors == nil {
-						counts["search: "+oracleKind(e)]++
-					}
-				}
+		files["main.go"] = fmt.Sprintf(oracleMain, list.String(), oracleColumns, models.String())
+		var framework [][]oracleResult
+		generated.Run(t, files, &framework)
+		for i, src := range sources {
+			wrong := func(format string, args ...any) { fail(i, "%s, in\n%s", fmt.Sprintf(format, args...), src) }
+			scope := imports.Check(t, "example.com/app/w0", src).Types.Scope()
+			for k, want := range framework[i] {
+				oracleCompare(scope.Lookup(fmt.Sprintf("M%d", k)).Type(), want, counts, wrong)
 			}
 		}
-		if t.Failed() {
-			t.Logf("seed %d source:\n%s", seed, g.src.String())
-			return
-		}
-	}
+	})
 	// A generator that drifts so that New refuses every model, or none, would pass
 	// while comparing little.
 	t.Logf("generated: %v", counts)
@@ -329,8 +283,58 @@ func TestReadAgreesWithTheFramework(t *testing.T) {
 		"option", "twice", "key", "weight", "not text", "not indexable", "no match",
 		"search: ", "search: untagged", "search: no column", "search: no field",
 	} {
-		if counts[kind] < int(seeds) {
+		if counts[kind] < seeds {
 			t.Errorf("the generator gave only %d of %q", counts[kind], kind)
+		}
+	}
+}
+
+// oracleResult is what the framework says of a model: the errors of New, and the
+// error of each search.
+type oracleResult struct {
+	Errors   []string          `json:"errors"`
+	Searches map[string]string `json:"searches"`
+}
+
+// oracleCompare holds what the package says of a model to the framework, and gives
+// each difference to wrong.
+func oracleCompare(model types.Type, want oracleResult, counts map[string]int, wrong func(format string, args ...any)) {
+	m := Read(schema.NewReader(nil), model)
+	if m == nil {
+		wrong("Read can't read %s", model)
+		return
+	}
+	var got, errors []string
+	for _, problem := range m.Problems {
+		got = append(got, "search: "+problem.Words)
+	}
+	for _, e := range want.Errors {
+		if oracleIdle.MatchString(e) {
+			counts["idle"]++
+			continue
+		}
+		counts[oracleKind(e)]++
+		errors = append(errors, e)
+	}
+	if !slices.Equal(got, errors) {
+		wrong("%s: the framework says %q, but Read finds %q", model, errors, got)
+	}
+	if want.Errors == nil {
+		counts["clean"]++
+	}
+	for _, column := range oracleColumns {
+		for action, use := range map[string]Use{"filter": Filter, "sort": Sort} {
+			words := m.Refused(column, use, "").Words
+			if words != "" {
+				words = "search: " + words
+			}
+			e := want.Searches[action+" "+column]
+			if words != e {
+				wrong("a search of %s that uses %s to %s: the framework says %q, but Refused says %q", model, column, action, e, words)
+			}
+			if want.Errors == nil {
+				counts["search: "+oracleKind(e)]++
+			}
 		}
 	}
 }

@@ -8,14 +8,16 @@
 package tick
 
 import (
-	"math/rand/v2"
-	"regexp"
-	"strconv"
+	"slices"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/analysistest"
 	"golang.org/x/tools/go/analysis/passes/inspect"
+	"pgregory.net/rapid"
+
+	"github.com/mpyw/laravel-go-lint/internal/generated"
+	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 var diffAnalyzer = &analysis.Analyzer{
@@ -33,21 +35,33 @@ var diffAnalyzer = &analysis.Analyzer{
 // same name and problem. It type-checks the framework, and runs none of
 // it.
 func TestTicksAgreeWithLean(t *testing.T) {
-	g := gen{r: rand.New(rand.NewPCG(31, 32))}
-	lists, requests := g.lists(3000, "ticksAnalyze")
-	want := askLean(t, requests)
-	requireEveryOutcome(t, want)
-	dir := t.TempDir()
-	writeModule(t, dir, "w0", lists, func(i, j int) string {
-		if want[i][j] == nil {
-			return ""
+	model := leanmodel.Start(t)
+	imports := generated.Load(t, "context", "time", "go.laravel.com")
+	lists := rapid.Custom(func(t *rapid.T) genList { return gen{Rand: random.From(t)}.list() })
+	var all []*leanError
+	random.Check(t, 3000, func(t *rapid.T) {
+		l := lists.Draw(t, "list")
+		var lean []*leanError
+		model.Ask(t, map[string]any{"fn": "ticksAnalyze", "ticks": l.ticks}, &lean)
+		reports := generated.Reports(t, diffAnalyzer, imports.Check(t, "example.com/app/w0", genSource(l)))
+		if len(lean) != len(l.lines) {
+			t.Fatalf("the Lean model answers for %d of %d ticks", len(lean), len(l.lines))
 		}
-
-		return " // want " + strconv.Quote("^"+regexp.QuoteMeta(want[i][j].message())+"$")
+		wrong := 0
+		for j, e := range lean {
+			var want []string
+			if e != nil {
+				wrong++
+				want = []string{e.message()}
+			}
+			if !slices.Equal(reports[j+1], want) {
+				t.Errorf("the analyzer reports %q on the tick %s, but the Lean model %q", reports[j+1], l.lines[j], want)
+			}
+		}
+		if len(reports) != wrong {
+			t.Errorf("the analyzer reports %v, on more lines than the %d of ticks that the Lean model refuses", reports, wrong)
+		}
+		all = append(all, lean...)
 	})
-	for _, result := range analysistest.Run(t, dir, diffAnalyzer, "example.com/app/w0") {
-		for _, err := range result.Pass.TypeErrors {
-			t.Errorf("%s: %v", result.Pass.Pkg.Path(), err)
-		}
-	}
+	requireEveryOutcome(t, all)
 }

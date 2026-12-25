@@ -8,13 +8,15 @@
 package form
 
 import (
-	"encoding/json"
 	"go/types"
 	"reflect"
 	"slices"
 	"testing"
 
+	"pgregory.net/rapid"
+
 	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // formTypes numbers the types inside a form, as the Lean model's World.
@@ -259,18 +261,31 @@ func (f *formTypes) end(found *Problem) (kind string, end any) {
 	return "found", n
 }
 
-// compareWalks asks the Lean model how each walk ends, and want is how it does.
-func compareWalks(t *testing.T, requests []map[string]any, want []any) {
+// compareWalks gives the type of each form of generated packages to walk, which
+// tells ended how a walk of it ends, and the Lean model's request for that walk.
+// The model must end the same. compareWalks counts the kinds of ends, and fails
+// when one is rare.
+func compareWalks(t *testing.T, walk func(root types.Type, ended func(kind string, end any, request map[string]any)), kinds ...string) {
 	t.Helper()
-	for i, answer := range leanmodel.Ask(t, requests) {
-		var got any
-		if err := json.Unmarshal(answer, &got); err != nil {
-			t.Fatal(err)
+	const seeds = 20
+	counts := map[string]int{}
+	model, imports := leanmodel.Start(t), genImports(t)
+	packages := rapid.Custom(func(t *rapid.T) genPackage { return genFormsOf(random.From(t), counts) })
+	random.Check(t, seeds*genPackages, func(t *rapid.T) {
+		p := packages.Draw(t, "package")
+		for i, root := range p.types(t, imports) {
+			walk(root, func(kind string, end any, request map[string]any) {
+				counts[kind]++
+				request["steps"] = 1000000
+				var got any
+				model.Ask(t, request, &got)
+				if !reflect.DeepEqual(got, end) {
+					t.Errorf("the walk of %s ends with %v, but the Lean model's with %v, on %v", p.forms[i].name, end, got, request)
+				}
+			})
 		}
-		if !reflect.DeepEqual(got, want[i]) {
-			t.Errorf("the walk ends with %v, but the Lean model's with %v, on %v", want[i], got, requests[i])
-		}
-	}
+	})
+	genFloor(t, seeds, counts, kinds...)
 }
 
 // TestWalkAgreesWithLean holds the walk to the Lean model's,
@@ -279,36 +294,25 @@ func compareWalks(t *testing.T, requests []map[string]any, want []any) {
 // form.go on both sides. TestWalkAgreesWithTheFramework holds that to the
 // framework. It type-checks the framework, and runs none of it.
 func TestWalkAgreesWithLean(t *testing.T) {
-	counts := map[string]int{}
-	var requests []map[string]any
-	var want []any
-	for seed := range uint64(20) {
-		g := genSeed(seed, counts)
-		forms := g.write()
-		for _, root := range genModule(t, t.TempDir(), g, forms, "") {
-			for _, w := range []walk{{}, {schema: true}, {schema: true, given: true}, {schema: true, request: true}} {
-				f := formTypes{request: w.request}
-				f.number(root)
-				kind := "clean"
-				if w.visit(root, false, nil, nil) {
-					kind = "other"
-				}
-				var end any = kind
-				if w.found != nil {
-					kind, end = f.end(w.found)
-				}
-				if w.schema {
-					kind = "schema " + kind
-				}
-				counts[kind]++
-				want = append(want, end)
-				requests = append(requests, map[string]any{"fn": "formWalk", "types": f.nodes, "schema": w.schema, "given": w.given, "steps": 1000000})
-			}
-		}
-	}
-	compareWalks(t, requests, want)
 	// A binding call is stopped only by a type parameter.
-	genFloor(t, 20, counts, "clean", "found", "other",
+	compareWalks(t, func(root types.Type, ended func(string, any, map[string]any)) {
+		for _, w := range []walk{{}, {schema: true}, {schema: true, given: true}, {schema: true, request: true}} {
+			f := formTypes{request: w.request}
+			f.number(root)
+			kind := "clean"
+			if w.visit(root, false, nil, nil) {
+				kind = "other"
+			}
+			var end any = kind
+			if w.found != nil {
+				kind, end = f.end(w.found)
+			}
+			if w.schema {
+				kind = "schema " + kind
+			}
+			ended(kind, end, map[string]any{"fn": "formWalk", "types": f.nodes, "schema": w.schema, "given": w.given})
+		}
+	}, "clean", "found", "other",
 		"schema clean", "schema found", "schema refused", "schema twice", "schema syntax", "schema other",
 		"misplaced", "embedded Sometimes", "embedded Ruled", "embedded twice", "refused Rules", "Rules of a request")
 }
@@ -316,86 +320,56 @@ func TestWalkAgreesWithLean(t *testing.T) {
 // TestAuthorizeWalkAgreesWithLean holds authorizeWalk to the Lean model's,
 // Validation.Authorize.analyze, as TestWalkAgreesWithLean does walk.
 func TestAuthorizeWalkAgreesWithLean(t *testing.T) {
-	counts := map[string]int{}
-	var requests []map[string]any
-	var want []any
-	for seed := range uint64(20) {
-		g := genSeed(seed, counts)
-		forms := g.write()
-		for _, root := range genModule(t, t.TempDir(), g, forms, "") {
-			f := formTypes{authorize: true}
-			f.number(root)
-			var w authorizeWalk
-			kind := "clean"
-			if w.visit(root, nil, authorizeAt{}) {
-				kind = "other"
-			}
-			var end any = kind
-			if w.found != nil {
-				kind, end = f.authorizeEnd(w.found)
-			}
-			counts["authorize "+kind]++
-			want = append(want, end)
-			requests = append(requests, map[string]any{"fn": "authorizeWalk", "types": f.nodes, "steps": 1000000})
+	compareWalks(t, func(root types.Type, ended func(string, any, map[string]any)) {
+		f := formTypes{authorize: true}
+		f.number(root)
+		var w authorizeWalk
+		kind := "clean"
+		if w.visit(root, nil, authorizeAt{}) {
+			kind = "other"
 		}
-	}
-	compareWalks(t, requests, want)
-	genFloor(t, 20, counts, "authorize clean", "authorize twice", "authorize ignored", "authorize nested", "authorize embed", "authorize other")
+		var end any = kind
+		if w.found != nil {
+			kind, end = f.authorizeEnd(w.found)
+		}
+		ended("authorize "+kind, end, map[string]any{"fn": "authorizeWalk", "types": f.nodes})
+	}, "authorize clean", "authorize twice", "authorize ignored", "authorize nested", "authorize embed", "authorize other")
 }
 
 // TestAuthorizeOnNilAgreesWithLean holds authorizeOnNil to the Lean model's,
 // Validation.Nil.analyze, as TestWalkAgreesWithLean does walk, on a new form and on
 // one whose pointers may be set.
 func TestAuthorizeOnNilAgreesWithLean(t *testing.T) {
-	counts := map[string]int{}
-	var requests []map[string]any
-	var want []any
-	for seed := range uint64(20) {
-		g := genSeed(seed, counts)
-		forms := g.write()
-		for _, root := range genModule(t, t.TempDir(), g, forms, "") {
-			for _, fresh := range []bool{true, false} {
-				f := formTypes{onNil: true}
-				f.number(root)
-				kind := "clean"
-				found, ended := authorizeOnNil(root, !fresh)
-				if ended {
-					kind = "other"
-				}
-				var end any = kind
-				if found != nil {
-					_, fields := f.nilStruct(found.Type)
-					kind, end = "found", []any{float64(f.number(found.Type)), float64(slices.Index(fields, found.embed))}
-				}
-				if fresh {
-					kind = "fresh " + kind
-				}
-				counts["nil "+kind]++
-				want = append(want, end)
-				requests = append(requests, map[string]any{"fn": "nilWalk", "types": f.nodes, "fresh": fresh, "steps": 1000000})
+	compareWalks(t, func(root types.Type, ended func(string, any, map[string]any)) {
+		for _, fresh := range []bool{true, false} {
+			f := formTypes{onNil: true}
+			f.number(root)
+			kind := "clean"
+			found, stopped := authorizeOnNil(root, !fresh)
+			if stopped {
+				kind = "other"
 			}
+			var end any = kind
+			if found != nil {
+				_, fields := f.nilStruct(found.Type)
+				kind, end = "found", []any{float64(f.number(found.Type)), float64(slices.Index(fields, found.embed))}
+			}
+			if fresh {
+				kind = "fresh " + kind
+			}
+			ended("nil "+kind, end, map[string]any{"fn": "nilWalk", "types": f.nodes, "fresh": fresh})
 		}
-	}
-	compareWalks(t, requests, want)
-	genFloor(t, 20, counts, "nil fresh clean", "nil fresh found", "nil fresh other", "nil clean", "nil other")
+	}, "nil fresh clean", "nil fresh found", "nil fresh other", "nil clean", "nil other")
 }
 
 // TestBindWalkAgreesWithLean holds bindWalk to the Lean model's,
 // Validation.Bind.analyze, as TestWalkAgreesWithLean does walk. It walks each form,
 // and the type of each of its fields as a form of its own.
 func TestBindWalkAgreesWithLean(t *testing.T) {
-	counts := map[string]int{}
-	var requests []map[string]any
-	var want []any
-	for seed := range uint64(20) {
-		g := genSeed(seed, counts)
-		forms := g.write()
-		var roots []types.Type
-		for _, form := range genModule(t, t.TempDir(), g, forms, "") {
-			roots = append(roots, form)
-			for field := range form.Underlying().(*types.Struct).Fields() {
-				roots = append(roots, field.Type())
-			}
+	compareWalks(t, func(form types.Type, ended func(string, any, map[string]any)) {
+		roots := []types.Type{form}
+		for field := range form.Underlying().(*types.Struct).Fields() {
+			roots = append(roots, field.Type())
 		}
 		for _, root := range roots {
 			f := formTypes{bind: true}
@@ -412,11 +386,7 @@ func TestBindWalkAgreesWithLean(t *testing.T) {
 					kind += " alone"
 				}
 			}
-			counts["bind "+kind]++
-			want = append(want, end)
-			requests = append(requests, map[string]any{"fn": "bindWalk", "types": f.nodes, "steps": 1000000})
+			ended("bind "+kind, end, map[string]any{"fn": "bindWalk", "types": f.nodes})
 		}
-	}
-	compareWalks(t, requests, want)
-	genFloor(t, 20, counts, "bind clean", "bind refused", "bind refused alone", "bind unknown", "bind misplaced", "bind other")
+	}, "bind clean", "bind refused", "bind refused alone", "bind unknown", "bind misplaced", "bind other")
 }

@@ -2,11 +2,14 @@ package argument
 
 import (
 	"fmt"
-	"math/rand/v2"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
+
+	"pgregory.net/rapid"
+
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // TestPatternMayMatchAgreesWithRegexp compares patternMayMatch with regexp, on
@@ -18,10 +21,10 @@ func TestPatternMayMatchAgreesWithRegexp(t *testing.T) {
 	// for each at most. A text of five has room for that and one more on each
 	// side.
 	texts := patternTexts("a/", 5)
-	rng := rand.New(rand.NewPCG(1, 2))
 	never, may := 0, 0
-	for range 20000 {
-		pattern := patternAtRandom(rng, 3)
+	patterns := patternsOf(3)
+	random.Check(t, 20000, func(t *rapid.T) {
+		pattern := patterns.Draw(t, "pattern")
 		at := slices.IndexFunc(texts, regexp.MustCompile(pattern).MatchString)
 		if !patternMayMatch(pattern) {
 			never++
@@ -29,13 +32,14 @@ func TestPatternMayMatchAgreesWithRegexp(t *testing.T) {
 				t.Errorf("%q matches %q, but patternMayMatch says that no text does", pattern, texts[at])
 			}
 
-			continue
+			return
 		}
 		may++
 		if at < 0 && !strings.Contains(pattern, `\b`) && !strings.Contains(pattern, "(?m") {
 			t.Errorf("%q matches no text of up to 5 characters, but patternMayMatch says that one may", pattern)
 		}
-	}
+	})
+	t.Logf("%d patterns that no text matches, and %d that one may", never, may)
 	if never < 300 || may < 300 {
 		t.Errorf("only %d patterns that no text matches, and %d that one may", never, may)
 	}
@@ -76,17 +80,20 @@ func patternTexts(letters string, length int) []string {
 	return texts
 }
 
-// patternAtRandom writes a pattern of that many leaves.
-func patternAtRandom(rng *rand.Rand, leaves int) string {
-	var pattern string
-	if leaves == 1 {
-		all := []string{"a", "/", "^", "$", "^", "$", ".", "[a/]", "", `\b`, "(?m:^)", "(?m:$)"}
-		pattern = all[rng.IntN(len(all))]
-	} else {
-		first := 1 + rng.IntN(leaves-1)
-		format := []string{"%s%s", "%s%s", "%s|%s"}[rng.IntN(3)]
-		pattern = fmt.Sprintf(format, patternAtRandom(rng, first), patternAtRandom(rng, leaves-first))
-	}
+// patternsOf gives patterns of that many leaves.
+func patternsOf(leaves int) *rapid.Generator[string] {
+	repeats := rapid.SampledFrom([]string{"", "", "", "", "", "*", "+", "?"})
 
-	return "(" + pattern + ")" + []string{"", "", "", "", "", "*", "+", "?"}[rng.IntN(8)]
+	return rapid.Custom(func(t *rapid.T) string {
+		var pattern string
+		if leaves == 1 {
+			pattern = rapid.SampledFrom([]string{"a", "/", "^", "$", "^", "$", ".", "[a/]", "", `\b`, "(?m:^)", "(?m:$)"}).Draw(t, "leaf")
+		} else {
+			first := rapid.IntRange(1, leaves-1).Draw(t, "first")
+			format := rapid.SampledFrom([]string{"%s%s", "%s%s", "%s|%s"}).Draw(t, "format")
+			pattern = fmt.Sprintf(format, patternsOf(first).Draw(t, "left"), patternsOf(leaves-first).Draw(t, "right"))
+		}
+
+		return "(" + pattern + ")" + repeats.Draw(t, "repeat")
+	})
 }

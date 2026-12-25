@@ -8,14 +8,14 @@
 package tick
 
 import (
-	"encoding/json"
-	"math/rand/v2"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"testing"
+
+	"github.com/mpyw/laravel-go-lint/internal/generated"
+	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 const runtimeMain = `package main
@@ -65,45 +65,33 @@ func main() {
 // go.laravel.com in the module cache, and needs LGL_LEAN_MODEL, as the
 // leanmodel tests do.
 func TestLeanTicksAgreeWithTheFramework(t *testing.T) {
-	seeds := uint64(5)
-	if n, err := strconv.ParseUint(os.Getenv("LGL_ORACLE_SEEDS"), 10, 64); err == nil {
+	seeds := 5
+	if n, err := strconv.Atoi(os.Getenv("LGL_ORACLE_SEEDS")); err == nil {
 		seeds = n
 	}
-	var all [][]*leanError
-	for seed := range seeds {
-		lists, requests := gen{r: rand.New(rand.NewPCG(seed, 33)), known: true}.lists(300, "ticksRuntime")
-		dir := t.TempDir()
-		writeModule(t, dir, "w0", lists, func(int, int) string { return "" })
-		if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(runtimeMain), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		cmd := exec.Command("go", "run", ".")
-		cmd.Dir, cmd.Env = dir, append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
-		cmd.Stderr = os.Stderr
-		out, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("seed %d: the generated program failed: %v", seed, err)
-		}
+	model := leanmodel.Start(t)
+	var all []*leanError
+	lists := func(r random.Rand) genList { return gen{r, true}.list() }
+	random.Batch(t, seeds, 300, lists, func(lists []genList, fail random.Fail) {
 		var got [][]string
-		if err := json.Unmarshal(out, &got); err != nil {
-			t.Fatal(err)
-		}
+		generated.Run(t, map[string]string{"main.go": runtimeMain, "w0/w0.go": genSource(lists...)}, &got)
 		if len(got) != len(lists) {
-			t.Fatalf("seed %d: the program ran %d of %d lists", seed, len(got), len(lists))
+			t.Fatalf("the program ran %d of %d lists", len(got), len(lists))
 		}
-		answers := askLean(t, requests)
-		for i, errs := range answers {
+		for i, l := range lists {
+			var lean []*leanError
+			model.Ask(t, map[string]any{"fn": "ticksRuntime", "ticks": l.ticks}, &lean)
 			want := []string{}
-			for _, e := range errs {
+			for _, e := range lean {
 				if e != nil {
 					want = append(want, e.message())
 				}
 			}
 			if !slices.Equal(got[i], want) {
-				t.Errorf("seed %d: laravel.New rejects the ticks\n%q\nwith\n%q\nbut the Lean model with\n%q", seed, lists[i], got[i], want)
+				fail(i, "laravel.New rejects the ticks\n%q\nwith\n%q\nbut the Lean model with\n%q", l.lines, got[i], want)
 			}
+			all = append(all, lean...)
 		}
-		all = append(all, answers...)
-	}
+	})
 	requireEveryOutcome(t, all)
 }

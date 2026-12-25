@@ -10,16 +10,14 @@ package chain
 import (
 	"encoding/json"
 	"fmt"
-	"math/rand/v2"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
+	"github.com/mpyw/laravel-go-lint/internal/generated"
 	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // The runtime oracle runs generated chains on the framework and holds
@@ -32,8 +30,8 @@ import (
 // go.laravel.com in the module cache, and needs LGL_LEAN_MODEL, as the
 // leanmodel tests do.
 
-// runtimeChains is the number of chains of each seed: enough that the 3
-// seeds controls.sh runs reach every floor.
+// runtimeChains is the number of chains of a batch: enough that the 3
+// batches controls.sh runs reach every floor.
 const runtimeChains = 500
 
 const runtimeMain = `package main
@@ -105,74 +103,31 @@ type leanRuntime struct {
 // TestScheduleMessagesAreTheFrameworks, and the task's own formats are
 // read here.
 func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
-	root, err := filepath.Abs("../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	seeds := uint64(10)
-	if n, err := strconv.ParseUint(os.Getenv("LGL_ORACLE_SEEDS"), 10, 64); err == nil {
+	seeds := 10
+	if n, err := strconv.Atoi(os.Getenv("LGL_ORACLE_SEEDS")); err == nil {
 		seeds = n
 	}
 	formats := runtimeFormats(t)
 	counts := map[string]int{}
 	seen := map[string]int{}
-	for seed := range seeds {
-		r := rand.New(rand.NewPCG(seed, 23))
-		g := gen{r: r, known: true, jobPkg: "w0", seen: seen}
-		dir := t.TempDir()
-		for _, f := range []string{"go.mod", "go.sum"} {
-			b, err := os.ReadFile(filepath.Join(root, "testdata", f))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(filepath.Join(dir, f), b, 0o600); err != nil {
-				t.Fatal(err)
-			}
-		}
-		var chains [][]string
-		var requests []map[string]any
-		before := 0
-		for range runtimeChains {
-			lines, request := g.chain()
-			request["fn"] = "scheduleRuntime"
-			request["commands"] = genCommands
-			chains = append(chains, lines)
-			requests = append(requests, request)
-		}
-		src := genSource("w0", chains, func(int, int) string { return "" })
-		if err := os.MkdirAll(filepath.Join(dir, "w0"), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, "w0", "w0.go"), []byte(src), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		main := runtimeMain + fmt.Sprintf("\nvar commands = %#v\n", genCommands)
-		if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(main), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		cmd := exec.Command("go", "run", ".")
-		cmd.Dir, cmd.Env = dir, append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
-		cmd.Stderr = os.Stderr
-		out, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("seed %d: the generated program failed: %v\n%s", seed, err, src)
-		}
+	model := leanmodel.Start(t)
+	chains := func(r random.Rand) genChain { return gen{r, true, seen}.chain() }
+	before := 0
+	random.Batch(t, seeds, runtimeChains, chains, func(chains []genChain, fail random.Fail) {
 		var got []struct {
 			Err   string `json:"err"`
 			Panic string `json:"panic"`
 		}
-		if err := json.Unmarshal(out, &got); err != nil {
-			t.Fatal(err)
+		generated.Run(t, map[string]string{
+			"main.go":  runtimeMain + fmt.Sprintf("\nvar commands = %#v\n", genCommands),
+			"w0/w0.go": genSource(chains...),
+		}, &got)
+		if len(got) != len(chains) {
+			t.Fatalf("the program ran %d of %d chains", len(got), len(chains))
 		}
-		if len(got) != len(requests) {
-			t.Fatalf("seed %d: the program ran %d of %d chains", seed, len(got), len(requests))
-		}
-		for i, answer := range leanmodel.Ask(t, requests) {
+		for i, c := range chains {
 			var lean leanRuntime
-			if err := json.Unmarshal(answer, &lean); err != nil {
-				t.Fatal(err)
-			}
-			at := fmt.Sprintf("seed %d chain %s", seed, strings.Join(chains[i], "."))
+			model.Ask(t, map[string]any{"fn": "scheduleRuntime", "commands": genCommands, "ctor": c.ctor, "methods": c.methods}, &lean)
 			wantErr, wantPanic, branch := "", "", lean.Outcome
 			switch lean.Outcome {
 			case "ours":
@@ -184,7 +139,7 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 			case "other":
 				var command string
 				if err := json.Unmarshal(lean.Arg, &command); err != nil || lean.Why != "noCommand" {
-					t.Fatalf("%s: the Lean model's other is %s %s, not noCommand and a command: %v", at, lean.Why, lean.Arg, err)
+					t.Fatalf("%#v: the Lean model's other is %s %s, not noCommand and a command: %v", c, lean.Why, lean.Arg, err)
 				}
 				wantErr = "schedule: " + fmt.Sprintf(taskFormat, lean.Name, fmt.Sprintf(formats["noCommand"], command))
 				branch = "other noCommand"
@@ -192,22 +147,18 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 				wantPanic = "runtime error: negative shift amount"
 			}
 			if got[i].Err != wantErr || got[i].Panic != wantPanic {
-				t.Errorf("%s: the Lean model gives %s, so the error %q and the panic %q, but the framework %q and %q", at, branch, wantErr, wantPanic, got[i].Err, got[i].Panic)
+				fail(i, "%#v: the Lean model gives %s, so the error %q and the panic %q, but the framework %q and %q", c, branch, wantErr, wantPanic, got[i].Err, got[i].Panic)
 			}
 			counts[branch]++
-			if branch == "ours output" && outputAndQueue(requests[i]) {
+			if branch == "ours output" && c.outputAndQueue() {
 				before++
 			}
 		}
-		// A function's output must come before its queue many times in
-		// each seed, since one chain in a run tells check's order apart.
-		if before < 10 {
-			t.Errorf("seed %d: only %d generated chains have a function's output before its queue, not 10", seed, before)
-		}
-		if t.Failed() {
-			t.Logf("seed %d source:\n%s", seed, src)
-			return
-		}
+	})
+	// A function's output must come before its queue many times, since one
+	// chain in a run tells check's order apart.
+	if before < 10*seeds {
+		t.Errorf("only %d generated chains have a function's output before its queue, not %d", before, 10*seeds)
 	}
 	t.Logf("outcomes: %v", counts)
 	// Each outcome the model gives, each problem in each field it can be

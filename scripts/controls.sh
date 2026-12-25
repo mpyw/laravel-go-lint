@@ -13,6 +13,8 @@ cd "$(dirname "$0")/.."
 
 export LGL_LEAN_MODEL="$PWD/proof/.lake/build/bin/lglmodel"
 export LGL_ORACLE_SEEDS=3
+# A control asks only whether a test fails, so none makes its case smaller.
+export RAPID_SHRINKTIME=0s
 
 # LGL_CONTROLS_PLACES, such as "12 7 40", runs only the controls at these places
 # in this file, counting from 1, and starts them in this order. CI's plan,
