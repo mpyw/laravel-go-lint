@@ -114,10 +114,12 @@ func (f *Functions) send(file *ast.File) {
 				made[v] = call
 			}
 		case *ast.CallExpr:
-			if !f.calls(n, "(*net/http.Client).Do") {
+			args := entry.Args(f.info, n)
+			// One call may give the client and the request.
+			if len(args) == 0 || !f.calls(n, "(*net/http.Client).Do") {
 				break
 			}
-			id, _ := entry.Args(f.info, n)[0].(*ast.Ident)
+			id, _ := args[0].(*ast.Ident)
 			v := f.info.Uses[id]
 			if call := made[v]; call != nil && !variable.Changed(f.info, file, v.(*types.Var)) {
 				f.sent[call] = true

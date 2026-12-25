@@ -4,6 +4,7 @@ package oddcode
 
 import (
 	"context"
+	"net/http"
 
 	"go.laravel.com"
 	"go.laravel.com/model"
@@ -26,12 +27,15 @@ func channeled() (*routing.Channels, string, func(*web.Request) (bool, error)) {
 	return nil, "pages", nil
 }
 
+func requested() (*http.Client, *http.Request) { return http.DefaultClient, nil }
+
 // One call gives all the arguments, and the receiver of a method expression.
 func several() {
 	model.Associate(authored())
 	_ = (*model.Builder[Post]).WhereBelongsTo(queried())
 	_ = model.UniqueRule[User].Ignore(ignoring())
 	(*routing.Channels).PrivateRequest(channeled())
+	_, _ = (*http.Client).Do(requested())
 }
 
 // Import has a JobOptions that the queue never calls, whose literal has no fields.

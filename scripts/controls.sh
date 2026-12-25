@@ -4000,6 +4000,9 @@ control "the parent of a relationship is one of the arguments" internal/model/ch
 control "the target of Ignore is one of the arguments" internal/model/check/check.go \
     's/ \|\| len\(c\.Expr\.Args\) == 0 \{/ {/' \
     go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "the request that a client sends is one of the arguments" internal/app/ended/ended.go \
+    's/if len\(args\) == 0 \|\| !f\.calls/if !f.calls/' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
 control "a JobOptions of any signature returns the options" internal/queue/optional/optional.go \
     's/if jobtype\.Signature\(t, options\) != methods\[0\]\.signature \{/if false {/' \
     go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
