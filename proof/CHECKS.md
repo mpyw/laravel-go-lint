@@ -43,6 +43,8 @@ Some analyzers use other words:
 | `cachelock` | The framework takes a release by another owner without a message |
 | `redisclient` | The error of go-redis doesn't say who closed the client |
 | `durationunit` | The framework takes the nanoseconds as they are, mostly without a message |
+| `routetable`, on a route outside its group | The route answers without the group's middleware, and nothing says so |
+| `routeurl`, on a signed link that nothing checks | The route answers the changed link, without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method or the `Many`, or fills a copy of the command, without a message |
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
@@ -58,7 +60,9 @@ Some analyzers use other words:
 | `authlookup` | The framework answers with the query's 404, which names no lookup |
 | `userpassword` | The framework stores the password as it is, and sends the hash, without a message |
 | `middlewarestack` | The framework runs both middleware, without a message |
+| `middlewarestack`, on CORS | The framework answers the other site with the headers that let it read, without a message |
 | `httpresult` | The request returns no error for a status such as 500 |
+| `storagepath`, on an upload under its visitor's name | The framework overwrites the file, without a message |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |

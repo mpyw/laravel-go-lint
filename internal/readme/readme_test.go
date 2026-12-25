@@ -873,6 +873,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -913,6 +914,8 @@ func countOrdersOf(context.Context, string) (int, error) { return 0, nil }
 var _ = ai.Prompt
 
 var _ = auth.ID
+
+var _ = regexp.MustCompile
 
 func configure(*laravel.Middleware) {}
 
@@ -1116,17 +1119,23 @@ import (
 	"go.laravel.com/redis"
 	"go.laravel.com/storage"
 	"go.laravel.com/urls"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 )
 
 type Form struct{ Avatar *web.Upload }
+type Profile struct{ Avatar string }
 
+func freeName(context.Context, validation.Field) error { return nil }
 func generate(context.Context) error { return nil }
 type Bill struct{ Total numeric.Decimal }
 
 var (
+	_      = rule.Required
 	_      = redis.From
 	form   Form
+	profile Profile
 	client *laraveltest.Client
 	due    date.Date
 	image  []byte
@@ -1355,6 +1364,8 @@ var (
 	"routes.md": {routesPreamble, map[string]string{
 		// The report on a global middleware is only in a program.
 		"TrimStrings": fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
+		// And that on a signed link that nothing checks.
+		`SignedRoute(r, "leave"`: fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
 	}, "func _(route *routing.Router) {\n"},
 	"validation.md":   {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
 	"database.md":     {databasePreamble, nil, ""},

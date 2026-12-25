@@ -12,7 +12,7 @@ Work that runs later, the types of services, the prompts, the methods, and the m
 | [`oncevalue`](#oncevalue) | [A memoized function](#a-value-that-nothing-shares) that is called where it is made |
 | [`sharedwrite`](#sharedwrite) | [Writes of a request](#a-write-that-other-requests-see) to the configuration or a feature flag, and [one user's value in the cache](#one-users-value-under-a-key-for-everyone) |
 | [`consolemarkup`](#consolemarkup) | [Tags that `Markup` prints as text](#a-tag-that-is-printed), such as `<info>` |
-| [`middlewarestack`](#middlewarestack) | [A second middleware](#a-middleware-beside-the-default-one) that only loosens a default one, such as a `ValidateCSRFToken` with an `Except`, which changes nothing |
+| [`middlewarestack`](#middlewarestack) | [A second middleware](#a-middleware-beside-the-default-one) that only loosens a default one, such as a `ValidateCSRFToken` with an `Except`, which changes nothing, and [CORS settings](#cors-that-lets-other-sites-in) that let other sites in |
 
 [`builderresult`](routes.md#a-dropped-context) reports a `log.With`, a `db.Connection`, and the like whose result is dropped.
 
@@ -878,6 +878,69 @@ A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the 
 </tbody>
 </table>
 
+#### CORS that lets other sites in
+
+Browsers refuse a credentialed response that is open to `*`. `middleware.HandleCORS` names each origin instead, so with `AllowCredentials` every site may read the responses with the visitor's cookies. A pattern of `AllowedOriginPatterns` matches any part of an origin, so it needs `^` and `$`. No request fails for either. The reports are in our words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-		m.Replace(middleware.HandleCORS{AllowCredentials: true})
++		m.Replace(middleware.HandleCORS{AllowCredentials: true, AllowedOrigins: []string{"https://app.example.com"}})
+ 	}}
+ }
+```
+
+</td>
+<td><code>any site may call these paths with the visitor's cookies and read the answers, since AllowCredentials is set and no origin is listed: list the origins in AllowedOrigins, or remove AllowCredentials</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+-			regexp.MustCompile(`^https://.*\.example\.com`),
++			regexp.MustCompile(`^https://.*\.example\.com$`),
+ 		}})
+ 	}}
+ }
+```
+
+</td>
+<td><code>this pattern also matches the origin of another site, such as https://a.example.com.evil.test, since no $ ends its match: end it with $, or with (:\d+)?$ to allow any port</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+-			regexp.MustCompile(`^https://app.example.com$`),
++			regexp.MustCompile(`^https://app\.example\.com$`),
+ 		}})
+ 	}}
+ }
+```
+
+</td>
+<td><code>this pattern also matches the origin of another site, such as https://appxexample.com, since a . in it matches any character: escape it with a \, as in ^https://app\.example\.com$</code></td>
+</tr>
+</tbody>
+</table>
+
+A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to start it with `^https?://([^/]+\.)?`, which lets in the domain and its subdomains, with a group around a pattern of several. When an end or a start alone would still let another site in, the report gives the whole pattern. It says what is wrong and no more when each change that it knows would let another site in, or leave out an origin that the pattern allows now.
+
 ## When it stays silent
 
 ### Silent cases of `backgroundctx`
@@ -1659,6 +1722,96 @@ func bootstrap() laravel.Options {
 
 </td>
 <td>Neither has an effect, but no single one can take the place of both.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap(origins []string) laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Replace(middleware.HandleCORS{AllowCredentials: true, AllowedOrigins: origins})
+	}}
+}
+```
+
+</td>
+<td>The origins aren't written here.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, c *config.Config) {
+		if c.App.Debug {
+			m.Replace(middleware.HandleCORS{AllowCredentials: true})
+		}
+	}}
+}
+```
+
+</td>
+<td>The middleware is added only sometimes, as on a developer's machine.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func open(m *laravel.Middleware) {
+	m.Replace(middleware.HandleCORS{AllowCredentials: true})
+}
+```
+
+</td>
+<td>The function may be called only sometimes. A function that the package itself gives to <code>laravel.Options.Middleware</code> is read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`\w+\.com$`),
+		}})
+	}}
+}
+```
+
+</td>
+<td>The pattern lets in domains that nobody lists.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`app\.example\.com$`),
+		}})
+	}}
+}
+```
+
+</td>
+<td>It matches <code>https://evil-app.example.com</code> too, which only the owner of <code>example.com</code> can have.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`^http://localhost:\d+`),
+		}})
+	}}
+}
+```
+
+</td>
+<td>No host can follow the port.</td>
 </tr>
 </tbody>
 </table>

@@ -4,9 +4,9 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 
 | Analyzer | Reports |
 | --- | --- |
-| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks, and [routes that answer nothing](#routes-that-answer-nothing) |
+| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [routes of a group](#routes-outside-their-group) that are registered outside it, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks, and [routes that answer nothing](#routes-that-answer-nothing) |
 | [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)` |
-| [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
+| [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs, and [signed links that nothing checks](#a-signed-link-that-nothing-checks) |
 | [`middlewareexclusion`](#middlewareexclusion) | `Without`, `Remove`, and `Replace` that match no middleware, for a [function literal](#a-function-literal) or a [global middleware](#a-global-middleware) |
 
 ## What it reports
@@ -424,6 +424,34 @@ The application boots with these. `routing.In` without values accepts no paramet
 </tbody>
 </table>
 
+#### Routes outside their group
+
+`Prefix`, `Middleware`, and `Domain` give a derived router, and leave the first as it was. `Group` only calls its function with that router. So a route that the function registers on the outer router has none of them: a page behind `auth.Authenticate{}` answers a guest, at a path without the prefix. No request fails for it. The report is in our words, and code in a test has none.
+
+Register the route on the group's router. A route that is meant to be open belongs outside the `Group`. `Redirect`, `PermanentRedirect`, and `Fallback` may stand on the outer router, and have no report. Nor has a route that adds a middleware of the group's itself, as in `route.Get("/users", show).Middleware(auth.Authenticate{})`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ route.Prefix("/admin").Middleware(auth.Authenticate{}).Group(func(admin *routing.Router) {
+ 	admin.Get("/", show)
+-	route.Get("/users", show)
++	admin.Get("/users", show)
+ })
+```
+
+</td>
+<td><code>this route gets none of the group's prefix and middleware, since it is registered on route, not on admin: register on admin, or move this out of the Group</code></td>
+</tr>
+</tbody>
+</table>
+
 ### builderresult
 
 #### A dropped router
@@ -761,7 +789,7 @@ The agents, prompts, classifications, and other builders of `go.laravel.com/ai` 
 
 ### routeurl
 
-The URL of a named route fails when the call that builds it runs: `urls.Route` returns an error, and `web.RedirectRoute` answers with a 500. `routeurl` reports two mistakes in the parameters before that.
+The URL of a named route fails when the call that builds it runs: `urls.Route` returns an error, and `web.RedirectRoute` answers with a 500. `routeurl` reports two mistakes in the parameters before that, and a signed link that nothing checks.
 
 #### Names and values
 
@@ -898,6 +926,35 @@ The analyzer has to know the route's whole name, and a router may have a prefix 
 
 To silence a wrong report on a function that another one calls, give the function another shape, such as `func(*routing.Router)`. The analyzer then leaves its routes alone. With golangci-lint, a `//nolint:laravelgolint` at the route hides the report of every call of it, also of calls that are wrong, and what the other analyzers report on that line. `go vet` has only `-routeurl=false`, which turns the analyzer off.
 
+#### A signed link that nothing checks
+
+`urls.SignedRoute` only adds a signature to the URL. `middleware.ValidateSignature` on the route, or `r.HasValidSignature` in its handler, has to check it. Without either, anyone changes the ID in the link, and the route answers. The report is in our words.
+
+`routeurl` reports it when the whole program verifies no signature at all: it has no `ValidateSignature`, `HasValidSignature`, `urls.Verify`, or `auth.VerifyEmail`, no `workflow.Accept` or `workflow.Routes`, and no text or tag of its module with the word `signature`. One check anywhere keeps it silent, so a route that lacks its check beside one that has it isn't found. A route has no report either when a middleware that may refuse a visitor is on it or its groups, such as `auth.Authenticate` or one of your own. The report is in package `main`, at the call, or at the `main` function for a call of another package.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-route.Get("/leave/{user}", show).Name("leave")
++route.Get("/leave/{user}", show).Name("leave").Middleware(middleware.ValidateSignature{})
+ route.Post("/invite", func(r *web.Request) *web.Response {
+ 	link, _ := urls.SignedRoute(r, "leave", "user", 1)
+ 	return web.Text(link)
+ })
+```
+
+</td>
+<td><code>this signed link is never checked, since nothing in the program verifies a signature: add middleware.ValidateSignature{} to the route "leave", or call Request.HasValidSignature in its handler</code></td>
+</tr>
+</tbody>
+</table>
+
 ### middlewareexclusion
 
 The framework says nothing when a middleware to leave out or replace isn't there. The middleware that the code meant runs as it did.
@@ -979,6 +1036,65 @@ This report names no fix. Another application of the module may share the route 
 ## When it stays silent
 
 ### Silent cases of `routetable`
+
+On a route of a group:
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+route.Middleware(auth.Authenticate{}).Group(func(*routing.Router) {
+	route.Get("/about", show)
+})
+```
+
+</td>
+<td>The function doesn't name the group's router.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Name("admin.").Group(func(admin *routing.Router) {
+	route.Get("/about", show)
+})
+```
+
+</td>
+<td>The group adds no domain, prefix, or middleware that the route could lack.</td>
+</tr>
+<tr>
+<td>
+
+```go
+open := route
+route.Middleware(auth.Authenticate{}).Group(func(member *routing.Router) {
+	open.Get("/about", show)
+})
+```
+
+</td>
+<td>The group's router isn't derived from the variable <code>open</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Middleware(auth.Authenticate{}).Group(func(member *routing.Router) {
+	route.Prefix("/help").Get("/", show)
+})
+```
+
+</td>
+<td>The route says itself what its router has.</td>
+</tr>
+</tbody>
+</table>
 
 On a path:
 
@@ -1562,6 +1678,16 @@ urls.Route(r, "post.show", "post", 1)
 
 </td>
 <td>No route here has the name, but another package may register one.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = urls.TemporarySignedURL(r, "/reports/1", time.Hour, nil)
+```
+
+</td>
+<td>A path may be another application's.</td>
 </tr>
 </tbody>
 </table>

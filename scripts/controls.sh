@@ -6358,6 +6358,73 @@ control "a report has only the calls of the first parameter" internal/route/name
 control "a call's place has no package" internal/route/named/named.go \
     's/, c\.Package, c\.File/, "", c.File/' \
     go test -count=1 ./routeurl
+# A signed link in a program that never verifies a signature.
+control "a signed link with a check in another package is reported" internal/route/signature/signature.go \
+    's/fact\.Checked = fact\.Checked \|\| imported\.Checked/_ = imported.Checked/' \
+    go test -count=1 ./internal/route/signature
+control "a check of a signature is missed" internal/route/signature/signature.go \
+    's/ \|\| checks\(pass\.TypesInfo\.Uses\[n\]\)//' \
+    go test -count=1 ./internal/route/signature
+control "a check by an interface's name is missed" internal/route/signature/signature.go \
+    's/return obj\.Name\(\) == "HasValidSignature" \|\|/return obj.Name() == "Nothing" ||/' \
+    go test -count=1 ./internal/route/signature
+control "any Verify of an interface checks a signature" internal/route/signature/signature.go \
+    's/ && signature\.Params\(\)\.At\(0\)\.Type\(\)\.String\(\) == "\*net\/url\.URL"//' \
+    go test -count=1 ./internal/route/signature
+control "a method of a type of its own checks a signature" internal/route/signature/signature.go \
+    's/ \|\| !types\.IsInterface\(signature\.Recv\(\)\.Type\(\)\)//' \
+    go test -count=1 ./internal/route/signature
+control "a signature that is read by itself is missed" internal/route/signature/signature.go \
+    's/== "signature"\n/== "no signature"\n/' \
+    go test -count=1 ./internal/route/signature
+control "a signed link to a route of another program is reported" internal/route/signature/signature.go \
+    's/\treturn found\n\}\n\n\/\/ guarded/\treturn true || found\n}\n\n\/\/ guarded/' \
+    go test -count=1 ./internal/route/signature
+control "a signed link in a test is reported" internal/route/signature/signature.go \
+    's/if inTest\(pass, n\.Pos\(\)\) \{\n\t\t\t\treturn true\n\t\t\t\}/_ = inTest(pass, n.Pos())/' \
+    go test -count=1 ./routeurl
+control "a test binary has a report on signed links" internal/route/signature/signature.go \
+    's/ \|\| strings\.HasSuffix\(pass\.Pkg\.Path\(\), "\.test"\)//' \
+    go test -count=1 ./routeurl
+control "a package that isn't main has a report on signed links" internal/route/signature/signature.go \
+    's/ \|\| pass\.Pkg\.Name\(\) != "main"//' \
+    go test -count=1 ./internal/route/signature
+control "a text with the word signature is missed" internal/route/signature/signature.go \
+    's/path != "" && strings\.Contains\(text, "signature"\)/path != "" \&\& text == ""/' \
+    go test -count=1 ./internal/route/signature
+control "a tag with the word signature is missed" internal/route/signature/signature.go \
+    's/if n\.Tag != nil \{/if false {/' \
+    go test -count=1 ./internal/route/signature
+control "a text with the word signature in another module counts" internal/route/signature/signature.go \
+    's/slices\.Contains\(fact\.Reading, module\(pass\)\)/len(fact.Reading) > 0/' \
+    go test -count=1 ./routeurl
+control "a signed link to a route behind a login is reported" internal/route/signature/signature.go \
+    's/r\.Guarded \|\| //' \
+    go test -count=1 ./internal/route/signature
+control "a signed link to a route of a router behind a login is reported" internal/route/signature/signature.go \
+    's/ \|\| f\.guarded\(r\.Function, map\[string\]bool\{\}\)//' \
+    go test -count=1 ./internal/route/signature
+control "a function that a guarded one calls is open" internal/route/signature/signature.go \
+    's/ \|\| f\.guarded\(g\.From, seen\)\)/)/' \
+    go test -count=1 ./internal/route/signature
+control "a middleware of the application guards no signed link" internal/route/guard/guard.go \
+    's/return !ok \|\| [^\n]*/return ok \&\& named.Obj().Pkg().Path() == "go.laravel.com\/auth"/' \
+    go test -count=1 ./internal/route/signature
+control "any middleware guards a signed link" internal/route/guard/guard.go \
+    's/return !ok \|\| [^\n]*/return !ok || named != nil/' \
+    go test -count=1 ./internal/route/signature
+control "a route that is kept has no guard later" internal/route/signature/signature.go \
+    's/g\.Around\(stack, true\)/g.Around(stack, false)/' \
+    go test -count=1 ./internal/route/signature
+control "a router that isn't known has no guard" internal/route/guard/guard.go \
+    's/if !ok \{\n\t\treturn true\n\t\}\n\tv, ok/if !ok {\n\t\treturn false\n\t}\n\tv, ok/' \
+    go test -count=1 ./internal/route/signature
+control "a function in a variable is given an open router" internal/route/guard/guard.go \
+    's/case \*ast\.AssignStmt, \*ast\.ValueSpec:\n\t\t\t\treturn true/case *ast.AssignStmt, *ast.ValueSpec:/' \
+    go test -count=1 ./internal/route/signature
+control "a method of an interface gives no router on" internal/route/guard/guard.go \
+    's/return "\)\." \+ fn\.Name\(\)/return fn.FullName()/' \
+    go test -count=1 ./internal/route/signature
 control --in-place "the want of a call below a route has another place" testdata/route/named/routes/routes.go \
     's/handlers\\\.go:25/handlers\\.go:26/' \
     sh -c 'cd testdata && go test -count=1 -run TestTheCallsBelowARouteFail ./oracle'
@@ -8143,6 +8210,58 @@ control "any constraint without arguments is routing.In" internal/route/constrai
     go test -count=1 ./routetable
 control "routing.In in a test is reported" internal/route/constraint/constraint.go \
     's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./routetable
+# A route of a group that is registered on the router outside it.
+control "a group's function without the router's name is read" internal/route/outside/outside.go \
+    's/ \|\| names\[0\]\.Name == "_"//' \
+    go test -count=1 ./routetable
+control "a redirect outside its group is reported" internal/route/outside/outside.go \
+    's/"Resource": true, "Singleton": true,/"Resource": true, "Singleton": true, "Redirect": true,/' \
+    go test -count=1 ./routetable
+control "a prefix of a slash is lost" internal/route/outside/outside.go \
+    's/ok && strings\.Trim\(prefix, "\/"\) != ""/ok && prefix != ""/' \
+    go test -count=1 ./routetable
+control "a middleware of no one is lost" internal/route/outside/outside.go \
+    's/len\(e\.Args\) > 0 && //' \
+    go test -count=1 ./routetable
+control "a spread of middleware is lost" internal/route/outside/outside.go \
+    's/ && !e\.Ellipsis\.IsValid\(\)//' \
+    go test -count=1 ./routetable
+control "an empty domain is lost" internal/route/outside/outside.go \
+    's/domain != ""/domain != "-"/' \
+    go test -count=1 ./routetable
+control "a group that adds nothing is reported" internal/route/outside/outside.go \
+    's/ \|\| len\(lost\) == 0//' \
+    go test -count=1 ./routetable
+control "a literal in a group's function is read" internal/route/outside/outside.go \
+    's/(case \*ast\.FuncLit:\n\t\t\treturn )false/$1true/' \
+    go test -count=1 ./routetable
+control "a group's parameter that is set again is followed" internal/route/outside/outside.go \
+    's/len\(f\.assigned\[g\.parameter\]\) > 0 \|\| //' \
+    go test -count=1 ./routetable
+control "a variable that is set again is followed" internal/route/outside/outside.go \
+    's/if len\(f\.assigned\[v\]\) > 0 \{/if false {/' \
+    go test -count=1 ./routetable
+control "an outer router that is set again is followed" internal/route/outside/outside.go \
+    's/if at >= first \{/if at >= first && false {/' \
+    go test -count=1 ./routetable
+control "a router changed in place is followed to a group" internal/route/outside/outside.go \
+    's/if inPlace \{/if false && inPlace {/' \
+    go test -count=1 ./routetable
+control "a route outside its group in a test is reported" internal/route/outside/outside.go \
+    's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./routetable
+control "a route with the group's middleware of its own is reported" internal/route/outside/outside.go \
+    's/ \|\| f\.shares\(middleware/ || false \&\& f.shares(middleware/' \
+    go test -count=1 ./routetable
+control "any middleware of a route's own is the group's" internal/route/outside/outside.go \
+    's/return spread \|\| /return true || spread || /' \
+    go test -count=1 ./routetable
+control "a middleware that isn't known is none of the group's" internal/route/outside/outside.go \
+    's/return spread \|\| types\.IsInterface\(t\) \|\| /return spread \&\& types.IsInterface(t) || /' \
+    go test -count=1 ./routetable
+control "a route that is kept gets no middleware of its own" internal/route/outside/outside.go \
+    's/ \|\| !f\.whole\[call\]//' \
     go test -count=1 ./routetable
 # web.Fail of a nil error, the webresponse analyzer.
 control "web.Fail of a value that isn't found nil is reported" internal/web/nilfail/nilfail.go \
@@ -10483,6 +10602,85 @@ control "the program that go test writes is the user's" internal/program/program
     go test -count=1 ./internal/program
 control "a loop adds a single middleware" internal/app/stack/stack.go \
     's/if !repeats\(stack\) \{/if true {/' \
+    go test -count=1 ./middlewarestack
+# middleware.HandleCORS that lets other sites in.
+control "a CORS middleware that is only taken out is reported" internal/app/cors/cors.go \
+    's/"Replace": true, /"Replace": true, "Remove": true, /' \
+    go test -count=1 ./middlewarestack
+control "a CORS middleware under a condition is reported" internal/app/cors/cors.go \
+    's/ \|\| conditional\(stack\)//' \
+    go test -count=1 ./middlewarestack
+control "a CORS middleware after a return is reported" internal/app/cors/cors.go \
+    's/if returns\(stmt\) \{/if false && returns(stmt) {/' \
+    go test -count=1 ./middlewarestack
+control "a CORS middleware in a test is reported" internal/app/cors/cors.go \
+    's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./middlewarestack
+control "CORS with cookies needs no every origin" internal/app/cors/cors.go \
+    's/ && \(star \|\| none\) \{/ \&\& (star || none || true) {/' \
+    go test -count=1 ./middlewarestack
+control "CORS without cookies for every origin is reported" internal/app/cors/cors.go \
+    's/ && truth\(pass\.TypesInfo, credentials\.Value\)//' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern beside a star is reported" internal/app/cors/cors.go \
+    's/if star \|\| unknown \{/if unknown {/' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern beside an origin that isn't known is reported" internal/app/cors/cors.go \
+    's/if star \|\| unknown \{/if star || unknown \&\& false {/' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern with a dollar is reported" internal/app/cors/cors.go \
+    's/!s\.ends && //' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern of a port is reported" internal/app/cors/cors.go \
+    's/found = append\(found, scheme\+other\+port\)/found = append(found, scheme+other+port, scheme+host+port+".evil.test")/' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern of a subdomain without a caret is reported" internal/app/cors/cors.go \
+    's/ \|\| site\(s\.text\) != s\.text//' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern with a caret is reported without one" internal/app/cors/cors.go \
+    's/if s\.starts \|\| !named/if !named/' \
+    go test -count=1 ./middlewarestack
+control "the advice on a CORS pattern drops an origin" internal/app/cors/cors.go \
+    's/return r\.compiled\.MatchString\(o\) != fixed\.compiled\.MatchString\(o\)/return !r.compiled.MatchString(o) \&\& fixed.compiled.MatchString(o)/' \
+    go test -count=1 ./middlewarestack
+control "the advice on a CORS pattern drops a subdomain" internal/app/cors/cors.go \
+    's/befores = append\(befores, "https:\/\/www"\)/_ = host/' \
+    go test -count=1 ./middlewarestack
+control "the advice on a CORS pattern keeps the other site" internal/app/cors/cors.go \
+    's/ \|\| len\(fixed\.holes\) > 0 \|\| slices\.ContainsFunc\(r\.others\(\), fixed\.compiled\.MatchString\)//' \
+    go test -count=1 ./middlewarestack
+control "the advice on a CORS pattern is tried with a host that goes on only" internal/app/cors/cors.go \
+    's/hosts = append\(hosts, "evil-"\+site\(host\)\)/_ = host/' \
+    go test -count=1 ./middlewarestack
+control "the advice on a CORS pattern is tried without a letter for a dot" internal/app/cors/cors.go \
+    's/if host\[i\] == \x27\.\x27 \{/if false {/' \
+    go test -count=1 ./middlewarestack
+control "the advice on a CORS pattern lets more origins in" internal/app/cors/cors.go \
+    's/return r\.compiled\.MatchString\(o\) != fixed\.compiled\.MatchString\(o\)/return r.compiled.MatchString(o) \&\& !fixed.compiled.MatchString(o)/' \
+    go test -count=1 ./internal/app/cors
+control "the advice on a CORS pattern names a site that it made up" internal/app/cors/cors.go \
+    's/case !r\.open && ended/case ended/' \
+    go test -count=1 ./internal/app/cors
+control "a CORS pattern of a part that isn't listed is left out of the advice" internal/app/cors/cors.go \
+    's/if !slices\.ContainsFunc\(listed, /if r.open \&\& !slices.ContainsFunc(listed, /' \
+    go test -count=1 ./internal/app/cors
+control "a CORS pattern's dot that isn't escaped is missed" internal/app/cors/cors.go \
+    's/case r\.takes\(r\.escaped, true\):/case false:/' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern under a country's domain is of two labels" internal/app/cors/cors.go \
+    's/\t\tn = 3\n/\t\t_ = n\n/' \
+    go test -count=1 ./middlewarestack
+control "the last dot of a CORS pattern's host is a letter" internal/app/cors/cors.go \
+    's/range strings\.LastIndex\(host, "\."\) \{/range len(host) {/' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern of domains that nobody lists is reported" internal/app/cors/cors.go \
+    's/if strings\.Contains\(s\.open, "o"\) \{/if false {/' \
+    go test -count=1 ./middlewarestack
+control "a CORS middleware in a helper is reported" internal/app/cors/cors.go \
+    's/ \|\| helps\(stack, given\)//' \
+    go test -count=1 ./middlewarestack
+control "a CORS middleware in a declared function of the options is missed" internal/app/cors/cors.go \
+    's/helper = !given\[n\.Body\]/helper = !given[n.Body] || true/' \
     go test -count=1 ./middlewarestack
 control "a stack that is set through a pointer stays" internal/app/removed/removed.go \
     's/return target != nil \&\& stacks\([^\n]*/return false/' \
@@ -13269,6 +13467,103 @@ control "a wrong name of an upload is reported at its directory" internal/infra/
     go test -count=1 ./storagepath
 control "an upload without a directory is under the root's slash" internal/infra/path/path.go \
     's/if directory == "" \|\| /if /' \
+    go test -count=1 ./storagepath
+# An upload that is stored under the name that its visitor sends.
+control "an upload stored in a test is reported" internal/infra/upload/upload.go \
+    's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./storagepath
+control "an upload on any disk is shared" internal/infra/upload/upload.go \
+    's/\treturn false\n\}\n\n\/\/ check reports/\treturn true\n}\n\n\/\/ check reports/' \
+    go test -count=1 ./storagepath
+control "an upload on a disk of any name is shared" internal/infra/upload/upload.go \
+    's/return f\.info\.Types\[e\.Args\[0\]\]\.Value != nil\n/return true\n/' \
+    go test -count=1 ./storagepath
+control "an upload in any directory is reported" internal/infra/upload/upload.go \
+    's/f\.info\.Types\[directory\]\.Value == nil/directory == nil/' \
+    go test -count=1 ./storagepath
+control "a name beside anything is the visitor's" internal/infra/upload/upload.go \
+    's/found = true\n\t\tdefault:\n\t\t\treturn false/found = true\n\t\tdefault:\n\t\t\tfound = true/' \
+    go test -count=1 ./storagepath
+control "a name in another function is the visitor's" internal/infra/upload/upload.go \
+    's/ \|\| !joins\(fn\) && fn\.FullName\(\) != "fmt\.Sprintf"//' \
+    go test -count=1 ./storagepath
+control "a name that changes is followed" internal/infra/upload/upload.go \
+    's/for e := range set \{/for e := range map[ast.Expr]bool{} {\n\t\t_ = set/' \
+    go test -count=1 ./storagepath
+control "a disk that changes is followed" internal/infra/upload/upload.go \
+    's/set\[ast\.Unparen\(e\)\] = true/_ = e/' \
+    go test -count=1 ./storagepath
+control "a name that the code asks about is reported" internal/infra/upload/upload.go \
+    's/return at < call\.Pos\(\)/return at < 0/' \
+    go test -count=1 ./storagepath
+control "a name that other code may change is reported" internal/infra/upload/upload.go \
+    's/ \|\| holds\(f\.info\.TypeOf\(arg\), false\)//' \
+    go test -count=1 ./storagepath
+control "a method that is a value changes no upload" internal/infra/upload/upload.go \
+    's/case \*ast\.SelectorExpr:\n\t\t\tf\.method\(n\)\n//' \
+    go test -count=1 ./storagepath
+control "a name whose disk is looked in is reported" internal/infra/upload/upload.go \
+    's/f\.looked = true\n/f.looked = false\n/' \
+    go test -count=1 ./storagepath
+control "a name that may reach a condition another way is reported" internal/infra/upload/upload.go \
+    's/default:\n\t\t\treturn false\n\t\t\}\n\t\te = /default:\n\t\t\treturn true\n\t\t}\n\t\te = /' \
+    go test -count=1 ./storagepath
+control "a name that is set on a field is followed" internal/infra/upload/upload.go \
+    's/return parent\.Tok == token\.DEFINE && /return parent.Tok != token.DEFINE || /' \
+    go test -count=1 ./storagepath
+control "a name that the framework looks up is reported" internal/infra/upload/upload.go \
+    's/return f\.named\(arg, 0\) \}\) \{/return f.named(arg, 0) \&\& false }) {/' \
+    go test -count=1 ./storagepath
+control "a name in a record or a list is followed" internal/infra/upload/upload.go \
+    's/case \*ast\.CallExpr:\n\t\t\treturn true\n\t\tcase/case *ast.CallExpr, *ast.CompositeLit, *ast.KeyValueExpr:\n\t\t\treturn true\n\t\tcase/' \
+    go test -count=1 ./storagepath
+control "a name that a function in the code returns is followed" internal/infra/upload/upload.go \
+    's/return !slices\.ContainsFunc\(stack\[:i\], /return true || !slices.ContainsFunc(stack[:i], /' \
+    go test -count=1 ./storagepath
+control "what the code makes of an upload has a report" internal/infra/upload/upload.go \
+    's/(func \(f \*function\) check\([^\n]*\n[^\n]*\n)/$1\tif fn != nil \&\& fn.FullName() == "go.laravel.com\/storage.Put" \&\& f.named(call.Args[1], 0) {\n\t\tpass.Reportf(call.Pos(), "written")\n\t}\n/' \
+    go test -count=1 ./storagepath
+control "a rule.Func of an upload looks nothing up" internal/infra/upload/forms.go \
+    's/(!= rulePath \|\| e\.Ellipsis\.IsValid\(\) \{\n\t\t\treturn) false/$1 fn == nil/' \
+    go test -count=1 ./storagepath
+control "a rule of the application looks nothing up" internal/infra/upload/forms.go \
+    's/return ok && v\.Pkg\(\)\.Path\(\) == rulePath\n/return !ok || v.Pkg().Path() == rulePath\n/' \
+    go test -count=1 ./storagepath
+control "a rule in a rule.When looks nothing up" internal/infra/upload/forms.go \
+    's/return !slices\.ContainsFunc\(e\.Args, [^\n]*/return true/' \
+    go test -count=1 ./storagepath
+control "a list of rules in a rule.When looks nothing up" internal/infra/upload/forms.go \
+    's/ \|\| e\.Ellipsis\.IsValid\(\) \{/ {/' \
+    go test -count=1 ./storagepath
+control "every rule of an upload looks it up" internal/infra/upload/forms.go \
+    's/return !builtin\(info, e\) \}\) \{/return !builtin(info, e) || true }) {/' \
+    go test -count=1 ./storagepath
+control "rules in a call look nothing up" internal/infra/upload/forms.go \
+    's/found\.unsure = lookups\([^\n]*/_ = file/' \
+    go test -count=1 ./storagepath
+control "rules that a variable holds look nothing up" internal/infra/upload/forms.go \
+    's/return !fieldRules\(info, e\) \}/return !fieldRules(info, e) \&\& false }/' \
+    go test -count=1 ./storagepath
+control "a form's method that reads an upload looks nothing up" internal/infra/upload/forms.go \
+    's/\n\t\treads\(n, shown\)\n/\n/' \
+    go test -count=1 ./storagepath
+control "a form's method that gives itself away looks nothing up" internal/infra/upload/forms.go \
+    's/if info\.Uses\[n\] == recv && /if false \&\& /' \
+    go test -count=1 ./storagepath
+control "the rules of another package's form aren't asked" internal/infra/upload/forms.go \
+    's/holders = append\(holders, t\)\n/_ = holders\n/' \
+    go test -count=1 ./storagepath
+control "a form without a fact looks nothing up" internal/infra/upload/forms.go \
+    's/return holds\(method\.Signature\(\)\.Recv\(\)\.Type\(\), true\)/return false/' \
+    go test -count=1 ./internal/infra/upload
+control "rules that aren't of validation.For look nothing up" internal/infra/upload/forms.go \
+    's/ && !readable\(info, e\) \{/ \&\& !readable(info, e) \&\& false {/' \
+    go test -count=1 ./storagepath
+control "a parameter is of no form that looks it up" internal/infra/upload/forms.go \
+    's/return f\.forms\.some\n/return false\n/' \
+    go test -count=1 ./storagepath
+control "a pointer that doesn't show its field is of no upload" internal/infra/upload/forms.go \
+    's/unsure = true/unsure = false/' \
     go test -count=1 ./storagepath
 control --in-place "a test's assertion that fails has no want" testdata/infra/disk/assert.go \
     's/(files\.AssertMissing\("\/avatars\/1\.png"\)) \/\/ want[^\n]*/$1/' \

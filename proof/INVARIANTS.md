@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 374 |
+| Oracle | 378 |
 | Test | 139 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 578 |
+| Total | 582 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -522,6 +522,8 @@ The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with
 | R39 | A report of `middlewareexclusion` on a global middleware means that `Without` takes nothing away in this application: it runs the middleware before it chooses a route (`laravel.go:1064-1072`, `:643-655`), and no route has it in its stack. The report is in package `main` alone, at the call when that package has it, and else at the `main` function: a package with the `laravel.Options` doesn't see that `main` changes them, or gives them the function that moves the middleware. There is none when a package of the program names the type other than in a `Without`, reads `Global` other than to call a method, or gives the application a function for its stacks that isn't known there: one that isn't a literal, a declared function, or nil, or one that is assigned. Nor is there one on a call of another module, whose docs may ask for it. A report at `main` names no fix, since another application may need the call (MR560). A package that only a test imports is no part of the program, so it neither moves a middleware nor leaves one out. | Oracle | `excluded/app`, `moved`, `read`, `changed`, and `given`. `TestAnExclusionOfAGlobalMiddlewareHasNoEffect` runs all but `read`. `TestGlobalsAreTheFrameworks`, `TestOnlyWhatTheApplicationRunsForSure`, `TestOnlyAProgramOfTheUsersHasReports`, `TestThePackagesOfLaravelCount`. Controls "a middleware that the program uses is excluded", "a global stack that is read is kept", "an exclusion in a test is reported", "options in a test build an application", "a package with the options is the program for its routes", "what go test writes is a program for its routes", "a program without an application is one", "empty options run routes", "another module's exclusion is the user's", "a function in a variable is known", "a method of an interface is known", "a package's own function for the stacks is known", "a function that is assigned is known", "a method of the global stack reads it", "an exclusion counts only in its own package", "a package of Laravel in another module moves nothing". Control "what only a test imports moves a middleware". |
 | R40 | A report on a `Fallback` means that it answers no request: the walk of R16 has seen a `Fallback` of the same router table with the same domain and prefix before it, and the framework keeps the first of a prefix (`routing/table.go:159-173`). A test has no report. | Oracle | `unanswered/unanswered.go`, whose cases `TestTheReportedRoutesAnswerNothing` sends a request, with `unsure.go` (analysistest only). Controls "the fallbacks of two domains are of one", "the fallbacks of two prefixes are of one", "the first fallback is unanswered too", "a second fallback in a test is reported". |
 | R41 | A report on `routing.In` means that each request that the constraint checks gets a 404: it is given no values, so it accepts no parameter (`routing/constraint.go:77-81`), and it is the argument of the `Where` of a route or a router. A test, a spread, and a constraint in a variable have no report. | Oracle | `unanswered/unanswered.go` and `unsure.go`, run as the row above. Controls "routing.In with values is reported", "any constraint without arguments is routing.In", "routing.In in a test is reported". |
+| R42 | A report on a route of a group means that the route has none of the domain, the prefix, or the middleware that the report names, of the router that the function of `Group` is called with. `Prefix`, `Middleware`, and `Domain` change a derived router (`routing/router.go:250-291`), and `Group` only calls the function with it (`:346-348`). The registration is a call in that function, not in a literal in it, on a variable that the calls from the group's router lead back to, through variables that nothing sets again. A route that adds a middleware of the type of one of the group's, or of a type that isn't known, has no report, nor has one whose call isn't a statement of its own, since it may get one later. A function that doesn't name the router, a redirect, a fallback, a test, and a package that changes a router through its pointer have no report. | Oracle | `outside/outside.go`, whose cases `TestARouteOutsideItsGroupIsNotGuarded` sends a request, with `unsure.go`, `outside_test.go`, and `outsideinplace` (analysistest only). Controls "a group's function without the router's name is read", "a redirect outside its group is reported", "a prefix of a slash is lost", "a middleware of no one is lost", "a spread of middleware is lost", "an empty domain is lost", "a group that adds nothing is reported", "a literal in a group's function is read", "a group's parameter that is set again is followed", "a variable that is set again is followed", "an outer router that is set again is followed", "a router changed in place is followed to a group", "a route outside its group in a test is reported", "a route with the group's middleware of its own is reported", "any middleware of a route's own is the group's", "a middleware that isn't known is none of the group's", "a route that is kept gets no middleware of its own". |
+| R43 | A report on a signed link means that the program has a route of the link's name and nothing that verifies a signature. `SignedRoute` only adds the signature (`urls/signed.go:111-121`), and only `ValidateSignature` (`middleware/signature.go:23-26`), `HasValidSignature` (`web/request.go:727-729`), `urls.Verify`, `auth.VerifyEmail`, and `workflow.Accept` check one, which `TestCheckingIsTheFrameworks` reads from the source. Any mention of one, of a method of an interface of their names, or of the text `signature`, in any package of the program, leaves every link unreported, and so does a constant text or a tag that has the word, in the module of the program. A route has no report when a middleware that isn't of `middleware` or `inertia`, such as `auth.Authenticate`, may be on it, on a router that it is derived from, or on one that its function is given. The report is in package `main`. | Oracle | `signed/signedlinks` with the wants of `signed/linker`, whose links `TestAnUncheckedSignedLinkServesAnyone` follows changed, `signed/signer` (analysistest only), and `TestWholePrograms` for programs of many packages. Controls "a signed link with a check in another package is reported", "a check of a signature is missed", "a check by an interface's name is missed", "any Verify of an interface checks a signature", "a method of a type of its own checks a signature", "a signature that is read by itself is missed", "a signed link to a route of another program is reported", "a signed link in a test is reported", "a test binary has a report on signed links", "a package that isn't main has a report on signed links", "a text with the word signature is missed", "a tag with the word signature is missed", "a text with the word signature in another module counts", "a signed link to a route behind a login is reported", "a signed link to a route of a router behind a login is reported", "a function that a guarded one calls is open", "a middleware of the application guards no signed link", "any middleware guards a signed link", "a route that is kept has no guard later", "a router that isn't known has no guard", "a function in a variable is given an open router", "a method of an interface gives no router on". |
 
 ## W. Web requests
 
@@ -657,6 +659,7 @@ The application area, `go.laravel.com`, `go.laravel.com/console`, `log`, and `tr
 | M22 | A report of `consolemarkup` means that `Markup` prints the tag: it takes a tag whose attributes are each `fg`, `bg`, or `options` with a value that it knows, each key once (`console/markup.go:164-197`). A report is on a tag that is meant as one: a style of Laravel's console, or a tag with a key of `Markup`'s and no value in capitals or dots alone, that is closed after a letter or a digit. A `</>` closes the last tag that is open, known or not, as `render` pairs them (`:116-135`), and a closing tag of a tag's own name, such as `</info>`, closes it too. Only a constant text is read. The words are ours. | Oracle | `TestAnUnknownTagIsPrinted` prints each text of `marked/marked.go`, and `TestTheGrammarIsTheFrameworks` compares the names that a tag may hold with the framework's source. Controls "Markup has a style called info", "a style's own closing tag closes nothing", "an empty closing tag closes no style", "an escaped tag is read", "a tag without an end is read", "a tag inside a tag is read", "any tag is meant as a style", "Markup takes no tag", "a key may be given twice", "the attribute that is named is one that Markup knows", "bg and options are no keys", "any color is one", "any option is one", "an ANSI color is none", "a short hex color is none", "a hex color of any length is one", "a hex color may hold any letter", "any family is in the palette", "any shade is in the palette", "a color without a dash has a shade", "Line reads markup", "a </> closes the first tag", "a tag that is closed stays open", "a </> alone closes a tag", "a closing tag of another name opens nothing", "any closing tag is a tag's own", "the last tag is reported", "a tag that Markup knows takes a report back", "a color for the reader to choose is a mistake", "a word without a value is one to choose", "tags around no words are meant as styles", "a digit between tags is no word", "the framework's options differ from the analyzer's". |
 | M40 | A report of `middlewarestack` means that the setting changes nothing. `Append` and `Prepend` add a second middleware to the stack, and the default one stays (`web/web.go`, `laravel.go`). Each of the four only refuses, trims, or encrypts, so what the default one does is done whatever the second one leaves alone. `Replace` puts the second one in the default one's place, and takes out each other one of its type, so several that are added at once have one report, which says to join them. | Oracle | `loosened/beside/beside.go`, which `testdata/oracle` serves: each case that `loosened/loosens` reports answers as without the setting, and works as the report says to write it. With a `Replace` for each of two, the first has no effect. Controls "a second middleware has no want", "the API group checks CSRF tokens", "each of two middleware of a type has a fix of its own". |
 | M41 | There is no report when the default one may be gone: when the function takes it out, sets a stack, or gives `m` to other code, or when any package of the program takes it out or adds one like it outside a function of an application, reads `laravel.Options.Middleware`, whose function may then run in another one, or calls the function itself. So the report is in package `main`, whose fact has those of all its imports. Nor on a setting that makes the middleware stricter, such as `OriginOnly`, that is empty, or that no single middleware can stand for beside another. Any assignment to a `web.Stack` sets a stack, and so does a call that takes one as another type. Nor is there one on a middleware that is added in a loop or in a function inside, since only the last `Replace` stays. A package that only a test imports says nothing of the program. | Test | `internal/app/stack` runs whole programs as `go vet` does, with the facts of direct imports alone, and `loosened/beside` has the silent options (`Silent`). The oracle serves an application whose function `loosened/bare` wraps, where the setting works. Controls "a default middleware that is removed still runs", "a function that gets m keeps the defaults", "another package removes no middleware", "a package's fact leaves out what its imports do", "a program may read the function of its options", "a function that another calls runs first", "OriginOnly loosens a CSRF check", "an empty Except loosens", "one Replace stands for two under different conditions", "a loop adds a single middleware", "a stack that is set through a pointer stays", "a function that takes any slice leaves a stack", "a method that a variable holds is never called", "a program imports what its tests import", "go vet gives every package the options". |
+| M44 | A report on a `middleware.HandleCORS` means that a site other than the ones that the code names may read the responses of its paths. With `AllowCredentials` and no origin or a `*`, the framework allows each origin by name (`middleware/cors.go:212-219`). A pattern is asked whether it matches any part of an origin (`:223`), and the reported origin is one that it matches: a host that goes on after what the pattern is written for, a domain that ends like it, or one with a letter where a dot of the pattern isn't escaped. A site is the last two labels of a host, or three under a country's, such as `co.jp`. The middleware is written in the call that adds it, not under a condition, after a return, or in a test. A declared function that adds it has a report only when the package gives it to `laravel.Options.Middleware`, since it may be called under a condition. The advised pattern is tried on the origins that the pattern was read as, and on those of its sites with other schemes, subdomains, and ports: it matches the same ones. It is tried on another site of each of the three kinds for each of them, and matches none. So it has no report of its own. When no pattern is right, the report has no advice. | Oracle | `app/cors/cors.go`, whose cases `TestCORSLetsTheReportedOriginIn` sends a request of the reported origin, with `right.go` and `cors_test.go` (analysistest only). `internal/app/cors/cors_test.go` does what the advice says for many usual patterns, and for each mixture of usual parts, and compares the result with a list of origins of its own. Controls "a CORS middleware that is only taken out is reported", "a CORS middleware under a condition is reported", "a CORS middleware after a return is reported", "a CORS middleware in a test is reported", "CORS with cookies needs no every origin", "CORS without cookies for every origin is reported", "a CORS pattern beside a star is reported", "a CORS pattern beside an origin that isn't known is reported", "a CORS pattern with a dollar is reported", "a CORS pattern of a port is reported", "a CORS pattern of a subdomain without a caret is reported", "a CORS pattern with a caret is reported without one", "the advice on a CORS pattern drops an origin", "the advice on a CORS pattern drops a subdomain", "the advice on a CORS pattern keeps the other site", "the advice on a CORS pattern is tried with a host that goes on only", "the advice on a CORS pattern is tried without a letter for a dot", "the advice on a CORS pattern lets more origins in", "the advice on a CORS pattern names a site that it made up", "a CORS pattern of a part that isn't listed is left out of the advice", "a CORS pattern's dot that isn't escaped is missed", "a CORS pattern under a country's domain is of two labels", "the last dot of a CORS pattern's host is a letter", "a CORS pattern of domains that nobody lists is reported", "a CORS middleware in a helper is reported", "a CORS middleware in a declared function of the options is missed". |
 | M42 | A report of `consolecommand` on a `Many` means that it does nothing: the framework reads it on the last argument alone (`command.go:762`), and rejects more values than arguments without it (`:766`). The list is the literal that a method `Arguments() []laravel.Argument` starts by returning. A list with indexes, a `Many` that isn't a constant, and a command of a test have no report. Neither has a required argument after an optional one: the framework counts the required ones and gives `Run` what the user wrote, as it is, so a `Run` may read it from the end. | Oracle | `arguments/arguments.go`, whose commands `TestArgumentsAreReadOtherwiseExactlyWhereTheyAreReported` runs, `Push` with the optional argument and without it, and `unsure.go` (analysistest only). Controls "Many on the last argument is reported", "a list with indexes is read in order", "a Many that is false is one", "the arguments of a command in a test are reported". |
 
 ## X. Application context
@@ -757,6 +760,7 @@ The infrastructure area. The `storagepath` analyzer reports a path that every di
 | SD40 | A report of `httpresult` means that a status such as 500 gives the code a nil error. A client returns an error for a status only after `EnsureSuccessful` or `Retry` (`httpclient/send.go`), and the response, which has the status, is dropped. The client is written whole from the package, and the function reads the error, so it takes the request for one that worked. A client of `httpclient.New` has no options of the application, so its report is at the call. Any other is in package `main`. | Oracle | `response/dropped/dropped.go` and `response/sent/sent.go`, which `testdata/oracle` runs against a server that answers 500: each case with a report, at its place or in `response/unheard`, gives no error, and gives one as the report says to write it. Controls "a refused write has no want", "a refused write of a package has no want". |
 | SD41 | There is no report when the request may fail for a status: with `Retry`, `AfterResponse`, `Transport`, or `CheckRedirect`, on a client in a variable, and, for a client of the application, in a program where any package names `laravel.Options.HTTP`, or where none makes a `laravel.Options`. The fact of a package has those of all its imports, so `go vet`, which gives only those of direct imports, reports the same. What only a test imports isn't the program's. | Oracle | `response/dropped/dropped.go` (`Noticed`), and `response/sent/sent.go` with the options of `response/chosen`, where each case gives an error. `internal/infra/unread` runs whole programs as `go vet` does. Controls "Retry fails no refused request", "the application sets no options on its client", "a program knows only the options of its direct imports", "a program without an application has a client of its own", "New gives a client with the options of the application", "a Get writes", "a program imports what its tests import". |
 | SD42 | A report on `date.Date.Format` means that it gives the layout itself for every date: it hands the layout to `time.Time.Format` (`date/civil.go:60`), which finds no element in it, as `internal/datelayout` tells for `rule.DateFormat` too. | Oracle | `TestADateInAFormatOfPHPWritesTheFormat` runs each case of `dates/dates.go`. Controls "a layout with a date is reported", "any Format with a plain layout is reported". |
+| SD43 | A report on an upload means that a second upload of the same name writes the same file, over the first. `StoreAs` joins its directory and name and writes there, overwriting (`web/upload.go:90-112`), and `Upload.Store` gives it a random name. `Put` and `WriteStream` overwrite too, but they write what the code made, which `Store` can't, so they have no report. The path is the upload's `Name` with nothing but constants, and the disk is one that the configuration names, the same for every visitor. There is no report when the declaration, before the call, reads the name in any other way than in a path, in a new variable, as the result of the declaration, or in a call of `StoreAs` or of a function that only writes text, since it may reach a condition. So a name that a query, a model, or a disk is given, also in a record, may be looked up. There is no report either when it gives what holds the upload to other code, or looks for a file on a disk, nor in a test. A form's rules run before the code has it (`web/validate.go:819`), so there is no report on an upload of a form whose rules may look its name up: one with a `rule.Func` or a rule from outside `validation/rule`, in a `Rules` method or a call, one that the rules or the method read, and any of a method that can't be read or has no fact. An upload that no field shows, such as a parameter, may be of any form that the package or its imports have. An `Authorize` method runs before the input is bound (`web/validate.go:119`), so it sees no name. | Oracle | `infra/uploadname/uploadname.go`, whose cases `TestAnotherUploadOfTheNameOverwritesTheFile` stores twice, with `right.go` and `uploadname_test.go` (analysistest only, but for those that `TestAnUploadThatIsLookedUpKeepsTheFile` runs). Controls "an upload stored in a test is reported", "an upload on any disk is shared", "an upload on a disk of any name is shared", "an upload in any directory is reported", "a name beside anything is the visitor's", "a name in another function is the visitor's", "a name that changes is followed", "a disk that changes is followed", "a name that the code asks about is reported", "a name that other code may change is reported", "a method that is a value changes no upload", "a name whose disk is looked in is reported", "a name that may reach a condition another way is reported", "a name that is set on a field is followed", "a name that the framework looks up is reported", "a name in a record or a list is followed", "a name that a function in the code returns is followed", "what the code makes of an upload has a report", "a rule.Func of an upload looks nothing up", "a rule of the application looks nothing up", "a rule in a rule.When looks nothing up", "a list of rules in a rule.When looks nothing up", "every rule of an upload looks it up", "rules in a call look nothing up", "rules that a variable holds look nothing up", "a form's method that reads an upload looks nothing up", "a form's method that gives itself away looks nothing up", "the rules of another package's form aren't asked", "a form without a fact looks nothing up", "rules that aren't of validation.For look nothing up", "a parameter is of no form that looks it up", "a pointer that doesn't show its field is of no upload". `uploadform/uploadform.go` and `right.go`, whose handlers `TestAFormThatLooksNothingUpOverwritesTheFile` and `TestAFormThatLooksTheNameUpKeepsTheFile` run, with `uploadform/odd.go`, `profileform`, `photoform`, and `pointedform` (analysistest only). |
 
 ## SE. Search
 
@@ -2387,6 +2391,32 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the API group checks CSRF tokens |
 | the program that go test writes is the user's |
 | a loop adds a single middleware |
+| a CORS middleware that is only taken out is reported |
+| a CORS middleware under a condition is reported |
+| a CORS middleware after a return is reported |
+| a CORS middleware in a test is reported |
+| CORS with cookies needs no every origin |
+| CORS without cookies for every origin is reported |
+| a CORS pattern beside a star is reported |
+| a CORS pattern beside an origin that isn't known is reported |
+| a CORS pattern with a dollar is reported |
+| a CORS pattern of a port is reported |
+| a CORS pattern of a subdomain without a caret is reported |
+| a CORS pattern with a caret is reported without one |
+| the advice on a CORS pattern drops an origin |
+| the advice on a CORS pattern drops a subdomain |
+| the advice on a CORS pattern keeps the other site |
+| the advice on a CORS pattern is tried with a host that goes on only |
+| the advice on a CORS pattern is tried without a letter for a dot |
+| the advice on a CORS pattern lets more origins in |
+| the advice on a CORS pattern names a site that it made up |
+| a CORS pattern of a part that isn't listed is left out of the advice |
+| a CORS pattern's dot that isn't escaped is missed |
+| a CORS pattern under a country's domain is of two labels |
+| the last dot of a CORS pattern's host is a letter |
+| a CORS pattern of domains that nobody lists is reported |
+| a CORS middleware in a helper is reported |
+| a CORS middleware in a declared function of the options is missed |
 | a stack that is set through a pointer stays |
 | a function that takes any slice leaves a stack |
 | a method that a variable holds is never called |
@@ -2756,6 +2786,38 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the reason of an upload's name is its directory's |
 | a wrong name of an upload is reported at its directory |
 | an upload without a directory is under the root's slash |
+| an upload stored in a test is reported |
+| an upload on any disk is shared |
+| an upload on a disk of any name is shared |
+| an upload in any directory is reported |
+| a name beside anything is the visitor's |
+| a name in another function is the visitor's |
+| a name that changes is followed |
+| a disk that changes is followed |
+| a name that the code asks about is reported |
+| a name that other code may change is reported |
+| a method that is a value changes no upload |
+| a name whose disk is looked in is reported |
+| a name that may reach a condition another way is reported |
+| a name that is set on a field is followed |
+| a name that the framework looks up is reported |
+| a name in a record or a list is followed |
+| a name that a function in the code returns is followed |
+| what the code makes of an upload has a report |
+| a rule.Func of an upload looks nothing up |
+| a rule of the application looks nothing up |
+| a rule in a rule.When looks nothing up |
+| a list of rules in a rule.When looks nothing up |
+| every rule of an upload looks it up |
+| rules in a call look nothing up |
+| rules that a variable holds look nothing up |
+| a form's method that reads an upload looks nothing up |
+| a form's method that gives itself away looks nothing up |
+| the rules of another package's form aren't asked |
+| a form without a fact looks nothing up |
+| rules that aren't of validation.For look nothing up |
+| a parameter is of no form that looks it up |
+| a pointer that doesn't show its field is of no upload |
 | a test's assertion that fails has no want |
 | a test's assertion that passes has a want |
 | numeric.Parse isn't read |
@@ -3907,6 +3969,28 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a call in a test is a fact |
 | a report has only the calls of the first parameter |
 | a call's place has no package |
+| a signed link with a check in another package is reported |
+| a check of a signature is missed |
+| a check by an interface's name is missed |
+| any Verify of an interface checks a signature |
+| a method of a type of its own checks a signature |
+| a signature that is read by itself is missed |
+| a signed link to a route of another program is reported |
+| a signed link in a test is reported |
+| a test binary has a report on signed links |
+| a package that isn't main has a report on signed links |
+| a text with the word signature is missed |
+| a tag with the word signature is missed |
+| a text with the word signature in another module counts |
+| a signed link to a route behind a login is reported |
+| a signed link to a route of a router behind a login is reported |
+| a function that a guarded one calls is open |
+| a middleware of the application guards no signed link |
+| any middleware guards a signed link |
+| a route that is kept has no guard later |
+| a router that isn't known has no guard |
+| a function in a variable is given an open router |
+| a method of an interface gives no router on |
 | the want of a call below a route has another place |
 | a call below a route has no want |
 | the words of a call's place need a row in SITES.md |
@@ -5264,6 +5348,23 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | routing.In with values is reported |
 | any constraint without arguments is routing.In |
 | routing.In in a test is reported |
+| a group's function without the router's name is read |
+| a redirect outside its group is reported |
+| a prefix of a slash is lost |
+| a middleware of no one is lost |
+| a spread of middleware is lost |
+| an empty domain is lost |
+| a group that adds nothing is reported |
+| a literal in a group's function is read |
+| a group's parameter that is set again is followed |
+| a variable that is set again is followed |
+| an outer router that is set again is followed |
+| a router changed in place is followed to a group |
+| a route outside its group in a test is reported |
+| a route with the group's middleware of its own is reported |
+| any middleware of a route's own is the group's |
+| a middleware that isn't known is none of the group's |
+| a route that is kept gets no middleware of its own |
 | a status of 4xx is reported |
 | a status of 600 is kept |
 | a StatusCode of 0 is reported |
