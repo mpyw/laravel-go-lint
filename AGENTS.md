@@ -50,6 +50,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `slackaction` | The events area's analyzer of the actions of Slack buttons and menus: those that no list of the application has, so that a click does nothing. Its reports are in our words. It is an analyzer of its own since it compares packages, and since an action isn't only used in a notification. Checks of an action's name and of what it stores belong here too |
 | `mailbody` | The events area's analyzer of the bodies of an email that are never sent, since another field replaces them. Its reports are in our words. It is an analyzer of its own since it reads a literal of `mail.Message`, and no notification or event. Other checks of an email's fields belong here too |
 | `storagepath` | The infrastructure area's analyzer of the paths that a storage disk is given |
+| `dateformat` | The infrastructure area's analyzer of the layouts that a `date.Date` of `go.laravel.com/date` is formatted by. Its reports are in our words. It is an analyzer of its own since it reads one call, of a package that no other analyzer reads |
 | `numeric` | The infrastructure area's analyzer of `go.laravel.com/numeric`, whose name it takes: of the constant texts that are read as a decimal number, and, in our words, of decimals that Go compares, as `==` does. A division by a constant zero belongs here too. Checks of HTTP clients, and disks' configuration go to analyzers of their own |
 | `cachelock` | The infrastructure area's analyzer of the locks of `go.laravel.com/cache`: the work that runs without one, since the result of `Acquire` is dropped, and the releases that free nothing. Its reports are in our words. It is an analyzer of its own since it follows a lock through a function. The planned checks of a lifetime that isn't positive and of a restored lock belong here too |
 | `redisclient` | The infrastructure area's analyzer of the Redis clients of `go.laravel.com/redis`: a `Close` of one that every caller shares, so that each later command fails. Its reports are in our words. It is an analyzer of its own since it reads what a local variable holds, which no other check of the area does |
@@ -67,6 +68,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/schedule/tick`, `internal/schedule/task` | The checks of `laravel.Tick` literals, and of calls of `go.laravel.com/task` |
 | `internal/schedule/program` | The check of a program of `Schedule.Exec` that is a whole command line |
 | `internal/schedule/boot` | What the schedule area's checks share, such as reading constants |
+| `internal/database/widened` | The check of the conditions joined with `or` beside the key of `model.Related`, in our words. A test holds its list of `Or` methods to the framework's source |
 | `internal/database/operator` | The check of the operators that the query builder refuses, in `db.Query`'s methods and `model.Builder`'s |
 | `internal/database/list` | The check of the values that `WhereIn`, `FindMany`, and `db.In` refuse as a list |
 | `internal/database/embedding` | The check of the values that `WhereVectorSimilarTo` and `OrderByVectorDistance` refuse as an embedding |
@@ -110,6 +112,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/queue/workflow` | The check that a started workflow is one that the framework can run, and the errors of a listed one |
 | `internal/queue/boot` | The check that a listed job or workflow doesn't stop the boot, and an analyzer that finds, across packages, the variables that hold a list, with its types and what stops the boot |
 | `internal/queue/known` | An analyzer that finds, across packages, the jobs and workflows that are listed and those that are given, and reports one that is given as a pointer and listed as a value, or the other way round, at the call or at the list |
+| `internal/queue/debounce` | The check of a debounced job about one record that has no `DebounceID` |
+| `internal/queue/userless` | The check of the reads of the logged-in user from a job's own context |
 | `internal/queue/release` | The check that a job that releases itself has more than one try |
 | `internal/queue/unread` | The check of the options, such as a `Backoff`, that do nothing for a job with a single try |
 | `internal/queue/repeat` | The check that a run of a workflow doesn't reach one name twice |
@@ -179,6 +183,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/infra/lock` | The check of the locks of `cache`. It also tells `internal/infra/duration` whose lifetime nobody reads. A test compares the methods of a lock with the framework's source |
 | `internal/infra/redis` | The check of the closes of a shared Redis client, and an analyzer that finds, across packages, those that replace or remove a connection |
 | `internal/infra/duration` | The check of the durations without a unit |
+| `internal/datelayout` | Whether Go finds a date or a time in a layout, for the validation area and `dateformat` |
 | `internal/infra/equality` | The check of decimals, and of values that hold one, that Go compares with `==` |
 | `internal/suggest` | The "did you mean" suggestion of a near name, for any area |
 | `internal/want` | Takes the hint off a want, for the tests. The oracle has a copy, which a test compares with it |

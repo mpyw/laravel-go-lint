@@ -84,6 +84,18 @@ func (Rebuild) JobOptions() queue.Options {
 	return queue.Options{DebounceFor: time.Minute}
 }
 
+// Export is about a post and a format.
+type Export struct {
+	PostID int64
+	Format string
+}
+
+func (j Export) Handle(context.Context) error { return ran(j.PostID) }
+
+func (Export) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
 // RebuildBy and the next are about who asked, and nothing else.
 type RebuildBy struct{ RequestedByID int64 }
 
@@ -172,9 +184,12 @@ type Tagged struct{ *Base }
 
 func (t Tagged) DebounceID() string { return strconv.FormatInt(t.PostID, 10) }
 
+// trace is what a job may carry beside its record.
+type trace struct{ Note string }
+
 // Wrapped embeds a struct, whose fields it stores too.
 type Wrapped struct {
-	Post
+	trace
 	OwnerID int64
 }
 

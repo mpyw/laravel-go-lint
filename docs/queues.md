@@ -808,6 +808,71 @@ In PHP, `queue:work --tries=3` gives each job three tries, so `$backoff = 10` on
 
 The analyzer reads a literal that a `JobOptions` method returns. A method in a `_test.go` file has no report. Nor has one that its package calls itself, since the caller may add the tries.
 
+#### A debounced job without its ID
+
+A job with `DebounceFor` waits, and a later dispatch with the same ID removes it. Without a `DebounceID` method, every job of the type has one ID. So a dispatch for post 2 removes the one for post 1, which then never runs.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Reindex struct{ PostID int64 }
+
+ func (Reindex) Handle(ctx context.Context) error { return nil }
+
+ func (Reindex) JobOptions() queue.Options {
+ 	return queue.Options{DebounceFor: 30 * time.Second}
+ }
++
++func (j Reindex) DebounceID() string { return strconv.FormatInt(j.PostID, 10) }
+```
+
+</td>
+<td><code>a dispatch of Reindex removes the one that still waits, also one for another PostID, since Reindex has no DebounceID: declare DebounceID() string on Reindex that returns the PostID as text</code></td>
+</tr>
+</tbody>
+</table>
+
+The job's one stored field is what it is about: it is called `ID` or ends in `ID`, or it is tagged `queue:"model"`.
+
+#### A job that reads the logged-in user
+
+A job has no user, on the `sync` connection too. So `auth.ID` is `""` there. `ai.OwnerFromContext` gives an empty `ai.Owner`, and `ai` checks no owner for one: the job reads a conversation of anyone, and stores a new one without an owner. `auth.User` and `auth.Check` panic instead, so they have no report.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-type Summarize struct{}
++type Summarize struct{ UserID string }
+
+-func (Summarize) Handle(ctx context.Context) error {
+-	return deliver(ctx, auth.ID(ctx))
++func (j Summarize) Handle(ctx context.Context) error {
++	return deliver(ctx, j.UserID)
+ }
+
+ func (Summarize) JobOptions() queue.Options { return queue.Options{Tries: 3} }
+```
+
+</td>
+<td><code>auth.ID is empty here, since a job runs without the user who dispatched it: store the user's ID in a field of Summarize</code></td>
+</tr>
+</tbody>
+</table>
+
+The analyzer reads the `Handle` and `Failed` of a type that its package dispatches or lists, or that has `JobOptions`.
+
 #### A callback that never runs
 
 The `Catch` of a chain takes a callback: a type with a method `Catch`, which runs when a job of the chain fails for good. It takes a job as well, and says nothing. When a job of the chain fails, the callback doesn't run, and nothing tells why.
@@ -2087,10 +2152,49 @@ queue.NewBatch(files).Dispatch(r)
 </td>
 <td>The dispatch fails, but a batch in a chain is reported only when the chain is written out in the batch that holds it.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Rebuild struct {
+	Kind          string
+	RequestedByID int64
+}
+
+func (Rebuild) Handle(ctx context.Context) error { return nil }
+
+func (Rebuild) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+```
+
+</td>
+<td>A job with more than the record may rightly run once for all who asked. So may one whose one field says who asked, such as <code>RequestedByID</code> or <code>ActorID</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Summarize struct{}
+
+func (Summarize) Middleware() []queue.Middleware { return nil }
+
+func (Summarize) Handle(ctx context.Context) error {
+	return deliver(ctx, auth.ID(ctx))
+}
+
+func (Summarize) JobOptions() queue.Options { return queue.Options{Tries: 3} }
+```
+
+</td>
+<td>A middleware of the job may give its context a user.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, in [`boot`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/boot) for listed ones that stop the boot, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods, in [`unknown`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unknown) for forms that the application doesn't know, in [`released`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/released) for releases, in [`jobsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/jobsignature) for methods with another signature, and in [`callback`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/callback) and [`uncaught`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncaught) for callbacks, and in [`enclosed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/enclosed) for chains and batches.
+A debounced job has no report when a `DebounceFor` isn't a constant, when it embeds a struct, or when a struct of its package embeds it. A read of the user has none when the method sets its context again, when its package calls the method itself, or when it is in another function.
+
+The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, in [`boot`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/boot) for listed ones that stop the boot, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods, in [`unknown`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unknown) for forms that the application doesn't know, in [`released`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/released) for releases, in [`jobsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/jobsignature) for methods with another signature, and in [`callback`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/callback) and [`uncaught`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncaught) for callbacks, in [`enclosed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/enclosed) for chains and batches, in [`debounced`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/debounced) for debounced jobs, and in [`userless`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/userless) for reads of the user.
 
 ### Silent cases of `workflow`
 

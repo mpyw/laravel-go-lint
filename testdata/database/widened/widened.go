@@ -165,6 +165,13 @@ var Unsure = []Case{
 			return q.WhereEq("post_id", 1)
 		}).Get(ctx)
 	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		author := &User{ID: 2}
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
+			return q.WhereBelongsTo(author)
+		}).Get(ctx)
+	},
 	// What the or adds isn't written here.
 	func(ctx context.Context, user *User) ([]Post, error) {
 		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq(column, "Hello").Get(ctx)

@@ -617,6 +617,48 @@ control "a key in the related model belongs here" internal/model/fix/fix.go \
 control "an interface is the user's to change" internal/queue/jobtype/jobtype.go \
     's/ && !types\.IsInterface\(declarer\)//' \
     go test -count=1 ./queuejob
+control "a job with a DebounceID is reported" internal/queue/debounce/debounce.go \
+    's/methods\.Lookup\(nil, "DebounceID"\) != nil/false \&\& methods.Lookup(nil, "DebounceID") != nil/' \
+    go test -count=1 ./queuejob
+control "a job that another embeds is reported" internal/queue/debounce/debounce.go \
+    's/ \|\| embedded\(pass, job\)//' \
+    go test -count=1 ./queuejob
+control "a debounced job that embeds a struct is reported" internal/queue/debounce/debounce.go \
+    's/if field\.Embedded\(\) \{/if false \&\& field.Embedded() {/' \
+    go test -count=1 ./queuejob
+control "a field that JSON leaves out is one that a job stores" internal/queue/debounce/debounce.go \
+    's/ && reflect\.StructTag\(s\.Tag\(i\)\)\.Get\("json"\) != "-"//' \
+    go test -count=1 ./queuejob
+control "a debounced job with two fields is reported" internal/queue/debounce/debounce.go \
+    's/if len\(stored\) != 1 \{/if len(stored) == 0 {/' \
+    go test -count=1 ./queuejob
+control "a field that says who asked is the record" internal/queue/debounce/debounce.go \
+    's/asked\(record\) \{/false \&\& asked(record) {/' \
+    go test -count=1 ./queuejob
+control "a wait of zero debounces" internal/queue/debounce/debounce.go \
+    's/constant\.Sign\(value\) > 0/constant.Sign(value) >= 0/' \
+    go test -count=1 ./queuejob
+control "a type without Handle is a debounced job" internal/queue/debounce/debounce.go \
+    's/ \|\| !jobtype\.IsJob\(types\.NewPointer\(job\)\)//' \
+    go test -count=1 ./queuejob
+control "a JobOptions that the package calls is read" internal/queue/debounce/debounce.go \
+    's/ \|\| jobtype\.Called\(pass, fn\) \{/ {/' \
+    go test -count=1 ./queuejob
+control "a job that sets its context again has no user" internal/queue/userless/userless.go \
+    's/variable\.Changed\(pass\.TypesInfo, method\.Body, ctx\)/false \&\& variable.Changed(pass.TypesInfo, method.Body, ctx)/' \
+    go test -count=1 ./queuejob
+control "a middleware gives a job no user" internal/queue/userless/userless.go \
+    's/if jobtype\.Method\(every, "Middleware"\) != nil \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a Handle that the package calls has no user" internal/queue/userless/userless.go \
+    's/ \|\| jobtype\.Called\(pass, fn\.Origin\(\)\) \{/ {/' \
+    go test -count=1 ./queuejob
+control "any context of a job has no user" internal/queue/userless/userless.go \
+    's/ && pass\.TypesInfo\.Uses\[id\] == ctx \{/ \&\& id != nil {/' \
+    go test -count=1 ./queuejob
+control "a type with JobOptions is no job" internal/queue/userless/userless.go \
+    's/\t\t\t\tadd\(object\.Type\(\)\)\n/\t\t\t\t_ = object\n/' \
+    go test -count=1 ./queuejob
 control "a callback can declare the Handle method of a job" internal/queue/jobtype/jobtype.go \
     's/ && source != ""//' \
     go test -count=1 ./queuejob
@@ -869,6 +911,33 @@ control "a slice of anything has numbers to convert" internal/database/embedding
 control "the words of reflect show their cause" internal/database/destination/destination.go \
     's/if formats\[needed\] == elemFormat \{/if needed == sets {/' \
     go test -count=1 ./dbquery
+control "an or with nothing before it but the key is reported" internal/database/widened/widened.go \
+    's/if conditioned && widens\(pass\.TypesInfo, c, parent\) \{/if widens(pass.TypesInfo, c, parent) {/' \
+    go test -count=1 ./dbquery
+control "each or of a chain has a report" internal/database/widened/widened.go \
+    's/\/\/ The chain.s has its report\.\n\t\t\t\treturn/\/\/ No end./; s/\/\/ The chain has its report\.\n\t\t\t\treturn/\/\/ No end./' \
+    go test -count=1 ./dbquery
+control "a condition that may add nothing counts" internal/database/widened/widened.go \
+    's/&&\n\t\t!slices\.Contains\(conditional, name\)/\&\&\n\t\t(true || slices.Contains(conditional, name))/' \
+    go test -count=1 ./dbquery
+control "an or of a column that is not written is reported" internal/database/widened/widened.go \
+    's/return ors\[c\.Name\] && written\(info, c\.Args\[0\]\) &&/return ors[c.Name] \&\&/' \
+    go test -count=1 ./dbquery
+control "an or that names a key is reported" internal/database/widened/widened.go \
+    's/found = found \|\| keyed\(constant\.StringVal\(v\)\)/_ = v/' \
+    go test -count=1 ./dbquery
+control "an or that uses the parent is reported" internal/database/widened/widened.go \
+    's/found = found \|\| parent != nil && info\.Uses\[n\] == parent/_ = n/' \
+    go test -count=1 ./dbquery
+control "a column that is not written in a group is reported" internal/database/widened/widened.go \
+    's/ \|\| len\(c\.Args\) > 0 && !written\(info, c\.Args\[0\]\)//' \
+    go test -count=1 ./dbquery
+control "a group given to a function is reported" internal/database/widened/widened.go \
+    's/case builds\(info\.TypeOf\(n\)\):/case false \&\& builds(info.TypeOf(n)):/' \
+    go test -count=1 ./dbquery
+control "OrWhereRaw is no or" internal/database/widened/widened.go \
+    's/"OrWhereRaw": true,//' \
+    go test -count=1 ./internal/database/widened
 control "a pointer to anything is one row's" internal/database/destination/destination.go \
     's/if _, ok := p\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\); !ok \{/if p == nil {/' \
     go test -count=1 ./dbquery
@@ -3285,6 +3354,15 @@ control "a call without a layout is reported" internal/validation/argument/layou
 control "the probe writes a part of a layout as it is" internal/datelayout/datelayout.go \
     's/time\.FixedZone\("XXX", 60\*60\)/time.UTC/' \
     go test -count=1 ./internal/datelayout
+control "an empty layout is reported" dateformat/dateformat.go \
+    's/layout == "" \|\| //' \
+    go test -count=1 ./dateformat
+control "a layout with a date is reported" dateformat/dateformat.go \
+    's/!datelayout\.Plain\(layout\) \{/false \&\& !datelayout.Plain(layout) {/' \
+    go test -count=1 ./dateformat
+control "any Format with a plain layout is reported" dateformat/dateformat.go \
+    's/ \|\| fn\.FullName\(\) != "\(go\.laravel\.com\/date\.Date\)\.Format" \{/ || fn.Name() != "Format" {/' \
+    go test -count=1 ./dateformat
 control --in-place "a layout that accepts dates has a want" testdata/validation/layout/layout.go \
     's/(rule\.DateFormat\(iso\), [^\n]*)/$1 \/\/ want `accepts`/' \
     sh -c 'cd testdata && go test -count=1 -run TestALayoutWithoutADateAcceptsOnlyItself ./oracle'

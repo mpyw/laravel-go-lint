@@ -144,7 +144,7 @@ func deliberate(info *types.Info, code ast.Expr, parent types.Object) bool {
 		case *ast.CallExpr:
 			switch c := call.Of(info, n); {
 			case c.Owner == call.Builder:
-				found = found || strings.HasSuffix(c.Name, "BelongsTo") || len(c.Args) > 0 && !written(info, c.Args[0])
+				found = found || len(c.Args) > 0 && !written(info, c.Args[0])
 			case builds(info.TypeOf(n)):
 				found = true
 			}

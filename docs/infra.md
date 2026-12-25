@@ -1,6 +1,6 @@
 # Storage, cache and HTTP client
 
-Storage paths, decimal numbers, cache locks, Redis clients, durations, and dropped HTTP responses are checked today, by an analyzer each. The other checks are [planned](#what-is-still-planned).
+Storage paths, decimal numbers, cache locks, Redis clients, durations, dropped HTTP responses, and layouts of dates are checked today, by an analyzer each. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
@@ -10,10 +10,11 @@ Storage paths, decimal numbers, cache locks, Redis clients, durations, and dropp
 | [`redisclient`](#redisclient) | A [`Close` of a shared Redis client](#closing-a-shared-client), such as `defer redis.From(r).Close()`, which fails every later command on it |
 | [`durationunit`](#durationunit) | A number without a unit that any part of the framework takes as a duration, such as `cache.Put(ctx, key, value, 60)`, which is 60 nanoseconds |
 | [`httpresult`](#httpresult) | A `Post`, `Put`, or `Patch` whose [response is dropped](#a-dropped-response), so that a status such as 500 goes unnoticed |
+| [`dateformat`](#dateformat) | A `date.Date` that is [formatted by a layout of PHP](#a-layout-without-a-date), such as `Y-m-d`, which writes the layout itself |
 
 ## What it reports
 
-In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, `prices` is a list of them, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
+In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, `prices` is a list of them, `due` is a `date.Date`, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
 
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -575,6 +576,32 @@ if response.Status != http.StatusConflict {
 
 `laravel.Options.HTTP` sets up the client that every function of `httpclient` starts from, and may add `EnsureSuccessful` to it. So the report is in package `main`, which imports all the others, and only when no package of the program names that option: at the call when it is there, and else at the `main` function, with the file and the line of the call. A program that makes no `laravel.Options` has no report. A client that `httpclient.New` makes has none of the application's options, so its call is reported where it is, in any package.
 
+### dateformat
+
+#### A layout without a date
+
+`date.Date.Format` takes a layout of Go, which writes a date as January 2, 2006. Go finds no date in `Y-m-d`, so the page shows `Y-m-d` for every date.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ name =
+-	due.Format("Y-m-d")
++	due.Format("2006-01-02")
+```
+
+</td>
+<td><code>Format writes the text `Y-m-d` for every date, since Go finds no date or time in this layout: write it as Go does, with January 2, 2006, such as `2006-01-02`</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `storagepath`
@@ -1014,6 +1041,48 @@ fmt.Println(err)
 </table>
 
 A chain with `AfterResponse`, `Transport`, or `CheckRedirect` has no report, since each may fail a request. Nor has a file of a test. The cases are in [`response`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/response).
+
+### Silent cases of `dateformat`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+name = due.Format("Y-m-d 15:04")
+```
+
+</td>
+<td>Go finds a time in <code>15:04</code>, so the layout is not the same for every date.</td>
+</tr>
+<tr>
+<td>
+
+```go
+name = due.Format(input)
+```
+
+</td>
+<td>The layout isn't a constant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+name = time.Now().Format("Y-m-d")
+```
+
+</td>
+<td><code>time.Time</code> is the standard library's, and such a time may have nothing to do with the framework.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`dates`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/dates).
 
 ## What is still planned
 
