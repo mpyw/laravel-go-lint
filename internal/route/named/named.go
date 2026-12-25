@@ -450,8 +450,7 @@ func read(pass *analysis.Pass) (p Package, calls []ownCall) {
 	}
 
 	known := map[ast.Expr]bool{}
-	tables, _ := table.Of(pass)
-	for _, t := range tables {
+	for _, t := range table.Of(pass).Tables {
 		for _, r := range t.Routes {
 			if r.Name != "" {
 				known[r.Named] = true

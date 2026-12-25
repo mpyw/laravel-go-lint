@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 280 |
-| Test | 108 |
+| Oracle | 281 |
+| Test | 111 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 453 |
+| Total | 457 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -444,7 +444,7 @@ The `dbquery` analyzer reports a constant operator that the query builder refuse
 
 ## R. Routes
 
-The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with `(*routing.Router).Handler`, which returns an error for each route it rejects, and the application doesn't boot. R1 to R9 are of a route's path, which the `routetable` analyzer checks. R16 to R20 are of two routes that can't stand together, and R21 to R24 of the constraints of a route, both also `routetable`'s. R10 to R12 are of a dropped result, which the `builderresult` analyzer reports, also of functions of `go.laravel.com/middleware`, `web`, and `view`. R13 to R15 are of the parameters of a named route's URL, which the `routeurl` analyzer checks in calls of `go.laravel.com/urls` and `web`, and R25 to R30 of those that such a call leaves out, and R31 of the hints of `routetable`. Fixture paths in this family are under `testdata/route/`. `internal/route/uri` is the framework's own parser, copied, and `Route/Path.lean` is a port of it. The analyzer runs the parser on less than the framework does, the constant prefixes and the path of one expression, and the theorems say what a report on them means for the whole path. The oracle compiles each case twice, on a new router and on one with the prefix `/area/{zone}`.
+The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with `(*routing.Router).Handler`, which returns an error for each route it rejects, and the application doesn't boot. R1 to R9 are of a route's path, which the `routetable` analyzer checks. R16 to R20 are of two routes that can't stand together, and R21 to R24 of the constraints of a route, both also `routetable`'s. R10 to R12 are of a dropped result, which the `builderresult` analyzer reports, also of functions of `go.laravel.com/middleware`, `web`, and `view`. R13 to R15 are of the parameters of a named route's URL, which the `routeurl` analyzer checks in calls of `go.laravel.com/urls` and `web`, and R25 to R30 of those that such a call leaves out, and R31 of the hints of `routetable`. R32 to R35 are of the parameters that a route's handler reads, also `routetable`'s, in our words. Fixture paths in this family are under `testdata/route/`. `internal/route/uri` is the framework's own parser, copied, and `Route/Path.lean` is a port of it. The analyzer runs the parser on less than the framework does, the constant prefixes and the path of one expression, and the theorems say what a report on them means for the whole path. The oracle compiles each case twice, on a new router and on one with the prefix `/area/{zone}`.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -479,6 +479,10 @@ The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with
 | R29 | A call that doesn't see the route is reported by the package that declares the route, at the route's name, when that package imports the call's. No other package reports it, so one that hands the function over doesn't repeat it, and neither does the package of the route when the call's own reports it, or a package below has. The report has the framework's words of R25, then the call's place: its package's path, its file's name, and its line, which are the same on every machine. One report has all the calls of a route, by the parameter that they lack, in the order of their packages, files, and lines. So a tool that shows one report for each line hides none. A call in a test isn't read. | Oracle | `named/routes`, whose wants `TestTheCallsBelowARouteFail` compares with the framework's errors of each case of `named/handlers` and `named/mail`. `named/mall` (`TestTheCallOfTwoApplicationsFailsInBoth`). Controls "a call below a route isn't reported", "a second route of a name repeats the calls", "a call that its own package reports is reported at the route", "a package's own call is reported at the route too", "a route is given a call of another", "a report has only the calls of the first parameter", "a call's place has no package", "the want of a call below a route has another place", "a call below a route has no want", "the words of a call's place need a row in SITES.md". |
 | R30 | A function of the shape of R26 may be given a router with a prefix of names by a package that imports it, as in `admin.Routes(route.Name("admin."), cfg)`, which its own package can't see. The calls tell, and so do those of `urls.Has`. When one names a route that no known route has or may have, and the name ends in that of a route of the function, as `admin.users.index` does in `users.index`, the function doesn't count. The route may also be one that isn't certain on such a router: one of a `Resource`, one under a condition, or one of a helper that the function calls. Any function of the shape may be the one that has it, so none counts. Such a route may have a prefix that a package gives a router, so it says nothing when the start of the name is made of the constant prefixes that the visible packages give, or when one of them gives a prefix that isn't a constant. Neither does a route whose own name isn't a constant, which may have the whole name, nor a route or a prefix in a test. | Oracle | `named/admin` and the four packages below it, whose URLs the oracle builds with the application of `named/mounted`. `named/open`, `named/open/start`, and `named/routes`. `named/shop`. Controls "the calls don't tell of a prefix of names", "a call to a route's own name tells of a prefix", "a test's routes hide a prefix of names", "a call in a test is a fact", "only one prefix may be before a name", "a name that isn't a constant tells of a prefix", "urls.Has doesn't tell of a prefix", "a helper's route tells of a prefix that the program gives", "a prefix that isn't a constant isn't one of a helper's", "a test's prefix is one of the program", "a helper's route tells of no prefix". |
 | R31 | A hint of `routetable` says what the call doesn't show, and is true on every router. An optional parameter stands for a second path, so the route conflicts where the code has no such path: without the `?`, that conflict is gone. It is too without the other route, which the hint offers only when that has the same methods and no `?`, so that this route answers all its requests. A redirect answers every method (`routing/router.go:186-187`), so it has more than the other route when `net/http` says so. A router's prefix of names starts each name. A `Where` takes the name alone of a parameter that the path has with a field, a `?`, or a `...`. There is no hint for two routes of other methods, for two that share only some requests, for a redirect in such a conflict, for a name that the call shows whole, and for a parameter of a router's prefix. | Oracle | `conflict/conflict.go` (the cases with a hint, and those of what the hints say), `table/table.go`, `constraint/constraint.go` (`Names`, `Fine`). `Later` is analysistest only. Controls "a name that the call shows whole starts elsewhere", "a path with all its parameters lacks one", "the root has a mux's end in a hint", "any earlier route is the one in conflict", "two routes that share some requests are the same without a ?", "a route answers for one of other methods", "a route with a ? answers no more than the other", "the methods of a redirect are in every conflict of it", "every route of all methods is a redirect", "only the later route of a conflict has a hint", "only the earlier route of a conflict has a hint", "a permanent redirect answers only GET", "a parameter of a path that can't be read has a name", "a constraint's name is in a path that lacks it". |
+| R32 | A report of `routetable` on a parameter that a handler reads means that what it reads is always empty. The mux that matches the request sets the parameters of the route's path, `serve` those of its domain (`routing/table.go:311-319`, `:334-337`), and nothing else in the framework sets one but for a fallback and a channel. `PathValue` gives `""`, `PathInt` a 404 (`web/request.go:283-290`), and `FromRoute` and `FromRouteBy` a `*db.NotFoundError`, or a query for an empty key (`model/route.go:57-83`, `:139-146`). `Resource` and `Singleton` name the parameters of their routes (`routing/resource.go:44-63`, `:92-104`). A program that calls `SetPathValue` outside its tests, in any package that the reported one imports, has no report. | Oracle | `handled`, `handled/mounts` (`TestAReportedHandlerGetsNoParameter` sends a request to the route of each case: one with a want must be a 404 though its row is there, and one without a 200). `TestAHandlerSeesOnlyItsRoute`, `TestActionsAreTheFrameworks`, `TestReadersAreTheFrameworks`. `handled/tenants` sets a parameter. Controls "a parameter that no route of the handler has has no want", "a parameter that the handler can do without has a want", "a handler that a middleware gives a parameter has none", "an action of a Resource has another path". |
+| R33 | Every route of a reported handler is known, with all its parameters. Each use of the handler outside a test, in the packages that the reported one sees, registers it on a route that surely runs, and the same holds for the functions that give those routes their router: each is given to `laravel.Routes` or a `Registrar`, or called with a router that is known. What the application adds before them is known too: nothing for `Web` and `Bare`, and for `API` the constant `APIPrefix`, or `/api` (`router.go:22-55`). For any other use, for a package's API, whose prefix the application sets, and for a router from elsewhere there is no report. The report is on the package that gives the routes, at the route if it has it. | Test | `handled`, `handled/mounts`, `handled/sites`, `handled/unsure.go`. `TestFactHasTheHandlersOfIndirectImports` holds the fact to what `go vet` passes on. Controls "a handler that the program uses elsewhere has only the routes it is seen to have", "a function that the program uses elsewhere has only the routers it is seen to get", "one known router of a function is enough", "a router of which nothing is known adds nothing", "the prefix of a function's router is left out", "a package knows the prefix of its API", "a handler has its first route only". |
+| R34 | There is no report on a parameter that the handler can do without. Of the text that `PathValue` gives, that is when it compares the text, or a value made of it, with `""` or 0, gives it to `cmp.Or`, has a case for nothing, or goes on after the error of one. Of `PathInt`, `FromRoute`, and `FromRouteBy`, it is any use of the error but two: the handler returns it, or gives it to the function whose response it returns, or it leaves right after the call on `err != nil`, and does nothing else there. A `_` and `errors.As` are other uses. A function that the handler gives its request may serve routes with the parameter and without it, as one that marks the open page of a sidebar does. So what `PathValue` reads there never counts, and what the others read does only when each call of the function makes the read and gives the caller its error, or a response. | Test | `handled/handlers.go`, from `compared` to `ofLazy`, which the oracle runs too: each answers with a 200 without the parameter. Controls "a text that a function reads is one that its caller needs", "a function that leaves with nil fails", "a function that looks at the kind of an error fails", "an error that another function gets is the caller's", "a handler without the error of a read needs what it gives", "a function that may read a parameter reads it", "a value that is compared with nothing is needed", "what comes after a return always runs". |
+| R35 | A report says what to read only when each route has one parameter that the names say is the one, that the handler doesn't read. `{id}` after `/orders` is the order's, and `{order}` that of `model.FromRoute[Order](r, "id")`. A handler may be on the wrong route: told to read `id`, one of `/teams/{id}` that finds a user would find another one, where it refused everyone. Nor does it say so when the route has another parameter that the handler never reads: on `/teams/{team}/orders/{id}`, the order of the `{id}` alone would be any team's, for everyone. A name that is close counts from six letters, and not for one that `FromRoute` gets from the model. Nor does it say so when the segment may hold another column than the call looks in, or when the read is in a function that other handlers may call. It never says to rename the parameter, which a middleware may read. | Test | `handled/handled.go`, whose wants end in `$`. Each change is a case too, which the oracle runs. Controls "any ID is that of the model", "a segment with a field holds an ID", "a model with a route key is found by its ID", "FromRouteBy looks for the ID", "a function that many handlers call is changed for one", "a parameter that the handler reads is meant by another read", "a parameter that no one reads doesn't matter", "a short name is a typo of another one". |
 
 ## W. Web requests
 
@@ -3722,6 +3726,90 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a JobOptions of any signature returns the options |
 | a form with a type parameter has a size |
 | a model with type arguments has a name |
+| a call gives PathValue its name as its first argument |
+| a handler isn't read with its route |
+| the handlers of a Resource aren't read |
+| a Resource's parameter keeps its hyphens |
+| a Resource always names its parameter after itself |
+| a Resource's parameter in a variable has its default name |
+| an action of a Resource has another path |
+| the functions that are given a router aren't read |
+| the function that Group is given isn't read |
+| a router that starts in a literal is lost around it |
+| a handler that a middleware gives a parameter has none |
+| a package has only its own handlers |
+| a function that the program uses elsewhere has only the routers it is seen to get |
+| a handler that the program uses elsewhere has only the routes it is seen to have |
+| the prefix of a function's router is left out |
+| the domain of a function's router is left out |
+| one known router of a function is enough |
+| a router of which nothing is known adds nothing |
+| a handler has its first route only |
+| a parameter that a handler reads twice has two reports |
+| a report on another package's route is there |
+| a route that the framework refuses has no parameters |
+| a test gives the program its routes |
+| a test that uses a function hides a report |
+| a route of a test is the program's |
+| a router of a test is the program's |
+| the routes of an API have no prefix |
+| the prefix of an API is always known |
+| the prefix that an application gives its API isn't read |
+| a package knows the prefix of its API |
+| the routes that a package registers aren't read |
+| the bare routes of an application aren't read |
+| a router from anywhere is the application's |
+| a function's router is its first parameter |
+| a function that takes a model.Request has no request |
+| a function that a handler calls isn't read |
+| a function that may read a parameter reads it |
+| a branch always runs |
+| a loop always runs |
+| a loop with a counter always runs |
+| a case always runs |
+| a case of a select always runs |
+| what comes after a return always runs |
+| what comes after an error's return may not run |
+| a value that is compared with nothing is needed |
+| nothing that is compared with a value is needed |
+| a value that is compared with 0 is needed |
+| a value without an error is needed |
+| a value whose error has a default is needed |
+| a value with a case for nothing is needed |
+| a value that cmp.Or is given is needed |
+| a value that a variable holds is another |
+| a value that a declaration holds is another |
+| a changed request is that of the route |
+| any request is that of the route |
+| a method has no alias for a receiver |
+| a function that many handlers call is changed for one |
+| a parameter that is read in two ways is changed in one |
+| a text that a function reads is one that its caller needs |
+| a function that leaves with nil fails |
+| a function that looks at the kind of an error fails |
+| an error that another function gets is the caller's |
+| what a literal returns is what the function returns |
+| a handler without the error of a read needs what it gives |
+| a short name is a typo of another one |
+| the name of a model has a typo |
+| a parameter that no one reads doesn't matter |
+| a parameter that the handler reads is meant by another read |
+| a read means the parameter of the last route |
+| a segment with a field holds an ID |
+| a field of a segment isn't what a read means |
+| FromRouteBy looks for the ID |
+| a model with a route key is found by its ID |
+| a name without its ID is another |
+| any ID is that of the model |
+| a handler's package doesn't tell what its ID is of |
+| the model of FromRoute doesn't tell what its parameter is |
+| a response that refuses a request hides what comes after |
+| a value that is found may be nothing |
+| a near name isn't meant |
+| a read in the literal of the report has a place |
+| a parameter that no route of the handler has has no want |
+| a parameter that the handler can do without has a want |
+| a handler whose route is in another package has no want |
 
 ## Missed reports still open
 
@@ -3955,7 +4043,12 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR362 | A `broadcast.Private` of a name that starts with `encrypted-` isn't reported, though no pattern can let anyone subscribe (Z14). An application may grant the subscription itself, with `(*broadcast.Broadcaster).Authorize`. |
 | MR363 | A callback that reads a parameter that its pattern doesn't have isn't reported when it is a method, exported, of another package, or in a variable, when it is called by another function, or when it hands the request to a function that reads the parameter (Z16). |
 | MR364 | Nor is one of channels that another function registers for the one that the application is given, or of a function that is assigned, as in `options.Routes.Channels = routes.Channels` (Z16). |
-| MR366 | A handler that reads a parameter that its route doesn't have isn't reported, though the read is as empty as that of a channel's callback (Z15). |
+| MR437 | A handler that reads a parameter that its route doesn't have isn't reported when it is in a variable, made by a call, as `orders.Show(services)` is, or given to a function first, when its route is a fallback, is given to `Handle`, or has a path that isn't a constant, or when the route is registered under a condition, in a loop, or in an expression, as in `page := route.Get("/", show)` (R33). |
+| MR438 | Nor is any handler of a program that calls `SetPathValue`, though it may set another parameter (R32). |
+| MR439 | Nor is one of a package's API routes, or of a function that is assigned, as in `options.Routes.Web = routes.Web`, or that no application is seen to get (R33). |
+| MR440 | Nor is a read whose name isn't a constant, one of `PathValue` in a function that is given the request, one of another kind there whose error the function doesn't give back at once, or a read of a parameter that the handler compares with `""`, though no route has it (R34). |
+| MR441 | A route such as `/posts/{post:slug}` whose handler finds a model without the column `slug` isn't reported, though `FromRoute` panics on each request (`model/model.go:467-473`). |
+| MR442 | A route named `password.reset` or `verification.verify` that lacks a parameter that its emails fill isn't reported (`internal/authguard/pages.go:27-39`). It stops the boot, and the message says what to write. |
 | MR317 | A path that every disk refuses isn't reported in a variable, such as `path := "/avatars/" + name`, in a value of another function, such as `path.Join("/avatars", name)`, or as an argument of `fmt.Sprintf`, whose verb may change it, nor in a call through a variable, or by a method expression, as in `(*storage.Disk).Put(disk, r, "/icon.png", data)` (`storage/storage.go:753`, SD4). |
 | MR318 | Nor is a name that `fs.ValidPath` refuses, such as `/logo.png`, given to a disk's `Open`, to a function of `io/fs` with a disk, or to `mail.AttachDisk` (`storage/file.go:72`). The framework says only `invalid argument`. |
 | MR319 | Nor is a path with `..` or a backslash that the images and the audio of `ai` are stored under, whose slashes at the start the framework drops (`ai/media.go:58`), or one given to `ai.FromStorage`, which fails once the prompt is sent (`ai/message.go:312`). |
