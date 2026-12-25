@@ -518,7 +518,7 @@ func variableOf(info *types.Info, e ast.Expr) *types.Var {
 // doesn't have.
 func (c *check) cancel(start token.Pos, when lapsing) {
 	for ctx, l := range c.made {
-		if _, ok := c.lapsed[ctx]; !ok && l.pos > start && !(when == during && l.stops) {
+		if _, ok := c.lapsed[ctx]; !ok && l.pos > start && (when != during || !l.stops) {
 			l.when = when
 			c.lapsed[ctx] = l
 		}

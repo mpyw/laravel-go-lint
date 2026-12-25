@@ -6574,10 +6574,10 @@ control "a canceled context may still be live" internal/app/work/work.go \
     's/if _, ok := c\.lapsed\[ctx\]; !ok && /if _, ok := c.lapsed[ctx]; (ok || true) \&\& /' \
     go test -count=1 ./backgroundctx
 control "a function never stops the work that it starts" internal/app/work/work.go \
-    's/ && !\(when == during && l\.stops\) \{/ {/' \
+    's/ && \(when != during \|\| !l\.stops\) \{/ {/' \
     go test -count=1 ./backgroundctx
 control "a context without a deadline lives as long as the request" internal/app/work/work.go \
-    's/!\(when == during && l\.stops\)/!l.stops/' \
+    's/\(when != during \|\| !l\.stops\)/!l.stops/' \
     go test -count=1 ./backgroundctx
 control "an HTTP request fails with the transaction of its context" internal/app/work/work.go \
     's/; given\.Joins && slices\.Contains\(c\.over, tx\) \{/; slices.Contains(c.over, tx) {/' \
