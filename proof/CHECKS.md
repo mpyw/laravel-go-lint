@@ -32,6 +32,7 @@ Some analyzers use other words:
 | `sessionvalue` | The assertion gives a zero value, and the comparison is false, without a message |
 | `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
 | `workflow`, on tags | The framework ignores the tag, without a message |
+| `workflow`, on work outside a step | The work is done twice, without a message |
 | `event` | The framework ignores the method or the listener, without a message |
 | `queuedmessage` | The framework ignores the delay and the queue, without a message |
 | `slackaction` | The framework logs a warning, and only when someone clicks |
@@ -44,9 +45,10 @@ Some analyzers use other words:
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method or the `Many`, or fills a copy of the command, without a message |
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
+| `schedule`, on a task that is due at other times than its chain reads | The scheduler takes the chain as it is, without a message. Only a run shows when the task is due |
 | `workflow`, on an operation of another goroutine | `Handle` returns, and the run is completed, without a message |
 | `oncevalue` | The value is computed again, without a message |
-| `sharedwrite` | The other requests read what was written, without a message |
+| `sharedwrite` | The other requests read what was written, or what was cached for one visitor, without a message |
 | `consolemarkup` | The framework prints the tag, without a message |
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
@@ -63,6 +65,7 @@ Some analyzers use other words:
 | `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `searchmodel`, on a `SearchIndexed` that a search ignores, and `searchquery`, on a limit | The framework ignores the method or the limit, without a message |
+| `searchquery`, on a filter option | The engine gets the option in the place of the conditions, without a message |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
 > [!NOTE]
@@ -114,6 +117,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
 | A column that `jsontype` says a job lacks | Give the job an empty one, though the row has a value, or empty it in the row |
+| A column that `jsontype` says a model from the cache lacks | Read it empty on the second call, or empty it in the row |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A lookup that `authlookup` reports | Answer 404 for a user who is gone |
@@ -128,6 +132,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
 | A limit that `searchquery` reports | Find more than the limit |
+| A filter option that `searchquery` reports | Send the option to the engine, and no condition of the search |
 | Services that `servicetype` reports | Panic when they are asked for as the type in the report |
 | A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | Raw SQL with more values than placeholders that `dbquery` reports | Run on SQLite without an error |
@@ -299,6 +304,7 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | [`workflow.CurrentStep`](../testdata/queue/instep) | The oracle runs each workflow. The run must fail with the words of the report, and complete in a case without one. |
 | [Tags of a workflow's model](../testdata/queue/wholemodel) | The oracle changes the row of a user that a workflow and a job hold. The workflow must read the old name, and the job the new one. |
 | [Sleeps and tokens beside a task](../testdata/queue/concurrent) | The oracle runs each workflow. The run must fail with the words of the report, whole, and not for a task in a case without one. |
+| [Work outside a step](../testdata/queue/replayed) | The oracle runs each workflow to its end over its sleeps and waits, and counts the emails and the increments. One with a report must do its work twice or more, and one of the right ones at most once. |
 | [Operations on another goroutine](../testdata/queue/abandoned) | The oracle runs each workflow. One with a report must be completed with an operation that is still pending, and no other one may be. Where a step fails once, it must be tried twice, and the step after it must run once. |
 | Forms that the application doesn't know, of [jobs](../testdata/queue/unknown) and [workflows](../testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |

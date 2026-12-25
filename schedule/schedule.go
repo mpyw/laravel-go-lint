@@ -23,6 +23,11 @@
 // Two reports are in words of ours, since the framework says nothing: a task whose cron
 // fields never name a day that exists, such as February 30, never runs, and a program of
 // Schedule.Exec that is a whole command line is never started.
+//
+// And, in words of ours too, a task that is due at other times than its chain reads: one
+// whose Between lets it run at none of them, one whose frequency method replaces a time or
+// day that an earlier one set, a Monthly or a Yearly with a day of the week, which runs on
+// either day, and one that only picks a day, such as Mondays, which runs each minute of it.
 package schedule
 
 import (
@@ -39,7 +44,7 @@ import (
 // laravel.New rejects, and calls of package task that panic.
 var Analyzer = &analysis.Analyzer{
 	Name:     "schedule",
-	Doc:      "report go.laravel.com/schedule tasks that Schedule.Check rejects: a cron expression, time of day, or frequency the scheduler can't parse, or a task's kind and options that don't go together; laravel.Tick literals that laravel.New rejects; and calls of go.laravel.com/task's Map, Each, and First that panic for a limit below 1 or no functions; tasks that never run, since their cron fields name no day that exists; and programs of Schedule.Exec that are whole command lines",
+	Doc:      "report go.laravel.com/schedule tasks that Schedule.Check rejects: a cron expression, time of day, or frequency the scheduler can't parse, or a task's kind and options that don't go together; laravel.Tick literals that laravel.New rejects; and calls of go.laravel.com/task's Map, Each, and First that panic for a limit below 1 or no functions; tasks that never run, since their cron fields name no day that exists; programs of Schedule.Exec that are whole command lines; and tasks that are due at other times than their chains read, such as Daily().Between of hours without midnight, At(..).Weekly(), Monthly().Mondays(), and Mondays() alone",
 	URL:      "https://mpyw.github.io/laravel-go-lint/scheduling/#schedule",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {

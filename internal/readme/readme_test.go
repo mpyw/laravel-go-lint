@@ -732,6 +732,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
+	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
@@ -760,6 +761,7 @@ func rebuildAll(context.Context) error { return nil }
 func deliver(context.Context, string) error { return nil }
 
 var (
+	_ = mail.Send
 	_ = deliver
 	_ = auth.ID
 	_ = rebuildAll
@@ -791,6 +793,7 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/cache"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
@@ -800,6 +803,13 @@ import (
 type Import struct{}
 
 func (Import) Handle(ctx context.Context) error { return nil }
+
+type Account struct {
+	ID       int64
+	Password string ` + "`json:\"-\"`" + `
+}
+
+var _ = cache.Forget
 
 func sendAfter(context.Context, time.Duration) error { return nil }
 
@@ -840,6 +850,7 @@ import (
 
 	"go.laravel.com"
 	"go.laravel.com/ai"
+	"go.laravel.com/auth"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/console"
@@ -868,7 +879,11 @@ func (Base) Run(context.Context, *console.Console) error { return nil }
 
 func push(context.Context, string) error { return nil }
 
+func countOrdersOf(context.Context, string) (int, error) { return 0, nil }
+
 var _ = ai.Prompt
+
+var _ = auth.ID
 
 func configure(*laravel.Middleware) {}
 

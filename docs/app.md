@@ -10,7 +10,7 @@ Work that runs later, the types of services, the prompts, the methods, and the m
 | [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, [options](#an-option-that-is-lost) that `Run` never sees, and [`Many`](#many-before-the-last-argument) on an argument that isn't the last |
 | [`keyvalue`](#keyvalue) | Values without a key, and keys without a value, that [`log.With` and `tracing.Start`](#a-key-without-a-value) are given |
 | [`oncevalue`](#oncevalue) | [A memoized function](#a-value-that-nothing-shares) that is called where it is made |
-| [`sharedwrite`](#sharedwrite) | [Writes of a request](#a-write-that-other-requests-see) to the configuration or a feature flag |
+| [`sharedwrite`](#sharedwrite) | [Writes of a request](#a-write-that-other-requests-see) to the configuration or a feature flag, and [one user's value in the cache](#one-users-value-under-a-key-for-everyone) |
 | [`consolemarkup`](#consolemarkup) | [Tags that `Markup` prints as text](#a-tag-that-is-printed), such as `<info>` |
 | [`middlewarestack`](#middlewarestack) | [A second middleware](#a-middleware-beside-the-default-one) that only loosens a default one, such as a `ValidateCSRFToken` with an `Except`, which changes nothing |
 
@@ -765,6 +765,34 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 </tbody>
 </table>
 
+#### One user's value under a key for everyone
+
+`cache.Remember` and `cache.Flexible` run their function only when the key has no value. So the first visitor's value is what every visitor gets until it expires. The report is of a constant key whose function returns what it reads of `auth.ID`, `auth.User`, `r.User`, or `r.Session()`. The framework says nothing, so it is in the analyzer's own words.
+
+`auth.ID` is an ID alone. When two types of users log in, such as customers and administrators, two of them may have the same ID, so add the type to the key too, as in `"orders:customer:"+auth.ID(r)`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-orders, err := cache.Remember(r, "orders", time.Hour, func(ctx context.Context) (int, error) {
++orders, err := cache.Remember(r, "orders:"+auth.ID(r), time.Hour, func(ctx context.Context) (int, error) {
+ 	return countOrdersOf(ctx, auth.ID(ctx))
+ })
+ _, _ = orders, err
+```
+
+</td>
+<td><code>every user gets what the first one cached under "orders", since the function reads auth.ID: add the user's ID to the key, as in "orders:"+auth.ID(r)</code></td>
+</tr>
+</tbody>
+</table>
+
 ### consolemarkup
 
 #### A tag that is printed
@@ -1414,10 +1442,65 @@ if err == nil {
 </td>
 <td>The handler makes this application, so no other request has its configuration. Only an application that a parameter, a field, or a package variable holds is read, and only the context of the request.</td>
 </tr>
+<tr>
+<td>
+
+```go
+cache.Remember(r, "stats", time.Hour, func(ctx context.Context) (int, error) {
+	if auth.ID(ctx) == "" {
+		return 0, auth.ErrUnauthenticated
+	}
+	return countOrdersOf(ctx, "")
+})
+```
+
+</td>
+<td>The user is only asked for, and no part of what is stored.</td>
+</tr>
+<tr>
+<td>
+
+```go
+cache.Remember(r, "report", time.Hour, func(ctx context.Context) (map[string]any, error) {
+	total, err := countOrdersOf(ctx, "")
+	return map[string]any{"total": total, "by": auth.ID(ctx)}, err
+})
+```
+
+</td>
+<td>The value may be for everyone, and only name who made it. A struct or a map has no report when a field or an element of it holds the user, a part of it, or a text of it, and another holds nothing of the user.</td>
+</tr>
+<tr>
+<td>
+
+```go
+mine := cache.New(cache.NewMemoryStore(), auth.ID(r))
+mine.Remember(r, "orders", time.Hour, func(ctx context.Context) (int, error) {
+	return countOrdersOf(ctx, auth.ID(ctx))
+})
+```
+
+</td>
+<td>A cache that the application makes may have a prefix for each user. Only the functions of <code>cache</code> and the stores of <code>cache.Use</code>, <code>cache.Memo</code>, and <code>cache.From</code> are read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+if auth.ID(r) == "1" {
+	cache.Remember(r, "owner", time.Hour, func(ctx context.Context) (int, error) {
+		return countOrdersOf(ctx, auth.ID(ctx))
+	})
+}
+```
+
+</td>
+<td>The call may be for one visitor alone. A call in a branch of an <code>if</code>, a <code>switch</code>, or a <code>select</code> isn't read, nor one after an <code>if</code> or a <code>switch</code> that returns, unless it asks whether anyone is signed in or whether an error is <code>nil</code>.</td>
+</tr>
 </tbody>
 </table>
 
-A test file isn't read. The cases are in [`writing`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/writing).
+A test file isn't read. The cases are in [`writing`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/writing) and [`keyed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/keyed).
 
 ### Silent cases of `consolemarkup`
 
