@@ -5236,7 +5236,7 @@ control "a route in a variable is a call" internal/route/table/table.go \
     's/(ast\.Unparen\(on\)\.\(\*ast\.CallExpr\); )!ok/$1false \&\& !ok/' \
     go test -count=1 ./routetable
 control "a fallback holds its name" internal/route/table/table.go \
-    's/ \|\| r\.Method == "Fallback"//' \
+    's/if r\.Method == "Fallback" \{/if false {/' \
     go test -count=1 ./routetable
 control "a route restricted by a parameter it lacks holds its name" internal/route/table/table.go \
     's/return !slices\.Contains\(params, name\)/return !slices.Contains(append(params, name), name)/' \
