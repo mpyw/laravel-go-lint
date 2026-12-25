@@ -4,7 +4,7 @@ Storage paths, decimal numbers, cache locks, Redis clients, durations, dropped H
 
 | Analyzer | Reports |
 | --- | --- |
-| [`storagepath`](#storagepath) | A [path](#a-path-that-every-disk-refuses) that every disk refuses, such as `/avatars/1.png`, also when [only its start is known](#a-path-that-is-partly-known), and the [directory of an upload](#an-upload) |
+| [`storagepath`](#storagepath) | A [path](#a-path-that-every-disk-refuses) that every disk refuses, such as `/avatars/1.png`, also when [only its start is known](#a-path-that-is-partly-known), the [directory of an upload](#an-upload), and an [upload under the visitor's name](#an-upload-under-the-visitors-name) |
 | [`numeric`](#numeric) | A [constant text](#a-text-that-is-no-decimal) that isn't a decimal number, such as `1,000.00`, and [decimals compared with `==`](#decimals-compared-with-), which is false for equal amounts |
 | [`cachelock`](#cachelock) | [Work that runs without its cache lock](#work-without-the-lock), since the result of `Acquire` is dropped, and a [`Release`](#a-lock-that-is-never-released) that never frees the lock |
 | [`redisclient`](#redisclient) | A [`Close` of a shared Redis client](#closing-a-shared-client), such as `defer redis.From(r).Close()`, which fails every later command on it |
@@ -195,6 +195,31 @@ A path of constants and other values has a report when it is wrong whatever the 
 
 </td>
 <td><code>invalid argument: storage paths can't climb with ..</code></td>
+</tr>
+</tbody>
+</table>
+
+#### An upload under the visitor's name
+
+A visitor chooses the name of an uploaded file. `StoreAs`, `Put`, and `WriteStream` overwrite what is at the path, so two uploads called `me.jpg` share one file, and anyone replaces another's by sending its name. On a public disk, a file called `me.html` is served from your origin. `Store` makes a random name. No call fails, and the report is in our words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ form, _ := r.Bind[Form]()
+ disk := storage.Use("public")
+-_, _ = form.Avatar.StoreAs(r, disk, "avatars", form.Avatar.Name)
++_, _ = form.Avatar.Store(r, disk, "avatars")
+```
+
+</td>
+<td><code>another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name</code></td>
 </tr>
 </tbody>
 </table>
@@ -671,6 +696,42 @@ _, _ = storage.From(r).Open("/logo.png")
 
 </td>
 <td><code>Open</code> has rules of its own, those of <code>fs.ValidPath</code>, and so have <code>fs.ReadFile</code> and <code>mail.AttachDisk</code>. The call fails.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, _ := r.Bind[Form]()
+_, _ = form.Avatar.StoreAs(r, storage.Use("public"), "avatars/"+team, form.Avatar.Name)
+```
+
+</td>
+<td>Only the uploads of one <code>team</code> can meet.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, _ := r.Bind[Form]()
+if form.Avatar.Name == "logo.png" {
+	_, _ = form.Avatar.StoreAs(r, storage.Use("public"), "", form.Avatar.Name)
+}
+```
+
+</td>
+<td>The code asks something of the name, so it may let in only the names that it means to replace.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func store(ctx context.Context, disk *storage.Disk, avatar *web.Upload) {
+	_, _ = avatar.StoreAs(ctx, disk, "avatars", avatar.Name)
+}
+```
+
+</td>
+<td>The disk may be the visitor's own.</td>
 </tr>
 </tbody>
 </table>

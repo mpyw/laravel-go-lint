@@ -12606,6 +12606,43 @@ control "a wrong name of an upload is reported at its directory" internal/infra/
 control "an upload without a directory is under the root's slash" internal/infra/path/path.go \
     's/if directory == "" \|\| /if /' \
     go test -count=1 ./storagepath
+# An upload that is stored under the name that its visitor sends.
+control "an upload stored in a test is reported" internal/infra/upload/upload.go \
+    's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./storagepath
+control "an upload on any disk is shared" internal/infra/upload/upload.go \
+    's/\treturn false\n\}\n\n\/\/ check reports/\treturn true\n}\n\n\/\/ check reports/' \
+    go test -count=1 ./storagepath
+control "an upload on a disk of any name is shared" internal/infra/upload/upload.go \
+    's/return f\.info\.Types\[e\.Args\[0\]\]\.Value != nil\n/return true\n/' \
+    go test -count=1 ./storagepath
+control "an upload in any directory is reported" internal/infra/upload/upload.go \
+    's/ \|\| f\.info\.Types\[call\.Args\[2\]\]\.Value == nil//' \
+    go test -count=1 ./storagepath
+control "a name beside anything is the visitor's" internal/infra/upload/upload.go \
+    's/default:\n\t\t\treturn false/default:\n\t\t\tfound = true/' \
+    go test -count=1 ./storagepath
+control "a name in another function is the visitor's" internal/infra/upload/upload.go \
+    's/ \|\| !joins\(fn\) && fn\.FullName\(\) != "fmt\.Sprintf"//' \
+    go test -count=1 ./storagepath
+control "a name that changes is followed" internal/infra/upload/upload.go \
+    's/for e := range set \{/for e := range map[ast.Expr]bool{} {\n\t\t_ = set/' \
+    go test -count=1 ./storagepath
+control "a disk that changes is followed" internal/infra/upload/upload.go \
+    's/set\[ast\.Unparen\(e\)\] = true/_ = e/' \
+    go test -count=1 ./storagepath
+control "a name that the code asks about is reported" internal/infra/upload/upload.go \
+    's/return at < call\.Pos\(\)/return at < 0/' \
+    go test -count=1 ./storagepath
+control "a name that other code may change is reported" internal/infra/upload/upload.go \
+    's/ \|\| holds\(f\.info\.TypeOf\(arg\), false, 0\)//' \
+    go test -count=1 ./storagepath
+control "a name whose disk is looked in is reported" internal/infra/upload/upload.go \
+    's/f\.looked = true\n/f.looked = false\n/' \
+    go test -count=1 ./storagepath
+control "a name that the code sets is reported" internal/infra/upload/upload.go \
+    's/f\.looked = f\.looked \|\| slices\.ContainsFunc\(n\.Lhs, f\.isName\)/_ = slices.ContainsFunc(n.Lhs, f.isName)/' \
+    go test -count=1 ./storagepath
 control --in-place "a test's assertion that fails has no want" testdata/infra/disk/assert.go \
     's/(files\.AssertMissing\("\/avatars\/1\.png"\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAnAssertionOnARefusedPathFails ./oracle'

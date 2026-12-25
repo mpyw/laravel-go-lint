@@ -1,0 +1,248 @@
+package upload
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"log/slog"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"go.laravel.com/config"
+	"go.laravel.com/storage"
+	"go.laravel.com/str"
+	"go.laravel.com/web"
+)
+
+type form struct {
+	Photo *web.Upload
+	Other web.Upload
+	Name  string
+}
+
+type record struct{ Name string }
+
+var (
+	allowed  = []string{"logo.png"}
+	chosen   = map[string]bool{}
+	replaced = storage.Use("public")
+)
+
+func rename(*web.Upload)          {}
+func check(string) error          { return nil }
+func save(*form)                  {}
+func keep(*record)                {}
+func use(...any)                  {}
+func two() (context.Context, int) { return nil, 0 }
+
+func swap(other *storage.Disk) { replaced = other }
+
+// Right stores uploads under names that are the application's, or where a second
+// upload of a name meets only what it may.
+func Right(ctx context.Context, f *form, photo *web.Upload, id string) {
+	public := storage.Use("public")
+	photo.Store(ctx, public, "avatars")
+	photo.StoreAs(ctx, public, "avatars", id+"-"+photo.Name)
+	photo.StoreAs(ctx, public, "avatars/"+id, photo.Name)
+	photo.StoreAs(ctx, public, "avatars", str.Random(8)+"-"+photo.Name)
+	photo.StoreAs(ctx, public, "avatars", fmt.Sprintf("%s/%s", id, photo.Name))
+	photo.StoreAs(ctx, public, "avatars", "logo"+".png")
+	photo.StoreAs(ctx, public, "avatars", f.Name)
+	// The names aren't the visitor's only: nothing but what is written here.
+	public.Put(ctx, "avatars/"+f.Name, nil)
+	slog.Info("upload", "name", photo.Name)
+}
+
+// Disks stores on disks that may be the visitor's own.
+func Disks(ctx context.Context, photo *web.Upload, id string, disk *storage.Disk, cfg config.Disk) {
+	public := storage.Use("public")
+	photo.StoreAs(ctx, disk, "avatars", photo.Name)
+	photo.StoreAs(ctx, storage.Use(id), "avatars", photo.Name)
+	photo.StoreAs(ctx, public.Disk(id), "avatars", photo.Name)
+	built, _ := public.Build(cfg)
+	photo.StoreAs(ctx, built, "avatars", photo.Name)
+	photo.StoreAs(ctx, replaced, "avatars", photo.Name)
+	disk.Put(ctx, photo.Name, nil)
+	(*storage.Disk).Put(public, ctx, photo.Name, nil)
+}
+
+// Changing stores under a variable that is set again.
+func Changing(ctx context.Context, photo *web.Upload, id string) {
+	name := photo.Name
+	name = id + name
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", name)
+	first, second := "a", "b"
+	use(first, second)
+}
+
+// Made gives the name to a function, whose result it stores under.
+func Made(ctx context.Context, photo *web.Upload, id string) {
+	public := storage.Use("public")
+	photo.StoreAs(ctx, public, "avatars", path.Join(id, photo.Name))
+	photo.StoreAs(ctx, public, "avatars", strings.ToLower(photo.Name))
+}
+
+// Extended keeps only the extension of the name.
+func Extended(ctx context.Context, photo *web.Upload) {
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", filepath.Ext(photo.Name))
+}
+
+// Listed stores only the names that it lists.
+func Listed(ctx context.Context, photo *web.Upload) {
+	if !slices.Contains(allowed, photo.Name) {
+		return
+	}
+	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+}
+
+// Compared, Switched, Looped, Indexed, Looked, and Checked ask something of the
+// name.
+func Compared(ctx context.Context, photo *web.Upload) {
+	keeps := photo.Name == "logo.png"
+	use(keeps)
+	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+}
+
+func Switched(ctx context.Context, photo *web.Upload) {
+	switch name := photo.Name; name {
+	case "logo.png":
+		photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+	}
+	switch {
+	case strings.HasSuffix(photo.Name, ".png"):
+		photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+	}
+}
+
+func Looped(ctx context.Context, photo *web.Upload) {
+	for len(photo.Name) > 1 {
+		photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+	}
+}
+
+func Indexed(ctx context.Context, photo *web.Upload) {
+	use(chosen[photo.Name])
+	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+}
+
+func Looked(ctx context.Context, photo *web.Upload) {
+	public := storage.Use("public")
+	exists, _ := public.Exists(ctx, "logos/"+photo.Name)
+	use(exists)
+	photo.StoreAs(ctx, public, "logos", photo.Name)
+}
+
+func Missed(ctx context.Context, photo *web.Upload) {
+	missing, _ := storage.Missing(ctx, "logos/"+photo.Name)
+	use(missing)
+	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+}
+
+func Checked(ctx context.Context, photo *web.Upload) {
+	err := check(photo.Name)
+	use(err)
+	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+}
+
+// Renamed, Sanitized, Normalized, and Passed may store another name than the
+// visitor's.
+func Renamed(ctx context.Context, f *form) {
+	f.Photo.Name = str.Random(40)
+	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
+}
+
+func Sanitized(ctx context.Context, f *form) {
+	rename(f.Photo)
+	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
+}
+
+func Normalized(ctx context.Context, f *form) {
+	save(f)
+	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
+}
+
+func Passed(ctx context.Context, f form) {
+	rename(&f.Other)
+	f.Other.StoreAs(ctx, storage.Use("public"), "avatars", f.Other.Name)
+}
+
+// Spread gives the arguments in one call, and Bytes writes what isn't a path.
+func Spread(ctx context.Context, photo *web.Upload, parts []any) {
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", fmt.Sprintf("%s", parts...))
+	storage.Put(ctx, "a", []byte(photo.Name))
+	storage.Use("public").WriteStream(ctx, "a", bytes.NewReader([]byte(photo.Name)))
+	slog.Info(photo.Name)
+	keep(&record{Name: "x"})
+	photo.StoreAs(ctx, storage.Use("public"), id(), photo.Name)
+}
+
+func id() string { return "" }
+
+// Deep follows a name through too many variables to tell.
+func Deep(ctx context.Context, photo *web.Upload) {
+	a := photo.Name
+	b := a
+	c := b
+	d := c
+	e := d
+	f := e
+	g := f
+	h := g
+	i := h
+	j := i
+	k := j
+	l := k
+	photo.StoreAs(ctx, storage.Use("public"), "avatars", l)
+}
+
+type holding struct{ disk *storage.Disk }
+
+var unset *storage.Disk
+
+// Held stores on disks that nothing here shows.
+func Held(ctx context.Context, h holding, photo *web.Upload, count int) {
+	photo.StoreAs(ctx, h.disk, "avatars", photo.Name)
+	photo.StoreAs(ctx, unset, "avatars", photo.Name)
+	photo.StoreAs(ctx, func() *storage.Disk { return nil }(), "avatars", photo.Name)
+	use(&count)
+}
+
+type nested struct {
+	Files  []*web.Upload
+	Keyed  map[string]*web.Upload
+	Pair   [2]*web.Upload
+	Inside *form
+}
+
+type loop struct{ Next *loop }
+
+func (*form) Normalize() {}
+func take(nested)        {}
+func copied(web.Upload)  {}
+func walk(*loop)         {}
+
+// Valued, Nested, and Method give the upload to code that may rename it.
+func Valued(ctx context.Context, f form) {
+	save2(f)
+	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
+}
+
+func save2(form) {}
+
+func Nested(ctx context.Context, n nested) {
+	take(n)
+	n.Files[0].StoreAs(ctx, storage.Use("public"), "avatars", n.Files[0].Name)
+}
+
+func Method(ctx context.Context, f *form) {
+	f.Normalize()
+	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
+}
+
+// Arrayed gives an array of uploads to other code.
+func Arrayed(ctx context.Context, files [2]*web.Upload) {
+	use(files)
+	files[0].StoreAs(ctx, storage.Use("public"), "avatars", files[0].Name)
+}
