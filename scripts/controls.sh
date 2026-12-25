@@ -9816,7 +9816,7 @@ control "the copy of a struct is on the right" internal/infra/equality/equality.
     's/\(c\.copied\(x, y\) \|\| /(/' \
     go test -count=1 ./numeric
 control "an amount is compared with its copy" internal/infra/equality/equality.go \
-    's/path != "" && \(c\.copied/(c.copied/' \
+    's/path != "" && \(c\.copied/(path != "" || true) \&\& (c.copied/' \
     go test -count=1 ./numeric
 control "a variable that starts with any value is a copy" internal/infra/equality/equality.go \
     's/start != nil && types\.ExprString\(ast\.Unparen\(start\)\) == types\.ExprString\(ast\.Unparen\(y\)\)/start != nil/' \
@@ -9825,7 +9825,7 @@ control "a switch on a call has its call in each case" internal/infra/equality/e
     's/case \*ast\.CallExpr:\n\t\t\tfound = true/case *ast.CallExpr:/' \
     go test -count=1 ./numeric
 control "a switch on what a chan gives has its receive in each case" internal/infra/equality/equality.go \
-    's/n\.Op == token\.ARROW/false/' \
+    's/n\.Op == token\.ARROW/n.Op == token.AND/' \
     go test -count=1 ./numeric
 control "a variable that gets an amount holds none" internal/infra/equality/equality.go \
     's/if (variable\.Changed\(c\.pass\.TypesInfo, file, v\)) \|\|/if $1 \&\& false ||/' \
@@ -9840,7 +9840,7 @@ control "a variable that another package sees holds none" internal/infra/equalit
     's/if v\.Exported\(\) && [^\n]*\{/if false {/' \
     go test -count=1 ./numeric
 control "any variable holds the zero value of a decimal" internal/infra/equality/equality.go \
-    's/return ok && start == nil && /return /' \
+    's/return ok && start == nil && /return ok \&\& (start == nil || true) \&\& /' \
     go test -count=1 ./numeric
 control "a literal with an amount is the zero value" internal/infra/equality/equality.go \
     's/return len\(e\.Elts\) == 0/return true/' \
