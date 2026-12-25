@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
 	"example.com/app/app/webhooks"
@@ -46,7 +47,7 @@ var Canceled = []web.Handler{
 		r.Background(func(ctx context.Context) error {
 			Sent()
 
-			return model.Create(timed, &Order{}) // want `^timed is canceled by defer stop\(\) once the function around this work returns, and this work may still run then, so model\.Create fails: use ctx instead$`
+			return model.Create(timed, &Order{}) // want `^timed is canceled by defer stop\(\) once the function around this work returns, and this work may still run then, so model\.Create fails: use context\.WithoutCancel\(timed\) instead$`
 		})
 
 		return web.NoContent()
@@ -104,7 +105,7 @@ var Finished = []web.Handler{
 
 		return web.Stream(func(io.Writer) error {
 			Sent()
-			Cleaned(model.Create(ctx, &Order{})) // want `^ctx is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(ctx\) instead$`
+			Cleaned(model.Create(ctx, &Order{})) // want `^ctx is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use r instead$`
 
 			return nil
 		})
@@ -207,7 +208,7 @@ var Finished = []web.Handler{
 
 		return web.NoContent()
 	},
-	// The context that is there may be over too, so the report names none.
+	// The context that is there may be over too, so the report doesn't name it.
 	func(r *web.Request) *web.Response {
 		timed, cancel := context.WithTimeout(r, time.Minute)
 		defer cancel()
@@ -215,7 +216,7 @@ var Finished = []web.Handler{
 			_, err := cache.Remember(timed, "orders", time.Hour, func(ctx context.Context) (int, error) {
 				Sent()
 
-				return model.Query[Order]().Count(timed) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Builder\.Count fails$`
+				return model.Query[Order]().Count(timed) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Builder\.Count fails: use context\.WithoutCancel\(timed\) instead$`
 			})
 
 			return err
@@ -230,11 +231,60 @@ var Finished = []web.Handler{
 			Sent()
 			ctx = timed
 
-			return errors.Join(ctx.Err(), model.Create(timed, &Order{})) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Create fails$`
+			return errors.Join(ctx.Err(), model.Create(timed, &Order{})) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(timed\) instead$`
 		})
 
 		return web.NoContent()
 	},
+}
+
+// Elsewhere use a context of another connection, or run where no request is in sight. The
+// context of the work would run the query on the default connection. The oracle doesn't run
+// it: its application has one connection.
+func Elsewhere(r *web.Request, ctx context.Context) *web.Response {
+	timed, cancel := context.WithTimeout(db.Connection(r, "reports"), time.Minute)
+	defer cancel()
+	laravel.OnFinish(r, func(ctx context.Context) error {
+		return model.Create(timed, &Order{}) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(timed\) instead$`
+	})
+	laravel.OnFinish(timed, func(ctx context.Context) error {
+		return model.Create(timed, &Order{}) // want `^timed is canceled by defer cancel\(\) before this function runs, so model\.Create fails: use ctx instead$`
+	})
+	laravel.Background(db.Connection(r, "reports"), func(ctx context.Context) error {
+		return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use context\.WithoutCancel\(r\) instead$`
+	})
+	(*web.Request).Background(r, func(ctx context.Context) error {
+		return model.Create(r, &Order{}) // want `^r is canceled once the response is sent, and this work may still run then, so model\.Create fails: use ctx instead$`
+	})
+	other, stop := context.WithTimeout(ctx, time.Minute)
+	defer stop()
+	again, end := context.WithTimeout(r, time.Minute)
+	defer end()
+
+	return web.Stream(func(io.Writer) error {
+		for r := range 1 {
+			_ = model.Create(again, &Order{ID: int64(r + 1)}) // want `^again is canceled by defer end\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(again\) instead$`
+		}
+
+		return model.Create(other, &Order{}) // want `^other is canceled by defer stop\(\) before this function runs, so model\.Create fails: use context\.WithoutCancel\(other\) instead$`
+	})
+}
+
+// Serve registers functions that run while its context is live.
+func Serve(ctx context.Context, routes *routing.Router, listen func(func(context.Context) error)) error {
+	timed, cancel := context.WithTimeout(ctx, time.Hour)
+	defer cancel()
+	routes.Get("/ticks", func(*web.Request) *web.Response {
+		return web.Stream(func(io.Writer) error { return model.Create(timed, &Order{}) })
+	})
+	listen(func(event context.Context) error {
+		laravel.OnFinish(event, func(context.Context) error { return model.Create(timed, &Order{}) })
+		laravel.Background(event, func(context.Context) error { return model.Create(timed, &Order{}) })
+
+		return nil
+	})
+
+	return timed.Err()
 }
 
 // Kept are contexts that a function may not cancel, or not before the work ends.

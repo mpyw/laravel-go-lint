@@ -646,6 +646,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/model"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
@@ -672,6 +673,7 @@ var (
 	_     *db.DB
 	_     *httpclient.Client
 	_     model.Model
+	_     *routing.Router
 	_     *web.Request
 	_     *flag.FlagSet
 	_     = strconv.Itoa

@@ -127,7 +127,7 @@ Some functions run later than that, when the handler has returned, so the transa
 | `web.Stream`, `web.StreamDownload`, `web.StreamEvents`, `web.StreamJSON`, `web.Events` | While the response is sent. A failed query cuts it off |
 | `r.AfterResponse` | After the response, when `r` is canceled too |
 
-The report is in the framework's words. The work already runs after the commit, so the fix is to use its own `ctx`, or `r` where it has none. `db.Outside(tx)`, which the words offer too, is still canceled with the `r` that opened the transaction, so it can fail once the response is sent.
+The report is in the framework's words. The work already runs after the commit, so the fix is to use its own `ctx`, or `r` where it has none, in a response that is made or sent. When the transaction has another connection, as with `db.Transaction(db.Connection(r, "reports"), ...)`, neither has it, and the report names no context: use `db.Connection` in the function too. `db.Outside(tx)`, which the words offer too, is still canceled with the `r` that opened the transaction, so it can fail once the response is sent.
 
 <table>
 <thead>
@@ -626,7 +626,7 @@ db.AfterCommit(r, func(ctx context.Context) error {
 ```
 
 </td>
-<td>This runs before the response, as the function of <code>laravel.OnFinish</code> does.</td>
+<td>This runs before the handler returns, when <code>r</code> is live. In the function of <code>laravel.OnFinish</code>, use its own <code>ctx</code>: a route with a timeout, as each has by default, cancels <code>r</code> before that runs, unless the response is a stream. The timeout is set elsewhere, so the analyzer doesn't report it.</td>
 </tr>
 <tr>
 <td>
@@ -675,6 +675,27 @@ r.Background(func(ctx context.Context) error {
 
 </td>
 <td>The response may be sent already. Then <code>r.AfterResponse</code> runs its function at once, in the transaction.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func serve(ctx context.Context, routes *routing.Router) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	routes.Get("/ticks", func(r *web.Request) *web.Response {
+		return web.Stream(func(w io.Writer) error {
+			_, err := httpclient.Get(ctx, url)
+
+			return err
+		})
+	})
+	<-ctx.Done()
+}
+```
+
+</td>
+<td>The route answers while <code>serve</code> still runs, so <code>ctx</code> is live. The same goes for a transaction around such a function, and for a listener. Only what is made in the function itself counts.</td>
 </tr>
 <tr>
 <td>

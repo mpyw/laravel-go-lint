@@ -6,9 +6,11 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/cache"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
@@ -49,18 +51,6 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 			laravel.OnFinish(tx, func(ctx context.Context) error {
 				Ran()
 				Cleaned(model.Create(ctx, &Order{}))
-
-				return nil
-			})
-
-			return web.NoContent(), nil
-		})
-	},
-	func(r *web.Request) (*web.Response, error) {
-		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
-			laravel.OnFinish(tx, func(context.Context) error {
-				Ran()
-				Cleaned(model.Create(r, &Order{}))
 
 				return nil
 			})
@@ -262,6 +252,7 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 	},
 	// No request is in sight.
 	func(r *web.Request) (*web.Response, error) { return report(r) },
+	func(r *web.Request) (*web.Response, error) { return web.NoContent(), settle(r) },
 	// The transaction around the one that registers the function has ended too.
 	func(r *web.Request) (*web.Response, error) {
 		return db.TransactionValue(r, func(outer context.Context) (*web.Response, error) {
@@ -337,6 +328,35 @@ var Returned = []func(r *web.Request) (*web.Response, error){
 
 		return web.NoContent(), nil
 	},
+	// The function around the call runs at once.
+	func(r *web.Request) (*web.Response, error) {
+		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
+			_, err := cache.Remember(tx, "computed", time.Hour, func(ctx context.Context) (int, error) {
+				laravel.OnFinish(ctx, func(context.Context) error {
+					Ran()
+
+					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+				})
+
+				return 1, nil
+			})
+
+			return web.NoContent(), err
+		})
+	},
+	func(r *web.Request) (*web.Response, error) {
+		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
+			func() {
+				laravel.OnFinish(tx, func(ctx context.Context) error {
+					Ran()
+
+					return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+				})
+			}()
+
+			return web.NoContent(), nil
+		})
+	},
 	// The function is in a variable that only the call uses.
 	func(r *web.Request) (*web.Response, error) {
 		return db.TransactionValue(r, func(tx context.Context) (*web.Response, error) {
@@ -403,6 +423,52 @@ func report(ctx context.Context) (*web.Response, error) {
 	})
 }
 
+// Elsewhere use a transaction of another connection than the function's own context has,
+// so the report names no other context. The oracle doesn't run it: its application has one
+// connection.
+func Elsewhere(r *web.Request) *web.Response {
+	_ = db.Transaction(db.Connection(r, "reports"), func(tx context.Context) error {
+		laravel.OnFinish(r, func(ctx context.Context) error {
+			return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+		})
+		laravel.OnFinish(tx, func(ctx context.Context) error {
+			return model.Create(tx, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of tx, whose transaction has ended\))$`
+		})
+
+		return nil
+	})
+	_ = db.Transaction(r, func(outer context.Context) error {
+		return db.Transaction(db.Connection(outer, "reports"), func(inner context.Context) error {
+			laravel.OnFinish(inner, func(ctx context.Context) error {
+				return model.Create(outer, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+			})
+
+			return nil
+		})
+	})
+	page, _ := db.TransactionValue(db.Connection(r, "reports"), func(tx context.Context) (*web.Response, error) {
+		return inertia.Render("Orders", inertia.Props{"count": inertia.Defer(func(ctx context.Context) (int, error) {
+			return model.Query[Order]().Count(tx) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit$`
+		})}), nil
+	})
+
+	return page
+}
+
+func settle(ctx context.Context) error {
+	return db.Transaction(ctx, func(outer context.Context) error {
+		return db.Transaction(outer, func(inner context.Context) error {
+			laravel.OnFinish(inner, func(ctx context.Context) error {
+				Ran()
+
+				return model.Create(outer, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use ctx instead of outer, whose transaction has ended\))$`
+			})
+
+			return nil
+		})
+	})
+}
+
 // Early register functions that may run while the transaction is open. The oracle runs
 // none: whether one fails depends on which is faster.
 func Early(r *web.Request) {
@@ -431,6 +497,15 @@ func Early(r *web.Request) {
 
 		return nil
 	})
+	// The work is in a variable, and may start after the response.
+	work := func(ctx context.Context) error {
+		return db.Transaction(ctx, func(tx context.Context) error {
+			r.AfterResponse(func() { _ = model.Create(tx, &Order{}) })
+
+			return nil
+		})
+	}
+	r.Background(work)
 	// The request ends on its own, not after the goroutine.
 	go func() {
 		_ = db.Transaction(context.WithoutCancel(r), func(tx context.Context) error {
@@ -448,8 +523,31 @@ func Early(r *web.Request) {
 	})
 }
 
-// Elsewhere registers a function for the end of what ctx comes from, not of the work.
-func Elsewhere(ctx context.Context) {
+// Served registers a route in a transaction, as a test may, which is open while the route
+// answers. A transaction of the route itself has ended.
+func Served(ctx context.Context, routes *routing.Router) error {
+	return db.Transaction(ctx, func(tx context.Context) error {
+		routes.Get("/orders", func(*web.Request) *web.Response {
+			return web.Stream(func(io.Writer) error { return model.Create(tx, &Order{}) })
+		})
+		routes.Get("/count", func(r *web.Request) *web.Response {
+			_ = db.Transaction(r, func(own context.Context) error {
+				r.AfterResponse(func() {
+					_ = model.Create(own, &Order{}) // want `the query ran on a transaction that has ended, so the work that ran it outlived the transaction: give work that outlives a transaction db\.Outside\(ctx\), or run it after the commit with db\.AfterCommit(?<hint> \(use context\.WithoutCancel\(r\) instead of own, whose transaction has ended\))$`
+				})
+
+				return nil
+			})
+
+			return web.NoContent()
+		})
+
+		return nil
+	})
+}
+
+// Announced registers a function for the end of what ctx comes from, not of the work.
+func Announced(ctx context.Context) {
 	laravel.Background(ctx, func(context.Context) error {
 		return db.Transaction(ctx, func(tx context.Context) error {
 			laravel.OnFinish(tx, func(context.Context) error { return model.Create(tx, &Order{}) })

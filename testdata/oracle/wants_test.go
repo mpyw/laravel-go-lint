@@ -25,6 +25,7 @@ var unrun = map[string][]string{
 	"the framework fails for another reason first": {
 		"database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
 	},
+	"its application needs a second connection":   {"app/background.Elsewhere", "app/outlived.Elsewhere"},
 	"no query returns its error":                  {"app/background.Unknown", "app/outlived.Cleanup", "database/list.unbound"},
 	"its panic is recovered, or its call skipped": {"schedule/task.unreached", "validation/regex.unreached"},
 	"no case gives its rules a value":             {"validation/dated.queried", "validation/upload.forms", "validation/upload.queried"},
@@ -37,7 +38,7 @@ var unrun = map[string][]string{
 	"no package can import a command":             {"appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "validation/command.form"},
 	"no package can import a test":                {"app/ignored.Aliases", "route/named.Stubs"},
 	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
-	"it is a handler's, not a case's":             {"route/named/routes.Redirect"},
+	"it is a handler's, not a case's":             {"app/outlived.Served", "route/named/routes.Redirect"},
 	"its report is at a method or a field, or at the first of the calls that share it": {
 		"validation/distinct.Rules",
 		"validation/naming.Contact", "validation/naming.List", "validation/naming.Once", "validation/naming.Return", "validation/naming.Shipment", "validation/naming.Table",
