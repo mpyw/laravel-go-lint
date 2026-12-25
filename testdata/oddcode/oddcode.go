@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/routing"
+	"go.laravel.com/slack"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -93,6 +94,20 @@ var _ = laravel.Routes{Channels: func(channel *routing.Channels) {
 	})
 	channel.PrivateRequest(subscribed())
 }}
+
+// Snooze is a Slack action with a name of its own.
+type Snooze struct{}
+
+func (Snooze) ActionName() string { return "snooze" }
+
+func (Snooze) Handle(context.Context, *slack.Interaction) error { return nil }
+
+// A type without a name has the name of the action that it embeds.
+var _ = slack.Button{Action: struct{ Snooze }{}}
+
+func snoozes() (slack.Action, slack.Action) { return Snooze{}, struct{ Snooze }{} }
+
+func registered(app *laravel.Registrar) { app.SlackActions(snoozes()) }
 
 func subscribed() (string, func(*web.Request) (bool, error)) { return "pages", nil }
 
