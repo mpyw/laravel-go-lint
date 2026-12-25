@@ -26,12 +26,14 @@ const storeAs = "(*go.laravel.com/web.Upload).StoreAs"
 // Run reports each such path, outside tests.
 func Run(pass *analysis.Pass) {
 	values := starting(pass.TypesInfo, pass.Files)
+	forms := pass.ResultOf[Forms].(*forms)
 	for _, file := range pass.Files {
 		if strings.HasSuffix(pass.Fset.Position(file.Pos()).Filename, "_test.go") {
 			continue
 		}
 		for _, decl := range file.Decls {
 			f := read(pass.TypesInfo, values, decl)
+			f.forms = forms
 			ast.Inspect(decl, func(n ast.Node) bool {
 				if call, ok := n.(*ast.CallExpr); ok {
 					f.check(pass, call)
@@ -98,6 +100,8 @@ type function struct {
 	info *types.Info
 	// values are those of the package's variables.
 	values map[*types.Var]ast.Expr
+	// forms are the rules that the package and its imports give uploads.
+	forms *forms
 	// looked is whether the code looks at what is on a disk, so that it may see
 	// to two uploads of one name.
 	looked bool
@@ -153,8 +157,15 @@ func (f *function) harmless(e ast.Expr, stack []ast.Node) bool {
 		case *ast.BinaryExpr:
 			// A name in a longer path is read where the path is.
 			return parent.Op == token.ADD && f.named(parent, 0)
-		case *ast.CallExpr, *ast.ReturnStmt:
+		case *ast.CallExpr:
 			return true
+		case *ast.ReturnStmt:
+			// The code here may ask what a function in it returns.
+			return !slices.ContainsFunc(stack[:i], func(n ast.Node) bool {
+				_, literal := n.(*ast.FuncLit)
+
+				return literal
+			})
 		case *ast.AssignStmt:
 			return parent.Tok == token.DEFINE && len(parent.Lhs) == len(parent.Rhs) && f.follows(parent.Lhs[slices.Index(parent.Rhs, e)])
 		case *ast.ValueSpec:
@@ -209,7 +220,7 @@ func (f *function) call(call *ast.CallExpr) {
 		return
 	}
 	for _, arg := range call.Args {
-		if f.named(arg, 0) || holds(f.info.TypeOf(arg), false, 0) {
+		if f.named(arg, 0) || holds(f.info.TypeOf(arg), false) {
 			f.checked = append(f.checked, call.Pos())
 		}
 	}
@@ -224,7 +235,7 @@ func (f *function) method(selector *ast.SelectorExpr) {
 		return
 	}
 	_, pointer := types.Unalias(fn.Signature().Recv().Type()).(*types.Pointer)
-	if holds(f.info.TypeOf(selector.X), pointer, 0) {
+	if holds(f.info.TypeOf(selector.X), pointer) {
 		f.checked = append(f.checked, selector.Pos())
 	}
 }
@@ -232,25 +243,31 @@ func (f *function) method(selector *ast.SelectorExpr) {
 // holds reports whether a function that is given a value of t can change the
 // name of an upload through it: the value leads to an upload through a pointer,
 // a slice, or a map.
-func holds(t types.Type, pointed bool, depth int) bool {
+func holds(t types.Type, pointed bool) bool {
+	return leads(t, pointed, map[bool]*typeutil.Map{false: {}, true: {}})
+}
+
+// leads is holds, but for the types that seen has, by whether they are pointed
+// to. A type may lead back to itself, in many ways.
+func leads(t types.Type, pointed bool, seen map[bool]*typeutil.Map) bool {
 	if types.TypeString(types.Unalias(t), nil) == uploadType {
 		return pointed
 	}
-	if depth > deep {
+	if seen[pointed].Set(t, true) != nil {
 		return false
 	}
 	switch t := t.Underlying().(type) {
 	case *types.Pointer:
-		return holds(t.Elem(), true, depth+1)
+		return leads(t.Elem(), true, seen)
 	case *types.Slice:
-		return holds(t.Elem(), true, depth+1)
+		return leads(t.Elem(), true, seen)
 	case *types.Map:
-		return holds(t.Elem(), pointed, depth+1)
+		return leads(t.Elem(), pointed, seen)
 	case *types.Array:
-		return holds(t.Elem(), pointed, depth+1)
+		return leads(t.Elem(), pointed, seen)
 	case *types.Struct:
 		for field := range t.Fields() {
-			if holds(field.Type(), pointed, depth+1) {
+			if leads(field.Type(), pointed, seen) {
 				return true
 			}
 		}
@@ -376,7 +393,7 @@ func (f *function) check(pass *analysis.Pass, call *ast.CallExpr) {
 	if !f.named(name, 0) || !f.shared(disk, 0) || f.info.Types[directory].Value == nil {
 		return
 	}
-	if slices.ContainsFunc(f.checked, func(at token.Pos) bool { return at < call.Pos() }) {
+	if slices.ContainsFunc(f.checked, func(at token.Pos) bool { return at < call.Pos() }) || f.ruled(name) {
 		return
 	}
 	pass.ReportRangef(name, "another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name, and keep the path that it returns")

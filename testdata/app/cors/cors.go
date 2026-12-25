@@ -74,6 +74,33 @@ var Cases = []Case{
 		}})
 	},
 	func(s *web.Stack) {
+		// The end alone would still let in a domain that ends like the host.
+		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`https://.*.example.com`),                        // want `such as https://a\.example\.com\.evil\.test, since no \$ ends its match: escape its dots and end it with \$, as in https://\.\*\\\.example\\\.com\$, or with \(:\\d\+\)\?\$ to allow any port$`
+			regexp.MustCompile(`^https://app.example.com`),                      // want `such as https://app\.example\.com\.evil\.test, since no \$ ends its match: escape its dots and end it with \$, as in \^https://app\\\.example\\\.com\$, or with \(:\\d\+\)\?\$ to allow any port$`
+			regexp.MustCompile(`^https://a.example.com|^https://b.example.com`), // want `such as https://a\.example\.com\.evil\.test, since no \$ ends its match: escape its dots, put it in a group, and end that with \$, as in \(\^https://a\\\.example\\\.com\|\^https://b\\\.example\\\.com\)\$, or with \(:\\d\+\)\?\$ to allow any port$`
+			regexp.MustCompile(`^https://.*example\.com`),                       // want `such as https://example\.com\.evil\.test, since no \$ ends its match: write \^https://\(\[\^/\]\+\\\.\)\?example\\\.com\$, or end it with \(:\\d\+\)\?\$ to allow any port$`
+			regexp.MustCompile(`^http://.*example\.com`),                        // want `such as http://example\.com\.evil\.test, since no \$ ends its match: write \^http://\(\[\^/\]\+\\\.\)\?example\\\.com\$, or end it with \(:\\d\+\)\?\$ to allow any port$`
+			regexp.MustCompile(`^https://shop\d\.com`),                          // want `such as https://shop1\.com\.evil\.test, since no \$ ends its match: end it with \$, or with \(:\\d\+\)\?\$ to allow any port$`
+		}})
+	},
+	func(s *web.Stack) {
+		// The start alone would still let in a host that goes on.
+		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`example\.com(:\d+)?`),       // want `such as https://evil-example\.com, since no \^ starts its match: write \^https\?://\(\[\^/\]\+\\\.\)\?example\\\.com\(:\\d\+\)\?\$$`
+			regexp.MustCompile(`example\.com|example\.org`), // want `such as https://evil-example\.com, since no \^ starts its match: put it in a group, write \^https\?://\(\[\^/\]\+\\\.\)\? before that, and end it with \$, or with \(:\\d\+\)\?\$ to allow any port$`
+			regexp.MustCompile(`example\.co\.jp$`),          // want `such as https://evil-example\.co\.jp, since no \^ starts its match: write \^https\?://\(\[\^/\]\+\\\.\)\?example\\\.co\\\.jp\$$`
+		}})
+	},
+	func(s *web.Stack) {
+		// A letter may stand where a dot isn't escaped.
+		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`^https://app.example.com$`), // want `this pattern also matches the origin of another site, such as https://appxexample\.com, since a \. in it matches any character: escape it with a \\, as in \^https://app\\\.example\\\.com\$$`
+			regexp.MustCompile(`https://.*.example\.com$`),  // want `such as https://evil-example\.com, since a \. in it matches any character: escape it with a \\, as in https://\.\*\\\.example\\\.com\$$`
+			regexp.MustCompile(`^https://example.co.jp$`),   // want `such as https://examplexco\.jp, since a \. in it matches any character: escape it with a \\, as in \^https://example\\\.co\\\.jp\$$`
+		}})
+	},
+	func(s *web.Stack) {
 		name := func() string { return "api" }
 		_ = name
 		s.Replace(middleware.HandleCORS{AllowCredentials: true}) // want `any site may call these paths with the visitor's cookies and read the answers, since AllowCredentials is set and no origin is listed: list the origins in AllowedOrigins, or remove AllowCredentials`

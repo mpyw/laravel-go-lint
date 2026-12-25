@@ -1064,16 +1064,20 @@ import (
 	"go.laravel.com/redis"
 	"go.laravel.com/storage"
 	"go.laravel.com/urls"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 )
 
 type Form struct{ Avatar *web.Upload }
 type Profile struct{ Avatar string }
 
+func freeName(context.Context, validation.Field) error { return nil }
 func generate(context.Context) error { return nil }
 type Bill struct{ Total numeric.Decimal }
 
 var (
+	_      = rule.Required
 	_      = redis.From
 	form   Form
 	profile Profile

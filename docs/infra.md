@@ -726,6 +726,20 @@ if form.Avatar.Name == "logo.png" {
 <td>
 
 ```go
+var form struct{ Avatar *web.Upload }
+err := r.ValidateInto(&form, rule.Field(&form.Avatar, rule.Required, rule.Func(freeName)))
+if err == nil {
+	_, _ = form.Avatar.StoreAs(r, storage.Use("public"), "avatars", form.Avatar.Name)
+}
+```
+
+</td>
+<td>The rules run first, and <code>freeName</code> may refuse a name that is taken. So may any rule that isn't of <code>go.laravel.com/validation/rule</code>, also in a <code>Rules</code> method, and rules that the code doesn't show. A form with only rules such as <code>rule.Image</code> and <code>rule.Max</code> has a report.</td>
+</tr>
+<tr>
+<td>
+
+```go
 form, _ := r.Bind[Form]()
 _ = storage.Put(r, "avatars/"+form.Avatar.Name, image)
 ```

@@ -140,7 +140,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/auth/login` | An analyzer that finds, across packages, the users that `auth.Via` and `auth.WithUser` are given, and which of their secrets may be missing |
 | `internal/auth/origin` | The secrets that a value is certain to hold, by where the function gets it and what it does with it |
 | `internal/app/removed` | The middleware that code takes out of an application's stacks, and the functions that `laravel.Options.Middleware` names |
-| `internal/app/cors` | The check of a `middleware.HandleCORS` that lets every site call with cookies, or whose pattern of an origin matches another site's |
+| `internal/app/cors` | The check of a `middleware.HandleCORS` that lets every site call with cookies, or whose pattern of an origin matches another site's. A test follows its advice on many patterns, and looks for another site that still gets in |
 | `internal/app/stack` | An analyzer that finds, across packages, the middleware that is added beside a default one and loosens nothing, and what may take the default one out, and reports in package `main` |
 | `internal/infra/unread` | An analyzer that finds, across packages, the writes over HTTP whose response is dropped, and the packages that name `laravel.Options.HTTP`, and reports a write with the application's client in package `main` |
 | `internal/app/ended` | An analyzer that finds, across packages, the functions that fail when the context that they are given has ended, or its transaction has, and the parameter that a context comes from |
@@ -188,7 +188,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/event/action` | An analyzer that finds, across packages, the Slack actions that buttons and menus carry and those that an application lists, and reports one that isn't listed, or whose name has a `#` |
 | `internal/event/body` | An analyzer that finds, across packages, the emails with a body that another field of `mail.Message` replaces, and reports one once the framework is given it, at the field or where it is sent |
 | `internal/localization/placeholder` | The check of those placeholders. It reads the JSON files of the `lang` folders from the package's folder up to its module's, and is silent without one that it can read |
-| `internal/infra/upload` | The check of the uploads that are stored under the visitor's file name, on a disk of the application |
+| `internal/infra/upload` | The check of the uploads that are stored under the visitor's file name, on a disk of the application, and an analyzer that finds, across packages, the forms whose rules may look that name up first |
 | `internal/infra/path` | The framework's check of a path, copied, which a test compares with its source, and the functions that are given one |
 | `internal/infra/decimal` | The check of the texts given to `numeric.MustParse` and `numeric.Parse`. It calls the framework's `Parse`, which reads nothing but the text |
 | `internal/infra/lock` | The check of the locks of `cache`. It also tells `internal/infra/duration` whose lifetime nobody reads. A test compares the methods of a lock with the framework's source |

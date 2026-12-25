@@ -39,6 +39,9 @@ var Right = func(s *web.Stack, m *laravel.Middleware, debug bool, credentials bo
 		regexp.MustCompile(`^https://app\.example\.com$|^https://admin\.example\.com$`),
 		regexp.MustCompile(`\.example\.com$`),
 		regexp.MustCompile(`app\.example\.com$`),
+		// Only the owner of example.com has evil-app.example.com.
+		regexp.MustCompile(`^https://(app|admin)\.example.com$`),
+		regexp.MustCompile(`^https://v.\.example\.com$`),
 		regexp.MustCompile(`^https://`),
 		regexp.MustCompile(`^https://pr-\d+\.`),
 		regexp.MustCompile(`^chrome-extension://abcdefgh`),

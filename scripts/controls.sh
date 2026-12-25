@@ -9948,25 +9948,49 @@ control "a CORS pattern with a dollar is reported" internal/app/cors/cors.go \
     's/!s\.ends && //' \
     go test -count=1 ./middlewarestack
 control "a CORS pattern of a port is reported" internal/app/cors/cors.go \
-    's/\[a-z0-9-\]\+\)\$`\)/[a-z0-9-]+)(:[0-9]+)?\$`)/' \
+    's/found = append\(found, scheme\+other\+port\)/found = append(found, scheme+other+port, scheme+host+port+".evil.test")/' \
     go test -count=1 ./middlewarestack
 control "a CORS pattern of a subdomain without a caret is reported" internal/app/cors/cors.go \
-    's/domain\.MatchString\(s\.text\) && //' \
+    's/ \|\| site\(s\.text\) != s\.text//' \
     go test -count=1 ./middlewarestack
 control "a CORS pattern with a caret is reported without one" internal/app/cors/cors.go \
-    's/!s\.starts && //' \
+    's/if s\.starts \|\| !named/if !named/' \
     go test -count=1 ./middlewarestack
 control "the advice on a CORS pattern drops an origin" internal/app/cors/cors.go \
-    's/ && !fixed\.MatchString\(o\) \{/ \&\& !fixed.MatchString(o) \&\& false {/' \
+    's/return r\.compiled\.MatchString\(o\) != fixed\.compiled\.MatchString\(o\)/return !r.compiled.MatchString(o) \&\& fixed.compiled.MatchString(o)/' \
     go test -count=1 ./middlewarestack
 control "the advice on a CORS pattern drops a subdomain" internal/app/cors/cors.go \
     's/befores = append\(befores, "https:\/\/www"\)/_ = host/' \
     go test -count=1 ./middlewarestack
 control "the advice on a CORS pattern keeps the other site" internal/app/cors/cors.go \
-    's/ \|\| slices\.ContainsFunc\(others, fixed\.MatchString\)//' \
+    's/ \|\| len\(fixed\.holes\) > 0 \|\| slices\.ContainsFunc\(r\.others\(\), fixed\.compiled\.MatchString\)//' \
+    go test -count=1 ./middlewarestack
+control "the advice on a CORS pattern is tried with a host that goes on only" internal/app/cors/cors.go \
+    's/hosts = append\(hosts, "evil-"\+site\(host\)\)/_ = host/' \
+    go test -count=1 ./middlewarestack
+control "the advice on a CORS pattern is tried without a letter for a dot" internal/app/cors/cors.go \
+    's/if host\[i\] == \x27\.\x27 \{/if false {/' \
+    go test -count=1 ./middlewarestack
+control "the advice on a CORS pattern lets more origins in" internal/app/cors/cors.go \
+    's/return r\.compiled\.MatchString\(o\) != fixed\.compiled\.MatchString\(o\)/return r.compiled.MatchString(o) \&\& !fixed.compiled.MatchString(o)/' \
+    go test -count=1 ./internal/app/cors
+control "the advice on a CORS pattern names a site that it made up" internal/app/cors/cors.go \
+    's/case !r\.open && ended/case ended/' \
+    go test -count=1 ./internal/app/cors
+control "a CORS pattern of a part that isn't listed is left out of the advice" internal/app/cors/cors.go \
+    's/if !slices\.ContainsFunc\(listed, /if r.open \&\& !slices.ContainsFunc(listed, /' \
+    go test -count=1 ./internal/app/cors
+control "a CORS pattern's dot that isn't escaped is missed" internal/app/cors/cors.go \
+    's/case r\.takes\(r\.escaped, true\):/case false:/' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern under a country's domain is of two labels" internal/app/cors/cors.go \
+    's/\t\tn = 3\n/\t\t_ = n\n/' \
+    go test -count=1 ./middlewarestack
+control "the last dot of a CORS pattern's host is a letter" internal/app/cors/cors.go \
+    's/range strings\.LastIndex\(host, "\."\) \{/range len(host) {/' \
     go test -count=1 ./middlewarestack
 control "a CORS pattern of domains that nobody lists is reported" internal/app/cors/cors.go \
-    's/if s\.open \{/if false {/' \
+    's/if strings\.Contains\(s\.open, "o"\) \{/if false {/' \
     go test -count=1 ./middlewarestack
 control "a CORS middleware in a helper is reported" internal/app/cors/cors.go \
     's/ \|\| helps\(stack, given\)//' \
@@ -12735,7 +12759,7 @@ control "a name that the code asks about is reported" internal/infra/upload/uplo
     's/return at < call\.Pos\(\)/return at < 0/' \
     go test -count=1 ./storagepath
 control "a name that other code may change is reported" internal/infra/upload/upload.go \
-    's/ \|\| holds\(f\.info\.TypeOf\(arg\), false, 0\)//' \
+    's/ \|\| holds\(f\.info\.TypeOf\(arg\), false\)//' \
     go test -count=1 ./storagepath
 control "a method that is a value changes no upload" internal/infra/upload/upload.go \
     's/case \*ast\.SelectorExpr:\n\t\t\tf\.method\(n\)\n//' \
@@ -12753,10 +12777,55 @@ control "a name that the framework looks up is reported" internal/infra/upload/u
     's/return f\.named\(arg, 0\) \}\) \{/return f.named(arg, 0) \&\& false }) {/' \
     go test -count=1 ./storagepath
 control "a name in a record or a list is followed" internal/infra/upload/upload.go \
-    's/case \*ast\.CallExpr, \*ast\.ReturnStmt:/case *ast.CallExpr, *ast.ReturnStmt, *ast.CompositeLit, *ast.KeyValueExpr:/' \
+    's/case \*ast\.CallExpr:\n\t\t\treturn true\n\t\tcase/case *ast.CallExpr, *ast.CompositeLit, *ast.KeyValueExpr:\n\t\t\treturn true\n\t\tcase/' \
+    go test -count=1 ./storagepath
+control "a name that a function in the code returns is followed" internal/infra/upload/upload.go \
+    's/return !slices\.ContainsFunc\(stack\[:i\], /return true || !slices.ContainsFunc(stack[:i], /' \
     go test -count=1 ./storagepath
 control "what the code makes of an upload has a report" internal/infra/upload/upload.go \
     's/(func \(f \*function\) check\([^\n]*\n[^\n]*\n)/$1\tif fn != nil \&\& fn.FullName() == "go.laravel.com\/storage.Put" \&\& f.named(call.Args[1], 0) {\n\t\tpass.Reportf(call.Pos(), "written")\n\t}\n/' \
+    go test -count=1 ./storagepath
+control "a rule.Func of an upload looks nothing up" internal/infra/upload/forms.go \
+    's/(!= rulePath \|\| e\.Ellipsis\.IsValid\(\) \{\n\t\t\treturn) false/$1 fn == nil/' \
+    go test -count=1 ./storagepath
+control "a rule of the application looks nothing up" internal/infra/upload/forms.go \
+    's/return ok && v\.Pkg\(\)\.Path\(\) == rulePath\n/return !ok || v.Pkg().Path() == rulePath\n/' \
+    go test -count=1 ./storagepath
+control "a rule in a rule.When looks nothing up" internal/infra/upload/forms.go \
+    's/return !slices\.ContainsFunc\(e\.Args, [^\n]*/return true/' \
+    go test -count=1 ./storagepath
+control "a list of rules in a rule.When looks nothing up" internal/infra/upload/forms.go \
+    's/ \|\| e\.Ellipsis\.IsValid\(\) \{/ {/' \
+    go test -count=1 ./storagepath
+control "every rule of an upload looks it up" internal/infra/upload/forms.go \
+    's/return !builtin\(info, e\) \}\) \{/return !builtin(info, e) || true }) {/' \
+    go test -count=1 ./storagepath
+control "rules in a call look nothing up" internal/infra/upload/forms.go \
+    's/found\.unsure = lookups\([^\n]*/_ = file/' \
+    go test -count=1 ./storagepath
+control "rules that a variable holds look nothing up" internal/infra/upload/forms.go \
+    's/return !fieldRules\(info, e\) \}/return !fieldRules(info, e) \&\& false }/' \
+    go test -count=1 ./storagepath
+control "a form's method that reads an upload looks nothing up" internal/infra/upload/forms.go \
+    's/\n\t\treads\(n, shown\)\n/\n/' \
+    go test -count=1 ./storagepath
+control "a form's method that gives itself away looks nothing up" internal/infra/upload/forms.go \
+    's/if info\.Uses\[n\] == recv && /if false \&\& /' \
+    go test -count=1 ./storagepath
+control "the rules of another package's form aren't asked" internal/infra/upload/forms.go \
+    's/holders = append\(holders, t\)\n/_ = holders\n/' \
+    go test -count=1 ./storagepath
+control "a form without a fact looks nothing up" internal/infra/upload/forms.go \
+    's/return holds\(method\.Signature\(\)\.Recv\(\)\.Type\(\), true\)/return false/' \
+    go test -count=1 ./internal/infra/upload
+control "rules that aren't of validation.For look nothing up" internal/infra/upload/forms.go \
+    's/ && !readable\(info, e\) \{/ \&\& !readable(info, e) \&\& false {/' \
+    go test -count=1 ./storagepath
+control "a parameter is of no form that looks it up" internal/infra/upload/forms.go \
+    's/return f\.forms\.some\n/return false\n/' \
+    go test -count=1 ./storagepath
+control "a pointer that doesn't show its field is of no upload" internal/infra/upload/forms.go \
+    's/unsure = true/unsure = false/' \
     go test -count=1 ./storagepath
 control --in-place "a test's assertion that fails has no want" testdata/infra/disk/assert.go \
     's/(files\.AssertMissing\("\/avatars\/1\.png"\)) \/\/ want[^\n]*/$1/' \

@@ -98,12 +98,18 @@ func Listed(ctx context.Context, photo *web.Upload) {
 	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
 }
 
-// Compared, Switched, Looped, Indexed, Looked, and Checked ask something of the
+// Compared, Returned, Switched, Looped, Indexed, Looked, and Checked ask something of the
 // name.
 func Compared(ctx context.Context, photo *web.Upload) {
 	keeps := photo.Name == "logo.png"
 	use(keeps)
 	photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+}
+
+func Returned(ctx context.Context, photo *web.Upload) {
+	if func() string { return photo.Name }() == "logo.png" {
+		photo.StoreAs(ctx, storage.Use("public"), "logos", photo.Name)
+	}
 }
 
 func Switched(ctx context.Context, photo *web.Upload) {

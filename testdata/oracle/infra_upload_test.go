@@ -22,6 +22,8 @@ import (
 	"go.laravel.com/storage"
 	"go.laravel.com/web"
 
+	"example.com/app/infra/photoform"
+	"example.com/app/infra/uploadform"
 	"example.com/app/infra/uploadname"
 )
 
@@ -97,6 +99,70 @@ func TestAnUploadThatIsLookedUpKeepsTheFile(t *testing.T) {
 	}
 }
 
+// TestAFormThatLooksNothingUpOverwritesTheFile runs each case of package uploadform
+// in two requests, whose rules both pass, and the functions that are given what a
+// form held.
+func TestAFormThatLooksNothingUpOverwritesTheFile(t *testing.T) {
+	// Each case, and the function that has its want.
+	type given struct {
+		run uploadname.Case
+		at  any
+	}
+	cases := []given{
+		{photoform.Store, photoform.Store},
+		{func(ctx context.Context, photo *web.Upload) (string, error) {
+			return uploadform.Listed(ctx, &uploadform.Listing{Files: []*web.Upload{photo}})
+		}, uploadform.Listed},
+	}
+	for _, c := range uploadform.Cases {
+		cases = append(cases, given{func(ctx context.Context, _ *web.Upload) (string, error) {
+			return "", c(ctx.(*web.Request))
+		}, c})
+	}
+	for _, c := range cases {
+		file, start, end := linesOf(t, c.at)
+		t.Run(fmt.Sprintf("%s:%d", filepath.Base(file), start), func(t *testing.T) {
+			wants := 0
+			for line := start; line <= end; line++ {
+				wants += len(wantsAt(t, file, line))
+			}
+			if wants != 1 {
+				t.Fatalf("%d wants", wants)
+			}
+			stored := storing(t, c.run)
+			first := stored("first")
+			second := stored("second")
+			if len(first) != 1 || len(second) != 1 || first[0] == second[0] {
+				t.Errorf("the disks hold %q, and then %q", first, second)
+			}
+		})
+	}
+}
+
+// TestAFormThatLooksTheNameUpKeepsTheFile runs handlers whose forms refuse a name
+// that is taken, which have no report. The second request must fail, and the
+// first file stay.
+func TestAFormThatLooksTheNameUpKeepsTheFile(t *testing.T) {
+	for name, c := range uploadform.Right {
+		t.Run(name, func(t *testing.T) {
+			var refused error
+			stored := storing(t, func(ctx context.Context, _ *web.Upload) (string, error) {
+				refused = c(ctx.(*web.Request))
+
+				return "", nil
+			})
+			first := stored("first")
+			if refused != nil {
+				t.Fatal(refused)
+			}
+			second := stored("second")
+			if refused == nil || len(first) != 1 || !slices.Equal(first, second) {
+				t.Errorf("the disks hold %q, and then %q: %v", first, second, refused)
+			}
+		})
+	}
+}
+
 // storing gives a function that sends an upload with a content to a route that
 // runs c, and returns the contents of the files of two disks.
 func storing(t *testing.T, c uploadname.Case) func(content string) []string {
@@ -158,7 +224,7 @@ func storing(t *testing.T, c uploadname.Case) func(content string) []string {
 	}
 }
 
-// namedUpload is a request with an upload called avatar, of the file me.txt.
+// namedUpload is a request with an upload called avatar, of the file me.txt, and a title.
 func namedUpload(t *testing.T, content string) *http.Request {
 	t.Helper()
 	var body bytes.Buffer
@@ -168,6 +234,9 @@ func namedUpload(t *testing.T, content string) *http.Request {
 		t.Fatal(err)
 	}
 	if _, err := part.Write([]byte(content)); err != nil {
+		t.Fatal(err)
+	}
+	if err := form.WriteField("title", "me"); err != nil {
 		t.Fatal(err)
 	}
 	if err := form.Close(); err != nil {

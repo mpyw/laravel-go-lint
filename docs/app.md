@@ -891,10 +891,27 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 </td>
 <td><code>this pattern also matches the origin of another site, such as https://a.example.com.evil.test, since no $ ends its match: end it with $, or with (:\d+)?$ to allow any port</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+ 		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+-			regexp.MustCompile(`^https://app.example.com$`),
++			regexp.MustCompile(`^https://app\.example\.com$`),
+ 		}})
+ 	}}
+ }
+```
+
+</td>
+<td><code>this pattern also matches the origin of another site, such as https://appxexample.com, since a . in it matches any character: escape it with a \, as in ^https://app\.example\.com$</code></td>
+</tr>
 </tbody>
 </table>
 
-A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to start it with `^https?://([^/]+\.)?`, which lets in the domain and its subdomains, with a group around a pattern of several. It says what is wrong and no more when each change that it knows would leave out an origin that the pattern allows now.
+A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to start it with `^https?://([^/]+\.)?`, which lets in the domain and its subdomains, with a group around a pattern of several. When an end or a start alone would still let another site in, the report gives the whole pattern. It says what is wrong and no more when each change that it knows would let another site in, or leave out an origin that the pattern allows now.
 
 ## When it stays silent
 
@@ -1680,6 +1697,22 @@ func bootstrap() laravel.Options {
 
 </td>
 <td>The pattern lets in domains that nobody lists.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`app\.example\.com$`),
+		}})
+	}}
+}
+```
+
+</td>
+<td>It matches <code>https://evil-app.example.com</code> too, which only the owner of <code>example.com</code> can have.</td>
 </tr>
 <tr>
 <td>
