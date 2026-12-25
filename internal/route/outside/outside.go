@@ -184,7 +184,6 @@ func (f *finder) route(g group, call *ast.CallExpr) {
 // false when from isn't shown to be derived from to.
 func (f *finder) between(from, to *types.Var) (lost map[string]bool, first token.Pos, ok bool) {
 	lost = map[string]bool{}
-	first = to.Pos()
 	at := f.values[from]
 	for {
 		switch e := ast.Unparen(at).(type) {

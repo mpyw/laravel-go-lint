@@ -15,21 +15,21 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"example.com/app/route/signed/links"
+	"example.com/app/route/signed/signedlinks"
 )
 
-// TestAnUncheckedSignedLinkServesAnyone builds each link of package links, and
+// TestAnUncheckedSignedLinkServesAnyone builds each link of package signedlinks, and
 // follows it for another user without its signature. The route answers it. The
-// wants are those of the command that uses the package. The command server has
+// wants are those of the command that uses the package. The command signer has
 // wants too, which no case can import.
 func TestAnUncheckedSignedLinkServesAnyone(t *testing.T) {
 	var starts []int
-	for _, c := range links.Cases {
+	for _, c := range signedlinks.Cases {
 		_, start, _ := linesOf(t, c)
 		starts = append(starts, start)
 	}
-	wants := commandWants(t, "route/signed/worker", starts)
-	for i, c := range links.Cases {
+	wants := commandWants(t, "route/signed/linker", starts)
+	for i, c := range signedlinks.Cases {
 		if len(wants[starts[i]]) != 1 {
 			t.Errorf("the link at line %d has %d wants", starts[i], len(wants[starts[i]]))
 		}
@@ -40,7 +40,7 @@ func TestAnUncheckedSignedLinkServesAnyone(t *testing.T) {
 			Drivers: []db.Driver{sqlite.Driver},
 			Logger:  slog.New(slog.DiscardHandler),
 			Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-				links.Routes(route)
+				signedlinks.Routes(route)
 				route.Get("/link", func(r *web.Request) *web.Response {
 					built, err := c(r)
 					if err != nil {

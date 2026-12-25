@@ -19,15 +19,15 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"example.com/app/infra/upload"
+	"example.com/app/infra/uploadname"
 )
 
-// TestAnotherUploadOfTheNameOverwritesTheFile runs each case of package upload
+// TestAnotherUploadOfTheNameOverwritesTheFile runs each case of package uploadname
 // in two requests, each with an upload called me.txt. The two disks must then
-// hold one file, with what the second request wrote. upload.Right and the
+// hold one file, with what the second request wrote. uploadname.Right and the
 // functions beside it aren't here: the analyzer is silent.
 func TestAnotherUploadOfTheNameOverwritesTheFile(t *testing.T) {
-	for _, c := range upload.Cases {
+	for _, c := range uploadname.Cases {
 		file, start, end := linesOf(t, c)
 		t.Run(fmt.Sprintf("%d", start), func(t *testing.T) {
 			wants := 0

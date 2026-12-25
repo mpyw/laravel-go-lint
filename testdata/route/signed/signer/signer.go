@@ -1,4 +1,4 @@
-// Command server signs a link to its own route, which nothing checks.
+// Command signer signs a link to its own route, which nothing checks.
 package main
 
 import (

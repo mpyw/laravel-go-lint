@@ -1,7 +1,7 @@
-// Package upload holds uploads that are stored under the name that the visitor
+// Package uploadname holds uploads that are stored under the name that the visitor
 // sends. The oracle stores two uploads of one name with each case of Cases, and
 // reads what the disk holds.
-package upload
+package uploadname
 
 import (
 	"bytes"

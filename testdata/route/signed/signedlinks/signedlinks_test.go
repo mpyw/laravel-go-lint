@@ -1,4 +1,4 @@
-package links
+package signedlinks
 
 import "testing"
 

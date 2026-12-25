@@ -1,6 +1,6 @@
-// Package links signs links to its routes, which nothing checks. The oracle
+// Package signedlinks signs links to its routes, which nothing checks. The oracle
 // builds each link of Cases, changes it, and follows it.
-package links
+package signedlinks
 
 import (
 	"context"
