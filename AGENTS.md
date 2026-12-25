@@ -39,7 +39,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `keyvalue` | The application area's analyzer of the keys and values that `log.With` and `tracing.Start` are given. Its reports are in our words. It is an analyzer of its own since it reads the arguments of one call, as `go vet`'s check of `log/slog` does, which doesn't know these functions |
 | `searchmodel` | The search area's analyzer of the models that `laravel.Options.Searchable` lists: those that stop the boot, and those with a `SearchIndexed` that a search ignores, in our words |
 | `searchquery` | The search area's analyzer of searches. It is an analyzer of its own since a mistake there fails one call, not the boot, and since it doesn't see the list. Its report of a limit is in our words. The checks of a search's lists and numbers that are planned belong here |
-| `aiagent` | The AI area's analyzer of the chains of agents, prompts, and media: a setting that nothing reads or that a later call undoes, a setting of a conversation that isn't stored, and a sub-agent whose tool needs an approval. Its reports are in our words |
+| `aiagent` | The AI area's analyzer of the chains of agents, prompts, and media: a setting that nothing reads or that a later call undoes, a setting of a conversation that isn't stored, a sub-agent whose tool needs an approval, a `StepCountIs` above the limit of steps, and a threshold above 1. Its reports are in our words |
 | `aischema` | The AI area's analyzer of the types that a model answers with: an `enum` that no answer passes, or that keeps spaces. Its reports are in our words. It is an analyzer of its own since it reads types and tags, not calls |
 | `appcontext` | The analyzer of the contexts that have no application. It belongs to no area: one analyzer checks the functions of every package of the framework, so that no area's repeats it |
 | `notification` | The events area's analyzer of notifications: those that panic when they are sent. It takes the name of the framework's package, and other checks of notifications belong here too. Those of events, broadcasting, and mail go to analyzers of their own |
@@ -147,8 +147,9 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/search/chain` | A search read as a whole, from `search.Query` to the method that runs it, with what each `When` adds |
 | `internal/search/rank` | The check of the options for a search's ranking, such as `Semantic` and `MinSimilarity`, against each other and against the terms |
 | `internal/search/limit` | The check of a limit that a paginator ignores |
-| `internal/ai/chain` | The checks of one chain of calls: `Timeout`, `Provider` with `Failover`, and `Meta` and `ConversationTitle`. A test fails when the framework begins to read the timeout of a run |
+| `internal/ai/chain` | The checks of one chain of calls: `Timeout`, `Provider` with `Failover`, `Meta` and `ConversationTitle`, and `StepCountIs` with `MaxSteps`. A test fails when the framework begins to read the timeout of a run |
 | `internal/ai/subagent` | The check of the agent that `ai.AgentTool` is given |
+| `internal/ai/threshold` | The check of the thresholds above 1 |
 | `internal/ai/enum` | The framework's walk over a type that it makes a schema of, mirrored, and the check of each `enum` |
 | `internal/ai/kept` | Whether an agent, a prompt, or a tool is certain to keep the schema that it is made with: it follows the value through its package |
 | `internal/appcontext/table` | The functions and methods of the framework that panic for a context without the application, and the name that each panic gives. `unbound.go` holds the methods that do so only on a receiver without an application, such as a query of `db.Table`, with what makes and gives such receivers. A test makes the tables from the framework's source, and `go test ./internal/appcontext/table -args -update` writes them. The oracle needs a call of each entry |

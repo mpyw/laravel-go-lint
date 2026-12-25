@@ -11581,6 +11581,30 @@ control --in-place "a close that the oracle sees has no want" testdata/infra/clo
     sh -c 'cd testdata && go test -count=1 -run TestAClosedClientFailsEveryLaterCommand ./oracle'
 
 # The aiagent and aischema analyzers, and the streams of backgroundctx.
+control "a limit of MaxSteps isn't read" internal/ai/chain/chain.go \
+    's/case c\.name\(\) == "MaxSteps" && limit == nil:/case c.name() == "MaxStepz" \&\& limit == nil:/' \
+    go test -count=1 ./aiagent
+control "a repair adds no step" internal/ai/chain/chain.go \
+    's/\n\t\t\tmost\+\+/\n\t\t\tmost += 0/' \
+    go test -count=1 ./aiagent
+control "another condition stops nothing" internal/ai/chain/chain.go \
+    's/(n, ok := counted\(info, condition\)\n\t\tif !ok \{\n\t\t\t)return/$1continue/' \
+    go test -count=1 ./aiagent
+control "a count that equals the limit fails" internal/ai/chain/chain.go \
+    's/least <= most/least < most/' \
+    go test -count=1 ./aiagent
+control "a threshold of 1 is never passed" internal/ai/threshold/threshold.go \
+    's/token\.GTR, constant\.MakeInt64\(1\)/token.GEQ, constant.MakeInt64(1)/' \
+    go test -count=1 ./aiagent
+control "a tag of any field is read" internal/ai/threshold/threshold.go \
+    's/; !ok \|\| basic\.Info\(\)&types\.IsBoolean == 0 \{/; !ok \&\& basic != nil {/' \
+    go test -count=1 ./aiagent
+control "a tag without a question is read" internal/ai/threshold/threshold.go \
+    's/ \|\| strings\.TrimSpace\(tag\.Get\("ask"\)\) == ""//' \
+    go test -count=1 ./aiagent
+control "a field that JSON skips is asked" internal/ai/threshold/threshold.go \
+    's/name == "-" \{/name == "none" {/' \
+    go test -count=1 ./aiagent
 control "a Timeout of a tool is read by nothing" internal/ai/chain/chain.go \
     's/if c\.of != "Definition" && c\.of != "Pending" \{/if false {/' \
     go test -count=1 ./aiagent
