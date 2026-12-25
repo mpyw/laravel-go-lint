@@ -4,7 +4,7 @@
 //	{Name: "2026_11_10_160000_index_posts_slug", Run: indexPostsSlug}
 //
 // where indexPostsSlug calls table.Index("slug").Online(). The framework writes
-// create index concurrently for PostgreSQL (db/schema_grammar.go:333), which
+// create index concurrently for PostgreSQL (db/schema_grammar.go:311), which
 // refuses that in a transaction. The other databases get a plain index, so a test
 // on SQLite passes, and the migration fails when it is deployed.
 package online

@@ -4,7 +4,7 @@
 //	[]laravel.Seeder{{Name: "users", Run: users}, {Name: "users", Run: teams}}
 //
 // A run of db:seed runs each name once, and laravel.CallSeeder and App.Seed find
-// the first of a name (laravel/seed.go:135, :236). The framework says nothing.
+// the first of a name (laravel/seed.go:134, :233). The framework says nothing.
 package seeders
 
 import (
