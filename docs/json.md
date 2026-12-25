@@ -816,19 +816,6 @@ A job without a `Handle` method that the queue can call has no report here. The 
 
 The cases are in the packages of [`testdata/json`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/json).
 
-## How it is checked
-
-| Check | What it shows |
-| --- | --- |
-| [Dispatches](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/json_test.go) | The oracle dispatches each case on an application that lists the job. One with a report must fail as the queue encodes it, at the type and for the reason that the report names. Each other must be dispatched and run. |
-| [Random types](https://github.com/mpyw/laravel-go-lint/blob/main/internal/json/encode/encode_test.go) | Types made at random, and one for each rule, are given to `encoding/json/v2` with many values. When the analyzer finds a field, each value must fail, at that type and for that reason. When it finds none, the zero value must encode. So a Go version that changes a rule fails this check. |
-| [Reading back](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/json_back_test.go) | The oracle runs each job and each workflow on an application that stores it and reads it back. One with a report must fail where the report says, or run without the field that it names. Each other must run whole. |
-| [Random types, decoded](https://github.com/mpyw/laravel-go-lint/blob/main/internal/json/decode/decode_test.go) | The same as above for the types that can't be decoded: each value must encode, and then fail to decode at that type. |
-| [Lean proofs](https://github.com/mpyw/laravel-go-lint/blob/main/proof/LaravelGoLint/Json/Encode.lean) | No value of a type that the analyzer reports can be encoded, and some value of each other type can. |
-| [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
-
-The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family Y.
-
 ## What is still planned
 
 - A queued message value that can't encode

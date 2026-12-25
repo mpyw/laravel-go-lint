@@ -593,16 +593,6 @@ func log(r *web.Request) *web.Response {
 
 A test file isn't read, since a test may call a check only to see it panic. Nor is a check that is called through a variable or an interface. A nil check of the user in an `auth.Ability` isn't reported: such an ability never runs for a guest, so the guest is refused, and whether an `auth.GuestAbility` is right depends on who may do it. The cases are in [`unenforced.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unenforced.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unsure.go).
 
-## How it is checked
-
-The cases of `modelcolumn` are in [`column.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/column/column.go), which the oracle runs against the framework, and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/column/unsure.go). For each provider, the oracle builds an application and checks a login in a request.
-
-The oracle runs each case of `authuser` in three requests: without a guard, as a guest, and as a logged-in user. One with a report must panic in all three, on the type that the report names. One without a report must not panic when there is a guard. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/auth/usertype/usertype_test.go) holds the list of functions that read the user to the framework's source.
-
-The oracle runs each case of `authresult` as a member whom the check refuses. The code after a reported check must run. After the change that the report names, it must run for the owner, and not for that member.
-
-The checks every area has are in [How it is checked](../README.md#how-it-is-checked).
-
 ## What is still planned
 
 - `auth.Session[U]` where there is no session
