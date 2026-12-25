@@ -9840,6 +9840,40 @@ control "the program that go test writes is the user's" internal/program/program
 control "a loop adds a single middleware" internal/app/stack/stack.go \
     's/if !repeats\(stack\) \{/if true {/' \
     go test -count=1 ./middlewarestack
+# middleware.HandleCORS that lets other sites in.
+control "a CORS middleware that is only taken out is reported" internal/app/cors/cors.go \
+    's/"Replace": true, /"Replace": true, "Remove": true, /' \
+    go test -count=1 ./middlewarestack
+control "a CORS middleware under a condition is reported" internal/app/cors/cors.go \
+    's/ \|\| conditional\(stack\)//' \
+    go test -count=1 ./middlewarestack
+control "a CORS middleware after a return is reported" internal/app/cors/cors.go \
+    's/if returns\(stmt\) \{/if false && returns(stmt) {/' \
+    go test -count=1 ./middlewarestack
+control "a CORS middleware in a test is reported" internal/app/cors/cors.go \
+    's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./middlewarestack
+control "CORS with cookies needs no every origin" internal/app/cors/cors.go \
+    's/ && \(star \|\| none\) \{/ \&\& (star || none || true) {/' \
+    go test -count=1 ./middlewarestack
+control "CORS without cookies for every origin is reported" internal/app/cors/cors.go \
+    's/ && truth\(pass\.TypesInfo, credentials\.Value\)//' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern beside a star is reported" internal/app/cors/cors.go \
+    's/if star \{\n\t\treturn\n\t\}/_ = star/' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern with a dollar is reported" internal/app/cors/cors.go \
+    's/!s\.ends && //' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern of a port is reported" internal/app/cors/cors.go \
+    's/\[a-z0-9-\]\+\)\$`\)/[a-z0-9-]+)(:[0-9]+)?\$`)/' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern of a subdomain without a caret is reported" internal/app/cors/cors.go \
+    's/domain\.MatchString\(s\.text\) && //' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern with a caret is reported without one" internal/app/cors/cors.go \
+    's/!s\.starts && //' \
+    go test -count=1 ./middlewarestack
 control "a stack that is set through a pointer stays" internal/app/removed/removed.go \
     's/return target != nil \&\& stacks\([^\n]*/return false/' \
     go test -count=1 ./internal/app/stack

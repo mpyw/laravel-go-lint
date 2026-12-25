@@ -823,6 +823,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -858,6 +859,8 @@ func (Base) Run(context.Context, *console.Console) error { return nil }
 func push(context.Context, string) error { return nil }
 
 var _ = ai.Prompt
+
+var _ = regexp.MustCompile
 
 func configure(*laravel.Middleware) {}
 

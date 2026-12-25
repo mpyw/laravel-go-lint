@@ -56,6 +56,7 @@ Some analyzers use other words:
 | `authlookup` | The framework answers with the query's 404, which names no lookup |
 | `userpassword` | The framework stores the password as it is, and sends the hash, without a message |
 | `middlewarestack` | The framework runs both middleware, without a message |
+| `middlewarestack`, on CORS | The framework answers the other site with the headers that let it read, without a message |
 | `httpresult` | The request returns no error for a status such as 500 |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
