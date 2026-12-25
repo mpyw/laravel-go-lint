@@ -452,8 +452,10 @@ func Deferred(ctx context.Context, post *Post) {
 
 var (
 	shared = &Post{ID: 1}
-	// The value isn't in a statement.
-	_ = model.Update(context.Background(), shared, db.Values{"title": form.Title})
+	// The call isn't in a statement. It never runs, since the package is imported without an
+	// application.
+	never bool
+	_     = never && model.Update(context.Background(), shared, db.Values{"title": form.Title}) == nil
 )
 
 func (p *Post) name() string { return p.Title }
