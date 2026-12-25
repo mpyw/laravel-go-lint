@@ -45,6 +45,9 @@ func (m *Model) readMethods(reader *schema.Reader, s *schema.Model) {
 		if !found || builder != nil && builder.Usable() && !types.Identical(builder.Model, s.Model) {
 			m.problem(methodHint(name), wrong+"(q *model.Builder[%[3]s]) *model.Builder[%[3]s]", m.typ, name, s.Name)
 		}
+		if param := m.methodEmbedsBuilder(name); param != nil {
+			m.problem("", "a search on the database engine finds the rows that %s's %s leaves out, since the method takes a %s: declare it as func (%s) %[2]s(q *model.Builder[%[4]s]) *model.Builder[%[4]s]", m.typ, name, param, s.Name)
+		}
 	}
 	if name := "SearchEmbeddingDimensions"; !methodReturns(m.methodSignature(name), 0, types.Int) {
 		m.problem(methodHint(name), wrong+"() int", m.typ, name, s.Name)
@@ -81,6 +84,43 @@ func (m *Model) methodSignature(name string) *types.Signature {
 	}
 
 	return nil
+}
+
+// methodEmbedsBuilder returns the parameter of the method called name when it is a pointer
+// to a struct that embeds the model's builder, and the method returns the same. New takes
+// such a method (scopeOf, model/relation.go:604), and a sync calls it, but a search asks
+// for the one signature (indexedQuery, search/query.go:479), and says nothing when the
+// method has another.
+func (m *Model) methodEmbedsBuilder(name string) types.Type {
+	sig := m.methodSignature(name)
+	if sig.Params().Len() != 1 || sig.Results().Len() != 1 || !types.Identical(sig.Params().At(0).Type(), sig.Results().At(0).Type()) {
+		return nil
+	}
+	param := sig.Params().At(0).Type()
+	pointer, ok := param.Underlying().(*types.Pointer)
+	if !ok {
+		return nil
+	}
+	fields, ok := pointer.Elem().Underlying().(*types.Struct)
+	if !ok {
+		return nil
+	}
+	// Another embedded struct may have methods of the same names.
+	var embedded []*types.Var
+	for f := range fields.Fields() {
+		if f.Embedded() {
+			embedded = append(embedded, f)
+		}
+	}
+	if len(embedded) != 1 {
+		return nil
+	}
+	builder, ok := types.Unalias(embedded[0].Type()).(*types.Named)
+	if !ok || jobtype.Spell(builder) != "go.laravel.com/model.Builder" || !types.Identical(builder.TypeArgs().At(0), m.typ) {
+		return nil
+	}
+
+	return param
 }
 
 func methodStruct(t types.Type) bool {
