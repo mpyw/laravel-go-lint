@@ -19,6 +19,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/consolemarkup"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
+	"github.com/mpyw/laravel-go-lint/dbnotfound"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
 	"github.com/mpyw/laravel-go-lint/durationunit"
@@ -70,6 +71,7 @@ var All = []*analysis.Analyzer{
 	dbquery.Analyzer,
 	dbmigrate.Analyzer,
 	dbtransaction.Analyzer,
+	dbnotfound.Analyzer,
 	routetable.Analyzer,
 	builderresult.Analyzer,
 	routeurl.Analyzer,
