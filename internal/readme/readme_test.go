@@ -642,6 +642,8 @@ const appPreamble = `package %s
 import (
 	"context"
 	"flag"
+	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"strconv"
@@ -656,6 +658,7 @@ import (
 	"go.laravel.com/httpclient"
 	"go.laravel.com/log"
 	"go.laravel.com/model"
+	"go.laravel.com/routing"
 	"go.laravel.com/tracing"
 	"go.laravel.com/web"
 	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
@@ -685,9 +688,12 @@ var (
 	_     *db.DB
 	_     *httpclient.Client
 	_     model.Model
+	_     *routing.Router
 	_     *web.Request
 	_     *flag.FlagSet
 	_     = strconv.Itoa
+	_     = fmt.Sprint
+	_     io.Writer
 	_     os.Signal
 	_     = strings.Join
 	_     = slog.Int

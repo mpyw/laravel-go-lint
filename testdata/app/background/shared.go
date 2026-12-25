@@ -42,6 +42,12 @@ func Shared(r *web.Request, order *Order) {
 			return err
 		})
 	})
+	// This work starts at once, and may run before the commit.
+	_ = db.Transaction(r, func(tx context.Context) error {
+		laravel.Background(r, func(context.Context) error { return model.Create(tx, order) }) // want `^r bypasses the transaction opened with db\.Transaction; use tx instead \[outer-context\]$`
+
+		return nil
+	})
 	// The use that opens the transaction and the one in it are two edits.
 	r.Background(func(ctx context.Context) error {
 		return db.Transaction(r, func(tx context.Context) error { // want `^r is canceled once the response is sent, and this work may still run then, so db\.Transaction fails: use ctx instead$`

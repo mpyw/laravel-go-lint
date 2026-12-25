@@ -72,8 +72,9 @@ func Unsure(r *web.Request, n notifier, mailable mail.Mailable, order *Order) {
 	})
 	// The function that calls model.Create in store may run later, or never.
 	r.Background(func(ctx context.Context) error { return store(r) })
-	// The request is live when these run.
+	// The request is live when this runs.
 	_ = db.AfterCommit(r, func(ctx context.Context) error { return model.Create(r, order) })
+	// It is canceled here, unless the route has no timeout or the response is a stream.
 	laravel.OnFinish(r, func(ctx context.Context) error { return model.Create(r, order) })
 	// The work isn't a function literal.
 	work := func(ctx context.Context) error { return model.Create(r, order) }

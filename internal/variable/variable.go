@@ -13,8 +13,8 @@ import (
 
 // Changed reports whether code, such as a function's body, assigns v, assigns
 // the value it points to (*v = ...), which drops what was added before, or takes
-// v's address, which lets other code assign it.
-func Changed(info *types.Info, code ast.Node, v *types.Var) bool {
+// v's address, which lets other code assign it. It doesn't read the statements of but.
+func Changed(info *types.Info, code ast.Node, v *types.Var, but ...ast.Node) bool {
 	is := func(e ast.Expr) bool {
 		id, ok := ast.Unparen(e).(*ast.Ident)
 
@@ -22,6 +22,9 @@ func Changed(info *types.Info, code ast.Node, v *types.Var) bool {
 	}
 	found := false
 	ast.Inspect(code, func(n ast.Node) bool {
+		if slices.Contains(but, n) {
+			return false
+		}
 		switch n := n.(type) {
 		case *ast.AssignStmt:
 			found = found || slices.ContainsFunc(n.Lhs, func(e ast.Expr) bool {
@@ -43,12 +46,18 @@ func Changed(info *types.Info, code ast.Node, v *types.Var) bool {
 	return found
 }
 
+// Seen reports whether the name of v, written at pos, stands for v.
+func Seen(pass *analysis.Pass, v *types.Var, pos token.Pos) bool {
+	_, seen := pass.Pkg.Scope().Innermost(pos).LookupParent(v.Name(), pos)
+
+	return seen == v
+}
+
 // Names reports whether the name of the parameter id, written at pos in code, stands for
 // what the parameter was given: it has a name that can be used, no other variable has
 // that name there, and code doesn't change it.
 func Names(pass *analysis.Pass, code ast.Node, id *ast.Ident, pos token.Pos) bool {
 	v := pass.TypesInfo.Defs[id].(*types.Var)
-	_, seen := pass.Pkg.Scope().Innermost(pos).LookupParent(id.Name, pos)
 
-	return seen == v && !Changed(pass.TypesInfo, code, v)
+	return Seen(pass, v, pos) && !Changed(pass.TypesInfo, code, v)
 }

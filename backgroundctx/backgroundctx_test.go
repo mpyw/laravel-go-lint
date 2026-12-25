@@ -12,13 +12,10 @@ import (
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
 )
 
-func TestAnalyzer(t *testing.T) {
-	analysistest.Run(t, testdata(t), backgroundctx.Analyzer, "example.com/app/app/outlived")
-}
-
 // TestOneMistakeHasOneReport runs dbtransaction too. backgroundctx leaves some uses
 // of a context to it, so an upgrade of txbypass that drops one of those reports, or
-// adds one beside a report of backgroundctx, fails here.
+// adds one beside a report of backgroundctx, fails here. The package outlived has the
+// reports of backgroundctx only.
 func TestOneMistakeHasOneReport(t *testing.T) {
 	both := &analysis.Analyzer{
 		Name:      "both",
@@ -33,7 +30,7 @@ func TestOneMistakeHasOneReport(t *testing.T) {
 			return dbtransaction.Analyzer.Run(pass)
 		},
 	}
-	analysistest.Run(t, testdata(t), both, "example.com/app/app/background")
+	analysistest.Run(t, testdata(t), both, "example.com/app/app/background", "example.com/app/app/outlived")
 }
 
 func testdata(t *testing.T) string {
