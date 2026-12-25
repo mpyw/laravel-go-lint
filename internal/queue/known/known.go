@@ -99,6 +99,16 @@ func Workflows(pass *analysis.Pass, values []dispatch.Value) []dispatch.Value {
 	return report(pass, values, pass.ResultOf[Analyzer].(Reports).Workflows)
 }
 
+// Apart returns values without those that Jobs reports, whose error the framework gives
+// first.
+func Apart(pass *analysis.Pass, values []dispatch.Value) []dispatch.Value {
+	found := pass.ResultOf[Analyzer].(Reports).Jobs
+
+	return slices.DeleteFunc(values, func(value dispatch.Value) bool {
+		return slices.ContainsFunc(found.Diagnostics, func(d analysis.Diagnostic) bool { return d.Pos == value.At.Pos() })
+	})
+}
+
 func report(pass *analysis.Pass, values []dispatch.Value, found Report) []dispatch.Value {
 	for _, d := range found.Diagnostics {
 		pass.Report(d)

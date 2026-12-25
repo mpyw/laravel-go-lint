@@ -66,7 +66,7 @@ func Fix(pass *analysis.Pass, t types.Type, name, source, it, change string) str
 	spell := func(t types.Type) string { return types.TypeString(t, (*types.Package).Name) }
 	declarer := Declarer(Method(Addressed(t), name))
 	switch {
-	case types.Identical(declarer, t) && hint.Editable(pass, t):
+	case sameName(declarer, t) && hint.Editable(pass, t):
 	case hint.Editable(pass, declarer) && !types.IsInterface(declarer):
 		it = "the " + name + " method of " + spell(declarer)
 	case hint.Editable(pass, t) && source != "":
@@ -76,6 +76,15 @@ func Fix(pass *analysis.Pass, t types.Type, name, source, it, change string) str
 	}
 
 	return fmt.Sprintf(change, it)
+}
+
+// sameName reports whether the declaration of t is that of declarer. A generic type and the
+// receiver of its method have type parameters of their own, and aren't identical.
+func sameName(declarer, t types.Type) bool {
+	named, ok := declarer.(*types.Named)
+	other, also := types.Unalias(t).(*types.Named)
+
+	return ok && also && named.Obj() == other.Obj()
 }
 
 // Redeclare is the Fix of an optional method called name of t, whose signature isn't the one
@@ -203,6 +212,21 @@ func IsWorkflow(t types.Type) bool {
 	last := sig.Results().Len() - 1
 
 	return list(sig.Params()) == "*go.laravel.com/workflow.Run" && (last == 0 || last == 1) && Spell(sig.Results().At(last).Type()) == "error"
+}
+
+// Text writes t for a report, with the name of its package. A generic type has only
+// the names of its type parameters, as in commands.Prune[T].
+func Text(t types.Type) string {
+	if named, ok := t.(*types.Named); ok && named.TypeArgs() == nil && named.TypeParams().Len() > 0 {
+		var args []types.Type
+		for param := range named.TypeParams().TypeParams() {
+			args = append(args, param)
+		}
+		// Without validation, it returns no error.
+		t, _ = types.Instantiate(nil, named, args, false)
+	}
+
+	return types.TypeString(t, (*types.Package).Name)
 }
 
 // Name returns the name of t with its package's path, as in
