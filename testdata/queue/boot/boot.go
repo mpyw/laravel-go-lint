@@ -264,8 +264,11 @@ func (Debounced) JobOptions() queue.Options {
 	return queue.Options{Unique: false, UniqueFor: 0, DebounceFor: time.Minute}
 }
 
-// DebounceID returns a number. The framework never calls it, and says nothing.
+// DebounceID returns a number. The framework never calls it, and says nothing. The
+// package calls it, so it has no report either.
 func (Debounced) DebounceID() int { return 1 }
+
+var _ = Debounced{}.DebounceID()
 
 // Handle runs the job.
 func (Ignored) Handle(context.Context) error { return nil }

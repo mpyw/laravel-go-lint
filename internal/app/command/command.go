@@ -149,7 +149,7 @@ type checker struct {
 // call it itself. A command of a test is no reason to report code outside the tests.
 func (c checker) command(declared *types.TypeName) {
 	t := types.NewPointer(declared.Type())
-	name := nameOf(declared.Type())
+	name := jobtype.Text(declared.Type())
 	for _, m := range methods {
 		fn := jobtype.Method(t, m.name)
 		if fn == nil || fn.Pkg() != c.Pkg || c.inTest(declared) && !c.inTest(fn) {
@@ -170,7 +170,7 @@ func (c checker) command(declared *types.TypeName) {
 				continue
 			}
 			if field := binding.Lost(c.TypesInfo, decl); field != nil {
-				c.once(field, "Run never sees the option in %s, since the Flags method of %s has a value receiver and fills a copy: change the receiver of Flags to *%s, and list a pointer to the command", types.ExprString(field), name, nameOf(fn.Origin().Signature().Recv().Type()))
+				c.once(field, "Run never sees the option in %s, since the Flags method of %s has a value receiver and fills a copy: change the receiver of Flags to *%s, and list a pointer to the command", types.ExprString(field), name, jobtype.Text(fn.Origin().Signature().Recv().Type()))
 			}
 		}
 	}
@@ -226,7 +226,7 @@ func (c checker) listed() {
 					continue
 				}
 				if m.signature != "() bool" || c.asks(jobtype.Method(types.NewPointer(t), m.name)) {
-					c.ReportRangef(value, "the framework never calls the %s method of %s, since it has a pointer receiver and the command is a value, so %s: list a *%s instead", m.name, nameOf(t), m.without, nameOf(t))
+					c.ReportRangef(value, "the framework never calls the %s method of %s, since it has a pointer receiver and the command is a value, so %s: list a *%s instead", m.name, jobtype.Text(t), m.without, jobtype.Text(t))
 				}
 			}
 		}
@@ -265,18 +265,3 @@ func (c checker) once(at analysis.Range, format string, args ...any) {
 type object struct{ types.Object }
 
 func (o object) End() token.Pos { return o.Pos() + token.Pos(len(o.Name())) }
-
-// nameOf writes t for a report, with the name of its package. A generic type has only
-// the names of its type parameters, as in commands.Prune[T].
-func nameOf(t types.Type) string {
-	if named, ok := t.(*types.Named); ok && named.TypeArgs() == nil && named.TypeParams().Len() > 0 {
-		var args []types.Type
-		for param := range named.TypeParams().TypeParams() {
-			args = append(args, param)
-		}
-		// Without validation, it returns no error.
-		t, _ = types.Instantiate(nil, named, args, false)
-	}
-
-	return types.TypeString(t, (*types.Package).Name)
-}

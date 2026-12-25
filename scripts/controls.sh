@@ -344,7 +344,7 @@ control "the text of any route goes in a slack.Route" internal/event/route/route
     's/c\.Name == "slack" && //' \
     go test -count=1 ./notification
 control "a report on a method names only the event that embeds it" internal/queue/jobtype/jobtype.go \
-    's/case types\.Identical\(declarer, t\) &&/case declarer != nil \&\&/' \
+    's/case sameName\(declarer, t\) &&/case declarer != nil \&\&/' \
     go test -count=1 ./event
 control "a pointer declares the methods with a pointer receiver" internal/queue/jobtype/jobtype.go \
     's/(func Declarer[^\n]*\n[^\n]*\n[^\n]*; ok) \{/$1 \&\& false {/' \
@@ -5576,6 +5576,185 @@ control --in-place "a release that the job survives has a want" testdata/queue/r
 control "the words of a release need a row in SITES.md" internal/sites/sites_test.go \
     's/"released", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# Options of a job or a workflow with another signature, callbacks without the method of
+# their place, and what a workflow does while a task is outstanding, both analyzers.
+control "a JobOptions that gives anything is meant for the framework" internal/queue/optional/optional.go \
+    's/return false\n\}\n\n\/\/ anySignature/return true\n}\n\n\/\/ anySignature/' \
+    go test -count=1 ./queuejob
+control "a JobOptions that takes the options has a purpose of its own" internal/queue/optional/optional.go \
+    's/\{sig\.Params\(\), sig\.Results\(\)\}/{sig.Results()}/' \
+    go test -count=1 ./queuejob
+control "a JobOptions that gives a workflow's options has a purpose of its own" internal/queue/optional/optional.go \
+    's/, \"go\.laravel\.com\/workflow\.Options\":/:/' \
+    go test -count=1 ./queuejob
+control "a pointer to the options is another type" internal/queue/optional/optional.go \
+    's/\"\*\[\]\"\)/\"\")/' \
+    go test -count=1 ./queuejob
+control "a DebounceID that gives a number has a purpose of its own" internal/queue/optional/optional.go \
+    's/\{\"DebounceFor\"\}, anySignature/{\"DebounceFor\"}, nil/' \
+    go test -count=1 ./queuejob
+control "a test's job names a report outside the tests" internal/queue/optional/optional.go \
+    's/dispatch\.InTest\(pass, typ\.Pos\(\)\) && !dispatch\.InTest\(pass, fn\.Pos\(\)\)/false/' \
+    go test -count=1 ./queuejob
+control "a test's job has no report" internal/queue/optional/optional.go \
+    's/ && !dispatch\.InTest\(pass, fn\.Pos\(\)\)//' \
+    go test -count=1 ./queuejob
+control "a job's method of another package is read" internal/queue/optional/optional.go \
+    's/fn\.Pkg\(\) != pass\.Pkg \|\| //' \
+    go test -count=1 ./queuejob
+control "a method that two jobs embed is reported twice" internal/queue/optional/optional.go \
+    's/ \|\| reported\[fn\] \{/ {/' \
+    go test -count=1 ./queuejob
+control "an ID of another signature is one that the options ask for" internal/queue/optional/optional.go \
+    's/m\.fields != nil && lacks\(pass, t, m\.fields\) \|\| jobtype/jobtype/' \
+    go test -count=1 ./queuejob
+control "a job's method that the package calls itself is reported" internal/queue/optional/optional.go \
+    's/ \|\| jobtype\.Called\(pass, fn\) \{/ {/' \
+    go test -count=1 ./queuejob
+control "a method with two mistakes keeps its pointer receiver" internal/queue/optional/optional.go \
+    's/if runs\(typ\.Type\(\)\) && /if false \&\& /' \
+    go test -count=1 ./queuejob
+control "the job of a pointer needs a value receiver" internal/queue/optional/optional.go \
+    's/if runs\(typ\.Type\(\)\) && /if /' \
+    go test -count=1 ./queuejob
+control "another name of a job is another job" internal/queue/optional/optional.go \
+    's/ \|\| typ\.IsAlias\(\)//' \
+    go test -count=1 ./queuejob
+control "a type that is no job has options" internal/queue/optional/optional.go \
+    's/ \|\| !runs\(types\.NewPointer\(typ\.Type\(\)\)\)//' \
+    go test -count=1 ./queuejob
+control "the method of a generic job is another type's" internal/queue/jobtype/jobtype.go \
+    's/named\.Obj\(\) == other\.Obj\(\)/named == other/' \
+    go test -count=1 ./queuejob
+control "a workflow's options of another signature have a purpose of their own" internal/queue/optional/optional.go \
+    's/(without a queue of its own\", nil), givesOptions/$1, nil/' \
+    go test -count=1 ./workflow
+control --in-place "a job's options that are never read have no want" testdata/queue/jobsignature/jobsignature.go \
+    's/(func \(Retried\) JobOptions[^\n]*\{) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMethodWithAnotherSignatureIsNeverCalled ./oracle'
+control --in-place "a workflow's options that are read have a want" testdata/queue/flowsignature/flowsignature.go \
+    's/(func \(Kept\) WorkflowOptions[^\n]*\{)/$1 \/\/ want `the WorkflowOptions method of flowsignature.Kept`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMethodWithAnotherSignatureIsNeverCalled ./oracle'
+control "a job given to a chain's Catch only lacks the method" internal/queue/callback/callback.go \
+    's/case job:/case false:/' \
+    go test -count=1 ./queuejob
+control "a callback with the method of its place is reported" internal/queue/callback/callback.go \
+    's/ \|\| jobtype\.Signature\(value\.Type, method\) != \"\"//' \
+    go test -count=1 ./queuejob
+control "a value that is no callback lacks a method" internal/queue/callback/callback.go \
+    's/!job && !handle\.IsCallback\(value\.Type\) \|\| //' \
+    go test -count=1 ./queuejob
+control "a callback's pointer has a method of any signature" internal/queue/callback/callback.go \
+    's/case slices\.Contains\(signatures, pointer\):/case pointer != \"\" || slices.Contains(signatures, pointer):/' \
+    go test -count=1 ./queuejob
+control "a chain fails for a callback that a batch refuses" internal/queue/callback/callback.go \
+    's/owner == \"Chain\"/owner == \"PendingBatch\"/' \
+    go test -count=1 ./queuejob
+control "a generic callback is told to declare a method" internal/queue/callback/callback.go \
+    's/ && jobtype\.Name\(t\) != \"\"//' \
+    go test -count=1 ./queuejob
+control "a chain's callback whose words aren't known is reported" internal/queue/callback/callback.go \
+    's/if words != \"\" \{\n\t\t\t\twords/if true {\n\t\t\t\twords/' \
+    go test -count=1 ./queuejob
+control "a batch's callback whose words aren't known is reported" internal/queue/callback/callback.go \
+    's/if words != \"\" \{\n\t\t\tpass/if true {\n\t\t\tpass/' \
+    go test -count=1 ./queuejob
+control "a batch says twice that its callback has no method" internal/queue/callback/callback.go \
+    's/if strings\.HasPrefix\(why, none\) \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a callback isn't told where it is given" internal/queue/dispatch/dispatch.go \
+    's/f\.found\[before\+i\]\.Taker = name/_ = i/' \
+    go test -count=1 ./queuejob
+control --in-place "a callback that a chain never runs has no want" testdata/queue/uncaught/uncaught.go \
+    's/(Catch\(Notify\{\}\)\.Dispatch\(ctx\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAChainNeverRunsACallbackWithoutACatch ./oracle'
+control --in-place "a callback that a chain runs has a want" testdata/queue/uncaught/uncaught.go \
+    's/(Catch\(Failed\{\}\)\.Dispatch\(ctx\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAChainNeverRunsACallbackWithoutACatch ./oracle'
+control --in-place "a batch that is refused has no want" testdata/queue/callback/callback.go \
+    's/(Finally\(Finished\{\}\)\.Dispatch\(ctx\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "the words of a chain's callback need a row in SITES.md" internal/sites/sites_test.go \
+    's/\"flowsignature\", \"uncaught\", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a sleep with an option has no name" internal/queue/outstanding/outstanding.go \
+    's/ && !r\.optioned\(n\)//' \
+    go test -count=1 ./workflow
+control "a task that was waited for is outstanding" internal/queue/outstanding/outstanding.go \
+    's/case \*ast\.Ident:\n\t\t\t\tover = r\.mentions\(n, t\)/case *ast.Ident:\n\t\t\t\tover = false/' \
+    go test -count=1 ./workflow
+control "a loop waits for no task in the pass before" internal/queue/outstanding/outstanding.go \
+    's/(case \*ast\.ForStmt, \*ast\.RangeStmt:\n\t\t\t\tover = )r\.mentions\(n, t\)/$1false/' \
+    go test -count=1 ./workflow
+control "a function that is called at once waits for no task" internal/queue/outstanding/outstanding.go \
+    's/(at another time\.\n\t\t\t\tover = )r\.mentions\(n, t\)/$1false/' \
+    go test -count=1 ./workflow
+control "a function literal sleeps where it is written" internal/queue/outstanding/outstanding.go \
+    's/case \*ast\.FuncLit, \*ast\.GoStmt/case *ast.GoStmt/' \
+    go test -count=1 ./workflow
+control "a deferred sleep runs where it is written" internal/queue/outstanding/outstanding.go \
+    's/, \*ast\.GoStmt, \*ast\.DeferStmt//' \
+    go test -count=1 ./workflow
+control "a goto starts the task that it jumps over" internal/queue/outstanding/outstanding.go \
+    's/(case \*ast\.LabeledStmt:\n\t\t\t\tover = )true/$1false/' \
+    go test -count=1 ./workflow
+control "the time of a sleep waits for no task" internal/queue/outstanding/outstanding.go \
+    's/over = r\.mentions\(n, t\)\n\t\t\t\tif !over/over = false\n\t\t\t\tif !over/' \
+    go test -count=1 ./workflow
+control "another variable holds the same run" internal/queue/outstanding/outstanding.go \
+    's/ \|\| on != t\.run/ || on == nil/' \
+    go test -count=1 ./workflow
+control "a sleep beside two tasks has two reports" internal/queue/outstanding/outstanding.go \
+    's/!over && !r\.reported\[n\]/!over/' \
+    go test -count=1 ./workflow
+control "a workflow with a name of its own has that of its type" internal/queue/outstanding/outstanding.go \
+    's/if own == nil \{/if own == nil || true {/' \
+    go test -count=1 ./workflow
+control "a workflow has the name that only its pointer gives" internal/queue/outstanding/outstanding.go \
+    's/fd == nil \|\| jobtype\.Signature\(t, method\) != \"\(\) string\"/fd == nil/' \
+    go test -count=1 ./workflow
+control "a workflow of a command has the path of its package" internal/queue/outstanding/outstanding.go \
+    's/if pass\.Pkg\.Name\(\) == \"main\" \{/if false {/' \
+    go test -count=1 ./workflow
+control "a job sleeps as a workflow does" internal/queue/outstanding/outstanding.go \
+    's/if !jobtype\.IsWorkflow\(t\) \|\| /if /' \
+    go test -count=1 ./workflow
+control "any method of a workflow is its Handle" internal/queue/outstanding/outstanding.go \
+    's/ \|\| fd\.Name\.Name != jobtype\.Handle//' \
+    go test -count=1 ./workflow
+control "a variable from before holds no task" internal/queue/outstanding/outstanding.go \
+    's/if v == nil && id\.Name != \"_\" \{/if false {/' \
+    go test -count=1 ./workflow
+control "a task beside another value is read" internal/queue/outstanding/outstanding.go \
+    's/ \|\| len\(statement\.Lhs\) != 1//' \
+    go test -count=1 ./workflow
+control "any operation of a run starts a task" internal/queue/outstanding/outstanding.go \
+    's/return task\{on, v\}, name == start/return task{on, v}, name != ""/' \
+    go test -count=1 ./workflow
+control "the statements of a case start no task" internal/queue/outstanding/outstanding.go \
+    's/\tcase \*ast\.CaseClause:\n\t\tstatements = n\.Body\n//' \
+    go test -count=1 ./workflow
+control "the statements of a select start no task" internal/queue/outstanding/outstanding.go \
+    's/\tcase \*ast\.CommClause:\n\t\tstatements = n\.Body\n//' \
+    go test -count=1 ./workflow
+control "a task with its type argument has no run" internal/queue/outstanding/outstanding.go \
+    's/fun = ast\.Unparen\(instance\.X\)/_ = instance/' \
+    go test -count=1 ./workflow
+control --in-place "a run that sleeps beside a task has no want" testdata/queue/concurrent/concurrent.go \
+    's/(func \(Dropped\) Handle[^}]*Sleep\(0\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a run that waits for its task has a want" testdata/queue/concurrent/concurrent.go \
+    's/(func \(Waited\) Handle[^}]*\}[^}]*Sleep\(0\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "a callback in the form that isn't listed has two reports" queuejob/queuejob.go \
+    's/known\.Apart\(pass, dispatch\.Callbacks\(pass\)\)/dispatch.Callbacks(pass)/' \
+    go test -count=1 ./queuejob
+control "a call that gives a sleep its arguments gives no name" internal/queue/outstanding/outstanding.go \
+    's/\treturn several\n/\treturn several \&\& false\n/' \
+    go test -count=1 ./workflow
+control "a workflow has the name of the type that it embeds" internal/queue/outstanding/outstanding.go \
+    's/ \|\| embedded\(pass, jobtype\.Declarer\(handle\)\)//' \
+    go test -count=1 ./workflow
 # A job or a workflow in a form that the application doesn't know, both analyzers.
 control "what a package dispatches isn't a fact" internal/queue/known/known.go \
     's/\t\tpass\.ExportPackageFact\(&Fact\{imported\}\)\n//' \
@@ -6745,7 +6924,7 @@ control "another name of a command is another command" internal/app/command/comm
     's/!declared\.IsAlias\(\) && //' \
     go test -count=1 ./consolecommand
 control "the receiver to change is the command that embeds it" internal/app/command/command.go \
-    's/nameOf\(fn\.Origin\(\)\.Signature\(\)\.Recv\(\)\.Type\(\)\)/name/' \
+    's/jobtype\.Text\(fn\.Origin\(\)\.Signature\(\)\.Recv\(\)\.Type\(\)\)/name/' \
     go test -count=1 ./consolecommand
 control "a method of another package is read" internal/app/command/command.go \
     's/ \|\| fn\.Pkg\(\) != c\.Pkg//' \
@@ -6756,7 +6935,7 @@ control "a test's command names a report outside the tests" internal/app/command
 control "a test's command has no report" internal/app/command/command.go \
     's/c\.inTest\(declared\) && !c\.inTest\(fn\)/c.inTest(declared)/' \
     go test -count=1 ./consolecommand
-control "a generic command is named with its constraints" internal/app/command/command.go \
+control "a generic command is named with its constraints" internal/queue/jobtype/jobtype.go \
     's/named\.TypeParams\(\)\.Len\(\) > 0/named.TypeParams().Len() > 9/' \
     go test -count=1 ./consolecommand
 control "a value's method that asks for nothing is reported" internal/app/command/command.go \
