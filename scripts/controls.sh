@@ -4172,7 +4172,7 @@ control "a parameter that is read in two ways is changed in one" internal/route/
     's/\(r\.Below \|\| r\.Func != read\.Func\)/r.Below/' \
     go test -count=1 ./routetable
 control "a parameter that the handler reads is meant by another read" internal/route/handler/handler.go \
-    's/if !slices\.ContainsFunc\(reader\.Reads, func\(r Read\) bool \{ return r\.Name == param \}\) && /if /' \
+    's/if !slices\.ContainsFunc\(reader\.Reads, func\(r reads\.Read\) bool \{ return r\.Name == param \}\) && /if /' \
     go test -count=1 ./routetable
 control "a read means the parameter of the last route" internal/route/handler/handler.go \
     's/ \|\| i > 0 && fits\[0\] != name \{/ || i < 0 {/' \
