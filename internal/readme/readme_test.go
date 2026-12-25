@@ -934,6 +934,33 @@ type setting struct {
 // example of shelves doesn't import it.
 var settings = map[string]setting{
 	"models.md": {modelsPreamble, map[string]string{
+		// The writes that go wrong are of a Post whose fields JSON names, which an
+		// application of the example's own deletes.
+		"r *web.Request": `package %s
+
+import (
+	"time"
+
+	"go.laravel.com"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+)
+
+type Post struct {
+	ID        int64      ` + "`json:\"id\"`" + `
+	Title     string     ` + "`json:\"title\"`" + `
+	DeletedAt *time.Time ` + "`json:\"-\"`" + `
+}
+
+var (
+	_ = laravel.Options{Logger: nil}
+	_ = date.Now
+	_ = db.Values{}
+	_ = model.Query[Post]
+)
+`,
 		// The method is declared on a Post of the example's own.
 		"scope=Featured": "package %s\n\nimport \"go.laravel.com/model\"\n\nvar _ model.Model\n",
 		"func (Land)": `package %s

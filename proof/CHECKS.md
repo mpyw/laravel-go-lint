@@ -22,6 +22,7 @@ Some analyzers use other words:
 | --- | --- |
 | `builderresult` | The framework ignores the call, without a message |
 | `keyvalue` | The framework names the value `!BADKEY`, without a message |
+| `modelwrite` | The framework writes nothing, writes what the request says, or removes the row, without a message |
 | `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
 | `event` | The framework ignores the method or the listener, without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
@@ -63,6 +64,9 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
 | A value that `keyvalue` reports | Give it the key `!BADKEY`, where a later value may replace it |
+| An update that `modelwrite` reports | Return no error, and leave the row with another value than the model has |
+| A request that `modelwrite` reports | Store, change, or delete the row whose ID it sends |
+| A delete that `modelwrite` reports | Remove the row, though it has a `deleted_at` |
 | A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
 | A release that `queuejob` reports | Fail the job before it runs again |
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
@@ -165,6 +169,8 @@ One more check keeps the schemas honest:
 | Check | What it shows |
 | --- | --- |
 | The schema oracle, [`internal/model/schema/oracle_test.go`](../internal/model/schema/oracle_test.go) | Random struct types, read by the framework and by the analyzers, give the same panic or the same columns |
+
+[The oracle](../testdata/oracle/model_write_test.go) runs each case of `modelwrite`, and reads the rows afterwards. A case without a report must have the row that its model has, or must not write the row 7 that the request asks for. [A test](../internal/model/trash/trash_test.go) runs the analyzer on an application for each way to set `deleted_at`, and each way to only read it.
 
 The analyzers also ran over the framework's own repository at `v0.5.0`. Its other packages, tests included, call the functions and methods of `model` in 238 places, and none gives a report. The `model` package's own tests give 65, each one inside a test that expects that panic.
 

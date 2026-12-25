@@ -71,6 +71,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Models](docs/models.md) | [`modelrelation`](docs/models.md#modelrelation) | Relationship names that the model doesn't have |
 | | [`modelcolumn`](docs/models.md#modelcolumn) | Column names that the model doesn't have |
 | | [`modeltag`](docs/models.md#modeltag) | Wrong `model` and `db` struct tags |
+| | [`modelwrite`](docs/models.md#modelwrite) | Updates that write nothing, IDs that a client chooses, and deletes that aren't soft |
 | [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
 | | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
 | [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the query builder, the database, or the driver refuses |

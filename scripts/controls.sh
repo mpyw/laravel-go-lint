@@ -7639,6 +7639,265 @@ control "a middleware on the routes page takes a handler as next" docs/routes.md
 control "the words of keyvalue need a row in SITES.md" internal/sites/sites_test.go \
     's/"bound", "paired", /"bound", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The writes of models, the modelwrite analyzer.
+control "any function of three arguments is Update" internal/model/held/held.go \
+    's/fn\.FullName\(\) != "go\.laravel\.com\/model\.Update" \|\| //' \
+    go test -count=1 ./modelwrite
+control "one call gives the arguments of Update" internal/model/held/held.go \
+    's/ \|\| len\(call\.Args\) != 3//' \
+    go test -count=1 ./modelwrite
+control "a deferred Update compares at once" internal/model/held/held.go \
+    's/case \*ast\.DeferStmt, \*ast\.GoStmt:/case *ast.GoStmt:/' \
+    go test -count=1 ./modelwrite
+control "an Update in a goroutine compares at once" internal/model/held/held.go \
+    's/case \*ast\.DeferStmt, \*ast\.GoStmt:/case *ast.DeferStmt:/' \
+    go test -count=1 ./modelwrite
+control "a test may not show that Update does nothing" internal/model/held/held.go \
+    's/push \&\& !dispatch\.InTest\(pass, n\.Pos\(\)\)/push || dispatch.InTest(pass, n.Pos())/' \
+    go test -count=1 ./modelwrite
+control "a model with an Updating hook is compared" internal/model/held/held.go \
+    's/ \|\| has\(pointer\.Elem\(\), "Updating"\)//' \
+    go test -count=1 ./modelwrite
+control "a secret isn't written again" internal/model/held/held.go \
+    's/has\(t, "UsesPreviousKey"\) \|\| //' \
+    go test -count=1 ./modelwrite
+control "an optional value is compared as it is" internal/model/held/held.go \
+    's/ \|\| has\(t, "OptionalValue"\)//' \
+    go test -count=1 ./modelwrite
+control "the field of another model is the model's" internal/model/held/held.go \
+    's/ \&\& same\(f\.info, selector\.X, f\.model\)//' \
+    go test -count=1 ./modelwrite
+control "any field of the model is the column's" internal/model/held/held.go \
+    's/ok \&\& f\.info\.Uses\[selector\.Sel\] == f\.of/ok/' \
+    go test -count=1 ./modelwrite
+control "a column in a variable is known" internal/model/held/held.go \
+    's/key != nil \&\& //' \
+    go test -count=1 ./modelwrite
+control "a value that starts with the model stays the same" internal/model/held/held.go \
+    's/ \|\| rootOf\(f\.info, value\) == f\.root//' \
+    go test -count=1 ./modelwrite
+control "a value that is added to the field is the field's" internal/model/held/held.go \
+    's/ \|\| assignment\.Tok != token\.ASSIGN//' \
+    go test -count=1 ./modelwrite
+control "a value stays the same when something else is assigned" internal/model/held/held.go \
+    's/!ok \|\| !same\(f\.info, selector\.X, f\.model\) \|\| !same/!ok || !same/' \
+    go test -count=1 ./modelwrite
+control "a call changes no value" internal/model/held/held.go \
+    's/ \|\| !same\(f\.info, assignment\.Rhs\[i\], assignment\.Rhs\[i\]\)//' \
+    go test -count=1 ./modelwrite
+control "a loop makes its call first" internal/model/held/held.go \
+    's/\.\(\*ast\.ForStmt\); ok \{/.(*ast.ForStmt); ok \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a case that makes the call is one of its statements" internal/model/held/held.go \
+    's/max\(0, (slices\.IndexFunc\(.*?\}\))\)\]/$1]/' \
+    go test -count=1 ./modelwrite
+control "a case has no statements" internal/model/held/held.go \
+    's/\t\t\tstatements = n\.Body\n/\t\t\tstatements = n.Body[:0]\n/' \
+    go test -count=1 ./modelwrite
+control "a fix is given though the slug reads the field" internal/model/held/held.go \
+    's/read = read \|\| assignments > 0 \&\& f\.is\(n\)/read = read || false/' \
+    go test -count=1 ./modelwrite
+control "a fix is given though a function reads the model" internal/model/held/held.go \
+    's/read = read \|\| assignments > 0 \&\& f\.info\.Uses\[n\] == f\.root/read = read || false/' \
+    go test -count=1 ./modelwrite
+control "the first assignment reads the field once it is assigned" internal/model/held/held.go \
+    's/skipped\[e\] = true/skipped[e] = false/' \
+    go test -count=1 ./modelwrite
+control "an increment reads nothing" internal/model/held/held.go \
+    's/read = read \|\| tok != token\.ASSIGN/read = read || tok == token.ILLEGAL/' \
+    go test -count=1 ./modelwrite
+control "one of two assignments is removed" internal/model/held/held.go \
+    's/assignments > 1 \&\& fix == variable/assignments > 1/' \
+    go test -count=1 ./modelwrite
+control "two assignments can't be replaced" internal/model/held/held.go \
+    's/ \|\| assignments > 1 \&\& fix == variable//' \
+    go test -count=1 ./modelwrite
+control "another value of the call reads nothing" internal/model/held/held.go \
+    's/n\.Pos\(\) >= call\.End\(\)/n.Pos() >= call.Pos()/' \
+    go test -count=1 ./modelwrite
+control "a channel gives one value" internal/model/held/held.go \
+    's/ \&\& a\.Op != token\.ARROW//' \
+    go test -count=1 ./modelwrite
+control --in-place "a value that is lost has no want" testdata/model/held/held.go \
+    's/ \/\/ want `leaves votes as it is`//' \
+    sh -c 'cd testdata && go test -count=1 -run TestUpdateLeavesAValueThatTheModelHolds ./oracle'
+control --in-place "a value that is written has a want" testdata/model/held/held.go \
+    's/(\n\ttitle := form\.Title\n\n\t\treturn model\.Update\(ctx, post, db\.Values\{"title": title\}\))/$1 \/\/ want `leaves`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestUpdateLeavesAValueThatTheModelHolds ./oracle'
+control "a rule for any field is one for the ID" internal/model/bound/bound.go \
+    's/ \&\& names\(decl, "ID"\)//' \
+    go test -count=1 ./modelwrite
+control "a rule for the ID doesn't count" internal/model/bound/bound.go \
+    's/ \|\| pass\.ImportObjectFact\(method, \&Ruled\{\}\)/ || method == nil/' \
+    go test -count=1 ./modelwrite
+control "a Creating hook changes no ID" internal/model/bound/bound.go \
+    's/name == "Creating" \|\| //' \
+    go test -count=1 ./modelwrite
+control "a test may not send an ID" internal/model/bound/bound.go \
+    's/push \&\& !dispatch\.InTest\(pass, n\.Pos\(\)\)/push || dispatch.InTest(pass, n.Pos())/' \
+    go test -count=1 ./modelwrite
+control "a client may not make a UUID" internal/model/bound/bound.go \
+    's/ \|\| fresh \&\& !key\.numbered//' \
+    go test -count=1 ./modelwrite
+control "a new model is saved by mistake" internal/model/bound/bound.go \
+    's/ \|\| \(writers\[writer\]\.does == ""\) != fresh//' \
+    go test -count=1 ./modelwrite
+control "a request sets an ID that JSON hides" internal/model/bound/bound.go \
+    's/if tag == "-"/if tag == "?"/' \
+    go test -count=1 ./modelwrite
+control "an ID without a tag has no name" internal/model/bound/bound.go \
+    's/k\.name = field\.Name\(\)/k.name = ""/' \
+    go test -count=1 ./modelwrite
+control "the ID of an embedded struct is the field that holds it" internal/model/bound/bound.go \
+    's/ \|\| len\(index\) != 1//' \
+    go test -count=1 ./modelwrite
+control "one method is several" internal/model/bound/bound.go \
+    's/if len\(k\.methods\) > 1/if len(k.methods) > 0/' \
+    go test -count=1 ./modelwrite
+control "a parameter holds a loaded model" internal/model/bound/bound.go \
+    's/fresh, ok := origin\((.*?)\n\tif !ok \{/fresh, ok := origin($1\n\tif !ok \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a variable holds what it was declared with" internal/model/bound/bound.go \
+    's/isName \&\& info\.ObjectOf\(id\) == v/isName \&\& info.Defs[id] == v/' \
+    go test -count=1 ./modelwrite
+control "a variable holds what it gets later" internal/model/bound/bound.go \
+    's/n == nil \|\| n\.Pos\(\) >= call\.Pos\(\)/n == nil/' \
+    go test -count=1 ./modelwrite
+control "new gives a loaded model" internal/model/bound/bound.go \
+    's/if info\.Types\[e\.Fun\]\.IsBuiltin\(\)/if info.Types[e.Fun].IsBuiltin() \&\& false/' \
+    go test -count=1 ./modelwrite
+control "any function loads a model" internal/model/bound/bound.go \
+    's/return false, ours\(info, e\)/return false, ours(info, e) || true/' \
+    go test -count=1 ./modelwrite
+control "the framework changes the ID of a model that it is given" internal/model/bound/bound.go \
+    's/skipped\[argument\] = true/skipped[argument] = false/' \
+    go test -count=1 ./modelwrite
+control "the parent of a stored model is stored" internal/model/bound/bound.go \
+    's/ \&\& at\.model == i/ \&\& at.model >= 0/' \
+    go test -count=1 ./modelwrite
+control "a model that is stored before the request is read is stored after" internal/model/bound/bound.go \
+    's/ok \&\& after \&\& at\.model/ok \&\& at.model/' \
+    go test -count=1 ./modelwrite
+control "an ID that is set or looked at is the request's" internal/model/bound/bound.go \
+    's/unsure = n\.Sel\.Name == "ID" \|\| /unsure = /' \
+    go test -count=1 ./modelwrite
+control "a method changes no ID" internal/model/bound/bound.go \
+    's/after \&\& selection\.Kind\(\) != types\.FieldVal/after \&\& selection == nil/' \
+    go test -count=1 ./modelwrite
+control "a function of the program changes no ID" internal/model/bound/bound.go \
+    's/unsure = after \&\& info\.Uses\[n\] == v/unsure = after \&\& n == nil/' \
+    go test -count=1 ./modelwrite
+control "one call gives the bag and the model" internal/model/bound/bound.go \
+    's/if len\(arguments\) <= at/if len(arguments) < 0/' \
+    go test -count=1 ./modelwrite
+control "a method expression is given the model first" internal/model/bound/bound.go \
+    's/arguments := entry\.Args\(info, call\)/arguments := append(entry.Args(info, call)[:0:0], call.Args...)/' \
+    go test -count=1 ./modelwrite
+control --in-place "a request whose ID is stored has no want" testdata/model/requested/requested.go \
+    's/ \/\/ want `since JSON reads "id"`//' \
+    sh -c 'cd testdata && go test -count=1 -run TestARequestChoosesTheIDOfItsModel ./oracle'
+control --in-place "a request whose ID is dropped has a want" testdata/model/requested/requested.go \
+    's/(r\.Validate\[StorePost\]\(\))(\n\t\tif err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\tpost := )/$1 \/\/ want `reads`$2/' \
+    sh -c 'cd testdata && go test -count=1 -run TestARequestChoosesTheIDOfItsModel ./oracle'
+control "the framework is part of the program" internal/model/trash/trash.go \
+    's/if path := pass\.Pkg\.Path\(\); path == framework/if path := pass.Pkg.Path(); path == ""/' \
+    go test -count=1 ./internal/model/trash
+control "a package that sets deleted_at counts only for itself" internal/model/trash/trash.go \
+    's/fact\.Sets = fact\.Sets \|\| imported\.Sets/_ = imported.Sets/' \
+    go test -count=1 ./internal/model/trash
+control "a delete that two imports know of is two" internal/model/trash/trash.go \
+    's/if !seen\[d\.Place\] \{/if !seen[d.Place] || true {/' \
+    go test -count=1 ./internal/model/trash
+control "the user can change the code of another module" internal/model/trash/trash.go \
+    's/!hint\.Ours\(pass, types\.NewPackage\(d\.Package, ""\)\) \|\| //' \
+    go test -count=1 ./internal/model/trash
+control "each delete of a model is reported" internal/model/trash/trash.go \
+    's/ \|\| slices\.ContainsFunc\(below\[:i\], same\)//' \
+    go test -count=1 ./modelwrite
+control "only the first delete of a model is named" internal/model/trash/trash.go \
+    's/place \+= ", " \+ other\.Place/place += ""/' \
+    go test -count=1 ./modelwrite
+control "a test sets deleted_at" internal/model/trash/trash.go \
+    's/if !push \|\| dispatch\.InTest\(pass, n\.Pos\(\)\)/if !push || dispatch.InTest(pass, n.Pos()) \&\& false/' \
+    go test -count=1 ./modelwrite
+control "empty options make an application" internal/model/trash/trash.go \
+    's/ \&\& len\(n\.Elts\) > 0//' \
+    go test -count=1 ./internal/model/trash
+control "a Deleting hook keeps nothing" internal/model/trash/trash.go \
+    's/; hook != nil \{/; hook != nil \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a deleted_at under another name is a soft delete" internal/model/trash/trash.go \
+    's/ \&\& c\.Field\.Name\(\) == field//' \
+    go test -count=1 ./modelwrite
+control "a ForceDelete is a mistake" internal/model/trash/trash.go \
+    's/if forGood\.MatchString\(name\)/if forGood.MatchString(name) \&\& false/' \
+    go test -count=1 ./modelwrite
+control "the name of a job doesn't count" internal/model/trash/trash.go \
+    's/name \+= types\.ExprString\(/_ = types.ExprString(/' \
+    go test -count=1 ./modelwrite
+control "a function that names the column doesn't know it" internal/model/trash/trash.go \
+    's/found = found \|\| strings\.Contains\(n\.Value, column\)/found = found || n == nil/' \
+    go test -count=1 ./modelwrite
+control "a function that reads the field doesn't know it" internal/model/trash/trash.go \
+    's/found = found \|\| n\.Name == field/found = found || n == nil/' \
+    go test -count=1 ./modelwrite
+control "a name that is compared sets the column" internal/model/trash/trash.go \
+    's/if parent\.Op == token\.EQL \|\| parent\.Op == token\.NEQ/if parent.Op == token.EQL/' \
+    go test -count=1 ./internal/model/trash
+control "a case sets the column" internal/model/trash/trash.go \
+    's/\tcase \*ast\.CaseClause:\n\t\treturn false\n//' \
+    go test -count=1 ./internal/model/trash
+control "the JSON of a model sets the column" internal/model/trash/trash.go \
+    's/if parent\.Key == literal \&\& isField\(parent\.Value\) \&\& /if parent.Key == literal \&\& !isField(parent.Value) \&\& /' \
+    go test -count=1 ./internal/model/trash
+control "a value that is copied into db.Values isn't set" internal/model/trash/trash.go \
+    's/isField\(parent\.Value\) \&\& nameOf\(.*?db\.Values"/isField(parent.Value)/' \
+    go test -count=1 ./internal/model/trash
+control "Upsert reads the columns that it is given" internal/model/trash/trash.go \
+    's/ \&\& !slices\.Contains\(writers, fn\.Name\(\)\)//' \
+    go test -count=1 ./internal/model/trash
+control "a query that filters sets the column" internal/model/trash/trash.go \
+    's/if fn != nil \&\& fn\.Pkg\(\) != nil \&\& strings/if fn != nil \&\& fn.Pkg() == nil \&\& strings/' \
+    go test -count=1 ./internal/model/trash
+control "a text of SQL that reads sets the column" internal/model/trash/trash.go \
+    's/return !strings\.Contains\(text, " "\) \|\| /return strings.Contains(text, " ") || /' \
+    go test -count=1 ./internal/model/trash
+control "SQL without set doesn't set the column" internal/model/trash/trash.go \
+    's/\|deleted_at\\W\{0,2\}\\s\*=//' \
+    go test -count=1 ./internal/model/trash
+control "an insert doesn't set the column" internal/model/trash/trash.go \
+    's/set\|insert\|into\|/set|/' \
+    go test -count=1 ./internal/model/trash
+control "the address of a field sets nothing" internal/model/trash/trash.go \
+    's/return n\.Op == token\.AND/return n.Op == token.OR/' \
+    go test -count=1 ./internal/model/trash
+control "a sign takes the address of a field" internal/model/trash/trash.go \
+    's/return n\.Op == token\.AND/return n.Op != token.OR/' \
+    go test -count=1 ./internal/model/trash
+control "an assignment reads the field on its left" internal/model/trash/trash.go \
+    's/return slices\.ContainsFunc\(n\.Lhs/return !slices.ContainsFunc(n.Lhs/' \
+    go test -count=1 ./internal/model/trash
+control "a copy of the field in a literal sets it" internal/model/trash/trash.go \
+    's/ \&\& !isField\(n\.Value\) \&\& !info/ \&\& !info/' \
+    go test -count=1 ./internal/model/trash
+control "a nil in a literal sets the field" internal/model/trash/trash.go \
+    's/ \&\& !info\.Types\[n\.Value\]\.IsNil\(\)//' \
+    go test -count=1 ./internal/model/trash
+control "a part of the field isn't the field's" internal/model/trash/trash.go \
+    's/case \*ast\.SelectorExpr, \*ast\.StarExpr:/case *ast.StarExpr:/' \
+    go test -count=1 ./internal/model/trash
+control "what a field points to isn't the field's" internal/model/trash/trash.go \
+    's/case \*ast\.SelectorExpr, \*ast\.StarExpr:/case *ast.SelectorExpr:/' \
+    go test -count=1 ./internal/model/trash
+control --in-place "a delete that is reported removes no row" testdata/model/trashed/handlers/handlers.go \
+    's/func Clear\((.*?)\n\treturn model\.Destroy\[models\.Comment\]\(ctx, ids\.\.\.\)/func Clear($1\n\treturn model.Destroy[models.Comment](ctx, ids[:0]...)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestDeleteRemovesARowThatHasDeletedAt ./oracle'
+control "the models page shows a lost value in words the analyzer doesn't give" docs/models.md \
+    's/since it compares p\.Title with itself/since it compares p.Name with itself/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of modelwrite need a row in SITES.md" internal/sites/sites_test.go \
+    's/"held", "requested", "lost", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The application context.
 control "context.TODO isn't a start of a context" internal/appcontext/root/root.go \
     's/\t\"context\.TODO\": +true,\n//' \

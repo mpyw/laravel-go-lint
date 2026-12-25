@@ -3,7 +3,7 @@
 This file lists every invariant the analyzers rely on, with how each is checked.
 The rows start from an independent enumeration that did not read `proof/`.
 They are updated to the code on `main`, and grouped by family.
-The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, SE of the search area, `go.laravel.com/search`, O of the application area's background work, M of its services, prompts, commands, and keys and values, X of the context that every package of the framework takes, Z of the events area: the notifications of `go.laravel.com/notification`, the events of `go.laravel.com/event`, and the broadcast channels of `go.laravel.com/routing`, Y of the values that the framework stores as JSON, and SD of the infrastructure area: the paths of `go.laravel.com/storage` and the decimals of `go.laravel.com/numeric`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
+The families A to N are of the model area, `go.laravel.com/model`, P of the factory area, `go.laravel.com/factory`, T of the scheduling area, U of the auth area, `go.laravel.com/auth`, K of the validation area, `go.laravel.com/validation`, Q of the queries of `go.laravel.com/db`, R of the route area, `go.laravel.com/routing`, W of the web area, `go.laravel.com/web`, J of the jobs of `go.laravel.com/queue` and the workflows of `go.laravel.com/workflow`, SE of the search area, `go.laravel.com/search`, O of the application area's background work, M of its services, prompts, commands, and keys and values, MW of the writes of models that go wrong without a message, X of the context that every package of the framework takes, Z of the events area: the notifications of `go.laravel.com/notification`, the events of `go.laravel.com/event`, and the broadcast channels of `go.laravel.com/routing`, Y of the values that the framework stores as JSON, and SD of the infrastructure area: the paths of `go.laravel.com/storage` and the decimals of `go.laravel.com/numeric`. A later area adds its own families after them, each with a letter of its own. `scripts/check-invariants.py` reads the families from the tables, so a new family needs no other change.
 
 ## Status key
 
@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 281 |
-| Test | 111 |
+| Oracle | 284 |
+| Test | 116 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 457 |
+| Total | 465 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -62,8 +62,8 @@ Each link checks one step from the framework to a report.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
-| S0 | Each diagnostic names a check that fails: with the call's other mistakes fixed, every order the framework may take panics with it, in the framework's words. The first diagnostic of a call is the first panic of some run. A later one need not be (`With("a", "b")` with both wrong). When unsure, the analyzer stays silent. A diagnostic of `builderresult` names no failure, since the framework ignores the call without a message. R10 is its contract. Nor does one of `keyvalue`, whose contract is M17. One of a database rule names a failure in our words, since the framework's don't tell what is wrong. K22 is its contract. So does one of an upload rule (K27), a date rule (K40), or a size rule (K35), and one of `rule.Distinct` names a rule that never fails (K26). One of a migration file names a warning, and a migration that never runs (Q29). One of a `SearchNeedsReindex` whose parameter is no struct names a panic of reflect's, in our words (SE6). One of `dbtransaction` names a query outside its transaction, in txbypass's words. Q31 is its contract. | Oracle | `Check.genuine_run`, `Check.head_reports_run`, `Check.stopped_genuine`; `Check.s0_too_strong` refutes "every diagnostic is a first panic". `TestFrameworkPanicsExactlyWhereTheAnalyzersReport`, `TestFrameworkPanicsOnExactlyTheTagsReported`, `TestReaderAgreesWithTheFramework`. |
-| S1 | Every panic and fixed error of `model`, `factory`, `schedule`, `task`, `auth`, `validation/rule`, `routing`, `middleware`, the root package `go.laravel.com`, and the `go.laravel.com` packages the first eight import, and of `console`, has one row in `proof/SITES.md`: Reported by analyzers, under rows of this file; Missed, when constants in the user's source can decide it, under issues or items of "Missed reports still open"; Out of scope, when they can't; or Internal, each with its reason. A fixed error includes the words of an error type's `Error` method, and those it builds in a variable that it returns. Each pattern of each want of the fixtures is the words of a row Reported by its analyzer, and a want inside a wrapper's words, such as `the task %s: %s`, counts only when its inner words are too. The wants of the fixture packages `builder`, `database`, `dated`, `distinct`, `upload`, and `size` are in our words (R10, K22, K40, K26, K27, K35), those of `conflict` in the words of `net/http` (R20), those of the packages called `migrations` in the words of a warning (Q29), those of `user`, `registered`, `paired`, `method`, `listener`, `reindex`, and `bound` in our words too (U8, M1, M17, Z7 to Z11, SE6, Q44), and those of `transaction` in the words of txbypass (Q31), and are left out. The words inside `routing.Matches: %v` are `regexp`'s (R24), and need no row. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the packages and the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, a Reported row that no want of its analyzer's fixtures gives the words of, and a want pattern that no Reported row gives the words of. `TestEnumerateFindsRecorders` holds the enumeration to recorders, of its own package and of another, holders, error types, and the shapes it must fail on, `TestReadWantsReadsEveryPattern` to every pattern of a want, and `TestUnreportedPeelsWrappers` to a wrapper's inner words. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there", "a want is the words of no row of SITES.md", "the site list leaves out the imported packages", "the site list leaves out the root package", "a recorder's call isn't a site", "a recorder of another package isn't found", "a recorder of a format parameter isn't found", "an Error method's words aren't sites", "a message an Error method returns in a variable isn't a site", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a variable that starts empty isn't a holder", "a verb with words after it takes words", "a recorder's format doesn't wrap an err", "a recorder's wrapper counts without its inner words", "fmt.Errorf or errors.New as a value is allowed", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", "a wrapper's inner words aren't checked", "the reports of builderresult need rows in SITES.md", "the words of regexp inside routing.Matches's need a row in SITES.md". |
+| S0 | Each diagnostic names a check that fails: with the call's other mistakes fixed, every order the framework may take panics with it, in the framework's words. The first diagnostic of a call is the first panic of some run. A later one need not be (`With("a", "b")` with both wrong). When unsure, the analyzer stays silent. A diagnostic of `builderresult` names no failure, since the framework ignores the call without a message. R10 is its contract. Nor does one of `keyvalue`, whose contract is M17, or one of `modelwrite`, whose contracts are MW1, MW4, and MW6. One of a database rule names a failure in our words, since the framework's don't tell what is wrong. K22 is its contract. So does one of an upload rule (K27), a date rule (K40), or a size rule (K35), and one of `rule.Distinct` names a rule that never fails (K26). One of a migration file names a warning, and a migration that never runs (Q29). One of a `SearchNeedsReindex` whose parameter is no struct names a panic of reflect's, in our words (SE6). One of `dbtransaction` names a query outside its transaction, in txbypass's words. Q31 is its contract. | Oracle | `Check.genuine_run`, `Check.head_reports_run`, `Check.stopped_genuine`; `Check.s0_too_strong` refutes "every diagnostic is a first panic". `TestFrameworkPanicsExactlyWhereTheAnalyzersReport`, `TestFrameworkPanicsOnExactlyTheTagsReported`, `TestReaderAgreesWithTheFramework`. |
+| S1 | Every panic and fixed error of `model`, `factory`, `schedule`, `task`, `auth`, `validation/rule`, `routing`, `middleware`, the root package `go.laravel.com`, and the `go.laravel.com` packages the first eight import, and of `console`, has one row in `proof/SITES.md`: Reported by analyzers, under rows of this file; Missed, when constants in the user's source can decide it, under issues or items of "Missed reports still open"; Out of scope, when they can't; or Internal, each with its reason. A fixed error includes the words of an error type's `Error` method, and those it builds in a variable that it returns. Each pattern of each want of the fixtures is the words of a row Reported by its analyzer, and a want inside a wrapper's words, such as `the task %s: %s`, counts only when its inner words are too. The wants of the fixture packages `builder`, `database`, `dated`, `distinct`, `upload`, and `size` are in our words (R10, K22, K40, K26, K27, K35), those of `conflict` in the words of `net/http` (R20), those of the packages called `migrations` in the words of a warning (Q29), those of `user`, `registered`, `paired`, `method`, `listener`, `reindex`, `bound`, `held`, `requested`, and `lost` in our words too (U8, M1, M17, Z7 to Z11, SE6, Q44, MW1, MW4, MW6), and those of `transaction` in the words of txbypass (Q31), and are left out. The words inside `routing.Matches: %v` are `regexp`'s (R24), and need no row. | Test | `TestEverySiteHasARow` (`internal/sites`) finds the packages and the sites in the framework's source and fails on a site without a row, a row without a site, an id this file doesn't have, a Reported row that no want of its analyzer's fixtures gives the words of, and a want pattern that no Reported row gives the words of. `TestEnumerateFindsRecorders` holds the enumeration to recorders, of its own package and of another, holders, error types, and the shapes it must fail on, `TestReadWantsReadsEveryPattern` to every pattern of a want, and `TestUnreportedPeelsWrappers` to a wrapper's inner words. Controls "a site has no row in SITES.md", "SITES.md has a row for a site that isn't there", "a want is the words of no row of SITES.md", "the site list leaves out the imported packages", "the site list leaves out the root package", "a recorder's call isn't a site", "a recorder of another package isn't found", "a recorder of a format parameter isn't found", "an Error method's words aren't sites", "a message an Error method returns in a variable isn't a site", "a local declaration ends a function's holders", "a var declaration doesn't start a holder", "a variable that starts empty isn't a holder", "a verb with words after it takes words", "a recorder's format doesn't wrap an err", "a recorder's wrapper counts without its inner words", "fmt.Errorf or errors.New as a value is allowed", "a multiple assignment to a recorder's field is allowed", "a composite literal may set a recorder's field", "a want's second pattern isn't read", "a wrapper's inner words aren't checked", "the reports of builderresult need rows in SITES.md", "the words of regexp inside routing.Matches's need a row in SITES.md". |
 
 ## A. Columns
 
@@ -683,6 +683,21 @@ The search area, `go.laravel.com/search`. The `searchmodel` analyzer reports wha
 | SE10 | `searchquery` doesn't ask whether the program lists the model, since the package with the list imports the one with the search. A search of a model that isn't listed fails first with another error (`search/search.go:306`), and with the reported one once the model is listed, so the report is S0's. A model whose tags stop the boot has no report, and neither has one without a tag, which can't be listed. | Oracle | `TestReadAgreesWithTheFramework` asks for no refusal of a model that `search.New` refuses. `columns/unsure.go` (analysistest only). Controls "a search of a model that stops the boot is reported", "a wrong tag leaves the other fields to a search", "a wrong SearchDocument leaves the model to a search". |
 | SE11 | The analyzer reads each exported method of `search.Builder` that takes a column, but for `WhereEqIf`, which adds its filter only when its condition is true, as `modelcolumn` leaves out that of `model.Builder`. | Test | `TestMethodsAreTheFrameworks` finds the methods in the framework's source. Controls "a method that takes a column isn't read", "a method that sorts filters", "a method of any builder searches". |
 | SE12 | There is no report on a column that isn't a constant, on two columns given to `Latest` or `Oldest`, which panic, and on a search of a type parameter or of a type that is no model. | Test | `columns/unsure.go`. Controls "Latest sorts by the first of two columns", "a column that isn't a constant is known", "a search of a type that isn't known is read". |
+
+## MW. Writes of models
+
+The model area's writes that go wrong without a message, which the `modelwrite` analyzer reports in our words. `internal/model/held` holds the check of the values of `model.Update` (MW1 to MW3), `internal/model/bound` that of a request that is read into a model (MW4, MW5), and `internal/model/trash` that of the deletes (MW6 to MW8). There is no Lean model: each check compares a few expressions, or two sets of facts, and a port would repeat the code. Fixture paths are under `testdata/model/`.
+
+| id | statement | status | evidence |
+| --- | --- | --- | --- |
+| MW1 | A report of `modelwrite` on a value of `model.Update` means that the call doesn't write the column. `dirty` (`model/events.go:62`) drops a value that `holds` finds equal to the model's field (`:80`), and `Update` runs no query, hook, or event when none is left (`model/write.go:325`). The value is the field itself, or what the statements right before the call assigned to it, in one block and with nothing else between. As I2 says, a report assumes that the run reaches the call, and here that no value of a float is NaN (MR531). | Oracle | `TestUpdateLeavesAValueThatTheModelHolds` runs each case of `held/held.go`, and compares the model with its row. Controls "a value that is lost has no want", "a value that is written has a want". |
+| MW2 | There is no report on a model with an `Updating` hook, which is given the values and may add the column, on an `Encrypted` field, which is written again when a previous key decrypted it, on a `Sometimes`, which is unwrapped, on a deferred call or one in a goroutine, whose values are read before the call, or on one call that gives several arguments. | Test | `Deferred`, `Secrets`, `Hooks`, `Generic`, and `Method` of `held/held.go`. `TestAHookWritesAValueThatTheModelHolds` shows a hook that writes the value. Controls "a deferred Update compares at once", "an Update in a goroutine compares at once", "a model with an Updating hook is compared", "a secret isn't written again", "an optional value is compared as it is", "one call gives the arguments of Update", "any function of three arguments is Update", "a test may not show that Update does nothing". |
+| MW3 | The report says what to change only when the function assigns the field, and nothing else reads it once it is assigned: with a variable in its place, or without the assignment, `post.Slug = slug(post.Title)` would read the old title. A function that is given the model may read it too. Two assignments can be replaced by a variable, and not removed. | Test | The wants of `Same` and `Before` that end in `$`. Controls "a fix is given though the slug reads the field", "a fix is given though a function reads the model", "an increment reads nothing", "another value of the call reads nothing", "one of two assignments is removed", "two assignments can't be replaced". |
+| MW4 | A report of `modelwrite` on a call that reads a request means that the request can set the ID of the model, and that a function of `model` then uses it: `Create` and `CreateRelated` store an ID that isn't zero (`model/write.go:262`), and `Save`, `Update`, and `Delete` find their row by it (`:278`, `:319`, `:437`). The model is new for the first two, and was loaded for the others. So a request can write another row than the one that was loaded. | Oracle | `TestARequestChoosesTheIDOfItsModel` sends the ID 7 to each case of `requested/requested.go`, and reads the row 7. Controls "a request whose ID is stored has no want", "a request whose ID is dropped has a want". |
+| MW5 | There is no report when the program may keep the ID out, or may want it: when JSON hides it, when it is an embedded struct's, when a `Rules` or an `Authorize` of the model names an ID, in any package, when a `Creating` hook may change it, when the function names it before the write, when code of the program is given the model in between, when the model comes from a parameter or a function of the program, or when a new model has a key that isn't a number, or is given to `Save`. | Test | `Safe` and `Unsure` of `requested/requested.go`. Controls "a rule for the ID doesn't count", "a Creating hook changes no ID", "a client may not make a UUID", "a new model is saved by mistake", "a request sets an ID that JSON hides", "a parameter holds a loaded model", "any function loads a model", "an ID that is set or looked at is the request's", "a method changes no ID", "a function of the program changes no ID". |
+| MW6 | A report of `modelwrite` on a delete means that `Delete`, `Destroy`, or the `Delete` of a query removes the rows of a model with a `deleted_at` column (`model/write.go:437`, `:568`, `model/query.go:852`). The framework makes the column (`db/schema_blueprint.go:432`), and no other code of it names it. | Oracle | `TestDeleteRemovesARowThatHasDeletedAt` runs each delete that package `lost` has a report on, and looks for the row. Control "a delete that is reported removes no row". |
+| MW7 | The report is only for an application in which no code sets `deleted_at`: none assigns the field `DeletedAt` or takes its address, gives it a value in a literal, or has the column's name in a place that may write it. Only a name that a function of the framework reads, that is compared, or that is the key for the field's own value, and SQL without `set`, `insert`, and the like, count as reads. There is none on a delete whose function names the column, or has a name such as `ForceDelete`, or on a model with a `Deleting` hook. | Test | `TestCodeThatSetsDeletedAt` runs the analyzer on an application for each. `trashed/handlers`. Controls "a query that filters sets the column", "a text of SQL that reads sets the column", "the JSON of a model sets the column", "Upsert reads the columns that it is given", "the address of a field sets nothing", "a ForceDelete is a mistake", "a Deleting hook keeps nothing". |
+| MW8 | What a package deletes and sets is a fact, which holds what its imports delete and set too, since `go vet` gives a package only the facts of its direct imports. The report is in the package of `laravel.Options`, at the delete when that package has it, and else at the options, with each place. The deletes of another module have none. | Test | `TestFactHasTheDeletesOfIndirectImports`. `trashed/lost`. Controls "a package that sets deleted_at counts only for itself", "a delete that two imports know of is two", "the user can change the code of another module", "each delete of a model is reported", "only the first delete of a model is named", "empty options make an application". |
 
 ## Violations found
 
@@ -1894,6 +1909,92 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the app page shows a wrong pair in words the analyzer doesn't give |
 | a middleware on the routes page takes a handler as next |
 | the words of keyvalue need a row in SITES.md |
+| any function of three arguments is Update |
+| one call gives the arguments of Update |
+| a deferred Update compares at once |
+| an Update in a goroutine compares at once |
+| a test may not show that Update does nothing |
+| a model with an Updating hook is compared |
+| a secret isn't written again |
+| an optional value is compared as it is |
+| the field of another model is the model's |
+| any field of the model is the column's |
+| a column in a variable is known |
+| a value that starts with the model stays the same |
+| a value that is added to the field is the field's |
+| a value stays the same when something else is assigned |
+| a call changes no value |
+| a loop makes its call first |
+| a case that makes the call is one of its statements |
+| a case has no statements |
+| a fix is given though the slug reads the field |
+| a fix is given though a function reads the model |
+| the first assignment reads the field once it is assigned |
+| an increment reads nothing |
+| one of two assignments is removed |
+| two assignments can't be replaced |
+| another value of the call reads nothing |
+| a channel gives one value |
+| a value that is lost has no want |
+| a value that is written has a want |
+| a rule for any field is one for the ID |
+| a rule for the ID doesn't count |
+| a Creating hook changes no ID |
+| a test may not send an ID |
+| a client may not make a UUID |
+| a new model is saved by mistake |
+| a request sets an ID that JSON hides |
+| an ID without a tag has no name |
+| the ID of an embedded struct is the field that holds it |
+| one method is several |
+| a parameter holds a loaded model |
+| a variable holds what it was declared with |
+| a variable holds what it gets later |
+| new gives a loaded model |
+| any function loads a model |
+| the framework changes the ID of a model that it is given |
+| the parent of a stored model is stored |
+| a model that is stored before the request is read is stored after |
+| an ID that is set or looked at is the request's |
+| a method changes no ID |
+| a function of the program changes no ID |
+| one call gives the bag and the model |
+| a method expression is given the model first |
+| a request whose ID is stored has no want |
+| a request whose ID is dropped has a want |
+| the framework is part of the program |
+| a package that sets deleted_at counts only for itself |
+| a delete that two imports know of is two |
+| the user can change the code of another module |
+| each delete of a model is reported |
+| only the first delete of a model is named |
+| a test sets deleted_at |
+| empty options make an application |
+| a Deleting hook keeps nothing |
+| a deleted_at under another name is a soft delete |
+| a ForceDelete is a mistake |
+| the name of a job doesn't count |
+| a function that names the column doesn't know it |
+| a function that reads the field doesn't know it |
+| a name that is compared sets the column |
+| a case sets the column |
+| the JSON of a model sets the column |
+| a value that is copied into db.Values isn't set |
+| Upsert reads the columns that it is given |
+| a query that filters sets the column |
+| a text of SQL that reads sets the column |
+| SQL without set doesn't set the column |
+| an insert doesn't set the column |
+| the address of a field sets nothing |
+| a sign takes the address of a field |
+| an assignment reads the field on its left |
+| a copy of the field in a literal sets it |
+| a nil in a literal sets the field |
+| a part of the field isn't the field's |
+| what a field points to isn't the field's |
+| a delete that is reported removes no row |
+| the models page shows a lost value in words the analyzer doesn't give |
+| the words of modelwrite need a row in SITES.md |
 | context.TODO isn't a start of a context |
 | a test's context isn't a start |
 | the context of a testing.TB has no application |
@@ -4043,6 +4144,13 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR362 | A `broadcast.Private` of a name that starts with `encrypted-` isn't reported, though no pattern can let anyone subscribe (Z14). An application may grant the subscription itself, with `(*broadcast.Broadcaster).Authorize`. |
 | MR363 | A callback that reads a parameter that its pattern doesn't have isn't reported when it is a method, exported, of another package, or in a variable, when it is called by another function, or when it hands the request to a function that reads the parameter (Z16). |
 | MR364 | Nor is one of channels that another function registers for the one that the application is given, or of a function that is assigned, as in `options.Routes.Channels = routes.Channels` (Z16). |
+| MR530 | A field that a program sets and doesn't give to `model.Update` isn't reported, as `post.Title = t` before an `Update` of `votes` alone, though Laravel for PHP saves both. Nor is a value that the model holds when the values are in a variable, when a call or a branch is between the assignment and the `Update`, or when the value is a conversion of what was assigned (MW1). |
+| MR531 | A float field that holds NaN has a wrong report: `reflect.DeepEqual` finds it different from itself, so `Update` writes it (MW1). |
+| MR532 | A request that is read into a model is reported for its ID alone (MW4). The other columns that it can set, such as `is_admin` and `user_id`, aren't, nor is an ID that is no number, or an embedded struct's, a list of models given to `model.CreateMany`, a request read with `Query`, one that a function of the program reads or writes, or a map of input given to a query's `Update`. |
+| MR533 | An import whose clients are meant to choose the number of an ID has a wrong report, and so has a request whose ID a middleware refuses or drops (MW4). |
+| MR534 | A delete isn't reported when the application sets the `deleted_at` of any other model, since the analyzer doesn't tell whose column a text names. Nor is one of a model whose field for the column isn't called `DeletedAt`, one without a type that is known, or one of an application whose options aren't a literal of `laravel.Options` (MW7, MW8). A read that doesn't leave out the deleted rows isn't reported either. |
+| MR535 | A delete has a wrong report when something outside the Go code sets `deleted_at`, as another program or a trigger in a `.sql` file, when the column is left over from another application and the rows are to go, or when a listener for `model.Deleted` keeps a copy (MW7). |
+| MR536 | A relationship that nothing loaded isn't reported, as `for _, c := range post.Comments` after `model.Find[Post](r, id)`, which runs zero times. Laravel for PHP loads it on the read. It belongs to `modelrelation`. |
 | MR437 | A handler that reads a parameter that its route doesn't have isn't reported when it is in a variable, made by a call, as `orders.Show(services)` is, or given to a function first, when its route is a fallback, is given to `Handle`, or has a path that isn't a constant, or when the route is registered under a condition, in a loop, or in an expression, as in `page := route.Get("/", show)` (R33). |
 | MR438 | Nor is any handler of a program that calls `SetPathValue`, though it may set another parameter (R32). |
 | MR439 | Nor is one of a package's API routes, or of a function that is assigned, as in `options.Routes.Web = routes.Web`, or that no application is seen to get (R33). |
