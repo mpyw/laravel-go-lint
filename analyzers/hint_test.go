@@ -61,11 +61,10 @@ func loadHintPackages(t *testing.T) []*packages.Package {
 	}
 	// Visit gives a package after all that it imports.
 	packages.Visit(pkgs, nil, func(p *packages.Package) {
-		if p.PkgPath == "unsafe" {
-			p.Types = types.Unsafe
-
-			return
+		if len(p.Errors) > 0 {
+			t.Fatal(p.Errors)
 		}
+		// Without -race, the analyzers read unsafe for facts too.
 		p.TypesInfo = &types.Info{
 			Types:        map[ast.Expr]types.TypeAndValue{},
 			Defs:         map[*ast.Ident]types.Object{},
@@ -75,6 +74,11 @@ func loadHintPackages(t *testing.T) []*packages.Package {
 			Scopes:       map[ast.Node]*types.Scope{},
 			Selections:   map[*ast.SelectorExpr]*types.Selection{},
 			FileVersions: map[*ast.File]string{},
+		}
+		if p.PkgPath == "unsafe" {
+			p.Types = types.Unsafe
+
+			return
 		}
 		config := types.Config{Importer: hintImporter(p.Imports), Sizes: p.TypesSizes, FakeImportC: true}
 		if p.Module != nil && p.Module.GoVersion != "" {
