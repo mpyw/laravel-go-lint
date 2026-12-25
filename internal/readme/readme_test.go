@@ -476,6 +476,7 @@ import (
 	"context"
 	"time"
 
+	"go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/schema"
@@ -485,6 +486,7 @@ import (
 )
 
 var (
+	_          laravel.Options
 	ctx        context.Context
 	id         int64
 	ids        []int64
@@ -513,6 +515,10 @@ var (
 func createPostsTable(context.Context) error { return nil }
 
 func createTagsTable(context.Context) error { return nil }
+
+func seedUsers(context.Context) error { return nil }
+
+func seedTeams(context.Context) error { return nil }
 
 func register(r *web.Request, user *User) error { return model.Create(r, user) }
 

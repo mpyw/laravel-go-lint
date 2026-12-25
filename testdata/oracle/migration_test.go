@@ -52,7 +52,7 @@ func TestMigratorRefusesExactlyTheEntriesReported(t *testing.T) {
 		return strings.TrimPrefix(err.Error(), "db: ")
 	}
 
-	file, lines := entryLines(t, "../database/migration/refused/refused.go")
+	file, lines := listLines(t, "../database/migration/refused/refused.go", "All")
 	if len(lines) != len(refused.All) {
 		t.Fatalf("the source has %d entries, and All %d", len(lines), len(refused.All))
 	}
@@ -73,9 +73,9 @@ func TestMigratorRefusesExactlyTheEntriesReported(t *testing.T) {
 	}
 }
 
-// entryLines gives the absolute path of a file, and the line of each entry of
-// its All.
-func entryLines(t *testing.T, path string) (string, []int) {
+// listLines gives the absolute path of a file, and the line of each entry of the
+// first list in its variable of a name.
+func listLines(t *testing.T, path, name string) (string, []int) {
 	t.Helper()
 	file, err := filepath.Abs(path)
 	if err != nil {
@@ -93,10 +93,21 @@ func entryLines(t *testing.T, path string) (string, []int) {
 			continue
 		}
 		for _, spec := range gen.Specs {
-			if spec := spec.(*ast.ValueSpec); spec.Names[0].Name == "All" {
-				for _, elt := range spec.Values[0].(*ast.CompositeLit).Elts {
-					lines = append(lines, fset.Position(elt.Pos()).Line)
-				}
+			if spec := spec.(*ast.ValueSpec); spec.Names[0].Name == name {
+				ast.Inspect(spec.Values[0], func(n ast.Node) bool {
+					list, ok := n.(*ast.CompositeLit)
+					if !ok {
+						return true
+					}
+					if _, ok := list.Type.(*ast.ArrayType); !ok {
+						return true
+					}
+					for _, elt := range list.Elts {
+						lines = append(lines, fset.Position(elt.Pos()).Line)
+					}
+
+					return false
+				})
 			}
 		}
 	}
