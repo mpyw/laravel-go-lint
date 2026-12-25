@@ -80,10 +80,11 @@ func (p *Itself) Updating(context.Context, db.Values) error {
 	return nil
 }
 
+// Stamped sets the column that the framework stamps itself.
 type Stamped Post
 
 func (p *Stamped) Updating(context.Context, db.Values) error {
-	p.UpdatedAt = time.Date(1999, 1, 1, 0, 0, 0, 0, time.UTC) // want `don't write this to updated_at`
+	p.UpdatedAt = time.Date(1999, 1, 1, 0, 0, 0, 0, time.UTC)
 
 	return nil
 }

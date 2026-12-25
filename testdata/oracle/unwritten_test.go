@@ -6,7 +6,6 @@ import (
 	"go/token"
 	"reflect"
 	"testing"
-	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
@@ -21,14 +20,12 @@ import (
 // not what one with a report does.
 func TestWhatAnUpdatingHookSetsIsNotWritten(t *testing.T) {
 	lost, written := false, true
-	old := time.Date(1999, 1, 1, 0, 0, 0, 0, time.UTC)
 	hooked[unwritten.Embedded](t, (*unwritten.Embedded).Updating, lost, map[string]any{"posted_by": "someone"})
 	hooked[unwritten.Plain](t, (*unwritten.Plain).Updating, lost, map[string]any{"slug": "old"})
 	hooked[unwritten.ByValue](t, unwritten.ByValue.Updating, lost, map[string]any{"slug": "x"})
 	hooked[unwritten.Counted](t, (*unwritten.Counted).Updating, lost, map[string]any{"views": int64(1)})
 	hooked[unwritten.Added](t, (*unwritten.Added).Updating, lost, map[string]any{"views": int64(1)})
 	hooked[unwritten.Itself](t, (*unwritten.Itself).Updating, lost, map[string]any{"slug": "none"})
-	hooked[unwritten.Stamped](t, (*unwritten.Stamped).Updating, lost, map[string]any{"updated_at": old})
 	hooked[unwritten.Ignored](t, (*unwritten.Ignored).Updating, lost, nil)
 	hooked[unwritten.Read](t, (*unwritten.Read).Updating, lost, map[string]any{"slug": "old", "title": "x"})
 	hooked[unwritten.Written](t, (*unwritten.Written).Updating, written, map[string]any{"slug": "old"})
@@ -85,20 +82,11 @@ func hooked[T any](t *testing.T, method any, written bool, values map[string]any
 				continue
 			}
 			stored := f.Value(reflect.ValueOf(row)).Interface()
-			if got := same(stored, value); got != written {
+			if got := stored == value; got != written {
 				t.Errorf("the row's %s is %v, and the hook set %v: written is %t", f.Column, stored, value, got)
 			}
 		}
 	})
-}
-
-// same reports whether a column holds value.
-func same(stored, value any) bool {
-	if at, ok := stored.(time.Time); ok {
-		return at.Equal(value.(time.Time))
-	}
-
-	return stored == value
 }
 
 // declAt returns the line on which the function of file that holds line starts.

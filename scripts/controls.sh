@@ -9999,6 +9999,9 @@ control "a field set from itself is read by it" internal/model/unwritten/unwritt
 control "len of values gives it away" internal/model/unwritten/unwritten.go \
     's/case "len":\n\t\t\treturn false/case "len":/' \
     go test -count=1 ./modelwrite
+control "the time of the framework is lost" internal/model/unwritten/unwritten.go \
+    's/if c\.Column == "updated_at" \{/if c.Column == "" {/' \
+    go test -count=1 ./modelwrite
 control "two assignments can't be replaced" internal/model/held/held.go \
     's/ \|\| assignments > 1 \&\& fix == variable//' \
     go test -count=1 ./modelwrite

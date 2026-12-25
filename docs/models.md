@@ -662,7 +662,7 @@ Read the request into a struct that has only the fields that it may set. When th
 
 In `model.Update`, the model holds the fields from before the update, so `slug(a.Title)` reads the old title. Read the new one from `values["title"]`.
 
-There is no report when the field may be written, or is set for other code: when the hook names the column as a key of `values`, or reads the field, or gives the model or `values` to anything, or has a key of `values` that isn't a constant, or when the package calls the method itself. Neither has a field that is no column, or the `ID`.
+There is no report when the field may be written, or is set for other code: when the hook names the column as a key of `values`, or reads the field, or gives the model or `values` to anything, or has a key of `values` that isn't a constant, or when the package calls the method itself. Neither has a field that is no column, the `ID`, or `UpdatedAt`, to which the framework writes its own time.
 
 #### A delete that isn't soft
 
