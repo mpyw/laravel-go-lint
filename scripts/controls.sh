@@ -4237,6 +4237,12 @@ control "a router that starts in a literal is lost around it" internal/route/tab
 control "a handler that a middleware gives a parameter has none" internal/route/handler/handler.go \
     's/if pass\.ResultOf\[pathvalue\.Analyzer\]\.\(bool\) \|\| /if /' \
     go test -count=1 ./routetable
+control "a package that imports the framework through another has no handlers" internal/route/pathvalue/pathvalue.go \
+    's/return ofFramework\(p\) \|\| slices\.ContainsFunc\(p\.Imports\(\), reaches\)/return slices.ContainsFunc(p.Imports(), ofFramework)/' \
+    go test -count=1 ./routetable
+control "a package without the framework passes on no handlers" internal/route/handler/handler.go \
+    's/\tif pathvalue\.Reaches\(pass\.Pkg\) \{/\tif !pathvalue.Reaches(pass.Pkg) {\n\t\treturn nil\n\t}\n\t{/' \
+    go test -count=1 -run TestFactPassesThroughAPackageWithoutTheFramework ./internal/route/handler
 control "a package has only its own handlers" internal/route/handler/handler.go \
     's/p := packages\[path\]\n/p := packages[path]\n\t\tif path != own.Path {\n\t\t\tcontinue\n\t\t}\n/' \
     go test -count=1 -run TestFactHasTheHandlersOfIndirectImports ./internal/route/handler
@@ -4837,29 +4843,149 @@ control --in-place "a call without an effect has no want" testdata/route/builder
 control --in-place "a case whose fix changes nothing" testdata/route/builder/builder.go \
     's/return route\.Domain\("tenant\.test"\)/return route/' \
     sh -c 'cd testdata && go test -count=1 -run TestADroppedCopyHasNoEffect ./oracle'
-control "a function that returns a changed copy isn't read" internal/route/builder/builder.go \
-    's/\n\tweb \+ "LogHandler": [^\n]*//' \
+control "a function that returns a changed copy isn't read" internal/route/builder/table.go \
+    's/\n\t"\(\*go\.laravel\.com\/db\.Query\)\.Where": [^\n]*//' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
-control "a function that returns a context isn't read" internal/route/builder/builder.go \
-    's/\n\tlog \+ "With": [^\n]*//' \
+control "a method that changes its receiver is read" internal/route/builder/table.go \
+    's/var Builders = map\[string\]Builder\{\n/$&\t"(*go.laravel.com\/schedule.Task).Daily": {Returns: "task"},\n/' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
-control "ReadFromWriter is read" internal/route/builder/builder.go \
-    's/db \+ "TrackWrites": /db + "ReadFromWriter": "context",\n\t$&/' \
+control "a function that does more is said to do nothing" internal/route/builder/others.golden \
+    's/go\.laravel\.com\/db\.ReadFromWriter: [^\n]*\n//' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
-control "the source of a builder has changed" internal/route/builder/source.go.golden \
-    's/\{table: rt\.table, scope: rt\.scope\}/{scope: rt.scope}/' \
-    go test -count=1 -run TestBuildersDoNothingElse ./internal/route/builder
+control "a harmless effect that the framework doesn't have" internal/route/builder/derive_test.go \
+    's/"calls \(\*sync\.Once\)\.Do"|"calls \(\*sync\.Map\)\.Load": /"calls nothing": /' \
+    go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+control "a store changes nothing" internal/route/builder/effects_test.go \
+    's/s\.change\(s\.object\(in\.Addr\)\)/_ = in/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a map's new entry changes nothing" internal/route/builder/effects_test.go \
+    's/s\.change\(s\.refers\(in\.Map\)\)/_ = in/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a copy of a struct has maps of its own" internal/route/builder/effects_test.go \
+    's/return s\.part\(load\.X, i\), true/return nil, true/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "an append after a cut slice changes nothing" internal/route/builder/effects_test.go \
+    's/sl\.High != nil && sl\.Max == nil/false/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a change by a function that is given one is lost" internal/route/builder/effects_test.go \
+    's/s\.value\(c\.Args\[i\], then\)/_ = then/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a captured variable that changes is nobody's" internal/route/builder/effects_test.go \
+    's/s\.change\(s\.content\(bindings\[i\]\)\)/_ = i/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a map that may be shared again is a clone" internal/route/builder/effects_test.go \
+    's/st\.Addr == obj \|\| len\(s\.refers\(st\.Val\)\) > 0/false/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a global is the function's own" internal/route/builder/effects_test.go \
+    's/s\.do\("changes shared memory"\)/_ = m/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a refusal is reported by two analyzers" internal/auth/enforce/enforce.go \
+    's/\n\treturn ok\n\}\n\n\/\/ Run reports/\n\treturn false \&\& ok\n}\n\n\/\/ Run reports/' \
+    go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+control "a goroutine has no effect" internal/route/builder/effects_test.go \
+    's/s\.do\("starts a goroutine"\)//' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a function of a library that isn't known has no effect" internal/route/builder/effects_test.go \
+    's/(case !slices\.Contains\(quietPackages[^\n]*\n\t\t)s\.do\("calls " \+ name\)/$1/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a sort of a slice changes nothing" internal/route/builder/effects_test.go \
+    's/"Insert", "Replace", "Reverse", "Sort"/"Insert", "Replace", "Reverse"/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a panic for a value is none" internal/route/builder/effects_test.go \
+    's/if !forNil\(b\) \{/if false {/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a panic for nil refuses a value" internal/route/builder/effects_test.go \
+    's/if !forNil\(b\) \{/if true {/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a check that may give nil has to be returned" internal/route/builder/derive_test.go \
+    's/ok && c\.IsNil\(\)/ok \&\& false \&\& c.IsNil()/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control --in-place "a dropped query has no want" testdata/route/builder/queries.go \
+    's/(func\(q \*db\.Query\) \{ q\.Where\("status", "=", "live"\) \},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedQueryHasNoEffect ./oracle'
+control --in-place "a query that is used has nothing new" testdata/route/builder/queries.go \
+    's/return q\.WhereEqIf\(true, "status", "live"\)/return q/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedQueryHasNoEffect ./oracle'
+control --in-place "a response that is dropped is sent" testdata/route/builder/queries.go \
+    's/web\.NoContent\(\) (\/\/ want[^\n]*)\n\n\t\t\treturn web\.Text\("the secret"\)/return web.NoContent() $1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedAnswerSendsNothing ./oracle'
+control "a check that a column is there is reported" internal/route/builder/builder.go \
+    's/\(test \|\| assigned\) && refuses/test \&\& refuses/' \
+    go test -count=1 ./builderresult
+control "a call that may panic before the last one is reported" internal/route/builder/builder.go \
+    's/may = may \|\| b\.Refuses/may = may || n == e \&\& b.Refuses/' \
+    go test -count=1 ./builderresult
+control "a test that wants a panic has a report" internal/route/builder/builder.go \
+    's/\(test \|\| assigned\)/assigned/' \
+    go test -count=1 ./builderresult
+control "a test that keeps an old value has a report" internal/route/builder/builder.go \
+    's/test && assigned \|\| //' \
+    go test -count=1 ./builderresult
+control "a test that gives a query a wrong column has a report" internal/route/builder/unread.go \
+    's/if meant\(pass, call, false\)/if false/' \
+    go test -count=1 ./builderresult
+control "a deferred answer can be returned" internal/route/builder/builder.go \
+    's/case \*ast\.GoStmt, \*ast\.DeferStmt:\n\t\treturn false/case *ast.GoStmt:\n\t\treturn false/' \
+    go test -count=1 ./builderresult
+control "a function without results returns an answer" internal/route/builder/builder.go \
+    's/if returned\(pass, call, stack\)/if returned(pass, call, stack) || true/' \
+    go test -count=1 ./builderresult
+control "a function that makes a value is given one" internal/route/builder/builder.go \
+    's/case b\.Makes:/case false:/' \
+    go test -count=1 ./builderresult
+control "a dropped response is only a value" internal/route/builder/builder.go \
+    's/case b\.Answers:/case false:/' \
+    go test -count=1 ./builderresult
+control "a group given by name has no effect" internal/route/builder/builder.go \
+    's/!ok \|\| !harmlessly\(pass, lit\)/ok \&\& !harmlessly(pass, lit)/' \
+    go test -count=1 ./builderresult
+control "a group whose function has an effect has none" internal/route/builder/builder.go \
+    's/!harmlessly\(pass, lit\)/false \&\& $&/' \
+    go test -count=1 ./builderresult
+control "a method expression's receiver is its first argument" internal/route/builder/builder.go \
+    's/first = 1/first = 0/' \
+    go test -count=1 ./builderresult
+control "several results of a call are one argument" internal/route/builder/builder.go \
+    's/_, several := [^\n]*; several \{/several := false; several {/' \
+    go test -count=1 ./builderresult
+control "a group may assign to any variable" internal/route/builder/builder.go \
+    's/return obj == nil \|\| [^\n]*/return true || obj == nil/' \
+    go test -count=1 ./builderresult
+control "a group may count" internal/route/builder/builder.go \
+    's/case \*ast\.IncDecStmt:\n\t\t\tok = ok && own\(n\.X\)/case *ast.IncDecStmt:/' \
+    go test -count=1 ./builderresult
+control "a group may send on a channel" internal/route/builder/builder.go \
+    's/case \*ast\.SendStmt, /case /' \
+    go test -count=1 ./builderresult
+control "a group may receive from a channel" internal/route/builder/builder.go \
+    's/n\.Op != token\.ARROW/n.Op != token.NOT/' \
+    go test -count=1 ./builderresult
+control "a group may call any function" internal/route/builder/builder.go \
+    's/ok && known && quiet\(pass, n, fn, b\)/ok \&\& (!known || quiet(pass, n, fn, b))/' \
+    go test -count=1 ./builderresult
+control "a query that nothing reads isn't reported" internal/route/builder/builder.go \
+    's/\trunUnread\(pass\)\n//' \
+    go test -count=1 ./builderresult
+control "a query that is returned is unread" internal/route/builder/unread.go \
+    's/ok && !own\[id\]/false \&\& ok \&\& !own[id]/' \
+    go test -count=1 ./builderresult
+control "a named result is unread" internal/route/builder/unread.go \
+    's/if !ok \|\| v\.Kind\(\) != types\.LocalVar[^\n]*/if !ok {/' \
+    go test -count=1 ./builderresult
+control "a copy of another variable is its own" internal/route/builder/unread.go \
+    's/from != nil && pass\.TypesInfo\.Uses\[from\] == v/from != nil/' \
+    go test -count=1 ./builderresult
+control "an unread chain has to be all builders" internal/route/builder/unread.go \
+    's/if !ok \|\| b\.Makes \|\| !quiet\(pass, call, fn, b\) \{/if !ok || b.Makes {/' \
+    go test -count=1 ./builderresult
 control --in-place "a dropped context has no want" testdata/route/builder/contexts.go \
     's/(log\.Without\(ctx, "plan"\) \},) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestADroppedContextHasNoEffect ./oracle'
 control --in-place "a context that is used changes nothing" testdata/route/builder/contexts.go \
     's/return event\.Muted\(ctx\)/return ctx/' \
     sh -c 'cd testdata && go test -count=1 -run TestADroppedContextHasNoEffect ./oracle'
-control "a check that a connection is there is reported" internal/route/builder/builder.go \
-    's/!ok && !assigned/!ok || assigned \&\& false/' \
-    go test -count=1 ./builderresult
 control "a dropped connection isn't reported" internal/route/builder/builder.go \
-    's/!ok && !assigned/false \&\& !ok \&\& !assigned/' \
+    's/\(test \|\| assigned\) && refuses/refuses/' \
     go test -count=1 ./builderresult
 control "a statement of its own drops nothing" internal/route/builder/builder.go \
     's/\(\*ast\.ExprStmt\)\(nil\), //' \
@@ -4886,10 +5012,10 @@ control "a receive is a call" internal/route/builder/builder.go \
     's/(\(\*ast\.CallExpr\)\n\t+if )!ok/$1false \&\& !ok/' \
     go test -count=1 ./builderresult
 control "a builder called through a variable has a callee" internal/route/builder/builder.go \
-    's/if fn == nil/if false \&\& fn == nil/' \
+    's/if fn == nil \|\| /if /' \
     go test -count=1 ./builderresult
 control "a method of any type with a router's names is a builder" internal/route/builder/builder.go \
-    's/builders\[fn\.FullName\(\)\]/builders[router+fn.Name()]/' \
+    's/Builders\[fn\.Origin\(\)\.FullName\(\)\]/Builders["(*go.laravel.com\/routing.Router)."+fn.Name()]/; s/ \|\| !strings\.HasPrefix\(fn\.Pkg\(\)\.Path\(\), "go\.laravel\.com"\)/ || strings.HasPrefix(fn.Pkg().Path(), "none")/' \
     go test -count=1 ./builderresult
 control "the reports of builderresult need rows in SITES.md" internal/sites/sites_test.go \
     's/var silent = \[\]string\{[^}]*\}/var silent = []string{}/' \
@@ -5011,7 +5137,7 @@ control "a parameter that is given is missing" internal/route/named/named.go \
     's/slices\.Contains\(given, param\)/len(given) == 0/' \
     go test -count=1 ./routeurl
 control "the names that the framework gives its own routes are read" internal/route/named/named.go \
-    's/\tif p\.Path == laravel \|\|[^{]*\{\n\t\treturn p, nil\n\t\}\n//' \
+    's/if p\.Path == laravel \|\| [^!\n]*!/if !/' \
     go test -count=1 ./routeurl
 control "a literal given to an application has no router" internal/route/named/named.go \
     's/\t\t\town\(e\.Type, name\)\n//' \
@@ -5128,7 +5254,7 @@ control "a function that returns an error has the shape" internal/route/named/na
     's/fn\.Signature\(\)\.Results\(\)\.Len\(\) == 0 && //' \
     go test -count=1 ./routeurl
 control "a function with a router and anything has the shape" internal/route/named/named.go \
-    's/slices\.Equal\(shape, .*\)\n/len(shape) == 2 \&\& shape[0] == "*"+laravel+"\/routing.Router"\n/' \
+    's/ && types\.TypeString\(params\.At\(1\)[^\n]*//' \
     go test -count=1 ./routeurl
 control "a function that the package calls is given the application's router" internal/route/named/named.go \
     's/\t\t\t\tp\.Used = append\(p\.Used, fn\.FullName\(\)\)\n//' \
@@ -5654,10 +5780,10 @@ control "nil is a job that is known" internal/queue/dispatch/dispatch.go \
     's/t == types\.Typ\[types\.UntypedNil\] && how != Listed \|\| //' \
     go test -count=1 ./queuejob
 control "a chain in a batch is a job" internal/queue/dispatch/dispatch.go \
-    's/name == "\*"\+queue\+"Chain" \|\| //' \
+    's/IsChain\(t\) \|\| IsBatch\(t\)/IsBatch(t)/' \
     go test -count=1 ./queuejob
 control "a batch in a chain is a job" internal/queue/dispatch/dispatch.go \
-    's/ \|\| name == "\*"\+queue\+"PendingBatch"//' \
+    's/IsChain\(t\) \|\| IsBatch\(t\)/IsChain(t)/' \
     go test -count=1 ./queuejob
 control "any struct with Jobs lists jobs" internal/queue/dispatch/dispatch.go \
     's/if jobtype\.Spell\(info\.TypeOf\(lit\)\) != "go\.laravel\.com\.Options" \{/if _, ok := info.TypeOf(lit).Underlying().(*types.Struct); !ok {/' \
@@ -6145,7 +6271,7 @@ control "a batch says twice that its callback has no method" internal/queue/call
     's/if strings\.HasPrefix\(why, none\) \{/if false {/' \
     go test -count=1 ./queuejob
 control "a callback isn't told where it is given" internal/queue/dispatch/dispatch.go \
-    's/f\.found\[before\+i\]\.Taker = name/_ = i/' \
+    's/f\.found\[before\+i\]\.Taker, f\.found\[before\+i\]\.Call = name, call/f.found[before+i].Call = call/' \
     go test -count=1 ./queuejob
 control --in-place "a callback that a chain never runs has no want" testdata/queue/uncaught/uncaught.go \
     's/(Catch\(Notify\{\}\)\.Dispatch\(ctx\)) \/\/ want[^\n]*/$1/' \
@@ -6156,6 +6282,90 @@ control --in-place "a callback that a chain runs has a want" testdata/queue/unca
 control --in-place "a batch that is refused has no want" testdata/queue/callback/callback.go \
     's/(Finally\(Finished\{\}\)\.Dispatch\(ctx\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "a chain is no group of jobs" internal/queue/dispatch/dispatch.go \
+    's/return jobtype\.Spell\(t\) == "\*"\+queue\+"Chain"/return false/' \
+    go test -count=1 ./queuejob
+control "a batch is no group of jobs" internal/queue/dispatch/dispatch.go \
+    's/return jobtype\.Spell\(t\) == "\*"\+queue\+"PendingBatch"/return false/' \
+    go test -count=1 ./queuejob
+control "a chain in a batch holds a chain" internal/queue/nested/nested.go \
+    's/case "NewBatch", "Batch":\n\tcase "NewChain", "Chain", "Then":/case "NewBatch", "Batch", "NewChain", "Chain", "Then":/' \
+    go test -count=1 ./queuejob
+control "a batch that is added to a chain is in a batch" internal/queue/nested/nested.go \
+    's/if inMember\(group, groups\) \{/if inMember(group, groups) || true {/' \
+    go test -count=1 ./queuejob
+control "a batch in a chain is in the batch around that" internal/queue/nested/nested.go \
+    's/if call == batch\.Call \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a chain is written with one call" internal/queue/nested/nested.go \
+    's/call, ok = ast\.Unparen\(method\.X\)\.\(\*ast\.CallExpr\)/ok = method == nil/' \
+    go test -count=1 ./queuejob
+control "a chain that a job adds is a member of a batch" internal/queue/nested/nested.go \
+    's/method != "NewBatch" && method != "Batch"/method != "NewBatch" \&\& method != "Batch" \&\& method != "PrependToChain"/; s/, "chain"\)\)\n/, "batch"))\n/' \
+    go test -count=1 ./queuejob
+control "a chain with a queue of its own is its jobs" internal/queue/nested/nested.go \
+    's/\(fn\.FullName\(\) == "[^"]*NewChain" \|\| fn\.FullName\(\) == "[^"]*NewBatch"\)/true/' \
+    go test -count=1 ./queuejob
+control "a job that adds a batch to its chain is in a batch" internal/queue/nested/nested.go \
+    's/(case "PrependToChain", "AppendToChain":)\n\t\t\/\/ The job may run in no batch\.\n/$1\n\t\treport(pass, group, batchInMember, "")\n/' \
+    go test -count=1 ./queuejob
+control "a listed chain is dispatched" internal/queue/nested/nested.go \
+    's/if group\.How == dispatch\.Listed \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a chain with settings is told to add its first job" internal/queue/nested/nested.go \
+    's/if plain\(pass, group\) \{/if plain(pass, group) || true {/' \
+    go test -count=1 ./queuejob
+control "the work of any call has a parameter" internal/queue/step/step.go \
+    's/\t\tswitch fn\.Origin/\t\t_ = work.Type.Params.List[0]\n\t\tswitch fn.Origin/' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "a slice of batches holds one" internal/queue/nested/nested.go \
+    's/t := pass\.TypesInfo\.TypeOf\(group\.At\.\(ast\.Expr\)\)/t := group.Type/' \
+    go test -count=1 ./queuejob
+control "a chain that is dispatched on a queue is told to dispatch itself" internal/queue/nested/nested.go \
+    's/case "go\.laravel\.com\/queue\.Dispatch":/case "go.laravel.com\/queue.Dispatch", "(*go.laravel.com\/queue.PendingDispatch).Dispatch":/' \
+    go test -count=1 ./queuejob
+control "the step of a context is a run's" internal/queue/step/step.go \
+    's/if ctx := call\.Args\[0\]; jobtype[^{]*\{/if ctx := call.Args[0]; jobtype.Spell(pass.TypesInfo.TypeOf(ctx)) != "" {/' \
+    go test -count=1 ./workflow
+control "a call of CurrentStep is read twice" internal/queue/step/step.go \
+    's/if !push \|\| fn == nil/if fn == nil/' \
+    go test -count=1 ./workflow
+control "any function that gets a function runs a step" internal/queue/step/step.go \
+    's/case run \+ "Step", run \+ "Do", run \+ "Go":/default:/' \
+    go test -count=1 ./workflow
+control "the context of a step that is assigned is the step's" internal/queue/step/step.go \
+    's/ && variable\.Names\(pass, work\.Body, names\[0\], call\.Pos\(\)\)/ \&\& variable.Seen(pass, pass.TypesInfo.Defs[names[0]].(*types.Var), call.Pos())/; s/"go\/ast"\n/"go\/ast"\n\t"go\/types"\n/' \
+    go test -count=1 ./workflow
+control "each tag called queue is a model's" internal/queue/wholemodel/wholemodel.go \
+    's/!tagged \|\| what != "model"/!tagged || what == ""/' \
+    go test -count=1 ./workflow
+control "a line of a struct has one field" internal/queue/wholemodel/wholemodel.go \
+    's/i \+= max\(1, len\(field\.Names\)\)/i++/' \
+    go test -count=1 ./workflow
+control "a job with a model is a workflow" internal/queue/wholemodel/wholemodel.go \
+    's/if !jobtype\.IsWorkflow\(types\.NewPointer\(t\)\) \{/if jobtype.Method(types.NewPointer(t), "Handle") == nil {/' \
+    go test -count=1 ./workflow
+control --in-place "a chain that is refused has no want" testdata/queue/enclosed/enclosed.go \
+    's/(queue\.NewChain\(Import\{\}, queue\.NewChain\(Index\{\}\)\)\.Dispatch\(ctx\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a chain that the queue takes has a want" testdata/queue/enclosed/enclosed.go \
+    's/(NewChain\(Import\{\}\)\.Then\(Index\{\}\)\.Dispatch\(ctx\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a batch that is added to a batch has other words" testdata/queue/enclosed/enclosed.go \
+    's/(AddToBatch\(queue\.NewBatch\(Index\{\}\)\) \/\/ want `a) batch/$1 chain/' \
+    sh -c 'cd testdata && go test -count=1 -run TestABatchAddedToItsOwnFails ./oracle'
+control --in-place "a scheduled chain has no want" testdata/queue/enclosed/enclosed.go \
+    's/(s\.Job\(queue\.NewChain\(Import\{\}, Index\{\}\)\)\.EveryMinute\(\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAScheduledChainFails ./oracle'
+control --in-place "a step that asks the run has no want" testdata/queue/instep/instep.go \
+    's/(return pay\(run, workflow\.CurrentStep\(run\)\.Key\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestCurrentStepNeedsAStep ./oracle'
+control --in-place "a step that asks its context has a want" testdata/queue/instep/instep.go \
+    's/(return pay\(ctx, workflow\.CurrentStep\(ctx\)\.Key\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestCurrentStepNeedsAStep ./oracle'
+control --in-place "the tag of a job's model does nothing" testdata/queue/wholemodel/wholemodel.go \
+    's/(return Greet\{User: u\} \}, )false/$1true/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAWorkflowStoresTheWholeModel ./oracle'
 control "the words of a chain's callback need a row in SITES.md" internal/sites/sites_test.go \
     's/\"flowsignature\", \"uncaught\", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
@@ -7386,6 +7596,9 @@ control "the cache keeps its function" internal/app/work/work.go \
 control "a context of an unknown one has no values" internal/app/work/work.go \
     's/; c\.made\[v\]\.from == nil \{/; false {/' \
     go test -count=1 ./backgroundctx
+control "two contexts whose values aren't known have the same" internal/app/work/work.go \
+    's/; c\.made\[v\]\.from == nil \{/; true {/; s/return from != nil && to != nil && \(to == from [^\n]*/return to == from/' \
+    go test -count=1 ./backgroundctx
 control "a savepoint has another connection" internal/app/work/work.go \
     's/for c\.opened\[v\] != nil \{/for false {/' \
     go test -count=1 ./backgroundctx
@@ -7396,7 +7609,7 @@ control "the props of a page have the values of any context" internal/app/work/w
     's/to == visit && ended\.Is\(from\.Type\(\), ended\.Request\)/to == visit/' \
     go test -count=1 ./backgroundctx
 control "the props of a page have values of their own" internal/app/work/work.go \
-    's/return to == from \|\| [^\n]*/return to == from/' \
+    's/\(to == from \|\| [^\n]*/to == from/' \
     go test -count=1 ./backgroundctx
 control "the context of work replaces a request of another connection" internal/app/work/work.go \
     's/; ok && !c\.replaces\(own, given\.Arg\) \{/; false \&\& ok {/' \
@@ -7969,6 +8182,334 @@ control "a middleware on the routes page takes a handler as next" docs/routes.md
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of keyvalue need a row in SITES.md" internal/sites/sites_test.go \
     's/"bound", "paired", /"bound", /' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The writes of models, the modelwrite analyzer.
+control "any function of three arguments is Update" internal/model/held/held.go \
+    's/fn\.FullName\(\) != "go\.laravel\.com\/model\.Update" \|\| //' \
+    go test -count=1 ./modelwrite
+control "one call gives the arguments of Update" internal/model/held/held.go \
+    's/ \|\| len\(call\.Args\) != 3//' \
+    go test -count=1 ./modelwrite
+control "a deferred Update compares at once" internal/model/held/held.go \
+    's/case \*ast\.DeferStmt, \*ast\.GoStmt:/case *ast.GoStmt:/' \
+    go test -count=1 ./modelwrite
+control "an Update in a goroutine compares at once" internal/model/held/held.go \
+    's/case \*ast\.DeferStmt, \*ast\.GoStmt:/case *ast.DeferStmt:/' \
+    go test -count=1 ./modelwrite
+control "a test may not show that Update does nothing" internal/model/held/held.go \
+    's/push \&\& !dispatch\.InTest\(pass, n\.Pos\(\)\)/push || dispatch.InTest(pass, n.Pos())/' \
+    go test -count=1 ./modelwrite
+control "a model with an Updating hook is compared" internal/model/held/held.go \
+    's/ \|\| has\(pointer\.Elem\(\), "Updating"\)//' \
+    go test -count=1 ./modelwrite
+control "a secret isn't written again" internal/model/held/held.go \
+    's/has\(t, "UsesPreviousKey"\) \|\| //' \
+    go test -count=1 ./modelwrite
+control "an optional value is compared as it is" internal/model/held/held.go \
+    's/ \|\| has\(t, "OptionalValue"\)//' \
+    go test -count=1 ./modelwrite
+control "the field of another model is the model's" internal/model/held/held.go \
+    's/ \&\& same\(f\.info, selector\.X, f\.model\)//' \
+    go test -count=1 ./modelwrite
+control "any field of the model is the column's" internal/model/held/held.go \
+    's/ok \&\& f\.info\.Uses\[selector\.Sel\] == f\.of/ok/' \
+    go test -count=1 ./modelwrite
+control "a column in a variable is known" internal/model/held/held.go \
+    's/key != nil \&\& //' \
+    go test -count=1 ./modelwrite
+control "a value that starts with the model stays the same" internal/model/held/held.go \
+    's/ \|\| rootOf\(pass\.TypesInfo, value\) == root//' \
+    go test -count=1 ./modelwrite
+control "a value that is added to the field is the field's" internal/model/held/held.go \
+    's/ \|\| assignment\.Tok != token\.ASSIGN//' \
+    go test -count=1 ./modelwrite
+control "a value stays the same when something else is assigned" internal/model/held/held.go \
+    's/case !ok \|\| !same\(f\.info, selector\.X, f\.model\) \|\| !same/case !ok || !same/' \
+    go test -count=1 ./modelwrite
+control "a call changes no value" internal/model/held/held.go \
+    's/ \|\| !same\(f\.info, assignment\.Rhs\[i\], assignment\.Rhs\[i\]\)//' \
+    go test -count=1 ./modelwrite
+control "a loop makes its call first" internal/model/held/held.go \
+    's/case \*ast\.ForStmt, \*ast\.SwitchStmt/case *ast.SwitchStmt/' \
+    go test -count=1 ./modelwrite
+control "a case that makes the call is one of its statements" internal/model/held/held.go \
+    's/max\(0, (slices\.IndexFunc\(.*?\}\))\)\]/$1]/' \
+    go test -count=1 ./modelwrite
+control "a case has no statements" internal/model/held/held.go \
+    's/\t\t\tstatements = n\.Body\n/\t\t\tstatements = n.Body[:0]\n/' \
+    go test -count=1 ./modelwrite
+control "a fix is given though the slug reads the field" internal/model/held/held.go \
+    's/read = read \|\| assignments > 0 \&\& f\.is\(n\)/read = read || false/' \
+    go test -count=1 ./modelwrite
+control "a fix is given though a function reads the model" internal/model/held/held.go \
+    's/read = read \|\| assignments > 0 \&\& f\.info\.Uses\[n\] == f\.root/read = read || false/' \
+    go test -count=1 ./modelwrite
+control "the first assignment reads the field once it is assigned" internal/model/held/held.go \
+    's/skipped\[e\] = true/skipped[e] = false/' \
+    go test -count=1 ./modelwrite
+control "an increment reads nothing" internal/model/held/held.go \
+    's/read = read \|\| tok != token\.ASSIGN/read = read || tok == token.ILLEGAL/' \
+    go test -count=1 ./modelwrite
+control "one of two assignments is removed" internal/model/held/held.go \
+    's/assignments > 1 \&\& fix == variable/assignments > 1/' \
+    go test -count=1 ./modelwrite
+control "two assignments can't be replaced" internal/model/held/held.go \
+    's/ \|\| assignments > 1 \&\& fix == variable//' \
+    go test -count=1 ./modelwrite
+control "another value of the call reads nothing" internal/model/held/held.go \
+    's/n\.Pos\(\) >= call\.End\(\)/n.Pos() >= call.Pos()/' \
+    go test -count=1 ./modelwrite
+control "a channel gives one value" internal/model/held/held.go \
+    's/ \&\& a\.Op != token\.ARROW//' \
+    go test -count=1 ./modelwrite
+control --in-place "a value that is lost has no want" testdata/model/held/held.go \
+    's/ \/\/ want `leaves votes as it is`//' \
+    sh -c 'cd testdata && go test -count=1 -run TestUpdateLeavesAValueThatTheModelHolds ./oracle'
+control --in-place "a value that is written has a want" testdata/model/held/held.go \
+    's/(\n\t\ttitle := form\.Title\n\n\t\treturn model\.Update\(ctx, post, db\.Values\{"title": title\}\))/$1 \/\/ want `leaves`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestUpdateLeavesAValueThatTheModelHolds ./oracle'
+control "a rule for any field is one for the ID" internal/model/bound/bound.go \
+    's/ \&\& names\(decl, "ID"\)//' \
+    go test -count=1 ./modelwrite
+control "a rule for the ID doesn't count" internal/model/bound/bound.go \
+    's/if pass\.ImportObjectFact\(method, \&Ruled\{\}\) \{/if pass.ImportObjectFact(method, \&Ruled{}) \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a Creating hook changes no ID" internal/model/bound/bound.go \
+    's/\{"Creating", "UnmarshalJSON"/{"UnmarshalJSON"/' \
+    go test -count=1 ./modelwrite
+control "a test may not send an ID" internal/model/bound/bound.go \
+    's/push \&\& !dispatch\.InTest\(pass, n\.Pos\(\)\)/push || dispatch.InTest(pass, n.Pos())/' \
+    go test -count=1 ./modelwrite
+control "a client may not make a UUID" internal/model/bound/bound.go \
+    's/ \|\| fresh \&\& !key\.numbered//' \
+    go test -count=1 ./modelwrite
+control "a new model is saved by mistake" internal/model/bound/bound.go \
+    's/ \|\| \(writers\[writer\]\.does == ""\) != fresh//' \
+    go test -count=1 ./modelwrite
+control "a request sets an ID that JSON hides" internal/model/bound/bound.go \
+    's/if tag == "-"/if tag == "?"/' \
+    go test -count=1 ./modelwrite
+control "an ID without a tag has no name" internal/model/bound/bound.go \
+    's/k\.name = field\.Name\(\)/k.name = ""/' \
+    go test -count=1 ./modelwrite
+control "the ID of an embedded struct is the field that holds it" internal/model/bound/bound.go \
+    's/ \|\| len\(index\) != 1//' \
+    go test -count=1 ./modelwrite
+control "one method is several" internal/model/bound/bound.go \
+    's/if len\(k\.methods\) > 1/if len(k.methods) > 0/' \
+    go test -count=1 ./modelwrite
+control "a parameter holds a loaded model" internal/model/bound/bound.go \
+    's/fresh, ok := origin\((.*?)\n\tif !ok \{/fresh, ok := origin($1\n\tif !ok \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a variable holds what it was declared with" internal/model/bound/bound.go \
+    's/isName \&\& info\.ObjectOf\(id\) == v/isName \&\& info.Defs[id] == v/' \
+    go test -count=1 ./modelwrite
+control "a variable holds what it gets later" internal/model/bound/bound.go \
+    's/n == nil \|\| n\.Pos\(\) >= call\.Pos\(\)/n == nil/' \
+    go test -count=1 ./modelwrite
+control "new gives a loaded model" internal/model/bound/bound.go \
+    's/if info\.Types\[e\.Fun\]\.IsBuiltin\(\)/if info.Types[e.Fun].IsBuiltin() \&\& false/' \
+    go test -count=1 ./modelwrite
+control "any function loads a model" internal/model/bound/bound.go \
+    's/return false, ours\(info, e\)/return false, ours(info, e) || true/' \
+    go test -count=1 ./modelwrite
+control "the framework changes the ID of a model that it is given" internal/model/bound/bound.go \
+    's/skipped\[argument\] = true/skipped[argument] = false/' \
+    go test -count=1 ./modelwrite
+control "JSONInto empties a field that a request leaves out" internal/model/bound/bound.go \
+    's/case fn\.Name\(\) == "JSONInto":/case fn.Name() == "":/' \
+    go test -count=1 ./modelwrite
+control "the parent of a stored model is stored" internal/model/bound/bound.go \
+    's/ \&\& at\.model == i/ \&\& (at.model == i || i >= 0)/' \
+    go test -count=1 ./modelwrite
+control "a model that is stored before the request is read is stored after" internal/model/bound/bound.go \
+    's/ok \&\& after \&\& at\.model/ok \&\& at.model/' \
+    go test -count=1 ./modelwrite
+control "an ID that is set or looked at is the request's" internal/model/bound/bound.go \
+    's/unsure = n\.Sel\.Name == "ID" \|\| /unsure = /' \
+    go test -count=1 ./modelwrite
+control "a method changes no ID" internal/model/bound/bound.go \
+    's/after \&\& selection\.Kind\(\) != types\.FieldVal/after \&\& selection == nil/' \
+    go test -count=1 ./modelwrite
+control "a function of the program changes no ID" internal/model/bound/bound.go \
+    's/unsure = after \&\& info\.Uses\[n\] == v/unsure = after \&\& n == nil/' \
+    go test -count=1 ./modelwrite
+control "one call gives the bag and the model" internal/model/bound/bound.go \
+    's/if len\(arguments\) <= at/if len(arguments) < 0/' \
+    go test -count=1 ./modelwrite
+control "a method expression is given the model first" internal/model/bound/bound.go \
+    's/arguments := entry\.Args\(info, call\)/arguments := append(entry.Args(info, call)[:0:0], call.Args...)/' \
+    go test -count=1 ./modelwrite
+control --in-place "a request whose ID is stored has no want" testdata/model/requested/requested.go \
+    's/ \/\/ want `since JSON reads "id"`//' \
+    sh -c 'cd testdata && go test -count=1 -run TestARequestChoosesTheIDOfItsModel ./oracle'
+control --in-place "a request whose ID is dropped has a want" testdata/model/requested/requested.go \
+    's/(r\.Validate\[StorePost\]\(\))(\n\t\tif err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\tpost := )/$1 \/\/ want `reads`$2/' \
+    sh -c 'cd testdata && go test -count=1 -run TestARequestChoosesTheIDOfItsModel ./oracle'
+control "the framework is part of the program" internal/model/trash/trash.go \
+    's/if path := pass\.Pkg\.Path\(\); path == framework \|\| [^{]*\{/if path := pass.Pkg.Path(); path == "" {/' \
+    go test -count=1 ./internal/model/trash
+control "a package that sets deleted_at counts only for itself" internal/model/trash/trash.go \
+    's/fact\.Sets = fact\.Sets \|\| imported\.Sets/_ = imported.Sets/' \
+    go test -count=1 ./internal/model/trash
+control "a delete that two imports know of is two" internal/model/trash/trash.go \
+    's/if !seen\[d\.Place\] \{/if !seen[d.Place] || true {/' \
+    go test -count=1 ./internal/model/trash
+control "the user can change the code of another module" internal/model/trash/trash.go \
+    's/(!hint\.Ours\(pass, types\.NewPackage\(d\.Package, ""\)\)) \|\| /$1 \&\& false || /' \
+    go test -count=1 ./internal/model/trash
+control "each delete of a model is reported" internal/model/trash/trash.go \
+    's/ \|\| slices\.ContainsFunc\(below\[:i\], same\)//' \
+    go test -count=1 ./modelwrite
+control "only the first delete of a model is named" internal/model/trash/trash.go \
+    's/place \+= ", " \+ other\.Place/place += ""/' \
+    go test -count=1 ./modelwrite
+control "a test sets deleted_at" internal/model/trash/trash.go \
+    's/if !push \|\| dispatch\.InTest\(pass, n\.Pos\(\)\)/if !push || dispatch.InTest(pass, n.Pos()) \&\& false/' \
+    go test -count=1 ./modelwrite
+control "empty options make an application" internal/model/trash/trash.go \
+    's/application \|\| len\(n\.Elts\) > 0 \&\& nameOf/application || nameOf/' \
+    go test -count=1 ./internal/model/trash
+control "a Deleting hook keeps nothing" internal/model/trash/trash.go \
+    's/; hook != nil \{/; hook != nil \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a deleted_at under another name is a soft delete" internal/model/trash/trash.go \
+    's/ \&\& c\.Field\.Name\(\) == field//' \
+    go test -count=1 ./modelwrite
+control "a ForceDelete is a mistake" internal/model/trash/trash.go \
+    's/if forGood\.MatchString\(name\)/if forGood.MatchString(name) \&\& false/' \
+    go test -count=1 ./modelwrite
+control "the name of a job doesn't count" internal/model/trash/trash.go \
+    's/name \+= types\.ExprString\(/_ = types.ExprString(/' \
+    go test -count=1 ./modelwrite
+control "a function that names the column doesn't know it" internal/model/trash/trash.go \
+    's/found = found \|\| strings\.Contains\(n\.Value, column\)/found = found || n == nil/' \
+    go test -count=1 ./modelwrite
+control "a function that reads the field doesn't know it" internal/model/trash/trash.go \
+    's/found = found \|\| n\.Name == field/found = found || n == nil/' \
+    go test -count=1 ./modelwrite
+control "a name that is compared sets the column" internal/model/trash/trash.go \
+    's/if parent\.Op == token\.EQL \|\| parent\.Op == token\.NEQ/if parent.Op == token.EQL/' \
+    go test -count=1 ./internal/model/trash
+control "a case sets the column" internal/model/trash/trash.go \
+    's/\tcase \*ast\.CaseClause:\n\t\treturn false\n//' \
+    go test -count=1 ./internal/model/trash
+control "the JSON of a model sets the column" internal/model/trash/trash.go \
+    's/if parent\.Key == literal \&\& isField\(parent\.Value\) \&\& /if parent.Key == literal \&\& !isField(parent.Value) \&\& /' \
+    go test -count=1 ./internal/model/trash
+control "a value that is copied into db.Values isn't set" internal/model/trash/trash.go \
+    's/isField\(parent\.Value\) \&\& nameOf\(.*?db\.Values"/isField(parent.Value)/' \
+    go test -count=1 ./internal/model/trash
+control "Upsert reads the columns that it is given" internal/model/trash/trash.go \
+    's/ \&\& !slices\.Contains\(writers, fn\.Name\(\)\)//' \
+    go test -count=1 ./internal/model/trash
+control "a query that filters sets the column" internal/model/trash/trash.go \
+    's/if fn != nil \&\& fn\.Pkg\(\) != nil \&\& strings/if fn != nil \&\& fn.Pkg() == nil \&\& strings/' \
+    go test -count=1 ./internal/model/trash
+control "a text of SQL that reads sets the column" internal/model/trash/trash.go \
+    's/return !strings\.Contains\(text, " "\) \|\| /return strings.Contains(text, " ") || /' \
+    go test -count=1 ./internal/model/trash
+control "SQL without set doesn't set the column" internal/model/trash/trash.go \
+    's/\|deleted_at\\W\{0,2\}\\s\*=//' \
+    go test -count=1 ./internal/model/trash
+control "an insert doesn't set the column" internal/model/trash/trash.go \
+    's/set\|insert\|into\|/set|/' \
+    go test -count=1 ./internal/model/trash
+control "the address of a field sets nothing" internal/model/trash/trash.go \
+    's/return n\.Op == token\.AND/return n.Op == token.OR/' \
+    go test -count=1 ./internal/model/trash
+control "two nil times are equal" internal/model/held/held.go \
+    's/if isTimePointer\(columns\[i\]\.Field\.Type\(\)\) \&\& /if false \&\& /' \
+    go test -count=1 ./modelwrite
+control "no time is certain not to be nil" internal/model/held/held.go \
+    's/ \&\& !pointsTo\(pass\.TypesInfo, assigned\)//' \
+    go test -count=1 ./modelwrite
+control "new may give a nil" internal/model/held/held.go \
+    's/return info\.Types\[e\.Fun\]\.IsBuiltin\(\)/return false/' \
+    go test -count=1 ./modelwrite
+control "an untyped nil is a time" internal/model/held/held.go \
+    's/ \&\& !pass\.TypesInfo\.Types\[value\]\.IsNil\(\)//' \
+    go test -count=1 ./modelwrite
+control "two values give each field one" internal/model/held/held.go \
+    's/ \|\| len\(assignment\.Lhs\) != len\(assignment\.Rhs\)//' \
+    go test -count=1 ./modelwrite
+control "an else if runs no condition first" internal/model/held/held.go \
+    's/if stack\[i\+2\] != statement\.Init \&\& [^{]*\{/if statement == nil {/' \
+    go test -count=1 ./modelwrite
+control "the condition of an if is always an else if" internal/model/held/held.go \
+    's/ \|\| stack\[i\+2\] != statement\.Cond\)/)/' \
+    go test -count=1 ./modelwrite
+control "a model that decodes itself takes an ID" internal/model/bound/bound.go \
+    's/"UnmarshalJSON", //' \
+    go test -count=1 ./modelwrite
+control "Bind runs the rules of a model" internal/model/bound/bound.go \
+    's/method == nil \|\| !validates/method == nil/' \
+    go test -count=1 ./modelwrite
+control "a loaded model gives its Authorize away" internal/model/bound/bound.go \
+    's/case at >= 0 \&\& len\(key\.methods\) > 0:/case at < -1:/' \
+    go test -count=1 ./modelwrite
+control "model.Is changes nothing" internal/model/bound/bound.go \
+    's/unsure = unsure \|\| after \&\& name == "go\.laravel\.com\/model\.Is"/_ = name/' \
+    go test -count=1 ./modelwrite
+control "two branches of a switch run together" internal/model/bound/bound.go \
+    's/!inside \&\& n\.End\(\) <= stack\[i-1\]\.End\(\)/!inside \&\& i < 0/' \
+    go test -count=1 ./modelwrite
+control "two branches of a select run together" internal/model/bound/bound.go \
+    's/case \*ast\.CaseClause, \*ast\.CommClause:/case *ast.CaseClause:/' \
+    go test -count=1 ./modelwrite
+control "two branches of an if run together" internal/model/bound/bound.go \
+    's/if inside \&\& stack\[i\+1\] == around\.Body/if inside \&\& i < 0/' \
+    go test -count=1 ./modelwrite
+control "what comes after a return runs" internal/model/bound/bound.go \
+    's/if !inside \&\& leaves\(around\.List\)/if !inside \&\& leaves(around.List) \&\& i < 0/' \
+    go test -count=1 ./modelwrite
+control "a package with the options is the program" internal/model/trash/trash.go \
+    's/pkg\.Name\(\) != "main" \|\| //' \
+    go test -count=1 ./internal/model/trash
+control "what go test writes is a program" internal/model/trash/trash.go \
+    's/ \|\| strings\.HasSuffix\(pkg\.Path\(\), "\.test"\)//' \
+    go test -count=1 ./internal/model/trash
+control "an application counts only in its own package" internal/model/trash/trash.go \
+    's/fact\.Application = fact\.Application \|\| imported\.Application/_ = imported.Application/' \
+    go test -count=1 ./internal/model/trash
+control "a Scan sets nothing" internal/model/trash/trash.go \
+    's/ok \&\& takesAddress\(info, selector\)/ok \&\& takesAddress(info, selector) \&\& at < 0/' \
+    go test -count=1 ./internal/model/trash
+control "each method takes an address" internal/model/trash/trash.go \
+    's/\treturn pointer\n/\treturn pointer || true\n/' \
+    go test -count=1 ./internal/model/trash
+control "a literal without names sets nothing" internal/model/trash/trash.go \
+    's/if f\.Name\(\) == field \{/if f.Name() == "" {/' \
+    go test -count=1 ./internal/model/trash
+control "a literal without names sets each field" internal/model/trash/trash.go \
+    's/if f\.Name\(\) == field \{/if f.Name() != "" {/' \
+    go test -count=1 ./internal/model/trash
+control "a sign takes the address of a field" internal/model/trash/trash.go \
+    's/return n\.Op == token\.AND/return n.Op != token.OR/' \
+    go test -count=1 ./internal/model/trash
+control "an assignment reads the field on its left" internal/model/trash/trash.go \
+    's/return slices\.ContainsFunc\(n\.Lhs/return !slices.ContainsFunc(n.Lhs/' \
+    go test -count=1 ./internal/model/trash
+control "a copy of the field in a literal sets it" internal/model/trash/trash.go \
+    's/ \&\& !isField\(n\.Value\) \&\& !info/ \&\& !info/' \
+    go test -count=1 ./internal/model/trash
+control "a nil in a literal sets the field" internal/model/trash/trash.go \
+    's/ \&\& !info\.Types\[n\.Value\]\.IsNil\(\)//' \
+    go test -count=1 ./internal/model/trash
+control "a part of the field isn't the field's" internal/model/trash/trash.go \
+    's/case \*ast\.SelectorExpr, \*ast\.StarExpr:/case *ast.StarExpr:/' \
+    go test -count=1 ./internal/model/trash
+control "what a field points to isn't the field's" internal/model/trash/trash.go \
+    's/case \*ast\.SelectorExpr, \*ast\.StarExpr:/case *ast.SelectorExpr:/' \
+    go test -count=1 ./internal/model/trash
+control --in-place "a delete that is reported removes no row" testdata/model/trashed/handlers/handlers.go \
+    's/func Clear\((.*?)\n\treturn model\.Destroy\[models\.Comment\]\(ctx, ids\.\.\.\)/func Clear($1\n\treturn model.Destroy[models.Comment](ctx, ids[:0]...)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestDeleteRemovesARowThatHasDeletedAt ./oracle'
+control "the models page shows a lost value in words the analyzer doesn't give" docs/models.md \
+    's/since it compares p\.Title with itself/since it compares p.Name with itself/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of modelwrite need a row in SITES.md" internal/sites/sites_test.go \
+    's/"held", "requested", "server", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The application context.
 control "context.TODO isn't a start of a context" internal/appcontext/root/root.go \
@@ -8912,6 +9453,132 @@ control --in-place "a run whose output is stored has a want" testdata/json/stepp
 control --in-place "a step that can't be read back has no want" testdata/json/stepped/stepped.go \
     's/(run\.Step\("rank", rank\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAWorkflowThatCantBeStoredFails ./oracle'
+control "a type that the queue can't run is a job" internal/json/hidden/hidden.go \
+    's/ \|\| !jobtype\.IsJob\(value\.Type\) && !jobtype\.IsWorkflow\(value\.Type\) && !handle\.IsCallback\(value\.Type\)/ || handle.IsCallback(value.Type) \&\& false/' \
+    go test -count=1 ./jsontype
+control "a job that encodes itself is stored by its fields" internal/json/hidden/hidden.go \
+    's/if !ok \|\| encode\.Itself\(named\) \|\| decode\.Itself\(named\) \|\|/if !ok ||/' \
+    go test -count=1 ./jsontype
+control "a job that can't be encoded is read back" internal/json/hidden/hidden.go \
+    's/ \|\| encode\.Find\(named\) != nil//' \
+    go test -count=1 ./jsontype
+control "the Failed method gets the job as it was dispatched" internal/json/hidden/hidden.go \
+    's/\{jobtype\.Handle, jobtype\.Failed\}/{jobtype.Handle}/' \
+    go test -count=1 ./jsontype
+control "a callback isn't read back" internal/json/hidden/hidden.go \
+    's/"Catch", "Finally"\}/"Catch"}/' \
+    go test -count=1 ./jsontype
+control "a job has the methods of a callback" internal/json/hidden/hidden.go \
+    's/\{jobtype\.Handle, jobtype\.Failed\}/{jobtype.Handle, jobtype.Failed, "Finally"}/' \
+    go test -count=1 ./jsontype
+control "a middleware fills nothing" internal/json/hidden/hidden.go \
+    's/!wrapped \|\| !pointer && !shared/!wrapped || pointer || shared || true/' \
+    go test -count=1 ./jsontype
+control "a saved model is as empty as before" internal/json/hidden/hidden.go \
+    's/if saved\.IsValid\(\) && saved < u\.at\.Pos\(\) \{/if false \&\& saved.IsValid() {/' \
+    go test -count=1 ./jsontype
+control "a copy of a saved model is empty" internal/json/hidden/hidden.go \
+    's/if saved\.IsValid\(\) && saved < v\.Pos\(\) \{/if false \&\& saved.IsValid() {/' \
+    go test -count=1 ./jsontype
+control "two models of one type are two rows" internal/json/hidden/hidden.go \
+    's/case u\.carries \|\| b\.paired\(\):/case u.carries:/' \
+    go test -count=1 ./jsontype
+control "only the method with the report needs the model" internal/json/hidden/hidden.go \
+    's/if !ok \|\| declarer\.Obj\(\) != b\.owner\.Obj\(\) \{/if !ok || declarer.Obj() != b.owner.Obj() || decl != b.decl {/' \
+    go test -count=1 ./jsontype
+control "a model with a queue tag is stored whole" internal/json/hidden/hidden.go \
+    's/if _, tagged := tag\.Lookup\("queue"\); tagged \|\| /if /' \
+    go test -count=1 ./jsontype
+control "a field that isn't stored holds a stored model" internal/json/hidden/hidden.go \
+    's/ \|\| tag\.Get\("json"\) == "-" \{/ {/' \
+    go test -count=1 ./jsontype
+control "a model that encodes itself is stored by its fields" internal/json/hidden/hidden.go \
+    's/!ok \|\| encode\.Itself\(t\) \|\| decode\.Itself\(t\) \{/!ok {/' \
+    go test -count=1 ./jsontype
+control "a column in a hidden struct is stored" internal/json/hidden/hidden.go \
+    's/if c\.tagged == "" && reflect/if len(f.Index) == 1 \&\& reflect/' \
+    go test -count=1 ./jsontype
+control "a job that embeds a struct may have the tag" internal/json/hidden/hidden.go \
+    's/if f\.Embedded\(\) \{/if f.Embedded() \&\& false {/' \
+    go test -count=1 ./jsontype
+control "a job that uses another connection may have the tag" internal/json/hidden/hidden.go \
+    's/ \|\| b\.connects\(decl\)//' \
+    go test -count=1 ./jsontype
+control "the tag stores the relationships of a model" internal/json/hidden/hidden.go \
+    's/if r\.related \|\| /if /' \
+    go test -count=1 ./jsontype
+control "a function that gets the model needs no relationship" internal/json/hidden/hidden.go \
+    's/\(r\.whole \|\| r\.unsure\) && len\(b\.model\.Relations\) > 0 \|\| //' \
+    go test -count=1 ./jsontype
+control "a model without a relationship loses one" internal/json/hidden/hidden.go \
+    's/ && len\(b\.model\.Relations\) > 0//' \
+    go test -count=1 ./jsontype
+control "a job that saves its model as it came may have the tag" internal/json/hidden/hidden.go \
+    's/if found != nil && found\.saves && !r\.changed \{/if found != nil \&\& !r.changed \&\& false {/' \
+    go test -count=1 ./jsontype
+control "a hook that runs before a save sets nothing" internal/json/hidden/hidden.go \
+    's/if u\.saves && jobtype\.Method\([^{]*\{/if false {/' \
+    go test -count=1 ./jsontype
+control "a model that another function fills is empty" internal/json/hidden/hidden.go \
+    's/if r\.unsure \{\n\t\treturn r, nil/if false {\n\t\treturn r, nil/' \
+    go test -count=1 ./jsontype
+control "a copy that another function fills is empty" internal/json/hidden/hidden.go \
+    's/if !c\.unsure \{/if true {/' \
+    go test -count=1 ./jsontype
+control "a copy forgets the columns that were set before it" internal/json/hidden/hidden.go \
+    's/, filled: slices\.Clone\(r\.filled\)\}/}/' \
+    go test -count=1 ./jsontype
+control "a copy of a model isn't read" internal/json/hidden/hidden.go \
+    's/r\.copies = append\(r\.copies, v\)/_ = v/' \
+    go test -count=1 ./jsontype
+control "a method with a pointer receiver sets nothing" internal/json/hidden/hidden.go \
+    's/(r\.unsure = r\.unsure \|\| pointed) \|\| shares\(selection\.Obj\(\)\)/$1/' \
+    go test -count=1 ./jsontype
+control "a copy of a job has a model of its own" internal/json/hidden/hidden.go \
+    's/r\.unsure = r\.unsure \|\| pointed \|\| shares/r.unsure = r.unsure || shares/' \
+    go test -count=1 ./jsontype
+control "a method of the model sets nothing" internal/json/hidden/hidden.go \
+    's/\t\tr\.unsure = r\.unsure \|\| shares\(selection\.Obj\(\)\)\n//' \
+    go test -count=1 ./jsontype
+control "a pointer that is kept sets nothing" internal/json/hidden/hidden.go \
+    's/\t\t\treturn\n\t\t\}\n\t\tr\.unsure = true\n\tcase/\t\t\treturn\n\t\t}\n\tcase/' \
+    go test -count=1 ./jsontype
+control "a model that is assigned is empty" internal/json/hidden/hidden.go \
+    's/r\.unsure \|\| pointer \|\| set\(e, parent\)/r.unsure || pointer/' \
+    go test -count=1 ./jsontype
+control "a call that gets a pointer sets nothing" internal/json/hidden/hidden.go \
+    's/r\.unsure = r\.unsure \|\| !ok \|\| !slices\.Contains\(kept, function\)/_, _ = ok, function/' \
+    go test -count=1 ./jsontype
+control "Load fills a model" internal/json/hidden/hidden.go \
+    's/kept = \[\]string\{"Load", /kept = []string{/' \
+    go test -count=1 ./jsontype
+control "a column that the method sets is empty" internal/json/hidden/hidden.go \
+    's/if r\.fills\(selector\) \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a method of a column sets nothing" internal/json/hidden/hidden.go \
+    's/return !r\.isPointer\(inner\) && shares\(selection\.Obj\(\)\)/return false/' \
+    go test -count=1 ./jsontype
+control "an index is what it indexes" internal/json/hidden/hidden.go \
+    's/if parent\.X != inner \{\n\t\t\t\treturn false/if parent.X != inner {\n\t\t\t\treturn true/' \
+    go test -count=1 ./jsontype
+control "a column in a struct of the model isn't read" internal/json/hidden/hidden.go \
+    's/r\.member\(inner, encode\.Join\(path, /_ = inner; _ = (encode.Join(path, /' \
+    go test -count=1 ./jsontype
+control "a model without an ID is saved" internal/json/hidden/hidden.go \
+    's/if slices\.ContainsFunc\(columns, func\(c column\) bool \{ return last\(c\) == "ID" \}\) \{/if false {/' \
+    go test -count=1 ./jsontype
+control "Save empties the column of a time" internal/json/hidden/hidden.go \
+    's/"CreatedAt", "UpdatedAt", "DeletedAt"/"CreatedAt", "UpdatedAt"/' \
+    go test -count=1 ./jsontype
+control --in-place "a job that empties a column has no want" testdata/json/hidden/hidden.go \
+    's/(return model\.Save\(ctx, &j\.User\)) \/\/ want `\^model\\\.Save empties password and token in the row, since the queue stores the User of hidden\\\.Rename[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAHiddenColumnIsLost ./oracle'
+control --in-place "a report names another column than the job empties" testdata/json/hidden/hidden.go \
+    's/Save empties token in the row/Save empties password in the row/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAHiddenColumnIsLost ./oracle'
+control --in-place "a job that reads the row has a want" testdata/json/hidden/hidden.go \
+    's/(\tuser, err := model\.Find\[User\]\(ctx, j\.UserID\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAHiddenColumnIsLost ./oracle'
 control "an event that goes to a broadcaster only has listeners" internal/event/given/given.go \
     's/fn\.FullName\(\) != broadcaster,/true,/' \
     go test -count=1 ./event
@@ -9461,33 +10128,81 @@ control --in-place "a listener for a user has a want" testdata/event/signedin/si
 control "a lock of a test has a report" internal/infra/lock/lock.go \
     's/if !dispatch\.InTest\(c\.pass, n\.Pos\(\)\) \{/if !dispatch.InTest(c.pass, n.Pos()) || true {/' \
     go test -count=1 ./cachelock
-control "a lock of a named store isn't read" internal/infra/lock/lock.go \
-    's/== cache\+"Lock" \|\| fn\.FullName\(\) == "[^"]*"/== cache+"Lock"/' \
-    go test -count=1 ./cachelock
-control "a lock that nobody takes needs a lifetime" internal/infra/lock/lock.go \
-    's/return !slices\.Contains\(idle, u\.method\)/return true/' \
-    go test -count=1 ./cachelock
-control "a lifetime with a unit has none" internal/infra/lock/lock.go \
-    's/if unit \|\| time/if time/' \
-    go test -count=1 ./cachelock
-control "a long lifetime in nanoseconds has no unit" internal/infra/lock/lock.go \
-    's/>= time\.Millisecond \{/>= time.Hour {/' \
-    go test -count=1 ./cachelock
-control "a lifetime below zero is short" internal/infra/lock/lock.go \
-    's/short > 0/short != 0/g' \
-    go test -count=1 ./cachelock
-control "one call that gives the arguments of a lock has several" internal/infra/lock/lock.go \
-    's/if at >= len\(call\.Args\) \{/if false {/' \
-    go test -count=1 ./cachelock
-control "the lifetime of RefreshFor isn't read" internal/infra/lock/lock.go \
-    's/== held\+"RefreshFor"/== held+"Refresh"/' \
-    go test -count=1 ./cachelock
-control "the wait of BlockRun isn't one" internal/infra/lock/lock.go \
-    's/\t\theld \+ "BlockRun": 1,\n//' \
-    go test -count=1 ./internal/infra/lock
 control "Refresh doesn't take a lock" internal/infra/lock/lock.go \
     's/"BlockRun", "Refresh", /"BlockRun", /' \
     go test -count=1 ./internal/infra/lock
+control "a lock of a named store isn't new" internal/infra/lock/lock.go \
+    's/== cache\+"Lock" \|\| fn\.FullName\(\) == "[^"]*"/== cache+"Lock"/' \
+    go test -count=1 ./cachelock
+control "a duration of a test has a report" internal/infra/duration/duration.go \
+    's/if dispatch\.InTest\(pass, n\.Pos\(\)\) \{/if dispatch.InTest(pass, n.Pos()) \&\& false {/' \
+    go test -count=1 ./durationunit
+control "a function of any package needs a unit" internal/infra/duration/duration.go \
+    's/if !ok \|\| !ours\(fn\) \{/if !ok || fn.Pkg() == nil {/' \
+    go test -count=1 ./durationunit
+control "a field of any package needs a unit" internal/infra/duration/duration.go \
+    's/v\.IsField\(\) && ours\(v\) && /v.IsField() \&\& /' \
+    go test -count=1 ./durationunit
+control "a method through an interface isn't read" internal/infra/duration/duration.go \
+    's/if !ok \|\| !ours\(fn\) \{/if !ok || !ours(fn) || typeutil.StaticCallee(r.pass.TypesInfo, call) == nil {/' \
+    go test -count=1 ./durationunit
+control "only the first of the last durations is read" internal/infra/duration/duration.go \
+    's/params\.At\(min\(i, params\.Len\(\)-1\)\)/params.At(i)/' \
+    go test -count=1 ./durationunit
+control "a list of durations is one" internal/infra/duration/duration.go \
+    's/ \|\| spelled == "\[\]"\+typeName//' \
+    go test -count=1 ./durationunit
+control "a duration that is assigned isn't read" internal/infra/duration/duration.go \
+    's/n\.Tok == token\.ASSIGN \|\| //' \
+    go test -count=1 ./durationunit
+control "the precision of a database needs a unit" internal/infra/duration/duration.go \
+    's/ && v\.Name\(\) != "TimePrecision"//' \
+    go test -count=1 ./durationunit
+control "a lock that nobody takes needs a lifetime" internal/infra/duration/duration.go \
+    's/return r\.idle\[call\]/return false/' \
+    go test -count=1 ./durationunit
+control "no lock needs a lifetime" internal/infra/lock/lock.go \
+    's/out\[l\.made\] = !slices/out[l.made] = true || !slices/' \
+    go test -count=1 ./durationunit
+control "a duration with a unit has none" internal/infra/duration/duration.go \
+    's/ \|\| r\.hasUnit\(e\) \{/ {/' \
+    go test -count=1 ./durationunit
+control "a constant hides its unit" internal/infra/duration/duration.go \
+    's/found = found \|\| r\.hasUnit\(value\)/_ = value/' \
+    go test -count=1 ./durationunit
+control "a typed constant of another package has no unit" internal/infra/duration/duration.go \
+    's/\t\t\t\tfound = true\n/\t\t\t\tfound = false\n/' \
+    go test -count=1 ./durationunit
+control "each constant has a unit" internal/infra/duration/duration.go \
+    's/!ok \|\| basic\.Info\(\)&types\.IsUntyped == 0/basic != nil || !ok/' \
+    go test -count=1 ./durationunit
+control "a number of times is a duration" internal/infra/duration/duration.go \
+    's/ && \(n\.Tok == token\.ASSIGN \|\| .*?token\.SUB_ASSIGN\) \{/ \&\& n.Tok != token.DEFINE {/' \
+    go test -count=1 ./durationunit
+control "a time that is added isn't read" internal/infra/duration/duration.go \
+    's/ \|\| n\.Tok == token\.ADD_ASSIGN//' \
+    go test -count=1 ./durationunit
+control "a key of a map is a field" internal/infra/duration/duration.go \
+    's/if key, ok := entry\.Key\.\(\*ast\.Ident\); ok \{\n/if selector, ok := entry.Key.(*ast.SelectorExpr); ok {\n\t\t\t\t\t\tr.field(selector.Sel, entry.Value)\n\t\t\t\t\t} else if key, ok := entry.Key.(*ast.Ident); ok {\n/' \
+    go test -count=1 ./durationunit
+control "a zero or less needs a unit" internal/infra/duration/duration.go \
+    's/if n <= 0 \|\| /if n == 0 || /; s/d > 0 \{/d != 0 {/' \
+    go test -count=1 ./durationunit
+control "a month in seconds is meant in nanoseconds" internal/infra/duration/duration.go \
+    's/ && \(n > years \|\| n%day != 0\)//' \
+    go test -count=1 ./durationunit
+control "a million of nanoseconds is a mistake" internal/infra/duration/duration.go \
+    's/n > years \|\| n%day != 0/n > years/' \
+    go test -count=1 ./durationunit
+control "ten years of seconds are a mistake" internal/infra/duration/duration.go \
+    's/n > years \|\| n%day != 0/n%day != 0/' \
+    go test -count=1 ./durationunit
+control --in-place "a value without a unit has no want" testdata/infra/unitless/unitless.go \
+    's/(cache\.Put\(ctx, Name, 1, 60\) \},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAValueWithoutAUnitIsGone ./oracle'
+control --in-place "a value with a unit has a want" testdata/infra/unitless/unitless.go \
+    's/(cache\.Put\(ctx, Name, 1, 60\*time\.Second\) \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAValueWithoutAUnitIsGone ./oracle'
 control "a lock that another function gets is still free" internal/infra/lock/lock.go \
     's/(u\.method != "ForceRelease":\n\t+)return/$1continue/' \
     go test -count=1 ./cachelock
@@ -9498,7 +10213,7 @@ control "a lock that a function is given is new" internal/infra/lock/lock.go \
     's/ && c\.made\[v\] != nil//' \
     go test -count=1 ./cachelock
 control "a restored lock is new" internal/infra/lock/lock.go \
-    's/call != nil && c\.isNew\(call\)/call != nil/' \
+    's/call != nil && IsNew\(pass, call\)/call != nil/' \
     go test -count=1 ./cachelock
 control "one Acquire of two is the only one" internal/infra/lock/lock.go \
     's/if len\(took\) != 1 \|\|/if len(took) == 0 ||/' \
@@ -9530,13 +10245,13 @@ control "a call that gives two values gives the second alone" internal/infra/loc
 control "a method of a lock that a call is given is called" internal/infra/lock/lock.go \
     's/if !ok \|\| call\.Fun != stack\[i\] \{/if !ok {/' \
     go test -count=1 ./cachelock
-control --in-place "a lifetime without a unit has no want" testdata/infra/locked/locked.go \
+control --in-place "a lifetime without a unit has no want" testdata/infra/unitless/unitless.go \
     's/(Lock\(Name, 1\)\.Block\(ctx, time\.Second\) \},) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestALockWithoutAUnitKeepsNobodyOut ./oracle'
-control --in-place "a lifetime with a unit has a want" testdata/infra/locked/locked.go \
+control --in-place "a lifetime with a unit has a want" testdata/infra/unitless/unitless.go \
     's/(Lock\(Name, brief\)\.Block\(ctx, time\.Second\) \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestALockWithoutAUnitKeepsNobodyOut ./oracle'
-control --in-place "a wait without a unit has no want" testdata/infra/locked/locked.go \
+control --in-place "a wait without a unit has no want" testdata/infra/unitless/unitless.go \
     's/(Block\(ctx, 5\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAWaitWithoutAUnitFails ./oracle'
 control --in-place "a release by another lock has no want" testdata/infra/locked/locked.go \
@@ -9548,8 +10263,8 @@ control --in-place "work without the lock has no want" testdata/infra/locked/loc
 control --in-place "work with the lock has a want" testdata/infra/locked/locked.go \
     's/(ok, err := lock\.Acquire\(ctx\))/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestWorkRunsWithoutTheLock ./oracle'
-control "the storage page shows a lock's report that cachelock doesn't give" docs/infra.md \
-    's/<code>this wait of 5ns is over/<code>this wait of 6ns is over/' \
+control "the storage page shows a duration's report that durationunit doesn't give" docs/infra.md \
+    's/<code>cache\.Put gets a duration of 60ns/<code>cache.Put gets a duration of 61ns/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "a text message has no queue" internal/event/placement/placement.go \
     's/\t"go\.laravel\.com\/sms": [^\n]*\n//' \
@@ -9788,6 +10503,281 @@ control --in-place "a decimal's want isn't what the framework says" testdata/inf
 control --in-place "a text that is no decimal has no want" testdata/infra/decimal/decimal.go \
     's/(numeric\.MustParse\("1_000"\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# Values that Go takes for others than PHP does: decimals compared with ==, the options
+# of a job with a single try, and the types of session values.
+control "only == compares two decimals" internal/infra/equality/equality.go \
+    's/n\.Op == token\.EQL \|\| n\.Op == token\.NEQ/n.Op == token.EQL/' \
+    go test -count=1 ./numeric
+control "a switch compares no decimals" internal/infra/equality/equality.go \
+    's/if n\.Tag == nil \{/if true {/' \
+    go test -count=1 ./numeric
+control "a switch without a value compares decimals" internal/infra/equality/equality.go \
+    's/if n\.Tag == nil \{/if false {/' \
+    go test -count=1 ./numeric
+control "a map compares no decimals" internal/infra/equality/equality.go \
+    's/c\.report\(n, "this map"[^\n]*/_ = n/' \
+    go test -count=1 ./numeric
+control "a comparison with a decimal's zero value is reported" internal/infra/equality/equality.go \
+    's/if c\.zero\(x\) \|\| c\.zero\(y\) \{/if false {/' \
+    go test -count=1 ./numeric
+control "the zero value of a decimal is looked for on one side" internal/infra/equality/equality.go \
+    's/if c\.zero\(x\) \|\| /if /' \
+    go test -count=1 ./numeric
+control "a struct is compared with its copy" internal/infra/equality/equality.go \
+    's/ && \(c\.copied\(x, y\) \|\| c\.copied\(y, x\)\) \{/ \&\& false {/' \
+    go test -count=1 ./numeric
+control "the copy of a struct is on the left" internal/infra/equality/equality.go \
+    's/ \|\| c\.copied\(y, x\)\) \{/) {/' \
+    go test -count=1 ./numeric
+control "the copy of a struct is on the right" internal/infra/equality/equality.go \
+    's/\(c\.copied\(x, y\) \|\| /(/' \
+    go test -count=1 ./numeric
+control "an amount is compared with its copy" internal/infra/equality/equality.go \
+    's/path != "" && \(c\.copied/(path != "" || true) \&\& (c.copied/' \
+    go test -count=1 ./numeric
+control "a variable that starts with any value is a copy" internal/infra/equality/equality.go \
+    's/start != nil && types\.ExprString\(ast\.Unparen\(start\)\) == types\.ExprString\(ast\.Unparen\(y\)\)/start != nil/' \
+    go test -count=1 ./numeric
+control "a switch on a call has its call in each case" internal/infra/equality/equality.go \
+    's/case \*ast\.CallExpr:\n\t\t\tfound = true/case *ast.CallExpr:/' \
+    go test -count=1 ./numeric
+control "a switch on what a chan gives has its receive in each case" internal/infra/equality/equality.go \
+    's/n\.Op == token\.ARROW/n.Op == token.AND/' \
+    go test -count=1 ./numeric
+control "a variable that gets an amount holds none" internal/infra/equality/equality.go \
+    's/if (variable\.Changed\(c\.pass\.TypesInfo, file, v\)) \|\|/if $1 \&\& false ||/' \
+    go test -count=1 ./numeric
+control "a variable that a method fills holds none" internal/infra/equality/equality.go \
+    's/ \|\| c\.pointed\(file, v\)//' \
+    go test -count=1 ./numeric
+control "any method of a variable fills it" internal/infra/equality/equality.go \
+    's/found = found \|\| pointer/found = pointer || true/' \
+    go test -count=1 ./numeric
+control "a variable that another package sees holds none" internal/infra/equality/equality.go \
+    's/if v\.Exported\(\) && [^\n]*\{/if false {/' \
+    go test -count=1 ./numeric
+control "any variable holds the zero value of a decimal" internal/infra/equality/equality.go \
+    's/return ok && start == nil && /return ok \&\& (start == nil || true) \&\& /' \
+    go test -count=1 ./numeric
+control "a literal with an amount is the zero value" internal/infra/equality/equality.go \
+    's/return len\(e\.Elts\) == 0/return true/' \
+    go test -count=1 ./numeric
+control "a decimal isn't compared with an interface" internal/infra/equality/equality.go \
+    's/\t\tt = other/\t\t_ = other/' \
+    go test -count=1 ./numeric
+control "an interface has the method Equal" internal/infra/equality/equality.go \
+    's/ && isDecimal\(other\)//' \
+    go test -count=1 ./numeric
+control "the fix of != is that of ==" internal/infra/equality/equality.go \
+    's/"write !" \+ call/"write " + call/' \
+    go test -count=1 ./numeric
+control "the argument of Equal keeps its parentheses" internal/infra/equality/equality.go \
+    's/types\.ExprString\(ast\.Unparen\(y\)\)/types.ExprString(y)/' \
+    go test -count=1 ./numeric
+control "what a pointer points to has its method without parentheses" internal/infra/equality/equality.go \
+    's/case \*ast\.StarExpr, \*ast\.UnaryExpr:/case *ast.UnaryExpr:/' \
+    go test -count=1 ./numeric
+control "what a chan gives has its method without parentheses" internal/infra/equality/equality.go \
+    's/case \*ast\.StarExpr, \*ast\.UnaryExpr:/case *ast.StarExpr:/' \
+    go test -count=1 ./numeric
+control "a field without a name is compared" internal/infra/equality/equality.go \
+    's/field\.Name\(\) == "_"/false/' \
+    go test -count=1 ./numeric
+control "an array without elements holds a decimal" internal/infra/equality/equality.go \
+    's/u\.Len\(\) > 0/true/' \
+    go test -count=1 ./numeric
+control "a type declared as a decimal holds none" internal/infra/equality/equality.go \
+    's/== "go\.laravel\.com\/numeric" \{/== "" {/' \
+    go test -count=1 ./numeric
+control "the place of a decimal is a field's alone" internal/infra/equality/equality.go \
+    's/return field\.Name\(\) \+ dotted\(path\)/return field.Name()/' \
+    go test -count=1 ./numeric
+control "a dot stands before an index" internal/infra/equality/equality.go \
+    's/ \|\| path\[0\] == .\[.//' \
+    go test -count=1 ./numeric
+control "one call that gives a list and an amount has a fix" internal/infra/equality/equality.go \
+    's/case len\(call\.Args\) == 2:/default:/' \
+    go test -count=1 ./numeric
+control "a function of two amounts is given one" internal/infra/equality/equality.go \
+    's/case !to\.one:/case false:/' \
+    go test -count=1 ./numeric
+control "a list of structs has a decimal's method" internal/infra/equality/equality.go \
+    's/case !isDecimal\(slice\.Elem\(\)\):/case false:/' \
+    go test -count=1 ./numeric
+control "any function compares the elements of a list" internal/infra/equality/equality.go \
+    's/(to, ok := comparers\[fn\.FullName\(\)\]\n\tif )!ok/$1false/' \
+    go test -count=1 ./numeric
+control "a function in a variable that compares a list names one" internal/infra/equality/equality.go \
+    's/if fn == nil \{/if false {/' \
+    go test -count=1 ./numeric
+control "a list of a type parameter's type is a slice" internal/infra/equality/equality.go \
+    's/(slice, ok := [^\n]*\n\tif )!ok/$1false/' \
+    go test -count=1 ./numeric
+control "a type of its own is called a numeric.Decimal" internal/infra/equality/equality.go \
+    's/\} else if !isDecimal\(t\) \{/} else if false {/' \
+    go test -count=1 ./numeric
+control --in-place "two amounts that == takes for different ones have no want" testdata/infra/equality/equality.go \
+    's/(return a == b) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestEqualAmountsAreDifferentForGo ./oracle'
+control --in-place "two amounts that are found equal have a want" testdata/infra/equality/equality.go \
+    's/(return a\.Cmp\(b\) == 0 \},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestEqualAmountsAreDifferentForGo ./oracle'
+control "the options of a test's job are reported" internal/queue/unread/unread.go \
+    's/\|\| dispatch\.InTest\(/|| false \&\& dispatch.InTest(/' \
+    go test -count=1 ./queuejob
+control "options that the package changes itself are reported" internal/queue/unread/unread.go \
+    's/ \|\| jobtype\.Called\(pass, fn\)//' \
+    go test -count=1 ./queuejob
+control "a JobOptions method may have two results" internal/queue/unread/unread.go \
+    's/results\.Len\(\) != 1 \|\| //' \
+    go test -count=1 ./queuejob
+control "a JobOptions method may return anything" internal/queue/unread/unread.go \
+    's/jobtype\.Spell\(results\.At\(0\)\.Type\(\)\) != "go\.laravel\.com\/queue\.Options"/false/' \
+    go test -count=1 ./queuejob
+control "a function called JobOptions gives the options of a job" internal/queue/unread/unread.go \
+    's/method\.Recv == nil \|\| //' \
+    go test -count=1 ./queuejob
+control "any method gives the options of a job" internal/queue/unread/unread.go \
+    's/method\.Name\.Name != "JobOptions" \|\| //' \
+    go test -count=1 ./queuejob
+control "a function in JobOptions returns the options of the job" internal/queue/unread/unread.go \
+    's/return !nested/return !nested || true/' \
+    go test -count=1 ./queuejob
+control "each return of JobOptions has a value" internal/queue/unread/unread.go \
+    's/ok && len\(result\.Results\) == 1 \{/ok {/' \
+    go test -count=1 ./queuejob
+control "options in parentheses aren't read" internal/queue/unread/unread.go \
+    's/ast\.Unparen\(result\.Results\[0\]\)/result.Results[0]/' \
+    go test -count=1 ./queuejob
+control "options of several tries are reported" internal/queue/unread/unread.go \
+    's/if !ok \|\| !release\.Single/if !ok || false \&\& !release.Single/' \
+    go test -count=1 ./queuejob
+control "an empty Backoff is reported" internal/queue/unread/unread.go \
+    's/ && !isEmpty\(pass\.TypesInfo, field\.Value\)//' \
+    go test -count=1 ./queuejob
+control "a nil Backoff is reported" internal/queue/unread/unread.go \
+    's/ \|\| info\.Types\[e\]\.IsNil\(\)//' \
+    go test -count=1 ./queuejob
+control "the literal of an empty Backoff is reported" internal/queue/unread/unread.go \
+    's/len\(literal\.Elts\) == 0/len(literal.Elts) < 0/' \
+    go test -count=1 ./queuejob
+control "a MaxErrors of one is reported" internal/queue/unread/unread.go \
+    's/MakeInt64\(1\)\)/MakeInt64(0))/' \
+    go test -count=1 ./queuejob
+control "the options of a job that releases itself have a report of their own" internal/queue/unread/unread.go \
+    's/told\[fn\] \|\| //' \
+    go test -count=1 ./queuejob
+control "a MaxErrors that isn't constant is read" internal/queue/unread/unread.go \
+    's/value != nil && //' \
+    go test -count=1 ./queuejob
+control --in-place "options that a single try ignores have no want" testdata/queue/unread/unread.go \
+    's/(Backoff: \[\]time\.Duration\{10 \* time\.Second\}\}) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobWithASingleTryIgnoresTheseOptions ./oracle'
+control --in-place "options that a job reads have a want" testdata/queue/unread/unread.go \
+    's/(queue\.Options\{Tries: 3, MaxErrors: 3, [^\n]*)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAJobWithASingleTryIgnoresTheseOptions ./oracle'
+control "the old input of a session isn't read" internal/web/held/held.go \
+    's/session \+ "Get", session \+ "OldInput"/session + "Get"/' \
+    go test -count=1 ./sessionvalue
+control "a function in a variable reads a session" internal/web/held/held.go \
+    's/; fn != nil \{/; true {/' \
+    go test -count=1 ./sessionvalue
+control "a type switch on a session value is an assertion" internal/web/held/held.go \
+    's/if n\.Type != nil \{/if true {/' \
+    go test -count=1 ./sessionvalue
+control "only == compares a session value" internal/web/held/held.go \
+    's/case token\.NEQ:/case token.LSS:/' \
+    go test -count=1 ./sessionvalue
+control "a session value is compared on the left alone" internal/web/held/held.go \
+    's/\tr\.check\(n, n\.Y[^\n]*\n//' \
+    go test -count=1 ./sessionvalue
+control "each of several assertions on a session value is reported" internal/web/held/held.go \
+    's/r\.asserted\[v\] > 1 \|\| //' \
+    go test -count=1 ./sessionvalue
+control "a variable keeps its session value" internal/web/held/held.go \
+    's/return (variable\.Changed\(r\.pass\.TypesInfo, file, v\)) \}/return $1 \&\& false }/' \
+    go test -count=1 ./sessionvalue
+control "a field that is assigned a session value is a variable" internal/web/held/held.go \
+    's/assign\.Tok != token\.DEFINE \|\| //' \
+    go test -count=1 ./sessionvalue
+control "the first of several values that are defined is read" internal/web/held/held.go \
+    's/ \|\| len\(assign\.Rhs\) != 1 \{/ {/' \
+    go test -count=1 ./sessionvalue
+control "a session gives back no string" internal/web/held/held.go \
+    's/case types\.String, types\.Float64/case types.Float64/' \
+    go test -count=1 ./sessionvalue
+control "a session gives back no number" internal/web/held/held.go \
+    's/case types\.String, types\.Float64, types\.Bool/case types.String, types.Bool/' \
+    go test -count=1 ./sessionvalue
+control "a session gives back no bool" internal/web/held/held.go \
+    's/types\.Float64, types\.Bool, /types.Float64, /' \
+    go test -count=1 ./sessionvalue
+control "a session gives back no nil" internal/web/held/held.go \
+    's/, types\.UntypedNil//' \
+    go test -count=1 ./sessionvalue
+control "a session gives back any list" internal/web/held/held.go \
+    's/(case \*types\.Slice:\n\t\t)return mayBe[^\n]*/$1return true/' \
+    go test -count=1 ./sessionvalue
+control "a type parameter is no type that a session gives back" internal/web/held/held.go \
+    's/return param \|\| /_ = param\n\treturn /' \
+    go test -count=1 ./sessionvalue
+control "a session gives back a map with any key" internal/web/held/held.go \
+    's/mayBe\(u\.Key\(\), types\.Typ\[types\.String\]\) && mayBe/mayBe/' \
+    go test -count=1 ./sessionvalue
+control "a session gives back a map of any type" internal/web/held/held.go \
+    's/(String\]\)) && mayBe\([^\n]*/$1/' \
+    go test -count=1 ./sessionvalue
+control "a session value is never an interface" internal/web/held/held.go \
+    's/return types\.IsInterface\(t\)/return false/' \
+    go test -count=1 ./sessionvalue
+control "Value reads the old input" internal/web/held/held.go \
+    's/get\.Sel\.Name == "Get" && //' \
+    go test -count=1 ./sessionvalue
+control "a method expression names the session" internal/web/held/held.go \
+    's/r\.pass\.TypesInfo\.Types\[get\.X\]\.IsValue\(\) && //' \
+    go test -count=1 ./sessionvalue
+control "Value gives back what only writes itself" internal/web/held/held.go \
+    's/return encode\.Itself\(t\) && decode\.Itself\(t\)/return true/' \
+    go test -count=1 ./sessionvalue
+control "Value gives back a type that JSON refuses" internal/web/held/held.go \
+    's/(seen\[t\] = true\n\tif )encode\.Find\(t\) != nil/$1false/' \
+    go test -count=1 ./sessionvalue
+control "a read of a type that JSON refuses has no report" internal/web/held/held.go \
+    's/r\.pass\.ReportRangef\(at, "%s", words\+"Put panics on each "\+name\)//' \
+    go test -count=1 ./sessionvalue
+control "a type that writes itself comes back as its fields" internal/web/held/held.go \
+    's/(isn.t certain\.\nfunc form\(t types\.Type\) string \{\n\tif )encode\.Itself\(t\)/$1false/' \
+    go test -count=1 ./sessionvalue
+control "Value gives back a map with any key" internal/web/held/held.go \
+    's/types\.Identical\(u\.Key\(\), types\.Typ\[types\.String\]\) && returns/returns/' \
+    go test -count=1 ./sessionvalue
+control "Value gives back an unexported field" internal/web/held/held.go \
+    's/!field\.Exported\(\) \|\| //' \
+    go test -count=1 ./sessionvalue
+control "Value gives back an embedded field" internal/web/held/held.go \
+    's/field\.Embedded\(\) \|\| //' \
+    go test -count=1 ./sessionvalue
+control "Value gives back a field that JSON leaves out" internal/web/held/held.go \
+    's/== "-"/== "x"/' \
+    go test -count=1 ./sessionvalue
+control "Value gives back each field" internal/web/held/held.go \
+    's/ \|\| !returns\(field\.Type\(\), seen\)//' \
+    go test -count=1 ./sessionvalue
+control "Value gives back no type that holds itself" internal/web/held/held.go \
+    's/(if seen\[t\] \{\n\t\t)return true/$1return false/' \
+    go test -count=1 ./sessionvalue
+control "a list of bytes comes back as a list" internal/web/held/held.go \
+    's/types\.Uint8/types.Uint16/' \
+    go test -count=1 ./sessionvalue
+control "a type is named with its own package" internal/web/held/held.go \
+    's/if pkg == r\.pass\.Pkg \{/if false {/' \
+    go test -count=1 ./sessionvalue
+control --in-place "a session value that never holds has no want" testdata/web/remembered/remembered.go \
+    's/(s\.Get\("v"\)\.\(int64\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASessionHoldsOnlyWhatJSONGives ./oracle'
+control --in-place "a session value that holds has a want" testdata/web/remembered/remembered.go \
+    's/(return ok\(s\.Value\[int64\]\("v"\)\) \}\},)/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASessionHoldsOnlyWhatJSONGives ./oracle'
 control "the storage page shows a report the analyzer doesn't give" docs/infra.md \
     's/<code>invalid argument: storage paths can'\''t climb/<code>invalid argument: storage paths may not climb/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme

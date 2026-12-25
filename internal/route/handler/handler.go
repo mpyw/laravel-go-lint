@@ -112,12 +112,17 @@ func check(pass *analysis.Pass) Reports {
 			packages[p.Path] = p
 		}
 	}
-	var readers []reads.Reader
-	for _, p := range packages {
-		readers = append(readers, p.Readers...)
+	own, places := Package{Path: pass.Pkg.Path()}, []ast.Expr(nil)
+	// A package that isn't read still passes on what those that it imports say. One of them
+	// may use the framework in the body of a function alone.
+	if pathvalue.Reaches(pass.Pkg) {
+		var readers []reads.Reader
+		for _, p := range packages {
+			readers = append(readers, p.Readers...)
+		}
+		r := &reading{pass: pass, finder: reads.New(pass, readers), slots: map[*types.Var]string{}, known: map[*ast.Ident]bool{}}
+		own, places = r.read()
 	}
-	r := &reading{pass: pass, finder: reads.New(pass, readers), slots: map[*types.Var]string{}, known: map[*ast.Ident]bool{}}
-	own, places := r.read()
 	packages[own.Path] = own
 	fact := &Fact{}
 	for _, path := range slices.Sorted(maps.Keys(packages)) {

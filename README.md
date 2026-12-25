@@ -71,6 +71,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Models](docs/models.md) | [`modelrelation`](docs/models.md#modelrelation) | Relationship names that the model doesn't have |
 | | [`modelcolumn`](docs/models.md#modelcolumn) | Column names that the model doesn't have |
 | | [`modeltag`](docs/models.md#modeltag) | Wrong `model` and `db` struct tags |
+| | [`modelwrite`](docs/models.md#modelwrite) | Updates that write nothing, IDs that a client chooses, and deletes that aren't soft |
 | [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
 | | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
 | [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the query builder, the database, or the driver refuses |
@@ -81,6 +82,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`builderresult`](docs/routes.md#builderresult) | Calls that do nothing, since their result is dropped |
 | [Web requests and responses](docs/web.md) | [`webform`](docs/web.md#webform) | Forms that a request can't bind or authorize |
 | | [`inertiapage`](docs/web.md#inertiapage) | Inertia pages that fail each time they render |
+| | [`sessionvalue`](docs/web.md#sessionvalue) | Session values read as a type that the session never gives back |
 | [Validation](docs/validation.md) | [`validationform`](docs/validation.md#validationform) | Mistakes in a form's fields, or in its `Rules` method |
 | | [`validationrule`](docs/validation.md#validationrule) | Rules that validation refuses, or that always or never fail |
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
@@ -104,8 +106,9 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
 | [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that JSON can't store or read back, or that lose a field |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
-| | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number |
-| | [`cachelock`](docs/infra.md#cachelock) | Cache locks that keep nobody out, or that are never released |
+| | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
+| | [`cachelock`](docs/infra.md#cachelock) | Cache locks that don't guard their work, or that are never released |
+| | [`durationunit`](docs/infra.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
 

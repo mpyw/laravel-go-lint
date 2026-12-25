@@ -1,14 +1,13 @@
 // Package lock reports the locks of go.laravel.com/cache that keep nobody out, and
-// those that are never released. The framework says nothing of either. Line numbers
+// those that are never released. The framework says nothing of either. Package duration
+// reads their lifetimes, and asks here which one nobody reads. Line numbers
 // are those of go.laravel.com v0.5.0.
 package lock
 
 import (
 	"go/ast"
-	"go/constant"
 	"go/types"
 	"slices"
-	"time"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -21,29 +20,10 @@ import (
 
 const (
 	cache = "go.laravel.com/cache."
-	held  = "(*go.laravel.com/cache.AtomicLock)."
 
-	nanoseconds = ", since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second"
-
-	expired    = "this lifetime of %s is over as soon as the lock is taken, so the lock keeps nobody out" + nanoseconds
-	impatient  = "this wait of %s is over at once, so %s fails whenever another holds the lock" + nanoseconds
 	unowned    = "this Release never frees the lock, since each cache.Lock has an owner of its own, and only the owner that took a lock frees it: call Release on the lock that was acquired, or on one that cache.RestoreLock makes with its Owner"
 	unread     = "the code after this Acquire runs while another holds the lock too, since the first result is dropped: read it, and go on only when it is true"
 	unreadWait = "the code after this Block runs while another holds the lock too, since the error is dropped: read it, and go on only when it is nil"
-)
-
-// lifetimes and waits are the places of a time.Duration in the arguments of the
-// functions that take one. TestDurationsAreTheFrameworks reads them from its source.
-var (
-	lifetimes = map[string]int{
-		cache + "Lock":                       1,
-		"(*go.laravel.com/cache.Cache).Lock": 1,
-		held + "RefreshFor":                  1,
-	}
-	waits = map[string]int{
-		held + "Block":    1,
-		held + "BlockRun": 1,
-	}
 )
 
 // takers are the methods that take the lock for its lifetime, and idle those that
@@ -83,6 +63,40 @@ type checker struct {
 // Run reports the locks of a package. A test may take a lock wrongly on purpose, so
 // it has no report.
 func Run(pass *analysis.Pass) {
+	c, locks, read := collect(pass)
+	for _, l := range locks {
+		if l.use.method == "Release" {
+			c.report(l.use.call, unowned)
+		}
+	}
+	for _, v := range read {
+		c.check(v, c.uses[v])
+	}
+}
+
+// Idle returns the calls that make a lock whose lifetime nothing reads: one that the
+// package only asks about, releases, or takes with RefreshFor.
+func Idle(pass *analysis.Pass) map[*ast.CallExpr]bool {
+	c, locks, _ := collect(pass)
+	variables := map[*ast.CallExpr]*types.Var{}
+	for v, call := range c.made {
+		variables[call] = v
+	}
+	out := map[*ast.CallExpr]bool{}
+	for _, l := range locks {
+		uses := []use{l.use}
+		if v := variables[l.made]; v != nil {
+			uses = c.uses[v]
+		}
+		out[l.made] = !slices.ContainsFunc(uses, func(u use) bool { return !slices.Contains(idle, u.method) })
+	}
+
+	return out
+}
+
+// collect reads the locks of a package, how each is used, and the variables that hold
+// one, in the order of their first use.
+func collect(pass *analysis.Pass) (checker, []lock, []*types.Var) {
 	c := checker{pass, map[*types.Var]*ast.CallExpr{}, map[*types.Var][]use{}, map[*types.Var]bool{}}
 	var locks []lock
 	var read []*types.Var
@@ -92,8 +106,7 @@ func Run(pass *analysis.Pass) {
 			return true
 		}
 		if call, ok := n.(*ast.CallExpr); ok {
-			c.unit(call)
-			if c.isNew(call) {
+			if IsNew(pass, call) {
 				locks = append(locks, lock{call, useOf(stack)})
 			}
 
@@ -101,7 +114,7 @@ func Run(pass *analysis.Pass) {
 		}
 		id := n.(*ast.Ident)
 		if v, ok := pass.TypesInfo.Defs[id].(*types.Var); ok {
-			if call := value(id, stack[len(stack)-2]); call != nil && c.isNew(call) {
+			if call := value(id, stack[len(stack)-2]); call != nil && IsNew(pass, call) {
 				c.made[v] = call
 			} else if call != nil {
 				fn := c.callee(call)
@@ -116,24 +129,8 @@ func Run(pass *analysis.Pass) {
 
 		return true
 	})
-	variables := map[*ast.CallExpr]*types.Var{}
-	for v, call := range c.made {
-		variables[call] = v
-	}
-	for _, l := range locks {
-		uses := []use{l.use}
-		if v := variables[l.made]; v != nil {
-			uses = c.uses[v]
-		} else if l.use.method == "Release" {
-			c.report(l.use.call, unowned)
-		}
-		if slices.ContainsFunc(uses, func(u use) bool { return !slices.Contains(idle, u.method) }) {
-			c.brief(l.made, lifetimes[c.callee(l.made).FullName()])
-		}
-	}
-	for _, v := range read {
-		c.check(v, c.uses[v])
-	}
+
+	return c, locks, read
 }
 
 // report reports words at n, but not in a test.
@@ -148,9 +145,9 @@ func (c checker) callee(call *ast.CallExpr) *types.Func {
 	return typeutil.StaticCallee(c.pass.TypesInfo, call)
 }
 
-// isNew reports whether call makes a lock with an owner of its own.
-func (c checker) isNew(call *ast.CallExpr) bool {
-	fn := c.callee(call)
+// IsNew reports whether call makes a lock with an owner of its own.
+func IsNew(pass *analysis.Pass, call *ast.CallExpr) bool {
+	fn := typeutil.StaticCallee(pass.TypesInfo, call)
 
 	return fn != nil && (fn.FullName() == cache+"Lock" || fn.FullName() == "(*go.laravel.com/cache.Cache).Lock")
 }
@@ -200,59 +197,6 @@ func outer(stack []ast.Node, i int) int {
 		}
 		i--
 	}
-}
-
-// unit reports a wait of call that has no unit, and a lifetime that a held lock is
-// given.
-func (c checker) unit(call *ast.CallExpr) {
-	fn := c.callee(call)
-	if fn == nil {
-		return
-	}
-	if at, ok := waits[fn.FullName()]; ok {
-		if short := c.short(call, at); short > 0 {
-			c.report(call.Args[at], impatient, short, fn.Name())
-		}
-	} else if fn.FullName() == held+"RefreshFor" {
-		c.brief(call, lifetimes[fn.FullName()])
-	}
-}
-
-// brief reports the lifetime at a place in the arguments of call when it has no unit.
-func (c checker) brief(call *ast.CallExpr, at int) {
-	if short := c.short(call, at); short > 0 {
-		c.report(call.Args[at], expired, short)
-	}
-}
-
-// short is the argument of call at a place when it is a constant without a unit, or 0. One that names a time.Duration has a unit, as 5*time.Second does, and one
-// of a millisecond or more is a number of nanoseconds on purpose.
-func (c checker) short(call *ast.CallExpr, at int) time.Duration {
-	// One call may give all the arguments.
-	if at >= len(call.Args) {
-		return 0
-	}
-	value := c.pass.TypesInfo.Types[call.Args[at]].Value
-	if value == nil {
-		return 0
-	}
-	unit := false
-	ast.Inspect(call.Args[at], func(n ast.Node) bool {
-		id, ok := n.(*ast.Ident)
-		if !ok {
-			return true
-		}
-		constant, ok := c.pass.TypesInfo.Uses[id].(*types.Const)
-		unit = unit || ok && jobtype.Spell(constant.Type()) == "time.Duration"
-
-		return true
-	})
-	n, _ := constant.Int64Val(constant.ToInt(value))
-	if unit || time.Duration(n) >= time.Millisecond {
-		return 0
-	}
-
-	return time.Duration(n)
 }
 
 // check reports what is wrong with the uses of the lock v, when each of them is known.

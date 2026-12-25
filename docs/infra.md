@@ -1,16 +1,17 @@
 # Storage, cache and HTTP client
 
-Storage paths, decimal numbers, and cache locks are checked today, by an analyzer each. The other checks are [planned](#what-is-still-planned).
+Storage paths, decimal numbers, cache locks, and durations are checked today, by an analyzer each. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
 | [`storagepath`](#storagepath) | A [path](#a-path-that-every-disk-refuses) that every disk refuses, such as `/avatars/1.png`, also when [only its start is known](#a-path-that-is-partly-known), and the [directory of an upload](#an-upload) |
-| [`numeric`](#numeric) | A [constant text](#a-text-that-is-no-decimal) that isn't a decimal number, such as `1,000.00` |
-| [`cachelock`](#cachelock) | A cache lock that keeps nobody out, since its lifetime has [no unit](#a-lock-without-a-unit) or the [result of `Acquire`](#work-without-the-lock) is dropped, and a [`Release`](#a-lock-that-is-never-released) that never frees the lock |
+| [`numeric`](#numeric) | A [constant text](#a-text-that-is-no-decimal) that isn't a decimal number, such as `1,000.00`, and [decimals compared with `==`](#decimals-compared-with-), which is false for equal amounts |
+| [`cachelock`](#cachelock) | [Work that runs without its cache lock](#work-without-the-lock), since the result of `Acquire` is dropped, and a [`Release`](#a-lock-that-is-never-released) that never frees the lock |
+| [`durationunit`](#durationunit) | A number without a unit that any part of the framework takes as a duration, such as `cache.Put(ctx, key, value, 60)`, which is 60 nanoseconds |
 
 ## What it reports
 
-In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
+In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, `prices` is a list of them, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
 
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -242,13 +243,11 @@ A path of constants and other values has a report when it is wrong whatever the 
 </tbody>
 </table>
 
-### cachelock
+#### Decimals compared with `==`
 
-A lock of `cache` that is taken or released wrongly gives no error. The work runs, and only two processes at the same moment show that nothing kept the second out. These reports are in our words, since the framework says nothing.
+In PHP, `$order->total == $invoice->total` compares two amounts. In Go, `==` compares the fields of a `numeric.Decimal`, and one of them is a pointer to the number. So 12.50 from one row isn't equal to 12.50 from another, nor to `numeric.MustParse("12.50")`. Nothing fails, and the branch isn't taken. `Equal` and `Cmp` compare the numbers, and take 1.5 and 1.50 for equal.
 
-#### A lock without a unit
-
-A `time.Duration` counts nanoseconds. `Cache::lock('reports', 10)` of Laravel for PHP takes seconds, and the same number in Go compiles. The lock is free again before the work starts, so two processes do it at once.
+A map, a `switch`, and the functions of `slices` that take no function compare in the same way.
 
 <table>
 <thead>
@@ -259,30 +258,97 @@ A `time.Duration` counts nanoseconds. `Cache::lock('reports', 10)` of Laravel fo
 <td>
 
 ```diff
--lock := cache.Lock("reports", 10)
-+lock := cache.Lock("reports", 10*time.Second)
- _, _ = lock.Run(r, generate)
+-if order.Total == invoice.Total {
++if order.Total.Equal(invoice.Total) {
+ 	fmt.Println("paid")
+ }
 ```
 
 </td>
-<td><code>this lifetime of 10ns is over as soon as the lock is taken, so the lock keeps nobody out, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>Two stores round the time up, <code>redis</code> to a millisecond, and <code>database</code> to the precision of its connection, a microsecond unless <code>TimePrecision</code> says more.</td>
+<td><code>== takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write order.Total.Equal(invoice.Total)</code></td>
 </tr>
 <tr>
 <td>
 
 ```diff
- lock := cache.Lock("reports", time.Minute)
--_ = lock.BlockRun(r, 5, generate)
-+_ = lock.BlockRun(r, 5*time.Second, generate)
+-if order.Total != invoice.Total {
++if !order.Total.Equal(invoice.Total) {
+ 	fmt.Println("still open")
+ }
 ```
 
 </td>
-<td><code>this wait of 5ns is over at once, so BlockRun fails whenever another holds the lock, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code></td>
+<td><code>!= takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write !order.Total.Equal(invoice.Total)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-switch order.Total {
++switch {
+-case numeric.FromInt(0):
++case order.Total.Equal(numeric.FromInt(0)):
+ 	fmt.Println("free")
+ }
+```
+
+</td>
+<td><code>this case takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write order.Total.Equal(numeric.FromInt(0)) as a case of a switch without a value</code><br><code>IsZero</code> says the same here.</td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_ = slices.Contains(prices, invoice.Total)
++_ = slices.ContainsFunc(prices,
++	invoice.Total.Equal)
+```
+
+</td>
+<td><code>slices.Contains takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds: write slices.ContainsFunc(prices, invoice.Total.Equal)</code><br><code>slices.Index</code>, <code>slices.Equal</code>, and <code>slices.Compact</code> are read too.</td>
+</tr>
+<tr>
+<td>
+
+```diff
+-counts := map[numeric.Decimal]int{}
++counts := map[string]int{}
+ for _, price := range prices {
+-	counts[price]++
++	counts[price.Round(2).String()]++
+ }
+```
+
+</td>
+<td><code>this map takes two equal amounts for different ones, unless one is a copy of the other, since it compares the pointer that a numeric.Decimal holds</code><br>Each price gets an entry of its own. The text of 1.5 isn't that of 1.50, so round to the digits that your amounts have. <code>Round</code> drops what is after them.</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Line struct {
+ 	Name  string
+ 	Price numeric.Decimal
+ }
+
+ func same(a, b Line) bool {
+-	return a == b
++	return a.Name == b.Name &&
++		a.Price.Equal(b.Price)
+ }
+```
+
+</td>
+<td><code>== takes two equal values of requests.Line for different ones, unless one is a copy of the other, since it compares the pointer that the numeric.Decimal in Price holds</code></td>
 </tr>
 </tbody>
 </table>
 
-`RefreshFor` and `Block` are checked too. A constant that is written with a unit, as `time.Nanosecond` is, has no report, and nor has one of a millisecond or more.
+A `date.Date` holds no pointer, so `==` is right for it.
+
+### cachelock
+
+A lock of `cache` that is taken or released wrongly gives no error. One with a lifetime without a unit is [`durationunit`](#durationunit)'s. The work runs, and only two processes at the same moment show that nothing kept the second out. These reports are in our words, since the framework says nothing.
 
 #### A lock that is never released
 
@@ -361,6 +427,75 @@ To release a lock in another process, such as a job, give it `lock.Owner()`, and
 </table>
 
 `Run` and `BlockRun` do all of it, and are the shorter way when the work fits in a function.
+
+### durationunit
+
+A `time.Duration` counts nanoseconds, and Go takes a plain number for one. Laravel for PHP takes a plain number in many of the same places, and each place has its unit: `Cache::put('report', $team, 60)` counts seconds, `cookie('seen', '1', 60)` and the lifetime of a session count minutes, and the sleep of `Http::retry(3, 100)` counts milliseconds. The same 60 in Go compiles, and is over at once. The framework takes it as it is, and in most places nothing says so.
+
+The analyzer reads every function, method, and field of the framework that takes a `time.Duration`, or a list of them: lifetimes, waits, timeouts, delays, backoffs, and the ages of cookies and headers. The report is in our words. It names the function or the field, and not what happens then.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-_ = cache.Put(r, "report", team, 60)
++_ = cache.Put(r, "report", team, 60*time.Second)
+```
+
+</td>
+<td><code>cache.Put gets a duration of 60ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>The value is gone at once, and each reader makes it again.</td>
+</tr>
+<tr>
+<td>
+
+```diff
+-lock := cache.Lock("reports", 10)
++lock := cache.Lock("reports", 10*time.Second)
+ _, _ = lock.Run(r, generate)
+```
+
+</td>
+<td><code>cache.Lock gets a duration of 10ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>The lock is free before the work starts, so two processes do it at once.</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ link, err := urls.TemporarySignedRoute(r, "invoice",
+-	3600, "id", id)
++	3600*time.Second, "id", id)
+ fmt.Println(link, err)
+```
+
+</td>
+<td><code>urls.TemporarySignedRoute gets a duration of 3.6µs, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>Each visitor finds the link expired.</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ options := queue.Options{
+-	Timeout: 120,
++	Timeout: 120 * time.Second,
+ }
+ fmt.Println(options)
+```
+
+</td>
+<td><code>Timeout gets a duration of 120ns, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>The context of the job is over before it runs.</td>
+</tr>
+</tbody>
+</table>
+
+A number has a report when it is a constant that names no `time.Duration`, and when it can't be meant in nanoseconds: it is below a million, which is a millisecond, or a whole number of days in seconds, such as the 2592000 of 30 days, up to three years. The number may be in a constant of the package, also in one declared as `const ttl time.Duration = 60`, or in a conversion, such as `time.Duration(60)`.
+
+> [!NOTE]
+> Three places round a short time up: the `redis` store to a millisecond, the `database` store to the precision of its connection, a microsecond unless `TimePrecision` says more, and `cookie.New` to a second.
 
 ## When it stays silent
 
@@ -462,10 +597,89 @@ _ = numeric.MustParse(strings.TrimPrefix("$19.99", "$"))
 </td>
 <td>Only a constant is read.</td>
 </tr>
+<tr>
+<td>
+
+```go
+if order.Total == (numeric.Decimal{}) {
+	fmt.Println("no total yet")
+}
+```
+
+</td>
+<td>This can ask whether the total was ever set, and <code>==</code> answers that: a total that was set to zero isn't equal to it. If you ask whether the total is zero, write <code>order.Total.IsZero()</code>, which is true for both. If zero and unset differ, a <code>*numeric.Decimal</code> says so more clearly. A variable that is declared without a value, and never assigned one, is read in the same way.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Item struct {
+	Name  string
+	Price numeric.Decimal
+}
+
+func changed(item Item, edit func(*Item)) bool {
+	before := item
+	edit(&item)
+
+	return item != before
+}
+```
+
+</td>
+<td><code>before</code> starts as a copy of <code>item</code>, so the two are equal until something is assigned. But an equal price that is assigned counts as a change.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Line struct {
+	Name  string
+	Price numeric.Decimal
+}
+
+func empty(line Line) bool { return line == Line{} }
+```
+
+</td>
+<td>This asks whether the line was ever set, and <code>==</code> answers it. A price that was set to zero counts as set.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Discount struct{ Amount *numeric.Decimal }
+
+func same(a, b Discount) bool { return a == b }
+```
+
+</td>
+<td>This is wrong too, as it is for any pointer in Go. The analyzer reads only a <code>numeric.Decimal</code> that is in the value itself.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func has[T comparable](list []T, value T) bool {
+	for _, item := range list {
+		if item == value {
+			return true
+		}
+	}
+
+	return false
+}
+
+_ = has(prices, order.Total)
+```
+
+</td>
+<td>This is wrong for a <code>numeric.Decimal</code>, but the analyzer doesn't follow a value into a generic function.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`disk.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/disk.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/unsure.go), and [`decimal.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/decimal/decimal.go).
+The cases are in [`disk.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/disk.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/disk/unsure.go), [`decimal.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/decimal/decimal.go), and [`equality.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/equality/equality.go).
 
 ### Silent cases of `cachelock`
 
@@ -501,27 +715,6 @@ _ = generate(r)
 <td>
 
 ```go
-_ = cache.Lock("reports", 1).ForceRelease(r)
-```
-
-</td>
-<td>This is right. <code>ForceRelease</code> doesn't use the lifetime.</td>
-</tr>
-<tr>
-<td>
-
-```go
-lifetime := time.Duration(id)
-_, _ = cache.Lock("reports", lifetime).Run(r, generate)
-```
-
-</td>
-<td>Only a constant is read.</td>
-</tr>
-<tr>
-<td>
-
-```go
 _ = db.Transaction(r, func(tx context.Context) error {
 	return cache.Lock("reports", time.Minute).
 		BlockRun(tx, time.Second, generate)
@@ -537,6 +730,94 @@ _ = db.Transaction(r, func(tx context.Context) error {
 A file of a test has no report: it may take a lock wrongly to see what happens. Nor has a lock in a field, or one that another function is given too.
 
 The cases are in [`locked.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/locked/locked.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/infra/locked/unsure.go).
+
+### Silent cases of `durationunit`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+_ = cache.Put(r, "report", team, 5_000_000)
+```
+
+</td>
+<td>This is 5 milliseconds, and may be meant.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = cache.Lock("reports", 1).ForceRelease(r)
+```
+
+</td>
+<td>This is right. <code>ForceRelease</code> doesn't use the lifetime.</td>
+</tr>
+<tr>
+<td>
+
+```go
+ttl := time.Duration(id)
+_ = cache.Put(r, "report", team, ttl)
+```
+
+</td>
+<td>Only a constant is read. The value may be gone at once.</td>
+</tr>
+<tr>
+<td>
+
+```go
+time.Sleep(60)
+```
+
+</td>
+<td>Only the framework's own functions and fields are read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+options := queue.Options{Backoff: []time.Duration{time.Second}}
+options.Backoff[0] = 10
+```
+
+</td>
+<td>An element that is assigned isn't read. The job runs again at once.</td>
+</tr>
+<tr>
+<td>
+
+```go
+release := queue.Release
+_ = release(60)
+```
+
+</td>
+<td>A function in a variable isn't followed. The job runs again at once.</td>
+</tr>
+<tr>
+<td>
+
+```go
+options := queue.Options{Timeout: time.Minute}
+options.Timeout *= 2
+```
+
+</td>
+<td>This is right: the 2 is a number of times.</td>
+</tr>
+</tbody>
+</table>
+
+A constant with a type that another package declares has no report, since its declaration isn't read, and nor has a literal of a struct without the names of its fields.
+
+A zero or a negative number has no report, since it often stands for no limit. Nor has a file of a test, which may want no wait to speak of. A `TimePrecision` is left alone, since a wrong one stops the boot. The cases are in [`unitless`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/infra/unitless).
 
 ## What is still planned
 

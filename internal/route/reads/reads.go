@@ -62,12 +62,14 @@ type Finder struct {
 	// imported has the readers of the packages that it imports, by their names.
 	imported map[string]Reader
 	declared map[*types.Func]*ast.FuncDecl
-	found    map[string]Reader
+	// named are the declared functions by their names.
+	named map[string]*types.Func
+	found map[string]Reader
 }
 
 // New returns a Finder for the functions that the package declares outside its tests.
 func New(pass *analysis.Pass, imported []Reader) *Finder {
-	f := &Finder{pass: pass, imported: map[string]Reader{}, declared: map[*types.Func]*ast.FuncDecl{}, found: map[string]Reader{}}
+	f := &Finder{pass: pass, imported: map[string]Reader{}, declared: map[*types.Func]*ast.FuncDecl{}, named: map[string]*types.Func{}, found: map[string]Reader{}}
 	for _, reader := range imported {
 		f.imported[reader.Name] = reader
 	}
@@ -77,7 +79,8 @@ func New(pass *analysis.Pass, imported []Reader) *Finder {
 		}
 		for _, decl := range file.Decls {
 			if decl, ok := decl.(*ast.FuncDecl); ok {
-				f.declared[pass.TypesInfo.Defs[decl.Name].(*types.Func)] = decl
+				fn := pass.TypesInfo.Defs[decl.Name].(*types.Func)
+				f.declared[fn], f.named[fn.FullName()] = decl, fn
 			}
 		}
 	}
@@ -96,8 +99,8 @@ func (f *Finder) Handler(literal *ast.FuncLit, name string) {
 // added.
 func (f *Finder) All() (readers []Reader) {
 	// Of two functions that call each other, the first in this order has what both read.
-	for _, fn := range slices.SortedFunc(maps.Keys(f.declared), func(a, b *types.Func) int { return cmp.Compare(a.FullName(), b.FullName()) }) {
-		f.reader(fn)
+	for _, name := range slices.Sorted(maps.Keys(f.named)) {
+		f.reader(f.named[name])
 	}
 	for _, reader := range f.found {
 		if len(reader.Reads) > 0 {

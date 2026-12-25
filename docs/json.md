@@ -4,11 +4,11 @@ Laravel stores jobs, and much else, as JSON with `encoding/json/v2`. That packag
 
 | Analyzer | Reports |
 | --- | --- |
-| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type, one that [the worker can't read back](#a-job-that-the-worker-cant-read-back), one that [loses a value](#a-value-that-a-job-loses), and the same mistakes in [what a workflow stores](#what-a-workflow-stores) |
+| [`jsontype`](#jsontype) | A [job or a callback](#a-job-that-json-cant-hold) that fails each time it is dispatched, since JSON can't hold its type, one that [the worker can't read back](#a-job-that-the-worker-cant-read-back), one that [loses a value](#a-value-that-a-job-loses), a job that [reads or saves a column that JSON left out](#a-column-that-a-job-empties), such as a password, and the same mistakes in [what a workflow stores](#what-a-workflow-stores) |
 
 ## What it reports
 
-In the examples, `r` is a `*web.Request`, and `Import` is a job. `sendAfter` and `exported` are functions of the package.
+In the examples, `r` is a `*web.Request`, and `Import` is a job. `sendAfter`, `deliver`, and `exported` are functions of the package.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -366,6 +366,100 @@ A service, such as a client with a connection, isn't data. Make it in `Handle` i
 
 Export the field, or give the job a `MarshalJSON` and an `UnmarshalJSON` method that keep it. A field that JSON can't hold, such as a client or a `time.Duration`, would fail when it is exported. The report says only to set such a field in `Handle`.
 
+#### A column that a job empties
+
+A model hides its secret columns from a response with the tag `json:"-"`. A job that holds a model stores it as JSON too, unless the field is tagged `queue:"model"`. So the job gets the model without these columns, and nothing says so. A column that it reads has no value. `model.Save` writes every column, so it empties them in the row.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type User struct {
+ 	ID       int64
+ 	Name     string
+ 	Password string `json:"-"`
+ }
+
+ type Rename struct {
+-	User User
++	User User `queue:"model"`
+ 	Name string
+ }
+
+ func (j Rename) Handle(ctx context.Context) error {
+ 	j.User.Name = j.Name
+
+ 	return model.Save(ctx, &j.User)
+ }
+
+ queue.Dispatch(r, Rename{User: User{ID: 1}, Name: "Ada"})
+```
+
+</td>
+<td><code>model.Save empties password in the row, since the queue stores the User of requests.Rename as JSON, which leaves out Password for the tag json:"-": tag User with queue:"model", which reads the row again for the job</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Member struct {
+ 	ID    int64
+ 	Token string `json:"-"`
+ }
+
+ type Invite struct {
+-	Member Member
++	MemberID int64
+ }
+
+ func (w Invite) Handle(run *workflow.Run) error {
+ 	return run.Do("send", func(ctx context.Context) error {
+-		return deliver(ctx, w.Member.Token)
++		member, err := model.Find[Member](ctx, w.MemberID)
++		if err != nil {
++			return err
++		}
++
++		return deliver(ctx, member.Token)
+ 	})
+ }
+
+-workflow.Start(r, Invite{Member: Member{ID: 1}})
++workflow.Start(r, Invite{MemberID: 1})
+```
+
+</td>
+<td><code>w.Member.Token never has a value here, since the run stores the Member of requests.Invite as JSON, which leaves out Token for the tag json:"-": give the workflow the ID of the model instead, and read the model in each step that needs it</code></td>
+</tr>
+</tbody>
+</table>
+
+The analyzer reads the methods that the framework calls on what it has read back: `Handle` and `Failed` of a job or a workflow, and `Then`, `Catch`, and `Finally` of a callback. It reports the first such use of each field.
+
+> [!IMPORTANT]
+> With the tag `queue:"model"`, the worker reads the row again before the job runs.
+>
+> - Changes that the dispatch made to the model and didn't save are lost. Save them first, or give the job the new values in fields of their own.
+> - When the row is gone, the job is removed without running. To fail it instead, set `FailWhenMissingModels` in its `JobOptions`.
+
+The report names no fix where the tag may lose something:
+
+| The job | What the tag would do |
+| --- | --- |
+| Saves its model without a change of its own | Drop the changes that it may be there to save |
+| Needs a relationship of the model in any of its methods, or gives the model to a function that may | Store none |
+| Holds two models of one type, such as `Before` and `After` | Read one row for both, when they are the same one |
+| Embeds a struct | Stop the boot |
+| Uses `db.Connection` | Read the row from the default database |
+
+> [!NOTE]
+> The result of a step is stored as JSON too. So read a model in the step that uses a hidden column, and not in one before it.
+
 #### What a workflow stores
 
 A workflow is stored as a job is, and so are the results of its steps, its output, and the values that it is resumed with.
@@ -515,7 +609,7 @@ A workflow is stored as a job is, and so are the results of its steps, its outpu
 A step gives what was stored the first time too, and not what its work returned. So a run isn't replayed with another value than it first had, and a field that is lost is lost at once.
 
 > [!WARNING]
-> A workflow with a field tagged `queue:"model"` is stored with the whole model, and not with its ID as a job is.
+> A workflow with a field tagged `queue:"model"` is stored with the whole model, and not with its ID as a job is. [`workflow`](queues.md#a-model-that-a-workflow-stores-whole) reports the tag.
 
 ## When it stays silent
 
@@ -808,6 +902,77 @@ func (w Pick) sender(ctx context.Context) (Sender, error) {
 
 </td>
 <td>Only the type of a step's result is read. The run fails once the step returns a value that isn't nil.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type User struct {
+	ID       int64
+	Name     string
+	Password string `json:"-"`
+}
+
+type Rename struct{ User User }
+
+func (j Rename) Handle(ctx context.Context) error {
+	if err := model.Refresh(ctx, &j.User); err != nil {
+		return err
+	}
+	j.User.Name = "Ada"
+
+	return model.Save(ctx, &j.User)
+}
+
+queue.Dispatch(r, Rename{User: User{ID: 1}})
+```
+
+</td>
+<td>The job reads the row before it saves it. A model whose address another function gets, but for <code>model.Save</code>, <code>model.Load</code>, and the like, may have been filled.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type User struct {
+	ID       int64
+	Password string `json:"-"`
+}
+
+type Verify struct{ User User }
+
+func (j Verify) Handle(ctx context.Context) error {
+	return check(ctx, j.User)
+}
+
+func check(ctx context.Context, user User) error {
+	return deliver(ctx, user.Password)
+}
+
+queue.Dispatch(r, Verify{User: User{ID: 1}})
+```
+
+</td>
+<td>The password is empty, but only the method that the framework calls is read, and not the functions that it calls.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type User struct {
+	ID       int64
+	Password string `json:"-"`
+}
+
+type Verify struct{ User User }
+
+func (j Verify) Handle(ctx context.Context) error {
+	return deliver(ctx, j.User.Password)
+}
+```
+
+</td>
+<td>Nothing in the package dispatches the job or lists it, as in <code>var All = []any{Verify{}}</code>, so it may run in another way.</td>
 </tr>
 </tbody>
 </table>

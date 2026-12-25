@@ -381,11 +381,12 @@ func (c *check) base(e ast.Expr) *types.Var {
 }
 
 // replaces reports whether own is known to have the values of the context arg. In place
-// of one of another connection, it would run the query on the wrong database.
+// of one of another connection, it would run the query on the wrong database. Two bases
+// that aren't known may differ, so nil is never the same as nil.
 func (c *check) replaces(own *ast.Field, arg ast.Expr) bool {
 	from, to := c.base(arg), c.lent[own.Pos()]
 
-	return to == from || to == visit && ended.Is(from.Type(), ended.Request)
+	return from != nil && to != nil && (to == from || to == visit && ended.Is(from.Type(), ended.Request))
 }
 
 // lend notes the context that call gives its function literal, when that has no ended

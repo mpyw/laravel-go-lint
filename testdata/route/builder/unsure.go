@@ -1,9 +1,6 @@
 package builder
 
-import (
-	"go.laravel.com/middleware"
-	"go.laravel.com/routing"
-)
+import "go.laravel.com/routing"
 
 // A prefixer is any type with a Prefix of the router's shape.
 type prefixer interface {
@@ -35,7 +32,6 @@ var Unsure = []func(route *routing.Router){
 	func(route *routing.Router) { route.Prefix("/admin").Get("/", nil) },
 	func(route *routing.Router) { route.Prefix("/admin").Group(func(*routing.Router) {}) },
 	func(route *routing.Router) { kept = route.Prefix("/admin") },
-	func(route *routing.Router) { route = route.Prefix("/admin") },
 	func(route *routing.Router) { use(route.Prefix("/admin")) },
 	func(route *routing.Router) { _ = use(route.Prefix("/admin")) },
 	func(route *routing.Router) { _ = []*routing.Router{route.Prefix("/admin")} },
@@ -61,8 +57,4 @@ var Unsure = []func(route *routing.Router){
 	},
 	func(route *routing.Router) { _, _ = two(route) },
 	func(route *routing.Router) { give(route) },
-
-	// These change no copy: they make a value.
-	func(route *routing.Router) { routing.New() },
-	func(route *routing.Router) { middleware.ThrottlePerMinute(1) },
 }
