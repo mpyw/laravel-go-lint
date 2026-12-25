@@ -6738,7 +6738,7 @@ control "a form that a middleware reads is never authorized" internal/web/unaske
     's/web\.Next"/web.Handler"/' \
     go test -count=1 ./webform
 control "a form that Validate panics on is reported as never authorized" internal/web/unasked/unasked.go \
-    's/form\.Requested\(t, false, true\) != nil/form.Requested(t, false, true) != nil \&\& false/' \
+    's/form\.Requested\(f\.form, false, true\) != nil/form.Requested(f.form, false, true) != nil \&\& false/' \
     go test -count=1 ./webform
 control "a list that Validate refuses is a form" internal/web/unasked/unasked.go \
     's/t\.Underlying\(\)\.\(\*types\.Struct\)\n/t.(*types.Named)\n/' \
