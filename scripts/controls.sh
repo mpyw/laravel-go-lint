@@ -1701,25 +1701,25 @@ control "a program before an option may hold a space" internal/schedule/program/
 control "a program before a path may hold a space" internal/schedule/program/program.go \
     's/ && words\[1\]\[0\] != [^:]*:/:/' \
     go test -count=1 ./schedule
-control "a window shuts no time out" internal/schedule/chain/due.go \
+control "a window shuts no time out" internal/schedule/chain/chain.go \
     's/return within != w\.inside/return within != w.inside \&\& false/' \
     go test -count=1 ./schedule
-control "a window that crosses midnight is empty" internal/schedule/chain/due.go \
+control "a window that crosses midnight is empty" internal/schedule/chain/chain.go \
     's/at >= w\.start \|\| at <= w\.end/false/' \
     go test -count=1 ./schedule
-control "a method that takes a time replaces one" internal/schedule/chain/due.go \
+control "a method that takes a time replaces one" internal/schedule/chain/chain.go \
     's/!frequency \|\| was == 0/(!frequency \&\& false) || was == 0/' \
     go test -count=1 ./schedule
-control "the same value set again is a replaced one" internal/schedule/chain/due.go \
+control "the same value set again is a replaced one" internal/schedule/chain/chain.go \
     's/before\.value == w\.value \|\|/(before.value == w.value \&\& false) ||/' \
     go test -count=1 ./schedule
-control "a task of a period may pick a day of the week" internal/schedule/chain/due.go \
+control "a task of a period may pick a day of the week" internal/schedule/chain/chain.go \
     's/!slices\.Contains\(duePeriods, period\) \|\| !/!/' \
     go test -count=1 ./schedule
-control "Weekdays alone is a task of every minute" internal/schedule/chain/due.go \
+control "Weekdays alone is a task of every minute" internal/schedule/chain/chain.go \
     's/"Sundays", "Days",\n\}/"Sundays", "Days", "Weekdays",\n}/' \
     go test -count=1 ./schedule
-control "a window says nothing of the minutes" internal/schedule/chain/due.go \
+control "a window says nothing of the minutes" internal/schedule/chain/chain.go \
     's/\[\]string\{"Between", "UnlessBetween", "When", "Skip"\}/[]string{}/' \
     go test -count=1 ./schedule
 control "the functions of any package named task are read" internal/schedule/task/task.go \
@@ -9688,28 +9688,28 @@ control "any method of what lasts gives the request's context" internal/app/shar
 control "a context that is made of an argument is the request's" internal/app/shared/shared.go \
     's/ok && len\(c\.Args\) == 0/ok/' \
     go test -count=1 ./sharedwrite
-control "a method of the cache isn't read" internal/app/shared/cached.go \
+control "a method of the cache isn't read" internal/app/shared/shared.go \
     's/\t"\(\*" \+ cachedPackage \+ "\.Cache\)\.Remember": true,\n//' \
     go test -count=1 ./sharedwrite
-control "a cache that the application made is one for all" internal/app/shared/cached.go \
+control "a cache that the application made is one for all" internal/app/shared/shared.go \
     's/default:\n\t\t\treturn false\n\t\t\}/default:\n\t\t\treturn true\n\t\t}/' \
     go test -count=1 ./sharedwrite
-control "a value that lasts no time is stored" internal/app/shared/cached.go \
+control "a value that lasts no time is stored" internal/app/shared/shared.go \
     's/constant\.Sign\(ttl\) <= 0/constant.Sign(ttl) < 0/' \
     go test -count=1 ./sharedwrite
-control "a check of who is signed in is the user" internal/app/shared/cached.go \
+control "a check of who is signed in is the user" internal/app/shared/shared.go \
     's/return all \|\| n\.Op/return true || n.Op/' \
     go test -count=1 ./sharedwrite
-control "a call for some visitors has a key for all" internal/app/shared/cached.go \
+control "a call for some visitors has a key for all" internal/app/shared/shared.go \
     's/slices\.ContainsFunc\(stack, reads\.asks\)/slices.ContainsFunc(stack, reads.asks) \&\& false/' \
     go test -count=1 ./sharedwrite
-control "a value that a variable holds is nobody's" internal/app/shared/cached.go \
+control "a value that a variable holds is nobody's" internal/app/shared/shared.go \
     's/read = r\.tainted\[r\.info\.Uses\[n\]\]/read = ""/' \
     go test -count=1 ./sharedwrite
-control "the session is nobody's" internal/app/shared/cached.go \
+control "the session is nobody's" internal/app/shared/shared.go \
     's/name == cachedRequest\+"Session":/name == cachedRequest+"Sessionz":/' \
     go test -count=1 ./sharedwrite
-control "what a function inside returns is the value" internal/app/shared/cached.go \
+control "what a function inside returns is the value" internal/app/shared/shared.go \
     's/(ast\.Inspect\(fill\.Body, func\(n ast\.Node\) bool \{\n\t\tif _, ok := n\.\(\*ast\.FuncLit\); ok \{\n\t\t\treturn )false/$1true/' \
     go test -count=1 ./sharedwrite
 control "Markup has a style called info" internal/app/markup/markup.go \
@@ -11277,19 +11277,19 @@ control "a model without an ID is saved" internal/json/hidden/hidden.go \
 control "Save empties the column of a time" internal/json/hidden/hidden.go \
     's/"CreatedAt", "UpdatedAt", "DeletedAt"/"CreatedAt", "UpdatedAt"/' \
     go test -count=1 ./jsontype
-control "a model from Get is read whole" internal/json/hidden/cached.go \
+control "a model from Get is read whole" internal/json/hidden/hidden.go \
     's/for _, name := range \[\]string\{"Get", /for _, name := range []string{/' \
     go test -count=1 ./jsontype
-control "the cache holds a value that lasts no time" internal/json/hidden/cached.go \
+control "the cache holds a value that lasts no time" internal/json/hidden/hidden.go \
     's/constant\.Sign\(value\) <= 0/constant.Sign(value) < 0/' \
     go test -count=1 ./jsontype
-control "a method of the cache loses no column" internal/json/hidden/cached.go \
+control "a method of the cache loses no column" internal/json/hidden/hidden.go \
     's/\t\tcachedReads\["\(\*"\+cache\+"\.Cache\)\."\+name\] = "cache\." \+ name\n//' \
     go test -count=1 ./jsontype
-control "a copy of a model from the cache is whole" internal/json/hidden/cached.go \
+control "a copy of a model from the cache is whole" internal/json/hidden/hidden.go \
     's/uses = append\(uses, c\.kept\(\)\.\.\.\)/uses = append(uses, c.kept()[:0]...)/' \
     go test -count=1 ./jsontype
-control "a model that other code fills is empty" internal/json/hidden/cached.go \
+control "a model that other code fills is empty" internal/json/hidden/hidden.go \
     's/if r\.unsure \{\n\t\treturn nil/if r.unsure \&\& false {\n\t\treturn nil/' \
     go test -count=1 ./jsontype
 control --in-place "a job that empties a column has no want" testdata/json/hidden/hidden.go \
