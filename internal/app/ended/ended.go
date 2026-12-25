@@ -150,9 +150,9 @@ func (f *Functions) Needs(fn *types.Func) []Need {
 		return needs
 	}
 	if runs(fn) {
-		f.needs[fn] = []Need{{Call: Name(fn)}}
-
-		return f.needs[fn]
+		// It isn't kept: analyzers that share f call Needs at once, when read has kept
+		// those of every function here.
+		return []Need{{Call: Name(fn)}}
 	}
 	decl := f.decls[fn]
 	if decl == nil {
