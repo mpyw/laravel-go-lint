@@ -10,11 +10,13 @@ import (
 	"testing"
 
 	"go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -58,7 +60,7 @@ func TestAPasswordIsStoredAsItIsGiven(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		body := fmt.Sprintf(`{"email": "a@example.com", "password": %q}`, passwordSent)
+		body := fmt.Sprintf(`{"email": "a@example.com", "password": %[1]q, "password_confirmation": %[1]q}`, passwordSent)
 		if err := c(sent(ctx, body)); err != nil {
 			t.Fatal(err)
 		}
@@ -107,22 +109,59 @@ func TestAPasswordIsStoredAsItIsGiven(t *testing.T) {
 	}
 }
 
+// TestAPasswordThatMayBeMissing shows why the report on an optional password doesn't say to
+// store what hash.Make returns: a user with the hash of "" is found by an empty password, and
+// one whose password was left alone isn't.
+func TestAPasswordThatMayBeMissing(t *testing.T) {
+	app, err := laravel.New(laravel.Options{Config: appConfig(), Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.Close() })
+	ctx := app.Context(t.Context())
+	if _, err := db.Exec(ctx, "create table users (id integer primary key, name text not null default '', email text not null default '', password text not null default '', remember_token text)"); err != nil {
+		t.Fatal(err)
+	}
+	hashed, err := hash.Make(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, user := range []models.User{{Email: "hashed@example.com", Password: hashed}, {Email: "alone@example.com"}} {
+		if err := model.Create(ctx, &user); err != nil {
+			t.Fatal(err)
+		}
+		found, err := auth.Validate[models.User](sent(ctx, "{}"), user.Email, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (found != nil) != (user.Password != "") {
+			t.Errorf("an empty password finds %s: %t", user.Email, found != nil)
+		}
+	}
+}
+
 // TestAResponseSendsTheSecretsOfAUser runs each case of package exposed. The response of
 // one with a want must hold what the want says, and that of one that the analyzer can tell
 // is clean must hold neither secret.
 func TestAResponseSendsTheSecretsOfAUser(t *testing.T) {
-	const hashed, token = "THE-PASSWORD-HASH", "THE-REMEMBER-TOKEN"
+	const token = "THE-REMEMBER-TOKEN"
+	hashed, err := hash.Hasher{Rounds: hash.MinRounds}.Make("secret")
+	if err != nil {
+		t.Fatal(err)
+	}
 	var running exposed.Case
 	app, err := laravel.New(laravel.Options{
 		Config:  appConfig(),
 		Drivers: []db.Driver{sqlite.Driver},
 		Logger:  slog.New(slog.DiscardHandler),
 		Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
-			route.Middleware(inertia.Middleware{}).Get("/case", func(r *web.Request) *web.Response {
+			login := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
 				remembered := token
+				user := &models.User{ID: 1, Password: hashed, RememberToken: &remembered}
 
-				return running(r, &models.User{ID: 1, Password: hashed, RememberToken: &remembered})
+				return next(r.WithContext(auth.WithUser(r.Context(), user)))
 			})
+			route.Middleware(login, inertia.Middleware{}).Get("/case", func(r *web.Request) *web.Response { return running(r) })
 		}},
 	})
 	if err != nil {
@@ -130,17 +169,23 @@ func TestAResponseSendsTheSecretsOfAUser(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = app.Close() })
 	ctx := app.Context(context.Background())
-	for _, statement := range []string{
-		"create table users (id integer primary key, name text not null default '', email text not null default '', password text not null, remember_token text)",
-		"insert into users (id, password, remember_token) values (1, '" + hashed + "', '" + token + "')",
-		"create table posts (id integer primary key, author_id integer not null)",
-		"insert into posts (id, author_id) values (1, 1)",
-	} {
-		if _, err := db.Exec(ctx, statement); err != nil {
-			t.Fatal(err)
-		}
-	}
+	// body gives what a case answers, with the rows as they were.
 	body := func(t *testing.T, c exposed.Case) string {
+		for _, statement := range []string{
+			"drop table if exists users",
+			"drop table if exists posts",
+			"drop table if exists members",
+			"create table users (id integer primary key, name text not null default '', email text not null default '', password text not null, remember_token text)",
+			"insert into users (id, password, remember_token) values (1, '" + hashed + "', '" + token + "')",
+			"create table posts (id integer primary key, author_id integer not null)",
+			"insert into posts (id, author_id) values (1, 1)",
+			"create table members (id integer primary key, password text not null, name text not null)",
+			"insert into members (id, password, name) values (1, '" + hashed + "', 'Taylor')",
+		} {
+			if _, err := db.Exec(ctx, statement); err != nil {
+				t.Fatal(err)
+			}
+		}
 		running = c
 		request := httptest.NewRequest("GET", "/case", nil)
 		request.Header.Set("X-Inertia", "true")
@@ -161,7 +206,7 @@ func TestAResponseSendsTheSecretsOfAUser(t *testing.T) {
 			}
 			got := body(t, c)
 			for _, want := range wants {
-				secret := hashed
+				secret := "$2y$"
 				if strings.Contains(want.String(), "RememberToken") || strings.Contains(want.String(), "remember token") {
 					secret = token
 				}
@@ -171,16 +216,14 @@ func TestAResponseSendsTheSecretsOfAUser(t *testing.T) {
 			}
 		})
 	}
-	// The cases that the analyzer can tell are clean. unexported, token, and plain
-	// have nothing to send, and unknown, interfaced, and addressed can't be told.
-	for _, c := range slices.Concat(exposed.Silent[:2], exposed.Silent[7:13], exposed.Silent[14:16]) {
+	for _, c := range exposed.Clean {
 		file, line := startOf(c)
-		t.Run(fmt.Sprintf("Silent:%d", line), func(t *testing.T) {
+		t.Run(fmt.Sprintf("Clean:%d", line), func(t *testing.T) {
 			if len(wantsAt(t, file, line)) != 0 {
 				t.Error("an analyzer reports the case")
 			}
-			if got := body(t, c); strings.Contains(got, hashed) || strings.Contains(got, token) {
-				t.Errorf("no analyzer reports the response, but it is %s", got)
+			if got := body(t, c); strings.Contains(got, "$2y$") || strings.Contains(got, token) {
+				t.Errorf("the response is %s", got)
 			}
 		})
 	}

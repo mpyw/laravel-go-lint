@@ -3,6 +3,7 @@ package credential_test
 import (
 	"go/types"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
@@ -53,11 +54,42 @@ func TestFacts(t *testing.T) {
 		}
 	}
 	// The fields that a pointer method of each type may set.
-	for name, sets := range map[string][]bool{"filled": {true, true, false}, "reset": {true, true, true}, "read": {false, false, false}, "ruled": {false, false, false}} {
+	for name, sets := range map[string][]bool{"filled": {true, true, false}, "reset": {true, true, true}, "read": {false, false, false}, "ruled": {false, false, false}, "cleared": {true, true, true}} {
 		for i, field := range []string{"Name", "Email", "Password"} {
-			if got := facts.MaySet(scope.Lookup(name).Type(), field); got != sets[i] {
+			if got := maySet(facts, scope.Lookup(name).Type(), field); got != sets[i] {
 				t.Errorf("a method of %s may set %s: %t", name, field, got)
 			}
 		}
 	}
+	// What a method sets in a field of a field, itself or by another method.
+	for field, sets := range map[string]bool{"user": true, "spare": true, "Name": true, "Password": false} {
+		if got := maySet(facts, scope.Lookup("logins").Type(), field); got != sets {
+			t.Errorf("a method of logins may set %s: %t", field, got)
+		}
+	}
+	for name, want := range map[string]credential.Rules{
+		"required":  {Required: []string{"Name", "Email"}, Odd: []string{"Email"}},
+		"panicking": {Unknown: true},
+		"looping":   {Unknown: true},
+		"ruled":     {Unknown: true},
+		"read":      {},
+	} {
+		if got := facts.Rules(scope.Lookup(name).Type()); !reflect.DeepEqual(*got, want) {
+			t.Errorf("the rules of %s are %+v, want %+v", name, *got, want)
+		}
+	}
+	for _, fact := range credential.Analyzer.FactTypes {
+		fact.AFact()
+	}
+}
+
+// maySet reports whether a method of *t may set the field name.
+func maySet(facts *credential.Facts, t types.Type, name string) bool {
+	for method := range types.NewMethodSet(types.NewPointer(t)).Methods() {
+		if facts.SetsField(method.Obj().(*types.Func), name) {
+			return true
+		}
+	}
+
+	return false
 }

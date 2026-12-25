@@ -369,7 +369,7 @@ The database gets the password that the visitor typed. Whoever reads the table r
 <td>
 
 ```diff
- form, err := r.Bind[Signup]()
+ form, err := r.Validate[Join]()
  fmt.Println(err)
 +password, err := hash.Make(r, form.Password)
 +fmt.Println(err)
@@ -383,12 +383,32 @@ The database gets the password that the visitor typed. Whoever reads the table r
 </td>
 <td><code>requests.Account.Password is stored as the request sent it, since nothing hashes a password on a write: store what hash.Make(r, form.Password) returns</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ form, err := r.Bind[Signup]()
+ fmt.Println(err)
+ account := Account{Email: form.Email}
+ if form.Password != "" {
+-	account.Password = form.Password
++	account.Password, err = hash.Make(r, form.Password)
++	fmt.Println(err)
+ }
+ _ = model.Create(r, &account)
+```
+
+</td>
+<td><code>requests.Account.Password is stored as the request sent it, since nothing hashes a password on a write: hash a password that was sent with hash.Make, and leave the field alone when none was</code></td>
+</tr>
 </tbody>
 </table>
 
+The second report is for a form whose rules don't require the password, or don't run, as with `Bind`. Keep the check for an empty one: `hash.Make` makes a hash of `""` too, and with that hash in the database, an empty password logs the user in.
+
 #### A response with a secret
 
-A handler that answers with a user sends the password hash and the remember token too, whether with `web.JSON`, `web.Created`, or the props of an Inertia page. Tag the field `json:"-"`.
+A handler that answers with a user sends the password hash and the remember token too, whether with `web.JSON`, `web.Created`, or the props of an Inertia page. Send only what the page shows.
 
 <table>
 <thead>
@@ -399,26 +419,29 @@ A handler that answers with a user sends the password hash and the remember toke
 <td>
 
 ```diff
- type Profile struct {
- 	ID       int64
--	Password string
-+	Password string `json:"-"`
- }
++type Shown struct {
++	ID   int64
++	Name string
++}
++
+ func show(r *web.Request) *web.Response {
+ 	profile := r.User[Profile]()
 
- func (p Profile) AuthIdentifier() string    { return "" }
- func (p Profile) AuthPassword() string      { return p.Password }
- func (p Profile) AuthRememberToken() string { return "" }
-
- func show(_ *web.Request, user *Profile) *web.Response {
- 	return web.JSON(user)
+-	return web.JSON(profile)
++	return web.JSON(Shown{ID: profile.ID, Name: profile.Name})
  }
 ```
 
 </td>
-<td><code>web.JSON sends the password hash in requests.Profile.Password, since JSON keeps every exported field: tag it json:"-"</code></td>
+<td><code>web.JSON sends the password hash in requests.Profile.Password, since JSON keeps every exported field: send a struct with only the fields that the page needs</code></td>
 </tr>
 </tbody>
 </table>
+
+> [!WARNING]
+> The tag `json:"-"` on the field keeps the secret out of every response too, but also out of every input. When a request is read into the same type, as `r.JSON[Profile]()` does, the password is then always empty, and `hash.Make` stores the hash of `""`, so that an empty password logs in. Use the tag only when no request is read into the type.
+
+A value is checked only when the same function shows where it comes from: a read of the framework, such as `model.Find` or the `Get` of a `model.Query`, the logged-in user, or a struct that the function writes with a hash of `hash.Make`. The report needs the value to hold the secret still where it is sent.
 
 ## When it stays silent
 
@@ -733,12 +756,60 @@ _ = web.JSON(accounts)
 </td>
 <td>The query selects its columns, so the secret may be empty.</td>
 </tr>
+<tr>
+<td>
+
+```go
+_ = web.JSON(find(r))
+```
+
+</td>
+<td>A function of the program gives the user, and may empty the secret first.</td>
+</tr>
+<tr>
+<td>
+
+```go
+profile := r.User[Profile]()
+prepareProfile(profile)
+_ = web.JSON(profile)
+```
+
+</td>
+<td>A function that gets the user may empty its secrets.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, err := r.Bind[Imported]()
+fmt.Println(err)
+_ = model.Create(r, &Account{Password: form.PasswordHash})
+```
+
+</td>
+<td>The name of the field says that it holds a hash.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, err := r.Bind[Signup]()
+fmt.Println(err)
+if strings.HasPrefix(form.Password, "$2") {
+	_ = model.Create(r, &Account{Password: form.Password})
+}
+```
+
+</td>
+<td>The code asks more of the password than whether it is empty, so it may be a hash.</td>
+</tr>
 </tbody>
 </table>
 
-A model with a `Creating` or an `Updating` method has no report on its writes, since the method may hash. Only `model.Create` and `model.Save` are read, and a password that `model.Update` sets isn't checked. A form is one that the same function reads, with `Validate`, `Bind`, `JSON`, `Query`, or a call like them.
+A model with a `Creating` or an `Updating` method has no report on its writes, since the method may hash. Only `model.Create` and `model.Save` are read, and a password that `model.Update` sets isn't checked. A field whose Go or JSON name has `hash`, `digest`, or `encrypt` in it has none either, nor has one with a rule that a hash may be meant to pass, such as `rule.StartsWith`, or a form or a function that is named for an import or a migration. A form is one that the same function reads, with `Validate`, `Bind`, `JSON`, `Query`, or a call like them.
 
-A response isn't checked where its type is an interface, where the type writes its own JSON, or where the function empties the field, selects the columns of a query, or gives the value to a function that can change it. A struct with an `ID` field, or with an embedded `model.Model`, is taken for a model, and its fields that are pointers, slices, or maps aren't followed, since a relationship is empty until it is loaded. So a secret that a loaded relationship holds is missed. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
+A response isn't checked where its value comes from a parameter, another function, or a query with selected columns, where the type is an interface or writes its own JSON, or where the function changes the value, or gives its address to a function of the program. Nor is a relationship of a model, so a secret that a loaded relationship holds is missed. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
 
 ## What is still planned
 

@@ -37,6 +37,9 @@ type Hidden struct {
 	RememberToken *string `json:"-"`
 }
 
+// TableName is that of the users.
+func (Hidden) TableName() string { return "users" }
+
 func (u Hidden) AuthIdentifier() string { return strconv.FormatInt(u.ID, 10) }
 func (u Hidden) AuthPassword() string   { return u.Password }
 
@@ -153,6 +156,9 @@ type Plain struct {
 // Marshaled writes its own JSON.
 type Marshaled struct{ User }
 
+// TableName is that of the users.
+func (Marshaled) TableName() string { return "users" }
+
 func (Marshaled) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 // Unexported keeps its password out of its JSON.
@@ -200,3 +206,38 @@ type Tree struct {
 
 // Forget empties the password of a user.
 func (u *User) Forget() { u.Password = "" }
+
+// Hide empties each secret of a user, one by another method.
+func (u *User) Hide() {
+	u.Forget()
+	u.RememberToken = nil
+}
+
+// Public gives the user without its secrets.
+func (u User) Public() User {
+	u.Password, u.RememberToken = "", nil
+
+	return u
+}
+
+// Named tells whether the user has a name.
+func (u User) Named() bool { return u.Name != "" }
+
+// Rename sets the name of a user.
+func (u *User) Rename(name string) { u.Name = name }
+
+// Leave empties the password of what a member embeds.
+func (m *Member) Leave() { m.Credentials.Password = "" }
+
+// Columnless has a password that no column holds.
+type Columnless struct {
+	ID       int64
+	Password string `db:"-"`
+}
+
+// TableName is that of the users.
+func (Columnless) TableName() string { return "users" }
+
+func (u Columnless) AuthIdentifier() string    { return strconv.FormatInt(u.ID, 10) }
+func (u Columnless) AuthPassword() string      { return u.Password }
+func (u Columnless) AuthRememberToken() string { return "" }

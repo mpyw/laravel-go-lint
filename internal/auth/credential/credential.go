@@ -37,17 +37,30 @@ type Sets struct {
 // AFact marks Sets as a fact.
 func (*Sets) AFact() {}
 
+// Rules is the fact of a Rules method, and of the rules that a call is given.
+type Rules struct {
+	// Required are the fields that must hold something, and Odd those with a rule that
+	// may be of a hash, such as one of a length or a pattern.
+	Required, Odd []string
+	// Unknown is set when the rules of a field may be missing here.
+	Unknown bool
+}
+
+// AFact marks Rules as a fact.
+func (*Rules) AFact() {}
+
 // Facts are what the package and its imports say of their methods.
 type Facts struct {
 	returns map[*types.Func]string
 	sets    map[*types.Func]*Sets
+	rules   map[*types.Func]*Rules
 }
 
 // Analyzer finds the facts.
 var Analyzer = &analysis.Analyzer{
 	Name:       "credential",
-	Doc:        "find the fields that AuthPassword and AuthRememberToken return, and those that pointer methods set",
-	FactTypes:  []analysis.Fact{(*Returns)(nil), (*Sets)(nil)},
+	Doc:        "find the fields that AuthPassword and AuthRememberToken return, those that pointer methods set, and those that Rules methods require",
+	FactTypes:  []analysis.Fact{(*Returns)(nil), (*Sets)(nil), (*Rules)(nil)},
 	ResultType: reflect.TypeFor[*Facts](),
 	Run:        run,
 }
@@ -72,15 +85,20 @@ func run(pass *analysis.Pass) (any, error) {
 					pass.ExportObjectFact(fn, fact)
 				}
 			}
+			if fn.Name() == "Rules" {
+				pass.ExportObjectFact(fn, ruled(pass.TypesInfo, method.Body, recv))
+			}
 		}
 	}
-	facts := &Facts{map[*types.Func]string{}, map[*types.Func]*Sets{}}
+	facts := &Facts{map[*types.Func]string{}, map[*types.Func]*Sets{}, map[*types.Func]*Rules{}}
 	for _, f := range pass.AllObjectFacts() {
 		switch fact := f.Fact.(type) {
 		case *Returns:
 			facts.returns[f.Object.(*types.Func)] = fact.Field
 		case *Sets:
 			facts.sets[f.Object.(*types.Func)] = fact
+		case *Rules:
+			facts.rules[f.Object.(*types.Func)] = fact
 		}
 	}
 
@@ -169,13 +187,25 @@ func set(info *types.Info, method *ast.FuncDecl, recv *types.Var) *Sets {
 	}
 	// bases are the uses of recv that only name a field or a method of it.
 	bases := map[ast.Expr]bool{}
+	// written adds each field on the way from recv to e, such as both of u.Login.Password.
 	written := func(e ast.Expr) {
-		e = ast.Unparen(e)
-		if star, ok := e.(*ast.StarExpr); ok {
-			e = ast.Unparen(star.X)
-		}
-		if sel, ok := e.(*ast.SelectorExpr); ok && isRecv(sel.X) && !slices.Contains(fact.Fields, sel.Sel.Name) {
-			fact.Fields = append(fact.Fields, sel.Sel.Name)
+		var names []string
+		for {
+			switch at := ast.Unparen(e).(type) {
+			case *ast.StarExpr:
+				e = at.X
+			case *ast.IndexExpr:
+				e = at.X
+			case *ast.SelectorExpr:
+				names = append(names, at.Sel.Name)
+				e = at.X
+			default:
+				if isRecv(at) {
+					fact.Fields = append(fact.Fields, names...)
+				}
+
+				return
+			}
 		}
 	}
 	ast.Inspect(method.Body, func(n ast.Node) bool {
@@ -203,6 +233,15 @@ func set(info *types.Info, method *ast.FuncDecl, recv *types.Var) *Sets {
 			if isRecv(n.X) {
 				bases[ast.Unparen(n.X)] = true
 			}
+			// Another method with a pointer receiver may set what it is called on.
+			selection := info.Selections[n]
+			if selection == nil || selection.Kind() != types.MethodVal || rules {
+				break
+			}
+			if _, pointer := selection.Obj().(*types.Func).Signature().Recv().Type().(*types.Pointer); pointer {
+				fact.All = fact.All || isRecv(n.X)
+				written(n.X)
+			}
 		case *ast.Ident:
 			if info.Uses[n] == recv && !bases[n] && !rules {
 				fact.All = true
@@ -213,6 +252,117 @@ func set(info *types.Info, method *ast.FuncDecl, recv *types.Var) *Sets {
 	})
 
 	return fact
+}
+
+// typed are the rules that say nothing of a hash: those of a password that a person types.
+var typed = []string{"rule.Required", "rule.Filled", "rule.Min", "rule.Max", "rule.Confirmed", "rule.Password", "rule.Same", "rule.Different", "hash.Password"}
+
+// ruled reads a Rules method that only returns what validation.For gives for its receiver.
+func ruled(info *types.Info, body *ast.BlockStmt, recv *types.Var) *Rules {
+	if len(body.List) != 1 {
+		return &Rules{Unknown: true}
+	}
+	result, ok := body.List[0].(*ast.ReturnStmt)
+	if !ok || len(result.Results) != 1 {
+		return &Rules{Unknown: true}
+	}
+	call, ok := ast.Unparen(result.Results[0]).(*ast.CallExpr)
+	if !ok || called(info, call) != "validation.For" || call.Ellipsis.IsValid() {
+		return &Rules{Unknown: true}
+	}
+
+	return Given(info, call.Args[1:], recv)
+}
+
+// Given reads the rules of fields, each a rule.Field, of the form that v is or points to.
+func Given(info *types.Info, fields []ast.Expr, v *types.Var) *Rules {
+	rules := &Rules{}
+	for _, e := range fields {
+		call, ok := ast.Unparen(e).(*ast.CallExpr)
+		for ok {
+			method, isMethod := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+			if !isMethod || info.Selections[method] == nil {
+				break
+			}
+			// The methods Label and Invalid change words.
+			call, ok = ast.Unparen(method.X).(*ast.CallExpr)
+		}
+		if !ok || called(info, call) != "rule.Field" || call.Ellipsis.IsValid() {
+			rules.Unknown = true
+
+			continue
+		}
+		address, ok := ast.Unparen(call.Args[0]).(*ast.UnaryExpr)
+		if !ok {
+			rules.Unknown = true
+
+			continue
+		}
+		field, ok := ast.Unparen(address.X).(*ast.SelectorExpr)
+		if !ok {
+			rules.Unknown = true
+
+			continue
+		}
+		form, ok := ast.Unparen(field.X).(*ast.Ident)
+		if !ok || info.Uses[form] != v {
+			// A field of a field, or of another form.
+			continue
+		}
+		for _, rule := range call.Args[1:] {
+			name := called(info, rule)
+			if name == "rule.Required" {
+				rules.Required = append(rules.Required, field.Sel.Name)
+			}
+			if !slices.Contains(typed, name) {
+				rules.Odd = append(rules.Odd, field.Sel.Name)
+			}
+		}
+	}
+
+	return rules
+}
+
+// called gives the variable or the function of the framework that e starts with, such as
+// rule.Password for rule.Password.Min(12), or "".
+func called(info *types.Info, e ast.Expr) string {
+	for {
+		switch at := ast.Unparen(e).(type) {
+		case *ast.CallExpr:
+			e = at.Fun
+		case *ast.IndexExpr:
+			e = at.X
+		case *ast.SelectorExpr:
+			if info.Selections[at] != nil {
+				e = at.X
+
+				continue
+			}
+			object := info.Uses[at.Sel]
+			if path := object.Pkg().Path(); path != "go.laravel.com/validation" && path != "go.laravel.com/validation/rule" && path != "go.laravel.com/hash" {
+				return ""
+			}
+
+			return object.Pkg().Name() + "." + object.Name()
+		default:
+			return ""
+		}
+	}
+}
+
+// Rules gives the rules that the framework finds on the form of type t: those of a Rules
+// method of its own, which are unknown when no fact has them. A form without the method,
+// or with one that it embeds, has none.
+func (f *Facts) Rules(t types.Type) *Rules {
+	method := types.NewMethodSet(types.NewPointer(t)).Lookup(nil, "Rules")
+	if method == nil || len(method.Index()) > 1 {
+		return &Rules{}
+	}
+	if rules := f.rules[method.Obj().(*types.Func).Origin()]; rules != nil {
+		return rules
+	}
+
+	return &Rules{Unknown: true}
 }
 
 // Authenticatable reports whether t has the methods of auth.Authenticatable, with value
@@ -271,19 +421,6 @@ func (f *Facts) Field(t types.Type, name string) (Field, bool) {
 	}
 
 	return found, len(found.Path) > 0
-}
-
-// MaySet reports whether a method of *t with a pointer receiver may set the field name.
-func (f *Facts) MaySet(t types.Type, name string) bool {
-	methods := types.NewMethodSet(types.NewPointer(t))
-	for method := range methods.Methods() {
-		fn := method.Obj().(*types.Func).Origin()
-		if f.SetsField(fn, name) {
-			return true
-		}
-	}
-
-	return false
 }
 
 // SetsField reports whether the method fn may set the field name of its receiver.

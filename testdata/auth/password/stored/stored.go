@@ -3,10 +3,13 @@ package stored
 
 import (
 	"context"
+	"strings"
 
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"example.com/app/auth/password/models"
@@ -17,7 +20,7 @@ import (
 type Case func(r *web.Request) error
 
 // Plain are the cases whose user has the password that the request sent.
-var Plain = []Case{literal, literalPointer, direct, assigned, saved, bound, into, declared, trimmed, embedded, compared}
+var Plain = []Case{literal, literalPointer, direct, assigned, saved, bound, into, declared, trimmed, embedded, compared, invited, edited, inline, inlineOptional, inlineOdd, based, repointed, checkedForm}
 
 func literal(r *web.Request) error {
 	form, err := r.Validate[requests.Register]()
@@ -34,7 +37,7 @@ func literalPointer(r *web.Request) error {
 	if err != nil {
 		return err
 	}
-	user := &models.User{Email: form.Email, Password: (form.Password)} // want `models\.User\.Password is stored as the request sent it, .*store what hash\.Make\(r, form\.Password\) returns`
+	user := &models.User{Email: form.Email, Password: (form.Password)} // want `^models\.User\.Password is stored as the request sent it, since nothing hashes a password on a write: hash a password that was sent with hash\.Make, and leave the field alone when none was$`
 	if err := model.Create(r, user); err != nil {
 		return err
 	}
@@ -109,7 +112,7 @@ func declared(r *web.Request) error {
 	if err := r.ValidateInto(&form); err != nil {
 		return err
 	}
-	user := models.User{Password: *form.Password} // want `models\.User\.Password is stored as the request sent it, .*store what hash\.Make\(r, \*form\.Password\) returns`
+	user := models.User{Password: *form.Password} // want `models\.User\.Password is stored as the request sent it, .*leave the field alone when none was`
 	_ = user.Email
 
 	return model.Create(r, &user)
@@ -132,7 +135,6 @@ func trimmed(r *web.Request) error {
 		return err
 	}
 	form.Email = "a@b.c"
-	form.Normalize()
 
 	return model.Create(r, &models.User{Email: form.Email, Password: form.Password}) // want `models\.User\.Password is stored as the request sent it`
 }
@@ -148,14 +150,102 @@ func embedded(r *web.Request) error {
 	return model.Create(r, &member)
 }
 
+// A user without a password can't log in, but one with the hash of "" can.
+func invited(r *web.Request) error {
+	form, err := r.Validate[requests.Invite]()
+	if err != nil {
+		return err
+	}
+	user := models.User{Email: form.Email}
+	if form.Password != nil && *form.Password != "" {
+		user.Password = *form.Password // want `models\.User\.Password is stored as the request sent it, .*: hash a password that was sent with hash\.Make, and leave the field alone when none was$`
+	}
+
+	return model.Create(r, &user)
+}
+
+func edited(r *web.Request) error {
+	user, err := model.Find[models.User](r, 1)
+	if err != nil {
+		return err
+	}
+	form, err := r.ValidateIn[requests.Edit]("edit")
+	if err != nil {
+		return err
+	}
+	if "" != (form.Password) {
+		user.Password = form.Password // want `leave the field alone when none was`
+	}
+
+	return model.Save(r, &user)
+}
+
+func inline(r *web.Request) error {
+	var form struct {
+		Password *string `json:"password"`
+	}
+	if err := r.ValidateInto(&form, rule.Field(&form.Password, rule.Required, rule.Min(8).Message("short"))); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: *form.Password}) // want `store what hash\.Make\(r, \*form\.Password\) returns`
+}
+
+// The rules of the call take the place of those of the form.
+func inlineOptional(r *web.Request) error {
+	var form requests.Register
+	if err := r.ValidateIntoBag("invite", &form, rule.Field(&form.Email, rule.Required)); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password}) // want `leave the field alone when none was`
+}
+
+// Rules on a field of a field say nothing of the form's own.
+func inlineOdd(r *web.Request) error {
+	var form struct {
+		Password string `json:"password"`
+		Old      struct {
+			Password string `json:"password"`
+		} `json:"old"`
+	}
+	if err := r.ValidateInto(&form, rule.Field(&form.Old.Password, rule.Size(60))); err != nil {
+		return hash.ErrTooLong
+	}
+
+	return model.Create(r, &models.User{Password: form.Password}) // want `leave the field alone when none was`
+}
+
+func based(r *web.Request) error {
+	form, err := r.Bind[requests.Based]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Email: form.Email, Password: form.Password}) // want `leave the field alone when none was`
+}
+
+// The user is another one after it is assigned.
+func repointed(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	user := new(models.User)
+	user = &models.User{Email: "a@example.com"}
+	user.Password = form.Password // want `store what hash`
+
+	return model.Create(r, user)
+}
+
 // Enclosed are cases like Plain whose write is in a function inside the case.
 var Enclosed = []Case{transaction}
 
 // Rehashed are the cases that store a hash.
-var Rehashed = []Case{hashed, formAgain, modelAgain, setByCall, hooked, updated}
+var Rehashed = []Case{hashed, formAgain, modelAgain, setByCall, hooked, updated, taken, aliased, copiedPointer}
 
 // Hashed are the cases that store a hash, or that the analyzer can't decide.
-var Hashed = []Case{hashed, formAgain, modelAgain, setByCall, setByPointer, hooked, rehashed, typed, typedForm, constant, prefixed, plain, fromFunction, formMethod, formOutside, formReassigned, formGiven, updated, twice, notAForm, unwritten, addressed, helper, parenthesized, starred, ranged, addressOf, copied, replaced, constantValue, pointedAt, webFunction, otherStruct}
+var Hashed = []Case{hashed, formAgain, modelAgain, setByCall, setByPointer, hooked, rehashed, typed, typedForm, constant, prefixed, plain, fromFunction, formMethod, formOutside, formReassigned, formGiven, updated, twice, notAForm, unwritten, addressed, helper, parenthesized, starred, ranged, addressOf, copied, replaced, constantValue, pointedAt, webFunction, otherStruct, named, tagged, rowOfAnother, importUsers, patterned, listed, built, unnamed, asked, looked, inlineUnknown, inlineSpread, inlineSize, inlinePointer, twiceRead, measured, updatedLater}
 
 func hashed(r *web.Request) error {
 	form, err := r.Validate[requests.Register]()
@@ -550,4 +640,245 @@ func otherStruct(r *web.Request) error {
 	user.Email = form.Email
 
 	return model.Create(r, &user)
+}
+
+// taken hashes through a pointer that it takes before the password is there.
+func taken(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	var user models.User
+	target := &user
+	user.Password = form.Password
+	if err := rehash(r, target); err != nil {
+		return err
+	}
+
+	return model.Create(r, &user)
+}
+
+func aliased(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	var base models.User
+	user := &base
+	user.Password = form.Password
+	if err := rehash(r, &base); err != nil {
+		return err
+	}
+
+	return model.Create(r, user)
+}
+
+func copiedPointer(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	base := &models.User{}
+	user := base
+	user.Password = form.Password
+	if err := rehash(r, base); err != nil {
+		return err
+	}
+
+	return model.Create(r, user)
+}
+
+func named(r *web.Request) error {
+	form, err := r.Validate[requests.Named]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.PasswordHash})
+}
+
+func tagged(r *web.Request) error {
+	form, err := r.Validate[requests.Tagged]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func rowOfAnother(r *web.Request) error {
+	form, err := r.Validate[requests.ImportedUser]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func importUsers(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func patterned(r *web.Request) error {
+	form, err := r.Validate[requests.Pattern]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func listed(r *web.Request) error {
+	form, err := r.Validate[requests.Listed]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func built(r *web.Request) error {
+	form, err := r.Validate[requests.Built]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func unnamed(r *web.Request) error {
+	form, err := r.Validate[requests.Unnamed]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func asked(r *web.Request) error {
+	form, err := r.Bind[requests.Trimmed]()
+	if err != nil {
+		return err
+	}
+	if !strings.HasPrefix(form.Password, "$2") {
+		return hash.ErrTooLong
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func looked(r *web.Request) error {
+	form, err := r.Bind[requests.Trimmed]()
+	if err != nil {
+		return err
+	}
+	if !isHash(form) {
+		return hash.ErrTooLong
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func isHash(form requests.Trimmed) bool { return len(form.Password) == 60 }
+
+var rules []validation.FieldRules
+
+func inlineSpread(r *web.Request) error {
+	var form requests.Trimmed
+	if err := r.ValidateInto(&form, rules...); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func inlineUnknown(r *web.Request) error {
+	var form requests.Trimmed
+	var given []validation.Rule
+	if err := r.ValidateInto(&form, rule.Field(&form.Password, given...)); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func inlineSize(r *web.Request) error {
+	var form requests.Trimmed
+	if err := r.ValidateInto(&form, rule.Field(&form.Password, rule.Size(60), given())); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func given() validation.Rule { return rule.Required }
+
+func inlinePointer(r *web.Request) error {
+	form := new(requests.Trimmed)
+	password, first := &form.Password, []string{""}
+	if err := r.ValidateInto(form, rule.Field(password, rule.Size(60)), rule.Field(&first[0])); err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+// A form that is read twice may miss a required field.
+func twiceRead(r *web.Request) error {
+	var form requests.Trimmed
+	if err := r.ValidateInto(&form); err != nil {
+		return err
+	}
+	if err := r.BindInto(&form); err != nil {
+		return err
+	}
+	if form.Password > "a" {
+		return nil
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func measured(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	if form.Password == "changeme" {
+		return hash.ErrTooLong
+	}
+
+	return model.Create(r, &models.User{Password: form.Password})
+}
+
+func updatedLater(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	user := models.User{Password: form.Password}
+	if err := model.Create(r, &user); err != nil {
+		return err
+	}
+	hashed, err := hash.Make(r, r.FormValue("password"))
+	if err != nil {
+		return err
+	}
+
+	return model.Update(r, &user, db.Values{"password": hashed})
+}
+
+// Laravel asks Authorize before it reads the input, which then takes the place of the hash.
+func checkedForm(r *web.Request) error {
+	form, err := r.Validate[requests.Checked]()
+	if err != nil {
+		return err
+	}
+
+	return model.Create(r, &models.User{Email: "a@example.com", Password: form.Password}) // want `leave the field alone when none was`
 }

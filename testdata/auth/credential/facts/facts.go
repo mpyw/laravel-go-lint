@@ -1,7 +1,15 @@
 // Package facts is the methods that the facts of credential are read from.
 package facts
 
-import "strconv"
+import (
+	"strconv"
+
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+
+	"example.com/app/auth/password/models"
+)
 
 type direct struct{ password string }
 
@@ -135,3 +143,44 @@ func (f *ruled) Rules() []*string {
 }
 
 func rules(_ *ruled, fields ...*string) []*string { return fields }
+
+// The next forms have rules.
+
+type required struct{ Name, Email, Password string }
+
+func (f *required) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Name, rule.Required.Message("no name"), rule.Max(255)),
+		rule.Field[string](&f.Email, rule.Required, model.Unique[models.User]("email")),
+		rule.Field(&f.Password, rule.Min(8)),
+	)
+}
+
+type panicking struct{ Name string }
+
+func (f *panicking) Rules() validation.Rules { panic(f.Name) }
+
+type looping struct{ Name string }
+
+func (f *looping) Rules() validation.Rules {
+	fields := rule.Field(&f.Name, rule.Required)
+
+	return validation.For(f, fields)
+}
+
+type logins struct{ user, spare login }
+
+type login struct{ Name, Email, Password string }
+
+func (l *login) clear() { l.Password = "" }
+
+func (l *logins) Clear() {
+	l.user.clear()
+	l.spare.Name = ""
+}
+
+type cleared struct{ Name, Email, Password string }
+
+func (c *cleared) empty() { c.Name = "" }
+
+func (c *cleared) Clear() { c.empty() }
