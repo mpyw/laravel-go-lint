@@ -7,7 +7,7 @@ The `go.laravel.com/model` package is checked today, by four analyzers.
 | [`modelrelation`](#modelrelation) | Relationship names and paths that calls pass, factory methods included, the kinds of relationship a call can't take, model types that aren't the relationship's, and aggregates without their field. Also the [parents](factories.md#modelrelation) that a factory's `For` and `Recycle` can't take |
 | [`modelcolumn`](#modelcolumn) | Column names that calls pass, and types passed as models that aren't models. Also the [`Username` of `auth.ModelUsers`](auth.md#modelcolumn) |
 | [`modeltag`](#modeltag) | `model` and `db` struct tags the framework can't read, and tags that name a column or relationship the models don't have |
-| [`modelwrite`](#modelwrite) | An [update](#an-update-that-writes-nothing) of a value that the model already holds, a [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, and a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row |
+| [`modelwrite`](#modelwrite) | An [update](#an-update-that-writes-nothing) of a value that the model already holds, a [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, and a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row, and an update of [the `Value` of a `Sometimes`](#a-value-that-a-request-omitted) |
 
 [Overview](../README.md#overview) shows a program and the reports on it.
 
@@ -639,6 +639,40 @@ When the rows are to go, drop the `deleted_at` column, or give the function a na
 
 The delete is mostly in another package than `main`. Then the report is at the `main` function, since only the program has every package, and names each place, as in `model.Delete at app/handlers/posts/posts.go:42 removes the rows of models.Post for good`.
 
+#### A value that a request omitted
+
+`model.Update`, and the `Update` of a query, leave out a `validation.Sometimes` that the request didn't send. Its `Value` is an ordinary value, which is zero then, and which is written. So a request that changes one field empties the others. Give the update the `Sometimes` itself.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Changes struct {
+ 	Title validation.Sometimes[string] `json:"title"`
+ }
+
+ func rename(r *web.Request, post *Post) error {
+ 	form, err := r.Validate[Changes]()
+ 	if err != nil {
+ 		return err
+ 	}
+
+-	return model.Update(r, post, db.Values{"title": form.Title.Value})
++	return model.Update(r, post, db.Values{"title": form.Title})
+ }
+```
+
+</td>
+<td><code>form.Title.Value writes a zero value for a request that omits it, since model.Update leaves out a Sometimes, not its Value: give form.Title</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 A report has to be a panic the framework would raise. Where the analyzers can't be sure of that, they say nothing:
@@ -779,6 +813,27 @@ model.Query[User]().
 <tr><th>Code</th><th>Why it isn't checked</th></tr>
 </thead>
 <tbody>
+<tr>
+<td>
+
+```go
+type Edits struct {
+	Title validation.Sometimes[string] `json:"title"`
+}
+
+func retitle(r *web.Request, post *Post) error {
+	form, err := r.Validate[Edits]()
+	if err != nil || !form.Title.Present {
+		return err
+	}
+
+	return model.Update(r, post, db.Values{"title": form.Title.Value})
+}
+```
+
+</td>
+<td>The function asks whether the request had the field. So does a method of the form. It stays silent too when the field or the form is read in any other way, or given to a function, when the update is in a branch or a loop, and when the form isn't read into a new variable by <code>Validate</code> or a method like it</td>
+</tr>
 <tr>
 <td>
 

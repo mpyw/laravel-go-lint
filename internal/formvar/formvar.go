@@ -110,6 +110,10 @@ func (v Vars) reads(stack []ast.Node) bool {
 	return false
 }
 
+// Given reports whether v is used other than by its fields, as when it is given to a
+// function.
+func (v Vars) Given(obj *types.Var) bool { return v.given[obj] }
+
 // Kept reports whether the form of the call that ends stack, one that reads a form, stays
 // where the call puts it: it is thrown away, or it is in a variable of a function that only
 // its fields are read of.

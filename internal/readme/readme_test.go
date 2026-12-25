@@ -289,6 +289,13 @@ var (
 )
 `
 
+// The sometimes preamble is the writes preamble with the validation package, for the
+// updates of the fields that a request may omit.
+var sometimesPreamble = strings.Replace(writesPreamble, `"go.laravel.com/db"`, `"go.laravel.com/db"
+	"go.laravel.com/validation"`, 1) + `
+var _ validation.Rules
+`
+
 // The factories preamble declares what the factories page's examples
 // use: the factories of testdata/factory/relation, and its Book, Tag, and
 // Author, whose books are has_many.
@@ -1199,6 +1206,7 @@ var (
 // example of shelves doesn't import it.
 var settings = map[string]setting{
 	"models.md": {modelsPreamble, map[string]string{
+		"validation.Sometimes": sometimesPreamble,
 		// The writes that go wrong are of a Post whose fields JSON names. The delete is
 		// one of a program.
 		"func Store(":   fmt.Sprintf(writesPreamble, "%s"),

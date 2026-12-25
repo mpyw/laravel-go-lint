@@ -94,6 +94,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A call that `middlewareexclusion` reports | Run the middleware all the same |
 | A value that `keyvalue` reports | Give it the key `!BADKEY`, where a later value may replace it |
 | An update that `modelwrite` reports | Return no error, and leave the row with another value than the model has |
+| An update of a `Value` that `modelwrite` reports | Empty the column for a request that sends nothing, and keep it when the update is given the `Sometimes` |
 | A request that `modelwrite` reports | Store, change, or delete the row whose ID it sends |
 | A delete that `modelwrite` reports | Remove the row, though it has a `deleted_at` |
 | A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |

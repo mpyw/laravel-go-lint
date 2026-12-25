@@ -7,7 +7,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | Path | Holds |
 | --- | --- |
 | `modelrelation`, `modelcolumn`, `modeltag` | The model area's analyzers. `modelcolumn` checks the auth area's `ModelUsers` too, since its `Username` is a column. Users import these paths, so they stay at the top level |
-| `modelwrite` | The model area's analyzer of writes that go wrong without a word: a value that `model.Update` leaves out, an ID that a request chooses, and a `model.Delete` of a model with a `DeletedAt`. Its reports are in our words. It is an analyzer of its own since it reads what the code around a call does with a model, not a name that the call is given |
+| `modelwrite` | The model area's analyzer of writes that go wrong without a word: a value that `model.Update` leaves out, an ID that a request chooses, a `model.Delete` of a model with a `DeletedAt`, and an update of the `Value` of a `validation.Sometimes` that a request omitted. Its reports are in our words. It is an analyzer of its own since it reads what the code around a call does with a model, not a name that the call is given |
 | `schedule` | The schedule area's analyzer, at the top level for the same reason. It reports too, in our words, the tasks that never run and the programs of `Exec` that never start |
 | `validationform`, `validationrule` | The validation area's analyzers: of how a form's struct is built, and of how its rules are written. `validationrule` holds the check that a pattern of `rule.Regex` or `rule.NotRegex` compiles |
 | `dbquery` | The database area's analyzer of queries, at the top level for the same reason |
@@ -65,6 +65,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/model/tables` | An analyzer that finds, across packages, the tables that models' `TableName` methods return and the columns their `RouteKeyName` methods return |
 | `internal/model/held` | The check of the values that `model.Update` leaves as they are, since the model holds them already |
 | `internal/model/bound` | The check of a model that a request is read into and that is then written, so that the request chooses its ID. Its analyzer also finds, across packages, the `Rules` methods that name an ID |
+| `internal/model/absent` | The check of the updates that are given the `Value` of a `validation.Sometimes` that a request may omit, in our words |
 | `internal/model/trash` | An analyzer that finds, across packages, the models with a `deleted_at` column that a program deletes, and whether any code sets that column, and reports the deletes when none does, in package `main`: at the call or at the `main` function |
 | `internal/schedule/chain`, `internal/schedule/cron` | The check of a task built in one statement, and of its cron fields and times of day |
 | `internal/schedule/tick`, `internal/schedule/task` | The checks of `laravel.Tick` literals, and of calls of `go.laravel.com/task` |

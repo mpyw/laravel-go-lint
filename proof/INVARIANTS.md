@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 356 |
-| Test | 134 |
+| Oracle | 360 |
+| Test | 138 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 555 |
+| Total | 563 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -800,6 +800,8 @@ The model area's writes that go wrong without a message, which the `modelwrite` 
 | MW6 | A report of `modelwrite` on a delete means that `Delete`, `Destroy`, or the `Delete` of a query removes the rows of a model with a `deleted_at` column (`model/write.go:437`, `:568`, `model/query.go:852`). The framework makes the column (`db/schema_blueprint.go:432`), and no other code of it names it. | Oracle | `TestDeleteRemovesARowThatHasDeletedAt` runs each delete that the command `server` has a report on, and looks for the row. Control "a delete that is reported removes no row". |
 | MW7 | The report is only for a program in whose packages no code sets `deleted_at`: none assigns the field `DeletedAt` or takes its address, as a method such as `Scan` does, gives it a value in a literal, by its name or its place, or has the column's name in a place that may write it. Only a name that a function of the framework reads, that is compared, or that is the key for the field's own value, and SQL without `set`, `insert`, and the like, count as reads. There is none on a delete whose function names the column, or has a name such as `ForceDelete`, or on a model with a `Deleting` hook. | Test | `TestCodeThatSetsDeletedAt` runs the analyzer on an application for each. `trashed/handlers`. Controls "a query that filters sets the column", "a text of SQL that reads sets the column", "the JSON of a model sets the column", "Upsert reads the columns that it is given", "the address of a field sets nothing", "a ForceDelete is a mistake", "a Deleting hook keeps nothing". |
 | MW8 | What a package deletes and sets is a fact, which holds what its imports delete and set too, since `go vet` gives a package only the facts of its direct imports. The report is in package `main` alone, at the delete when that package has it, and else at the `main` function, with each place: a package with the `laravel.Options` may not import all that the program does. One of these packages has to make an application. The deletes of another module have no report, nor has the program that `go test` writes. | Test | `TestFactHasTheDeletesOfIndirectImports`, `TestOnlyThePackagesOfThePrograms`. `trashed/server`. Controls "a package that sets deleted_at counts only for itself", "a delete that two imports know of is two", "the user can change the code of another module", "each delete of a model is reported", "only the first delete of a model is named", "empty options make an application". |
+| MW9 | A report of `modelwrite` on the `Value` of a `validation.Sometimes` means that a request that omits the field writes its zero value: the update leaves out a value with an `OptionalValue` method that says that it is absent (`model/write.go:341-364`, `db/write.go:643-664`), and `Value` has no such method. The form is one that binding filled into a new variable, where an omitted `Sometimes` is zero (`web/bind.go:643-657`). | Oracle | `model/absent/absent.go`, and `model/absent/fixed/fixed.go`, which follows its reports. Controls "an update in a branch writes what it must not", "a field whose presence is asked is reported", "a form that is given away is reported". |
+| MW10 | There is no such report when the zero value may not be written, or may be meant: the field is read in any other way, the form goes anywhere but to its fields, a method of the form reads the field, the form is assigned after it is read or holds a value before, or the update is in a branch, a case, or a loop. A `Create` and a test are left alone. As I2 says, a report assumes that the run reaches the call. | Test | `model/absent/absent.go` (`Silent`). Controls "a form that holds a default is reported", "a method of the form that asks is not asked". |
 
 ## LC. Localization
 
@@ -1790,6 +1792,30 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a lookup with a want gives nil and nil |
 | the advice lets a banned member in |
 | a form that is only bound is authorized |
+| a form with rules that is only bound is validated |
+| a form without rules is validated |
+| a form that is given to a function is never validated |
+| a form that the package checks by hand is never validated |
+| a validator checks no form |
+| a form in an interface with rules is never validated |
+| a form that the package calls the rules of is never validated |
+| a validate tag beside rules of the call is reported |
+| a tag of a form with a Rules method is reported |
+| a form tag of a field with a json name is reported |
+| a name in a form tag is never checked |
+| a package that reads tags is reported |
+| a form that goes to a function has its tags reported |
+| a failed response without an earlier write is reported |
+| a write outside the transaction counts |
+| a query on another connection counts |
+| a failure of anything is a failure of a write |
+| a branch that does more than answer is reported |
+| a context that is assigned is the transaction's |
+| an update in a branch writes what it must not |
+| a field whose presence is asked is reported |
+| a form that is given away is reported |
+| a form that holds a default is reported |
+| a method of the form that asks is not asked |
 | a form that is read as JSON is authorized |
 | a method that the package calls never runs |
 | the validation of another form authorizes this one |

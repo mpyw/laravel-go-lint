@@ -8400,6 +8400,21 @@ control "a branch that does more than answer is reported" internal/web/committed
 control "a context that is assigned is the transaction's" internal/web/committed/committed.go \
     's/ \|\| tx\.assigns\(tx\.ctx\)//' \
     go test -count=1 ./webresponse
+control "an update in a branch writes what it must not" internal/model/absent/absent.go \
+    's/if update == "" \|\| conditional\(stack\) \{/if update == "" \|\| conditional(stack) \&\& false {/' \
+    go test -count=1 ./modelwrite
+control "a field whose presence is asked is reported" internal/model/absent/absent.go \
+    's/return u\.touches\(g\.path\) && !values\[u\.value\]/return u.touches(g.path) \&\& !values[u.value] \&\& false/' \
+    go test -count=1 ./modelwrite
+control "a form that is given away is reported" internal/model/absent/absent.go \
+    's/vars\.Given\(g\.root\)/vars.Given(nil)/' \
+    go test -count=1 ./modelwrite
+control "a form that holds a default is reported" internal/model/absent/absent.go \
+    's/ \&\& blank\[root\]//' \
+    go test -count=1 ./modelwrite
+control "a method of the form that asks is not asked" internal/model/absent/absent.go \
+    's/ \|\| usedByMethod\(pass, g\)//' \
+    go test -count=1 ./modelwrite
 control --in-place "a form that is authorized has a want" testdata/web/unasked/unasked.go \
     's/r\.Bind(\[UpdatePost\]\(\) \/\/ want)/r.Validate$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'
