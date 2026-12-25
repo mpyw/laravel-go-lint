@@ -439,7 +439,23 @@ A model hides its secret columns from a response with the tag `json:"-"`. A job 
 </tbody>
 </table>
 
-The analyzer reads the methods that the framework calls on what it has read back: `Handle`, `Failed`, `Then`, `Catch`, and `Finally`. It reports the first such use of each field. A model that is saved as it came may hold changes that no row has yet, and the tag would drop those, so the report names no fix. It names none either when the job may need a relationship, which the tag doesn't store, when it embeds a struct, beside which the boot refuses the tag, or when it uses another database connection.
+The analyzer reads the methods that the framework calls on what it has read back: `Handle` and `Failed` of a job or a workflow, and `Then`, `Catch`, and `Finally` of a callback. It reports the first such use of each field.
+
+> [!IMPORTANT]
+> With the tag `queue:"model"`, the worker reads the row again before the job runs.
+>
+> - Changes that the dispatch made to the model and didn't save are lost. Save them first, or give the job the new values in fields of their own.
+> - When the row is gone, the job is removed without running. To fail it instead, set `FailWhenMissingModels` in its `JobOptions`.
+
+The report names no fix where the tag may lose something:
+
+| The job | What the tag would do |
+| --- | --- |
+| Saves its model without a change of its own | Drop the changes that it may be there to save |
+| Needs a relationship of the model in any of its methods, or gives the model to a function that may | Store none |
+| Holds two models of one type, such as `Before` and `After` | Read one row for both, when they are the same one |
+| Embeds a struct | Stop the boot |
+| Uses `db.Connection` | Read the row from the default database |
 
 > [!NOTE]
 > The result of a step is stored as JSON too. So read a model in the step that uses a hidden column, and not in one before it.

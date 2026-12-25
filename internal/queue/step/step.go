@@ -60,9 +60,9 @@ func instead(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) string {
 		if fn == nil {
 			return ""
 		}
-		names := work.Type.Params.List[0].Names
 		switch fn.Origin().FullName() {
 		case run + "Step", run + "Do", run + "Go":
+			names := work.Type.Params.List[0].Names
 			if args := entry.Args(pass.TypesInfo, step); len(names) == 1 && args[1] == work && variable.Names(pass, work.Body, names[0], call.Pos()) {
 				return "give it " + names[0].Name + ", the context of the step, not the run"
 			}

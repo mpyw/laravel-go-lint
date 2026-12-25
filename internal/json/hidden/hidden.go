@@ -27,8 +27,13 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
 
-// restored are the methods that the framework calls on a value that it has decoded.
-var restored = []string{jobtype.Handle, jobtype.Failed, "Then", "Catch", "Finally"}
+// restored are the methods that the framework calls on a job or a workflow that it has
+// decoded, and called those of a callback. A job has none of the second
+// (queue/job.go:336), so one with such a name is its own.
+var (
+	restored = []string{jobtype.Handle, jobtype.Failed}
+	called   = []string{"Then", "Catch", "Finally"}
+)
 
 // kept are the functions of model that change no column of the model that they are given.
 var kept = []string{"Load", "LoadCount", "LoadExists", "LoadSum", "LoadAvg", "LoadMin", "LoadMax", "Delete"}
@@ -57,20 +62,30 @@ func Run(pass *analysis.Pass) {
 		if !ok || encode.Itself(named) || decode.Itself(named) || encode.Find(named) != nil || decode.Find(named) != nil {
 			continue
 		}
-		for _, name := range restored {
+		names := restored
+		if handle.IsCallback(value.Type) && !jobtype.IsJob(value.Type) && !jobtype.IsWorkflow(value.Type) {
+			names = called
+		}
+		_, pointer := types.Unalias(value.Type).(*types.Pointer)
+		wrapped := jobtype.Method(value.Type, "Middleware") != nil
+		for _, name := range names {
 			method := jobtype.Method(value.Type, name)
 			if method == nil {
 				continue
 			}
 			// The method of an embedded type names none of the fields of this one.
 			decl := optional.Declared(pass, method.Origin())
-			if decl == nil || len(decl.Recv.List[0].Names) == 0 {
+			if decl == nil {
 				continue
 			}
-			receiver := pass.TypesInfo.Defs[decl.Recv.List[0].Names[0]].(*types.Var)
 			for i := range s.NumFields() {
-				if model := stored(reader, s, i); model != nil {
-					b := body{pass: pass, decl: decl, receiver: receiver, owner: named.Origin(), field: s.Field(i), model: model}
+				model := stored(reader, s, i)
+				if model == nil {
+					continue
+				}
+				// A middleware runs first, and may fill the model that a pointer shares.
+				if _, shared := s.Field(i).Type().Underlying().(*types.Pointer); !wrapped || !pointer && !shared {
+					b := body{pass: pass, decl: decl, owner: named.Origin(), field: s.Field(i), model: model}
 					b.report(jobtype.IsWorkflow(value.Type))
 				}
 			}
@@ -138,12 +153,11 @@ func columnsOf(t types.Type) (columns, others []column) {
 
 // A body is a method of a job or a workflow, and a field of it that holds a model.
 type body struct {
-	pass     *analysis.Pass
-	decl     *ast.FuncDecl
-	receiver *types.Var
-	owner    *types.Named
-	field    *types.Var
-	model    *schema.Model
+	pass  *analysis.Pass
+	decl  *ast.FuncDecl
+	owner *types.Named
+	field *types.Var
+	model *schema.Model
 }
 
 // A use is a place that needs a column which JSON leaves out.
@@ -159,7 +173,7 @@ type use struct {
 // report reports the first use of the field.
 func (b *body) report(workflow bool) {
 	columns, others := columnsOf(b.model.Type)
-	u, fixable := b.first(columns, others)
+	u := b.first(columns, others)
 	if u == nil {
 		return
 	}
@@ -169,10 +183,10 @@ func (b *body) report(workflow bool) {
 		who = "run"
 	}
 	switch {
-	case u.carries:
+	case u.carries || b.paired():
 	case workflow:
 		fix = "give the workflow the ID of the model instead, and read the model in each step that needs it"
-	case fixable:
+	case !b.loses(columns, others):
 		fix = "tag " + name + ` with queue:"model", which reads the row again for the job`
 	}
 	var names, tags []string
@@ -221,53 +235,9 @@ type reader struct {
 	unsure bool
 }
 
-// first returns the first use of one of columns, which JSON leaves out, or nil, and
-// whether the field may be tagged queue:"model" with nothing lost. The boot refuses the
-// tag beside an embedded field, the queue stores no relationship, and it reads the row
-// from the default database.
-func (b *body) first(columns, others []column) (found *use, fixable bool) {
-	parents := map[ast.Node]ast.Node{}
-	var stack []ast.Node
-	fixable = true
-	ast.Inspect(b.decl.Body, func(n ast.Node) bool {
-		if n == nil {
-			stack = stack[:len(stack)-1]
-			return true
-		}
-		if len(stack) > 0 {
-			parents[n] = stack[len(stack)-1]
-		}
-		stack = append(stack, n)
-		if id, ok := n.(*ast.Ident); ok {
-			if fn, ok := b.pass.TypesInfo.Uses[id].(*types.Func); ok && fn.FullName() == "go.laravel.com/db.Connection" {
-				fixable = false
-			}
-		}
-
-		return true
-	})
-	for f := range b.owner.Underlying().(*types.Struct).Fields() {
-		fixable = fixable && !f.Embedded()
-	}
-
-	r := reader{info: b.pass.TypesInfo, parents: parents, columns: columns, stored: others}
-	for _, id := range r.named(b.receiver, b.decl.Body) {
-		r.receiver(id, b.field)
-	}
-	uses := r.kept()
-	if r.unsure {
-		return nil, false
-	}
-	for _, v := range r.copies {
-		c := reader{info: r.info, parents: parents, columns: columns, stored: others, filled: slices.Clone(r.filled)}
-		for _, id := range c.named(v, b.decl.Body) {
-			c.model(id)
-		}
-		if !c.unsure {
-			uses = append(uses, c.kept()...)
-		}
-		r.whole, r.related, r.changed = r.whole || c.whole, r.related || c.related, r.changed || c.changed
-	}
+// first returns the first use of one of columns, which JSON leaves out, or nil.
+func (b *body) first(columns, others []column) (found *use) {
+	r, uses := b.read(b.decl, columns, others)
 	for _, u := range uses {
 		if u.saves && jobtype.Method(types.NewPointer(b.model.Type), "Updating") != nil {
 			// The hook may set the column.
@@ -277,13 +247,127 @@ func (b *body) first(columns, others []column) (found *use, fixable bool) {
 			found = &u
 		}
 	}
-
 	if found != nil && found.saves && !r.changed {
 		// The job may be there to save what its dispatch changed.
 		found.carries = true
 	}
 
-	return found, fixable && !r.related && (!r.whole || len(b.model.Relations) == 0)
+	return found
+}
+
+// read reads what decl, a method of the job, does with the model, and gives the uses of
+// columns, or none when it is unsure.
+func (b *body) read(decl *ast.FuncDecl, columns, others []column) (reader, []use) {
+	r := reader{info: b.pass.TypesInfo, parents: parentsIn(decl.Body), columns: columns, stored: others}
+	if len(decl.Recv.List[0].Names) == 0 {
+		return r, nil
+	}
+	receiver := b.pass.TypesInfo.Defs[decl.Recv.List[0].Names[0]].(*types.Var)
+	for _, id := range r.named(receiver, decl.Body) {
+		r.receiver(id, b.field)
+	}
+	uses, saved := r.kept(), r.saved()
+	for _, v := range r.copies {
+		if saved.IsValid() && saved < v.Pos() {
+			// It is a copy of the row.
+			continue
+		}
+		c := reader{info: r.info, parents: r.parents, columns: columns, stored: others, filled: slices.Clone(r.filled)}
+		for _, id := range c.named(v, decl.Body) {
+			c.model(id)
+		}
+		if !c.unsure {
+			uses = append(uses, c.kept()...)
+		}
+		r.whole, r.related, r.changed = r.whole || c.whole || c.unsure, r.related || c.related, r.changed || c.changed
+	}
+	if r.unsure {
+		return r, nil
+	}
+
+	return r, uses
+}
+
+// loses reports whether the tag queue:"model" on the field may lose something that a
+// method of the job needs. The boot refuses the tag beside an embedded field, the queue
+// stores no relationship, and it reads the row from the default database.
+func (b *body) loses(columns, others []column) bool {
+	for f := range b.owner.Underlying().(*types.Struct).Fields() {
+		if f.Embedded() {
+			return true
+		}
+	}
+	for _, file := range b.pass.Files {
+		for _, d := range file.Decls {
+			decl, ok := d.(*ast.FuncDecl)
+			if !ok || decl.Recv == nil || decl.Body == nil {
+				continue
+			}
+			declarer, ok := jobtype.Declarer(b.pass.TypesInfo.Defs[decl.Name].(*types.Func)).(*types.Named)
+			if !ok || declarer.Obj() != b.owner.Obj() {
+				continue
+			}
+			r, _ := b.read(decl, columns, others)
+			if r.related || (r.whole || r.unsure) && len(b.model.Relations) > 0 || b.connects(decl) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// connects reports whether decl names db.Connection.
+func (b *body) connects(decl *ast.FuncDecl) (found bool) {
+	ast.Inspect(decl.Body, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok {
+			fn, ok := b.pass.TypesInfo.Uses[id].(*types.Func)
+			found = found || ok && fn.FullName() == "go.laravel.com/db.Connection"
+		}
+
+		return true
+	})
+
+	return found
+}
+
+// paired reports whether another field holds a model of the same type. The two may be one
+// row at two times, as Before and After, and would both be the row as it is now.
+func (b *body) paired() bool {
+	model := func(t types.Type) types.Type {
+		if holder, ok := t.Underlying().(interface{ Elem() types.Type }); ok {
+			return holder.Elem()
+		}
+
+		return t
+	}
+	for f := range b.owner.Underlying().(*types.Struct).Fields() {
+		if f != b.field && types.Identical(model(f.Type()), b.model.Type) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// parentsIn returns the node around each node of code.
+func parentsIn(code ast.Node) map[ast.Node]ast.Node {
+	parents := map[ast.Node]ast.Node{}
+	var stack []ast.Node
+	ast.Inspect(code, func(n ast.Node) bool {
+		if n == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+		if len(stack) > 0 {
+			parents[n] = stack[len(stack)-1]
+		}
+		stack = append(stack, n)
+
+		return true
+	})
+
+	return parents
 }
 
 // named returns the places in code that name v.
@@ -378,8 +462,9 @@ func (r *reader) model(e ast.Expr) {
 		r.unsure = r.unsure || shares(selection.Obj())
 		r.whole = true
 	case *ast.UnaryExpr:
-		if call, ok := r.parents[parent].(*ast.CallExpr); ok && parent.Op == token.AND {
-			r.given(parent, call)
+		pointer, outer := r.around(parent)
+		if call, ok := outer.(*ast.CallExpr); ok && parent.Op == token.AND {
+			r.given(pointer, call)
 			return
 		}
 		r.unsure = true
@@ -495,11 +580,16 @@ func (r *reader) kept() []use {
 			return c.path == path || strings.HasPrefix(c.path, path+".")
 		})
 	}
+	saved := r.saved()
 	var kept []use
 	for _, u := range r.uses {
+		if saved.IsValid() && saved < u.at.Pos() {
+			// The save has read the row back into the model (update, model/write.go:876).
+			continue
+		}
 		from := u.columns
 		if u.saves {
-			from = saved(r.columns)
+			from = emptied(r.columns)
 		}
 		if u.columns = slices.DeleteFunc(slices.Clone(from), filled); len(u.columns) > 0 {
 			kept = append(kept, u)
@@ -509,10 +599,22 @@ func (r *reader) kept() []use {
 	return kept
 }
 
-// saved returns those of columns that model.Save writes the zero value of over another. It
+// saved returns the place of the first call that saves the model, or token.NoPos.
+func (r *reader) saved() token.Pos {
+	at := token.NoPos
+	for _, u := range r.uses {
+		if u.saves && (at == token.NoPos || u.at.Pos() < at) {
+			at = u.at.Pos()
+		}
+	}
+
+	return at
+}
+
+// emptied returns those of columns that model.Save writes the zero value of over another. It
 // stamps updated_at, leaves created_at, and fails without the ID (model/write.go:278). A
 // deleted_at is empty in most rows.
-func saved(columns []column) []column {
+func emptied(columns []column) []column {
 	last := func(c column) string { return c.path[strings.LastIndex(c.path, ".")+1:] }
 	if slices.ContainsFunc(columns, func(c column) bool { return last(c) == "ID" }) {
 		return nil

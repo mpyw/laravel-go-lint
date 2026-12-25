@@ -1,6 +1,6 @@
 // Package wholemodel reports the fields of a workflow that are tagged queue:"model". Only a
-// job's tag is read (modelsOf, queue/models.go:92), so the run stores the whole model, and
-// every step sees the row as it was at the start. Nothing says so. Line numbers are those
+// job's tag is read (modelsOf, queue/models.go:92), so the run stores the whole model, as it
+// was at the start. Nothing says so. Line numbers are those
 // of go.laravel.com v0.5.0.
 package wholemodel
 
@@ -44,7 +44,7 @@ func Run(pass *analysis.Pass) {
 			if len(field.Names) > 0 {
 				name = field.Names[0].Name
 			}
-			pass.ReportRangef(field, `a run of %s never reads the row of %s again, since only a job's tag queue:"model" is read, and a workflow stores the whole model as JSON: give the workflow the ID of the model instead, and read the model in each step that needs it`, jobtype.Text(t), name)
+			pass.ReportRangef(field, `the tag queue:"model" of %s does nothing in the workflow %s, since only a job's is read, and the run stores the whole model as JSON: give the workflow the ID of the model instead, and read the model in each step that needs it`, name, jobtype.Text(t))
 		}
 	})
 }

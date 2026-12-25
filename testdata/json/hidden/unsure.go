@@ -6,6 +6,7 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/workflow"
 
 	"example.com/app/queue/shared"
 )
@@ -22,6 +23,12 @@ func (j Unlisted) Handle(context.Context) error {
 
 // An Embedder has the Handle method of a job in it.
 type Embedder struct{ Unlisted }
+
+// A Borrowed has that of a job of another package.
+type Borrowed struct {
+	shared.Import
+	User User
+}
 
 // A Nameless names no receiver, and a Blank one that nothing can read.
 type (
@@ -393,6 +400,9 @@ type (
 	}
 )
 
+// TableName names the table of the users.
+func (Hooked) TableName() string { return "users" }
+
 // Updating sets the password.
 func (h *Hooked) Updating(_ context.Context, values db.Values) error {
 	values["password"] = "new"
@@ -410,6 +420,77 @@ func (j Stamps) Handle(ctx context.Context) error {
 	}
 
 	return model.Save(ctx, &j.Hooked)
+}
+
+// Touched reads the times that Save reads back, in the model and in a copy of it.
+type Touched struct{ Doc Stamped }
+
+// Handle runs the job.
+func (j Touched) Handle(ctx context.Context) error {
+	if err := model.Save(ctx, &j.Doc); err != nil {
+		return err
+	}
+	doc := j.Doc
+	read(j.Doc.UpdatedAt.String() + doc.CreatedAt.String())
+
+	return model.Save(ctx, &j.Doc)
+}
+
+// Early reads one before it saves.
+type Early struct{ Doc Stamped }
+
+// Handle runs the job.
+func (j Early) Handle(ctx context.Context) error {
+	read(j.Doc.UpdatedAt.String()) // want `^j\.Doc\.UpdatedAt never has a value here, since .*`
+
+	return model.Save(ctx, &j.Doc)
+}
+
+// Helper has a method of its own that is named as a callback's.
+type Helper struct{ User User }
+
+// Handle runs the job.
+func (j Helper) Handle(ctx context.Context) error {
+	if err := model.Refresh(ctx, &j.User); err != nil {
+		return err
+	}
+
+	return j.Finally(ctx)
+}
+
+// Finally reads the row's password.
+func (j Helper) Finally(context.Context) error {
+	read(j.User.Password)
+
+	return nil
+}
+
+// Elsewhere2 uses another connection in a method that isn't the one with the report.
+type Elsewhere2 struct{ User User }
+
+// Handle runs the job.
+func (j Elsewhere2) Handle(context.Context) error {
+	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .* for the tag json:"-"$`
+
+	return nil
+}
+
+// Failed is told of a failure.
+func (Elsewhere2) Failed(ctx context.Context, _ error) error {
+	return model.Delete(db.Connection(ctx, "archive"), &User{ID: 1})
+}
+
+// Moved is a workflow with one user at two times.
+type Moved struct {
+	Before User
+	Others []User
+}
+
+// Handle runs the workflow.
+func (w Moved) Handle(*workflow.Run) error {
+	read(w.Before.Password) // want `^w\.Before\.Password never has a value here, since the run stores the Before of hidden\.Moved as JSON, .* for the tag json:"-"$`
+
+	return nil
 }
 
 // Several has models in a slice, and a copy of itself.
@@ -447,9 +528,9 @@ func (j Generic[T]) Handle(context.Context) error {
 	return nil
 }
 
-// Uncertain are the jobs that have no report, but for four.
+// Uncertain are the jobs that have no report, but for a few.
 var Uncertain = []any{
-	Misfit{}, Unkeyed{}, Embedder{}, Nameless{}, Blank{}, Own{}, Refused{}, Number(0), Fields{}, Given{}, Shared{}, Whole{}, Pointing{}, Method{}, Job{}, Kept{}, Called{},
-	Replaced{}, Assigned{}, Scanned{}, Range{}, Copies{}, Again{}, Converted{}, Made{}, Member{}, Opened{}, Coded{}, Linked{}, Stamps{}, Several{}, Whole2{}, Generic[int]{},
+	Misfit{}, Unkeyed{}, Embedder{}, Borrowed{}, Nameless{}, Blank{}, Own{}, Refused{}, Number(0), Fields{}, Given{}, Shared{}, Whole{}, Pointing{}, Method{}, Job{}, Kept{}, Called{},
+	Replaced{}, Assigned{}, Scanned{}, Range{}, Copies{}, Again{}, Converted{}, Made{}, Member{}, Opened{}, Touched{}, Early{}, Helper{}, Elsewhere2{}, Moved{}, Coded{}, Linked{}, Stamps{}, Several{}, Whole2{}, Generic[int]{},
 	shared.Import{}, User{}, 1, Rename{},
 }

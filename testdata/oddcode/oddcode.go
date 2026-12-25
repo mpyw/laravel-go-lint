@@ -5,14 +5,17 @@ package oddcode
 import (
 	"context"
 	"net/http"
+	"sync"
 
 	"go.laravel.com"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/routing"
+	"go.laravel.com/slack"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+	"go.laravel.com/workflow"
 
 	. "example.com/app/model/models"
 )
@@ -93,4 +96,25 @@ var _ = laravel.Routes{Channels: func(channel *routing.Channels) {
 	channel.PrivateRequest(subscribed())
 }}
 
+// Snooze is a Slack action with a name of its own.
+type Snooze struct{}
+
+func (Snooze) ActionName() string { return "snooze" }
+
+func (Snooze) Handle(context.Context, *slack.Interaction) error { return nil }
+
+// A type without a name has the name of the action that it embeds.
+var _ = slack.Button{Action: struct{ Snooze }{}}
+
+func snoozes() (slack.Action, slack.Action) { return Snooze{}, struct{ Snooze }{} }
+
+func registered(app *laravel.Registrar) { app.SlackActions(snoozes()) }
+
 func subscribed() (string, func(*web.Request) (bool, error)) { return "pages", nil }
+
+// The function around this call has no parameters.
+func waits(run *workflow.Run) {
+	var wg sync.WaitGroup
+	wg.Go(func() { _ = workflow.CurrentStep(run) })
+	wg.Wait()
+}

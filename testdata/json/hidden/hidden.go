@@ -74,6 +74,9 @@ var Cases = []Case{
 	{func(u User) any { return Elsewhere{u} }, Elsewhere.Handle},
 	{func(u User) any { return Half{u} }, Half.Handle},
 	{func(u User) any { return Loaded{u} }, Loaded.Handle},
+	{func(u User) any { return Compared{u, u} }, Compared.Handle},
+	{func(u User) any { return Followed{u} }, Followed.Handle},
+	{func(u User) any { return Guarded{u} }, Guarded.Handle},
 	{func(u User) any { return Onboard{u} }, Onboard.Handle},
 	{func(u User) any { return Store{u} }, Store.Handle},
 
@@ -82,12 +85,15 @@ var Cases = []Case{
 	{func(u User) any { return Filled{u} }, Filled.Handle},
 	{func(u User) any { return Updated{u} }, Updated.Handle},
 	{func(u User) any { return Found{u.ID} }, Found.Handle},
+	{func(u User) any { return Rehashed{Hooked{ID: u.ID}} }, Rehashed.Handle},
+	{func(u User) any { return &Wrapped{u} }, (*Wrapped).Handle},
+	{func(u User) any { return Sharing{&u} }, Sharing.Handle},
 }
 
 // All are the types that the application knows.
 var All = []any{
-	Rename{}, &Verify{}, Copied{}, Declared{}, Based{}, Counted{}, Greeted{}, Hashed{}, Welcomed{}, Elsewhere{}, Half{}, Loaded{}, Onboard{}, Store{},
-	Tagged{}, Refreshed{}, Filled{}, Updated{}, Found{}, Failing{}, Done{},
+	Rename{}, &Verify{}, Copied{}, Declared{}, Based{}, Counted{}, Greeted{}, Hashed{}, Welcomed{}, Elsewhere{}, Half{}, Loaded{}, Compared{}, Followed{}, Guarded{}, Onboard{}, Store{},
+	Tagged{}, Refreshed{}, Filled{}, Updated{}, Found{}, Rehashed{}, &Wrapped{}, Sharing{}, Failing{}, Done{},
 }
 
 // Rename saves its user.
@@ -233,6 +239,100 @@ func (j Loaded) Handle(ctx context.Context) error {
 	return model.Save(ctx, &j.User) // want `^model\.Save empties password and token in the row, since .* for the tag json:"-"$`
 }
 
+// Compared holds one user at two times, which the tag would read as one.
+type Compared struct{ Before, After User }
+
+// Handle runs the job.
+func (j Compared) Handle(context.Context) error {
+	if j.Before.Name == j.After.Name {
+		read(j.Before.Password) // want `^j\.Before\.Password never has a value here, since the queue stores the Before of hidden\.Compared as JSON, which leaves out Password for the tag json:"-"$`
+	}
+
+	return nil
+}
+
+// Followed reads the posts of its user in another method.
+type Followed struct{ User User }
+
+// Handle runs the job.
+func (j Followed) Handle(context.Context) error {
+	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .* for the tag json:"-"$`
+
+	return nil
+}
+
+// Failed is told of a failure.
+func (j Followed) Failed(_ context.Context, err error) error {
+	if len(j.User.Posts) == 0 {
+		return nil
+	}
+
+	return err
+}
+
+// refresh is a middleware that reads the row of a user.
+func refresh(u *User) []queue.Middleware {
+	return []queue.Middleware{func(ctx context.Context, next func(ctx context.Context) error) error {
+		if err := model.Refresh(ctx, u); err != nil {
+			return err
+		}
+
+		return next(ctx)
+	}}
+}
+
+// Guarded has a middleware that fills a copy of its user.
+type Guarded struct{ User User }
+
+// Middleware gives it.
+func (j Guarded) Middleware() []queue.Middleware { return refresh(&j.User) }
+
+// Handle runs the job.
+func (j Guarded) Handle(context.Context) error {
+	read(j.User.Password) // want `^j\.User\.Password never has a value here, since .*`
+
+	return nil
+}
+
+// Wrapped is a pointer, whose middleware fills its user.
+type Wrapped struct{ User User }
+
+// Middleware gives it.
+func (j *Wrapped) Middleware() []queue.Middleware { return refresh(&j.User) }
+
+// Handle runs the job.
+func (j *Wrapped) Handle(context.Context) error {
+	read(j.User.Password)
+
+	return nil
+}
+
+// Sharing has a pointer to its user, which its middleware fills.
+type Sharing struct{ User *User }
+
+// Middleware gives it.
+func (j Sharing) Middleware() []queue.Middleware { return refresh(j.User) }
+
+// Handle runs the job.
+func (j Sharing) Handle(context.Context) error {
+	read(j.User.Password)
+
+	return nil
+}
+
+// Rehashed saves a user whose hook sets the password, which Save reads back.
+type Rehashed struct{ User Hooked }
+
+// Handle runs the job.
+func (j Rehashed) Handle(ctx context.Context) error {
+	if err := model.Save(ctx, &j.User); err != nil {
+		return err
+	}
+	read(j.User.Password)
+
+	return nil
+}
+
 // Onboard is a workflow.
 type Onboard struct{ User User }
 
@@ -284,8 +384,12 @@ func (j Filled) Handle(ctx context.Context) error {
 	token := "new"
 	j.User.Password, j.User.Token = "new", &token
 	read(j.User.Password)
+	if err := model.Save(ctx, &j.User); err != nil {
+		return err
+	}
+	read(j.User.Password)
 
-	return model.Save(ctx, &j.User)
+	return nil
 }
 
 // Updated writes one column.

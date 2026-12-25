@@ -845,6 +845,12 @@ var fixtures = map[string]string{
 	"disk":          "storagepath",
 	"decimal":       "numeric",
 	"rate":          "numeric",
+	"locked":        "cachelock",
+	"delayed":       "queuedmessage",
+	"clicked":       "slackaction",
+	"routed":        "slackaction",
+	"empty":         "slackaction",
+	"above":         "slackaction",
 	"unbound":       "appcontext",
 	"library":       "appcontext",
 	"program":       "appcontext",
@@ -881,7 +887,7 @@ var fixtures = map[string]string{
 // oracle compares both. Those of transaction are in the words of txbypass. Those
 // of routes have a call's place after the framework's words, whose rows the wants
 // of named account for.
-var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "placed", "online", "seeded", "handled", "mounts", "unenforced", "unasked", "limited", "filtered", "wholemodel", "hidden", "conflict", "migrations", "transaction"}
+var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "unasked", "limited", "filtered", "wholemodel", "hidden", "conflict", "migrations", "transaction"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".

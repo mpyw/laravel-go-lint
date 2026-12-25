@@ -34,7 +34,7 @@ var Cases = []Case{
 
 // Onboard is a workflow.
 type Onboard struct {
-	User User `queue:"model"` // want `^a run of wholemodel\.Onboard never reads the row of User again, since only a job's tag queue:"model" is read, and a workflow stores the whole model as JSON: give the workflow the ID of the model instead, and read the model in each step that needs it$`
+	User User `queue:"model"` // want `^the tag queue:"model" of User does nothing in the workflow wholemodel\.Onboard, since only a job's is read, and the run stores the whole model as JSON: give the workflow the ID of the model instead, and read the model in each step that needs it$`
 }
 
 // Handle runs the workflow.
@@ -48,7 +48,7 @@ func (w Onboard) Handle(*workflow.Run) error {
 type Remind struct {
 	Queue, Path string `queue:"name"`
 	Note        string
-	User        *User `queue:"model,connection=archive"` // want `^a run of wholemodel\.Remind never reads the row of User again, since .*`
+	User        *User `queue:"model,connection=archive"` // want `^the tag queue:"model" of User does nothing in the workflow wholemodel\.Remind, since .*`
 }
 
 // Handle runs the workflow.
@@ -60,7 +60,7 @@ func (w *Remind) Handle(*workflow.Run) error {
 
 // Embedding embeds its user.
 type Embedding struct {
-	*User `queue:"model"` // want `^a run of wholemodel\.Embedding never reads the row of \*User again, since .*`
+	*User `queue:"model"` // want `^the tag queue:"model" of \*User does nothing in the workflow wholemodel\.Embedding, since .*`
 }
 
 // Handle runs the workflow.

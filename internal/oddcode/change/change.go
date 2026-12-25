@@ -58,6 +58,15 @@ var All = slices.Concat([]Change{
 
 		return true
 	}},
+	{"calls in a function that another function gets", func(c code, n ast.Node, up []ast.Node) bool {
+		if call, sig := c.call(n); sig != nil && sig.Results().Len() == 1 && c.isValue(call, up) {
+			c.Begin(n)
+			c.Before(n, "oddly(func() "+c.Spell(n, c.TypesInfo.TypeOf(call))+" { return ")
+			c.After(n, " })")
+		}
+
+		return true
+	}},
 	{"explicit type arguments", func(c code, n ast.Node, _ []ast.Node) bool {
 		if call, sig := c.call(n); sig != nil && c.instance(call) != "" {
 			c.Begin(n)

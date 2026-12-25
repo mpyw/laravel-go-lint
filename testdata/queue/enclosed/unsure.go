@@ -3,6 +3,7 @@ package enclosed
 import (
 	"context"
 
+	"go.laravel.com"
 	"go.laravel.com/queue"
 )
 
@@ -25,5 +26,8 @@ func Unsure(ctx context.Context, steps []any, batches []*queue.PendingBatch, job
 	_ = queue.NewChain(pair(ctx))
 	(*queue.Attempt).AddToBatch(added())
 }
+
+// Register lists a chain, which the boot refuses in other words.
+func Register(app *laravel.Registrar) { app.Jobs(queue.NewChain(Import{})) }
 
 func wrap(chain *queue.Chain) *queue.Chain { return chain }

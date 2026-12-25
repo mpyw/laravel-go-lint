@@ -35,6 +35,10 @@ const (
 func Run(pass *analysis.Pass) {
 	groups := dispatch.Groups(pass)
 	for _, group := range groups {
+		if group.How == dispatch.Listed {
+			// The boot refuses it in other words.
+			continue
+		}
 		// A slice of them may be empty.
 		t := pass.TypesInfo.TypeOf(group.At.(ast.Expr))
 		switch {
@@ -56,7 +60,11 @@ func chain(pass *analysis.Pass, group dispatch.Value) {
 		// An attempt has no Then.
 		report(pass, group, chainInChain, instead(pass, group, method, "chain"))
 	case "AddToBatch":
-		report(pass, group, chainInChain, "AddToBatch takes no chain: add its first job, which can add the next with AppendToChain")
+		fix := ""
+		if plain(pass, group) {
+			fix = "AddToBatch takes no chain: add its first job, which can add the next with AppendToChain"
+		}
+		report(pass, group, chainInChain, fix)
 	default:
 		job(pass, group, "*queue.Chain")
 	}
@@ -102,16 +110,26 @@ func methodOf(group dispatch.Value) string {
 	return group.Taker[strings.LastIndex(group.Taker, ".")+1:]
 }
 
-// instead says to give taker the jobs of group, which is a what, or "" when group may have
-// settings that its jobs lose then, such as a queue.
+// instead says to give taker the jobs of group, which is a what, or "" when group isn't
+// plain.
 func instead(pass *analysis.Pass, group dispatch.Value, taker, what string) string {
-	if call, ok := ast.Unparen(group.At.(ast.Expr)).(*ast.CallExpr); ok {
-		if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil && (fn.FullName() == "go.laravel.com/queue.NewChain" || fn.FullName() == "go.laravel.com/queue.NewBatch") {
-			return "give " + taker + " the jobs of the " + what + ", not the " + what
-		}
+	if !plain(pass, group) {
+		return ""
 	}
 
-	return ""
+	return "give " + taker + " the jobs of the " + what + ", not the " + what
+}
+
+// plain reports whether group is a call that makes a chain or a batch, and sets nothing
+// more. Any other may have settings that its jobs alone lack, such as a queue.
+func plain(pass *analysis.Pass, group dispatch.Value) bool {
+	call, ok := ast.Unparen(group.At.(ast.Expr)).(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	fn := typeutil.StaticCallee(pass.TypesInfo, call)
+
+	return fn != nil && (fn.FullName() == "go.laravel.com/queue.NewChain" || fn.FullName() == "go.laravel.com/queue.NewBatch")
 }
 
 // inMember reports whether batch, a step of a chain, is in one that is written out as a

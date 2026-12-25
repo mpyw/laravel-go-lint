@@ -903,8 +903,9 @@ A chain holds jobs and batches, and a batch holds jobs and chains. The queue ref
  type Split struct{}
 
  func (Split) Handle(ctx context.Context) error {
--	files := queue.NewChain(Convert{FileID: 1}, Index{})
--	queue.AttemptOf(ctx).AddToBatch(files)
+-	queue.AttemptOf(ctx).AddToBatch(
+-		queue.NewChain(Convert{FileID: 1}, Index{}),
+-	)
 +	queue.AttemptOf(ctx).AddToBatch(Convert{FileID: 1})
 
  	return nil
@@ -1395,7 +1396,7 @@ The analyzer reads the `Handle` method of a workflow, since the error begins wit
 
 #### A model that a workflow stores whole
 
-A job's field that is tagged `queue:"model"` is stored as the model's ID, and the worker reads the row again. A workflow has no such tag. The framework says nothing of it, and stores the whole model when the run starts. A step that runs a week later sees the row as it was then.
+A job's field that is tagged `queue:"model"` is stored as the model's ID, and the worker reads the row again. A workflow has no such tag. The framework says nothing of it, and stores the whole model when the run starts. A step that runs a week later gets the row as it was then, unless it reads it itself.
 
 <table>
 <thead>
@@ -1436,7 +1437,7 @@ A job's field that is tagged `queue:"model"` is stored as the model's ID, and th
 ```
 
 </td>
-<td><code>a run of requests.Trial never reads the row of User again, since only a job's tag queue:"model" is read, and a workflow stores the whole model as JSON: give the workflow the ID of the model instead, and read the model in each step that needs it</code></td>
+<td><code>the tag queue:"model" of User does nothing in the workflow requests.Trial, since only a job's is read, and the run stores the whole model as JSON: give the workflow the ID of the model instead, and read the model in each step that needs it</code></td>
 </tr>
 </tbody>
 </table>

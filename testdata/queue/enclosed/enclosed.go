@@ -69,6 +69,16 @@ var Cases = []func(ctx context.Context) error{
 		return nil
 	},
 	func(ctx context.Context) error {
+		// The hint would leave out the queue.
+		queue.AttemptOf(ctx).AddToBatch(queue.NewChain(Import{}, Index{}).OnQueue("slow")) // want `a chain can't hold another chain: add its jobs with Then$`
+		return nil
+	},
+	func(ctx context.Context) error {
+		rest := queue.NewChain(Import{}, Index{}).OnQueue("slow")
+		queue.AttemptOf(ctx).AddToBatch(rest) // want `a chain can't hold another chain: add its jobs with Then$`
+		return nil
+	},
+	func(ctx context.Context) error {
 		_, err := queue.NewBatch(Import{}, queue.NewBatch(Index{})).Dispatch(ctx) // want `a chain in a batch can't hold another batch(?<hint> \(give the outer batch the jobs of the batch, not the batch\))$`
 		return err
 	},

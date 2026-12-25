@@ -4,6 +4,7 @@ package instep
 
 import (
 	"context"
+	"sync"
 
 	"go.laravel.com/workflow"
 )
@@ -64,6 +65,15 @@ var Cases = []func(run *workflow.Run) error{
 		})
 	},
 
+	func(run *workflow.Run) error {
+		var g group
+		var key string
+		g.Go(func() error {
+			key = workflow.CurrentStep(run).Key // want `workflow\.CurrentStep needs the ctx that a step's work receives, but ctx isn't one: call it inside the work of run\.Step$`
+			return nil
+		})
+		return pay(run, key)
+	},
 	direct,
 
 	func(run *workflow.Run) error {
@@ -82,6 +92,21 @@ func with(ctx context.Context, work func(ctx context.Context) error) error { ret
 
 // Unsure has a context that may be of a step.
 func Unsure(ctx context.Context) string { return workflow.CurrentStep(ctx).Key }
+
+// A group runs functions, as that of golang.org/x/sync/errgroup does.
+type group struct{}
+
+// Go runs work.
+func (group) Go(work func() error) { _ = work() }
+
+// Waiting asks the run in a goroutine, whose panic would end the process.
+func Waiting(run *workflow.Run) {
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		_ = workflow.CurrentStep(run).Key // want `workflow\.CurrentStep needs the ctx that a step's work receives, but ctx isn't one: call it inside the work of run\.Step$`
+	})
+	wg.Wait()
+}
 
 // direct is a case too.
 func direct(run *workflow.Run) error {
