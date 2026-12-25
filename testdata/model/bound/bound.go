@@ -1,0 +1,296 @@
+// Package bound holds the cases of a request that is read into a model, which a function
+// of the model package then writes. The framework says nothing when the request has an
+// ID, so the wants are in the analyzer's own words. The oracle sends one with an ID.
+package bound
+
+import (
+	"context"
+
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"example.com/app/model/bound/models"
+)
+
+type (
+	Post struct {
+		model.Model
+
+		ID    int64  `json:"id"`
+		Title string `json:"title"`
+	}
+
+	// Hidden has an ID that no request can set.
+	Hidden struct {
+		ID    int64  `json:"-"`
+		Title string `json:"title"`
+	}
+
+	// Keyed is a post whose clients choose the ID on purpose, as they can with a UUID.
+	Keyed struct {
+		ID    string `json:"id"`
+		Title string `json:"title"`
+	}
+
+	// Numbered sets its ID itself.
+	Numbered struct {
+		ID    int64  `json:"id"`
+		Title string `json:"title"`
+	}
+
+	StorePost struct {
+		Title string `json:"title"`
+	}
+)
+
+func (Hidden) TableName() string   { return "posts" }
+func (Numbered) TableName() string { return "posts" }
+
+func (n *Numbered) Creating(context.Context) error {
+	n.ID = 0
+
+	return nil
+}
+
+// A Case handles a request whose input is {"id": 7, "title": "sent"}.
+type Case func(r *web.Request) error
+
+// Created are the cases that store a new model.
+var Created = []Case{
+	func(r *web.Request) error {
+		post, err := r.Validate[Post]() // want `^the request can choose the ID of the row that model\.Create stores, since Validate reads "id" into the bound\.Post: read the request into a struct that has only the fields it may set, and copy them into a bound\.Post$`
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		post, err := r.Bind[Post]() // want `since Bind reads "id" into the bound\.Post`
+		if err != nil {
+			return err
+		}
+		post.Title += "!"
+		if err := model.Create(r, &post); err != nil {
+			return err
+		}
+		_ = post.ID
+
+		return nil
+	},
+	func(r *web.Request) error {
+		post, err := r.JSON[Post]() // want `since JSON reads "id"`
+		if err != nil {
+			return err
+		}
+
+		return db.Transaction(r, func(ctx context.Context) error { return model.Create(ctx, &post) })
+	},
+	func(r *web.Request) error {
+		var post Post
+		if err := r.ValidateInto(&post, rule.Field(&post.Title, rule.Required)); err != nil { // want `since ValidateInto reads "id"`
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		post := Post{Title: "default"}
+		if err := r.BindInto(&post); err != nil { // want `since BindInto reads "id"`
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		post := new(Post)
+		if err := r.JSONInto(post); err != nil { // want `since JSONInto reads "id"`
+			return err
+		}
+
+		return model.Create(r, post)
+	},
+	// The rules have to move with the fields, and so does who may send them.
+	func(r *web.Request) error {
+		page, err := r.ValidateIn[models.Page]("page") // want `into the models\.Page: read the request into a struct that has only the fields it may set, with the Authorize and Rules methods of models\.Page, and copy them into a models\.Page$`
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &page)
+	},
+}
+
+// Loaded are the cases that change a model from the database.
+var Loaded = []Case{
+	func(r *web.Request) error {
+		post, err := model.Find[Post](r, 1)
+		if err != nil {
+			return err
+		}
+		if err := r.ValidateInto(&post, rule.Field(&post.Title, rule.Required)); err != nil { // want `^the request can choose the row that model\.Save writes, since ValidateInto reads "id" into the bound\.Post that was loaded: read the request into a struct that has only the fields it may set, and copy them into the bound\.Post$`
+			return err
+		}
+
+		return model.Save(r, &post)
+	},
+	func(r *web.Request) error {
+		post, err := model.Query[Post]().WhereEq("id", 1).First(r)
+		if err != nil {
+			return err
+		}
+		if err := r.BindInto(&post); err != nil { // want `the row that model\.Update writes, since BindInto reads`
+			return err
+		}
+
+		return model.Update(r, &post, db.Values{"title": "sent"[:3]})
+	},
+	func(r *web.Request) error {
+		post, err := model.Find[Post](r, 1)
+		if err != nil {
+			return err
+		}
+		if err := r.JSONInto(&post); err != nil { // want `the row that model\.Delete deletes, since JSONInto reads`
+			return err
+		}
+
+		return model.Delete(r, &post)
+	},
+}
+
+// Safe are the cases that don't take the ID of the request.
+var Safe = []Case{
+	// The fix of the first case of Created.
+	func(r *web.Request) error {
+		form, err := r.Validate[StorePost]()
+		if err != nil {
+			return err
+		}
+		post := Post{Title: form.Title}
+
+		return model.Create(r, &post)
+	},
+	// The fix of the first case of Loaded.
+	func(r *web.Request) error {
+		post, err := model.Find[Post](r, 1)
+		if err != nil {
+			return err
+		}
+		form, err := r.Validate[StorePost]()
+		if err != nil {
+			return err
+		}
+		post.Title = form.Title
+
+		return model.Save(r, &post)
+	},
+	func(r *web.Request) error {
+		post, err := r.Validate[Post]()
+		if err != nil {
+			return err
+		}
+		post.ID = 0
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		post, err := r.Validate[Hidden]()
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		post, err := r.Validate[Numbered]()
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		note, err := r.Validate[models.Note]()
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &note)
+	},
+	func(r *web.Request) error {
+		post, err := r.Validate[Post]()
+		if err != nil {
+			return err
+		}
+		clean(&post)
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		post, err := r.Validate[Post]()
+		if err != nil {
+			return err
+		}
+		post = Post{Title: post.Title}
+
+		return model.Create(r, &post)
+	},
+	func(r *web.Request) error {
+		post, err := r.Validate[Post]()
+		if err != nil {
+			return err
+		}
+		post.clean()
+
+		return model.Create(r, &post)
+	},
+	// Another model is stored.
+	func(r *web.Request) error {
+		sent, err := r.Validate[Post]()
+		if err != nil {
+			return err
+		}
+		post := Post{Title: sent.Title}
+
+		return model.Create(r, &post)
+	},
+}
+
+func clean(post *Post) { post.ID = 0 }
+
+func (p *Post) clean() { p.ID = 0 }
+
+// Unsure are the cases without a report in which the request may choose the ID on
+// purpose, or in which the analyzer doesn't know where the model comes from.
+var Unsure = []Case{
+	func(r *web.Request) error {
+		post, err := r.Validate[Keyed]()
+		if err != nil {
+			return err
+		}
+
+		return model.Create(r, &post)
+	},
+	// The ID of the request says which row to save.
+	func(r *web.Request) error {
+		post, err := r.Validate[Post]()
+		if err != nil {
+			return err
+		}
+
+		return model.Save(r, &post)
+	},
+	func(r *web.Request) error {
+		return save(r, &Post{ID: 1})
+	},
+}
+
+func save(r *web.Request, post *Post) error {
+	if err := r.BindInto(post); err != nil {
+		return err
+	}
+
+	return model.Save(r, post)
+}
