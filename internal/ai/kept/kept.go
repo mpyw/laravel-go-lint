@@ -9,6 +9,7 @@ package kept
 import (
 	"go/ast"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -139,15 +140,8 @@ func replaces(fn types.Object) bool {
 // settable reports whether t is a type whose schema a method replaces.
 func settable(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
-	if !ok || !ofAI(named.Obj()) {
-		return false
-	}
-	switch named.Obj().Name() {
-	case "Definition", "FunctionTool", "Pending":
-		return true
-	}
 
-	return false
+	return ok && ofAI(named.Obj()) && slices.Contains([]string{"Definition", "FunctionTool", "Pending"}, named.Obj().Name())
 }
 
 // sealed reports whether t is ai.Tool or a list of it, whose schema another package
