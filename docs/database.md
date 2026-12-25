@@ -1652,7 +1652,7 @@ query.OrWhereEq("title", "Hello").Get(ctx)
 </tbody>
 </table>
 
-An `Or` method has no report when it names `id`, or a column that ends in `_id` or `_uuid`, or when it uses the parent, as `user.Name` does. Neither has one whose column, relationship, or callback isn't written in the call, nor `OrWhereBelongsTo`, nor one after `WhereEqIf`, `WhereContainsIf`, or `WhereGroup` alone, which may add nothing.
+An `Or` method has no report when it names `id`, or a column that ends in `_id` or `_uuid`, or when it uses a value of a model of the parent's type, such as `user.Name`, also one that a variable holds. Neither has one whose column, relationship, or callback isn't written in the call, nor `OrWhereBelongsTo`, nor one after `WhereEqIf`, `WhereContainsIf`, or `WhereGroup` alone, which may add nothing.
 
 On a model's builder, a call with a wrong column or relationship gets only the [`modelcolumn`](models.md#modelcolumn) or [`modelrelation`](models.md#modelrelation) report. The framework panics on that name before it reads the operator, the list, or the embedding. A comparison of an [embedded struct](models.md#modelcolumn) gets only `modelcolumn`'s report too, since it takes no operator but `=`.
 

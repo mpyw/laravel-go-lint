@@ -103,6 +103,14 @@ var Cases = []Case{
 	func(ctx context.Context, user *User) ([]Post, error) {
 		return model.Related[Post](same(user)).WhereGt("votes", 100).OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
 	},
+	// A value in a variable that the parent has nothing to do with.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var none string
+		term := "Hello"
+		term = term + none
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", term).Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+	},
 	// What comes between, and after, changes nothing. The first Or has the report.
 	func(ctx context.Context, user *User) ([]Post, error) {
 		return model.Related[Post](user).
@@ -191,6 +199,50 @@ var Unsure = []Case{
 		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
 			return q.WhereBelongsTo(author)
 		}).Get(ctx)
+	},
+	// The value comes from the parent by way of variables, or the parent is another's copy.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var name string
+		name = user.Name
+		title := "%" + name + "%"
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereLike("title", title, false).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		owner := user
+
+		return model.Related[Post](owner).WhereGt("votes", 100).OrWhereEq("title", user.Name).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		names := make(chan string, 1)
+		names <- user.Name
+		titles := map[string]string{}
+		for title := range names {
+			titles["mine"] = title
+
+			break
+		}
+		mine, ok := titles["mine"]
+		var first, second = mine, ok
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereRaw("title = ? and ?", first, second).Get(ctx)
+	},
+	// A part of a variable, or of what a function gives, is set.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		var mine holder
+		mine.user.Name = user.Name
+		same(user).Name = mine.user.Name
+		title := new(string)
+		*title = user.Name
+
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", *title).Get(ctx)
+	},
+	// The parent comes through a map, so only its type tells that the value is its own.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		parents := map[int]*User{0: user}
+		owner := parents[0]
+
+		return model.Related[Post](owner).WhereGt("votes", 100).OrWhereRaw("title = ?", user.Name).Get(ctx)
 	},
 	// What the or adds isn't written here.
 	func(ctx context.Context, user *User) ([]Post, error) {

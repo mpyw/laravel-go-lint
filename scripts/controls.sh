@@ -912,7 +912,7 @@ control "the words of reflect show their cause" internal/database/destination/de
     's/if formats\[needed\] == elemFormat \{/if needed == sets {/' \
     go test -count=1 ./dbquery
 control "an or with nothing before it but the key is reported" internal/database/widened/widened.go \
-    's/if conditioned && widens\(pass\.TypesInfo, c, parent\) \{/if widens(pass.TypesInfo, c, parent) {/' \
+    's/if conditioned && f\.widens\(c, parent\) \{/if f.widens(c, parent) {/' \
     go test -count=1 ./dbquery
 control "each or of a chain has a report" internal/database/widened/widened.go \
     's/\/\/ The chain.s has its report\.\n\t\t\t\treturn/\/\/ No end./; s/\/\/ The chain has its report\.\n\t\t\t\treturn/\/\/ No end./' \
@@ -921,19 +921,25 @@ control "a condition that may add nothing counts" internal/database/widened/wide
     's/&&\n\t\t!slices\.Contains\(conditional, name\)/\&\&\n\t\t(true || slices.Contains(conditional, name))/' \
     go test -count=1 ./dbquery
 control "an or of a column that is not written is reported" internal/database/widened/widened.go \
-    's/return ors\[c\.Name\] && written\(info, c\.Args\[0\]\) &&/return ors[c.Name] \&\&/' \
+    's/return ors\[c\.Name\] && written\(f\.info, c\.Args\[0\]\) &&/return ors[c.Name] \&\&/' \
     go test -count=1 ./dbquery
 control "an or that names a key is reported" internal/database/widened/widened.go \
     's/found = found \|\| keyed\(constant\.StringVal\(v\)\)/_ = v/' \
     go test -count=1 ./dbquery
 control "an or that uses the parent is reported" internal/database/widened/widened.go \
-    's/found = found \|\| parent != nil && info\.Uses\[n\] == parent/_ = n/' \
+    's/found = found \|\| types\.Identical\(pointed\(t\), parent\)/_ = t/' \
+    go test -count=1 ./dbquery
+control "a value from the parent in a variable is reported" internal/database/widened/widened.go \
+    's/return f\.deliberate\(value, parent, seen\)/return value == nil/' \
+    go test -count=1 ./dbquery
+control "a value sent to a channel comes from nowhere" internal/database/widened/widened.go \
+    's/add\(n\.Chan, n\.Value\)/_ = n/' \
     go test -count=1 ./dbquery
 control "a column that is not written in a group is reported" internal/database/widened/widened.go \
-    's/ \|\| len\(c\.Args\) > 0 && !written\(info, c\.Args\[0\]\)//' \
+    's/ \|\| len\(c\.Args\) > 0 && !written\(f\.info, c\.Args\[0\]\)//' \
     go test -count=1 ./dbquery
 control "a group given to a function is reported" internal/database/widened/widened.go \
-    's/case builds\(info\.TypeOf\(n\)\):/case false \&\& builds(info.TypeOf(n)):/' \
+    's/case builds\(f\.info\.TypeOf\(n\)\):/case false \&\& builds(f.info.TypeOf(n)):/' \
     go test -count=1 ./dbquery
 control "OrWhereRaw is no or" internal/database/widened/widened.go \
     's/"OrWhereRaw": true,//' \

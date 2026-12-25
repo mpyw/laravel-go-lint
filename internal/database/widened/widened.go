@@ -53,6 +53,7 @@ const report = "%s can match rows of other parents, since it joins with or besid
 // Run reports the first such Or method of each chain that starts at model.Related.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	f := &flow{info: pass.TypesInfo, from: sources(pass.TypesInfo, in)}
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
 		if c.Owner != call.Builder || !ors[c.Name] {
@@ -64,22 +65,22 @@ func Run(pass *analysis.Pass) {
 		}
 		conditioned := false
 		for _, link := range links {
-			if conditioned && widens(pass.TypesInfo, link, parent) {
+			if conditioned && f.widens(link, parent) {
 				// The chain has its report.
 				return
 			}
 			conditioned = conditioned || conditions(link.Name)
 		}
-		if conditioned && widens(pass.TypesInfo, c, parent) {
+		if conditioned && f.widens(c, parent) {
 			pass.ReportRangef(c.Selector, report, c.Name)
 		}
 	})
 }
 
 // chain reads e, a query, as the calls of model.Builder's methods on what
-// model.Related gives, in their order. It also gives the parent's variable, or nil
-// when the parent isn't one, and false for any other query.
-func chain(info *types.Info, e ast.Expr) (links []call.Call, parent types.Object, ok bool) {
+// model.Related gives, in their order. It also gives the parent's model, and false
+// for any other query.
+func chain(info *types.Info, e ast.Expr) (links []call.Call, parent types.Type, ok bool) {
 	for {
 		expr, isCall := ast.Unparen(e).(*ast.CallExpr)
 		if !isCall {
@@ -93,35 +94,88 @@ func chain(info *types.Info, e ast.Expr) (links []call.Call, parent types.Object
 		case c.Owner == call.Model && c.Name == "Related":
 			slices.Reverse(links)
 
-			return links, root(info, c.Args[0]), true
+			return links, pointed(info.TypeOf(c.Args[0])), true
 		default:
 			return nil, nil, false
 		}
 	}
 }
 
-// root is the variable that e, such as &user or post.User, starts at.
+// pointed is the type that t points to, or t when it is no pointer.
+func pointed(t types.Type) types.Type {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		return pointer.Elem()
+	}
+
+	return t
+}
+
+// root is the variable that e, such as post.Title, *title, or names[0], is a part of.
 func root(info *types.Info, e ast.Expr) types.Object {
 	switch e := ast.Unparen(e).(type) {
-	case *ast.UnaryExpr:
-		return root(info, e.X)
 	case *ast.StarExpr:
 		return root(info, e.X)
 	case *ast.SelectorExpr:
 		return root(info, e.X)
+	case *ast.IndexExpr:
+		return root(info, e.X)
 	case *ast.Ident:
-		return info.Uses[e]
+		return info.ObjectOf(e)
 	}
 
 	return nil
 }
 
+// A flow follows where the values of the package's variables come from.
+type flow struct {
+	info *types.Info
+	// from holds, for each variable, what is assigned or sent to it, or to a part of it.
+	from map[types.Object][]ast.Expr
+}
+
+// sources reads what the package gives its variables.
+func sources(info *types.Info, in *inspector.Inspector) map[types.Object][]ast.Expr {
+	from := map[types.Object][]ast.Expr{}
+	add := func(to ast.Expr, values ...ast.Expr) {
+		if v := root(info, to); v != nil {
+			from[v] = append(from[v], values...)
+		}
+	}
+	in.Preorder([]ast.Node{(*ast.AssignStmt)(nil), (*ast.ValueSpec)(nil), (*ast.RangeStmt)(nil), (*ast.SendStmt)(nil)}, func(n ast.Node) {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			for i, to := range n.Lhs {
+				// One value of several results gives each.
+				add(to, n.Rhs[min(i, len(n.Rhs)-1)])
+			}
+		case *ast.ValueSpec:
+			for i, name := range n.Names {
+				if len(n.Values) > 0 {
+					add(name, n.Values[min(i, len(n.Values)-1)])
+				}
+			}
+		case *ast.RangeStmt:
+			for _, to := range []ast.Expr{n.Key, n.Value} {
+				if to != nil {
+					add(to, n.X)
+				}
+			}
+		case *ast.SendStmt:
+			add(n.Chan, n.Value)
+		}
+	})
+
+	return from
+}
+
 // widens reports whether c is an Or method that isn't known to widen on purpose:
-// what it is given first is written out, and nothing of it names a key, or the
-// parent.
-func widens(info *types.Info, c call.Call, parent types.Object) bool {
-	return ors[c.Name] && written(info, c.Args[0]) && !slices.ContainsFunc(c.Args, func(arg ast.Expr) bool {
-		return deliberate(info, arg, parent)
+// what it is given first is written out, and nothing of it names a key, or comes
+// from a model of the parent's type.
+func (f *flow) widens(c call.Call, parent types.Type) bool {
+	seen := map[types.Object]bool{}
+
+	return ors[c.Name] && written(f.info, c.Args[0]) && !slices.ContainsFunc(c.Args, func(arg ast.Expr) bool {
+		return f.deliberate(arg, parent, seen)
 	})
 }
 
@@ -133,24 +187,36 @@ func written(info *types.Info, e ast.Expr) bool {
 }
 
 // deliberate reports whether code, an argument of an Or method, may add the
-// relationship's key, or one like it: it uses the parent, names a key, or gives the
-// query of a function written there to code that isn't read.
-func deliberate(info *types.Info, code ast.Expr, parent types.Object) bool {
+// relationship's key, or one like it: it uses a value of the parent's model, or of
+// another of its type, since the parent may have any name, or names a key, or gives
+// the query of a function written there to code that isn't read.
+func (f *flow) deliberate(code ast.Expr, parent types.Type, seen map[types.Object]bool) bool {
 	found := false
 	ast.Inspect(code, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.Ident:
-			found = found || parent != nil && info.Uses[n] == parent
+			v := f.info.Uses[n]
+			if v == nil || seen[v] {
+				break
+			}
+			seen[v] = true
+			found = found || slices.ContainsFunc(f.from[v], func(value ast.Expr) bool {
+				return f.deliberate(value, parent, seen)
+			})
 		case *ast.CallExpr:
-			switch c := call.Of(info, n); {
+			switch c := call.Of(f.info, n); {
 			case c.Owner == call.Builder:
-				found = found || len(c.Args) > 0 && !written(info, c.Args[0])
-			case builds(info.TypeOf(n)):
+				found = found || len(c.Args) > 0 && !written(f.info, c.Args[0])
+			case builds(f.info.TypeOf(n)):
 				found = true
 			}
 		}
 		if e, ok := n.(ast.Expr); ok {
-			if v := info.Types[e].Value; v != nil && v.Kind() == constant.String {
+			// A package's name and the like have no type.
+			if t := f.info.TypeOf(e); t != nil {
+				found = found || types.Identical(pointed(t), parent)
+			}
+			if v := f.info.Types[e].Value; v != nil && v.Kind() == constant.String {
 				found = found || keyed(constant.StringVal(v))
 			}
 		}
