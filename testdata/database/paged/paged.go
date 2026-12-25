@@ -242,6 +242,21 @@ var Cases = []Case{
 
 		return nil
 	}},
+	{Left: unseen, Run: func(ctx context.Context) error {
+		now := time.Now()
+		for posts, err := range model.Query[post]().WhereNull("seen_at").Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				if err := model.Update(ctx, &posts[i], db.Values{"seen_at": &now}); err != nil { // want `the next page of Chunk skips rows, since this write takes a row out of what the query matches, and Chunk pages with an offset: range over ChunkByID instead`
+					return err
+				}
+			}
+		}
+
+		return nil
+	}},
 }
 
 // Right are right, or read what the check doesn't.
@@ -614,6 +629,20 @@ var Right = []Case{
 
 		return nil
 	}},
+	{Left: "", Run: func(ctx context.Context) error {
+		for posts, err := range model.Query[post]().WhereNull("seen_at").WhereGt("votes", 0).Where("votes", ">", 0).Chunk(ctx, 2) {
+			if err != nil {
+				return err
+			}
+			for i := range posts {
+				if err := model.Update(ctx, &posts[i], db.Values{"votes": 2}); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	}},
 }
 
 // Sets set a field first, which model.Update then may leave.
@@ -639,8 +668,32 @@ func condition() (string, any) { return "notified", false }
 
 func target() (context.Context, *post) { return context.Background(), &post{} }
 
+type store struct{ posts *model.Builder[post] }
+
+func first() *post { return &post{} }
+
 // Unsure aren't read.
 func Unsure(ctx context.Context, all []post, table string) error {
+	held2 := store{model.Query[post]()}
+	for posts, err := range held2.posts.Chunk(ctx, 2) {
+		if err != nil {
+			return err
+		}
+		_ = model.Delete(ctx, &posts[0])
+	}
+	for _, err := range model.Query[post]().Chunk(ctx, 2) {
+		if err != nil {
+			return err
+		}
+		_ = model.Delete(ctx, first())
+	}
+	for posts, err := range model.Query[post]().Chunk(ctx, 2) {
+		if err != nil {
+			return err
+		}
+		println(len(posts))
+		_ = model.Delete(ctx, first())
+	}
 	for posts, err := range model.Query[post]().WhereEq(condition()).Chunk(ctx, 2) {
 		if err != nil {
 			return err
@@ -679,6 +732,14 @@ func Unsure(ctx context.Context, all []post, table string) error {
 			return err
 		}
 		_ = model.Delete(ctx, &posts[0])
+	}
+	var reused []post
+	var err error
+	for reused, err = range model.Query[post]().Chunk(ctx, 2) {
+		if err != nil {
+			return err
+		}
+		_ = model.Delete(ctx, &reused[0])
 	}
 	var held []post
 	for held = range each(model.Query[post]().Chunk(ctx, 2)) {

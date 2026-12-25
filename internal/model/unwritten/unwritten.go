@@ -67,13 +67,7 @@ func check(pass *analysis.Pass, fn *ast.FuncDecl) {
 	if !ok {
 		return
 	}
-	var values types.Object
-	if params := fn.Type.Params.List; len(params) == 2 && len(params[1].Names) == 1 {
-		values = info.Defs[params[1].Names[0]]
-	} else if len(params) == 1 && len(params[0].Names) == 2 {
-		values = info.Defs[params[0].Names[1]]
-	}
-	h := &body{info: info, recv: recv, values: values, keys: map[string]bool{}, set: map[*types.Var]ast.Expr{}, read: map[*types.Var]bool{}}
+	h := &body{info: info, recv: recv, values: method.Signature().Params().At(1), keys: map[string]bool{}, set: map[*types.Var]ast.Expr{}, read: map[*types.Var]bool{}}
 	ast.Inspect(fn.Body, h.visit)
 	if h.given {
 		return
@@ -148,7 +142,7 @@ func (h *body) visit(n ast.Node) bool {
 		}
 	case *ast.Ident:
 		// A method, or anything else that is given the model or values.
-		h.given = h.given || h.info.Uses[n] != nil && (h.info.Uses[n] == h.recv || h.info.Uses[n] == h.values)
+		h.given = h.given || (h.info.Uses[n] == h.recv || h.info.Uses[n] == h.values)
 	}
 
 	return true
@@ -199,7 +193,7 @@ func (h *body) field(selector *ast.SelectorExpr) *types.Var {
 func (h *body) isValues(e ast.Expr) bool {
 	name, ok := ast.Unparen(e).(*ast.Ident)
 
-	return ok && h.values != nil && h.info.Uses[name] == h.values
+	return ok && h.info.Uses[name] == h.values
 }
 
 // key notes a key of values. One that isn't a constant may be any column.
