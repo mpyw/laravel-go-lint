@@ -4235,6 +4235,12 @@ control "a router that starts in a literal is lost around it" internal/route/tab
 control "a handler that a middleware gives a parameter has none" internal/route/handler/handler.go \
     's/if pass\.ResultOf\[pathvalue\.Analyzer\]\.\(bool\) \|\| /if /' \
     go test -count=1 ./routetable
+control "a package that imports the framework through another has no handlers" internal/route/pathvalue/pathvalue.go \
+    's/return ofFramework\(p\) \|\| slices\.ContainsFunc\(p\.Imports\(\), reaches\)/return slices.ContainsFunc(p.Imports(), ofFramework)/' \
+    go test -count=1 ./routetable
+control "a package without the framework passes on no handlers" internal/route/handler/handler.go \
+    's/\tif pathvalue\.Reaches\(pass\.Pkg\) \{/\tif !pathvalue.Reaches(pass.Pkg) {\n\t\treturn nil\n\t}\n\t{/' \
+    go test -count=1 -run TestFactPassesThroughAPackageWithoutTheFramework ./internal/route/handler
 control "a package has only its own handlers" internal/route/handler/handler.go \
     's/p := packages\[path\]\n/p := packages[path]\n\t\tif path != own.Path {\n\t\t\tcontinue\n\t\t}\n/' \
     go test -count=1 -run TestFactHasTheHandlersOfIndirectImports ./internal/route/handler
@@ -5009,7 +5015,7 @@ control "a parameter that is given is missing" internal/route/named/named.go \
     's/slices\.Contains\(given, param\)/len(given) == 0/' \
     go test -count=1 ./routeurl
 control "the names that the framework gives its own routes are read" internal/route/named/named.go \
-    's/\tif p\.Path == laravel \|\|[^{]*\{\n\t\treturn p, nil\n\t\}\n//' \
+    's/if p\.Path == laravel \|\| [^!\n]*!/if !/' \
     go test -count=1 ./routeurl
 control "a literal given to an application has no router" internal/route/named/named.go \
     's/\t\t\town\(e\.Type, name\)\n//' \
@@ -5126,7 +5132,7 @@ control "a function that returns an error has the shape" internal/route/named/na
     's/fn\.Signature\(\)\.Results\(\)\.Len\(\) == 0 && //' \
     go test -count=1 ./routeurl
 control "a function with a router and anything has the shape" internal/route/named/named.go \
-    's/slices\.Equal\(shape, .*\)\n/len(shape) == 2 \&\& shape[0] == "*"+laravel+"\/routing.Router"\n/' \
+    's/ && types\.TypeString\(params\.At\(1\)[^\n]*//' \
     go test -count=1 ./routeurl
 control "a function that the package calls is given the application's router" internal/route/named/named.go \
     's/\t\t\t\tp\.Used = append\(p\.Used, fn\.FullName\(\)\)\n//' \

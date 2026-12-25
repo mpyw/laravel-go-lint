@@ -9,6 +9,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
+
+	"example.com/app/route/handled/aliased"
 )
 
 // An Order has the ID 1 and the slug first.
@@ -586,6 +588,12 @@ var Cases = []Case{
 	}},
 	{Get: "/orders", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) { route.Get("/orders", unnamed) }}
+	}},
+	// The package of the handler doesn't import the framework itself.
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", aliased.Show) // want `aliased\.Show always gets an empty "order" at example\.com/app/route/handled/aliased/aliased\.go:7, since its route GET /orders/\{id\} has only \{id\}: read "id"$`
+		}}
 	}},
 }
 
