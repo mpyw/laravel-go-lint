@@ -6665,6 +6665,15 @@ control "a dropped check isn't reported" internal/auth/enforce/enforce.go \
 control "the error of auth.Can is a denial" internal/auth/enforce/enforce.go \
     's/case c\.outcome == answers:/case false:/' \
     go test -count=1 ./authresult
+control "a user that is nil for a wrong password may be dropped" internal/auth/enforce/enforce.go \
+    's/case c\.outcome == finds:/case false:/' \
+    go test -count=1 ./authresult
+control "the user of a reset token may be dropped" internal/auth/enforce/enforce.go \
+    's/\t"go\.laravel\.com\/auth\.ValidateResetToken"[^\n]*\n//' \
+    go test -count=1 ./authresult
+control --in-place "a case that drops the user follows its report" testdata/auth/unenforced/unenforced.go \
+    's/if member == nil \{/if member == nil \&\& false {/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
 control "a call of auth.Check is a check of the user" internal/auth/enforce/enforce.go \
     's/\t"go\.laravel\.com\/auth\.CheckPassword"/\t"go.laravel.com\/auth.Check": {"auth.Check", holds, ""},\n$&/' \
     go test -count=1 ./authresult

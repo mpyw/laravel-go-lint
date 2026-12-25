@@ -222,7 +222,7 @@ A use of such a function that isn't a call, as in `read := auth.User[Team]`, is 
 
 A check of `go.laravel.com/auth` stops nothing itself. It gives its caller an error or an answer, and the caller has to stop. When the caller drops the result, the code after the check runs for everyone. Nothing says so: the program compiles, the page works for those who may see it, and only a test with a user who may not would show it.
 
-`auth.Can` and `auth.Allows` have a trap of their own. Their error is nil for a user who may not, so code that reads only the error lets everyone in.
+`auth.Can` and `auth.Allows` have a trap of their own. Their error is nil for a user who may not, so code that reads only the error lets everyone in. `auth.Validate` and `auth.ValidateResetToken` have it too: for a wrong password or token, both the user and the error are nil.
 
 The framework gives no message, so the report is in the linter's own words. In the examples, `UpdateTeam` is a policy function that gives an `auth.Ability[Member]`.
 
@@ -271,6 +271,28 @@ The framework gives no message, so the report is in the linter's own words. In t
 <td>
 
 ```diff
+ func confirm(r *web.Request) *web.Response {
+-	_, err := auth.Validate[Member](
++	found, err := auth.Validate[Member](
+ 		r, login, r.Header.Get("X-Password"))
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
++	if found == nil {
++		return web.Abort(403)
++	}
+
+ 	return web.Redirect("/teams")
+ }
+```
+
+</td>
+<td><code>auth.Validate refuses nobody here, since its user is dropped, which is nil for a wrong password: stop when the user is nil</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
  func rename(r *web.Request) *web.Response {
  	err := auth.Authorize(r, UpdateTeam(team))
  	if err != nil {
@@ -314,6 +336,7 @@ These functions are read:
 | `auth.Authorize`, `auth.AuthorizeFor`, `auth.Authenticated`, and `auth.Allow` | Return the error when it isn't nil, in a handler with `web.Fail` |
 | `urls.Verify`, and `Verify` of a `urls.Generator` | Return `web.Abort(403)` when the error isn't nil. The error has no status, so `web.Fail` would answer each tampered link with a 500, and log it |
 | `auth.Can`, `auth.Allows`, and the `Allowed` method of an ability | Stop when the answer is false |
+| `auth.Validate` and `auth.ValidateResetToken` | Stop when the user is nil |
 | `auth.CheckPassword` and `r.HasValidSignature` | Stop when the answer is false |
 | `web.Fail`, `web.Abort`, `web.Abortf`, `web.Invalid`, and `web.InvalidErrors` | Return the response |
 | `web.Redirect`, `web.RedirectRoute`, and `web.Back`, also with methods after them, as in `web.Back().WithInput()` | Return the response. The report says that the call does nothing, since a redirect needn't be a refusal |

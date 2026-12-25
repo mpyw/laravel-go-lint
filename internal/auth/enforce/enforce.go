@@ -24,6 +24,9 @@ const (
 	verifies
 	// answers gives a bool, and an error only when the check itself fails.
 	answers
+	// finds gives a user, which is nil for a refusal, and an error only when the check itself
+	// fails.
+	finds
 	// holds gives a bool alone.
 	holds
 	// responds makes the response that refuses, and does nothing else.
@@ -38,8 +41,9 @@ const (
 type check struct {
 	name    string
 	outcome outcome
-	// instead is what gives the denial as an error, for one that answers.
-	instead string
+	// hint is what gives the denial as an error, for one that answers, and what gives no user,
+	// for one that finds one.
+	hint string
 }
 
 const response = "*go.laravel.com/web.Response"
@@ -60,6 +64,8 @@ var checks = map[string]check{
 	"go.laravel.com/auth.Allows":                      {"auth.Allows", answers, "auth.AuthorizeFor"},
 	"(go.laravel.com/auth.Ability[U]).Allowed":        {"Ability.Allowed", answers, "auth.Authorize with the ability"},
 	"(go.laravel.com/auth.GuestAbility[U]).Allowed":   {"GuestAbility.Allowed", answers, "auth.Authorize with the ability"},
+	"go.laravel.com/auth.Validate":                    {"auth.Validate", finds, "a wrong password"},
+	"go.laravel.com/auth.ValidateResetToken":          {"auth.ValidateResetToken", finds, "a wrong or expired token"},
 	"go.laravel.com/auth.CheckPassword":               {"auth.CheckPassword", holds, ""},
 	"(*go.laravel.com/web.Request).HasValidSignature": {"Request.HasValidSignature", holds, ""},
 	"go.laravel.com/web.Fail":                         {"web.Fail", responds, ""},
@@ -100,7 +106,10 @@ func Run(pass *analysis.Pass) {
 			case d.whole:
 				pass.ReportRangef(call, "%s %s", c.name, c.dropped(at))
 			case c.outcome == answers:
-				pass.ReportRangef(call, "%s refuses nobody here, since its error is nil for a user who may not: call %s, and stop when its error isn't nil", c.name, c.instead)
+				pass.ReportRangef(call, "%s refuses nobody here, since its error is nil for a user who may not: call %s, and stop when its error isn't nil", c.name, c.hint)
+			case c.outcome == finds:
+				// The code already has a place for the error, whatever the function returns.
+				pass.ReportRangef(call, "%s %s", c.name, c.dropped(plain))
 			}
 		}
 
@@ -248,9 +257,16 @@ func (c check) dropped(at place) string {
 	case answers:
 		why = "its answer is dropped"
 		fixes = map[place]string{
-			handler: "call " + c.instead + ", and return web.Fail(err) when its error isn't nil",
-			failing: "call " + c.instead + ", and return its error when it isn't nil",
-			plain:   "call " + c.instead + ", and stop when its error isn't nil",
+			handler: "call " + c.hint + ", and return web.Fail(err) when its error isn't nil",
+			failing: "call " + c.hint + ", and return its error when it isn't nil",
+			plain:   "call " + c.hint + ", and stop when its error isn't nil",
+		}
+	case finds:
+		why = "its user is dropped, which is nil for " + c.hint
+		fixes = map[place]string{
+			handler: "stop when the user is nil",
+			failing: "stop when the user is nil",
+			plain:   "stop when the user is nil",
 		}
 	case holds:
 		why = "its answer is dropped"

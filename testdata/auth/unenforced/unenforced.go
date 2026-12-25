@@ -408,7 +408,7 @@ func keptAnswer(ctx context.Context) {
 }
 
 // Strangers are the checks of something else than the member. In the oracle's request, which
-// a guest makes to an unsigned URL, each refuses.
+// a guest makes to an unsigned URL, for an account with another password, each refuses.
 var Strangers = []Case[Handler]{
 	{
 		func(r *web.Request) *web.Response {
@@ -470,6 +470,44 @@ var Strangers = []Case[Handler]{
 			return done()
 		},
 	},
+	{
+		func(r *web.Request) *web.Response {
+			_, err := auth.Validate[user.Member](r, "a@example.com", "wrong") // want `^auth\.Validate refuses nobody here, since its user is dropped, which is nil for a wrong password: stop when the user is nil$`
+			if err != nil {
+				return web.Fail(err)
+			}
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			member, err := auth.Validate[user.Member](r, "a@example.com", "wrong")
+			if err != nil {
+				return web.Fail(err)
+			}
+			if member == nil {
+				return web.Abort(403)
+			}
+			return done()
+		},
+	},
+	{
+		func(r *web.Request) *web.Response {
+			_, err := auth.ValidateResetToken[user.Member](r, "a@example.com", "wrong") // want `^auth\.ValidateResetToken refuses nobody here, since its user is dropped, which is nil for a wrong or expired token: stop when the user is nil$`
+			if err != nil {
+				return web.Fail(err)
+			}
+			return done()
+		},
+		func(r *web.Request) *web.Response {
+			member, err := auth.ValidateResetToken[user.Member](r, "a@example.com", "wrong")
+			if err != nil {
+				return web.Fail(err)
+			}
+			if member == nil {
+				return web.Abort(403)
+			}
+			return done()
+		},
+	},
 }
 
 // Links are checks of an unsigned link in functions that give an error.
@@ -506,6 +544,9 @@ func NoFix(r *web.Request, posts []int) {
 	})
 	each(func(int) {
 		r.HasValidSignature() // want `^Request\.HasValidSignature refuses nobody here, since its answer is dropped$`
+	})
+	each(func(int) {
+		auth.Validate[user.Member](r, "a", "b") // want `^auth\.Validate refuses nobody here, since its user is dropped, which is nil for a wrong password$`
 	})
 	defer auth.Authorize(r, Owner()) // want `^auth\.Authorize refuses nobody here, since its error is dropped$`
 	go auth.Authorize(r, Owner())    // want `^auth\.Authorize refuses nobody here, since its error is dropped$`

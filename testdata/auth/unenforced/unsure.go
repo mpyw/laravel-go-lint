@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/hash"
+	"go.laravel.com/rate"
 	"go.laravel.com/web"
 
 	"example.com/app/auth/user"
@@ -18,6 +19,18 @@ func Silent(r *web.Request, res *web.Response) *web.Response {
 	// A false answer refuses, also when the check fails.
 	if ok, _ := auth.Can(r, Owner()); !ok {
 		return web.Abort(403)
+	}
+
+	// The user is kept, and these give an error for a refusal.
+	member, _ := auth.Validate[user.Member](r, "a", "b")
+	if member == nil {
+		return web.Abort(403)
+	}
+	if _, err := auth.ResetPassword[user.Member](r, "a", "b", "c"); err != nil {
+		return web.Fail(err)
+	}
+	if _, err := rate.Attempt(r, "a", rate.PerMinute(1)); err != nil {
+		return web.Fail(err)
 	}
 
 	// The code calls it to see whether the route has a guard.
