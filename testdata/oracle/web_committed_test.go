@@ -14,7 +14,9 @@ import (
 
 // TestAFailedResponseIsCommitted runs each case of package committed on tables whose items
 // have one number already, so that the write of the item fails. A case with a want must
-// answer with a failure and keep its order.
+// answer with a failure and keep its order. The database is SQLite. PostgreSQL refuses to
+// commit a transaction after a failed statement, so no order is kept there, and the response
+// is lost.
 //
 // committed.Silent isn't here: the analyzer is silent on it.
 func TestAFailedResponseIsCommitted(t *testing.T) {

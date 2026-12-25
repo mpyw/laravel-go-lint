@@ -832,7 +832,7 @@ func retitle(r *web.Request, post *Post) error {
 ```
 
 </td>
-<td>The function asks whether the request had the field. So does a method of the form. It stays silent too when the field or the form is read in any other way, or given to a function, when the update is in a branch or a loop, and when the form isn't read into a new variable by <code>Validate</code> or a method like it</td>
+<td>The function asks whether the request had the field. So may a method of the form, or of a struct in it, in any package: one that uses the field, as a <code>Rules</code> method that names it does, or that gives the form to a function. It stays silent too for a <code>Sometimes[bool]</code>, since a browser sends nothing for a checkbox that isn't checked, when the field or the form is read in any other way, or given to a function, when the update is in a branch or a loop, and when the form isn't read into a new variable by <code>Validate</code> or a method like it</td>
 </tr>
 <tr>
 <td>

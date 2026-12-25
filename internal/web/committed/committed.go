@@ -1,10 +1,11 @@
-// Package committed reports a failed response that a transaction commits: the function
-// given to db.Transaction answers a failed write with web.Fail, and returns a nil error,
-// so that what an earlier write wrote stays.
+// Package committed reports a failed response that rolls no transaction back: the function
+// given to db.Transaction answers a failed write with web.Fail, and returns a nil error.
 //
 // A transaction rolls back for an error or a panic of its function alone
-// (db/tx.go:77-92). A failed response is neither. Line numbers are those of
-// go.laravel.com v0.5.0.
+// (db/tx.go:77-92). A failed response is neither, so the transaction is committed. SQLite
+// and MySQL keep what an earlier write wrote. PostgreSQL refuses the commit after a failed
+// statement, so the call gives that error in place of the response. Line numbers are those
+// of go.laravel.com v0.5.0.
 package committed
 
 import (
@@ -21,7 +22,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 )
 
-const words = "this failed response commits what the transaction wrote, since its function returns a nil error: return the error, and call web.Fail outside the transaction"
+const words = "this failed response doesn't roll the transaction back, since its function returns a nil error: return the error that web.Fail is given, and call web.Fail outside the transaction"
 
 // transactions are the functions that run the function that is their last argument in a
 // transaction.
@@ -57,14 +58,15 @@ var starts = map[string]bool{"go.laravel.com/db.Table": true, "go.laravel.com/mo
 // Run reports each such response. It is silent unless all is certain: an earlier statement
 // of the function wrote with its context, and the response stands for the failure of a
 // later write with it, so that the transaction holds a half of the work. A failure of
-// anything else may be what the function records, as a count of attempts is. A test says
-// nothing of what a transaction is for.
+// anything else may be what the function records, as a count of attempts is. The
+// transaction starts with a request, since any other context may be that of a transaction
+// around it, which may roll back. A test says nothing of what a transaction is for.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
 		fn := typeutil.StaticCallee(pass.TypesInfo, call)
-		if fn == nil || !transactions[fn.Origin().FullName()] || dispatch.InTest(pass, call.Pos()) {
+		if fn == nil || !transactions[fn.Origin().FullName()] || dispatch.InTest(pass, call.Pos()) || !isRequest(pass.TypesInfo.TypeOf(call.Args[0])) {
 			return
 		}
 		literal, ok := ast.Unparen(call.Args[len(call.Args)-1]).(*ast.FuncLit)
@@ -93,6 +95,11 @@ func Run(pass *analysis.Pass) {
 			}
 		}
 	})
+}
+
+// isRequest reports whether t is a *web.Request.
+func isRequest(t types.Type) bool {
+	return types.TypeString(types.Unalias(t), nil) == "*go.laravel.com/web.Request"
 }
 
 // A transaction is a function literal that runs in one, and its context.

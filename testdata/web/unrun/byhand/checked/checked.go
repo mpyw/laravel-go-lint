@@ -6,15 +6,15 @@ import (
 	"go.laravel.com/web"
 )
 
-// Post has rules.
-type Post struct{ Title string }
+// post has rules.
+type post struct{ Title string }
 
 // Rules asks nothing.
-func (*Post) Rules() validation.Rules { return validation.Rules{} }
+func (*post) Rules() validation.Rules { return validation.Rules{} }
 
 // Store reads the form and validates it by hand.
 func Store(r *web.Request) error {
-	var form Post
+	var form post
 	if err := r.BindInto(&form); err != nil {
 		return err
 	}
@@ -24,6 +24,6 @@ func Store(r *web.Request) error {
 
 // Draft reads it without rules.
 func Draft(r *web.Request) error {
-	_, err := r.Bind[Post]()
+	_, err := r.Bind[post]()
 	return err
 }

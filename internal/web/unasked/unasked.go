@@ -6,11 +6,20 @@
 // (web/bind.go:96-110, with validate false at web/validate.go:809). JSON and JSONInto
 // unmarshal the body and no more (web/body.go:95-125). Line numbers are those of
 // go.laravel.com v0.5.0.
+//
+// A form that is saved as a draft may break its rules, when what publishes it validates it.
+// That may be in any package that can use the form's type. So what each package reads and
+// validates is a fact, and the report on such a form's rules is in the program, package
+// main, which has all the others below it.
 package unasked
 
 import (
+	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
+	"maps"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -20,7 +29,9 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/formvar"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
@@ -36,17 +47,223 @@ var asking = map[string]string{
 	"JSONInto": "ValidateInto",
 }
 
-// Run reports each such call for a form whose Authorize method, or else Rules method, the
+const (
+	authorizeWords = "Request.%s never runs the Authorize method of %s, since it only reads the input: call Request.%s, which runs the method before it reads the input"
+	rulesWords     = "Request.%s%s never runs the Rules method of %s, since it only reads the input: call Request.%s, which reads the input and runs the method"
+)
+
+// A Fact is what a package, and all those that it imports, do with forms that have rules. A
+// driver gives a package only the facts of its direct imports, so each has the rest too.
+type Fact struct {
+	// Any is whether one of them may validate any form.
+	Any bool
+	// Application is whether one of them makes one, with a laravel.Options.
+	Application bool
+	// Validated are the keys of the forms that they validate, and Inside those of the forms
+	// in them, whose rules run then too.
+	Validated, Inside []string
+	// Reads are the calls that only read a form that another package can use.
+	Reads []Read
+}
+
+// AFact marks Fact as an analysis fact.
+func (*Fact) AFact() {}
+
+// A Read is a call that reads a form and never runs its rules.
+type Read struct {
+	// Package is the path of the package that has the call, Place the call's file and line,
+	// Method what it calls, and Form the type in words.
+	Package, Place, Method, Form string
+	// Inside are the keys of the form, first, and of the forms in it.
+	Inside []string
+	at     analysis.Range
+}
+
+// Analyzer records the Fact of each package, and gives its Reports.
+var Analyzer = &analysis.Analyzer{
+	Name:       "laravelunasked",
+	Doc:        "find the forms that packages read without their Authorize or Rules method, and those that they validate",
+	Requires:   []*analysis.Analyzer{inspect.Analyzer},
+	FactTypes:  []analysis.Fact{(*Fact)(nil)},
+	ResultType: reflect.TypeFor[program.Reports](),
+	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
+}
+
+// Run reports each call that reads a form whose Authorize method, or else Rules method, the
 // framework would run if the call validated the form. It is silent when the package may run
-// the method another way.
+// the Authorize method another way, or any package of the program the Rules method.
 func Run(pass *analysis.Pass) {
+	for _, d := range pass.ResultOf[Analyzer].(program.Reports) {
+		pass.Report(d)
+	}
+}
+
+func check(pass *analysis.Pass) (reports program.Reports) {
+	if program.Framework(pass.Pkg) {
+		return nil
+	}
+	var fact Fact
+	for _, f := range program.Facts(pass) {
+		below := f.Fact.(*Fact)
+		fact.Any = fact.Any || below.Any
+		fact.Application = fact.Application || below.Application
+		fact.Validated = append(fact.Validated, below.Validated...)
+		fact.Inside = append(fact.Inside, below.Inside...)
+		fact.Reads = append(fact.Reads, below.Reads...)
+	}
+	report := func(at analysis.Range, words string, args ...any) {
+		reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: fmt.Sprintf(words, args...)})
+	}
+	if usesFramework(pass.TypesInfo) {
+		found := readPackage(pass, &fact)
+		for _, f := range found.unauthorized {
+			report(f.call, authorizeWords, f.name, schema.TypeString(f.form), asking[f.name])
+		}
+		usable := usableElsewhere(pass.Pkg)
+		for _, r := range found.unruled {
+			if slices.ContainsFunc(r.Inside, usable) {
+				fact.Reads = append(fact.Reads, r)
+			} else if !fact.validates(r) {
+				report(r.at, rulesWords, r.Method, "", r.Form, asking[r.Method])
+			}
+		}
+	}
+	slices.Sort(fact.Validated)
+	slices.Sort(fact.Inside)
+	fact.Validated, fact.Inside = slices.Compact(fact.Validated), slices.Compact(fact.Inside)
+	slices.SortFunc(fact.Reads, func(a, b Read) int { return strings.Compare(a.Place, b.Place) })
+	// Two imports may know of one call.
+	fact.Reads = slices.CompactFunc(fact.Reads, func(a, b Read) bool { return a.Place == b.Place })
+	if fact.Any || fact.Application || len(fact.Validated)+len(fact.Reads) > 0 {
+		pass.ExportPackageFact(&fact)
+	}
+	main := program.Main(pass.Pkg)
+	if main == nil || !fact.Application {
+		return reports
+	}
+	for _, r := range fact.Reads {
+		switch {
+		case fact.validates(r):
+		case r.Package == pass.Pkg.Path():
+			report(r.at, rulesWords, r.Method, "", r.Form, asking[r.Method])
+		case hint.Ours(pass, types.NewPackage(r.Package, "")):
+			report(main, rulesWords, r.Method, " at "+r.Place, r.Form, asking[r.Method])
+		}
+	}
+
+	return reports
+}
+
+// validates reports whether the packages may run the rules of a form of the type that r
+// reads: they validate it, one that it is in, or one in it.
+func (f *Fact) validates(r Read) bool {
+	return f.Any || slices.Contains(f.Inside, r.Inside[0]) || slices.ContainsFunc(r.Inside, func(key string) bool { return slices.Contains(f.Validated, key) })
+}
+
+// usesFramework reports whether a package names anything of the framework, or a Rules method.
+// One that doesn't has nothing to read, which saves the time to look.
+func usesFramework(info *types.Info) bool {
+	for _, obj := range info.Uses {
+		if program.Framework(obj.Pkg()) || obj.Name() == "Rules" {
+			return true
+		}
+	}
+
+	return false
+}
+
+// usableElsewhere tells of the key of a form whether another package can use the type: it is
+// of another package, or an exported name of this one leads to it. None can import a command.
+func usableElsewhere(pkg *types.Package) func(key string) bool {
+	exported := map[string]bool{}
+	for _, name := range pkg.Scope().Names() {
+		if token.IsExported(name) && pkg.Name() != "main" {
+			for _, key := range inside(pkg.Scope().Lookup(name).Type()) {
+				exported[key] = true
+			}
+		}
+	}
+
+	return func(key string) bool { return exported[key] || !strings.HasPrefix(key, pkg.Path()+" ") }
+}
+
+// key names a type for each package. The types that a generic one makes have one key.
+func key(t *types.Named) string {
+	obj := t.Origin().Obj()
+	if obj.Pkg() == nil {
+		return obj.Name()
+	}
+	name := obj.Pkg().Path() + " " + obj.Name()
+	if obj.Parent() != obj.Pkg().Scope() {
+		name += fmt.Sprint(" ", obj.Pos())
+	}
+
+	return name
+}
+
+// inside gives the keys of the types with a Rules method that a value of type t has in it, t
+// before the others, or that a function of type t takes or gives.
+func inside(t types.Type) (keys []string) {
+	seen := map[string]bool{}
+	var walk func(t types.Type)
+	walk = func(t types.Type) {
+		switch t := types.Unalias(t).(type) {
+		case *types.Named:
+			for arg := range t.TypeArgs().Types() {
+				walk(arg)
+			}
+			name := key(t)
+			// The types of the framework hold no form but for their type arguments.
+			if seen[name] || program.Framework(t.Obj().Pkg()) {
+				return
+			}
+			seen[name] = true
+			if hasRules(t) {
+				keys = append(keys, name)
+			}
+			walk(t.Underlying())
+		case *types.Struct:
+			for f := range t.Fields() {
+				walk(f.Type())
+			}
+		case *types.Signature:
+			for v := range t.Params().Variables() {
+				walk(v.Type())
+			}
+			for v := range t.Results().Variables() {
+				walk(v.Type())
+			}
+		case interface{ Elem() types.Type }:
+			walk(t.Elem())
+		}
+	}
+	walk(t)
+
+	return keys
+}
+
+// findings are the calls of a package that read a form without its Authorize method, and
+// without its Rules method.
+type findings struct {
+	unauthorized []finding
+	unruled      []Read
+}
+
+// readPackage finds the calls of a package that only read a form, and adds to fact what the
+// package validates.
+func readPackage(pass *analysis.Pass, fact *Fact) (result findings) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	var found []finding
 	var validated typeutil.Map
 	// any is whether a call may validate any form.
 	any := false
-	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
+	in.WithStack([]ast.Node{(*ast.CallExpr)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if !push {
+			return true
+		}
+		inTest := strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go")
+		if literal, ok := n.(*ast.CompositeLit); ok {
+			fact.Application = fact.Application || !inTest && len(literal.Elts) > 0 && types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(literal)), nil) == "go.laravel.com.Options"
 			return true
 		}
 		name, _, t := formvar.Of(pass.TypesInfo, n.(*ast.CallExpr))
@@ -57,7 +274,7 @@ func Run(pass *analysis.Pass) {
 		case asking[name] == "":
 			validated.Set(t, true)
 		case t == nil:
-		case strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") || inMiddleware(pass.TypesInfo, stack):
+		case inTest || inMiddleware(pass.TypesInfo, stack):
 		case hasAuthorize(t):
 			found = append(found, finding{n.(*ast.CallExpr), name, t, "Authorize", slices.Clone(stack)})
 		case hasRules(t):
@@ -66,43 +283,56 @@ func Run(pass *analysis.Pass) {
 
 		return true
 	})
-	// Few packages come here, and only they need a look at each name.
-	if len(found) == 0 {
-		return
-	}
-	used, held := uses(pass.TypesInfo, "Authorize")
-	_, ruled := uses(pass.TypesInfo, "Rules")
-	if any || validatesLater(pass.TypesInfo, in, &validated) {
-		return
-	}
+	any = validatesLater(pass.TypesInfo, in, &validated) || any
 	// checked are the types that validation.Validate is given, which runs their Rules.
 	checked, anyChecked := checkedForms(pass.TypesInfo, in)
+	used, ruled := uses(pass.TypesInfo, "Rules")
+	fact.Any = fact.Any || any || anyChecked || ruled
+	for _, t := range slices.Concat(validated.Keys(), checked.Keys(), handRuled(used)) {
+		if named, ok := types.Unalias(t).(*types.Named); ok {
+			fact.Validated = append(fact.Validated, key(named))
+		}
+		fact.Inside = append(fact.Inside, inside(t)...)
+	}
+	// Few packages come here, and only they need a look at each name.
+	if len(found) == 0 {
+		return result
+	}
+	_, held := uses(pass.TypesInfo, "Authorize")
 	vars := formvar.New(pass)
 	for _, f := range found {
-		if validated.At(f.form) != nil {
-			continue
-		}
-		words := "Request." + f.name + " never runs the Authorize method of %s, since it only reads the input: call Request." + asking[f.name] + ", which runs the method before it reads the input"
-		if f.method == "Authorize" {
-			if held || asks(f.form, used) {
-				continue
-			}
-		} else {
-			// A form that goes somewhere else may be validated there.
-			if ruled || anyChecked || checked.At(f.form) != nil || used[jobtype.Method(types.NewPointer(f.form), "Rules").Origin()] || !vars.Kept(f.stack) {
-				continue
-			}
-			words = "Request." + f.name + " never runs the Rules method of %s, since it only reads the input: call Request." + asking[f.name] + ", which reads the input and runs the method"
-		}
 		// The call in the fix panics for a form with a problem, which an embedded pointer that
 		// may be nil counts as.
-		if form.Requested(f.form, false, true) != nil {
+		words := schema.TypeWords("%s", f.form)
+		if words == "" || !form.Accepted(f.form) {
 			continue
 		}
-		if words := schema.TypeWords(words, f.form); words != "" {
-			pass.ReportRangef(f.call, "%s", words)
+		if f.method == "Authorize" {
+			if !any && validated.At(f.form) == nil && !held && !asks(f.form, used) {
+				result.unauthorized = append(result.unauthorized, f)
+			}
+			// A form that goes somewhere else may be validated there.
+		} else if vars.Kept(f.stack) {
+			result.unruled = append(result.unruled, Read{pass.Pkg.Path(), program.Place(pass, f.call.Pos()), f.name, words, inside(f.form), f.call})
 		}
 	}
+
+	return result
+}
+
+// handRuled are the types whose Rules method the package names, and so may run by hand.
+func handRuled(used map[*types.Func]bool) (forms []types.Type) {
+	for method := range maps.Keys(used) {
+		if recv := method.Signature().Recv(); recv != nil && method.Name() == "Rules" {
+			t := recv.Type()
+			if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+				t = pointer.Elem()
+			}
+			forms = append(forms, t)
+		}
+	}
+
+	return forms
 }
 
 // hasRules reports whether a form of type t has a Rules method. The framework runs it, or

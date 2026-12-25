@@ -34,7 +34,8 @@ func order(ctx context.Context) *Order { return &Order{Number: "1"} }
 
 func item(ctx context.Context) *Item { return &Item{Number: "taken"} }
 
-// Cases are handlers that commit the order, and answer with the failure of the item.
+// Cases are handlers that commit the transaction, and answer with the failure of the item.
+// SQLite and MySQL then keep the order.
 var Cases = []func(r *web.Request) *web.Response{
 	func(r *web.Request) *web.Response {
 		return respond(db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
@@ -42,7 +43,7 @@ var Cases = []func(r *web.Request) *web.Response{
 				return nil, err
 			}
 			if err := model.Create(ctx, item(ctx)); err != nil {
-				return web.Fail(err), nil // want `^this failed response commits what the transaction wrote, since its function returns a nil error: return the error, and call web\.Fail outside the transaction$`
+				return web.Fail(err), nil // want `^this failed response doesn't roll the transaction back, since its function returns a nil error: return the error that web\.Fail is given, and call web\.Fail outside the transaction$`
 			}
 			return web.NoContent(), nil
 		}))
@@ -56,7 +57,7 @@ var Cases = []func(r *web.Request) *web.Response{
 			}
 			err = model.Create(ctx, item(ctx))
 			if err != nil {
-				res = web.Fail(fmt.Errorf("item: %w", err)) // want `^this failed response commits`
+				res = web.Fail(fmt.Errorf("item: %w", err)) // want `^this failed response doesn't roll the transaction back`
 				return nil
 			}
 			res = web.NoContent()
@@ -71,7 +72,7 @@ var Cases = []func(r *web.Request) *web.Response{
 				return nil, err
 			}
 			if _, err := db.Table("items").InsertGetID(ctx, db.Values{"number": "taken"}); err != nil {
-				return web.Fail(err), nil // want `^this failed response commits`
+				return web.Fail(err), nil // want `^this failed response doesn't roll the transaction back`
 			}
 			return web.NoContent(), nil
 		}))
@@ -81,7 +82,7 @@ var Cases = []func(r *web.Request) *web.Response{
 		err := db.TransactionWithAttempts(r, 2, func(ctx context.Context) error {
 			db.Table("orders").Insert(ctx, db.Values{"number": "1"})
 			if err := db.Table("items").Where("id", ">", 0).Insert(ctx, db.Values{"number": "taken"}); err != nil {
-				res = web.Fail(err) // want `^this failed response commits`
+				res = web.Fail(err) // want `^this failed response doesn't roll the transaction back`
 				return nil
 			}
 			return nil
@@ -101,7 +102,19 @@ var Cases = []func(r *web.Request) *web.Response{
 				return nil, err
 			}
 			if err := model.Create(ctx, item(ctx)); err != nil {
-				return web.Fail(err), nil // want `^this failed response commits`
+				return web.Fail(err), nil // want `^this failed response doesn't roll the transaction back`
+			}
+			return web.NoContent(), nil
+		}))
+	},
+	// The failure is given another status.
+	func(r *web.Request) *web.Response {
+		return respond(db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
+			if err := model.Create(ctx, order(ctx)); err != nil {
+				return nil, err
+			}
+			if err := model.Create(ctx, item(ctx)); err != nil {
+				return web.Fail(&web.Error{Status: 409, Err: err}), nil // want `^this failed response doesn't roll the transaction back`
 			}
 			return web.NoContent(), nil
 		}))
@@ -116,7 +129,7 @@ var Cases = []func(r *web.Request) *web.Response{
 				return nil, err
 			}
 			if _, err := model.Query[Item]().Where("number", "=", "new").Update(ctx, db.Values{"number": "taken"}); err != nil {
-				return web.Fail(err), nil // want `^this failed response commits`
+				return web.Fail(err), nil // want `^this failed response doesn't roll the transaction back`
 			}
 			return web.NoContent(), nil
 		}))
@@ -294,6 +307,30 @@ var Silent = []func(r *web.Request) *web.Response{
 		})
 		return respond(web.NoContent(), err)
 	},
+	// The transaction around this one rolls back, and a context may be that of one.
+	func(r *web.Request) *web.Response {
+		var res *web.Response
+		err := db.Transaction(r, func(outer context.Context) (err error) {
+			res, err = db.TransactionValue(outer, func(ctx context.Context) (*web.Response, error) {
+				if err := model.Create(ctx, order(ctx)); err != nil {
+					return nil, err
+				}
+				if err := model.Create(ctx, item(ctx)); err != nil {
+					return web.Fail(err), nil
+				}
+				return web.NoContent(), nil
+			})
+			if err == nil && res.Status >= 400 {
+				return errors.New("the item is taken")
+			}
+			return err
+		})
+		if res != nil {
+			return res
+		}
+		return respond(res, err)
+	},
+	func(r *web.Request) *web.Response { return respond(buy(r)) },
 	// No transaction.
 	func(r *web.Request) *web.Response {
 		if err := model.Create(r, order(r)); err != nil {
@@ -406,3 +443,16 @@ var Silent = []func(r *web.Request) *web.Response{
 }
 
 func place(ctx context.Context) (*web.Response, error) { return web.NoContent(), nil }
+
+// buy may be called in a transaction.
+func buy(ctx context.Context) (*web.Response, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (*web.Response, error) {
+		if err := model.Create(ctx, order(ctx)); err != nil {
+			return nil, err
+		}
+		if err := model.Create(ctx, item(ctx)); err != nil {
+			return web.Fail(err), nil
+		}
+		return web.NoContent(), nil
+	})
+}

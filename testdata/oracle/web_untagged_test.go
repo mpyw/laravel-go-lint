@@ -27,7 +27,7 @@ func TestTagsOfOtherLibrariesDoNothing(t *testing.T) {
 		return read(web.NewRequest(request))
 	}
 	// The values that each case reads of its form.
-	want := []string{"nope", "", "", "nope", "nope", "nope", "nope"}
+	want := []string{"nope", "", "", "nope", "nope", "nope", "nope", "nope", "nope", "nope"}
 	if len(untagged.Cases) != len(want) {
 		t.Fatal("a case has no value that it reads")
 	}
@@ -38,7 +38,7 @@ func TestTagsOfOtherLibrariesDoNothing(t *testing.T) {
 			}
 		})
 	}
-	for i, want := range []string{"", "adminnope", ""} {
+	for i, want := range []string{"", "adminnope", "", ""} {
 		got, err := run(tagged.Cases[i])
 		if i == 1 {
 			if got != want || err != nil {

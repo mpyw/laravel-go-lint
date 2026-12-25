@@ -8,9 +8,11 @@
 package absent
 
 import (
+	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
+	"reflect"
 	"slices"
 
 	"golang.org/x/tools/go/analysis"
@@ -19,6 +21,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/formvar"
+	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 )
@@ -40,12 +43,44 @@ type given struct {
 	path []int
 }
 
-// Run reports each such value of a form that the function reads from a request. It is
+// A Fact is what the methods of a type read or set of its fields: a Rules method may refuse a
+// request without the field, and another may ask for its presence or give it a value.
+type Fact struct {
+	// Paths are the indexes of the fields that lead to each. An empty one is the whole
+	// value, given to a function.
+	Paths [][]int
+}
+
+// AFact marks Fact as an analysis fact.
+func (*Fact) AFact() {}
+
+// Analyzer records the Fact of each type, and gives the reports on a package.
+var Analyzer = &analysis.Analyzer{
+	Name:       "laravelabsent",
+	Doc:        "find the fields that the methods of a form read, and the updates that write the Value of a validation.Sometimes",
+	Requires:   []*analysis.Analyzer{inspect.Analyzer},
+	FactTypes:  []analysis.Fact{(*Fact)(nil)},
+	ResultType: reflect.TypeFor[program.Reports](),
+	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
+}
+
+// Run reports each such value.
+func Run(pass *analysis.Pass) {
+	for _, d := range pass.ResultOf[Analyzer].(program.Reports) {
+		pass.Report(d)
+	}
+}
+
+// check reports each such value of a form that the function reads from a request. It is
 // silent unless the zero value is certain to be written for a request that omits the
 // field: nothing else reads the field, the form goes nowhere, and the update always runs.
 // A test says nothing of what a request may omit.
-func Run(pass *analysis.Pass) {
+func check(pass *analysis.Pass) (reports program.Reports) {
+	if program.Framework(pass.Pkg) {
+		return nil
+	}
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	exportMethods(pass, in)
 	var found []given
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if push && !dispatch.InTest(pass, n.Pos()) {
@@ -55,7 +90,7 @@ func Run(pass *analysis.Pass) {
 		return true
 	})
 	if len(found) == 0 {
-		return
+		return nil
 	}
 	vars := formvar.New(pass)
 	read := readForms(pass, in)
@@ -71,8 +106,13 @@ func Run(pass *analysis.Pass) {
 			continue
 		}
 		field := types.ExprString(g.value.X)
-		pass.ReportRangef(g.value, "%s.Value writes a zero value for a request that omits it, since %s leaves out a Sometimes, not its Value: give %s", field, g.update, field)
+		reports = append(reports, analysis.Diagnostic{
+			Pos: g.value.Pos(), End: g.value.End(),
+			Message: fmt.Sprintf("%s.Value writes a zero value for a request that omits it, since %s leaves out a Sometimes, not its Value: give %s", field, g.update, field),
+		})
 	}
+
+	return reports
 }
 
 // givenTo are the values x.F.Value that call, which ends stack, writes, when it is certain
@@ -95,7 +135,7 @@ func givenTo(info *types.Info, call *ast.CallExpr, stack []ast.Node) []given {
 		// A db.Values is a map, whose literal has a key for each value.
 		entry := element.(*ast.KeyValueExpr)
 		value, ok := ast.Unparen(entry.Value).(*ast.SelectorExpr)
-		if !ok || value.Sel.Name != "Value" || !sometimes(info.TypeOf(value.X)) {
+		if !ok || value.Sel.Name != "Value" || !sometimes(info.TypeOf(value.X)) || isBool(info.TypeOf(value)) {
 			continue
 		}
 		if root, path := chain(info, value.X); root != nil && len(path) > 0 {
@@ -128,6 +168,14 @@ func sometimes(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
 
 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "go.laravel.com/validation" && named.Obj().Name() == "Sometimes"
+}
+
+// isBool reports whether t is a bool. A browser sends nothing for a checkbox that isn't
+// checked, so false may be what the request says.
+func isBool(t types.Type) bool {
+	basic, ok := t.Underlying().(*types.Basic)
+
+	return ok && basic.Info()&types.IsBoolean != 0
 }
 
 // chain is the variable that e, a chain of fields, starts with, and the indexes of the
@@ -261,34 +309,123 @@ func usesOf(info *types.Info, in *inspector.Inspector) map[*types.Var][]use {
 	return uses
 }
 
-// usedByMethod reports whether a method of the form, which may ask whether the request had
-// the field, reads it.
-func usedByMethod(pass *analysis.Pass, g given) bool {
-	field := pass.TypesInfo.Selections[ast.Unparen(g.value.X).(*ast.SelectorExpr)].Obj()
-	form := types.Unalias(g.root.Type())
-
-	return slices.ContainsFunc(pass.Files, func(file *ast.File) bool {
-		return slices.ContainsFunc(file.Decls, func(decl ast.Decl) bool {
+// exportMethods records, for each type of the package, the fields that its methods use.
+func exportMethods(pass *analysis.Pass, in *inspector.Inspector) {
+	var uses map[*types.Var][]use
+	facts := map[*types.TypeName]*Fact{}
+	for _, file := range pass.Files {
+		for _, decl := range file.Decls {
 			method, ok := decl.(*ast.FuncDecl)
-			if !ok || method.Recv == nil {
+			if !ok || method.Recv == nil || len(method.Recv.List[0].Names) == 0 {
+				continue
+			}
+			v := pass.TypesInfo.Defs[method.Recv.List[0].Names[0]].(*types.Var)
+			named, ok := pointed(v.Type()).(*types.Named)
+			if !ok || !holdsSometimes(named) {
+				continue
+			}
+			if uses == nil {
+				uses = usesOf(pass.TypesInfo, in)
+			}
+			obj := named.Origin().Obj()
+			if facts[obj] == nil {
+				facts[obj] = &Fact{}
+			}
+			for _, u := range uses[v] {
+				facts[obj].Paths = append(facts[obj].Paths, u.path)
+			}
+			if givesAway(pass.TypesInfo, method, v) {
+				facts[obj].Paths = append(facts[obj].Paths, nil)
+			}
+		}
+	}
+	for obj, fact := range facts {
+		if len(fact.Paths) > 0 {
+			pass.ExportObjectFact(obj, fact)
+		}
+	}
+}
+
+// pointed is t, or what it points to, by its own name.
+func pointed(t types.Type) types.Type {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+
+	return types.Unalias(t)
+}
+
+// holdsSometimes reports whether a chain of fields of a value of type t leads to a
+// validation.Sometimes. No other type needs a Fact.
+func holdsSometimes(t types.Type) bool {
+	seen := map[*types.TypeName]bool{}
+	var holds func(t types.Type) bool
+	holds = func(t types.Type) bool {
+		if sometimes(t) {
+			return true
+		}
+		t = pointed(t)
+		if named, ok := t.(*types.Named); ok {
+			if seen[named.Origin().Obj()] {
 				return false
 			}
-			receiver := pass.TypesInfo.Defs[method.Name].(*types.Func).Signature().Recv().Type()
-			if pointer, ok := types.Unalias(receiver).(*types.Pointer); ok {
-				receiver = pointer.Elem()
+			seen[named.Origin().Obj()] = true
+		}
+		if st, ok := t.Underlying().(*types.Struct); ok {
+			for f := range st.Fields() {
+				if holds(f.Type()) {
+					return true
+				}
 			}
-			if !types.Identical(receiver, form) {
-				return false
+		}
+
+		return false
+	}
+
+	return holds(t)
+}
+
+// givesAway reports whether method uses v other than by a field or a method, or as the target
+// of validation.For, which reads the fields that its rules name.
+func givesAway(info *types.Info, method *ast.FuncDecl, v *types.Var) bool {
+	kept := map[*ast.Ident]bool{}
+	found := false
+	ast.Inspect(method, func(n ast.Node) bool {
+		var target ast.Expr
+		switch n := n.(type) {
+		case *ast.SelectorExpr:
+			target = n.X
+		case *ast.CallExpr:
+			if fn := typeutil.StaticCallee(info, n); fn != nil && fn.Origin().FullName() == "go.laravel.com/validation.For" {
+				target = n.Args[0]
 			}
-			found := false
-			ast.Inspect(method, func(n ast.Node) bool {
-				ident, ok := n.(*ast.Ident)
-				found = found || ok && pass.TypesInfo.Uses[ident] == field
+		case *ast.Ident:
+			found = found || info.Uses[n] == v && !kept[n]
+		}
+		if ident, ok := ast.Unparen(target).(*ast.Ident); ok {
+			kept[ident] = true
+		}
 
-				return true
-			})
-
-			return found
-		})
+		return true
 	})
+
+	return found
+}
+
+// usedByMethod reports whether a method of the form, or of a struct in it that has the
+// field, uses the field: it may ask whether the request had it.
+func usedByMethod(pass *analysis.Pass, g given) bool {
+	t := g.root.Type()
+	for i, index := range g.path {
+		t = pointed(t)
+		var fact Fact
+		if named, ok := t.(*types.Named); ok && pass.ImportObjectFact(named.Origin().Obj(), &fact) {
+			if slices.ContainsFunc(fact.Paths, func(path []int) bool { return use{path: path}.touches(g.path[i:]) }) {
+				return true
+			}
+		}
+		t = t.Underlying().(*types.Struct).Field(index).Type()
+	}
+
+	return false
 }

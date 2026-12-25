@@ -41,4 +41,13 @@ var Cases = []func(r *web.Request) (string, error){
 		err := r.ValidateInto(&form, rule.Field(&form.Email, rule.Required, rule.Email))
 		return form.Email, err
 	},
+	// The type was declared in the function.
+	func(r *web.Request) (string, error) {
+		type signUp struct {
+			Email string `json:"email"`
+		}
+		var form signUp
+		err := r.ValidateIntoBag("bag", &form, rule.Field(&form.Email, rule.Required, rule.Email))
+		return form.Email, err
+	},
 }

@@ -9,5 +9,5 @@ import (
 
 // TestInput reads a form without its rules, which no analyzer reports.
 func TestInput(t *testing.T) {
-	_, _ = web.NewRequest(httptest.NewRequest("GET", "/", nil)).Bind[StorePost]()
+	_, _ = web.NewRequest(httptest.NewRequest("GET", "/", nil)).Bind[storePost]()
 }

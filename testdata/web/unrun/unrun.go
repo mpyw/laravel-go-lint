@@ -1,4 +1,5 @@
-// Package unrun holds forms whose Rules method a call never runs.
+// Package unrun holds forms whose Rules method a call never runs. No other package can use
+// their types. Package publisher is a program with forms that several packages use.
 package unrun
 
 import (
@@ -9,59 +10,54 @@ import (
 	"go.laravel.com/web"
 )
 
-// StorePost has rules that no one of its values passes by default.
-type StorePost struct {
+// storePost has rules that no one of its values passes by default.
+type storePost struct {
 	Title string `json:"title"`
 }
 
 // Rules asks for a title.
-func (f *StorePost) Rules() validation.Rules {
+func (f *storePost) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Title, rule.Required))
 }
 
-// Asking takes the request.
-type Asking struct {
+// asking takes the request.
+type asking struct {
 	Title string `json:"title"`
 }
 
 // Rules asks for a title.
-func (f *Asking) Rules(*web.Request) (validation.Rules, error) {
+func (f *asking) Rules(*web.Request) (validation.Rules, error) {
 	return validation.For(f, rule.Field(&f.Title, rule.Required)), nil
 }
 
-// Embedding has the method of the form that it embeds.
-type Embedding struct {
-	StorePost
-}
-
-// Generic is a form with a type parameter.
-type Generic[T any] struct {
+// generic is a form with a type parameter.
+type generic[T any] struct {
 	Tags []T `json:"tags"`
 }
 
 // Rules asks for tags.
-func (f *Generic[T]) Rules() validation.Rules {
+func (f *generic[T]) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Tags, rule.Required))
 }
 
 // Cases are the calls that never run a Rules method.
 var Cases = []func(r *web.Request) error{
 	func(r *web.Request) error {
-		form, err := r.Bind[StorePost]() // want `^Request\.Bind never runs the Rules method of unrun\.StorePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+		form, err := r.Bind[storePost]() // want `^Request\.Bind never runs the Rules method of unrun\.storePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
 		_ = form.Title
 		return err
 	},
 	func(r *web.Request) error {
-		var form Asking
-		return r.BindInto(&form) // want `^Request\.BindInto never runs the Rules method of unrun\.Asking, since it only reads the input: call Request\.ValidateInto, which reads the input and runs the method$`
+		var form asking
+		return r.BindInto(&form) // want `^Request\.BindInto never runs the Rules method of unrun\.asking, since it only reads the input: call Request\.ValidateInto, which reads the input and runs the method$`
 	},
 	func(r *web.Request) error {
-		_, err := r.JSON[Embedding]() // want `^Request\.JSON never runs the Rules method of unrun\.Embedding, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+		_, err := r.JSON[asking]() // want `^Request\.JSON never runs the Rules method of unrun\.asking, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
 		return err
 	},
 	func(r *web.Request) error {
-		var form Generic[string]
-		err := (*web.Request).JSONInto(r, &form) // want `^Request\.JSONInto never runs the Rules method of unrun\.Generic\[string\], since it only reads the input: call Request\.ValidateInto, which reads the input and runs the method$`
+		var form generic[string]
+		err := (*web.Request).JSONInto(r, &form) // want `^Request\.JSONInto never runs the Rules method of unrun\.generic\[string\], since it only reads the input: call Request\.ValidateInto, which reads the input and runs the method$`
 		if len(form.Tags) > 0 {
 			return nil
 		}
@@ -69,78 +65,114 @@ var Cases = []func(r *web.Request) error{
 	},
 	// The form is thrown away.
 	func(r *web.Request) error {
-		r.Bind[StorePost]() // want `^Request\.Bind never runs the Rules method of unrun\.StorePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+		r.Bind[storePost]() // want `^Request\.Bind never runs the Rules method of unrun\.storePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
 		return nil
 	},
 	func(r *web.Request) error {
-		var _, err = r.Bind[StorePost]() // want `^Request\.Bind never runs the Rules method of unrun\.StorePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+		var _, err = r.Bind[storePost]() // want `^Request\.Bind never runs the Rules method of unrun\.storePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
 		return err
 	},
 	// A form that is read again is still not validated.
 	func(r *web.Request) error {
-		var form StorePost
-		err := r.BindInto(&form) // want `^Request\.BindInto never runs the Rules method of unrun\.StorePost, since it only reads the input: call Request\.ValidateInto, which reads the input and runs the method$`
+		var form storePost
+		err := r.BindInto(&form) // want `^Request\.BindInto never runs the Rules method of unrun\.storePost, since it only reads the input: call Request\.ValidateInto, which reads the input and runs the method$`
 		(form).Title += "x"
 		return err
 	},
 }
 
-// Kept is validated elsewhere in the package.
-type Kept struct{ Title string }
+// kept is validated elsewhere in the package.
+type kept struct{ Title string }
 
 // Rules asks nothing.
-func (*Kept) Rules() validation.Rules { return validation.Rules{} }
+func (*kept) Rules() validation.Rules { return validation.Rules{} }
 
-// Called is validated by hand.
-type Called struct{ Title string }
-
-// Rules asks nothing.
-func (*Called) Rules() validation.Rules { return validation.Rules{} }
-
-// Given is given to other functions.
-type Given struct{ Title string }
+// called is validated by hand.
+type called struct{ Title string }
 
 // Rules asks nothing.
-func (*Given) Rules() validation.Rules { return validation.Rules{} }
+func (*called) Rules() validation.Rules { return validation.Rules{} }
+
+// given is given to other functions.
+type given struct{ Title string }
+
+// Rules asks nothing.
+func (*given) Rules() validation.Rules { return validation.Rules{} }
 
 // Check is a method that may validate the form.
-func (*Given) Check() {}
+func (*given) Check() {}
 
-// Embedder has a method on the field that it embeds.
-type Embedder struct{ Given }
+// embedder has a method on the field that it embeds.
+type embedder struct{ given }
 
-// Wrong has a Rules method that validation never calls.
-type Wrong struct{ Title string }
+// wrong has a Rules method that validation never calls.
+type wrong struct{ Title string }
 
 // Rules gives nothing.
-func (*Wrong) Rules() []validation.Rule { return nil }
+func (*wrong) Rules() []validation.Rule { return nil }
 
-// Counted gives a number.
-type Counted struct{ Title string }
+// counted gives a number.
+type counted struct{ Title string }
 
 // Rules gives a number.
-func (*Counted) Rules() int { return 0 }
+func (*counted) Rules() int { return 0 }
 
-// Bare has no method.
-type Bare struct{ Title string }
+// bare has no method.
+type bare struct{ Title string }
 
-// Unfit has a Rules method, and holds a struct whose method validation can't call.
-type Unfit struct{ Held Wrong }
+// unfit has a Rules method, and holds a struct whose method validation can't call.
+type unfit struct{ Held wrong }
 
 // Rules asks nothing.
-func (*Unfit) Rules() validation.Rules { return validation.Rules{} }
+func (*unfit) Rules() validation.Rules { return validation.Rules{} }
 
-var saved Given
+// hiding embeds a type whose method validation can't call, and panics on.
+type hiding struct {
+	storePost
+	Body string
+}
 
-type holder struct{ form Given }
+// holding holds a form that does.
+type holding struct{ Post hiding }
 
-func publish(context.Context, *Given) {}
+// Rules asks nothing.
+func (*holding) Rules() validation.Rules { return validation.Rules{} }
+
+// part is a part of a page.
+type part struct{ Title string }
+
+// Rules asks nothing.
+func (*part) Rules() validation.Rules { return validation.Rules{} }
+
+// page holds one.
+type page struct {
+	Part part
+	Body string
+}
+
+// Rules asks nothing.
+func (*page) Rules() validation.Rules { return validation.Rules{} }
+
+// line is a line of an invoice.
+type line struct{ Price int }
+
+// Rules asks nothing.
+func (*line) Rules() validation.Rules { return validation.Rules{} }
+
+// invoice holds lines.
+type invoice struct{ Lines map[string][]*line }
+
+var saved given
+
+type holder struct{ form given }
+
+func publish(context.Context, *given) {}
 
 // Silent are the right programs.
 var Silent = []func(r *web.Request) error{
 	// The form is read, and then validated.
 	func(r *web.Request) error {
-		var form Kept
+		var form kept
 		if err := r.BindInto(&form); err != nil {
 			return err
 		}
@@ -148,57 +180,57 @@ var Silent = []func(r *web.Request) error{
 	},
 	// A draft is saved without rules, and the post is validated when it is published.
 	func(r *web.Request) error {
-		draft, err := r.Bind[Kept]()
+		draft, err := r.Bind[kept]()
 		_ = draft.Title
 		return err
 	},
 	func(r *web.Request) error {
-		_, err := r.Validate[Kept]()
+		_, err := r.Validate[kept]()
 		return err
 	},
 	// The package calls the method by hand.
 	func(r *web.Request) error {
-		_, err := r.Bind[Called]()
-		_ = (&Called{}).Rules()
+		_, err := r.Bind[called]()
+		_ = (&called{}).Rules()
 		return err
 	},
 	// The form goes to a function, which may validate it.
 	func(r *web.Request) error {
-		var form Given
+		var form given
 		err := r.BindInto(&form)
 		publish(r, &form)
 		return err
 	},
 	func(r *web.Request) error {
-		form, err := r.Bind[Given]()
+		form, err := r.Bind[given]()
 		form.Check()
 		return err
 	},
 	func(r *web.Request) error {
-		form, err := r.Bind[Given]()
+		form, err := r.Bind[given]()
 		saved = form
 		return err
 	},
 	func(r *web.Request) error {
-		form, err := r.Bind[Given]()
+		form, err := r.Bind[given]()
 		other := form
 		_ = other.Title
 		return err
 	},
 	func(r *web.Request) error {
-		form, err := r.Bind[Given]()
-		_ = []Given{form}
+		form, err := r.Bind[given]()
+		_ = []given{form}
 		return err
 	},
 	func(r *web.Request) error {
-		var form Given
+		var form given
 		err := r.BindInto(&form)
-		use := func(*Given) {}
+		use := func(*given) {}
 		use(&form)
 		return err
 	},
 	func(r *web.Request) error {
-		var form Given
+		var form given
 		err := r.BindInto(&form)
 		pointer := &form
 		_ = pointer.Title
@@ -207,7 +239,7 @@ var Silent = []func(r *web.Request) error{
 	func(r *web.Request) error {
 		var h holder
 		var err error
-		h.form, err = r.Bind[Given]()
+		h.form, err = r.Bind[given]()
 		return err
 	},
 	func(r *web.Request) error {
@@ -223,41 +255,54 @@ var Silent = []func(r *web.Request) error{
 		_, err := read(r)
 		return err
 	},
-	func(r *web.Request) error { return fill(r, Given{}) },
-	func(r *web.Request) error { return into(r, &Given{}) },
+	func(r *web.Request) error { return fill(r, given{}) },
+	func(r *web.Request) error { return into(r, &given{}) },
 	// No method that validation calls, or a form that it panics on.
-	func(r *web.Request) error { _, err := r.Bind[Wrong](); return err },
-	func(r *web.Request) error { _, err := r.Bind[Counted](); return err },
-	func(r *web.Request) error { _, err := r.Bind[Bare](); return err },
-	func(r *web.Request) error { _, err := r.Bind[Unfit](); return err },
+	func(r *web.Request) error { _, err := r.Bind[wrong](); return err },
+	func(r *web.Request) error { _, err := r.Bind[counted](); return err },
+	func(r *web.Request) error { _, err := r.Bind[bare](); return err },
+	func(r *web.Request) error { _, err := r.Bind[unfit](); return err },
+	func(r *web.Request) error { _, err := r.Bind[hiding](); return err },
+	func(r *web.Request) error { _, err := r.Bind[holding](); return err },
 	func(r *web.Request) error { _, err := r.JSON[map[string]any](); return err },
-	func(r *web.Request) error { _, err := generic[Given](r); return err },
+	// The form in it is validated by hand, and one that holds it is validated.
+	func(r *web.Request) error {
+		var form page
+		if err := r.BindInto(&form); err != nil {
+			return err
+		}
+		_, err := validation.Validate(r, &form.Part)
+		return err
+	},
+	func(r *web.Request) error { _, err := r.Bind[line](); return err },
+	func(r *web.Request) error { _, err := r.Validate[invoice](); return err },
+	func(r *web.Request) error { _, err := readAny[given](r); return err },
 }
 
 // Named results are read by the caller.
-func read(r *web.Request) (form Given, err error) {
+func read(r *web.Request) (form given, err error) {
 	err = r.BindInto(&form)
 	return
 }
 
-func fill(r *web.Request, form Given) error { return r.BindInto(&form) }
+func fill(r *web.Request, form given) error { return r.BindInto(&form) }
 
-func into(r *web.Request, form *Given) error { return r.BindInto(form) }
+func into(r *web.Request, form *given) error { return r.BindInto(form) }
 
-func generic[T any](r *web.Request) (T, error) { return r.Bind[T]() }
+func readAny[T any](r *web.Request) (T, error) { return r.Bind[T]() }
 
-func returned(r *web.Request) (Given, error) { return r.Bind[Given]() }
+func returned(r *web.Request) (given, error) { return r.Bind[given]() }
 
-// Returned gives the form to its caller.
-func Returned(r *web.Request) (Given, error) {
-	form, err := r.Bind[Given]()
+// leave gives the form to its caller.
+func leave(r *web.Request) (given, error) {
+	form, err := r.Bind[given]()
 	return form, err
 }
 
 // Before reads a form before the handler validates it.
 func Before(next web.Next) web.Next {
 	return func(r *web.Request) *web.Response {
-		_, _ = r.Bind[StorePost]()
+		_, _ = r.Bind[storePost]()
 		return next(r)
 	}
 }

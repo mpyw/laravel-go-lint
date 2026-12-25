@@ -8,11 +8,11 @@ import (
 	"go.laravel.com/web"
 )
 
-// Post has rules.
-type Post struct{ Title string }
+// post has rules.
+type post struct{ Title string }
 
 // Rules asks nothing.
-func (*Post) Rules() validation.Rules { return validation.Rules{} }
+func (*post) Rules() validation.Rules { return validation.Rules{} }
 
 type other struct{ Title string }
 
@@ -26,6 +26,6 @@ func Check() error {
 
 // Draft reads a form.
 func Draft(r *web.Request) error {
-	_, err := r.Bind[Post]()
+	_, err := r.Bind[post]()
 	return err
 }

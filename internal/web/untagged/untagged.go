@@ -152,7 +152,7 @@ func (r read) report(st *types.Struct, reported map[key]bool) {
 		}
 		if key := (key{field, true}); rules && !reported[key] {
 			for _, name := range ruleTags {
-				if value := tag.Get(name); value != "" && value != "-" {
+				if asks(tag.Get(name)) {
 					reported[key] = true
 					r.unchecked(field, name)
 
@@ -177,6 +177,20 @@ func (r read) report(st *types.Struct, reported map[key]bool) {
 	}
 }
 
+// asks reports whether a tag of rules asks for anything: a list of the words that leave a
+// field alone, or go into its items, doesn't.
+func asks(tag string) bool {
+	for word := range strings.SplitSeq(tag, ",") {
+		switch strings.TrimSpace(word) {
+		case "", "-", "omitempty", "omitnil", "omitzero", "optional", "dive":
+		default:
+			return true
+		}
+	}
+
+	return false
+}
+
 // at gives where to report field, and its name there: the field, when this package declares
 // it, or the call, where the name is that of the form's too.
 func (r read) at(field *types.Var) (analysis.Range, string) {
@@ -196,11 +210,17 @@ func (r read) at(field *types.Var) (analysis.Range, string) {
 func (r read) unchecked(field *types.Var, tag string) {
 	at, label := r.at(field)
 	words := "the " + tag + " tag of " + label + " checks nothing, since Request." + r.name + " reads no " + tag + " tag"
-	switch named, ok := types.Unalias(r.form).(*types.Named); {
+	into := r.name == "ValidateInto" || r.name == "ValidateIntoBag" || r.name == "QueryInto"
+	named, ok := types.Unalias(r.form).(*types.Named)
+	// A type that is declared in a function has no methods.
+	local := ok && named.Obj().Parent() != named.Obj().Pkg().Scope()
+	switch {
+	case into && (local || !ok):
+		words += ": give Request." + r.name + " a rule for " + field.Name()
+	case local:
+		words += ": declare " + named.Obj().Name() + " outside the function, and give it a Rules method with a rule for " + field.Name()
 	case ok && hint.Editable(r.pass, named):
 		words += ": give " + types.TypeString(named, (*types.Package).Name) + " a Rules method with a rule for " + field.Name()
-	case !ok && (r.name == "ValidateInto" || r.name == "ValidateIntoBag" || r.name == "QueryInto"):
-		words += ": give Request." + r.name + " a rule for " + field.Name()
 	}
 	r.pass.ReportRangef(at, "%s", words)
 }

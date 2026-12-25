@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"example.com/app/model/absent/other"
@@ -78,6 +79,14 @@ var Cases = []func(r *web.Request) error{
 			return err
 		})
 	},
+	// A method of the form names another field.
+	func(r *web.Request) error {
+		form, err := r.Validate[Limited]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Title.Value}) // want `^form\.Title\.Value writes a zero value`
+	},
 }
 
 // Asked reads the presence of its field in a method.
@@ -96,7 +105,29 @@ type Plain struct {
 	Price struct{ Value int } `json:"price"`
 }
 
+// Limited has rules for one of its two fields.
+type Limited struct {
+	Title validation.Sometimes[string] `json:"title"`
+	Votes validation.Sometimes[int]    `json:"votes"`
+}
+
+// Rules names the votes.
+func (l *Limited) Rules() validation.Rules {
+	return validation.For(l, rule.Field(&l.Votes, rule.Min(1)))
+}
+
+// Published has a flag that a checkbox sends.
+type Published struct {
+	Public validation.Sometimes[bool] `json:"public"`
+}
+
 var last validation.Sometimes[string]
+
+// Editing embeds a form of another package whose method asks.
+type Editing struct {
+	other.Asked
+	Note string `json:"note"`
+}
 
 func bag() (string, *Changes) { return "changes", &Changes{} }
 
@@ -206,6 +237,66 @@ var Silent = []func(r *web.Request) error{
 			return err
 		}
 		return model.Update(r, stored(r), db.Values{"title": form.Title.Value})
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Limited]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"votes": form.Votes.Value})
+	},
+	// So does one of a form of another package, of what it embeds or holds, or of a generic
+	// one.
+	func(r *web.Request) error {
+		form, err := r.Validate[other.Asked]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Title.Value})
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[other.Defaulted]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Title.Value})
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[Editing]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Title.Value})
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[other.Page[int]]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"votes": form.Item.Value})
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[other.Outer]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Inner.Title.Value})
+	},
+	func(r *web.Request) error {
+		form, err := r.Validate[other.Helped]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": form.Title.Value})
+	},
+	// A browser sends nothing for a checkbox that isn't checked.
+	func(r *web.Request) error {
+		form, err := r.Validate[Published]()
+		if err != nil {
+			return err
+		}
+		_, err = db.Table("posts").Where("id", "=", 1).Update(r, db.Values{"public": form.Public.Value})
+		return err
 	},
 	// The value is no Sometimes, or not in a literal of an update.
 	func(r *web.Request) error {

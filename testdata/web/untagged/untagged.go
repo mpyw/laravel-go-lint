@@ -67,6 +67,33 @@ var Cases = []func(r *web.Request) (string, error){
 		form, err := r.Validate[other.Plain]() // want `^the validate tag of Email checks nothing, since Request\.Validate reads no validate tag$`
 		return form.Email, err
 	},
+	// A type that is declared in a function has no methods.
+	func(r *web.Request) (string, error) {
+		type signUp struct {
+			Email string `json:"email" validate:"required,email"` // want `^the validate tag of Email checks nothing, since Request\.Validate reads no validate tag: declare signUp outside the function, and give it a Rules method with a rule for Email$`
+		}
+		form, err := r.Validate[signUp]()
+		return form.Email, err
+	},
+	func(r *web.Request) (string, error) {
+		type signUp struct {
+			Email string `json:"email" validate:"required,email"` // want `^the validate tag of Email checks nothing, since Request\.ValidateIntoBag reads no validate tag: give Request\.ValidateIntoBag a rule for Email$`
+		}
+		var form signUp
+		err := r.ValidateIntoBag("bag", &form)
+		return form.Email, err
+	},
+	// A type of the package has a method in each call.
+	func(r *web.Request) (string, error) {
+		var form Filled
+		err := r.ValidateInto(&form)
+		return form.Email, err
+	},
+}
+
+// Filled is validated by ValidateInto.
+type Filled struct {
+	Email string `json:"email" validate:"required,email"` // want `^the validate tag of Email checks nothing, since Request\.ValidateInto reads no validate tag: give untagged\.Filled a Rules method with a rule for Email$`
 }
 
 func errOr(err error, _ int) error { return err }
@@ -87,10 +114,16 @@ type Right struct {
 	Name   string `form:"Name" binding:""`
 	Skip   string `json:"-" validate:"required"`
 	Dash   string `form:"-"`
+	Bio    string `json:"bio" validate:"omitempty"`
+	Site   string `json:"site" validate:"optional" binding:"omitempty,-"`
+	Tags   []Tag  `json:"tags" validate:"omitempty, dive"`
 	Empty  string `query:",omitempty"`
 	secret string `validate:"required"`
 	Money  `validate:"required"`
 }
+
+// Tag is an item.
+type Tag struct{ Name string }
 
 // Money is embedded.
 type Money struct{ Amount int }

@@ -21,7 +21,7 @@ var Analyzer = &analysis.Analyzer{
 	Name:     "modelwrite",
 	Doc:      "report a model.Update that writes nothing, such as model.Update(r, &post, db.Values{\"title\": post.Title}) after post.Title = t, a model.Create whose ID the request chooses, a model.Delete that removes the row of a model with a DeletedAt, and an update that writes the Value of a validation.Sometimes that the request omitted",
 	URL:      "https://mpyw.github.io/laravel-go-lint/models/#modelwrite",
-	Requires: []*analysis.Analyzer{inspect.Analyzer, bound.Analyzer, trash.Analyzer},
+	Requires: []*analysis.Analyzer{inspect.Analyzer, bound.Analyzer, trash.Analyzer, absent.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		held.Run(pass)
 		bound.Run(pass)
