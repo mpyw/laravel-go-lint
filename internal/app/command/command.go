@@ -2,8 +2,9 @@
 // that the framework never calls. It asserts the command to an interface with the
 // method alone, which fails for another signature, and for a value whose method has a
 // pointer receiver. The framework says nothing, and does what it does for a command
-// without the method. It reports the options that package binding finds lost too. Line
-// numbers are those of go.laravel.com v0.5.0.
+// without the method. It reports the options that package binding finds lost too, and the
+// arguments that the framework reads otherwise than the command lists them.
+// Line numbers are those of go.laravel.com v0.5.0.
 package command
 
 import (
@@ -156,6 +157,8 @@ func (c checker) command(declared *types.TypeName) {
 			continue
 		}
 		switch {
+		case m.name == "Arguments" && jobtype.Signature(t, m.name) == m.signature:
+			c.arguments(fn)
 		case jobtype.Signature(t, m.name) != m.signature:
 			if m.mistaken(fn.Signature()) && !jobtype.Called(c.Pass, fn.Origin()) {
 				c.once(object{fn}, "the framework never calls the %s method of %s, since it has another signature, so %s: declare it as %s", m.name, name, m.without, m.source)
