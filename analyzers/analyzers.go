@@ -18,6 +18,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/event"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/jsontype"
+	"github.com/mpyw/laravel-go-lint/keyvalue"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
@@ -70,4 +71,5 @@ var All = []*analysis.Analyzer{
 	searchmodel.Analyzer,
 	searchquery.Analyzer,
 	consolecommand.Analyzer,
+	keyvalue.Analyzer,
 }

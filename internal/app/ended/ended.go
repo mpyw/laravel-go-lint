@@ -53,6 +53,8 @@ type Functions struct {
 	info  *types.Info
 	needs map[*types.Func][]Need
 	decls map[*types.Func]*ast.FuncDecl
+	// Sent are the calls of http.NewRequestWithContext whose request is sent.
+	sent map[*ast.CallExpr]bool
 }
 
 // Analyzer records the Fact of each function, and gives the Functions of a
@@ -66,7 +68,7 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func read(pass *analysis.Pass) *Functions {
-	f := &Functions{pass.TypesInfo, map[*types.Func][]Need{}, map[*types.Func]*ast.FuncDecl{}}
+	f := &Functions{pass.TypesInfo, map[*types.Func][]Need{}, map[*types.Func]*ast.FuncDecl{}, map[*ast.CallExpr]bool{}}
 	for _, fact := range pass.AllObjectFacts() {
 		f.needs[fact.Object.(*types.Func)] = fact.Fact.(*Fact).Needs
 	}
@@ -77,6 +79,7 @@ func read(pass *analysis.Pass) *Functions {
 	}
 	var declared []*types.Func
 	for _, file := range pass.Files {
+		f.send(file)
 		for _, decl := range file.Decls {
 			if decl, ok := decl.(*ast.FuncDecl); ok && decl.Body != nil {
 				fn := pass.TypesInfo.Defs[decl.Name].(*types.Func)
@@ -92,6 +95,46 @@ func read(pass *analysis.Pass) *Functions {
 	}
 
 	return f
+}
+
+// send adds to f.sent the calls in file whose request goes, as it is, to a client of
+// net/http, which refuses one whose context has ended:
+//
+//	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+//	...
+//	res, err := http.DefaultClient.Do(req)
+func (f *Functions) send(file *ast.File) {
+	made := map[types.Object]*ast.CallExpr{}
+	ast.Inspect(file, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			call, ok := n.Rhs[0].(*ast.CallExpr)
+			id, _ := n.Lhs[0].(*ast.Ident)
+			if v := f.info.Defs[id]; v != nil && ok && f.calls(call, "net/http.NewRequestWithContext") {
+				made[v] = call
+			}
+		case *ast.CallExpr:
+			args := entry.Args(f.info, n)
+			// One call may give the client and the request.
+			if len(args) == 0 || !f.calls(n, "(*net/http.Client).Do") {
+				break
+			}
+			id, _ := args[0].(*ast.Ident)
+			v := f.info.Uses[id]
+			if call := made[v]; call != nil && !variable.Changed(f.info, file, v.(*types.Var)) {
+				f.sent[call] = true
+			}
+		}
+
+		return true
+	})
+}
+
+// calls reports whether call is one of the function that is written name.
+func (f *Functions) calls(call *ast.CallExpr, name string) bool {
+	fn := typeutil.StaticCallee(f.info, call)
+
+	return fn != nil && fn.FullName() == name
 }
 
 func ofFramework(pkg *types.Package) bool {
@@ -163,6 +206,9 @@ func (f *Functions) Given(call *ast.CallExpr) (given []Given) {
 		return nil
 	}
 	args := entry.Args(f.info, call)
+	if f.sent[call] {
+		return []Given{{Need{Call: "http.Client.Do"}, args[0], fn}}
+	}
 	for _, need := range f.Needs(fn) {
 		need.Joins = need.Joins || runs(fn) && f.joins(fn, call)
 		// One call may give all the arguments, as in save(next()).

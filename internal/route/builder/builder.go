@@ -1,7 +1,8 @@
 // Package builder reports the calls whose result is dropped of the functions
 // and methods of go.laravel.com that return a changed copy, such as
-// route.Middleware(auth.Authenticate{}) as a statement of its own. The
-// framework says nothing, and no route gets the middleware.
+// route.Middleware(auth.Authenticate{}) or log.With(ctx, "tenant", id) as a
+// statement of its own. The framework says nothing, and no route gets the
+// middleware, and no log line the tenant.
 package builder
 
 import (
@@ -22,11 +23,17 @@ const (
 	request     = "(*go.laravel.com/web.Request)."
 	web         = "go.laravel.com/web."
 	view        = "go.laravel.com/view."
+	auth        = "go.laravel.com/auth."
+	broadcast   = "go.laravel.com/broadcast."
+	db          = "go.laravel.com/db."
+	log         = "go.laravel.com/log."
+	social      = "go.laravel.com/auth/social."
 )
 
 // builders are the exported functions and methods of routing, middleware,
 // web, and view that return a changed copy of their receiver, or of their
-// first argument, and do nothing else, with what each returns.
+// first argument, and do nothing else, with what each returns, and those of
+// every package that do so with a context.
 // TestBuildersAreTheFrameworks and TestBuildersDoNothingElse hold them to the
 // framework's source.
 var builders = map[string]string{
@@ -49,10 +56,40 @@ var builders = map[string]string{
 	requirement + "Otherwise": "requirement",
 	handler + "Through":       "handler",
 	handler + "Within":        "handler",
+	request + "WithContext":   "request",
 	request + "WithHTTP":      "request",
 	web + "Capture":           "request",
 	web + "LogHandler":        "handler",
 	view + "Share":            "request",
+
+	auth + "WithUser":                  "context",
+	broadcast + "ExceptSocket":         "context",
+	broadcast + "ToOthers":             "context",
+	broadcast + "WithRequestSocket":    "context",
+	db + "Concurrent":                  "context",
+	db + "Outside":                     "context",
+	db + "TrackWrites":                 "context",
+	log + "With":                       "context",
+	log + "WithHidden":                 "context",
+	log + "Without":                    "context",
+	log + "WithoutHidden":              "context",
+	social + "Fake":                    "context",
+	social + "FakeDenied":              "context",
+	"go.laravel.com/event.Muted":       "context",
+	"go.laravel.com/factory.WithFaker": "context",
+	"go.laravel.com/head.NewContext":   "context",
+	"go.laravel.com/search.Muted":      "context",
+	"go.laravel.com/vite.WithCSPNonce": "context",
+	"(*go.laravel.com.App).Context":    "context",
+	"(*go.laravel.com/db.DB).Context":  "context",
+}
+
+// refusing are those that panic for more than a nil, and otherwise do nothing else
+// either, such as Connection for a name that isn't configured. Code may call one to
+// check that it doesn't, and says so with _ =, which has no report.
+var refusing = map[string]string{
+	db + "Connection": "context",
+	db + "Writer":     "context",
 }
 
 // Run reports each call of a builder in a statement that drops its result.
@@ -69,7 +106,11 @@ func Run(pass *analysis.Pass) {
 			if fn == nil {
 				continue
 			}
-			if returned, ok := builders[fn.FullName()]; ok {
+			returned, ok := builders[fn.FullName()]
+			if _, assigned := n.(*ast.AssignStmt); !ok && !assigned {
+				returned, ok = refusing[fn.FullName()]
+			}
+			if ok {
 				pass.ReportRangef(call, "%s returns a new %s and leaves the old one as it was, so this call has no effect: use the %[2]s it returns", fn.Name(), returned)
 			}
 		}
