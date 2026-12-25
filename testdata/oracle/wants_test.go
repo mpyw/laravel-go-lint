@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -26,6 +28,7 @@ var unrun = map[string][]string{
 		"app/background.Finish", "app/background.Props", "app/background.Stream", "app/background.Then", "database/defaults.Later", "database/destination.failing", "database/list.later", "database/operator.later", "factory/relation.Chains", "route/constraint.Later", "schedule/cron.Unsure", "search/hooks.Later", "search/tags.Partly", "validation/database.later", "validation/dated.later", "validation/size.refused",
 	},
 	"its application needs a second connection":                       {"app/background.Elsewhere", "app/outlived.Elsewhere"},
+	"only its package can run its agents":                             {"ai/leaving.Asked", "ai/leaving.own"},
 	"no login dispatches its event":                                   {"event/signedin.Unsure"},
 	"no query returns its error":                                      {"app/background.Unknown", "app/outlived.Cleanup", "database/list.unbound"},
 	"its panic is recovered, or its call skipped":                     {"schedule/task.unreached", "validation/regex.unreached"},
@@ -34,12 +37,12 @@ var unrun = map[string][]string{
 	"it lists a command as another case does":                         {"app/ignored.Registered"},
 	"two analyzers report its uses":                                   {"app/background.Forms", "app/background.Kept", "app/background.Shared"},
 	"its event has a type without a name":                             {"event/method.Unnamed"},
-	"its want is in a function inside the case":                       {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started", "auth/lookup.Via"},
+	"its want is in a function inside the case":                       {"appcontext/unbound.Changed", "appcontext/unbound.Shadowed", "appcontext/unbound.Started", "auth/lookup.Via", "auth/password/stored.transaction", "infra/response/dropped.closure"},
 	"it panics in a goroutine of its own":                             {"queue/instep.Waiting"},
 	"another case loses the same column":                              {"json/hidden.Handle"},
 	"a package registers its routes":                                  {"route/handled/mounts.Register", "route/handled/mounts.routes"},
 	"it ends the process":                                             {"schedule/tick.Main", "infra/rate.VAT"},
-	"no package can import a command":                                 {"infra/closed/daemon.main", "infra/closed/daemon.stop", "appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "validation/command.form", "route/excluded/app/serving.api", "route/excluded/app/serving.main"},
+	"no package can import a command":                                 {"infra/closed/daemon.main", "infra/closed/daemon.stop", "app/loosened/assigned.main", "app/loosened/inline.main", "app/loosened/kit.options", "appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "infra/response/notifier.notify", "model/trashed/server.main", "model/trashed/server.moveToTrash", "queue/concurrent/worker.Handle", "validation/command.form", "route/excluded/app/serving.api", "route/excluded/app/serving.main"},
 	"no package can import a test":                                    {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/builder.guest", "route/builder.release", "route/named.Stubs"},
 	"only a fuzz test has its argument":                               {"appcontext/bare.Fuzz"},
 	"it only shows where a duration goes":                             {"infra/unitless.given"},
@@ -92,6 +95,51 @@ func wantsAt(t *testing.T, file string, line int) []*regexp.Regexp {
 	ran[place{file, line}] = true
 
 	return fileWants[file][line]
+}
+
+// commandWants returns the wants at the main function of the command in a folder of
+// testdata, each of which names the line of a case in another package, by that case: the one
+// of starts that is the last before the line.
+func commandWants(t *testing.T, folder string, starts []int) map[int][]*regexp.Regexp {
+	t.Helper()
+	file, err := filepath.Abs(filepath.Join("..", folder, filepath.Base(folder)+".go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := 0
+	for _, decl := range f.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.Name == "main" {
+			line = 1 + strings.Count(string(source[:fn.Pos()]), "\n")
+		}
+	}
+	wants := map[int][]*regexp.Regexp{}
+	for _, want := range wantsAt(t, file, line) {
+		at := regexp.MustCompile(`\.go:(\d+)`).FindStringSubmatch(want.String())
+		if at == nil {
+			t.Fatalf("the want %s names no line", want)
+		}
+		named, err := strconv.Atoi(at[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		of := 0
+		for _, start := range starts {
+			if start <= named {
+				of = max(of, start)
+			}
+		}
+		wants[of] = append(wants[of], want)
+	}
+
+	return wants
 }
 
 // TestMain fails when unrun isn't exactly the declarations whose wants no

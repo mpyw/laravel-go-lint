@@ -800,6 +800,11 @@ var fixtures = map[string]string{
 	"copied":        "consolecommand",
 	"paired":        "keyvalue",
 	"outlived":      "backgroundctx",
+	"streamed":      "backgroundctx",
+	"settings":      "aiagent",
+	"subagent":      "aiagent",
+	"typed":         "aischema",
+	"leaving":       "aischema",
 	"path":          "routetable",
 	"table":         "routetable",
 	"conflict":      "routetable",
@@ -902,6 +907,19 @@ var fixtures = map[string]string{
 	"ranked":        "searchquery",
 	"limited":       "searchquery",
 	"filtered":      "searchmodel",
+	"stored":        "userpassword",
+	"exposed":       "userpassword",
+	"claimed":       "userpassword",
+	"whole":         "userpassword",
+	"loosens":       "middlewarestack",
+	"kit":           "middlewarestack",
+	"inline":        "middlewarestack",
+	"stripped":      "middlewarestack",
+	"assigned":      "middlewarestack",
+	"dropped":       "httpresult",
+	"chosen":        "httpresult",
+	"unheard":       "httpresult",
+	"notifier":      "httpresult",
 }
 
 // silent are the fixture packages whose wants are in our words, since the
@@ -914,7 +932,7 @@ var fixtures = map[string]string{
 // of routes have a call's place after the framework's words, whose rows the wants
 // of named account for. Those of literal and serving are
 // middlewareexclusion's own.
-var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "closed", "daemon", "unitless", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "unasked", "limited", "filtered", "held", "requested", "server", "equality", "unread", "remembered", "wholemodel", "hidden", "conflict", "migrations", "transaction", "lookup", "enrolled", "mailbody", "outbox", "literal", "serving", "writing", "bounds", "custom", "selfsame", "untext", "never", "commandline", "memo", "marked", "abandoned"}
+var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "closed", "daemon", "unitless", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "stored", "exposed", "claimed", "whole", "loosens", "kit", "inline", "stripped", "assigned", "dropped", "chosen", "unheard", "notifier", "unasked", "limited", "filtered", "held", "requested", "server", "equality", "unread", "remembered", "wholemodel", "hidden", "conflict", "migrations", "transaction", "lookup", "enrolled", "mailbody", "outbox", "literal", "serving", "writing", "bounds", "custom", "selfsame", "untext", "never", "commandline", "memo", "marked", "abandoned", "streamed", "settings", "subagent", "typed", "leaving"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
@@ -1214,7 +1232,7 @@ func read(t *testing.T, path string) string {
 
 // TestEverySiteHasARow holds proof/SITES.md to the framework: one row for
 // each site of model, factory, schedule, task, auth, validation/rule, routing,
-// middleware, queue, workflow, search, notification, sms, slack, console, the root package, and the
+// middleware, queue, workflow, search, notification, sms, slack, console, ai, the root package, and the
 // go.laravel.com packages the others import, and no row for a site that isn't there. Each want of the fixtures is the
 // words of a Reported row, but for those of the silent packages.
 func TestEverySiteHasARow(t *testing.T) {
@@ -1228,7 +1246,7 @@ func TestEverySiteHasARow(t *testing.T) {
 	}
 	root := framed["go.laravel.com"]
 	var checked []*packages.Package
-	for _, name := range []string{"model", "factory", "schedule", "task", "auth", "validation/rule", "routing", "middleware", "queue", "workflow", "notification", "sms", "slack", "console", "search"} {
+	for _, name := range []string{"model", "factory", "schedule", "task", "auth", "validation/rule", "routing", "middleware", "queue", "workflow", "notification", "sms", "slack", "console", "search", "ai"} {
 		checked = append(checked, framed["go.laravel.com/"+name])
 	}
 	pkgs := listed(checked, root)

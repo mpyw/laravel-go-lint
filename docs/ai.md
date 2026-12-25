@@ -1,0 +1,431 @@
+# AI
+
+These mistakes with `go.laravel.com/ai` are checked today: a setting that nothing reads or that a later call undoes, a sub-agent that drops a pause, and an `enum` that no answer can pass. Each compiles, and then says nothing, or has every answer of a paid model refused. The linter reports them before the first call.
+
+| Analyzer | Reports |
+| --- | --- |
+| [`aiagent`](#aiagent) | A [`Timeout`](#a-timeout-that-nothing-reads) that nothing reads, a [`Provider` and a `Failover`](#a-provider-and-a-failover-in-one-chain) in one chain, a [setting of a stored conversation](#a-setting-of-a-conversation-that-isnt-stored) on a prompt that stores none, and a [sub-agent whose tool needs an approval](#a-sub-agent-that-pauses) |
+| [`aischema`](#aischema) | An `enum` on a field that [isn't a string](#an-enum-on-another-type), or whose values have [spaces](#an-enum-with-spaces) |
+
+Each report is the output of `laravelgolint` on the example. In the examples, `ctx` is a context of the application, `q` and `id` are strings, `support` is an `ai.Definition[string]`, `refund` is a tool that refunds an order, whose input is of the type `input`, `lookup` is another tool, `trim` is an `ai.StepStartHookFn`, and `owner` is an `ai.Owner`.
+
+A stream that is answered with a context that the handler cancels is reported by [`backgroundctx`](app.md#work-that-uses-a-canceled-context).
+
+## What it reports
+
+### aiagent
+
+The framework says nothing about these mistakes, so the reports are in the analyzer's own words.
+
+#### A timeout that nothing reads
+
+`Timeout` of an `ai.Definition` or an `ai.Pending` sets a field that no code of `go.laravel.com` v0.5.0 reads. A provider that hangs holds the request or the worker. This is a bug of the framework that a later version may fix, and the check holds for v0.5.0. Give `Run` a context with a deadline. It limits the whole run, not one step.
+
+The same fix doesn't work for `Stream` that is answered with a response, since the handler has returned before the stream runs.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
++tctx, cancel := context.WithTimeout(ctx, 45*time.Second)
++defer cancel()
+-_, _ = ai.Prompt(q).Timeout(45 * time.Second).Run(ctx)
++_, _ = ai.Prompt(q).Run(tctx)
+```
+
+</td>
+<td><code>Timeout is never read by ai, so it limits nothing: give Run a context from context.WithTimeout instead</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A Provider and a Failover in one chain
+
+`Failover(targets...)` is `Provider(ai.Failover(targets...))`, so each of the two takes the place of the other.
+
+A `Provider` after a `Failover` is asked alone. When you mean that, as with `ai.OpenAI(userKey)`, whose failed requests shouldn't go to your own providers, remove the `Failover`. Otherwise, put the provider first in the list, as the second example does.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-_, _ = support.Prompt(q).Provider(ai.Provider("openai")).Failover(ai.Provider("anthropic")).Run(ctx)
++_, _ = support.Prompt(q).Failover(ai.Provider("openai"), ai.Provider("anthropic")).Run(ctx)
+```
+
+</td>
+<td><code>"openai" is never asked, since the Failover after this Provider takes its place: give Failover ai.Provider("openai") first</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_, _ = support.Prompt(q).Failover(ai.Provider("anthropic")).Provider(ai.Provider("openai")).Run(ctx)
++_, _ = support.Prompt(q).Failover(ai.Provider("openai"), ai.Provider("anthropic")).Run(ctx)
+```
+
+</td>
+<td><code>Failover's list is never used, since the Provider after it takes its place: remove Failover to ask that provider alone, or put it first in the list and remove Provider</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A setting of a conversation that isn't stored
+
+`Meta` and `ConversationTitle` are read only when the conversation is stored, which `ForUser`, `Remember`, `Continue`, `Conversation`, and `Resume` set.
+
+Don't add `Remember` or `ForUser` to a prompt that goes on from an `ai.ApprovalToken`, by `ContinueWith` or `Approvals`. Such a run makes no conversation, so its messages would be stored without the ID of one. The report on it has no fix. To keep the setting, store the conversation from its first prompt, and go on with `Resume`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-_, _ = support.Prompt(q).Meta("ticket", id).Run(ctx)
++_, _ = support.Prompt(q).Meta("ticket", id).ForUser(owner).Run(ctx)
+```
+
+</td>
+<td><code>Meta is never stored, since this prompt stores no conversation: add Remember() or ForUser</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_, _ = ai.Prompt(q).ConversationTitle("Refunds").Run(ctx)
++_, _ = ai.Prompt(q).ConversationTitle("Refunds").Remember().Run(ctx)
+```
+
+</td>
+<td><code>ConversationTitle is never stored, since this prompt stores no conversation: add Remember() or ForUser</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A sub-agent that pauses
+
+A run that reaches a tool with `NeedsApproval` pauses, and returns a token, no error, and an answer that is empty or the zero value of its type. `AgentTool` passes only the answer on. The parent model may read `{"Refunded":false}`, which looks like a real answer. Nobody can give the approval, and the tool never runs.
+
+Give the tool that needs approval to the agent that the handler runs, or run the sub-agent yourself and handle its pause.
+
+> [!WARNING]
+> Don't remove `NeedsApproval` to make the report go away. The tool would then run, and nobody would be asked.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ agent := ai.Agent("support").Tools(
+-	ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval())),
++	refund.NeedsApproval(),
+ )
+ _ = agent
+```
+
+</td>
+<td><code>this sub-agent gives an empty or zero answer once it calls refund, which never runs, since refund needs approval and AgentTool drops the pause that asks for it: keep NeedsApproval, and give refund.NeedsApproval() to the agent that the handler runs</code></td>
+</tr>
+</tbody>
+</table>
+
+### aischema
+
+The values of an `enum` are strings, and `ai` compares them with the answer as it is decoded from JSON. A number, a bool, or a list never equals a string, so the run ends in `*ai.InvalidOutputError`, after a paid try at a repair, and a tool answers each such call with an error. The analyzer reads the output type of `ai.AgentOf`, `ai.Structured`, `ai.WithOutput`, `ai.Output`, and `Output`, and the input type of `ai.Function`.
+
+#### An enum on another type
+
+In a `Schema` method of your own, write the values of the `enum` as `ai` decodes them from JSON: a plain `string`, a `float64`, or a `bool`. `[]any{1, 2}` holds values of the type `int`, which no answer equals, so write `[]any{1.0, 2.0}`. A constant of a named string type is refused too, so convert it with `string(...)`.
+
+The report has no fix for a type that a method reads from text, such as `numeric.Decimal`: its schema asks for an object, so every answer is refused without the `enum` too. Use a string with a `pattern`, and parse it yourself. Nor has it one when two fields have the same JSON name.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Invoice struct {
+-	Priority int `json:"priority" ai:"enum=1|2|3"`
++	Priority int `json:"priority" ai:"min=1,max=3"`
+ }
+
+ _ = ai.AgentOf[Invoice]("invoices")
+```
+
+</td>
+<td><code>every answer that sets Invoice.Priority is refused, since the values of an enum are strings and Priority has the type int: use min and max in place of the enum, or make Priority a string</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
++type Label string
++
++func (Label) Schema() ai.Schema {
++	return ai.Schema{Raw: map[string]any{"type": "string", "enum": []any{"billing", "shipping"}}}
++}
++
+ type Ticket struct {
+-	Labels []string `json:"labels" ai:"enum=billing|shipping"`
++	Labels []Label `json:"labels"`
+ }
+
+ _ = ai.AgentOf[Ticket]("triage")
+```
+
+</td>
+<td><code>every answer that sets Ticket.Labels is refused, since the values of an enum are strings and Labels has the type []string: move the enum to a type of the item's own with a Schema method</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Refund struct {
+-	Approved bool `json:"approved" ai:"enum=true"`
++	Approved bool `json:"approved"`
+ }
+
+ _ = ai.AgentOf[Refund]("refunds")
+```
+
+</td>
+<td><code>every answer that sets Refund.Approved is refused, since the values of an enum are strings and Approved has the type bool: remove the enum</code></td>
+</tr>
+</tbody>
+</table>
+
+#### An enum with spaces
+
+`ai` splits an `enum` at `|` without trimming the values, so `open | closed` allows `"open "` and `" closed"`. An answer of `open` is refused, and one that follows the schema keeps the space.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type State struct {
+-	Status string `json:"status" ai:"enum=open | closed"`
++	Status string `json:"status" ai:"enum=open|closed"`
+ }
+
+ _ = ai.AgentOf[State]("states")
+```
+
+</td>
+<td><code>the enum of State.Status allows "open " and " closed", since ai splits it at | without trimming: remove the spaces around each |</code></td>
+</tr>
+</tbody>
+</table>
+
+## When it stays silent
+
+### Silent cases of `aiagent`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+_ = refund.Timeout(time.Minute)
+_, _ = ai.Image("a cat").Timeout(time.Minute).Run(ctx)
+```
+
+</td>
+<td>These are read: those of tools, images, audio, transcriptions, embeddings, and classifications.</td>
+</tr>
+<tr>
+<td>
+
+```go
+agent := support.Provider(ai.Provider("openai"))
+_, _ = agent.Prompt(q).Failover(ai.Provider("anthropic")).Run(ctx)
+```
+
+</td>
+<td>A prompt may replace its agent's provider on purpose. The two calls are only read together when one chain holds them, on one type.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_, _ = ai.Prompt(q).Provider(ai.Provider(q)).Failover(ai.Provider("anthropic")).Run(ctx)
+```
+
+</td>
+<td>The first provider isn't written out, so the list may have it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+pending := ai.Prompt(q)
+_, _ = pending.Meta("ticket", id).Run(ctx)
+```
+
+</td>
+<td>The chain starts at a variable, which may store its conversation already.</td>
+</tr>
+<tr>
+<td>
+
+```go
+billing := ai.Agent("billing").Tools(refund.NeedsApproval())
+_ = ai.AgentTool("billing", "Handles refunds.", billing)
+```
+
+</td>
+<td>A local variable isn't followed: only what the call writes, or an unexported package variable that nothing sets again. Another package may change an exported one.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(
+	refund.NeedsApprovalWhen(func(context.Context, input) (bool, error) { return false, nil }),
+))
+```
+
+</td>
+<td>The check may answer no.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval(), lookup))
+```
+
+</td>
+<td>The name of <code>lookup</code> isn't known. When both tools have one name, the later one takes the place of <code>refund</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = ai.AgentTool("billing", "Handles refunds.", ai.Agent("billing").Tools(refund.NeedsApproval()).OnStepStart(trim))
+```
+
+</td>
+<td>A hook of <code>OnStepStart</code> or <code>PrepareStep</code>, or a middleware, may give the step other tools.</td>
+</tr>
+</tbody>
+</table>
+
+### Silent cases of `aischema`
+
+A type that gives its own `Schema` isn't read, nor is a type that makes the framework panic when it makes the agent or the tool, whose words are clear.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+type Choice struct {
+	Name string  `json:"name" ai:"enum=a|b"`
+	Raw  []byte  `json:"raw" ai:"enum=YQ=="`
+	Any  any     `json:"any" ai:"enum=a"`
+}
+
+_ = ai.AgentOf[Choice]("choices")
+```
+
+</td>
+<td>A string, a <code>[]byte</code>, an interface, or a <code>time.Time</code> can hold one of the values.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Rated struct {
+	Level int `json:"level" ai:"enum=1|2"`
+}
+
+type Review struct {
+	Rated
+	Level string `json:"level" ai:"enum=low|high"`
+}
+
+_ = ai.AgentOf[Review]("reviews")
+```
+
+</td>
+<td>The last field with a JSON name takes the place of the ones before it, and its <code>enum</code> is right.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Number struct {
+	Level int `json:"level" ai:"enum=1"`
+}
+
+_ = ai.AgentOf[Number]("numbers").Schema(ai.Schema{})
+```
+
+</td>
+<td>The agent gets another schema. In a package that calls <code>Schema</code>, the analyzer reads no agent and no prompt, and in one that calls <code>WithSchema</code>, no tool.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Score struct {
+	Score int `json:"score" ai:"enum=1|2"`
+}
+
+var Scoring = ai.AgentOf[Score]("scores")
+```
+
+</td>
+<td>Another package may give the agent another schema. The same goes for an agent or a prompt that an exported function returns, and for an agent, a prompt, or a tool that a function of another package is given. An <code>ai.Tool</code> or a <code>[]ai.Tool</code> that an exported name gives is reported, though another package can still edit its schema after a type assertion, or through <code>Spec</code>. The analyzer reports no tool whose <code>Spec</code> the package calls.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Level struct {
+	Level int `json:"level" ai:"enum=1"`
+}
+
+_, _ = ai.SchemaOf[Level]()
+```
+
+</td>
+<td><code>SchemaOf</code> only makes the schema, which the caller may change before a model gets it.</td>
+</tr>
+</tbody>
+</table>

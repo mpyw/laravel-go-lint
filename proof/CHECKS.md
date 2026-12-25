@@ -47,6 +47,9 @@ Some analyzers use other words:
 | `authuser` | The message depends on the route's guard |
 | `authresult`, and `webform` on a form that is only bound | The framework lets everyone in, without a message |
 | `authlookup` | The framework answers with the query's 404, which names no lookup |
+| `userpassword` | The framework stores the password as it is, and sends the hash, without a message |
+| `middlewarestack` | The framework runs both middleware, without a message |
+| `httpresult` | The request returns no error for a status such as 500 |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
@@ -125,6 +128,19 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 
 A call with several mistakes panics at the first. So each other mistake also has a case of its own.
 
+## AI
+
+| Check | What it shows |
+| --- | --- |
+| [Settings](../testdata/ai/settings) | The oracle runs each case with the fakes of `aitest`. It reads the requests that a model is given for their timeout, which provider is asked when all are overloaded, and the tables of conversations, after a resumed run too. A case with a report must lose the setting. |
+| [Sub-agents](../testdata/ai/subagent/subagent.go) | Both models call their tools. With a report, the parent model reads an empty answer, or a zero value such as `{"Refunded":false}`, and the tool that needs approval never runs. Another test runs the fix, whose run asks for the approval. |
+| [Enums](../testdata/ai/typed/typed.go) | The model answers with the values that would set each field. A case with a report must refuse every one of them for the enum, and each case without one must accept one of them. So must the agents of [another package](../testdata/ai/leaving), which it gives another schema. |
+| [Streams](../testdata/app/streamed/streamed.go) | The oracle serves each handler. One with a report must send no text, and one without must send the model's. Another test shows that a tool of a stream can't query with a transaction that has ended. |
+| [The timeout](../internal/ai/chain/chain_test.go) | A test reads the framework's source, and fails when something reads the timeout of a run. |
+| [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+
+The reports are in our words, since the framework says nothing, or, for an enum, names the answer and not the tag. The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families AI and O.
+
 ## Application context
 
 | Check | What it shows |
@@ -151,6 +167,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 | [Memoized functions](../testdata/app/memo) | The oracle asks twice for each value in one unit of work. One with a report must be computed twice, and each other one once. |
 | [Writes of a request](../testdata/app/writing) | The oracle serves a request with each case with a report. The next request must see the write. |
 | [Markup](../testdata/app/marked) | The oracle prints each text with a report. The tag that the report names must be in what is printed. Three texts without a report must print as they are meant to. |
+| [Middleware beside a default one](../testdata/app/loosened) | The oracle sends a request to an application with each case. One with a report must answer as without the setting, and must work as the report says to write it. The reports are in package `main`, so a test runs whole programs as `go vet` does. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
@@ -164,6 +181,8 @@ The oracle runs each case of `authuser` in three requests: without a guard, as a
 The oracle runs each case of `authresult`, in [`unenforced.go`](../testdata/auth/unenforced/unenforced.go), as a visitor whom the check refuses. The code after a reported check must run. After the change that the report names, it must run for the owner, and not for that visitor, who must get a refusal and no 500.
 
 [The oracle of `authlookup`](../testdata/oracle/auth_lookup_test.go) runs each lookup of [`lookup.go`](../testdata/auth/lookup/lookup.go) for a user that no row holds: one with a report must give an error whose status is 404. It deletes a user who has a session, logs in an unknown one, and asks for a password reset through an application, and sends each guard a request without a token. It does the same with the lookups of [`accounts`](../testdata/auth/lookup/accounts/accounts.go), as [`enrolled`](../testdata/auth/lookup/enrolled/enrolled.go) gives them to auth, which has a report, and as [`adapted`](../testdata/auth/lookup/adapted/adapted.go) wraps them, which has none. It runs the lookups that refuse a banned member as they are and with the changes that their reports ask for: neither may give the member. [`unsure` cases](../testdata/auth/lookup/lookup.go) that handle the error must give `nil, nil`.
+
+The oracle runs each case of `userpassword` on SQLite, and reads what is stored. The text that a request sends must be in the database after each case of [`stored.go`](../testdata/auth/password/stored/stored.go) with a report, and a hash of it after each case that hashes. It serves each case of [`exposed.go`](../testdata/auth/password/exposed/exposed.go): the response of one with a report must hold the hash or the token that the report names, and that of a case in `Clean` neither. It serves the users that the guards of [`claims`](../testdata/auth/password/claims) log in, too: one that a guard makes itself has no secret, and one that it reads whole has those that the report names.
 
 ## Database
 
@@ -194,6 +213,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
 | [Paths](../testdata/infra/disk) | The oracle runs each case on an application with local disks. Each one with a report must fail with its words, and each one without must pass. |
 | [The framework's check of a path](../internal/infra/path/path_test.go) | The analyzer has a copy of it. A test compares the copy, and the list of the functions that take a path, with the framework's source. |
 | [Decimals](../testdata/infra/decimal) | The analyzer asks `numeric.Parse` itself. The oracle runs each case. |
+| [Dropped responses](../testdata/infra/response) | The oracle runs each case against a server that answers 500. One with a report must give no error, and give one as the report says to write it. A test runs whole programs as `go vet` does. |
 | [Locks](../testdata/oracle/lock_test.go) | The oracle runs each case on the `memory` store, beside another that wants the same lock. The other waits in vain, or the work runs beside it, just where a report says so. |
 | [Durations](../testdata/oracle/lock_test.go) | The oracle stores values and takes locks without a unit. Each must be gone at once, or give up its wait. The places are found from their types, so no list of them can be out of date. |
 | [Decimals compared with `==`](../testdata/infra/equality) | The oracle gives each case two equal amounts, made in seven ways, and a copy. A case with a report must take the two for different ones, and one without must find them equal. |

@@ -1,10 +1,10 @@
 # Application, config and console
 
-Work that runs later, the types of services, the prompts, the methods, and the markup of a command, memoized functions, writes to what every request shares, and the keys and values of a log are checked today. The other checks are [planned](#what-is-still-planned).
+Work that runs later, the types of services, the prompts, the methods, and the markup of a command, memoized functions, writes to what every request shares, the keys and values of a log, and the middleware added beside a default one are checked today. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
-| [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent, [work after a commit or after the handler](#work-that-uses-a-transaction-that-has-ended) that uses the transaction, [cleanup](#cleanup-that-uses-the-request) that uses the request, and [work](#work-that-uses-a-canceled-context) that uses a context after its `defer cancel()` |
+| [`backgroundctx`](#backgroundctx) | [Background work](#work-that-uses-the-request) that runs a query or an HTTP request with the request that started it, which fails once the response is sent, [work after a commit or after the handler](#work-that-uses-a-transaction-that-has-ended) that uses the transaction, [cleanup](#cleanup-that-uses-the-request) that uses the request, and [work](#work-that-uses-a-canceled-context), or a stream of an agent, that uses a context after its `defer cancel()` |
 | [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as a pointer to the pointer that `laravel.ServicesOf` asks for |
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
 | [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, and [options](#an-option-that-is-lost) that `Run` never sees |
@@ -12,6 +12,7 @@ Work that runs later, the types of services, the prompts, the methods, and the m
 | [`oncevalue`](#oncevalue) | [A memoized function](#a-value-that-nothing-shares) that is called where it is made |
 | [`sharedwrite`](#sharedwrite) | [Writes of a request](#a-write-that-other-requests-see) to the configuration or a feature flag |
 | [`consolemarkup`](#consolemarkup) | [Tags that `Markup` prints as text](#a-tag-that-is-printed), such as `<info>` |
+| [`middlewarestack`](#middlewarestack) | [A second middleware](#a-middleware-beside-the-default-one) that only loosens a default one, such as a `ValidateCSRFToken` with an `Except`, which changes nothing |
 
 [`builderresult`](routes.md#a-dropped-context) reports a `log.With`, a `db.Connection`, and the like whose result is dropped.
 
@@ -54,23 +55,23 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 
 ```diff
 -laravel.Background(r, func(context.Context) error {
--	_, err := httpclient.Post(r.Context(), url)
+-	_, err := httpclient.EnsureSuccessful().Post(r.Context(), url)
 +laravel.Background(r, func(ctx context.Context) error {
-+	_, err := httpclient.Post(ctx, url)
++	_, err := httpclient.EnsureSuccessful().Post(ctx, url)
 
  	return err
  })
 ```
 
 </td>
-<td><code>r.Context() is canceled once the response is sent, and this work may still run then, so httpclient.Post fails: name the context of this function literal, such as ctx, and use it instead</code></td>
+<td><code>r.Context() is canceled once the response is sent, and this work may still run then, so httpclient.Client.Post fails: name the context of this function literal, such as ctx, and use it instead</code></td>
 </tr>
 <tr>
 <td>
 
 ```diff
  func orderShipped(ctx context.Context, url string) error {
- 	_, err := httpclient.Post(ctx, url)
+ 	_, err := httpclient.EnsureSuccessful().Post(ctx, url)
 
  	return err
  }
@@ -82,7 +83,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>r is canceled once the response is sent, and this work may still run then, so httpclient.Post in requests.orderShipped fails: use ctx instead</code></td>
+<td><code>r is canceled once the response is sent, and this work may still run then, so httpclient.Client.Post in requests.orderShipped fails: use ctx instead</code></td>
 </tr>
 <tr>
 <td>
@@ -261,14 +262,14 @@ The work's own `ctx` has no deadline. When the work needs one, make it in the wo
  defer cancel()
 -laravel.Background(ctx, func(context.Context) error {
 +laravel.Background(ctx, func(ctx context.Context) error {
- 	_, err := httpclient.Post(ctx, url)
+ 	_, err := httpclient.EnsureSuccessful().Post(ctx, url)
 
  	return err
  })
 ```
 
 </td>
-<td><code>ctx is canceled by defer cancel() once the function around this work returns, and this work may still run then, so httpclient.Post fails: name the context of this function literal, such as ctx, and use it instead</code></td>
+<td><code>ctx is canceled by defer cancel() once the function around this work returns, and this work may still run then, so httpclient.Client.Post fails: name the context of this function literal, such as ctx, and use it instead</code></td>
 </tr>
 <tr>
 <td>
@@ -289,6 +290,31 @@ The work's own `ctx` has no deadline. When the work needs one, make it in the wo
 </table>
 
 The analyzer reads the functions of `context` that give a `cancel`, such as `context.WithTimeout`, with the `defer` right after. It assumes that the function doesn't wait for the work that it starts. In background work it reports only a context with a deadline, since a function may cancel one of `context.WithCancel` to stop the work.
+
+A stream of `go.laravel.com/ai` starts when its response is sent, which is after the handler has returned. So a stream that a function returns as a response, with `Response`, `Vercel`, or `AGUI`, and that was given a context which the function cancels, asks nothing. The visitor gets an answer without text. Give `Stream` the request. In a function that `db.TransactionValue` runs, don't give it the transaction's context either: the transaction has ended when the tools of the stream run. A stream that the function reads itself, as with `Events`, `Text`, `Finish`, or `Broadcast`, is fine.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = func(r *web.Request) *web.Response {
+-	ctx, cancel := context.WithTimeout(r, time.Minute)
+-	defer cancel()
+-	return ai.Prompt("Summarize the order").Stream(ctx).Response()
++	return ai.Prompt("Summarize the order").Stream(r).Response()
+ }
+```
+
+</td>
+<td><code>ctx is canceled by defer cancel() as this function returns, and the stream runs after that, so the visitor gets no answer: give Stream r instead</code></td>
+</tr>
+</tbody>
+</table>
 
 ### servicetype
 
@@ -745,6 +771,55 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 </tbody>
 </table>
 
+### middlewarestack
+
+Laravel puts `TrimStrings` and `ConvertEmptyStrings` in every request's stack, and `EncryptCookies` and `ValidateCSRFToken` in the web group. Their settings, such as `Except`, only loosen them. A second one that `Append` or `Prepend` adds runs beside the default one, which still refuses, trims, or encrypts what the second one was to leave alone. `Replace` puts yours in its place.
+
+The framework says nothing about the mistake, so the report is in the analyzer's own words.
+
+#### A middleware beside the default one
+
+A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the first. Another package may take the default one out, so the report is in package `main`, which imports all the others: at the middleware when it is there, and else at the `main` function, with the file and the line of the middleware.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-		m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
++		m.Replace(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
+ 	}}
+ }
+```
+
+</td>
+<td><code>the Except of this middleware.ValidateCSRFToken has no effect, since the default one still runs without it: give it to m.Replace instead</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-		m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
+-		m.Web.Append(middleware.ValidateCSRFToken{AllowSameSite: true})
++		m.Replace(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}, AllowSameSite: true})
+ 	}}
+ }
+```
+
+</td>
+<td><code>the Except of this middleware.ValidateCSRFToken has no effect, since the default one still runs without it: join its settings with those of the other one after it in a single middleware.ValidateCSRFToken, and give that to m.Replace instead</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `backgroundctx`
@@ -788,7 +863,7 @@ r.Background(func(ctx context.Context) error {
 ```go
 func announce(ctx context.Context, url string) {
 	laravel.Background(ctx, func(context.Context) error {
-		_, err := httpclient.Post(ctx, url)
+		_, err := httpclient.EnsureSuccessful().Post(ctx, url)
 
 		return err
 	})
@@ -879,7 +954,7 @@ func serve(ctx context.Context, routes *routing.Router) {
 	defer cancel()
 	routes.Get("/ticks", func(r *web.Request) *web.Response {
 		return web.Stream(func(w io.Writer) error {
-			_, err := httpclient.Get(ctx, url)
+			_, err := httpclient.EnsureSuccessful().Post(ctx, url)
 
 			return err
 		})
@@ -1344,6 +1419,117 @@ c.Markup("<info>" + url + "</info>")
 </table>
 
 The cases are in [`marked`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/marked).
+
+### Silent cases of `middlewarestack`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Remove(middleware.TrimStrings{})
+		m.Web.Append(middleware.TrimStrings{Except: []string{"bio"}})
+	}}
+}
+```
+
+</td>
+<td>The default one is taken out, so the one that is added runs alone.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Web.Append(middleware.ValidateCSRFToken{OriginOnly: true})
+	}}
+}
+```
+
+</td>
+<td>`OriginOnly` makes the check stricter, which a second middleware does.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap(paths []string) laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		for _, path := range paths {
+			m.Web.Append(middleware.ValidateCSRFToken{Except: []string{path}})
+		}
+	}}
+}
+```
+
+</td>
+<td>Of one `Replace` for each path, only the last would stay.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		configure(m)
+		m.Web.Append(middleware.TrimStrings{Except: []string{"bio"}})
+	}}
+}
+```
+
+</td>
+<td>A function that gets `m` may take the default one out.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	options := laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
+	}}
+	base := options.Middleware
+	options.Middleware = func(m *laravel.Middleware, c *config.Config) {
+		m.Remove(middleware.ValidateCSRFToken{})
+		base(m, c)
+	}
+
+	return options
+}
+```
+
+</td>
+<td>The program reads the option, so another function may run the first one after it changes the stacks.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, c *config.Config) {
+		if c.App.Debug {
+			m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"*"}})
+		} else {
+			m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
+		}
+	}}
+}
+```
+
+</td>
+<td>Neither has an effect, but no single one can take the place of both.</td>
+</tr>
+</tbody>
+</table>
+
+Only a middleware that is written out in a function that `laravel.Options.Middleware` names is read. A program that anywhere reads that option, sets a whole stack, or takes out what the analyzer can't tell has no report. Nor has a middleware whose type the program takes out, or adds in other code. A function that a package gives by another name, such as one that another package declares, isn't followed. The cases are in [`loosened`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/loosened).
 
 ## What is still planned
 

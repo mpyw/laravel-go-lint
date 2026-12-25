@@ -7,6 +7,7 @@ import (
 	"go/token"
 	"go/types"
 	"reflect"
+	"sync"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
@@ -44,6 +45,8 @@ import "context"
 func Exec(ctx context.Context) error { return nil }
 
 func Exists(ctx context.Context) error { return nil }
+
+func Select(ctx context.Context) error { return nil }
 `)
 	pass := load("app", `package app
 
@@ -64,9 +67,21 @@ func d(ctx, other context.Context) { c(ctx, other); c(other, ctx) }
 		fact.AFact()
 		got[obj.Name()] = fact.(*ended.Fact).Needs
 	}
-	if _, err := ended.Analyzer.Run(pass); err != nil {
+	result, err := ended.Analyzer.Run(pass)
+	if err != nil {
 		t.Fatal(err)
 	}
+	// Two analyzers may ask at once for a function that no function here calls.
+	unused := imports["go.laravel.com/db"].Scope().Lookup("Select").(*types.Func)
+	var asked sync.WaitGroup
+	for range 2 {
+		asked.Go(func() {
+			if needs := result.(*ended.Functions).Needs(unused); len(needs) != 1 {
+				t.Errorf("Select has the needs %v", needs)
+			}
+		})
+	}
+	asked.Wait()
 	want := []ended.Need{{Param: 0, Call: "db.Exec", Joins: true}, {Param: 1, Call: "db.Exec", Joins: true}}
 	for _, name := range []string{"a", "b", "c", "d"} {
 		if !reflect.DeepEqual(got[name], want) {

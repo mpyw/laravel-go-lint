@@ -5,6 +5,8 @@ package analyzers
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/mpyw/laravel-go-lint/aiagent"
+	"github.com/mpyw/laravel-go-lint/aischema"
 	"github.com/mpyw/laravel-go-lint/appcontext"
 	"github.com/mpyw/laravel-go-lint/authlookup"
 	"github.com/mpyw/laravel-go-lint/authresult"
@@ -21,11 +23,13 @@ import (
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
 	"github.com/mpyw/laravel-go-lint/durationunit"
 	"github.com/mpyw/laravel-go-lint/event"
+	"github.com/mpyw/laravel-go-lint/httpresult"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/jsontype"
 	"github.com/mpyw/laravel-go-lint/keyvalue"
 	"github.com/mpyw/laravel-go-lint/mailbody"
 	"github.com/mpyw/laravel-go-lint/middlewareexclusion"
+	"github.com/mpyw/laravel-go-lint/middlewarestack"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
@@ -46,6 +50,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/sharedwrite"
 	"github.com/mpyw/laravel-go-lint/slackaction"
 	"github.com/mpyw/laravel-go-lint/storagepath"
+	"github.com/mpyw/laravel-go-lint/userpassword"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
@@ -88,12 +93,15 @@ var All = []*analysis.Analyzer{
 	broadcastchannel.Analyzer,
 	storagepath.Analyzer,
 	numeric.Analyzer,
+	httpresult.Analyzer,
 	searchmodel.Analyzer,
 	searchquery.Analyzer,
 	consolecommand.Analyzer,
 	keyvalue.Analyzer,
+	middlewarestack.Analyzer,
 	authresult.Analyzer,
 	authlookup.Analyzer,
+	userpassword.Analyzer,
 	cachelock.Analyzer,
 	redisclient.Analyzer,
 	queuedmessage.Analyzer,
@@ -102,4 +110,6 @@ var All = []*analysis.Analyzer{
 	durationunit.Analyzer,
 	modelwrite.Analyzer,
 	sessionvalue.Analyzer,
+	aiagent.Analyzer,
+	aischema.Analyzer,
 }

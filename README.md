@@ -90,6 +90,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Authentication and authorization](docs/auth.md) | [`authuser`](docs/auth.md#authuser) | Reads of the user as a type that can't log in |
 | | [`authresult`](docs/auth.md#authresult) | Checks that refuse nobody, since their result is dropped |
 | | [`authlookup`](docs/auth.md#authlookup) | User lookups that answer 404 for a user who is gone |
+| | [`userpassword`](docs/auth.md#userpassword) | Passwords stored unhashed, and hashes and tokens sent in responses |
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A login column that the user model doesn't have |
 | [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
@@ -102,12 +103,15 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`oncevalue`](docs/app.md#oncevalue) | Memoized functions that are called once and thrown away |
 | | [`sharedwrite`](docs/app.md#sharedwrite) | Writes of a request to the config or a flag that every request shares |
 | | [`consolemarkup`](docs/app.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
+| | [`middlewarestack`](docs/app.md#middlewarestack) | Middleware that loosens nothing beside the default one |
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
 | | [`queuedmessage`](docs/events.md#queuedmessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
 | | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that do nothing, since their action isn't listed |
 | | [`mailbody`](docs/events.md#mailbody) | Email bodies that another body replaces, and are never sent |
+| [AI](docs/ai.md) | [`aiagent`](docs/ai.md#aiagent) | Agent settings that nothing reads or that are undone, and sub-agents that answer nothing |
+| | [`aischema`](docs/ai.md#aischema) | Enums of `ai` tags that refuse every answer, or keep spaces |
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the boot, or whose hidden rows a search finds |
 | | [`searchquery`](docs/search.md#searchquery) | Searches that fail for a column, their options, or missing terms, or ignore their limit |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
@@ -116,6 +120,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
 | | [`cachelock`](docs/infra.md#cachelock) | Cache locks that don't guard their work, or that are never released |
 | | [`redisclient`](docs/infra.md#redisclient) | A `Close` of a Redis client that the application shares |
+| | [`httpresult`](docs/infra.md#httpresult) | HTTP writes whose failure goes unnoticed, since the response is dropped |
 | | [`durationunit`](docs/infra.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).

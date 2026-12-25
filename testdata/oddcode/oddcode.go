@@ -164,3 +164,23 @@ func bearer(r *web.Request) (Ref, error) {
 }
 
 var _ = auth.Via(bearer)
+
+type answer struct {
+	Owner Owner
+	Err   error
+}
+
+// An Owner is a user that auth logs in.
+type Owner struct{ Password string }
+
+func (Owner) AuthIdentifier() string    { return "" }
+func (o Owner) AuthPassword() string    { return o.Password }
+func (Owner) AuthRememberToken() string { return "" }
+
+// Go itself declares the method Error, in no package.
+func answered(r *web.Request) *web.Response {
+	page := answer{Owner: *r.User[Owner]()}
+	_ = page.Err.Error()
+
+	return web.JSON(page)
+}

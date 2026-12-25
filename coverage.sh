@@ -15,12 +15,15 @@ profile=$work/profile
 # -count=1: analysistest reads the fixtures through go list, which the test
 # cache does not see, so a cached result can miss a fixture change.
 # internal/leanmodel only runs the Lean model for the leanmodel tests,
-# which need Lean, and internal/oddcode, internal/random, and
-# internal/generated only serve the tests, so they ship nothing and aren't
-# measured.
+# which need Lean, and internal/oddcode, internal/random,
+# internal/generated, and internal/program/vetted only serve the tests, so
+# they ship nothing and aren't measured.
 module=$(go list -m)
-packages=$(go list ./... | grep -v -x -e "$module/internal/leanmodel" -e "$module/internal/oddcode.*" -e "$module/internal/random" -e "$module/internal/generated" | paste -sd, -)
-go test -count=1 -coverpkg="$packages" -coverprofile="$profile" ./... > "$work/tests" || {
+packages=$(go list ./... | grep -v -x -e "$module/internal/leanmodel" -e "$module/internal/oddcode.*" -e "$module/internal/random" -e "$module/internal/generated" -e "$module/internal/program/vetted" | paste -sd, -)
+# -p 2: internal/readme and internal/oddcode take 5 to 6 GB each, and a runner of
+# CI has 16. There, internal/oddcode takes more than the 10 minutes that go test
+# gives a package.
+go test -count=1 -p 2 -timeout 25m -coverpkg="$packages" -coverprofile="$profile" ./... > "$work/tests" || {
 	# CI runs some packages only here, so this says which test failed.
 	cat "$work/tests"
 	exit 1
