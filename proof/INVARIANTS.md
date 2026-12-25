@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 356 |
+| Oracle | 357 |
 | Test | 134 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 555 |
+| Total | 556 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -515,6 +515,7 @@ The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with
 | R39 | A report of `middlewareexclusion` on a global middleware means that `Without` takes nothing away in this application: it runs the middleware before it chooses a route (`laravel.go:1064-1072`, `:643-655`), and no route has it in its stack. The report is in package `main` alone, at the call when that package has it, and else at the `main` function: a package with the `laravel.Options` doesn't see that `main` changes them, or gives them the function that moves the middleware. There is none when a package of the program names the type other than in a `Without`, reads `Global` other than to call a method, or gives the application a function for its stacks that isn't known there: one that isn't a literal, a declared function, or nil, or one that is assigned. Nor is there one on a call of another module, whose docs may ask for it. A report at `main` names no fix, since another application may need the call (MR560). | Oracle | `excluded/app`, `moved`, `read`, `changed`, and `given`. `TestAnExclusionOfAGlobalMiddlewareHasNoEffect` runs all but `read`. `TestGlobalsAreTheFrameworks`, `TestOnlyWhatTheApplicationRunsForSure`, `TestOnlyAProgramOfTheUsersHasReports`, `TestThePackagesOfLaravelCount`. Controls "a middleware that the program uses is excluded", "a global stack that is read is kept", "an exclusion in a test is reported", "options in a test build an application", "a package with the options is the program for its routes", "what go test writes is a program for its routes", "a program without an application is one", "empty options run routes", "another module's exclusion is the user's", "a function in a variable is known", "a method of an interface is known", "a package's own function for the stacks is known", "a function that is assigned is known", "a method of the global stack reads it", "an exclusion counts only in its own package", "a package of Laravel in another module moves nothing". |
 | R40 | A report on a `Fallback` means that it answers no request: the walk of R16 has seen a `Fallback` of the same router table with the same domain and prefix before it, and the framework keeps the first of a prefix (`routing/table.go:159-173`). A test has no report. | Oracle | `unanswered/unanswered.go`, whose cases `TestTheReportedRoutesAnswerNothing` sends a request, with `unsure.go` (analysistest only). Controls "the fallbacks of two domains are of one", "the fallbacks of two prefixes are of one", "the first fallback is unanswered too", "a second fallback in a test is reported". |
 | R41 | A report on `routing.In` means that each request that the constraint checks gets a 404: it is given no values, so it accepts no parameter (`routing/constraint.go:77-81`), and it is the argument of the `Where` of a route or a router. A test, a spread, and a constraint in a variable have no report. | Oracle | `unanswered/unanswered.go` and `unsure.go`, run as the row above. Controls "routing.In with values is reported", "any constraint without arguments is routing.In", "routing.In in a test is reported". |
+| R42 | A report on a route of a group means that the route has none of the domain, the prefix, or the middleware that the report names, of the router that the function of `Group` is called with. `Prefix`, `Middleware`, and `Domain` change a derived router (`routing/router.go:250-291`), and `Group` only calls the function with it (`:346-348`). The registration is a call in that function, not in a literal in it, on a variable that the calls from the group's router lead back to, through variables that nothing sets again. A function that doesn't name the router, a redirect, a fallback, a test, and a package that changes a router through its pointer have no report. | Oracle | `outside/outside.go`, whose cases `TestARouteOutsideItsGroupIsNotGuarded` sends a request, with `unsure.go`, `outside_test.go`, and `outsideinplace` (analysistest only). Controls "a group's function without the router's name is read", "a redirect outside its group is reported", "a prefix of a slash is lost", "a middleware of no one is lost", "a spread of middleware is lost", "an empty domain is lost", "a group that adds nothing is reported", "a literal in a group's function is read", "a group's parameter that is set again is followed", "a variable that is set again is followed", "an outer router that is set again is followed", "a router changed in place is followed to a group", "a route outside its group in a test is reported". |
 
 ## W. Web requests
 
@@ -5111,6 +5112,19 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | routing.In with values is reported |
 | any constraint without arguments is routing.In |
 | routing.In in a test is reported |
+| a group's function without the router's name is read |
+| a redirect outside its group is reported |
+| a prefix of a slash is lost |
+| a middleware of no one is lost |
+| a spread of middleware is lost |
+| an empty domain is lost |
+| a group that adds nothing is reported |
+| a literal in a group's function is read |
+| a group's parameter that is set again is followed |
+| a variable that is set again is followed |
+| an outer router that is set again is followed |
+| a router changed in place is followed to a group |
+| a route outside its group in a test is reported |
 | a status of 4xx is reported |
 | a status of 600 is kept |
 | a StatusCode of 0 is reported |

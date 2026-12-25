@@ -7860,6 +7860,46 @@ control "any constraint without arguments is routing.In" internal/route/constrai
 control "routing.In in a test is reported" internal/route/constraint/constraint.go \
     's/"_test\.go"/"_nothing"/' \
     go test -count=1 ./routetable
+# A route of a group that is registered on the router outside it.
+control "a group's function without the router's name is read" internal/route/outside/outside.go \
+    's/ \|\| names\[0\]\.Name == "_"//' \
+    go test -count=1 ./routetable
+control "a redirect outside its group is reported" internal/route/outside/outside.go \
+    's/"Resource": true, "Singleton": true,/"Resource": true, "Singleton": true, "Redirect": true,/' \
+    go test -count=1 ./routetable
+control "a prefix of a slash is lost" internal/route/outside/outside.go \
+    's/ok && strings\.Trim\(prefix, "\/"\) != ""/ok && prefix != ""/' \
+    go test -count=1 ./routetable
+control "a middleware of no one is lost" internal/route/outside/outside.go \
+    's/len\(e\.Args\) > 0 && //' \
+    go test -count=1 ./routetable
+control "a spread of middleware is lost" internal/route/outside/outside.go \
+    's/ && !e\.Ellipsis\.IsValid\(\)//' \
+    go test -count=1 ./routetable
+control "an empty domain is lost" internal/route/outside/outside.go \
+    's/domain != ""/domain != "-"/' \
+    go test -count=1 ./routetable
+control "a group that adds nothing is reported" internal/route/outside/outside.go \
+    's/ \|\| len\(lost\) == 0//' \
+    go test -count=1 ./routetable
+control "a literal in a group's function is read" internal/route/outside/outside.go \
+    's/(case \*ast\.FuncLit:\n\t\t\treturn )false/$1true/' \
+    go test -count=1 ./routetable
+control "a group's parameter that is set again is followed" internal/route/outside/outside.go \
+    's/len\(f\.assigned\[g\.parameter\]\) > 0 \|\| //' \
+    go test -count=1 ./routetable
+control "a variable that is set again is followed" internal/route/outside/outside.go \
+    's/if len\(f\.assigned\[v\]\) > 0 \{/if false {/' \
+    go test -count=1 ./routetable
+control "an outer router that is set again is followed" internal/route/outside/outside.go \
+    's/if at >= first \{/if at >= first && false {/' \
+    go test -count=1 ./routetable
+control "a router changed in place is followed to a group" internal/route/outside/outside.go \
+    's/if inPlace \{/if false && inPlace {/' \
+    go test -count=1 ./routetable
+control "a route outside its group in a test is reported" internal/route/outside/outside.go \
+    's/"_test\.go"/"_nothing"/' \
+    go test -count=1 ./routetable
 # web.Fail of a nil error, the webresponse analyzer.
 control "web.Fail of a value that isn't found nil is reported" internal/web/nilfail/nilfail.go \
     's/!checked\(instr\.Block\(\), arg\)/false/' \

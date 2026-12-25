@@ -18,7 +18,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `inertiapage` | The web area's analyzer of Inertia pages: of what fails one each time it renders. It is an analyzer of its own since it reads what a handler answers with, not what a request gives it. The checks of views and of other responses go to other analyzers |
 | `webresponse` | The web area's analyzer of the responses that are certain to be another than the handler meant, such as `web.Fail` of a nil error, and the statuses that answer with a 500. It is an analyzer of its own since it reads the values that reach a call, not a form or a page |
 | `sessionvalue` | The web area's analyzer of what is read from a session: of the types that JSON never gives back. Its reports are in our words. It is an analyzer of its own since it reads neither a form nor a page. Checks of session keys belong here too |
-| `routetable` | The route area's analyzer of the route table: of the routes that stop the boot, and, in our words, of those that answer nothing, and of the handlers that read a parameter that their routes lack |
+| `routetable` | The route area's analyzer of the route table: of the routes that stop the boot, and, in our words, of those that answer nothing, of the routes of a group that are registered outside it, and of the handlers that read a parameter that their routes lack |
 | `builderresult` | The analyzer of dropped results, which reports silent no-ops in our words: a query, a router, a context, or another value that a call returned a changed copy of, and a response or an error that a handler or a job makes and doesn't return, but for the refusals, which are `authresult`'s. It began in the route area, and reads the functions of every package now |
 | `routeurl` | The route area's analyzer of the URLs of named routes. It is an analyzer of its own since a mistake there fails one call, not the boot |
 | `middlewareexclusion` | The route area's analyzer of the calls that leave out or replace a middleware and match none. Its reports are in our words. It is an analyzer of its own since it reads no route table, and compares packages |
@@ -98,6 +98,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/web/held` | The check of the types that a session value is asserted to, or compared with |
 | `internal/web/status` | The check of the statuses outside 400 to 599 that an error is given, which the framework answers with a 500 |
 | `internal/route/registration` | Which calls register a route, and the constant prefixes and path that each gives |
+| `internal/route/outside` | The check of the routes that the function of a group registers on the router outside the group |
 | `internal/route/table` | The routes that a function is certain to register on one router, in order, with their constant parts, those whose parameters are all known, the handlers of each, and the functions that it gives a router |
 | `internal/route/clash` | The check of two routes that can't stand together: they conflict in `http.ServeMux`, or have one name, and of a fallback that never answers |
 | `internal/route/constraint` | The check of a route's `Where` on a parameter that it is certain to lack, of the patterns of `routing.Matches`, and of a `routing.In` without values |

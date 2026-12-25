@@ -4,7 +4,7 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 
 | Analyzer | Reports |
 | --- | --- |
-| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks, and [routes that answer nothing](#routes-that-answer-nothing) |
+| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [routes of a group](#routes-outside-their-group) that are registered outside it, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks, and [routes that answer nothing](#routes-that-answer-nothing) |
 | [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)` |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
 | [`middlewareexclusion`](#middlewareexclusion) | `Without`, `Remove`, and `Replace` that match no middleware, for a [function literal](#a-function-literal) or a [global middleware](#a-global-middleware) |
@@ -420,6 +420,34 @@ The application boots with these. `routing.In` without values accepts no paramet
 
 </td>
 <td><code>this fallback never answers, since the router has one for the same paths before it: keep one of the two</code></td>
+</tr>
+</tbody>
+</table>
+
+#### Routes outside their group
+
+`Prefix`, `Middleware`, and `Domain` give a derived router, and leave the first as it was. `Group` only calls its function with that router. So a route that the function registers on the outer router has none of them: a page behind `auth.Authenticate{}` answers a guest, at a path without the prefix. No request fails for it. The report is in our words, and code in a test has none.
+
+Register the route on the group's router. A route that is meant to be open belongs outside the `Group`. `Redirect`, `PermanentRedirect`, and `Fallback` may stand on the outer router, and have no report.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ route.Prefix("/admin").Middleware(auth.Authenticate{}).Group(func(admin *routing.Router) {
+ 	admin.Get("/", show)
+-	route.Get("/users", show)
++	admin.Get("/users", show)
+ })
+```
+
+</td>
+<td><code>this route gets none of the group's prefix and middleware, since it is registered on route, not on admin: register on admin, or move this out of the Group</code></td>
 </tr>
 </tbody>
 </table>
@@ -979,6 +1007,65 @@ This report names no fix. Another application of the module may share the route 
 ## When it stays silent
 
 ### Silent cases of `routetable`
+
+On a route of a group:
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+route.Middleware(auth.Authenticate{}).Group(func(*routing.Router) {
+	route.Get("/about", show)
+})
+```
+
+</td>
+<td>The function doesn't name the group's router.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Name("admin.").Group(func(admin *routing.Router) {
+	route.Get("/about", show)
+})
+```
+
+</td>
+<td>The group adds no domain, prefix, or middleware that the route could lack.</td>
+</tr>
+<tr>
+<td>
+
+```go
+open := route
+route.Middleware(auth.Authenticate{}).Group(func(member *routing.Router) {
+	open.Get("/about", show)
+})
+```
+
+</td>
+<td>The group's router isn't derived from the variable <code>open</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+route.Middleware(auth.Authenticate{}).Group(func(member *routing.Router) {
+	route.Prefix("/help").Get("/", show)
+})
+```
+
+</td>
+<td>The route says itself what its router has.</td>
+</tr>
+</tbody>
+</table>
 
 On a path:
 
