@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -33,11 +34,11 @@ var registers = map[string]bool{
 // Run reports each such route.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	f := &finder{pass: pass, values: map[*types.Var]ast.Expr{}, assigned: map[*types.Var][]token.Pos{}}
+	f := &finder{pass: pass, values: map[*types.Var]ast.Expr{}, assigned: map[*types.Var][]token.Pos{}, own: map[*ast.CallExpr][]ast.Expr{}, whole: map[*ast.CallExpr]bool{}}
 	// A package that reads or writes a router through its pointer can change one
 	// in place, so that the routers of a variable aren't what its value shows.
 	inPlace := false
-	in.Preorder([]ast.Node{(*ast.StarExpr)(nil), (*ast.AssignStmt)(nil), (*ast.ValueSpec)(nil), (*ast.RangeStmt)(nil), (*ast.UnaryExpr)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
+	in.Preorder([]ast.Node{(*ast.StarExpr)(nil), (*ast.AssignStmt)(nil), (*ast.ValueSpec)(nil), (*ast.RangeStmt)(nil), (*ast.UnaryExpr)(nil), (*ast.ExprStmt)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
 		case *ast.StarExpr:
 			inPlace = inPlace || types.TypeString(types.Unalias(pass.TypesInfo.TypeOf(n)), nil) == routerType
@@ -66,11 +67,19 @@ func Run(pass *analysis.Pass) {
 			if n.Op == token.AND {
 				f.assign(n.X)
 			}
+		case *ast.ExprStmt:
+			if _, route := registration.Registering(pass.TypesInfo, n.X); route != nil {
+				f.whole[route] = true
+			}
 		case *ast.CallExpr:
 			if name, on := registration.RouterMethod(pass.TypesInfo, n); name == "Group" {
 				if literal, parameter := f.literal(n.Args[0]); parameter != nil {
 					f.values[parameter] = on
 					f.groups = append(f.groups, group{literal, parameter})
+				}
+			} else if name, on := registration.RouteMethod(pass.TypesInfo, n); name == "Middleware" {
+				if _, route := registration.Registering(pass.TypesInfo, on); route != nil {
+					f.own[route] = append(f.own[route], n.Args...)
 				}
 			}
 		}
@@ -100,7 +109,13 @@ type finder struct {
 	// assigned has the places where a variable is set again, or its address
 	// taken.
 	assigned map[*types.Var][]token.Pos
-	groups   []group
+	// own has the middleware that each route adds itself, by the call that
+	// registers it.
+	own map[*ast.CallExpr][]ast.Expr
+	// whole has the calls whose statement shows all that the route is given. A
+	// route that is kept may get the group's middleware elsewhere.
+	whole  map[*ast.CallExpr]bool
+	groups []group
 }
 
 func (f *finder) assign(e ast.Expr) {
@@ -150,7 +165,7 @@ func (f *finder) check(g group) {
 // group's router is derived, with a prefix, a middleware, or a domain between.
 func (f *finder) route(g group, call *ast.CallExpr) {
 	name, on := registration.RouterMethod(f.pass.TypesInfo, call)
-	if !registers[name] {
+	if !registers[name] || !f.whole[call] {
 		return
 	}
 	id, ok := ast.Unparen(on).(*ast.Ident)
@@ -161,8 +176,8 @@ func (f *finder) route(g group, call *ast.CallExpr) {
 	if !ok {
 		return
 	}
-	lost, first, ok := f.between(g.parameter, v)
-	if !ok || len(lost) == 0 {
+	lost, middleware, first, ok := f.between(g.parameter, v)
+	if !ok || len(lost) == 0 || f.shares(middleware, f.own[call]) {
 		return
 	}
 	// The variable must still be the router that the group's is derived from.
@@ -179,10 +194,33 @@ func (f *finder) route(g group, call *ast.CallExpr) {
 		what, list(lost), it, id.Name, g.parameter.Name(), g.parameter.Name())
 }
 
+// shares reports whether a route's own middleware may be one of its group's, so
+// that the route is outside the group on purpose: they have one type, or that of
+// the route's isn't known.
+func (f *finder) shares(group, own []ast.Expr) bool {
+	kind := func(e ast.Expr) types.Type {
+		t := types.Unalias(f.pass.TypesInfo.TypeOf(e))
+		if pointer, ok := t.(*types.Pointer); ok {
+			t = pointer.Elem()
+		}
+
+		return t
+	}
+
+	return slices.ContainsFunc(own, func(e ast.Expr) bool {
+		t := kind(e)
+		_, spread := t.Underlying().(*types.Slice)
+
+		return spread || types.IsInterface(t) || slices.ContainsFunc(group, func(e ast.Expr) bool {
+			return types.IsInterface(kind(e)) || types.Identical(kind(e), t)
+		})
+	})
+}
+
 // between are what the router of the variable from adds to that of to, by the
-// calls that derive it, and the first place where that derivation starts. It is
-// false when from isn't shown to be derived from to.
-func (f *finder) between(from, to *types.Var) (lost map[string]bool, first token.Pos, ok bool) {
+// calls that derive it, the middleware among it, and the first place where that
+// derivation starts. It is false when from isn't shown to be derived from to.
+func (f *finder) between(from, to *types.Var) (lost map[string]bool, middleware []ast.Expr, first token.Pos, ok bool) {
 	lost = map[string]bool{}
 	at := f.values[from]
 	for {
@@ -190,22 +228,23 @@ func (f *finder) between(from, to *types.Var) (lost map[string]bool, first token
 		case *ast.Ident:
 			v, isVar := f.pass.TypesInfo.Uses[e].(*types.Var)
 			if !isVar {
-				return nil, 0, false
+				return nil, nil, 0, false
 			}
 			if v == to {
-				return lost, e.Pos(), true
+				return lost, middleware, e.Pos(), true
 			}
 			if len(f.assigned[v]) > 0 {
-				return nil, 0, false
+				return nil, nil, 0, false
 			}
 			at = f.values[v]
 		case *ast.CallExpr:
 			name, on := registration.RouterMethod(f.pass.TypesInfo, e)
 			switch {
 			case name == "":
-				return nil, 0, false
+				return nil, nil, 0, false
 			case name == "Middleware" && len(e.Args) > 0 && !e.Ellipsis.IsValid():
 				lost["middleware"] = true
+				middleware = append(middleware, e.Args...)
 			case name == "Prefix":
 				if prefix, ok := registration.Text(f.pass.TypesInfo, e.Args[0]); ok && strings.Trim(prefix, "/") != "" {
 					lost["prefix"] = true
@@ -219,7 +258,7 @@ func (f *finder) between(from, to *types.Var) (lost map[string]bool, first token
 		default:
 			// A parameter of a function, a field, or a variable that no value
 			// is written for.
-			return nil, 0, false
+			return nil, nil, 0, false
 		}
 	}
 }

@@ -57,6 +57,17 @@ func Right(route, api *routing.Router, guards []web.Middleware) {
 		route.Prefix("/i").Get("/", ok)
 		route.Without(guard{}).Post("/j", ok)
 	})
+	// The route adds a middleware itself that is the group's, or may be.
+	route.Middleware(guard{}).Group(func(guarded *routing.Router) {
+		route.Get("/m", ok).Middleware(guard{}).Name("m")
+		route.Get("/n", ok).Middleware(guards...)
+		route.Get("/o", ok).Middleware(guards[0])
+		kept := route.Get("/p", ok)
+		keep(kept)
+	})
+	route.Middleware(guards[0]).Group(func(guarded *routing.Router) {
+		route.Get("/q", ok).Middleware(guard{})
+	})
 	// A handler runs later, and is left alone.
 	route.Middleware(guard{}).Group(func(guarded *routing.Router) {
 		guarded.Get("/k", func(r *web.Request) *web.Response {
@@ -138,3 +149,5 @@ func Named(route *routing.Router) {
 		route.Get("/b", ok)
 	})
 }
+
+func keep(route *routing.Route) { route.Middleware(guard{}) }

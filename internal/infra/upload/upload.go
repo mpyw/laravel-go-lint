@@ -20,18 +20,8 @@ const (
 	storage    = "go.laravel.com/storage"
 )
 
-// A sink is a function that writes a file at a path: the place of the path in
-// its arguments, and of the disk, or -1 for the receiver, and -2 for the
-// default disk.
-type sink struct{ path, disk int }
-
-var sinks = map[string]sink{
-	"(*go.laravel.com/web.Upload).StoreAs":       {3, 1},
-	"(*go.laravel.com/storage.Disk).Put":         {1, -1},
-	"(*go.laravel.com/storage.Disk).WriteStream": {1, -1},
-	"go.laravel.com/storage.Put":                 {1, -2},
-	"go.laravel.com/storage.WriteStream":         {1, -2},
-}
+// storeAs writes an upload at a directory and a name that it is given.
+const storeAs = "(*go.laravel.com/web.Upload).StoreAs"
 
 // Run reports each such path, outside tests.
 func Run(pass *analysis.Pass) {
@@ -151,8 +141,8 @@ func (f *function) defines(e ast.Expr) bool {
 // harmless reports whether the name of an upload that is read at e, below the
 // nodes of stack, can't end up in a condition that the code here doesn't show:
 // it is a part of a path, an argument of a call, which call sees to, a value of
-// a new variable, whose reads are seen to in turn, a part of a record, or the
-// result of the function.
+// a new variable, whose reads are seen to in turn, or the result of the
+// function. A record that holds it may be stored where a name is unique.
 func (f *function) harmless(e ast.Expr, stack []ast.Node) bool {
 	// The declaration is below every expression, and ends the walk.
 	for i := len(stack) - 1; ; i-- {
@@ -163,12 +153,6 @@ func (f *function) harmless(e ast.Expr, stack []ast.Node) bool {
 			return parent.Op == token.ADD && f.named(parent, 0)
 		case *ast.CallExpr, *ast.ReturnStmt:
 			return true
-		case *ast.KeyValueExpr:
-			if parent.Value != e {
-				return false
-			}
-		case *ast.CompositeLit:
-			return f.record(parent, stack[:i])
 		case *ast.AssignStmt:
 			return parent.Tok == token.DEFINE && len(parent.Lhs) == len(parent.Rhs) && f.follows(parent.Lhs[slices.Index(parent.Rhs, e)])
 		case *ast.ValueSpec:
@@ -188,35 +172,14 @@ func (f *function) follows(e ast.Expr) bool {
 	return ok && f.values[v] != nil
 }
 
-// record reports whether a literal keeps what it is given, such as a model, or
-// db.Values, and isn't taken apart where it is written.
-func (f *function) record(literal *ast.CompositeLit, stack []ast.Node) bool {
-	t := types.Unalias(f.info.TypeOf(literal))
-	if named, ok := t.(*types.Named); ok && named.Obj().Pkg() != nil && laravelPackage(named.Obj().Pkg().Path()) {
-		return true
-	}
-	if _, ok := t.Underlying().(*types.Struct); !ok {
-		return false
-	}
-	for i := len(stack) - 1; ; i-- {
-		switch stack[i].(type) {
-		case *ast.ParenExpr, *ast.UnaryExpr:
-		case *ast.SelectorExpr, *ast.IndexExpr:
-			return false
-		default:
-			return true
-		}
-	}
-}
-
 func laravelPackage(path string) bool {
 	return path == "go.laravel.com" || strings.HasPrefix(path, "go.laravel.com/")
 }
 
-// call notes what a call may do about an upload's name: look for a file of the
-// name, or be given the name, or the upload, by a function that may ask
-// something of it. The framework's functions don't, but for those of str, whose
-// results may be compared. Nor do those that only write text.
+// call notes what a call may do about an upload's name: look for a file, or be
+// given the name, or the upload, by a function that may ask something of it. The
+// framework's functions may look the name up, in a table or on a disk, but don't
+// change an upload. Those that only write text, and StoreAs, ask nothing.
 func (f *function) call(call *ast.CallExpr) {
 	fn, _ := typeutil.Callee(f.info, call).(*types.Func)
 	if fn != nil && fn.Pkg() != nil {
@@ -227,7 +190,13 @@ func (f *function) call(call *ast.CallExpr) {
 			return
 		}
 		switch {
-		case laravelPackage(path) && path != "go.laravel.com/str":
+		case fn.FullName() == storeAs || path == "go.laravel.com/log":
+			return
+		case laravelPackage(path):
+			if slices.ContainsFunc(call.Args, func(arg ast.Expr) bool { return f.named(arg, 0) }) {
+				f.checked = append(f.checked, call.Pos())
+			}
+
 			return
 		case path == "log" || path == "log/slog" || path == "fmt" && strings.Contains(fn.Name(), "rint") && !strings.HasPrefix(fn.Name(), "S"):
 			return
@@ -384,32 +353,19 @@ func (f *function) shared(e ast.Expr, depth int) bool {
 	return false
 }
 
-// check reports call when it writes a file at an upload's name.
+// check reports call when it stores an upload at an upload's name.
 func (f *function) check(pass *analysis.Pass, call *ast.CallExpr) {
 	fn, _ := typeutil.Callee(f.info, call).(*types.Func)
-	if fn == nil || f.looked {
-		return
-	}
-	s, ok := sinks[fn.FullName()]
 	// The arguments may be one call of several results.
-	if !ok || len(call.Args) <= max(s.path, s.disk) || !f.named(call.Args[s.path], 0) {
+	if fn == nil || fn.FullName() != storeAs || f.looked || len(call.Args) != 4 {
 		return
 	}
-	switch s.disk {
-	case -1:
-		// A method expression has the disk among its arguments.
-		selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-		if !ok || !f.shared(selector.X, 0) {
-			return
-		}
-	case -2:
-	default:
-		if !f.shared(call.Args[s.disk], 0) || f.info.Types[call.Args[2]].Value == nil {
-			return
-		}
+	disk, directory, name := call.Args[1], call.Args[2], call.Args[3]
+	if !f.named(name, 0) || !f.shared(disk, 0) || f.info.Types[directory].Value == nil {
+		return
 	}
 	if slices.ContainsFunc(f.checked, func(at token.Pos) bool { return at < call.Pos() }) {
 		return
 	}
-	pass.ReportRangef(call.Args[s.path], "another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name")
+	pass.ReportRangef(name, "another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name, and keep the path that it returns")
 }

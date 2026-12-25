@@ -21,7 +21,7 @@ const folder = "route/signature/"
 // mentions, and those of the packages beside it.
 func source(name, code string, imports ...string) string {
 	text := "package " + name + "\n\n"
-	for _, path := range []string{"context", "net/url", "go.laravel.com/middleware", "go.laravel.com/routing", "go.laravel.com/urls", "go.laravel.com/web", "go.laravel.com/workflow"} {
+	for _, path := range []string{"context", "net/url", "strings", "go.laravel.com/auth", "go.laravel.com/middleware", "go.laravel.com/routing", "go.laravel.com/urls", "go.laravel.com/web", "go.laravel.com/workflow"} {
 		base := path[strings.LastIndex(path, "/")+1:]
 		if strings.Contains(code, base+".") {
 			text += fmt.Sprintf("import %q\n", path)
@@ -52,12 +52,14 @@ var others = map[bool][]string{
 		`type checker interface{ Verify(*url.URL, ...string) error }; func Check(c checker, link *url.URL) error { return c.Verify(link) }`,
 		`func Check(r *web.Request) string { return r.URL.Query().Get("signature") }`,
 		`const parameter = "sign" + "ature"; func Check(link *url.URL) bool { return link.Query().Has(parameter) }`,
+		`type Link struct { Signature string ` + "`query:\"signature\"`" + ` }`,
+		`func Check(link string) (string, string, bool) { return strings.Cut(link, "&signature=") }`,
 	},
 	false: {
 		`type checker interface{ Verify(string) error }; func Check(c checker) error { return c.Verify("") }`,
 		`type checker interface{ Verify() error }; func Check(c checker) error { return c.Verify() }`,
 		`type own struct{}; func (own) HasValidSignature() bool { return true }; func Check() bool { return own{}.HasValidSignature() }`,
-		`func Check(r *web.Request) string { return r.URL.Query().Get("expires") + fmt() }; func fmt() string { return "a signature" }`,
+		`func Check(r *web.Request) string { return r.URL.Query().Get("expires") + fmt() }; func fmt() string { return "a sign" }`,
 		`var Other = middleware.TrimStrings{}`,
 	},
 }
@@ -109,10 +111,88 @@ func TestWholePrograms(t *testing.T) {
 	}
 }
 
+// routes are the code of a package that registers a route unsubscribe and signs
+// a link to it, by whether something may guard the route.
+var routes = map[bool][]string{
+	true: {
+		`func Routes(route *routing.Router) { route.Get("/", nil).Name("unsubscribe").Middleware(auth.Authenticate{}) }`,
+		`func Routes(route *routing.Router) { route.Get("/", nil).Middleware(&auth.Authenticate{}).Name("unsubscribe") }`,
+		`func Routes(route *routing.Router) { route.Middleware(auth.Authenticate{}).Prefix("/a").Get("/", nil).Name("unsubscribe") }`,
+		`func Routes(route *routing.Router) { route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) { route.Get("/", nil).Name("unsubscribe") }) }`,
+		`func Routes(route *routing.Router) { users := route.Middleware(auth.Authenticate{}); users.Group(func(route *routing.Router) { route.Get("/", nil).Name("unsubscribe") }) }`,
+		`func Routes(route *routing.Router) { var users = route.Middleware(auth.Authenticate{}); users.Get("/", nil).Name("unsubscribe") }`,
+		`func Routes(route *routing.Router) { route = route.Middleware(auth.Authenticate{}); route = route.Prefix("/a"); route.Get("/", nil).Name("unsubscribe") }`,
+		`type Router = routing.Router; func Routes(route *Router) { users(route.Middleware(auth.Authenticate{})) }; func users(route *Router) { route.Get("/", nil).Name("unsubscribe") }`,
+		// A middleware of its own, or one that isn't known.
+		`type own struct{ web.Middleware }; func Routes(route *routing.Router) { route.Get("/", nil).Name("unsubscribe").Middleware(own{}) }`,
+		`func Routes(route *routing.Router, users []web.Middleware) { route.Get("/", nil).Name("unsubscribe").Middleware(users...) }`,
+		// A route or a router that the code doesn't show whole.
+		`func Routes(route *routing.Router) { kept := route.Get("/", nil).Name("unsubscribe"); kept.Middleware(auth.Authenticate{}) }`,
+		`func Routes(route *routing.Router) { kept := route.Get("/", nil); kept.Name("unsubscribe"); kept.Middleware(auth.Authenticate{}) }`,
+		`type app struct{ users *routing.Router }; func (a app) Routes() { a.users.Get("/", nil).Name("unsubscribe") }`,
+		`func users() *routing.Router { return nil }; func Routes() { users().Get("/", nil).Name("unsubscribe") }`,
+		`func users() (*routing.Router, error) { return nil, nil }; func Routes() { route, _ := users(); route.Get("/", nil).Name("unsubscribe") }`,
+		`func Routes(all []*routing.Router) { for _, route := range all { route.Get("/", nil).Name("unsubscribe") } }`,
+		`func Routes(route *routing.Router) { users := func(route *routing.Router) { route.Get("/", nil).Name("unsubscribe") }; users(route.Middleware(auth.Authenticate{})) }`,
+		`var Routes = func(route *routing.Router) { route.Get("/", nil).Name("unsubscribe") }`,
+		// A function that a guarded router is given to.
+		`func Routes(route *routing.Router) { users(route.Middleware(auth.Authenticate{})) }; func users(route *routing.Router) { route.Get("/", nil).Name("unsubscribe") }`,
+		`func Routes(route *routing.Router) { route.Middleware(auth.Authenticate{}).Group(users) }; func users(route *routing.Router) { more(route) }; func more(route *routing.Router) { route.Get("/", nil).Name("unsubscribe"); if route == nil { users(route) } }`,
+		`type users struct{}; func (*users) Routes(route *routing.Router) { route.Get("/", nil).Name("unsubscribe") }; type module interface{ Routes(*routing.Router) }; func Routes(route *routing.Router, m module) { route.Middleware(auth.Authenticate{}).Group(m.Routes) }`,
+		`func Routes(route *routing.Router) { within(route.Middleware(auth.Authenticate{}), func(route *routing.Router) { route.Get("/", nil).Name("unsubscribe") }) }; func within(route *routing.Router, f func(*routing.Router)) { f(route) }`,
+	},
+	false: {
+		`func Routes(route *routing.Router) { route.Get("/", nil).Name("unsubscribe").Middleware(middleware.TrimStrings{}) }`,
+		`type Router = routing.Router; func Routes(route *Router) { route.Get("/", nil).Name("unsubscribe") }`,
+		`func Routes() { route := routing.New(); route.Get("/", nil).Name("unsubscribe") }`,
+		`func Routes(route *routing.Router) { route.Middleware(auth.Authenticate{}).Get("/a", nil); route.Get("/", nil).Name("unsubscribe") }`,
+		`func Routes(route *routing.Router) { route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {}); open(route) }; func open(route *routing.Router) { route.Get("/", nil).Name("unsubscribe") }`,
+		`func Routes(route *routing.Router) { route = route.Prefix("/a"); route.Get("/", nil).Name("unsubscribe"); route.Group(nil) }`,
+		`func Routes(route *routing.Router) { more(route) }; func more(route *routing.Router) { route.Get("/", nil).Name("unsubscribe"); if route == nil { Routes(route) } }`,
+		`func Routes(route *routing.Router, f func(*routing.Router)) { f(route); route.Get("/", nil).Name("unsubscribe") }`,
+	},
+}
+
+// TestAGuardedRouteHasNoReport runs the analyzer on a program for each of routes.
+func TestAGuardedRouteHasNoReport(t *testing.T) {
+	const link = "; func Link(ctx context.Context) { _, _ = urls.SignedRoute(ctx, \"unsubscribe\") }"
+	sources, codes := map[string]string{}, map[string]string{}
+	want := map[string]bool{}
+	for guarded, all := range routes {
+		for i, code := range all {
+			name := folder + map[bool]string{true: "guarded", false: "open"}[guarded] + string(rune('a'+i))
+			sources[name] = source("main", code+link+"; func main() {}")
+			codes[name], want[name] = code, !guarded
+		}
+	}
+	// The packages of the route and of the guard are two.
+	sources[folder+"users"] = source("users", `func Routes(route *routing.Router) { route.Get("/", nil).Name("unsubscribe") }`+link)
+	across := folder + "across"
+	codes[across] = `func main() { users.Routes(routing.New().Middleware(auth.Authenticate{})) }`
+	sources[across] = strings.Replace(source("main", codes[across]), "\n\n", "\n\nimport \"example.com/app/"+folder+"users\"\n", 1)
+	got := vetted.Messages(t, Analyzer, "example.com/app", sources)
+	for name, code := range codes {
+		if (len(got[name]) == 1) != want[name] {
+			t.Errorf("the reports are %q for %s", got[name], code)
+		}
+	}
+}
+
+// The name of the parameter counts also where the module isn't known.
+func TestAParameterCountsWithoutAModule(t *testing.T) {
+	for text, want := range map[string]bool{"signature": true, "a signature": false} {
+		fact := &Fact{}
+		fact.reads(&analysis.Pass{}, text)
+		if fact.Checked != want || len(fact.Reading) > 0 {
+			t.Errorf("%q gives %+v", text, fact)
+		}
+	}
+}
+
 // A driver prints a fact with String, as analysistest does when it compares it
 // with a want.
 func TestFactPrintsItsCounts(t *testing.T) {
-	var fact analysis.Fact = &Fact{Routes: []string{"a"}, Calls: []Call{{}, {}}}
+	var fact analysis.Fact = &Fact{Routes: []Route{{Name: "a"}}, Calls: []Call{{}, {}}}
 	fact.AFact()
 	if got := fact.(*Fact).String(); got != "false, 1 route names, 2 signed links" {
 		t.Error(got)

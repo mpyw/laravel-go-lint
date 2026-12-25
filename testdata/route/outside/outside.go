@@ -7,6 +7,7 @@ package outside
 import (
 	"net/http"
 
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
@@ -79,4 +80,16 @@ var Cases = []Case{
 			route.Singleton("profile", routing.Singleton{Show: ok}) // want `these routes get none of the group's middleware, since they are registered on route, not on admin: register on admin, or move this out of the Group`
 		})
 	}, "/posts", 204},
+	{func(route *routing.Router) {
+		// Another middleware of the route's own doesn't stand for the group's.
+		route.Middleware(guard{}).Group(func(admin *routing.Router) {
+			route.Get("/users", ok).Middleware(middleware.TrimStrings{}) // want `this route gets none of the group's middleware, since it is registered on route, not on admin: register on admin, or move this out of the Group`
+		})
+	}, "/users", 204},
+	{func(route *routing.Router) {
+		// No report: the route has the guard itself, and answers as the group's.
+		route.Prefix("/admin").Middleware(guard{}).Group(func(admin *routing.Router) {
+			route.Get("/users", ok).Name("users").Middleware(&guard{})
+		})
+	}, "/users", 401},
 }

@@ -20,6 +20,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/app/removed"
 )
 
 const handleCORS = "go.laravel.com/middleware.HandleCORS"
@@ -30,11 +32,16 @@ var stacking = map[string]bool{"Append": true, "Prepend": true, "Replace": true,
 
 // Run reports each HandleCORS that is written in a call that adds it, but for
 // one in a test, and for one that the code adds only under a condition, as a
-// program may do on a developer's machine.
+// program may do on a developer's machine. A declared function may be called
+// under one, so it has a report only when the package gives it to the options.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	given := map[*ast.BlockStmt]bool{}
+	for _, fn := range removed.Functions(pass, in) {
+		given[fn.Body] = true
+	}
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
-		if !push || !adds(pass.TypesInfo, n.(*ast.CallExpr)) || conditional(stack) || strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go") {
+		if !push || !adds(pass.TypesInfo, n.(*ast.CallExpr)) || conditional(stack) || helps(stack, given) || strings.HasSuffix(pass.Fset.Position(n.Pos()).Filename, "_test.go") {
 			return true
 		}
 		for _, arg := range n.(*ast.CallExpr).Args {
@@ -77,6 +84,22 @@ func conditional(stack []ast.Node) bool {
 		}
 	}
 
+	return false
+}
+
+// helps reports whether the innermost function around a node is a declared one
+// that isn't given to the options of an application.
+func helps(stack []ast.Node, given map[*ast.BlockStmt]bool) bool {
+	for _, n := range slices.Backward(stack) {
+		switch n := n.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.FuncDecl:
+			return !given[n.Body]
+		}
+	}
+
+	// A variable of the package.
 	return false
 }
 
@@ -174,7 +197,14 @@ var (
 	whole = regexp.MustCompile(`^https?://(localhost|([a-z0-9-]+\.)+[a-z0-9-]+)$`)
 	// domain is a name and a top-level domain, such as example.com.
 	domain = regexp.MustCompile(`^[a-z][a-z0-9-]*\.[a-z]{2,}$`)
+	// origin is an origin with or without a port.
+	origin = regexp.MustCompile(`^https?://([a-z0-9-]+\.)*[a-z0-9-]+(:[0-9]+)?$`)
+	// bare is a pattern of a domain alone, with what may end it.
+	bare = regexp.MustCompile(`^([a-z][a-z0-9-]*)\\?\.([a-z]{2,})(\$?)$`)
 )
+
+// start lets in a scheme and any subdomain before a domain.
+const start = `^https?://([^/]+\.)?`
 
 // match reports a pattern that matches an origin of another site, which it
 // finds from an origin that the pattern is written for: a host that goes on,
@@ -188,27 +218,87 @@ func match(pass *analysis.Pass, at ast.Expr, pattern string) {
 	// What regexp.Compile takes, syntax.Parse takes too.
 	tree, _ := syntax.Parse(pattern, syntax.Perl)
 	found := samples(tree)
+	report := func(other, lacks, advice string) {
+		pass.ReportRangef(at, "this pattern also matches the origin of another site, such as %s, since no %s its match%s", other, lacks, advice)
+	}
+
+	var others []string
 	for _, s := range found {
 		if other := s.text + ".evil.test"; !s.ends && whole.MatchString(s.text) && compiled.MatchString(s.text) && compiled.MatchString(other) {
-			pass.ReportRangef(at, "this pattern also matches the origin of another site, such as %s, since no $ ends its match: end it with $, or with (:\\d+)?$ to allow any port", other)
-
-			return
+			others = append(others, other)
 		}
 	}
+	if len(others) > 0 {
+		advice := ""
+		switch {
+		case fixes(pattern+"$", compiled, found, others):
+			advice = `: end it with $, or with (:\d+)?$ to allow any port`
+		case fixes("("+pattern+")$", compiled, found, others):
+			advice = `: put it in a group, and end that with $, or with (:\d+)?$ to allow any port`
+		}
+		report(others[0], "$ ends", advice)
+
+		return
+	}
+
 	for _, s := range found {
 		if other := "https://evil-" + s.text; !s.starts && domain.MatchString(s.text) && compiled.MatchString(s.text) && compiled.MatchString(other) {
-			pass.ReportRangef(at, "this pattern also matches the origin of another site, such as %s, since no ^ starts its match: write ^https?://([^/]+\\.)?%s$", other, regexp.QuoteMeta(s.text))
-
-			return
+			// A pattern such as \w+\.com$ lets in domains that nobody lists.
+			if s.open {
+				return
+			}
+			others = append(others, other)
 		}
 	}
+	if len(others) == 0 {
+		return
+	}
+	advice := ""
+	if m := bare.FindStringSubmatch(pattern); m != nil {
+		end := "$"
+		if m[3] == "" {
+			end = `(:\d+)?$`
+		}
+		advice = ": write " + start + m[1] + `\.` + m[2] + end
+	} else if fixes(start+pattern, compiled, found, others) {
+		advice = ": start it with " + start
+	} else if fixes(start+"("+pattern+")", compiled, found, others) {
+		advice = ": put it in a group, and write " + start + " before that"
+	}
+	report(others[0], "^ starts", advice)
 }
 
-// A sample is a text that a pattern may match, and whether the way that it
-// takes through the pattern passes a ^ or a $.
+// fixes reports whether a pattern is right in place of the one that was
+// compiled: it matches none of others, and each origin of the samples that the
+// first matches, with and without a scheme and a subdomain.
+func fixes(pattern string, compiled *regexp.Regexp, found []sample, others []string) bool {
+	fixed, err := regexp.Compile(pattern)
+	if err != nil || slices.ContainsFunc(others, fixed.MatchString) {
+		return false
+	}
+	for _, s := range found {
+		// A name that a domain ends with, as in evil-example.com, is another
+		// site's, and one before a subdomain may be the application's.
+		befores := []string{"", "http", "https", "http:", "https:", "http://", "https://", "https://www."}
+		if host, _, _ := strings.Cut(s.text, ":"); !domain.MatchString(host) {
+			befores = append(befores, "https://www")
+		}
+		for _, before := range befores {
+			if o := before + s.text; origin.MatchString(o) && compiled.MatchString(o) && !fixed.MatchString(o) {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
+// A sample is a text that a pattern may match, whether the way that it takes
+// through the pattern passes a ^ or a $, and whether it is open: a part of it
+// stands for others, as that of a class does.
 type sample struct {
-	text         string
-	starts, ends bool
+	text               string
+	starts, ends, open bool
 }
 
 // most is how many samples of a pattern are tried.
@@ -226,9 +316,9 @@ func samples(tree *syntax.Regexp) []sample {
 
 		return []sample{{text: literal}}
 	case syntax.OpCharClass:
-		return []sample{{text: string(member(tree.Rune))}}
+		return []sample{{text: string(member(tree.Rune)), open: true}}
 	case syntax.OpAnyChar, syntax.OpAnyCharNotNL:
-		return []sample{{text: "a"}, {text: "."}}
+		return []sample{{text: "a", open: true}, {text: "."}}
 	case syntax.OpBeginLine, syntax.OpBeginText:
 		return []sample{{starts: true}}
 	case syntax.OpEndLine, syntax.OpEndText:
@@ -274,7 +364,7 @@ func joined(before, after []sample) []sample {
 	for _, a := range before {
 		for _, b := range after {
 			if len(found) < most {
-				found = append(found, sample{a.text + b.text, a.starts || b.starts, a.ends || b.ends})
+				found = append(found, sample{a.text + b.text, a.starts || b.starts, a.ends || b.ends, a.open || b.open})
 			}
 		}
 	}

@@ -1068,6 +1068,7 @@ import (
 )
 
 type Form struct{ Avatar *web.Upload }
+type Profile struct{ Avatar string }
 
 func generate(context.Context) error { return nil }
 type Bill struct{ Total numeric.Decimal }
@@ -1075,6 +1076,7 @@ type Bill struct{ Total numeric.Decimal }
 var (
 	_      = redis.From
 	form   Form
+	profile Profile
 	client *laraveltest.Client
 	due    date.Date
 	image  []byte

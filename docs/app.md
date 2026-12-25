@@ -894,7 +894,7 @@ Browsers refuse a credentialed response that is open to `*`. `middleware.HandleC
 </tbody>
 </table>
 
-A missing `^` is reported for a pattern of a domain alone, such as `example\.com$`, which `https://evil-example.com` matches.
+A missing `^` is reported for a pattern of a domain without a subdomain, such as `example\.com$`, which `https://evil-example.com` matches. The report tells you to start it with `^https?://([^/]+\.)?`, which lets in the domain and its subdomains, with a group around a pattern of several. It says what is wrong and no more when each change that it knows would leave out an origin that the pattern allows now.
 
 ## When it stays silent
 
@@ -1652,6 +1652,34 @@ func bootstrap() laravel.Options {
 
 </td>
 <td>The middleware is added only sometimes, as on a developer's machine.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func open(m *laravel.Middleware) {
+	m.Replace(middleware.HandleCORS{AllowCredentials: true})
+}
+```
+
+</td>
+<td>The function may be called only sometimes. A function that the package itself gives to <code>laravel.Options.Middleware</code> is read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`\w+\.com$`),
+		}})
+	}}
+}
+```
+
+</td>
+<td>The pattern lets in domains that nobody lists.</td>
 </tr>
 <tr>
 <td>

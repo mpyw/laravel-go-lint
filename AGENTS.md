@@ -110,7 +110,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/route/reads` | The parameters that a function reads of its request, itself or in a function that it calls, but for those that it can do without |
 | `internal/route/pathvalue` | Which functions read a parameter of a request, and an analyzer that finds, across packages, those that set one, for handlers and for the callbacks of channels |
 | `internal/route/params` | The check of the parameters that `urls.Route` and the functions like it are given, and the names of those that a call gives |
-| `internal/route/signature` | An analyzer that finds, across packages, the signed links to named routes and whether anything verifies a signature, and reports each link in package `main` when nothing does. A test compares what verifies with the framework's source |
+| `internal/route/guard` | What may guard a route: a middleware that may refuse a visitor, on the route, its router, or one that a function is given. When it can't tell, the route is guarded |
+| `internal/route/signature` | An analyzer that finds, across packages, the signed links to named routes and whether anything verifies a signature, and reports each link in package `main` when nothing does, but for those of a route that a middleware may guard. A test compares what verifies with the framework's source |
 | `internal/route/named` | An analyzer that finds, across packages, the named routes that an application registers, and the calls that build their URLs, and reports a call that leaves out a parameter that its route needs, at the call or at the route |
 | `internal/queue/jobtype` | The methods of a job's, a workflow's, an event's, or a command's type as the framework finds them: in the method set of the exact type. It also says how to change a method, at the type that declares it |
 | `internal/queue/dispatch` | Which calls and lists give the framework a job or a workflow, and the type of each |

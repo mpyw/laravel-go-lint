@@ -428,7 +428,7 @@ The application boots with these. `routing.In` without values accepts no paramet
 
 `Prefix`, `Middleware`, and `Domain` give a derived router, and leave the first as it was. `Group` only calls its function with that router. So a route that the function registers on the outer router has none of them: a page behind `auth.Authenticate{}` answers a guest, at a path without the prefix. No request fails for it. The report is in our words, and code in a test has none.
 
-Register the route on the group's router. A route that is meant to be open belongs outside the `Group`. `Redirect`, `PermanentRedirect`, and `Fallback` may stand on the outer router, and have no report.
+Register the route on the group's router. A route that is meant to be open belongs outside the `Group`. `Redirect`, `PermanentRedirect`, and `Fallback` may stand on the outer router, and have no report. Nor has a route that adds a middleware of the group's itself, as in `route.Get("/users", show).Middleware(auth.Authenticate{})`.
 
 <table>
 <thead>
@@ -930,7 +930,7 @@ To silence a wrong report on a function that another one calls, give the functio
 
 `urls.SignedRoute` only adds a signature to the URL. `middleware.ValidateSignature` on the route, or `r.HasValidSignature` in its handler, has to check it. Without either, anyone changes the ID in the link, and the route answers. The report is in our words.
 
-`routeurl` reports it when the whole program verifies no signature at all: it has no `ValidateSignature`, `HasValidSignature`, `urls.Verify`, or `auth.VerifyEmail`, no `workflow.Accept` or `workflow.Routes`, and no text `"signature"`. One check anywhere keeps it silent, so a route that lacks its check beside one that has it isn't found. The report is in package `main`, at the call, or at the `main` function for a call of another package.
+`routeurl` reports it when the whole program verifies no signature at all: it has no `ValidateSignature`, `HasValidSignature`, `urls.Verify`, or `auth.VerifyEmail`, no `workflow.Accept` or `workflow.Routes`, and no text or tag of its module with the word `signature`. One check anywhere keeps it silent, so a route that lacks its check beside one that has it isn't found. A route has no report either when a middleware that may refuse a visitor is on it or its groups, such as `auth.Authenticate` or one of your own. The report is in package `main`, at the call, or at the `main` function for a call of another package.
 
 <table>
 <thead>

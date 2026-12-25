@@ -6,7 +6,10 @@ package cors
 import (
 	"regexp"
 
+	"go.laravel.com"
+	"go.laravel.com/config"
 	"go.laravel.com/middleware"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
@@ -34,7 +37,35 @@ var Cases = []Case{
 		}})
 	},
 	func(s *web.Stack) {
-		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{regexp.MustCompile(`example\.com$`)}}) // want `this pattern also matches the origin of another site, such as https://evil-example\.com, since no \^ starts its match: write \^https\?://\(\[\^/\]\+\\\.\)\?example\\\.com\$`
+		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{regexp.MustCompile(`example\.com$`)}}) // want `this pattern also matches the origin of another site, such as https://evil-example\.com, since no \^ starts its match: write \^https\?://\(\[\^/\]\+\\\.\)\?example\\\.com\$$`
+	},
+	func(s *web.Stack) {
+		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			// The dot is any character, and the pattern allows a port.
+			regexp.MustCompile(`example.com`),                    // want `such as https://evil-example\.com, since no \^ starts its match: write \^https\?://\(\[\^/\]\+\\\.\)\?example\\\.com\(:\\d\+\)\?\$$`
+			regexp.MustCompile(`(example\.com|example\.org)$`),   // want `such as https://evil-example\.com, since no \^ starts its match: start it with \^https\?://\(\[\^/\]\+\\\.\)\?$`
+			regexp.MustCompile(`example\.com(:\d+)?$`),           // want `such as https://evil-example\.com, since no \^ starts its match: start it with \^https\?://\(\[\^/\]\+\\\.\)\?$`
+			regexp.MustCompile(`example\.com$|example\.org$`),    // want `such as https://evil-example\.com, since no \^ starts its match: put it in a group, and write \^https\?://\(\[\^/\]\+\\\.\)\? before that$`
+			regexp.MustCompile(`example\.com$|^https://a\.org$`), // want `such as https://evil-example\.com, since no \^ starts its match: start it with \^https\?://\(\[\^/\]\+\\\.\)\?$`
+		}})
+	},
+	func(s *web.Stack) {
+		// Each of these also has a branch that the start would break.
+		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`^https://a\.org$|example\.com$`),    // want `such as https://evil-example\.com, since no \^ starts its match$`
+			regexp.MustCompile(`://example\.org$|example\.com$`),    // want `such as https://evil-example\.com, since no \^ starts its match$`
+			regexp.MustCompile(`\.example\.org$|example\.com$`),     // want `such as https://evil-example\.com, since no \^ starts its match$`
+			regexp.MustCompile(`-app\.example\.org$|example\.com$`), // want `such as https://evil-example\.com, since no \^ starts its match$`
+		}})
+	},
+	func(s *web.Stack) {
+		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
+			regexp.MustCompile(`^https://a\.com|https://b\.com$`),  // want `such as https://a\.com\.evil\.test, since no \$ ends its match: put it in a group, and end that with \$, or with \(:\\d\+\)\?\$ to allow any port$`
+			regexp.MustCompile(`^https://a\.com$|^https://b\.com`), // want `such as https://b\.com\.evil\.test, since no \$ ends its match: end it with \$, or with \(:\\d\+\)\?\$ to allow any port$`
+			// A $ at the end is a text here, or comes after any other.
+			regexp.MustCompile(`^\Qhttps://a.com`),  // want `such as https://a\.com\.evil\.test, since no \$ ends its match$`
+			regexp.MustCompile(`^https://a\.com.*`), // want `such as https://a\.coma\.evil\.test, since no \$ ends its match$`
+		}})
 	},
 	func(s *web.Stack) {
 		s.Replace(middleware.HandleCORS{AllowedOriginPatterns: []*regexp.Regexp{
@@ -49,3 +80,12 @@ var Cases = []Case{
 		s.Replace(middleware.HandleCORS{AllowCredentials: true}) // want `any site may call these paths with the visitor's cookies and read the answers, since AllowCredentials is set and no origin is listed: list the origins in AllowedOrigins, or remove AllowCredentials`
 	},
 }
+
+// Options names a declared function for the application to call.
+var Options = laravel.Options{Middleware: open}
+
+func open(m *laravel.Middleware, _ *config.Config) {
+	m.Replace(middleware.HandleCORS{AllowCredentials: true}) // want `any site may call these paths with the visitor's cookies`
+}
+
+var _ = routing.New().Middleware(middleware.HandleCORS{AllowCredentials: true}) // want `any site may call these paths with the visitor's cookies`

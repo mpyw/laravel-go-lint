@@ -6,6 +6,7 @@ import (
 	"context"
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/routing"
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
@@ -43,4 +44,13 @@ func Other(ctx context.Context, name string) {
 	urls.SignedRoute(ctx, name, "user", 1)
 	urls.SignedRoute(ctx, "admin.dashboard")
 	urls.TemporarySignedURL(ctx, "/unsubscribe/1", time.Hour, nil)
+	urls.SignedRoute(ctx, "account", "user", 1)
+}
+
+// Members registers a route that a guest can't reach, whatever the link says, so
+// that a link to it has no report.
+func Members(route *routing.Router) {
+	route.Middleware(auth.Authenticate{}).Group(func(members *routing.Router) {
+		members.Get("/account/{user}", ok).Name("account")
+	})
 }

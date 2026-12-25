@@ -10,7 +10,10 @@ import (
 	"slices"
 	"strings"
 
+	"go.laravel.com/cache"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
 	"go.laravel.com/storage"
 	"go.laravel.com/str"
 	"go.laravel.com/web"
@@ -64,8 +67,6 @@ func Disks(ctx context.Context, photo *web.Upload, id string, disk *storage.Disk
 	built, _ := public.Build(cfg)
 	photo.StoreAs(ctx, built, "avatars", photo.Name)
 	photo.StoreAs(ctx, replaced, "avatars", photo.Name)
-	disk.Put(ctx, photo.Name, nil)
-	(*storage.Disk).Put(public, ctx, photo.Name, nil)
 }
 
 // Changing stores under a variable that is set again.
@@ -278,6 +279,99 @@ func Listing(ctx context.Context, photo *web.Upload) {
 	use2 := []string{photo.Name}
 	use(use2)
 	photo.StoreAs(ctx, storage.Use("public"), "avatars", photo.Name)
+}
+
+// Put writes what the code made of an upload, which Upload.Store can't.
+func Put(ctx context.Context, photo *web.Upload, small []byte) {
+	at := path.Join("avatars", photo.Name)
+	storage.Put(ctx, at, small)
+	storage.WriteStream(ctx, at, bytes.NewReader(small))
+	storage.Use("public").Put(ctx, at, small)
+	replaced.WriteStream(ctx, at, bytes.NewReader(small))
+}
+
+// Tabled, Modeled, Created, Inserted, Kept, Statted, Moved, Deleted, and Locked
+// give the name to the framework first, which may find what has it already.
+func Tabled(ctx context.Context, photo *web.Upload) error {
+	taken, err := db.Table("docs").Where("name", "=", photo.Name).Exists(ctx)
+	if err != nil || taken {
+		return err
+	}
+	_, err = photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+
+	return err
+}
+
+func Modeled(ctx context.Context, photo *web.Upload) error {
+	taken, err := model.Query[Doc]().WhereEq("name", photo.Name).Exists(ctx)
+	if err != nil || taken {
+		return err
+	}
+	_, err = photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+
+	return err
+}
+
+func Created(ctx context.Context, photo *web.Upload) error {
+	// The table has a unique index on the name.
+	if err := model.Create(ctx, &Doc{Name: photo.Name}); err != nil {
+		return err
+	}
+	_, err := photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+
+	return err
+}
+
+func Inserted(ctx context.Context, photo *web.Upload) error {
+	if err := db.Table("docs").Insert(ctx, db.Values{"name": photo.Name}); err != nil {
+		return err
+	}
+	_, err := photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+
+	return err
+}
+
+func Kept(ctx context.Context, photo *web.Upload) error {
+	doc := &Doc{Name: photo.Name}
+	if err := model.Create(ctx, doc); err != nil {
+		return err
+	}
+	_, err := photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+
+	return err
+}
+
+func Statted(ctx context.Context, photo *web.Upload) error {
+	public := storage.Use("public")
+	if _, err := public.Stat(ctx, "docs/"+photo.Name); err == nil {
+		return nil
+	}
+	_, err := photo.StoreAs(ctx, public, "docs", photo.Name)
+
+	return err
+}
+
+func Moved(ctx context.Context, photo *web.Upload, id string) {
+	public := storage.Use("public")
+	public.Move(ctx, "docs/"+photo.Name, "old/"+id)
+	photo.StoreAs(ctx, public, "docs", photo.Name)
+}
+
+func Deleted(ctx context.Context, photo *web.Upload) {
+	storage.Delete(ctx, "docs/"+photo.Name)
+	photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+}
+
+func Locked(ctx context.Context, photo *web.Upload) {
+	added, _ := cache.Add(ctx, "docs/"+photo.Name, true, 0)
+	use(added)
+	photo.StoreAs(ctx, storage.Use("public"), "docs", photo.Name)
+}
+
+// Doc is a row of a stored file.
+type Doc struct {
+	ID   int64
+	Name string
 }
 
 func Selected(ctx context.Context, photo *web.Upload) {

@@ -18,7 +18,8 @@ var (
 func pattern() *regexp.Regexp { return preview }
 
 // Right has settings that let in what they say, or that the code doesn't show.
-func Right(s *web.Stack, m *laravel.Middleware, debug bool, credentials bool, cfg []*regexp.Regexp) {
+// It is a literal, since a declared function has no report of its own.
+var Right = func(s *web.Stack, m *laravel.Middleware, debug bool, credentials bool, cfg []*regexp.Regexp) {
 	s.Replace(middleware.HandleCORS{})
 	s.Replace(middleware.HandleCORS{AllowedOrigins: []string{"*"}})
 	s.Replace(middleware.HandleCORS{AllowCredentials: false})
@@ -46,6 +47,9 @@ func Right(s *web.Stack, m *laravel.Middleware, debug bool, credentials bool, cf
 		pattern(),
 		regexp.MustCompile(preview.String()),
 		must(`https://.*\.example\.com`),
+		// Domains that nobody lists, by a class.
+		regexp.MustCompile(`\w+\.com$`),
+		regexp.MustCompile(`example\.org$|[a-z]+\.com$`),
 		// No origin is matched, or too many ways lead through it.
 		regexp.MustCompile(`(`),
 		regexp.MustCompile(`[^\x00-\x{10FFFF}]`),
@@ -55,6 +59,7 @@ func Right(s *web.Stack, m *laravel.Middleware, debug bool, credentials bool, cf
 		// advice would not help.
 		regexp.MustCompile(`^https://app\.example\.com.*$`),
 		regexp.MustCompile(`^.*example\.com$`),
+		regexp.MustCompile(`^(https?://[^/]+)?example\.com$`),
 	}})
 	// Every origin is allowed, so that no pattern is asked.
 	s.Replace(middleware.HandleCORS{AllowedOrigins: []string{"*"}, AllowedOriginPatterns: []*regexp.Regexp{regexp.MustCompile(`https://.*\.example\.com`)}})
@@ -92,9 +97,14 @@ func Literals(add func(func(s *web.Stack))) {
 }
 
 // Guarded leaves before it opens the application, but on a developer's machine.
-func Guarded(s *web.Stack, local bool) {
+var Guarded = func(s *web.Stack, local bool) {
 	if !local {
 		return
 	}
 	s.Replace(middleware.HandleCORS{AllowCredentials: true})
+}
+
+// Helper may be called on a developer's machine only.
+func Helper(m *laravel.Middleware) {
+	m.Replace(middleware.HandleCORS{AllowCredentials: true})
 }

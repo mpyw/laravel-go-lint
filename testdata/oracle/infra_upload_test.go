@@ -2,6 +2,7 @@ package oracle_test
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"go.laravel.com"
@@ -17,6 +19,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/routing"
+	"go.laravel.com/storage"
 	"go.laravel.com/web"
 
 	"example.com/app/infra/uploadname"
@@ -24,8 +27,8 @@ import (
 
 // TestAnotherUploadOfTheNameOverwritesTheFile runs each case of package uploadname
 // in two requests, each with an upload called me.txt. The two disks must then
-// hold one file, with what the second request wrote. uploadname.Right and the
-// functions beside it aren't here: the analyzer is silent.
+// hold one file, with what the second request wrote. Most functions of
+// right.go, where the analyzer is silent, aren't here.
 func TestAnotherUploadOfTheNameOverwritesTheFile(t *testing.T) {
 	for _, c := range uploadname.Cases {
 		file, start, end := linesOf(t, c)
@@ -37,68 +40,121 @@ func TestAnotherUploadOfTheNameOverwritesTheFile(t *testing.T) {
 			if wants != 1 {
 				t.Fatalf("%d wants", wants)
 			}
-			cfg := appConfig()
-			roots := []string{t.TempDir(), t.TempDir()}
-			cfg.Filesystems = config.Filesystems{Default: "local", Disks: map[string]config.Disk{
-				"local":  config.LocalDisk{Root: roots[0]},
-				"public": config.LocalDisk{Root: roots[1]},
-			}}
-			app, err := laravel.New(laravel.Options{
-				Config:  cfg,
-				Drivers: []db.Driver{sqlite.Driver},
-				Logger:  slog.New(slog.DiscardHandler),
-				Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
-					route.Post("/", func(r *web.Request) *web.Response {
-						form, err := r.Bind[struct {
-							Avatar *web.Upload `json:"avatar"`
-						}]()
-						if err != nil {
-							return web.Fail(err)
-						}
-						if _, err := c(r, form.Avatar); err != nil {
-							return web.Fail(err)
-						}
-
-						return web.NoContent()
-					})
-				}},
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { _ = app.Close() })
-
-			// stored are the contents of the files of the two disks.
-			stored := func(content string) []string {
-				recorder := httptest.NewRecorder()
-				app.ServeHTTP(recorder, namedUpload(t, content))
-				if recorder.Code != http.StatusNoContent {
-					t.Fatalf("the status is %d: %s", recorder.Code, recorder.Body)
-				}
-				var found []string
-				for _, root := range roots {
-					err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-						if err != nil || entry.IsDir() {
-							return err
-						}
-						data, err := os.ReadFile(path)
-						found = append(found, string(data))
-
-						return err
-					})
-					if err != nil {
-						t.Fatal(err)
-					}
-				}
-
-				return found
-			}
+			stored := storing(t, c)
 			first := stored("first")
 			second := stored("second")
 			if len(first) != 1 || len(second) != 1 || first[0] == second[0] {
 				t.Errorf("the disks hold %q, and then %q", first, second)
 			}
 		})
+	}
+}
+
+// TestAnUploadThatIsLookedUpKeepsTheFile runs functions that give the name to the
+// framework before they store, which have no report. The first file must stay.
+func TestAnUploadThatIsLookedUpKeepsTheFile(t *testing.T) {
+	for name, keep := range map[string]func(context.Context, *web.Upload) error{
+		"Tabled": uploadname.Tabled, "Modeled": uploadname.Modeled, "Created": uploadname.Created,
+		"Inserted": uploadname.Inserted, "Kept": uploadname.Kept, "Statted": uploadname.Statted,
+		"Moved": func(ctx context.Context, photo *web.Upload) error {
+			uploadname.Moved(ctx, photo, "1")
+
+			return nil
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			stored := storing(t, func(ctx context.Context, photo *web.Upload) (string, error) {
+				if _, err := db.Exec(ctx, "create table if not exists docs (id integer primary key, name text unique)"); err != nil {
+					t.Fatal(err)
+				}
+				// Each request begins with the row of the file that is there.
+				if there, _ := storage.Exists(ctx, "docs/me.txt"); there {
+					t.Fatal("the file is on another disk")
+				}
+				there, err := storage.Use("public").Exists(ctx, "docs/me.txt")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := db.Exec(ctx, "delete from docs"); err != nil {
+					t.Fatal(err)
+				}
+				if there {
+					if err := db.Table("docs").Insert(ctx, db.Values{"name": photo.Name}); err != nil {
+						t.Fatal(err)
+					}
+				}
+				// The second request may be refused by the unique index.
+				_ = keep(ctx, photo)
+
+				return "", nil
+			})
+			first := stored("first")
+			second := stored("second")
+			if len(first) != 1 || !slices.Contains(second, first[0]) {
+				t.Errorf("the disks hold %q, and then %q", first, second)
+			}
+		})
+	}
+}
+
+// storing gives a function that sends an upload with a content to a route that
+// runs c, and returns the contents of the files of two disks.
+func storing(t *testing.T, c uploadname.Case) func(content string) []string {
+	t.Helper()
+	cfg := appConfig()
+	roots := []string{t.TempDir(), t.TempDir()}
+	cfg.Filesystems = config.Filesystems{Default: "local", Disks: map[string]config.Disk{
+		"local":  config.LocalDisk{Root: roots[0]},
+		"public": config.LocalDisk{Root: roots[1]},
+	}}
+	app, err := laravel.New(laravel.Options{
+		Config:  cfg,
+		Drivers: []db.Driver{sqlite.Driver},
+		Logger:  slog.New(slog.DiscardHandler),
+		Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
+			route.Post("/", func(r *web.Request) *web.Response {
+				form, err := r.Bind[struct {
+					Avatar *web.Upload `json:"avatar"`
+				}]()
+				if err != nil {
+					return web.Fail(err)
+				}
+				if _, err := c(r, form.Avatar); err != nil {
+					return web.Fail(err)
+				}
+
+				return web.NoContent()
+			})
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.Close() })
+
+	return func(content string) []string {
+		recorder := httptest.NewRecorder()
+		app.ServeHTTP(recorder, namedUpload(t, content))
+		if recorder.Code != http.StatusNoContent {
+			t.Fatalf("the status is %d: %s", recorder.Code, recorder.Body)
+		}
+		var found []string
+		for _, root := range roots {
+			err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+				if err != nil || entry.IsDir() {
+					return err
+				}
+				data, err := os.ReadFile(path)
+				found = append(found, string(data))
+
+				return err
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		return found
 	}
 }
 

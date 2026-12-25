@@ -2,6 +2,7 @@ package oracle_test
 
 import (
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
@@ -23,8 +24,9 @@ func TestARouteOutsideItsGroupIsNotGuarded(t *testing.T) {
 			for line := start; line <= end; line++ {
 				wants += len(wantsAt(t, file, line))
 			}
-			if wants == 0 {
-				t.Error("no want")
+			// A route with the guard of its own has no report.
+			if (wants == 0) != (c.Status == http.StatusUnauthorized) {
+				t.Error("no want, or one too many")
 			}
 			route := routing.New()
 			c.Routes(route)

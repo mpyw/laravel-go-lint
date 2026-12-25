@@ -14,7 +14,7 @@ Storage paths, decimal numbers, cache locks, Redis clients, durations, dropped H
 
 ## What it reports
 
-In the examples, `r` is the `*web.Request` of a handler, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, `prices` is a list of them, `due` is a `date.Date`, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
+In the examples, `r` is the `*web.Request` of a handler, `profile` is a row with the path of an avatar, `client` is a test's `*laraveltest.Client`, `form.Avatar` is an upload, `order.Total` and `invoice.Total` are each a `numeric.Decimal`, `prices` is a list of them, `due` is a `date.Date`, `generate` is a function that needs a lock, and `team`, `name`, and `id` are variables.
 
 Each example of a report is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -201,7 +201,7 @@ A path of constants and other values has a report when it is wrong whatever the 
 
 #### An upload under the visitor's name
 
-A visitor chooses the name of an uploaded file. `StoreAs`, `Put`, and `WriteStream` overwrite what is at the path, so two uploads called `me.jpg` share one file, and anyone replaces another's by sending its name. On a public disk, a file called `me.html` is served from your origin. `Store` makes a random name. No call fails, and the report is in our words.
+A visitor chooses the name of an uploaded file. `StoreAs` overwrites what is at the path, so two uploads called `me.jpg` share one file, and anyone replaces another's by sending its name. On a public disk, a file called `me.html` is served from your origin. `Store` makes a random name and returns the path, so keep that path where the code kept the name. No call fails, and the report is in our words.
 
 <table>
 <thead>
@@ -215,11 +215,12 @@ A visitor chooses the name of an uploaded file. `StoreAs`, `Put`, and `WriteStre
  form, _ := r.Bind[Form]()
  disk := storage.Use("public")
 -_, _ = form.Avatar.StoreAs(r, disk, "avatars", form.Avatar.Name)
-+_, _ = form.Avatar.Store(r, disk, "avatars")
+-profile.Avatar = "avatars/" + form.Avatar.Name
++profile.Avatar, _ = form.Avatar.Store(r, disk, "avatars")
 ```
 
 </td>
-<td><code>another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name</code></td>
+<td><code>another upload with the same name overwrites this file, since the visitor chooses the name: call Upload.Store, which makes a random name, and keep the path that it returns</code></td>
 </tr>
 </tbody>
 </table>
@@ -719,7 +720,18 @@ if form.Avatar.Name == "logo.png" {
 ```
 
 </td>
-<td>The code asks something of the name, so it may let in only the names that it means to replace. A name that reaches other code, or a map or a list, counts as asked about.</td>
+<td>The code asks something of the name, so it may let in only the names that it means to replace. A name that reaches other code, a query, a model, a disk, or a record before the call counts as asked about.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, _ := r.Bind[Form]()
+_ = storage.Put(r, "avatars/"+form.Avatar.Name, image)
+```
+
+</td>
+<td>The code may write a smaller image that it made, and <code>Store</code> writes the upload as it came. Two uploads of one name share this file too, so put <code>str.Random(40)</code> in the path instead.</td>
 </tr>
 <tr>
 <td>
