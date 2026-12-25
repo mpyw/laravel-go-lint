@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, slackaction.Analyzer, "example.com/app/event/clicked", "example.com/app/event/clicked/served", "example.com/app/event/clicked/empty", "example.com/app/event/clicked/unread/changed", "example.com/app/event/clicked/unread/mixed", "example.com/app/event/clicked/unread/computed", "example.com/app/event/clicked/unread/called", "example.com/app/event/clicked/unread/assigned")
+	analysistest.Run(t, dir, slackaction.Analyzer, "example.com/app/event/clicked", "example.com/app/event/clicked/routed", "example.com/app/event/clicked/empty", "example.com/app/event/clicked/unread/changed", "example.com/app/event/clicked/unread/mixed", "example.com/app/event/clicked/unread/computed", "example.com/app/event/clicked/unread/called", "example.com/app/event/clicked/unread/assigned")
 }

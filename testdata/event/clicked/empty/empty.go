@@ -9,8 +9,10 @@ import (
 )
 
 // Elements are the buttons.
-var Elements = []slack.Element{
-	slack.Button{Label: "Refund", Action: actions.Refund{ID: 1}}, // want `^a click on this button or menu does nothing, since no list of the application has actions\.Refund`
+func Elements() []slack.Element {
+	return []slack.Element{
+		slack.Button{Label: "Refund", Action: actions.Refund{ID: 1}}, // want `^a click on this button or menu does nothing, since no list of the application has actions\.Refund`
+	}
 }
 
 // Options lists nothing.

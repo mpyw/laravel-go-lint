@@ -1,5 +1,5 @@
-// Package served gives an application its packages, and no actions.
-package served
+// Package routed gives an application its packages, and no actions.
+package routed
 
 import (
 	"go.laravel.com"
