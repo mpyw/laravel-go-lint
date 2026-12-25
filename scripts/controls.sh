@@ -11580,6 +11580,31 @@ control --in-place "a close that the oracle sees has no want" testdata/infra/clo
     's/(redis\.From\(ctx\)\.Close\(\) \},) +\/\/ want [^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAClosedClientFailsEveryLaterCommand ./oracle'
 
+# The PreferredLocale of a recipient, in the notification analyzer.
+control "a method that the sender calls is reported" internal/event/locale/locale.go \
+    's/jobtype\.Called\(pass, method\) \|\| //' \
+    go test -count=1 ./notification
+control "a method that its own package calls is reported" internal/event/locale/locale.go \
+    's/ \|\| elsewhere\[method\]//; s/elsewhere := pass[^\n]*/$&\n\t_ = elsewhere/' \
+    go test -count=1 ./notification
+control "a chain with Locale is reported" internal/event/locale/locale.go \
+    's/if locale\(c\) \{/if locale(c) \&\& c == call {/' \
+    go test -count=1 ./notification
+control "a chain after To with Locale is reported" internal/event/locale/locale.go \
+    's/if locale\(n\) \{\n\t\t\t\treturn true/if locale(n) {\n\t\t\t\treturn false/' \
+    go test -count=1 ./notification
+control "a pointer receiver is wrong" internal/event/locale/locale.go \
+    's/addressed := jobtype\.Addressed\(t\)/addressed := t/' \
+    go test -count=1 ./notification
+control "a slice of SendAll is one recipient" internal/event/locale/locale.go \
+    's/all \|\| call\.Ellipsis\.IsValid\(\)/call.Ellipsis.IsValid() \&\& !all/' \
+    go test -count=1 ./notification
+control "a method expression is read" internal/event/locale/locale.go \
+    's/isExpression\(pass\.TypesInfo, call\) \|\| //' \
+    go test -count=1 ./notification
+control "a type is reported at each recipient" internal/event/locale/locale.go \
+    's/if read\.At\(t\) == nil \{/if read.At(t) == nil || true {/' \
+    go test -count=1 ./notification
 # The aiagent and aischema analyzers, and the streams of backgroundctx.
 control "a limit of MaxSteps isn't read" internal/ai/chain/chain.go \
     's/case c\.name\(\) == "MaxSteps" && limit == nil:/case c.name() == "MaxStepz" \&\& limit == nil:/' \

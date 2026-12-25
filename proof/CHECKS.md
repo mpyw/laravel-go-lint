@@ -203,6 +203,8 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 
 [The oracle of `queuedmessage`](../testdata/oracle/queued_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it.
 
+[The oracle of the recipients' languages](../testdata/oracle/locale_test.go) sends each email and notification to a recipient who prefers `es`, in an application whose language is `en`. One with a report must be in `en`, and one without in `es`.
+
 [The oracle of `mailbody`](../testdata/oracle/mail_body_test.go) sends each email with a fake in place of the provider, and with views of its own. One with a report must go out without the body that it writes, and one without must hold it, or the view that stands in for an empty one.
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
