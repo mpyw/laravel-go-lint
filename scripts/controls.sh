@@ -10180,7 +10180,7 @@ control "an agent that isn't known has no tools" internal/ai/subagent/subagent.g
     's/return nil, false\n\}\n\n\/\/ function/return nil, true\n}\n\n\/\/ function/' \
     go test -count=1 ./aiagent
 control "WithOutput drops the tools" internal/ai/subagent/subagent.go \
-    's/return r\.tools\(call\.Args\[0\]\)/return nil, true/' \
+    's/return r\.tools\(call\.Args\[0\]\)/return nil, call != nil/' \
     go test -count=1 ./aiagent
 control "a later tool of one name adds a tool" internal/ai/subagent/subagent.go \
     's/ \&\& r\.stays\(tool, tools\[i\+1:\]\) \{/ \&\& (i >= 0 || r.stays(tool, tools[i+1:])) {/' \
@@ -10189,10 +10189,10 @@ control "a later tool without a known name has another" internal/ai/subagent/sub
     's/name == "" \|\| other == "" \|\| other == name/other != "" \&\& other == name/' \
     go test -count=1 ./aiagent
 control "a tool's methods hide its name" internal/ai/subagent/subagent.go \
-    's/return r\.name\(on\)/return ""/' \
+    's/return r\.name\(on\)/return r.name(on)[:0]/' \
     go test -count=1 ./aiagent
 control "a shortened literal is a fix" internal/ai/subagent/subagent.go \
-    's/!strings\.Contains\(written, "literal\)"\) && !strings\.Contains\(written, "…"\)/written != ""/' \
+    's/!strings\.Contains\(written, "literal\)"\) && !strings\.Contains\(written, "…"\)/!strings.Contains(written, "?")/' \
     go test -count=1 ./aiagent
 control "NeedsApprovalWhen needs approval" internal/ai/subagent/subagent.go \
     's/case "NeedsApprovalWhen":\n\t\t\treturn false/case "NeedsApprovalWhen":\n\t\t\treturn true/' \
