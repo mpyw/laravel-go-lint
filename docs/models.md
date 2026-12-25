@@ -519,7 +519,7 @@ A request sets each field that JSON shows. That includes the ID: `model.Create` 
 
 The client can also set the other columns, such as `is_admin` or `user_id`. Laravel's documentation says never to validate a request into a model. The analyzer reports only the ID, since a form may be meant to have the others.
 
-Read the request into a struct that has only the fields that it may set. When the model has a `Rules` or an `Authorize` method, the struct needs it too.
+Read the request into a struct that has only the fields that it may set. When the model has a `Rules` or an `Authorize` method, the struct needs it too. `r.ValidateInto` and `r.BindInto` empty each field that the request leaves out, the ID too, in a model as in a struct. `r.JSONInto` keeps them, so fill its struct from the model first.
 
 <table>
 <thead>

@@ -82,7 +82,7 @@ var cases = map[bool][]string{
 		`_ = models.Post{DeletedAt: nil}`,
 		`_ = post.DeletedAt == other.DeletedAt`,
 		`now := post.DeletedAt; _ = now`,
-		`_ = -post.DeletedAt.Unix()`,
+		`_ = !seen.DeletedAt.Valid`,
 		`_ = post.Title == "deleted_at" || "deleted_at" != post.Title`,
 		`switch post.Title { case "deleted_at": }`,
 		`type row struct { At *time.Time ` + "`db:\"deleted_at\"`" + ` }`,

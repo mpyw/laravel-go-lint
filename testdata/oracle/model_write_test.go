@@ -131,9 +131,7 @@ func TestARequestChoosesTheIDOfItsModel(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				request := httptest.NewRequest("POST", "/", strings.NewReader(`{"id": 7, "ID": 7, "title": "sent"}`))
-				request.Header.Set("Content-Type", "application/json")
-				if err := c(web.NewRequest(request).WithContext(ctx)); err != nil {
+				if err := c(sent(ctx, `{"id": 7, "ID": 7, "title": "sent"}`)); err != nil {
 					// The rule of a note refuses the ID.
 					if group == "Safe" && rowsOf(t, ctx, "posts", 7) == 0 {
 						return
@@ -156,6 +154,40 @@ func TestARequestChoosesTheIDOfItsModel(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// sent gives a request with a body of JSON.
+func sent(ctx context.Context, body string) *web.Request {
+	request := httptest.NewRequest("POST", "/", strings.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+
+	return web.NewRequest(request).WithContext(ctx)
+}
+
+// TestARequestThatLeavesAFieldOut shows why JSONInto has a fix of its own: it keeps what the
+// model holds, so the struct in its place has to hold it too. ValidateInto empties the
+// field, the ID included, so Save finds no row for a request without one.
+func TestARequestThatLeavesAFieldOut(t *testing.T) {
+	for _, c := range requested.Partial {
+		ctx := writeContext(t)
+		if err := c(sent(ctx, `{"id": 7}`)); err != nil {
+			t.Fatal(err)
+		}
+		if row, err := model.Find[requested.Post](ctx, 1); err != nil || row.Title != "old" {
+			t.Errorf("the row is %+v, with the error %v", row, err)
+		}
+	}
+	ctx := writeContext(t)
+	post, err := model.Find[requested.Post](ctx, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sent(ctx, `{"title": "sent"}`).ValidateInto(&post); err != nil || post.ID != 0 {
+		t.Errorf("the post is %+v, with the error %v", post, err)
+	}
+	if err := model.Save(ctx, &post); err == nil {
+		t.Error("a post without an ID is saved")
 	}
 }
 

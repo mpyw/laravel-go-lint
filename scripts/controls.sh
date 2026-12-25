@@ -7722,7 +7722,7 @@ control --in-place "a value that is lost has no want" testdata/model/held/held.g
     's/ \/\/ want `leaves votes as it is`//' \
     sh -c 'cd testdata && go test -count=1 -run TestUpdateLeavesAValueThatTheModelHolds ./oracle'
 control --in-place "a value that is written has a want" testdata/model/held/held.go \
-    's/(\n\ttitle := form\.Title\n\n\t\treturn model\.Update\(ctx, post, db\.Values\{"title": title\}\))/$1 \/\/ want `leaves`/' \
+    's/(\n\t\ttitle := form\.Title\n\n\t\treturn model\.Update\(ctx, post, db\.Values\{"title": title\}\))/$1 \/\/ want `leaves`/' \
     sh -c 'cd testdata && go test -count=1 -run TestUpdateLeavesAValueThatTheModelHolds ./oracle'
 control "a rule for any field is one for the ID" internal/model/bound/bound.go \
     's/ \&\& names\(decl, "ID"\)//' \
@@ -7772,8 +7772,11 @@ control "any function loads a model" internal/model/bound/bound.go \
 control "the framework changes the ID of a model that it is given" internal/model/bound/bound.go \
     's/skipped\[argument\] = true/skipped[argument] = false/' \
     go test -count=1 ./modelwrite
+control "JSONInto empties a field that a request leaves out" internal/model/bound/bound.go \
+    's/if fn\.Name\(\) == "JSONInto"/if fn.Name() == ""/' \
+    go test -count=1 ./modelwrite
 control "the parent of a stored model is stored" internal/model/bound/bound.go \
-    's/ \&\& at\.model == i/ \&\& at.model >= 0/' \
+    's/ \&\& at\.model == i/ \&\& (at.model == i || i >= 0)/' \
     go test -count=1 ./modelwrite
 control "a model that is stored before the request is read is stored after" internal/model/bound/bound.go \
     's/ok \&\& after \&\& at\.model/ok \&\& at.model/' \
@@ -7809,7 +7812,7 @@ control "a delete that two imports know of is two" internal/model/trash/trash.go
     's/if !seen\[d\.Place\] \{/if !seen[d.Place] || true {/' \
     go test -count=1 ./internal/model/trash
 control "the user can change the code of another module" internal/model/trash/trash.go \
-    's/!hint\.Ours\(pass, types\.NewPackage\(d\.Package, ""\)\) \|\| //' \
+    's/(!hint\.Ours\(pass, types\.NewPackage\(d\.Package, ""\)\)) \|\| /$1 \&\& false || /' \
     go test -count=1 ./internal/model/trash
 control "each delete of a model is reported" internal/model/trash/trash.go \
     's/ \|\| slices\.ContainsFunc\(below\[:i\], same\)//' \

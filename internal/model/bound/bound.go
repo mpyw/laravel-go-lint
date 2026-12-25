@@ -32,8 +32,14 @@ const (
 	framework = "go.laravel.com/"
 	request   = "(*go.laravel.com/web.Request)."
 
-	created = "the request can choose the ID of the row that model.%s stores, since %s reads %q into the %s: read the request into a struct that has only the fields it may set, %sand copy them into a %[4]s"
-	loaded  = "the request can choose the row that model.%s %s, since %s reads %q into the %s that was loaded: read the request into a struct that has only the fields it may set, %sand copy them into the %[5]s"
+	created = "the request can choose the ID of the row that model.%s stores, since %s reads %q into the %s: "
+	loaded  = "the request can choose the row that model.%s %s, since %s reads %q into the %s that was loaded: "
+
+	// The first fix is of a method that empties each field which the request leaves out, as
+	// the new struct does. JSONInto keeps what the model holds there, so its struct has to
+	// hold it too.
+	copied = "read the request into a struct that has only the fields it may set, %sand copy them into %s %s"
+	filled = "read the request into a struct that has only the fields it may set, %sfilled from the %s first, and copy them back"
 )
 
 // A Ruled is a fact of a method of a form, such as Rules, that names an ID. It may refuse
@@ -156,11 +162,15 @@ func wordsOf(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) string {
 		return ""
 	}
 	name, model := strings.TrimPrefix(writer, "go.laravel.com/model."), modelOf(v.Type())
-	if fresh {
-		return schema.TypeWords(created, name, fn.Name(), key.name, model, key.moved(model))
+	words, article := schema.TypeWords(created, name, fn.Name(), key.name, model), "a"
+	if !fresh {
+		words, article = schema.TypeWords(loaded, name, writers[writer].does, fn.Name(), key.name, model), "the"
+	}
+	if fn.Name() == "JSONInto" {
+		return words + schema.TypeWords(filled, key.moved(model), model)
 	}
 
-	return schema.TypeWords(loaded, name, writers[writer].does, fn.Name(), key.name, model, key.moved(model))
+	return words + schema.TypeWords(copied, key.moved(model), article, model)
 }
 
 // given finds the variable that call reads the request into, and whether it holds a new

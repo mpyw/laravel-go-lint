@@ -129,19 +129,19 @@ var Created = []Case{
 	},
 	func(r *web.Request) error {
 		post := new(Post)
-		if err := r.JSONInto(post); err != nil { // want `since JSONInto reads "id"`
+		if err := r.JSONInto(post); err != nil { // want `since JSONInto reads "id" into the requested\.Post: read the request into a struct that has only the fields it may set, filled from the requested\.Post first, and copy them back$`
 			return err
 		}
 
 		return model.Create(r, post)
 	},
 	func(r *web.Request) error {
-		post, err := r.Bind[Post]() // want `since Bind reads "id"`
-		if err != nil {
+		var post Post
+		if err := r.BindInto(&post); err != nil { // want `since BindInto reads "id"`
 			return err
 		}
 		_ = web.JSON(&post)
-		err = model.Create(r, &post)
+		err := model.Create(r, &post)
 		post, _ = model.Find[Post](r, 1)
 
 		return err
@@ -235,6 +235,24 @@ var Loaded = []Case{
 		}
 
 		return model.Delete(r, &post)
+	},
+}
+
+// Partial are the cases of a request without a title, which has to stay as it is.
+var Partial = []Case{
+	// The fix of the last case of Loaded, but for the delete.
+	func(r *web.Request) error {
+		post, err := model.Find[Post](r, 1)
+		if err != nil {
+			return err
+		}
+		form := StorePost{Title: post.Title}
+		if err := r.JSONInto(&form); err != nil {
+			return err
+		}
+		post.Title = form.Title
+
+		return model.Save(r, &post)
 	},
 }
 
