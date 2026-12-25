@@ -206,41 +206,29 @@ func TestAnIndexOnAMissingColumnFailsOnSQLite(t *testing.T) {
 }
 
 // TestASeederWithTheNameOfAnotherNeverRuns runs db:seed with each list of package
-// seeded. A list with a want has a seeder that is reported, so fewer functions run than
-// the list has entries.
+// seeded, and with each function that registers a package's. A list with a want has a
+// seeder that is reported, so fewer functions run than the list has entries.
 func TestASeederWithTheNameOfAnotherNeverRuns(t *testing.T) {
-	for name, c := range map[string]struct {
+	both := map[string]int{"users": 1, "teams": 1}
+	for _, c := range []struct {
+		name string
 		list []laravel.Seeder
 		// ran are the runs of each function.
 		ran map[string]int
 	}{
-		"All":      {lists.All, map[string]int{"users": 1, "teams": 1}},
-		"Twice":    {lists.Twice, map[string]int{"users": 1}},
-		"Literals": {lists.Literals, map[string]int{"first": 1}},
-		"Methods":  {lists.Methods, map[string]int{"a": 1}},
-		"Options":  {lists.Options.Seeders, map[string]int{"shared": 1}},
-		"Fixed":    {lists.Fixed, map[string]int{"users": 1, "teams": 1}},
+		{"All", lists.All, both},
+		{"Twice", lists.Twice, map[string]int{"users": 1}},
+		{"Literals", lists.Literals, map[string]int{"first": 1}},
+		{"Methods", lists.Methods, map[string]int{"a": 1}},
+		{"Options", lists.Options.Seeders, map[string]int{"shared": 1}},
+		{"Fixed", lists.Fixed, both},
 	} {
-		t.Run(name, func(t *testing.T) {
-			clear(lists.Ran)
-			cfg := config.Default()
-			cfg.App.Env = config.Local
-			cfg.App.Key = crypt.GenerateKey(cfg.App.Cipher)
-			cfg.App.BasePath = t.TempDir()
-			_, cfg.Database.URL = openFile(t)
-			application, err := laravel.New(laravel.Options{Config: cfg, Drivers: []db.Driver{sqlite.Driver}, Seeders: c.list})
-			if err != nil {
-				t.Fatal(err)
+		t.Run(c.name, func(t *testing.T) {
+			ran := seeding(t, laravel.Options{Seeders: c.list})
+			if !maps.Equal(ran, c.ran) {
+				t.Errorf("db:seed runs %v, not %v", ran, c.ran)
 			}
-			t.Cleanup(func() { _ = application.Close() })
-			var out bytes.Buffer
-			if err := application.Call(t.Context(), console.New(nil, &out, &out), "db:seed"); err != nil {
-				t.Fatalf("%v: %s", err, &out)
-			}
-			if !maps.Equal(lists.Ran, c.ran) {
-				t.Errorf("db:seed runs %v, not %v", lists.Ran, c.ran)
-			}
-			file, lines := listLines(t, "../database/seeded/seeded.go", name)
+			file, lines := listLines(t, "../database/seeded/seeded.go", c.name)
 			reported := 0
 			for _, line := range lines {
 				reported += len(wantsAt(t, file, line))
@@ -254,4 +242,44 @@ func TestASeederWithTheNameOfAnotherNeverRuns(t *testing.T) {
 			}
 		})
 	}
+	for _, register := range []registering{lists.Register, lists.RegisterList} {
+		file, line := placeOf(register)
+		t.Run(fmt.Sprint(line), func(t *testing.T) {
+			if ran := seeding(t, laravel.Options{Packages: []laravel.Package{register}}); !maps.Equal(ran, map[string]int{"users": 1}) {
+				t.Errorf("db:seed runs %v, not only users", ran)
+			}
+			if len(wantsAt(t, file, line)) != 1 {
+				t.Error("the later seeder has no want")
+			}
+		})
+	}
+}
+
+// A registering is a package that is only what it registers.
+type registering func(app *laravel.Registrar)
+
+func (r registering) Register(app *laravel.Registrar) error { r(app); return nil }
+
+// seeding runs db:seed on an application with the options, and gives the runs of each
+// function of package seeded.
+func seeding(t *testing.T, options laravel.Options) map[string]int {
+	t.Helper()
+	clear(lists.Ran)
+	cfg := config.Default()
+	cfg.App.Env = config.Local
+	cfg.App.Key = crypt.GenerateKey(cfg.App.Cipher)
+	cfg.App.BasePath = t.TempDir()
+	_, cfg.Database.URL = openFile(t)
+	options.Config, options.Drivers = cfg, []db.Driver{sqlite.Driver}
+	application, err := laravel.New(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = application.Close() })
+	var out bytes.Buffer
+	if err := application.Call(t.Context(), console.New(nil, &out, &out), "db:seed"); err != nil {
+		t.Fatalf("%v: %s", err, &out)
+	}
+
+	return lists.Ran
 }

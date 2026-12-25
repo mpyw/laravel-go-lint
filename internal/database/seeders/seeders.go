@@ -25,9 +25,13 @@ const (
 	remove = "remove it, as the earlier one runs the same function"
 )
 
+// registrar is the receiver of the method that registers a package's seeders
+// (laravel/package.go:229).
+const registrar = "(*go.laravel.com.Registrar)"
+
 // Run reports the seeders of each list that is written out as the value of a
-// variable of the package, or as the Seeders of a laravel.Options or a
-// laravel.Package.
+// variable of the package or as the Seeders of a laravel.Options, and of those that a
+// package gives Registrar.Seeders in one call.
 func Run(pass *analysis.Pass) {
 	used := used(pass)
 	for _, set := range pass.TypesInfo.InitOrder {
@@ -38,9 +42,18 @@ func Run(pass *analysis.Pass) {
 	}
 	for _, file := range pass.Files {
 		ast.Inspect(file, func(n ast.Node) bool {
-			if kv, ok := n.(*ast.KeyValueExpr); ok {
-				if id, ok := kv.Key.(*ast.Ident); ok && id.Name == "Seeders" {
-					list(pass, kv.Value)
+			switch n := n.(type) {
+			case *ast.KeyValueExpr:
+				if id, ok := n.Key.(*ast.Ident); ok && id.Name == "Seeders" {
+					list(pass, n.Value)
+				}
+			case *ast.CallExpr:
+				switch c := call.Of(pass.TypesInfo, n); {
+				case c.Owner != registrar || c.Name != "Seeders":
+				case c.Spread():
+					list(pass, c.Args[0])
+				default:
+					entries(pass, c.Args)
 				}
 			}
 
@@ -61,15 +74,19 @@ func used(pass *analysis.Pass) map[types.Object]bool {
 	return used
 }
 
-// list reports the seeders of e that have the name of an earlier one, when e is a
-// []laravel.Seeder that is written out.
+// list reads the seeders of e when it is a []laravel.Seeder that is written out.
 func list(pass *analysis.Pass, e ast.Expr) {
 	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
 	if !ok || types.TypeString(pass.TypesInfo.TypeOf(lit).Underlying(), nil) != "[]go.laravel.com.Seeder" {
 		return
 	}
+	entries(pass, lit.Elts)
+}
+
+// entries reports the seeders among elts that have the name of an earlier one.
+func entries(pass *analysis.Pass, elts []ast.Expr) {
 	runs := map[string]ast.Expr{}
-	for _, elt := range lit.Elts {
+	for _, elt := range elts {
 		// An element with an index, or in a variable, isn't read.
 		entry, ok := elt.(*ast.CompositeLit)
 		if !ok {

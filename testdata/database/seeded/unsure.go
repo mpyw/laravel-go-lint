@@ -38,6 +38,19 @@ func Choose(big bool) laravel.Seeder {
 	return chosen[0]
 }
 
+// A registry isn't the framework's.
+type registry struct{}
+
+func (registry) Seeders(...laravel.Seeder) {}
+
+func (registry) Migrations(...laravel.Seeder) {}
+
+func register(r registry, app *laravel.Registrar) {
+	r.Seeders(laravel.Seeder{Name: "users", Run: users}, laravel.Seeder{Name: "users", Run: teams})
+	app.Seeders()
+	app.Seeders(Kept...)
+}
+
 // A form has a field of the same name.
 type form struct {
 	Seeders []struct {

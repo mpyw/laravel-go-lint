@@ -722,8 +722,8 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 | The default of a column, as in `table.Integer("seats").Default(180)` | The blueprint of `schema.Create` and `schema.Alter`, and of `db`'s `SchemaBuilder` | `Create` or `Alter` returns an error, and runs no SQL, so the migration fails |
 | A call that the blueprint refuses on every database, such as `table.Enum("status")` | The same | The same |
 | An entry of a migration list, as in `var All = []db.Migration{{Name: "…"}}` | A package's variable `All` | `migrate` and `migrate:status` return an error, and no migration runs |
-| A column's place in a new table, as in `table.String("slug").After("id")` | The blueprint of `schema.Create` | MySQL and MariaDB refuse the table. SQLite and PostgreSQL ignore the place |
-| An index built with `Online` | A migration that runs in a transaction | PostgreSQL refuses the index. The other databases ignore `Online` |
+| A column's place in a new table, as in `table.String("slug").After("id")` | The blueprint of `schema.Create` | MySQL and MariaDB refuse the table. On SQLite and PostgreSQL, the place does nothing |
+| An index built with `Online` | A migration that runs in a transaction | PostgreSQL refuses the index. On the other databases, `Online` does nothing |
 | A seeder with the name of an earlier one | A list of `laravel.Seeder` | It never runs, with no message |
 | A migration file that isn't in `All` | `database/migrations` | `migrate` skips it, with no message. Only `migrate:status` warns of it |
 
@@ -933,7 +933,7 @@ An `Enum` and a `Fixed` are checked wherever the blueprint comes from. The other
 </tbody>
 </table>
 
-The report is at the method, and in our words. MySQL's own error is of a syntax near ``after `id` ``.
+The report is at the method, and in our words. MySQL's own error is of a syntax near ``after `id` ``. The analyzer doesn't know your database, so an application that never runs on MySQL or MariaDB gets the report too. There, `After` and `First` do nothing in any table, and you can remove them.
 
 #### An index built online in a transaction
 
@@ -996,10 +996,15 @@ The report is at the method, and in our words. MySQL's own error is of a syntax 
 </tbody>
 </table>
 
-The report is at `Online`, and in our words. When the migration does more than to build this index, the report says to move the index to a migration of its own, since the rest of it would lose its transaction.
+The report is at `Online`, and in our words. When the migration does more than to build this index, the report says to move the index to a migration of its own, since the rest of it would lose its transaction. So it does for several indexes: when the second build fails, the first index stays, and the migration can't run again.
+
+The analyzer doesn't know your database. An application that never runs on PostgreSQL gets the report too, and `Online` does nothing there: remove it instead.
 
 > [!WARNING]
-> A migration without a transaction that fails halfway starts from the top the next time. A failed build leaves an invalid index behind, so drop it before you build it, with `drop index concurrently if exists posts_slug_index`.
+> Move an index only out of a migration that hasn't run yet. Where the old migration has run, as on MySQL or SQLite, the index is there already, and the new migration fails since it builds it a second time.
+
+> [!WARNING]
+> A migration without a transaction that fails halfway starts from the top the next time. A failed build leaves an invalid index behind, so drop it before you run `migrate` again. `drop index concurrently if exists posts_slug_index` does that. Run it by hand, not in the migration, since only PostgreSQL has this statement.
 
 #### Seeders with one name
 
@@ -1027,7 +1032,7 @@ The report is at `Online`, and in our words. When the migration does more than t
 </tbody>
 </table>
 
-The report is at the later seeder, and in our words. When both run the same function, it says to remove the later one. The list is the value of a package's variable, or the `Seeders` of a `laravel.Options` or a `laravel.Package`.
+The report is at the later seeder, and in our words. When both run the same function, it says to remove the later one. The list is the value of a package's variable, the `Seeders` of a `laravel.Options`, or what a package gives one call of its `laravel.Registrar`, as in `app.Seeders(users, teams)`, where each is written out.
 
 #### The list of migrations
 

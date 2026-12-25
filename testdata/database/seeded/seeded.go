@@ -51,6 +51,22 @@ var (
 	Fixed = []laravel.Seeder{{Name: "users", Run: users}, {Name: "teams", Run: teams}}
 )
 
+// Register registers a package's seeders.
+func Register(app *laravel.Registrar) {
+	app.Seeders(
+		laravel.Seeder{Name: "users", Run: users},
+		laravel.Seeder{Name: "users", Run: teams}, // want "^this seeder never runs, since an earlier one in the list has the name `users` too: give it a name of its own$"
+	)
+}
+
+// RegisterList registers those of a list.
+func RegisterList(app *laravel.Registrar) {
+	app.Seeders([]laravel.Seeder{
+		{Name: "users", Run: users},
+		{Name: "users", Run: teams}, // want "^this seeder never runs, since an earlier one in the list has the name `users` too: give it a name of its own$"
+	}...)
+}
+
 type table string
 
 func (t table) seed(context.Context) error { Ran[string(t)]++; return nil }

@@ -4075,13 +4075,52 @@ control "an index of a new table needs Online" internal/database/online/online.g
     's/case c\.Name == "Create":/case c.Name == "":/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a migration that does more loses its transaction" internal/database/online/online.go \
-    's/returns\(body, n\) && //' \
+    's/r\.only\(body, n\) && //' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a table that changes in more ways loses its transaction" internal/database/online/online.go \
-    's/returns\(body, n\) && len\(define\.Body\.List\) == 1/returns(body, n)/' \
+    's/ && r\.one\(define\):/:/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a result in parentheses is another one" internal/database/online/online.go \
     's/return ast\.Unparen\(e\) == alter/return e == alter/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any if of a migration checks its table" internal/database/online/online.go \
+    's/ \|\| !is\(set\.Rhs\[0\]\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an if without a call checks a table" internal/database/online/online.go \
+    's/if !ok \|\| !is\(set/if !is(set/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what runs in an else keeps its transaction" internal/database/online/online.go \
+    's/ \|\| first\.Else != nil//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what runs after a check keeps its transaction" internal/database/online/online.go \
+    's/ \|\| len\(body\.List\) != 2//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what runs when an index is built keeps its transaction" internal/database/online/online.go \
+    's/ \|\| cond\.Op != token\.NEQ//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration returns nil whatever it returns" internal/database/online/online.go \
+    's/ && null\(last\.Results\[0\]\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a return without a value returns nil" internal/database/online/online.go \
+    's/len\(last\.Results\) == 1 && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "two statements build one index" internal/database/online/online.go \
+    's/if len\(define\.Body\.List\) != 1 \{/if len(define.Body.List) == 0 {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a loop builds one index" internal/database/online/online.go \
+    's/(define\.Body\.List\[0\]\.\(\*ast\.ExprStmt\)\n\tif !ok \{\n\t\treturn) false/$1 true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a call that is given two indexes builds one" internal/database/online/online.go \
+    's/(call\.Start\(r\.pass\.TypesInfo, stmt\.X\)\n\n\treturn) ok/$1 ok || true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method called Seeders registers seeders" internal/database/seeders/seeders.go \
+    's/c\.Owner != registrar \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a package registers its seeders with any method" internal/database/seeders/seeders.go \
+    's/"\(\*go\.laravel\.com\.Registrar\)"/"(*go.laravel.com.App)"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list given to Seeders is a seeder" internal/database/seeders/seeders.go \
+    's/case c\.Spread\(\):/case c.Spread() \&\& false:/' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "an index of a blueprint that the function replaces is built" internal/database/online/online.go \
     's/define\.Body, blueprint\) \{/define.Body, blueprint) \&\& false {/' \

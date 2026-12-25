@@ -12,6 +12,7 @@ package online
 import (
 	"go/ast"
 	"go/constant"
+	"go/token"
 	"go/types"
 	"slices"
 
@@ -132,7 +133,7 @@ func (r reader) function(typ *ast.FuncType, body *ast.BlockStmt, migration strin
 			switch {
 			case c.Name == "Create":
 				fix = plain
-			case returns(body, n) && len(define.Body.List) == 1:
+			case r.only(body, n) && r.one(define):
 				fix = outside + migration
 			}
 			r.indexes(define, fix)
@@ -158,11 +159,45 @@ func (r reader) asks(body *ast.BlockStmt) bool {
 	return found
 }
 
-// returns reports whether all that body does is to return what alter returns.
-func returns(body *ast.BlockStmt, alter *ast.CallExpr) bool {
-	ret, ok := body.List[0].(*ast.ReturnStmt)
+// only reports whether body does nothing but alter and to return its error, written
+// as return alter or as if err := alter; err != nil { ... } and return nil.
+func (r reader) only(body *ast.BlockStmt, alter *ast.CallExpr) bool {
+	is := func(e ast.Expr) bool { return ast.Unparen(e) == alter }
+	null := func(e ast.Expr) bool { return r.pass.TypesInfo.Types[e].IsNil() }
+	switch first := body.List[0].(type) {
+	case *ast.ReturnStmt:
+		return slices.ContainsFunc(first.Results, is)
+	case *ast.IfStmt:
+		set, ok := first.Init.(*ast.AssignStmt)
+		if !ok || !is(set.Rhs[0]) || first.Else != nil || len(body.List) != 2 {
+			return false
+		}
+		cond, ok := ast.Unparen(first.Cond).(*ast.BinaryExpr)
+		if !ok || cond.Op != token.NEQ || !null(cond.Y) {
+			return false
+		}
+		last, ok := body.List[1].(*ast.ReturnStmt)
 
-	return ok && slices.ContainsFunc(ret.Results, func(e ast.Expr) bool { return ast.Unparen(e) == alter })
+		return ok && len(last.Results) == 1 && null(last.Results[0])
+	}
+
+	return false
+}
+
+// one reports whether define, the function that Alter calls with its blueprint, does
+// nothing but add one index. A second build that fails leaves the first index in
+// place, and then the migration can't run again.
+func (r reader) one(define *ast.FuncLit) bool {
+	if len(define.Body.List) != 1 {
+		return false
+	}
+	stmt, ok := define.Body.List[0].(*ast.ExprStmt)
+	if !ok {
+		return false
+	}
+	_, ok = call.Start(r.pass.TypesInfo, stmt.X)
+
+	return ok
 }
 
 // indexes reports each index that define, the function that Create or Alter calls
