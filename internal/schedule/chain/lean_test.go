@@ -8,20 +8,17 @@
 package chain
 
 import (
-	"encoding/json"
 	"fmt"
-	"math/rand/v2"
-	"os"
-	"path/filepath"
-	"regexp"
-	"strconv"
+	"strings"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/analysistest"
 	"golang.org/x/tools/go/analysis/passes/inspect"
+	"pgregory.net/rapid"
 
+	"github.com/mpyw/laravel-go-lint/internal/generated"
 	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 var diffAnalyzer = &analysis.Analyzer{
@@ -39,80 +36,42 @@ var diffAnalyzer = &analysis.Analyzer{
 // at the same call, with the same task name and problem. It type-checks
 // the framework, and runs none of it.
 func TestScheduleAgreesWithLean(t *testing.T) {
-	const packages, chains = 60, 50
-	r := rand.New(rand.NewPCG(21, 22))
-	dir := t.TempDir()
-	for _, f := range []string{"go.mod", "go.sum"} {
-		b, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", f))
-		if err != nil {
-			t.Fatal(err)
+	model := leanmodel.Start(t)
+	imports := generated.Load(t, "context", "time", "go.laravel.com/schedule")
+	seen, counts := map[string]int{}, map[string]int{}
+	chains := rapid.Custom(func(t *rapid.T) genChain { return gen{random.From(t), false, seen}.chain() })
+	random.Check(t, 3000, func(t *rapid.T) {
+		c := chains.Draw(t, "chain")
+		var report *struct {
+			Call    int         `json:"call"`
+			Name    string      `json:"name"`
+			Problem leanProblem `json:"problem"`
 		}
-		if err := os.WriteFile(filepath.Join(dir, f), b, 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	var sources [][][]string
-	var requests []map[string]any
-	seen := map[string]int{}
-	for i := range packages {
-		g := gen{r: r, jobPkg: fmt.Sprintf("w%d", i), seen: seen}
-		var pkg [][]string
-		for range chains {
-			lines, request := g.chain()
-			request["fn"] = "scheduleAnalyze"
-			pkg = append(pkg, lines)
-			requests = append(requests, request)
-		}
-		sources = append(sources, pkg)
-	}
-	answers := leanmodel.Ask(t, requests)
-	counts := map[string]int{}
-	var patterns []string
-	for i, pkg := range sources {
-		name := fmt.Sprintf("w%d", i)
-		src := genSource(name, pkg, func(c, call int) string {
-			var report *struct {
-				Call    int         `json:"call"`
-				Name    string      `json:"name"`
-				Problem leanProblem `json:"problem"`
+		model.Ask(t, map[string]any{"fn": "scheduleAnalyze", "ctor": c.ctor, "methods": c.methods}, &report)
+		reports := generated.Reports(t, diffAnalyzer, imports.Check(t, "example.com/app/w0", genSource(c)))
+		if report == nil {
+			counts["silent"]++
+			if len(reports) > 0 {
+				t.Errorf("the analyzer reports %v, but the Lean model nothing", reports)
 			}
-			if err := json.Unmarshal(answers[i*chains+c], &report); err != nil {
-				t.Fatal(err)
-			}
-			if call == 0 {
-				switch {
-				case report == nil:
-					counts["silent"]++
-				case !report.Problem.inField():
-					counts[report.Problem.Kind]++
-				default:
-					counts[fmt.Sprintf("%s %d", report.Problem.Kind, report.Problem.Field)]++
-				}
-				if report != nil && report.Call > 1 {
-					counts["later call"]++
-				}
-			}
-			if report == nil || report.Call != call {
-				return ""
-			}
-			msg := fmt.Sprintf(taskFormat, report.Name, report.Problem.problem().message())
 
-			// The model has no hints, which follow the framework's words.
-			return " // want " + strconv.Quote("^"+regexp.QuoteMeta(msg)+`( \(.+\))?$`)
-		})
-		if err := os.MkdirAll(filepath.Join(dir, name), 0o700); err != nil {
-			t.Fatal(err)
+			return
 		}
-		if err := os.WriteFile(filepath.Join(dir, name, name+".go"), []byte(src), 0o600); err != nil {
-			t.Fatal(err)
+		want := fmt.Sprintf(taskFormat, report.Name, report.Problem.problem().message())
+		got := reports[report.Call+1]
+		// The model has no hints, which follow the framework's words.
+		if len(reports) != 1 || len(got) != 1 || got[0] != want && !strings.HasPrefix(got[0], want+" (") {
+			t.Errorf("the analyzer reports %v, but the Lean model %q on line %d", reports, want, report.Call+1)
 		}
-		patterns = append(patterns, "example.com/app/"+name)
-	}
-	for _, result := range analysistest.Run(t, dir, diffAnalyzer, patterns...) {
-		for _, err := range result.Pass.TypeErrors {
-			t.Errorf("%s: %v", result.Pass.Pkg.Path(), err)
+		kind := report.Problem.Kind
+		if report.Problem.inField() {
+			kind = fmt.Sprintf("%s %d", kind, report.Problem.Field)
 		}
-	}
+		counts[kind]++
+		if report.Call > 1 {
+			counts["later call"]++
+		}
+	})
 	t.Logf("reports: %v", counts)
 	// A generator that drifts so that a problem is never reported would
 	// pass while comparing too little: each kind in each field it can be

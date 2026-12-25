@@ -1,12 +1,14 @@
 package shadow
 
 import (
-	"math/rand/v2"
 	"reflect"
 	"strings"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
+	"pgregory.net/rapid"
+
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // A driver keeps only the facts that an analyzer lists.
@@ -36,15 +38,9 @@ func matches(pattern, name string) bool {
 // TestCoversIsWhatEachNameShows compares covers with the names of random patterns. The
 // part z is in no pattern, so a name with it shows that a text doesn't match any part.
 func TestCoversIsWhatEachNameShows(t *testing.T) {
-	r := rand.New(rand.NewPCG(1, 2))
-	some := func(parts ...string) string {
-		chosen := make([]string, 1+r.IntN(3))
-		for i := range chosen {
-			chosen[i] = parts[r.IntN(len(parts))]
-		}
-
-		return strings.Join(chosen, ".")
-	}
+	patterns := rapid.Map(rapid.SliceOfN(rapid.SampledFrom([]string{"a", "b", "{x}", "{y}"}), 1, 3), func(parts []string) string {
+		return strings.Join(parts, ".")
+	})
 	var names []string
 	for _, a := range []string{"", ".a", ".b", ".z"} {
 		for _, b := range []string{"", ".a", ".b", ".z"} {
@@ -54,8 +50,8 @@ func TestCoversIsWhatEachNameShows(t *testing.T) {
 		}
 	}
 	covered := 0
-	for range 2000 {
-		a, b := some("a", "b", "{x}", "{y}"), some("a", "b", "{x}", "{y}")
+	random.Check(t, 2000, func(t *rapid.T) {
+		a, b := patterns.Draw(t, "a"), patterns.Draw(t, "b")
 		want := true
 		for _, name := range names {
 			want = want && (!matches(b, name) || matches(a, name))
@@ -66,7 +62,8 @@ func TestCoversIsWhatEachNameShows(t *testing.T) {
 		if want {
 			covered++
 		}
-	}
+	})
+	t.Logf("%d of the pairs are covered", covered)
 	if covered < 100 {
 		t.Errorf("only %d of the pairs are covered", covered)
 	}

@@ -12,7 +12,10 @@ import (
 	"slices"
 	"testing"
 
+	"pgregory.net/rapid"
+
 	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // encodeWorld numbers the types inside a type, as the Lean model's World.
@@ -113,38 +116,39 @@ func (w *encodeWorld) failure(way []int) *Failure {
 // types of testdata and on generated ones: the same path, type, and reason.
 func TestFindAgreesWithLean(t *testing.T) {
 	counts := map[string]int{}
-	var requests []map[string]any
-	var worlds []*encodeWorld
-	var roots []string
-	for seed := range uint64(10) {
-		names, found := encodeModule(t, t.TempDir(), seed)
-		for i, root := range found {
+	model, imports := leanmodel.Start(t), encodeImports(t)
+	compare := func(t rapid.TB, p shapesPackage) {
+		for i, root := range p.types {
 			w := &encodeWorld{}
 			w.number(root)
-			worlds, roots = append(worlds, w), append(roots, names[i])
-			requests = append(requests, map[string]any{"fn": "encodeFind", "types": w.nodes, "steps": 1000})
+			var answer json.RawMessage
+			model.Ask(t, map[string]any{"fn": "encodeFind", "types": w.nodes, "steps": 1000}, &answer)
+			var way []int
+			var want *Failure
+			kind := "clean"
+			if string(answer) != `"clean"` {
+				if err := json.Unmarshal(answer, &way); err != nil {
+					t.Fatalf("the Lean model's walk of %s ends with %s", p.names[i], answer)
+				}
+				want = w.failure(way)
+				kind = "found"
+				if len(way) > 1 {
+					kind = "found inside"
+				}
+			}
+			counts[kind]++
+			got := Find(root)
+			if (got == nil) != (want == nil) || got != nil && (got.path != want.path || got.reason != want.reason || !types.Identical(got.typ, want.typ)) {
+				t.Errorf("Find gives %+v for %s, but the Lean model %+v", got, p.names[i], want)
+			}
 		}
 	}
-	for i, answer := range leanmodel.Ask(t, requests) {
-		var way []int
-		var want *Failure
-		kind := "clean"
-		if string(answer) != `"clean"` {
-			if err := json.Unmarshal(answer, &way); err != nil {
-				t.Fatalf("the Lean model's walk of %s ends with %s", roots[i], answer)
-			}
-			want = worlds[i].failure(way)
-			kind = "found"
-			if len(way) > 1 {
-				kind = "found inside"
-			}
-		}
-		counts[kind]++
-		got := Find(worlds[i].types[0])
-		if (got == nil) != (want == nil) || got != nil && (got.path != want.path || got.reason != want.reason || !types.Identical(got.typ, want.typ)) {
-			t.Errorf("Find gives %+v for %s, but the Lean model %+v", got, roots[i], want)
-		}
+	compare(t, shapes(t, imports, ""))
+	if t.Failed() {
+		return
 	}
+	packages := rapid.Custom(func(r *rapid.T) shapesPackage { return shapes(t, imports, encodeTypes(random.From(r))) })
+	random.Check(t, 10*generatedPackages, func(t *rapid.T) { compare(t, packages.Draw(t, "package")) })
 	t.Logf("outcomes: %v", counts)
 	for _, kind := range []string{"clean", "found", "found inside"} {
 		if counts[kind] < 100 {
