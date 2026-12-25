@@ -18,7 +18,9 @@ import (
 	"github.com/mpyw/laravel-go-lint/consolecommand"
 	"github.com/mpyw/laravel-go-lint/consolemarkup"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
+	"github.com/mpyw/laravel-go-lint/dateformat"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
+	"github.com/mpyw/laravel-go-lint/dbnotfound"
 	"github.com/mpyw/laravel-go-lint/dbquery"
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
 	"github.com/mpyw/laravel-go-lint/durationunit"
@@ -50,6 +52,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/sharedwrite"
 	"github.com/mpyw/laravel-go-lint/slackaction"
 	"github.com/mpyw/laravel-go-lint/storagepath"
+	"github.com/mpyw/laravel-go-lint/translation"
 	"github.com/mpyw/laravel-go-lint/userpassword"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
@@ -70,6 +73,7 @@ var All = []*analysis.Analyzer{
 	dbquery.Analyzer,
 	dbmigrate.Analyzer,
 	dbtransaction.Analyzer,
+	dbnotfound.Analyzer,
 	routetable.Analyzer,
 	builderresult.Analyzer,
 	routeurl.Analyzer,
@@ -93,6 +97,7 @@ var All = []*analysis.Analyzer{
 	broadcastchannel.Analyzer,
 	storagepath.Analyzer,
 	numeric.Analyzer,
+	dateformat.Analyzer,
 	httpresult.Analyzer,
 	searchmodel.Analyzer,
 	searchquery.Analyzer,
@@ -112,4 +117,5 @@ var All = []*analysis.Analyzer{
 	sessionvalue.Analyzer,
 	aiagent.Analyzer,
 	aischema.Analyzer,
+	translation.Analyzer,
 }

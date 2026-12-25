@@ -79,6 +79,15 @@ var Cases = []func(r *web.Request) error{
 		return (*web.Request).JSONInto(r, &form) // want `^Request\.JSONInto never runs the Authorize method of unasked\.Tagged\[string\], since it only reads the input: call Request\.ValidateInto, which runs the method before it reads the input$`
 	},
 
+	// This one takes a method that validates another form as a value.
+	func(r *web.Request) error {
+		read := (r.Validate[Bare])
+		_, _ = read()
+		_ = (r.ValidateInto)(&Bare{})
+		_, err := r.Bind[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method before it reads the input$`
+		return err
+	},
+
 	// This one validates another form, calls a method of this one that takes no request, and
 	// gives it to functions that ask nothing of it.
 	func(r *web.Request) error {

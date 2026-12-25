@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, aiagent.Analyzer, "example.com/app/ai/settings", "example.com/app/ai/subagent")
+	analysistest.Run(t, dir, aiagent.Analyzer, "example.com/app/ai/settings", "example.com/app/ai/subagent", "example.com/app/ai/limits")
 }

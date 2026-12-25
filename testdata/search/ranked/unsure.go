@@ -61,11 +61,16 @@ func Unsure(ctx context.Context, on, off bool, column, terms string, values url.
 	search.Query[models.Post](Values{values}.Get("q")).Semantic().Get(ctx)
 	search.Query[models.Post]((url.Values).Get(values, "q")).Semantic().Get(ctx)
 	search.Query[models.Post](Filter{Q: "go"}.Q).Semantic().Get(ctx)
-	var from loader
-	loaded, _ := from.load[Filter]()
-	search.Query[models.Post](loaded.Q).Semantic().Get(ctx)
 	search.Query[models.Post]("go" + column).Semantic().Get(ctx)
 }
+
+// loads searches for terms that another method than web.Request's Query gives.
+func loads(ctx context.Context, from loader) {
+	loaded, _ := from.load[Filter]()
+	search.Query[models.Post](loaded.Q).Semantic().Get(ctx)
+}
+
+var _ = loads
 
 // generic searches a model that isn't known.
 func generic[T any](ctx context.Context) ([]T, error) {

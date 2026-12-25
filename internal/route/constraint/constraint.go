@@ -2,8 +2,9 @@
 // stop the application from booting: one that the Where of a route puts on a
 // parameter that the route is certain to lack, for which
 // (*routing.Router).Handler returns an error, and a pattern of routing.Matches
-// that doesn't compile, for which Matches panics. Line numbers are those of
-// go.laravel.com v0.5.0.
+// that doesn't compile, for which Matches panics. It also reports a
+// routing.In without values, with which the application boots and answers 404.
+// Line numbers are those of go.laravel.com v0.5.0.
 //
 // The Where of a router isn't read. It applies to the routes that have the
 // parameter, and leaves the others alone (routing/constraint.go:98-101).
@@ -34,6 +35,9 @@ func Run(pass *analysis.Pass, whole table.Whole) {
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
 		problem := ""
+		if at := valueless(pass, call); at != nil {
+			pass.ReportRangef(at, "each request that this constraint checks gets a 404, since routing.In is given no values: give it the values that it accepts")
+		}
 		if name, route := registration.RouteMethod(pass.TypesInfo, call); name == "Where" {
 			problem = restricted(pass, whole, route, call.Args[0])
 		} else if fn := typeutil.StaticCallee(pass.TypesInfo, call); fn != nil && fn.FullName() == "go.laravel.com/routing.Matches" {
@@ -43,6 +47,28 @@ func Run(pass *analysis.Pass, whole table.Whole) {
 			pass.ReportRangef(call.Args[0], "%s", problem)
 		}
 	})
+}
+
+// valueless is the call of routing.In without values that call, a Where of a
+// route or of a router, is given, or nil. It accepts no parameter
+// (routing/constraint.go:77-81). A test may ask for that.
+func valueless(pass *analysis.Pass, call *ast.CallExpr) *ast.CallExpr {
+	name, _ := registration.RouteMethod(pass.TypesInfo, call)
+	if name == "" {
+		name, _ = registration.RouterMethod(pass.TypesInfo, call)
+	}
+	if name != "Where" || len(call.Args) != 2 || strings.HasSuffix(pass.Fset.Position(call.Pos()).Filename, "_test.go") {
+		return nil
+	}
+	given, ok := ast.Unparen(call.Args[1]).(*ast.CallExpr)
+	if !ok || len(given.Args) != 0 {
+		return nil
+	}
+	if fn := typeutil.StaticCallee(pass.TypesInfo, given); fn == nil || fn.FullName() != "go.laravel.com/routing.In" {
+		return nil
+	}
+
+	return given
 }
 
 // restricted is what the framework says of a route whose Where names a

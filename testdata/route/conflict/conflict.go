@@ -113,7 +113,7 @@ var Methods = []table.Case{
 		route.Any("/a", home)
 		route.Match([]string{http.MethodPut, http.MethodPatch}, "/a", home)
 		route.Fallback(home)
-		route.Fallback(home)
+		route.Prefix("/other").Fallback(home)
 	},
 	func(route *routing.Router) {
 		route.Any("/a", home)

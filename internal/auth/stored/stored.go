@@ -4,6 +4,7 @@ package stored
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"reflect"
@@ -17,6 +18,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
+	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
 const (
@@ -264,7 +266,7 @@ func (f *function) given(write *ast.CallExpr, arg ast.Expr, field *types.Var) (s
 		return set{}, false
 	}
 
-	return s, !f.escapes(v, write.Pos()) && !f.updated(v, write.Pos())
+	return s, !f.escapes(v, write.Pos()) && !f.updated(v, write.Pos(), field)
 }
 
 // A replacement assigns a variable as a whole. Its value is nil when the assignment doesn't
@@ -282,14 +284,14 @@ func pointer(v *types.Var) bool {
 }
 
 // alias reports whether v points, once it has value, to what another name stands for. A
-// call may give back a pointer that it is given.
+// call may give back a pointer that it is given, and a function literal one that it sees.
 func (f *function) alias(v *types.Var, value ast.Expr) bool {
 	if !pointer(v) || fresh(value) {
 		return false
 	}
 	call, ok := ast.Unparen(value).(*ast.CallExpr)
 
-	return !ok || slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
+	return !ok || f.callee(call) == nil && !f.pass.TypesInfo.Types[call.Fun].IsBuiltin() || slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
 		return types.Identical(f.pass.TypesInfo.TypeOf(arg), v.Type())
 	})
 }
@@ -466,12 +468,45 @@ func (f *function) written(stack []ast.Node) bool {
 	}
 }
 
-// updated reports whether a model.Update of v follows the write, which may replace the
-// password.
-func (f *function) updated(v *types.Var, write token.Pos) bool {
+// updated reports whether a model.Update follows the write that may replace the password of
+// v: one of a model of its type, which another name of v may stand for.
+func (f *function) updated(v *types.Var, write token.Pos, field *types.Var) bool {
 	return slices.ContainsFunc(f.updates, func(call *ast.CallExpr) bool {
-		return call.Pos() > write && f.addressed(call.Args[1]) == v
+		return call.Pos() > write && types.Identical(modelOf(f.pass.TypesInfo.TypeOf(call.Args[1])), modelOf(v.Type())) &&
+			!f.leavesOut(call.Args[2], modelOf(v.Type()), field)
 	})
+}
+
+// leavesOut reports whether an update of values is certain to leave the column of field as it
+// is: they are written out there, with constant keys that don't name it.
+func (f *function) leavesOut(values ast.Expr, model types.Type, field *types.Var) bool {
+	lit, ok := ast.Unparen(values).(*ast.CompositeLit)
+	if !ok {
+		return false
+	}
+	all, _ := schema.ColumnFields(model)
+	columns := slices.DeleteFunc(all, func(c schema.ColumnField) bool { return c.Field.Origin() != field.Origin() })
+
+	return len(columns) > 0 && !slices.ContainsFunc(lit.Elts, func(element ast.Expr) bool {
+		key := f.pass.TypesInfo.Types[element.(*ast.KeyValueExpr).Key].Value
+
+		return key == nil || slices.ContainsFunc(columns, func(c schema.ColumnField) bool {
+			// The key of an embedded struct sets each column of it. A database may take a
+			// column in any case.
+			column, name := strings.ToLower(c.Column), strings.ToLower(constant.StringVal(key))
+
+			return column == name || strings.HasPrefix(column, name+"_")
+		})
+	})
+}
+
+// modelOf gives what t points to, or t itself.
+func modelOf(t types.Type) types.Type {
+	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+		return pointer.Elem()
+	}
+
+	return t
 }
 
 // input reports whether value is a field of a form, which holds what the request sent.

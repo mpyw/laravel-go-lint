@@ -7,6 +7,7 @@ package cursor
 import (
 	"context"
 	"fmt"
+	"log"
 
 	"go.laravel.com"
 	"go.laravel.com/db"
@@ -224,6 +225,18 @@ var Transactions = []Case{
 
 	func(ctx context.Context) error {
 		return db.Transaction(ctx, func(tx context.Context) error {
+			for m, err := range db.Cursor[member](tx, all) {
+				defer func() { log.Print(err) }()
+				if err != nil {
+					return err
+				}
+				return rename(tx, m.ID) // want `a cursor holds the transaction's connection until its loop ends: read the rows with Select or Get first when the loop needs to run queries`
+			}
+			return nil
+		})
+	},
+	func(ctx context.Context) error {
+		return db.Transaction(ctx, func(tx context.Context) error {
 			var last *member
 			for m, err := range db.Cursor[member](tx, all) {
 				if err != nil {
@@ -310,6 +323,16 @@ var Transactions = []Case{
 					continue
 				}
 				return rename(tx, 1)
+			}
+			return nil
+		})
+	},
+	func(ctx context.Context) error {
+		return db.Transaction(ctx, func(tx context.Context) error {
+			for _, err := range db.Cursor[member](tx, "select missing from members") {
+				if func() bool { return err != nil }() {
+					return rename(tx, 1)
+				}
 			}
 			return nil
 		})

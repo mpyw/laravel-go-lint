@@ -2,6 +2,7 @@ package oracle_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -76,7 +77,7 @@ func TestEqualAmountsAreDifferentForGo(t *testing.T) {
 			}
 		})
 	}
-	for _, changed := range equality.Snapshots {
+	for _, changed := range slices.Concat(equality.Snapshots, equality.Later) {
 		file, line := placeOf(changed)
 		t.Run(fmt.Sprintf("Snapshots:%d", line), func(t *testing.T) {
 			defer notePanic(t)
@@ -86,6 +87,22 @@ func TestEqualAmountsAreDifferentForGo(t *testing.T) {
 			held := equality.Line{Name: "a", Amount: numeric.MustParse("12.50")}
 			if changed(held, func(*equality.Line) {}) || !changed(held, func(l *equality.Line) { l.Name = "b" }) {
 				t.Error("the comparison doesn't tell a line that was changed from one that wasn't")
+			}
+		})
+	}
+	for _, repeated := range equality.Repeats {
+		file, line := placeOf(repeated)
+		t.Run(fmt.Sprintf("Repeats:%d", line), func(t *testing.T) {
+			defer notePanic(t)
+			if len(wantsAt(t, file, line)) != 1 {
+				t.Error("no analyzer reports the comparison")
+			}
+			lines := [2]equality.Line{{Amount: numeric.MustParse("12.50")}, {Amount: numeric.MustParse("12.50")}}
+			if repeated(lines) {
+				t.Error("two equal lines are equal, and an analyzer reports the comparison")
+			}
+			if lines[1] = lines[0]; !repeated(lines) {
+				t.Error("a line isn't equal to its copy")
 			}
 		})
 	}

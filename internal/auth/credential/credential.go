@@ -11,6 +11,8 @@ import (
 	"slices"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/mpyw/laravel-go-lint/internal/program"
 )
 
 // The methods of auth.Authenticatable that return a secret.
@@ -66,6 +68,7 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	known := secretive(pass)
 	for _, file := range pass.Files {
 		for _, decl := range file.Decls {
 			method, ok := decl.(*ast.FuncDecl)
@@ -74,7 +77,7 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 			fn := pass.TypesInfo.Defs[method.Name].(*types.Func)
 			if len(method.Recv.List[0].Names) == 0 {
-				if Pointed(fn) {
+				if known && Pointed(fn) {
 					pass.ExportObjectFact(fn, &Sets{})
 				}
 
@@ -87,7 +90,7 @@ func run(pass *analysis.Pass) (any, error) {
 					pass.ExportObjectFact(fn, &Returns{field})
 				}
 			}
-			if pointer {
+			if pointer && known {
 				pass.ExportObjectFact(fn, set(pass.TypesInfo, method, recv))
 			}
 			if fn.Name() == "Rules" {
@@ -108,6 +111,26 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 
 	return facts, nil
+}
+
+// secretive reports whether a package may hold users or forms: whether it imports the
+// framework, or has a method that returns a secret. Each package gets a copy of every fact
+// below it, so one for each pointer method of the standard library would take most of the
+// time of a run. A method without a fact may set any field.
+func secretive(pass *analysis.Pass) bool {
+	if program.Framework(pass.Pkg) {
+		return false
+	}
+	if slices.ContainsFunc(pass.Pkg.Imports(), program.Framework) {
+		return true
+	}
+	for id := range pass.TypesInfo.Defs {
+		if id.Name == Password || id.Name == Token {
+			return true
+		}
+	}
+
+	return false
 }
 
 // Pointed reports whether the method fn has a pointer receiver, by its type or by an alias.

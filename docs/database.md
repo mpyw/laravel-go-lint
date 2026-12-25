@@ -1,12 +1,13 @@
 # Database
 
-The code that uses `go.laravel.com/db` is checked today, by three analyzers. A mistake in any of the things they check compiles.
+The code that uses `go.laravel.com/db` is checked today, by four analyzers. A mistake in any of the things they check compiles.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take, [rows](#rows-that-dbrows-cant-write) that `db.Rows` can't write, a [slice for `in (?)`](#a-slice-bound-to-in-) without `db.In`, [more values than placeholders](#more-values-than-placeholders), and [queries in the loop of a cursor](#queries-in-the-loop-of-a-cursor) |
+| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take, [rows](#rows-that-dbrows-cant-write) that `db.Rows` can't write, a [slice for `in (?)`](#a-slice-bound-to-in-) without `db.In`, [more values than placeholders](#more-values-than-placeholders), [queries in the loop of a cursor](#queries-in-the-loop-of-a-cursor), and an [`or` beside the key of a relationship](#an-or-beside-the-key-of-a-relationship) |
 | [`dbmigrate`](#dbmigrate) | [Defaults of columns](#column-defaults) that a migration can't take, [calls of a blueprint](#calls-that-a-blueprint-refuses) that make it fail, such as an `Enum` without values, wrong [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all) |
 | [`dbtransaction`](#dbtransaction) | Queries that run outside the transaction around them, such as one given the request inside the callback of `db.Transaction` |
+| [`dbnotfound`](#dbnotfound) | [Comparisons with `sql.ErrNoRows`](#a-comparison-with-sqlerrnorows) that a missing row never matches |
 
 ## What it reports
 
@@ -25,6 +26,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 | A slice for `in (?)` | Raw SQL that is a constant | The query fails, or doesn't look for the slice's items |
 | More values than placeholders | Raw SQL that is a constant | SQLite runs the query with other values than the code says, and the others refuse it |
 | A query in the loop of a cursor | A function that runs in a transaction | The query returns an error once the cursor finds a row |
+| A condition joined with `or` | A query that `model.Related` starts | The query reads, updates, or deletes the rows of other parents |
 
 #### Operators
 
@@ -755,6 +757,75 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 > [!TIP]
 > Read the rows first, with `db.Select` or `Get`. For many rows, use `LazyByID` or `ChunkByID`, which read a page at a time and hold nothing between two pages.
 
+#### An `or` beside the key of a relationship
+
+`model.Related` adds the key of the relationship as a plain condition. A condition that `OrWhereEq` or another `Or` method adds is beside it, so the query is "this user's posts with more than 100 votes, or any post called Hello". `Update` and `Delete` change those rows too. In Laravel for PHP, `$user->posts()->where(...)->orWhere(...)` does the same.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ model.Related[Post](&user).
+-	WhereGt("votes", 100).
+-	OrWhereEq("title", "Hello").
++	WhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
++		return q.WhereGt("votes", 100).
++			OrWhereEq("title", "Hello")
++	}).
+ 	Get(ctx)
+```
+
+</td>
+<td><code>OrWhereEq can match rows of other parents, since it joins with or beside the key that model.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ model.Related[Post](&user).
+-	WhereLike("title", "%go%", false).
+-	OrWhereLike("options", "%go%", false).
++	WhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
++		return q.WhereLike("title", "%go%", false).
++			OrWhereLike("options", "%go%", false)
++	}).
+ 	Get(ctx)
+```
+
+</td>
+<td><code>OrWhereLike can match rows of other parents, since it joins with or beside the key that model.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ model.Related[Post](&user).
+ 	WhereGt("votes", 100).
+-	WhereEq("title", "Hello").
+-	OrWhereEq("options", "Hello").
++	WhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
++		return q.WhereEq("title", "Hello").
++			OrWhereEq("options", "Hello")
++	}).
+ 	Get(ctx)
+```
+
+</td>
+<td><code>OrWhereEq can match rows of other parents, since it joins with or beside the key that model.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it</code></td>
+</tr>
+</tbody>
+</table>
+
+> [!WARNING]
+> Put only the alternatives in the group. In the last example, `WhereGt("votes", 100)` is a filter that each post must pass, so it stays outside. With the filter in the group, the query gives the user's posts called Hello with few votes too, and the analyzer says nothing. The same goes for a filter by a tenant, or for published posts.
+
+A query that is meant to reach the rows of other parents starts at `model.Query`, and names the key itself, as in `model.Query[Post]().WhereEq("user_id", user.ID).OrWhereEq("title", "Hello")`.
+
 ### dbmigrate
 
 | What it checks | Where | What a mistake does |
@@ -1254,6 +1325,38 @@ It reads the callbacks of `db.Transaction`, `db.TransactionValue`, and the two `
 > [!NOTE]
 > txbypass reads other libraries too, such as `database/sql` and pgx, which an application may use beside the framework. Its [README](https://github.com/mpyw/txbypass#supported-libraries) lists them. If you run txbypass on its own as well, turn this one off with `laravelgolint -dbtransaction=false ./...`, or each report comes twice. The settings of txbypass, such as `-invokes`, don't reach this analyzer.
 
+### dbnotfound
+
+#### A comparison with `sql.ErrNoRows`
+
+A query of `go.laravel.com/db` or `go.laravel.com/model` that finds no row returns a `*db.NotFoundError`. It matches `sql.ErrNoRows` for `errors.Is`, and isn't equal to it. So `err == sql.ErrNoRows` is never true for a missing row, and `err != sql.ErrNoRows` always is. The code that was meant for a missing row doesn't run. The report is in our words. `db.IsNotFound(err)` is right too.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func nameOf(ctx context.Context, id int64) (string, error) {
+ 	user, err := model.Find[User](ctx, id)
+-	if err == sql.ErrNoRows {
++	if errors.Is(err, sql.ErrNoRows) {
+ 		return "guest", nil
+ 	}
+
+ 	return user.Name, err
+ }
+```
+
+</td>
+<td><code>this never matches a missing row, since model.Find returns a *db.NotFoundError, not sql.ErrNoRows itself: use errors.Is(err, sql.ErrNoRows)</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `dbquery`
@@ -1561,6 +1664,76 @@ db.Transaction(ctx, func(ctx context.Context) error {
 </tbody>
 </table>
 
+For an `or` beside a relationship's key, these have no report:
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+model.Related[Post](&user).OrWhereEq("title", "Hello").Get(ctx)
+```
+
+</td>
+<td>Nothing but the key comes before, so this asks for the user's posts, or those called Hello.</td>
+</tr>
+<tr>
+<td>
+
+```go
+model.Related[Post](&user).
+	WhereGt("votes", 100).
+	OrWhereEq("user_id", id).
+	Get(ctx)
+```
+
+</td>
+<td>It names a key, so it widens on purpose.</td>
+</tr>
+<tr>
+<td>
+
+```go
+model.Related[Post](&user).
+	WhereEq("title", "Hello").
+	OrWhereEq("options", "Hello").
+	WhereEq("user_id", user.ID).
+	Get(ctx)
+```
+
+</td>
+<td>The key is there again after the <code>or</code>, so each row is the user's.</td>
+</tr>
+<tr>
+<td>
+
+```go
+query := model.Related[Post](&user).WhereGt("votes", 100)
+query.OrWhereEq("title", "Hello").Get(ctx)
+```
+
+</td>
+<td>The chain doesn't start at <code>model.Related</code>.</td>
+</tr>
+</tbody>
+</table>
+
+An `Or` method has no report when it, or a later condition of the chain, may be about the key:
+
+| What the condition has | Such as |
+| --- | --- |
+| A column that may be a key | `id`, or one that ends in `_id` or `_uuid` |
+| A column that may hold a user or a group | `owner`, `author`, `team`, or one that ends in `_by` or `_to`, such as `created_by` and `assigned_to` |
+| A value whose name says that it is an ID | `userID`, `auth.ID(ctx)` |
+| A value of a model of the parent's type | `user.Name`, also one that a variable holds |
+| A column, a relationship, or a callback that isn't written in the call | `Scope(published)`, `WhereBelongsTo(&user)` |
+
+Neither has one after `WhereEqIf`, `WhereContainsIf`, or `WhereGroup` alone, which may add nothing, or in a chain with a `JoinOn`, whose join may leave only the parent's rows. A chain that gives a query, such as one kept in a variable or given to a function, has none, since other code may add the key.
+
 On a model's builder, a call with a wrong column or relationship gets only the [`modelcolumn`](models.md#modelcolumn) or [`modelrelation`](models.md#modelrelation) report. The framework panics on that name before it reads the operator, the list, or the embedding. A comparison of an [embedded struct](models.md#modelcolumn) gets only `modelcolumn`'s report too, since it takes no operator but `=`.
 
 A call through an interface isn't read, and neither is one whose arguments are one call of several results, as in `Where(condition())`. On a `model.Builder`, a call that names a column isn't read when the model is an instance of a generic type, such as `Box[int]`, or when the column has a table's name before it and the model's `TableName` doesn't return a constant. `model.FindMany` isn't read either when its model is an instance or a type parameter.
@@ -1577,7 +1750,7 @@ Raw SQL isn't read when it isn't a constant, or when its values are a slice give
 
 In a transaction, a cursor or a query in a variable isn't read, and neither is a query with a context made from the transaction's, such as `db.Concurrent(ctx)`, which waits for the cursor forever. A query in a function literal, in a goroutine, or in a `defer` isn't read, since it may run after the loop. A goroutine in a function that the loop calls is taken for a query of that function, and is reported. When a test in the same package gives a function with such a loop to `db.Transaction`, `go vet` reports the loop in its file, as it reads the package with its tests. Queries of `schema`, of factories, and of `CallSeeder` aren't known, nor is a second loop over `LazyByID` in the first. When the loop uses its error in any way but `if err != nil`, it has no report, since the code after that may run for an error only. A pool with one connection, such as that of `sqlite::memory:`, hangs in such a loop outside a transaction too. That isn't reported, since the configuration decides it.
 
-The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), [`rows`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/rows), [`bound`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/bound), and [`cursor`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/cursor).
+The cases are in [`operator`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/operator), [`list`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/list), [`embedding`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/embedding), [`destination`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/destination), [`write`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/write), [`rows`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/rows), [`bound`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/bound), [`cursor`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/cursor), and [`widened`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/widened).
 
 ### Silent cases of `dbmigrate`
 
@@ -1795,7 +1968,7 @@ func indexPostsSlug(ctx context.Context) error {
 ```
 
 </td>
-<td>The function asks for the database, or whether it is in a transaction, so it may build the index only where it can.</td>
+<td>The function asks for the database, or whether it is in a transaction, itself or with a function of yours, such as <code>isPostgres(ctx)</code>. So it may build the index only where it can.</td>
 </tr>
 <tr>
 <td>
@@ -1965,6 +2138,43 @@ A callback that isn't a function literal isn't read, and neither is a function t
 One report can be wrong: `conn.Within(ctx)` after `conn.Begin`, with the context of the transaction, gives the transaction. Use `tx` there.
 
 The cases are in [`transaction`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/transaction), and the rest in txbypass's own repository.
+
+### Silent cases of `dbnotfound`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func count(ctx context.Context, conn *sql.DB) bool {
+	var total int
+	err := conn.QueryRowContext(ctx, "select count(*) from users").Scan(&total)
+
+	return err == sql.ErrNoRows
+}
+```
+
+</td>
+<td><code>database/sql</code> returns <code>sql.ErrNoRows</code> itself.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func missing(err error) bool { return err == sql.ErrNoRows }
+```
+
+</td>
+<td>Where the error comes from isn't known.</td>
+</tr>
+</tbody>
+</table>
+
+It is silent too on an error that a function of yours returns, on a variable that a function literal shares, on a comparison in a test, and on the error of a function that can't find a row missing, or that runs your code, such as `model.Delete` with its hooks. The cases are in [`missing`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/database/missing).
 
 ## What is still planned
 

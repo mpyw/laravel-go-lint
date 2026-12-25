@@ -4,7 +4,7 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 
 | Analyzer | Reports |
 | --- | --- |
-| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), and [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks |
+| [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks, and [routes that answer nothing](#routes-that-answer-nothing) |
 | [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler or a job makes and doesn't return, such as `queue.Release(time.Minute)` |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
 | [`middlewareexclusion`](#middlewareexclusion) | `Without`, `Remove`, and `Replace` that match no middleware, for a [function literal](#a-function-literal) or a [global middleware](#a-global-middleware) |
@@ -390,6 +390,40 @@ The analyzer follows a router into the functions that it is given to, also those
 > [!NOTE]
 > A package that calls `r.SetPathValue`, as a middleware may, gives a handler parameters that no route has. When the package that gives the routes, or one that it imports, does so, there is no report on any handler. Tests don't count. The analyzer can't see any other package. So a report can be wrong when only such a package sets the parameter, or registers the handler on a route that has it.
 
+#### Routes that answer nothing
+
+The application boots with these. `routing.In` without values accepts no parameter, so each request that it checks gets a 404. A router keeps the first `Fallback` of its prefix and domain, so a second one for the same paths never answers. The reports are in our words, and code in a test has none.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-route.Get("/posts/{kind}", show).Where("kind", routing.In())
++route.Get("/posts/{kind}", show).Where("kind", routing.In("news", "notes"))
+```
+
+</td>
+<td><code>each request that this constraint checks gets a 404, since routing.In is given no values: give it the values that it accepts</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ route.Fallback(show)
+-route.Fallback(show)
+```
+
+</td>
+<td><code>this fallback never answers, since the router has one for the same paths before it: keep one of the two</code></td>
+</tr>
+</tbody>
+</table>
+
 ### builderresult
 
 #### A dropped router
@@ -654,10 +688,25 @@ A context never changes. `log.With` returns a new one with the value, and only w
 </td>
 <td><code>ToOthers returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code></td>
 </tr>
+<tr>
+<td>
+
+```diff
+ func dashboard(ctx context.Context) string {
+-	lang.WithLocale(ctx, "es")
+-
+-	return lang.Get(ctx, "Dashboard")
++	return lang.Get(lang.WithLocale(ctx, "es"), "Dashboard")
+ }
+```
+
+</td>
+<td><code>WithLocale returns a new context and leaves the old one as it was, so this call has no effect: use the context it returns</code>. The text stays in the language of the request</td>
+</tr>
 </tbody>
 </table>
 
-These are all the functions and methods of the framework that are given a context first and return a changed one, but for `db.ReadFromWriter` and `lang.WithLocale`:
+These are all the functions and methods of the framework that are given a context first and return a changed one, but for `db.ReadFromWriter`:
 
 | Of | Functions and methods |
 | --- | --- |
@@ -666,8 +715,49 @@ These are all the functions and methods of the framework that are given a contex
 | `db` | `Concurrent`, `Connection`, `Outside`, `TrackWrites`, `Writer` |
 | `broadcast` | `ExceptSocket`, `ToOthers`, `WithRequestSocket` |
 | `event`, `search` | `Muted` |
+| `lang` | `WithLocale` |
 | `factory`, `head`, `vite` | `WithFaker`, `NewContext`, `WithCSPNonce` |
 | `*laravel.App`, `*db.DB` | `Context` |
+
+#### A dropped agent
+
+The agents, prompts, classifications, and other builders of `go.laravel.com/ai` return a changed copy too, and so does `ai.Decisions`. A dropped `Tools` leaves the agent without the tool, and a dropped `Approve` leaves the run waiting for an answer.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ agent := ai.Agent("support")
+-agent.Tools(search)
++agent = agent.Tools(search)
+ _, _ = agent.Prompt("Where is my order?").Run(ctx)
+```
+
+</td>
+<td><code>Tools returns a new definition and leaves the old one as it was, so this call has no effect: use the definition it returns</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ decisions := ai.NewDecisions()
+ for _, id := range ids {
+-	decisions.Approve(id)
++	decisions = decisions.Approve(id)
+ }
+ _ = decisions
+```
+
+</td>
+<td><code>Approve returns a new decision list and leaves the old one as it was, so this call has no effect: use the decision list it returns</code></td>
+</tr>
+</tbody>
+</table>
 
 ### routeurl
 
@@ -1076,7 +1166,7 @@ route.Prefix("/teams/{page}").Fallback(show)
 ```
 
 </td>
-<td>The framework keeps fallbacks apart from the other routes. They aren't compared.</td>
+<td>The framework keeps fallbacks apart from the other routes. Only two of one prefix and domain are <a href="#routes-that-answer-nothing">reported</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -1215,7 +1305,7 @@ _ = laravel.Routes{Web: Web}
 ```
 
 </td>
-<td>The handler can do without the parameter: it compares the value with <code>""</code> or 0, gives it to <code>cmp.Or</code>, or goes on after the error. So does one that drops the error of <code>FromRoute</code> with <code>_</code>, or looks at its kind.</td>
+<td>The handler can do without the parameter: it compares the value with <code>""</code> or 0, gives it to <code>cmp.Or</code>, or goes on after the error. It may do so where the analyzer doesn't follow the value or its error, such as in a field, a <code>switch</code> on the value, a pointer that it reads again after a call, or a function of yours that gives back no error. So does one that drops the error of <code>FromRoute</code> with <code>_</code>, or looks at its kind. One that reads a value of <code>PathValue</code> can answer in another way for one kind of error, as <code>if db.IsNotFound(err) { return web.Text("none") }</code> does. With a 404 there, it is reported.</td>
 </tr>
 <tr>
 <td>

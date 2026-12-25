@@ -4,6 +4,7 @@ import (
 	"go/types"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
@@ -13,13 +14,14 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
 )
 
-// TestFacts reads each type of package facts.
-func TestFacts(t *testing.T) {
+// analyze gives what the analyzer finds in a package of the fixtures.
+func analyze(t *testing.T, path string) *checker.Action {
+	t.Helper()
 	dir, err := filepath.Abs("../../../testdata")
 	if err != nil {
 		t.Fatal(err)
 	}
-	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: dir}, "example.com/app/auth/credential/facts")
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: dir}, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,6 +33,29 @@ func TestFacts(t *testing.T) {
 	if root.Err != nil {
 		t.Fatal(root.Err)
 	}
+
+	return root
+}
+
+// TestFactsOfUsersAlone checks that a user's methods have facts without an import of the
+// framework, and that those of the framework and of the standard library have none: each
+// package gets a copy of all of them, which made a run many times as long.
+func TestFactsOfUsersAlone(t *testing.T) {
+	root := analyze(t, "example.com/app/auth/credential/bare")
+	rename, _, _ := types.LookupFieldOrMethod(root.Package.Types.Scope().Lookup("Member").Type(), true, root.Package.Types, "Rename")
+	if root.Result.(*credential.Facts).SetsField(rename.(*types.Func), "Password") {
+		t.Error("Rename may set Password")
+	}
+	for _, f := range analyze(t, "example.com/app/auth/credential/facts").AllObjectFacts() {
+		if _, sets := f.Fact.(*credential.Sets); sets && !strings.HasPrefix(f.Object.Pkg().Path(), "example.com/app/") {
+			t.Fatalf("%s has a fact", f.Object)
+		}
+	}
+}
+
+// TestFacts reads each type of package facts.
+func TestFacts(t *testing.T) {
+	root := analyze(t, "example.com/app/auth/credential/facts")
 	facts := root.Result.(*credential.Facts)
 	scope := root.Package.Types.Scope()
 	// The field that each method returns, "" for one that does more.

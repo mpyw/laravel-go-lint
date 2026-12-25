@@ -79,6 +79,7 @@ _AREAS = [
     "search.md",
     "infra.md",
     "ai.md",
+    "localization.md",
     "app.md",
     # The two that cross every area.
     "app-context.md",

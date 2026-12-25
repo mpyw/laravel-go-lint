@@ -2,6 +2,7 @@ package sites
 
 import (
 	"net/http/httptest"
+	"strconv"
 	"testing"
 
 	"go.laravel.com"
@@ -23,7 +24,14 @@ func TestLine(t *testing.T) {
 	_ = laravel.Routes{Web: Drafts}
 	_ = laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 		route.Get("/{post}", blog.Show)
-		route.Get("/test", func(r *web.Request) *web.Response { return web.Text(r.PathValue("post") + ".") })
+		route.Get("/test", func(r *web.Request) *web.Response {
+			id, err := strconv.Atoi(r.PathValue("post"))
+			if err != nil {
+				return web.Abort(404)
+			}
+
+			return web.Text(strconv.Itoa(id))
+		})
 		admin(route.Prefix("/{post}"))
 	}}
 }

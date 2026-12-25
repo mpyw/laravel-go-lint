@@ -984,6 +984,19 @@ if profile.Password == "" {
 <td>
 
 ```go
+column := r.FormValue("missing")
+profiles, err := model.Query[Profile]().WhereEq(column, "").Get(r)
+fmt.Println(err)
+_ = web.JSON(profiles)
+```
+
+</td>
+<td>The query may ask for the profiles without the secret.</td>
+</tr>
+<tr>
+<td>
+
+```go
 form, err := r.Bind[Imported]()
 fmt.Println(err)
 _ = model.Create(r, &Account{Password: form.PasswordHash})
@@ -1009,7 +1022,7 @@ if strings.HasPrefix(form.Password, "$2") {
 </tbody>
 </table>
 
-A model with a `Creating` or an `Updating` method has no report on its writes, since the method may hash. Only `model.Create` and `model.Save` are read, and a password that `model.Update` sets isn't checked. A field whose Go or JSON name has `hash`, `digest`, or `encrypt` in it has none either, nor has one with a rule that a hash may be meant to pass, such as `rule.StartsWith`, or a form or a function that is named for an import or a migration. A form is one that the same function reads, with `Validate`, `Bind`, `JSON`, `Query`, or a call like them. A form in a pointer that another name may have, such as `p := &form`, isn't checked. Nor is one with an `UnmarshalJSON`, `UnmarshalJSONFrom`, or `UnmarshalText` of its own that `JSON` or `JSONInto` reads, since the method may hash. `Bind` and `Validate` don't call it, so they are.
+A model with a `Creating` or an `Updating` method has no report on its writes, since the method may hash. Only `model.Create` and `model.Save` are read, and a password that `model.Update` sets isn't checked. A write has no report when a later `model.Update` of the model may set the password: only values written out there, with constant keys that don't name its column, leave the report. A field whose Go or JSON name has `hash`, `digest`, or `encrypt` in it has none either, nor has one with a rule that a hash may be meant to pass, such as `rule.StartsWith`, or a form or a function that is named for an import or a migration. A form is one that the same function reads, with `Validate`, `Bind`, `JSON`, `Query`, or a call like them. A form in a pointer that another name may have, such as `p := &form`, isn't checked. Nor is one with an `UnmarshalJSON`, `UnmarshalJSONFrom`, or `UnmarshalText` of its own that `JSON` or `JSONInto` reads, since the method may hash. `Bind` and `Validate` don't call it, so they are.
 
 A response isn't checked where its value comes from a parameter, another function, a query with selected columns, or a query that a function of yours gets or gives, such as a scope, which may filter the rows, where the type is an interface or writes its own JSON, or where the function changes the value, or gives its address to a function of the program. Nor is a relationship of a model, so a secret that a loaded relationship holds is missed. Nor is the logged-in user where the package, or one that it imports, gives `auth.Via`, `Or`, or `auth.WithUser` a user that may lack the secret, such as one made of the claims of a token. A guard in any other package isn't seen. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
 

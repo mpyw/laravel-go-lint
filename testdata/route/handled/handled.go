@@ -37,6 +37,8 @@ type Case struct {
 	Routes func() laravel.Routes
 	// At names the function that has the want, when that isn't Routes.
 	At string
+	// Body is the answer of a handler with a want that fails without a 404.
+	Body string
 }
 
 // Cases each register the routes of one handler.

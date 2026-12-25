@@ -538,6 +538,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/http"
 	"net/netip"
 
 	"go.laravel.com/auth"
@@ -551,6 +552,7 @@ import (
 var (
 	_ context.Context
 	_ = fmt.Sprintf
+	_ = http.StatusGone
 	_ validation.Rules
 	_ rule.Check
 	_ auth.Denial
@@ -569,6 +571,8 @@ const databasePreamble = `package %s
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"time"
 
 	"go.laravel.com"
@@ -604,7 +608,7 @@ var (
 	r          *web.Request
 	conn       *db.DB
 	_          *model.Builder[User]
-	_          = []any{ctx, id, ids, posts, op, column, name, user, users, comments, floats, offset, values, narrow, table, statuses, score, args, shared, r, conn, time.Second}
+	_          = []any{ctx, id, ids, posts, op, column, name, user, users, comments, floats, offset, values, narrow, table, statuses, score, args, shared, r, conn, time.Second, sql.ErrNoRows, errors.Is}
 )
 
 func createPostsTable(context.Context) error { return nil }
@@ -632,11 +636,13 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/ai"
 	"go.laravel.com/auth"
 	"go.laravel.com/broadcast"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/event"
+	"go.laravel.com/lang"
 	"go.laravel.com/log"
 	"go.laravel.com/middleware"
 	"go.laravel.com/model"
@@ -666,6 +672,10 @@ func published(q *db.Query) *db.Query { return q.Where("status", "=", "published
 
 var (
 	_ model.Request
+	_ = lang.Get
+
+	search ai.Tool
+	ids    []string
 	_ = queue.Release
 	_ time.Duration
 
@@ -703,11 +713,14 @@ const queuesPreamble = `package %s
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"sync"
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/schedule"
@@ -715,10 +728,33 @@ import (
 	"go.laravel.com/workflow"
 )
 
+type (
+	Post struct {
+		ID           int64
+		CommentCount int
+		Builds       int64
+	}
+	Comment struct {
+		ID     int64
+		PostID int64
+	}
+	Build struct {
+		ID   int64
+		Live bool
+	}
+)
+
+func rebuildAll(context.Context) error { return nil }
+
 func deliver(context.Context, string) error { return nil }
 
 var (
 	_ = deliver
+	_ = auth.ID
+	_ = rebuildAll
+	_ = slog.Info
+	_ db.Values
+	_ = []any{Post{}, Comment{}, Build{}}
 	_ model.CreatingHook
 	_ context.Context
 	_ = fmt.Sprintf
@@ -818,6 +854,8 @@ type Base struct{}
 func (Base) Name() string                                { return "drafts:prune" }
 func (Base) Description() string                         { return "Delete old drafts" }
 func (Base) Run(context.Context, *console.Console) error { return nil }
+
+func push(context.Context, string) error { return nil }
 
 var _ = ai.Prompt
 
@@ -1014,6 +1052,7 @@ import (
 
 	"go.laravel.com"
 	"go.laravel.com/cache"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/laraveltest"
@@ -1034,6 +1073,7 @@ var (
 	_      = redis.From
 	form   Form
 	client *laraveltest.Client
+	due    date.Date
 	image  []byte
 	team   string
 	name   string
@@ -1047,6 +1087,7 @@ var (
 	_      = slices.Contains[[]string]
 	_      = strings.TrimPrefix
 	_      numeric.Decimal
+	_      = []any{due, time.Now}
 	_      storage.File
 	_      time.Duration
 	_      cache.Cache
@@ -1125,6 +1166,23 @@ var (
 )
 `
 
+// The localization preamble declares what the localization page's examples use.
+const localizationPreamble = `package %s
+
+import (
+	"context"
+
+	"go.laravel.com/lang"
+)
+
+var (
+	ctx   context.Context
+	name  string
+	count int
+	_     = []any{ctx, name, count, lang.Get}
+)
+`
+
 // settings has a setting for each page with examples.
 //
 // On the models page, an example that declares a method of Land needs its
@@ -1197,17 +1255,18 @@ var (
 		// The report on a global middleware is only in a program.
 		"TrimStrings": fmt.Sprintf(routesPreamble, "main // %s") + "\nfunc main() {}\n",
 	}, "func _(route *routing.Router) {\n"},
-	"validation.md":  {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"database.md":    {databasePreamble, nil, ""},
-	"web.md":         {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
-	"app.md":         {appPreamble, map[string]string{"func bootstrap(": inProgram(appPreamble, "")}, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"},
-	"queues.md":      {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
-	"json.md":        {jsonPreamble, nil, "func _(r *web.Request) {\n"},
-	"app-context.md": {appContextPreamble, nil, "func _(t *testing.T) {\n"},
-	"search.md":      {searchPreamble, nil, "func _(r *web.Request) {\n"},
-	"events.md":      {eventsPreamble, nil, "func _(r *web.Request) {\n"},
-	"infra.md":       {infraPreamble, map[string]string{"httpclient.": inProgram(infraPreamble, "_ = laravel.Options{Logger: nil}")}, "func _(r *web.Request) {\n"},
-	"ai.md":          {aiPreamble, nil, ""},
+	"validation.md":   {validationPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
+	"database.md":     {databasePreamble, nil, ""},
+	"web.md":          {webPreamble, nil, "func _(ctx context.Context, r *web.Request) {\n"},
+	"app.md":          {appPreamble, map[string]string{"func bootstrap(": inProgram(appPreamble, "")}, "func _(r *web.Request, ctx context.Context, c *console.Console) {\n"},
+	"queues.md":       {queuesPreamble, nil, "func _(r *web.Request, s *schedule.Schedule) {\n"},
+	"json.md":         {jsonPreamble, nil, "func _(r *web.Request) {\n"},
+	"app-context.md":  {appContextPreamble, nil, "func _(t *testing.T) {\n"},
+	"search.md":       {searchPreamble, nil, "func _(r *web.Request) {\n"},
+	"events.md":       {eventsPreamble, nil, "func _(r *web.Request) {\n"},
+	"infra.md":        {infraPreamble, map[string]string{"httpclient.": inProgram(infraPreamble, "_ = laravel.Options{Logger: nil}")}, "func _(r *web.Request) {\n"},
+	"ai.md":           {aiPreamble, nil, ""},
+	"localization.md": {localizationPreamble, nil, ""},
 }
 
 // inProgram gives the preamble as that of package main, whose main function has the code: some
@@ -1433,6 +1492,13 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 		t.Fatalf("found only %d examples in the README and the docs pages", len(es))
 	}
 	testdata, dir := makeFolder(t, "readme")
+	// The localization analyzer reads the lang folder above the examples.
+	if err := os.MkdirAll(filepath.Join(dir, "lang"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "lang", "es.json"), []byte(`{"Sign in": "Entrar"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	type span struct {
 		path       string
 		start, end int
@@ -1494,6 +1560,9 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 		if !slices.Equal(got[i], want) {
 			t.Errorf("%sreports %q, but it must report %q", e, got[i], want)
 		}
+	}
+	if t.Failed() {
+		return
 	}
 	// The examples are many and small, and share their preambles, so each has
 	// one or two of the changes.

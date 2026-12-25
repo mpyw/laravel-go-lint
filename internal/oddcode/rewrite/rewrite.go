@@ -97,6 +97,10 @@ func (r *Rewrite) Begin(n ast.Node) {
 	r.Site++
 }
 
+// Kept says whether the last Check kept the group that Begin started as the i-th,
+// from 0, since the package compiles with it.
+func (r *Rewrite) Kept(i int) bool { return !r.groups[i].dropped }
+
 func (r *Rewrite) add(at ast.Node, from, to token.Pos, text string, closes bool) {
 	f := r.fileOf(at)
 	f.edits = append(f.edits, edit{f.tokens.Offset(from), f.tokens.Offset(to), text, closes, len(r.groups) - 1})

@@ -149,6 +149,27 @@ var Requests = []func(r *web.Request) error{
 		_, err = search.Query[models.Post](params.Q).When(params.Tag == "terms", (*search.Builder[models.Post]).Semantic).Get(r)
 		return err
 	},
+	// The request has been looked at, and a copy of it gives the terms.
+	func(r *web.Request) error {
+		if !r.URL.Query().Has("q") {
+			return nil
+		}
+		req := r
+		_, err := search.Query[models.Post](req.URL.Query().Get("q")).Semantic().Get(r)
+		return err
+	},
+	func(r *web.Request) error {
+		if !r.URL.Query().Has("q") {
+			return nil
+		}
+		req := r
+		params, err := req.Query[Filter]()
+		if err != nil {
+			return err
+		}
+		_, err = search.Query[models.Post](params.Q).Semantic().Get(r)
+		return err
+	},
 	// The request has been looked at.
 	func(r *web.Request) error {
 		if !r.URL.Query().Has("q") {

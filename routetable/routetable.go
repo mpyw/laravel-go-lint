@@ -8,7 +8,9 @@
 // its path or its name. It also reports a pattern of routing.Matches that
 // doesn't compile, which panics before the routes are compiled.
 //
-// One check is of routes that boot: a handler that reads a parameter that none
+// Three checks are of routes that boot: a second Fallback for the same paths,
+// which never answers, a routing.In without values, which accepts no
+// parameter, and a handler that reads a parameter that none
 // of its routes has, such as model.FromRoute[Order](r) on /orders/{id}.
 package routetable
 
@@ -27,7 +29,7 @@ import (
 // parameter that their routes lack.
 var Analyzer = &analysis.Analyzer{
 	Name:     "routetable",
-	Doc:      "report go.laravel.com/routing routes that stop the application from booting: a constant path that the router can't read, such as /users/user-{id}, or one with a parameter twice, a Where on a parameter that the route is certain to lack, such as {user}, a pattern of routing.Matches that doesn't compile, and two routes with one name, or that match the same requests. Report also a handler that reads a parameter that none of its routes has, such as model.FromRoute[Order](r) on /orders/{id}",
+	Doc:      "report go.laravel.com/routing routes that stop the application from booting: a constant path that the router can't read, such as /users/user-{id}, or one with a parameter twice, a Where on a parameter that the route is certain to lack, such as {user}, a pattern of routing.Matches that doesn't compile, and two routes with one name, or that match the same requests. Report also a second Fallback for the same paths, which never answers, a routing.In without values in a Where, which accepts nothing, and a handler that reads a parameter that none of its routes has, such as model.FromRoute[Order](r) on /orders/{id}",
 	URL:      "https://mpyw.github.io/laravel-go-lint/routes/#routetable",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, handler.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
@@ -35,6 +37,7 @@ var Analyzer = &analysis.Analyzer{
 		registered := table.Of(pass)
 		constraint.Run(pass, registered.Whole)
 		clash.Run(pass, registered.Tables)
+		clash.Unanswered(pass, registered.Unanswered)
 		handler.Run(pass)
 		return nil, nil
 	},

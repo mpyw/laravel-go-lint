@@ -27,6 +27,8 @@ import (
 // The router table may have more routes than these.
 type Table struct {
 	Routes []*Route
+	// fallbacks are the domain and the path of each fallback.
+	fallbacks map[[2]string]bool
 }
 
 // A Route is a route whose path, domain, redirect, and constraints the
@@ -112,6 +114,9 @@ type Registered struct {
 	// Served has the handlers of a Resource too, whose routes Tables doesn't have.
 	Served []Served
 	Passed []Passed
+	// Unanswered are the calls of Fallback whose paths an earlier fallback of
+	// the same table has.
+	Unanswered []*ast.CallExpr
 }
 
 // Of reads what the functions of a package register.
@@ -403,7 +408,12 @@ func (w *walk) route(call *ast.CallExpr) {
 	r, ok := registration.Of(w.info, call)
 	// The framework keeps the fallbacks and their names apart from the other
 	// routes (routing/table.go:43-47).
-	if !ok || r.Method == "Fallback" {
+	if !ok {
+		return
+	}
+	if r.Method == "Fallback" {
+		w.fallback(call, w.router(r.Router))
+
 		return
 	}
 	methods, ok := w.methods(r.Method, call)
@@ -448,6 +458,22 @@ func (w *walk) route(call *ast.CallExpr) {
 	if r.Handler != nil {
 		w.serve(on, r.Path, methods, r.Handler)
 	}
+}
+
+// fallback adds the fallback that call registers on on. It answers the
+// router's prefix and every path under it, and the first of a prefix keeps it
+// (routing/table.go:159-173).
+func (w *walk) fallback(call *ast.CallExpr, on *router) {
+	at := [2]string{on.domain, on.prefix}
+	if on.table.fallbacks[at] {
+		w.Unanswered = append(w.Unanswered, call)
+
+		return
+	}
+	if on.table.fallbacks == nil {
+		on.table.fallbacks = map[[2]string]bool{}
+	}
+	on.table.fallbacks[at] = true
 }
 
 // serve adds a handler that on registers with the path own.
