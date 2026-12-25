@@ -59,6 +59,8 @@ var Silent = []func(context.Context, *schedule.Schedule){
 	func(_ context.Context, s *schedule.Schedule) { s.Exec("/opt/My App/bin/tool").EveryMinute() },
 	func(_ context.Context, s *schedule.Schedule) { s.Exec(`C:\Program Files\tool.exe`).EveryMinute() },
 	func(_ context.Context, s *schedule.Schedule) { s.Exec("My Apps/tool").EveryMinute() },
+	func(_ context.Context, s *schedule.Schedule) { s.Exec("/opt/my tool --help").EveryMinute() },
+	func(_ context.Context, s *schedule.Schedule) { s.Exec("My Apps/v -2/tool").EveryMinute() },
 	func(_ context.Context, s *schedule.Schedule) { s.Exec("My Apps/tool - old").EveryMinute() },
 	func(_ context.Context, s *schedule.Schedule) { s.Exec("node modules/.bin/tsc").EveryMinute() },
 	func(_ context.Context, s *schedule.Schedule) { s.Exec("sh scripts/x.py").EveryMinute() },

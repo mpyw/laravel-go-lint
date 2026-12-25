@@ -65,6 +65,16 @@ type maker struct {
 	of func(func(context.Context) (int, error)) func(context.Context) (int, error)
 }
 
+// pick gives the function that it was given.
+func pick() func(context.Context) (int, error) { return shared }
+
+// Picked calls what another function returns.
+func Picked(ctx context.Context) error {
+	_, err := pick()(ctx)
+
+	return err
+}
+
 // Held calls the function through a field, which may hold another maker.
 func Held(ctx context.Context) error {
 	m := maker{laravel.Once[int]}

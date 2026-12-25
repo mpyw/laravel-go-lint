@@ -36,7 +36,7 @@ func Run(pass *analysis.Pass) {
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
 		fn, _ := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
-		if fn == nil || fn.FullName() != markup || len(call.Args) == 0 {
+		if fn == nil || fn.FullName() != markup {
 			return
 		}
 		arg := call.Args[len(call.Args)-1]
@@ -111,7 +111,6 @@ func known(attribute string) bool {
 	key, value, ok := strings.Cut(attribute, "=")
 	switch {
 	case !ok:
-		return false
 	case key == "fg" || key == "bg":
 		return isColor(value)
 	case key == "options":

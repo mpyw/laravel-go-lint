@@ -8,7 +8,6 @@ package shared
 
 import (
 	"go/ast"
-	"go/token"
 	"go/types"
 	"strings"
 
@@ -44,10 +43,8 @@ func Run(pass *analysis.Pass) {
 		case *ast.IncDecStmt:
 			write(pass, n.X)
 		case *ast.AssignStmt:
-			if n.Tok != token.DEFINE {
-				for _, lhs := range n.Lhs {
-					write(pass, lhs)
-				}
+			for _, lhs := range n.Lhs {
+				write(pass, lhs)
 			}
 		}
 
@@ -126,10 +123,8 @@ func flag(pass *analysis.Pass, call *ast.CallExpr) {
 	if name != before && name != guests {
 		return
 	}
-	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if !ok || pass.TypesInfo.Selections[sel] == nil || pass.TypesInfo.Selections[sel].Kind() != types.MethodVal {
-		return
-	}
+	// A method is only called through a selector.
+	sel := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 	v := variable(pass.TypesInfo, sel.X)
 	if v == nil {
 		return
@@ -145,9 +140,7 @@ func variable(info *types.Info, e ast.Expr) *types.Var {
 	case *ast.Ident:
 		id = x
 	case *ast.SelectorExpr:
-		if info.Selections[x] != nil {
-			return nil
-		}
+		// A field has no scope, so it isn't a package variable.
 		id = x.Sel
 	case *ast.CallExpr:
 		if name := nameOf(info, x); name != before && name != guests {
@@ -159,7 +152,8 @@ func variable(info *types.Info, e ast.Expr) *types.Var {
 		return nil
 	}
 	v, _ := info.Uses[id].(*types.Var)
-	if v == nil || v.Pkg() == nil || v.Parent() != v.Pkg().Scope() {
+	// A method expression may name the type through an alias, which is no variable.
+	if v == nil || v.Parent() != v.Pkg().Scope() {
 		return nil
 	}
 

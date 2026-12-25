@@ -75,8 +75,9 @@ func isLine(s string) bool {
 	if !strings.ContainsAny(s, `/\`) {
 		return true
 	}
+	// A first word without a path has a word after it, which holds the path.
 	words := strings.Fields(s)
-	if len(words) < 2 || strings.ContainsAny(words[0], `/\`) {
+	if strings.ContainsAny(words[0], `/\`) {
 		return false
 	}
 	if extensions, ok := scripts[words[0]]; ok && slices.Contains(extensions, path.Ext(words[1])) {

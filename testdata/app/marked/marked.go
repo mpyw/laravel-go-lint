@@ -38,6 +38,12 @@ var Cases = []func(*console.Console){
 		c.Markup("<fg=#ff88>x</>") // want `Markup prints <fg=#ff88> as text, since it doesn't know fg=#ff88`
 	},
 	func(c *console.Console) {
+		c.Markup("<fg=#gggggg>x</>") // want `Markup prints <fg=#gggggg> as text, since it doesn't know fg=#gggggg`
+	},
+	func(c *console.Console) {
+		c.Markup("<fg=pale-500>x</>") // want `Markup prints <fg=pale-500> as text, since it doesn't know fg=pale-500`
+	},
+	func(c *console.Console) {
 		c.Markup("<fg=red;bold>x</>") // want `Markup prints <fg=red;bold> as text, since it doesn't know bold`
 	},
 	func(c *console.Console) {
@@ -60,6 +66,7 @@ var Silent = []func(*console.Console){
 	func(c *console.Console) { c.Markup(`\<info>x</info>`) },
 	func(c *console.Console) { c.Markup("<a href=x>y</a>") },
 	func(c *console.Console) { c.Markup("x < y") },
+	func(c *console.Console) { c.Markup("<a <info>x</info>") },
 	func(c *console.Console) { c.Markup("<fg=nothing>x") },
 	func(c *console.Console) { c.Markup("<x=1>y</> \\") },
 	func(c *console.Console) { c.Markup(console.Escape("<info>x</info>")) },

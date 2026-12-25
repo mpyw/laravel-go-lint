@@ -94,7 +94,10 @@ func Reads(r *web.Request, c config.Config, p *web.Request) {
 	(*feature.Flag[feature.Global, bool]).Before(NewAPI, hook).ForGuests()
 	before := NewAPI.Before
 	before(hook).ForGuests()
+	pointer.ForGuests(NewAPI)
 }
+
+type pointer = *feature.Flag[feature.Global, bool]
 
 var holder struct {
 	flag *feature.Flag[feature.Global, bool]

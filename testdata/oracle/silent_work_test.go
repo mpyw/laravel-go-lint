@@ -45,7 +45,7 @@ func scheduled(t *testing.T, define func(context.Context, *schedule.Schedule), c
 }
 
 // TestATaskOfADayThatNoYearHasNeverRuns lists the task of each case of package never,
-// which fails for one without a next run. The task p has a month that no report can read.
+// which fails for one without a next run. never.Unsure isn't here.
 func TestATaskOfADayThatNoYearHasNeverRuns(t *testing.T) {
 	for _, c := range never.Cases {
 		file, line := placeOf(c)
@@ -59,7 +59,7 @@ func TestATaskOfADayThatNoYearHasNeverRuns(t *testing.T) {
 				}
 			case !strings.Contains(err.Error(), "has no occurrence within four years"):
 				t.Fatal(err)
-			case len(wants) == 0 && !strings.Contains(err.Error(), "`p`"):
+			case len(wants) == 0:
 				t.Errorf("the task never runs, and no analyzer says so: %v", err)
 			}
 		})

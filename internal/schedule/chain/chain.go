@@ -511,15 +511,14 @@ func (st *state) never() (int, string, int, bool) {
 		return 0, "", 0, false
 	}
 	for _, t := range st.kindTests() {
-		if !t.fails.known || t.fails.v {
+		// report gives a test that fails for certain.
+		if !t.fails.known {
 			return 0, "", 0, false
 		}
 	}
 	var texts [5]string
+	// A field that isn't known is empty, which Expression gives as a problem.
 	for i, f := range st.fields {
-		if !f.text.known {
-			return 0, "", 0, false
-		}
 		texts[i] = f.text.v
 	}
 	if _, p, ok := cron.Expression(texts); !ok || p != nil {

@@ -22,7 +22,7 @@ func failing(context.Context) (int, error) { return 0, errStep }
 var votes = workflow.Token[string]("votes")
 
 // Cases are workflows that each reach one operation in a go statement.
-var Cases = []any{Do{}, Step{}, Sleep{}, SleepUntil{}, WaitFor{}, WaitWithin{}, Next{}, NextWithin{}, Waited{}, Direct{}}
+var Cases = []any{Do{}, Step{}, Sleep{}, SleepUntil{}, WaitFor{}, WaitWithin{}, Next{}, NextWithin{}, Waited{}, Direct{}, Nested{}}
 
 // Silent are workflows that get no further than the operation, or that don't touch the run.
 var Silent = []any{Awaited{}, Plain{}, Tasks{}}
@@ -189,6 +189,23 @@ func (Direct) Handle(run *workflow.Run) error {
 	return nil
 }
 
+// Nested starts a goroutine that starts another.
+type Nested struct{}
+
+func (Nested) Handle(run *workflow.Run) error {
+	var wg wait
+	wg.Add(1)
+	go func() {
+		go run.Sleep(time.Hour) // want `the run can't suspend at this Sleep, since it runs on a goroutine of its own: call it without go`
+		wg.Done()
+	}()
+	wg.Wait()
+	time.Sleep(10 * time.Millisecond)
+	Went = true
+
+	return nil
+}
+
 // Awaited waits for its task in Handle.
 type Awaited struct{}
 
@@ -210,6 +227,8 @@ func (Plain) Handle(run *workflow.Run) error {
 		_ = run.ID()
 		_ = fail(context.Background())
 		later := func() error { return run.Do("later", fail) }
+		nothing := func() {}
+		nothing()
 		_ = later
 	}()
 	wg.Wait()

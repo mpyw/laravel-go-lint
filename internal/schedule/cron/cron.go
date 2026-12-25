@@ -265,7 +265,7 @@ var monthDays = [13]int{0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
 // restricted too: then either day will do, and every month has each day of the week. Every
 // day of every month, February 29 included, falls on each day of the week in some year.
 func Never(texts [5]string) (int, bool) {
-	if texts[2] == "*" || texts[4] != "*" {
+	if texts[4] != "*" {
 		return 0, false
 	}
 	first := 0
