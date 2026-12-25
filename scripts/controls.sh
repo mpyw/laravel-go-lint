@@ -6853,7 +6853,7 @@ control "the words of consolecommand need a row in SITES.md" internal/sites/site
     's/"ignored", "copied", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "the site list leaves out the console package" internal/sites/sites_test.go \
-    's/, framework\.Console\(t\)//' \
+    's/"slack", "console", /"slack", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The application context.
 control "context.TODO isn't a start of a context" internal/appcontext/root/root.go \
