@@ -928,6 +928,8 @@ Messages returned beside an error in a variable, as in `return messages, err`, a
 
 A channel of your own that sends a `*sms.Text` or a `*slack.Message` is seen only in the package of the notification. With one in another package, the report on such a pointer is wrong. A notifier that a program makes itself, with `notification.New`, is taken to have the channels of the application.
 
+A `PreferredLocale` that only a package outside the sender's imports calls, such as one with a middleware, is reported all the same. Change that call too when you change the method.
+
 The cases are in [`channel.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/channel.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/unsure.go), [`ownchannel.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ownchannel/ownchannel.go), and [`ondemand.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ondemand/ondemand.go).
 
 <table>
@@ -949,7 +951,24 @@ _ = mail.To(Guest{}).Locale(Guest{}.PreferredLocale(r)).Queue(r, shipped)
 ```
 
 </td>
-<td>A method that the package calls has a purpose of its own, as does one that the package that declares it calls. There is no report on a chain that chooses a language with <code>Locale</code> either.</td>
+<td>A <code>PreferredLocale</code> that the package calls, or any package below it, has a purpose of its own. A notification or an email may set the language with it, by <code>lang.WithLocale</code>. There is no report on a chain that chooses a language with <code>Locale</code> either.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Visitor struct{ Email, Locale string }
+
+func (v Visitor) MailAddress() mail.Address { return mail.Address{Email: v.Email} }
+
+func (v Visitor) PreferredLocale(context.Context) string { return v.Locale }
+
+mailer := mail.Locale("es")
+_ = mailer.To(Visitor{}).Queue(r, shipped)
+```
+
+</td>
+<td>A mailer or a notifier in a variable or a field, or from a function of yours, may have a language already</td>
 </tr>
 </tbody>
 </table>

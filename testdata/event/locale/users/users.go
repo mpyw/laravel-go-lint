@@ -113,3 +113,39 @@ type Listening interface {
 	mail.Recipient
 	PreferredLocale(context.Context, int) string
 }
+
+// Noted is a recipient whose notification calls its method.
+type Noted struct{ Address }
+
+// PreferredLocale is one that package noted calls.
+func (Noted) PreferredLocale() Locale { return "es" }
+
+// Welcomed is a recipient whose email calls its method.
+type Welcomed struct{ Address }
+
+// PreferredLocale is one that package noted calls.
+func (Welcomed) PreferredLocale() Locale { return "es" }
+
+// Heard is a recipient whose method is called through an interface.
+type Heard struct{ Address }
+
+// PreferredLocale is one that package noted calls through an interface.
+func (Heard) PreferredLocale(region string) Locale { return Locale("es" + region) }
+
+// Valued is a recipient whose method is called as a value.
+type Valued struct{ Address }
+
+// PreferredLocale is one that package noted calls as a value.
+func (Valued) PreferredLocale() Locale { return "es" }
+
+// Deep is a recipient whose method a package below package noted calls.
+type Deep struct{ Address }
+
+// PreferredLocale is one that package noted/deep calls.
+func (Deep) PreferredLocale() Locale { return "es" }
+
+// Unheard is a recipient whose method no package calls.
+type Unheard struct{ Address }
+
+// PreferredLocale is never called.
+func (Unheard) PreferredLocale() Locale { return "es" }

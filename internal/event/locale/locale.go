@@ -7,21 +7,28 @@
 // so. Line numbers are those of go.laravel.com v0.5.0.
 //
 // A program may use a method of this name for a purpose of its own, and set the
-// language with Locale. So there is no report when the package that sends, or the
-// package that declares the method, calls it.
+// language with Locale or lang.WithLocale: a notification may do so in its Messages, and
+// an email in its Build. So there is no report when the package that sends, or one below
+// it, calls the method. A package that calls it and that the sender doesn't import, such
+// as one with a middleware, isn't seen.
 package locale
 
 import (
 	"go/ast"
 	"go/types"
+	"maps"
 	"reflect"
+	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
+	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
 const (
@@ -29,34 +36,55 @@ const (
 	signature = "() string"
 )
 
-// A Fact says that the package that declares a PreferredLocale method calls it.
-type Fact struct{}
+// anySignature stands, among the methods of a Fact, for a method of an interface whose
+// signature isn't known whole, such as one that returns a type parameter.
+const anySignature = "?"
+
+// A Fact holds the PreferredLocale methods that a package, or one below it, calls: each by
+// its types.Func.FullName, or, when it is a method of an interface, by its signature.
+type Fact struct{ Called []string }
 
 // AFact marks Fact as a fact.
 func (*Fact) AFact() {}
 
-// Analyzer finds the PreferredLocale methods that their own package calls. Its result
-// is the set of them.
+// Analyzer finds the PreferredLocale methods that a package, or one below it, calls. Its
+// result is the set of them, as a Fact names them.
 var Analyzer = &analysis.Analyzer{
 	Name:       "preferredlocale",
-	Doc:        "find the PreferredLocale methods that the package that declares them calls",
+	Doc:        "find the PreferredLocale methods that a package, or one that it imports, calls",
 	FactTypes:  []analysis.Fact{new(Fact)},
-	ResultType: reflect.TypeFor[map[*types.Func]bool](),
-	Run: func(pass *analysis.Pass) (any, error) {
-		for _, obj := range pass.TypesInfo.Defs {
-			fn, ok := obj.(*types.Func)
-			if ok && fn.Name() == name && fn.Signature().Recv() != nil && jobtype.Called(pass, fn) {
-				pass.ExportObjectFact(fn, &Fact{})
+	ResultType: reflect.TypeFor[map[string]bool](),
+	Run:        func(pass *analysis.Pass) (any, error) { return collect(pass), nil },
+}
+
+// collect reads the calls of the package, also those of a method value, and gives them to
+// the packages above it with those of its imports. A test that calls a method says nothing
+// of what it is for.
+func collect(pass *analysis.Pass) map[string]bool {
+	called := map[string]bool{}
+	for id, obj := range pass.TypesInfo.Uses {
+		fn, ok := obj.(*types.Func)
+		if !ok || fn.Name() != name || fn.Signature().Recv() == nil || strings.HasSuffix(pass.Fset.Position(id.Pos()).Filename, "_test.go") {
+			continue
+		}
+		key := fn.Origin().FullName()
+		if recv := fn.Signature().Recv().Type(); types.IsInterface(recv) {
+			if key = jobtype.Signature(recv, name); strings.Contains(key, anySignature) {
+				key = anySignature
 			}
 		}
-
-		called := map[*types.Func]bool{}
-		for _, f := range pass.AllObjectFacts() {
-			called[f.Object.(*types.Func)] = true
+		called[key] = true
+	}
+	for _, f := range program.Facts(pass) {
+		for _, key := range f.Fact.(*Fact).Called {
+			called[key] = true
 		}
+	}
+	if len(called) > 0 {
+		pass.ExportPackageFact(&Fact{slices.Sorted(maps.Keys(called))})
+	}
 
-		return called, nil
-	},
+	return called
 }
 
 // senders are the functions of mail and notification that are given recipients, by
@@ -78,7 +106,7 @@ var senders = map[string]int{
 // recipient of its type that the package sends to.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	elsewhere := pass.ResultOf[Analyzer].(map[*types.Func]bool)
+	called := pass.ResultOf[Analyzer].(map[string]bool)
 	var read typeutil.Map
 	in.WithStack([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
 		if !push {
@@ -91,7 +119,7 @@ func Run(pass *analysis.Pass) {
 		}
 		first, ok := senders[fn.Origin().FullName()]
 		// A call whose arguments are the results of another has fewer of them.
-		if !ok || len(call.Args) < first || isExpression(pass.TypesInfo, call) || chosen(pass.TypesInfo, call, stack) {
+		if !ok || len(call.Args) < first || chosen(pass.TypesInfo, call, stack) {
 			return true
 		}
 		all := fn.Name() == "SendAll" || fn.Name() == "QueueAll"
@@ -106,7 +134,7 @@ func Run(pass *analysis.Pass) {
 			}
 			if read.At(t) == nil {
 				read.Set(t, true)
-				check(pass, elsewhere, t, arg)
+				check(pass, called, t, arg)
 			}
 		}
 
@@ -117,14 +145,14 @@ func Run(pass *analysis.Pass) {
 // check reports the PreferredLocale of t at at. A pointer to an interface or to a type
 // parameter has no method, so neither has a report: an interface may hold a value of any
 // type, and a type parameter may stand for any.
-func check(pass *analysis.Pass, elsewhere map[*types.Func]bool, t types.Type, at ast.Expr) {
+func check(pass *analysis.Pass, called map[string]bool, t types.Type, at ast.Expr) {
 	addressed := jobtype.Addressed(t)
 	method := jobtype.Method(addressed, name)
-	if method == nil || jobtype.Signature(addressed, name) == signature {
+	if method == nil {
 		return
 	}
-	method = method.Origin()
-	if jobtype.Called(pass, method) || elsewhere[method] {
+	declared := jobtype.Signature(addressed, name)
+	if declared == signature || called[method.Origin().FullName()] || called[declared] || called[anySignature] {
 		return
 	}
 	of := t
@@ -137,52 +165,79 @@ func check(pass *analysis.Pass, elsewhere map[*types.Func]bool, t types.Type, at
 	))
 }
 
-// isExpression reports whether call is one of a method expression, whose first
-// argument is the receiver.
-func isExpression(info *types.Info, call *ast.CallExpr) bool {
-	// A call of a dot import has no selector, and so no selection.
-	sel, _ := unindexed(call.Fun).(*ast.SelectorExpr)
-	s := info.Selections[sel]
-
-	return s != nil && s.Kind() == types.MethodExpr
-}
-
-// chosen reports whether the chain around call, which is the last of stack, chooses
-// the language with Locale, so that no recipient is asked.
+// chosen reports whether the chain around call, which is the last of stack, chooses the
+// language with Locale, so that no recipient is asked, or may do so where it isn't seen: in
+// what a variable or another function gives the chain, or after the chain ends with a
+// mailer that isn't sent yet. A method expression isn't read, since its receiver is an
+// argument.
 func chosen(info *types.Info, call *ast.CallExpr, stack []ast.Node) bool {
-	locale := func(c *ast.CallExpr) bool {
-		fn := typeutil.StaticCallee(info, c)
-
-		return fn != nil && fn.Name() == "Locale" && fn.Pkg() != nil && (fn.Pkg().Path() == "go.laravel.com/mail" || fn.Pkg().Path() == "go.laravel.com/notification")
-	}
-	// The receivers of the chain, down to the call that starts it.
+	// The receivers of the chain, down to the function that starts it.
 	for e := ast.Expr(call); ; {
 		c, ok := ast.Unparen(e).(*ast.CallExpr)
 		if !ok {
+			if !unset(info, stack[0], e) {
+				return true
+			}
+
 			break
 		}
-		if locale(c) {
+		fn := typeutil.StaticCallee(info, c)
+		if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != "go.laravel.com/mail" && fn.Pkg().Path() != "go.laravel.com/notification" || fn.Name() == "Locale" {
 			return true
 		}
-		sel, ok := unindexed(c.Fun).(*ast.SelectorExpr)
-		if !ok {
+		if fn.Signature().Recv() == nil {
 			break
 		}
-		e = sel.X
+		// A method is called through a selector.
+		e = unindexed(c.Fun).(*ast.SelectorExpr).X
 	}
 	// The calls that are made on what call gives. The stack starts at a file, so the
 	// loop ends before it does.
+	last := call
 	for i := len(stack) - 2; ; i-- {
 		switch n := stack[i].(type) {
-		case *ast.SelectorExpr, *ast.ParenExpr, *ast.IndexExpr:
+		case *ast.SelectorExpr, *ast.ParenExpr:
+			continue
 		case *ast.CallExpr:
-			if locale(n) {
-				return true
+			if n.Fun == stack[i+1] {
+				if fn := typeutil.StaticCallee(info, n); fn != nil && fn.Name() == "Locale" {
+					return true
+				}
+				last = n
+
+				continue
 			}
-		default:
-			return false
 		}
+
+		return jobtype.Spell(info.TypeOf(last)) == "*go.laravel.com/mail.Mailer"
 	}
+}
+
+// unset reports whether e is a variable of a function that is declared without a value, as
+// in var m mail.Mailer, and that nothing in file changes. Any other may hold a mailer or a
+// notifier with a locale, and so may one that another struct embeds.
+func unset(info *types.Info, file ast.Node, e ast.Expr) bool {
+	id, ok := ast.Unparen(e).(*ast.Ident)
+	if !ok {
+		return false
+	}
+	v, ok := info.Uses[id].(*types.Var)
+	if !ok || v.Parent() == v.Pkg().Scope() {
+		return false
+	}
+	if of := jobtype.Spell(v.Type()); of != "go.laravel.com/mail.Mailer" && of != "go.laravel.com/notification.Notifier" {
+		return false
+	}
+	declared := false
+	ast.Inspect(file, func(n ast.Node) bool {
+		if spec, ok := n.(*ast.ValueSpec); ok && len(spec.Values) == 0 {
+			declared = declared || slices.ContainsFunc(spec.Names, func(name *ast.Ident) bool { return info.Defs[name] == v })
+		}
+
+		return !declared
+	})
+
+	return declared && !variable.Changed(info, file, v)
 }
 
 // unindexed is fun without the type arguments that may follow it.

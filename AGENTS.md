@@ -160,7 +160,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/event/channel` | The channels that every application sends notifications through, and which notifiables can't receive one. A test compares them with the framework's source |
 | `internal/event/message` | The check of the messages that a notification's `Messages` method returns |
 | `internal/event/route` | The check of the routes in a `notification.Routes` |
-| `internal/event/locale` | The check of a recipient's `PreferredLocale` that `lang` never calls, and an analyzer that finds, across packages, the methods of the name that their own package calls |
+| `internal/event/locale` | The check of a recipient's `PreferredLocale` that `lang` never calls, and an analyzer that finds, across packages, the methods of the name that a package or one below it calls |
 | `internal/json/encode` | The walk of `encoding/json/v2` over a type, mirrored: the first thing in each value of it that can't be encoded. It knows nothing of the framework, so that each place that stores a value can use it |
 | `internal/json/decode` | The types whose values `encoding/json/v2` encodes and can't decode again, whatever they are. It knows nothing of the framework either |
 | `internal/json/given` | What goes wrong with a value that is written out in the call: one that an interface holds, and an unexported field that is set |

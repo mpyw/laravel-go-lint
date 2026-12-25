@@ -333,10 +333,8 @@ func steps(pass *analysis.Pass, run call) {
 		if !ok {
 			return
 		}
-		// A limit below 1 is the default one (ai/loop.go:34).
-		if n >= 1 {
-			most = n
-		}
+		// MaxSteps takes a limit below 1 as 1 (ai/agent.go:202, :559).
+		most = max(n, 1)
 	case repairs != nil:
 		// RepairUnknownTools adds a step to a limit that MaxSteps didn't set
 		// (ai/loop.go:37). One that isn't constant may.

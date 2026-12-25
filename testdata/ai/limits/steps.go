@@ -33,8 +33,8 @@ var Late = []func(context.Context) error{
 		return err
 	},
 	func(ctx context.Context) error {
-		// A limit below 1 is the default one.
-		_, err := ai.Prompt("go").Tools(Lookup).MaxSteps(0).StopWhen(ai.StepCountIs(11)).Run(ctx) // want "StepCountIs\\(11\\) never stops this run, since the run fails with \\*ai\\.TooManyStepsError when it needs step 11: raise MaxSteps\\(11\\)"
+		// A limit below 1 is 1.
+		_, err := ai.Prompt("go").Tools(Lookup).MaxSteps(0).StopWhen(ai.StepCountIs(5)).Run(ctx) // want "StepCountIs\\(5\\) never stops this run, since the run fails with \\*ai\\.TooManyStepsError when it needs step 2: raise MaxSteps\\(5\\)"
 
 		return err
 	},
@@ -53,6 +53,11 @@ var Late = []func(context.Context) error{
 
 // Reached are runs that end at their condition.
 var Reached = []func(context.Context) error{
+	func(ctx context.Context) error {
+		_, err := ai.Agent("support").Tools(Lookup).MaxSteps(-1).StopWhen(ai.StepCountIs(1)).Prompt("go").Run(ctx)
+
+		return err
+	},
 	func(ctx context.Context) error {
 		_, err := ai.Prompt("go").Tools(Lookup).StopWhen(ai.StepCountIs(10)).Run(ctx)
 

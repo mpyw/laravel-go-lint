@@ -14,13 +14,15 @@ import (
 
 	localenotifying "example.com/app/event/locale/notifying"
 	localesending "example.com/app/event/locale/sending"
+	localetold "example.com/app/event/locale/told"
+	localeloosely "example.com/app/event/locale/told/loosely"
 )
 
 // TestARecipientIsAskedForItsLanguage runs each case, whose email has the language that
 // it is written in as its subject. The application's is "en", and each recipient prefers
 // "es".
 func TestARecipientIsAskedForItsLanguage(t *testing.T) {
-	cases := slices.Concat(localesending.Unasked, localesending.Asked, localenotifying.Unasked)
+	cases := slices.Concat(localesending.Unasked, localesending.Asked, localesending.Held, localenotifying.Unasked, localenotifying.Held, localetold.Told, localeloosely.Told)
 	for _, c := range cases {
 		file, line := placeOf(c)
 		t.Run(fmt.Sprintf("Locales:%d", line), func(t *testing.T) {

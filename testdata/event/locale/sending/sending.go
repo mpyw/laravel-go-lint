@@ -64,6 +64,44 @@ var Asked = []func(context.Context) error{
 	},
 }
 
+var shared mail.Mailer
+
+// Held send in the language that is chosen away from the chain with To.
+var Held = []func(context.Context) error{
+	func(ctx context.Context) error {
+		mailer := mail.Locale("es")
+
+		return mailer.To(users.Picked{Address: to}).Send(ctx, users.Greeting{})
+	},
+	func(ctx context.Context) error {
+		pending := mail.To(users.Picked{Address: to})
+		pending = pending.Locale("es")
+
+		return pending.Send(ctx, users.Greeting{})
+	},
+	func(ctx context.Context) error {
+		return spanish(mail.To(users.Picked{Address: to})).Send(ctx, users.Greeting{})
+	},
+	func(ctx context.Context) error {
+		shared = *mail.Locale("es")
+
+		return shared.To(users.Picked{Address: to}).Send(ctx, users.Greeting{})
+	},
+	func(ctx context.Context) error {
+		kept := struct{ mailer *mail.Mailer }{mail.Locale("es")}
+
+		return kept.mailer.To(users.Picked{Address: to}).Send(ctx, users.Greeting{})
+	},
+	func(ctx context.Context) error {
+		var own struct{ mail.Mailer }
+		own.Mailer = *mail.Locale("es")
+
+		return own.To(users.Picked{Address: to}).Send(ctx, users.Greeting{})
+	},
+}
+
+func spanish(m *mail.Mailer) *mail.Mailer { return m.Locale("es") }
+
 // Own are recipients whose method a package calls, or that have none, and ones that
 // have a report already.
 func Own(ctx context.Context, user mail.Recipient, listening users.Listening, others []mail.Recipient) {

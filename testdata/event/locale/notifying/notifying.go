@@ -36,6 +36,9 @@ var Unasked = []func(context.Context) error{
 	func(ctx context.Context) error {
 		return notification.QueueAll(ctx, users.Note[*users.Pointed]{}, pointed) // want "of users\\.Pointed, since it has another signature.*"
 	},
+	func(ctx context.Context) error {
+		return notification.Send[users.Expressed](ctx, users.Note[users.Expressed]{}, users.Expressed{Address: to}) // want "of users\\.Expressed, since it has another signature.*"
+	},
 }
 
 // Chosen notifies in a language that the chain chooses.
@@ -57,12 +60,30 @@ func Lists[S ~[]users.Contextual](ctx context.Context, list S) error {
 	return notification.SendAll[users.Contextual](ctx, users.Note[*users.Contextual]{}, list)
 }
 
-// Written are calls that write their type arguments.
-func Written(ctx context.Context, n *notification.Notifier, user users.Expressed) {
-	_ = notification.Send[users.Expressed](ctx, users.Note[users.Expressed]{}, user) // want "of users\\.Expressed, since it has another signature.*"
+// Written are calls that write their type arguments, and whose language may be chosen.
+func Written(ctx context.Context, n *notification.Notifier) {
 	_ = notification.Locale("es").Send(ctx, users.Note[users.Picked]{}, users.Picked{})
 	_ = (*notification.Notifier).Send[users.Picked](n, ctx, users.Note[users.Picked]{}, users.Picked{})
-	_ = notifier().Send(ctx, users.Note[users.Sought]{}, users.Sought{}) // want "of users\\.Sought, since it has another signature.*"
+	_ = n.Send(ctx, users.Note[users.Picked]{}, users.Picked{})
+	_ = notifier().Send(ctx, users.Note[users.Picked]{}, users.Picked{})
 }
 
-func notifier() *notification.Notifier { return nil }
+func notifier() *notification.Notifier { return notification.Locale("es") }
+
+// Held notifies in the language that a variable's notifier has.
+var Held = []func(context.Context) error{
+	func(ctx context.Context) error {
+		spanish := notification.Locale("es")
+
+		return spanish.Send(ctx, users.Note[users.Sought]{}, users.Sought{Address: to})
+	},
+	func(ctx context.Context) error {
+		var n notification.Notifier
+		n = *notification.Locale("es")
+
+		return n.Send(ctx, users.Note[users.Sought]{}, users.Sought{Address: to})
+	},
+	func(ctx context.Context) error {
+		return notifier().Send(ctx, users.Note[users.Sought]{}, users.Sought{Address: to})
+	},
+}

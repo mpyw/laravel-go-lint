@@ -54,7 +54,7 @@ The report needs both: a name that fills nothing, and a placeholder that is left
 
 ### Silent cases of `translation`
 
-The translations are read from the JSON files of the `lang` folders: that of the package's folder, and those of the folders above it, up to the module's. There is no report without such a file, or with one that the framework refuses. Keep the files that `laravel.Options.Translations` reads in one of those folders, or the analyzer can't see which names they read.
+The translations are read from the JSON files of the `lang` folders: that of the package's folder, and those of the folders above it, up to the module's. There is no report without such a file, or with one that the framework refuses. Keep the files that `laravel.Options.Translations` reads in one of those folders, or the analyzer can't see which names they read. When only a language file has changed, `go vet` keeps the result of its last run, and `laravelgolint` reads the file again.
 
 <table>
 <thead>
