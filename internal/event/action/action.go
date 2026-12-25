@@ -346,8 +346,12 @@ func (r *reader) reports(all []Package) (reports Reports) {
 	add := func(at ast.Expr, where string, used Used) {
 		// A menu has an action of one type in each option.
 		listed[used.Name] = true
-		reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: fmt.Sprintf(
-			"a click on %s does nothing, since no list of the application has %s: add %s to laravel.Options.%s", where, used.Type, used.Fix, field)})
+		words := fmt.Sprintf("a click on %s does nothing, since no list of the application has %s", where, used.Type)
+		// The options of a package that this one imports may not be able to import the action.
+		if r.at != nil {
+			words += fmt.Sprintf(": add %s to laravel.Options.%s", used.Fix, field)
+		}
+		reports = append(reports, analysis.Diagnostic{Pos: at.Pos(), End: at.End(), Message: words})
 	}
 	for _, p := range all {
 		for _, used := range p.Used {

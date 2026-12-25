@@ -34,8 +34,9 @@ func TestCarriersAreTheFrameworks(t *testing.T) {
 	}
 }
 
-// go vet gives a package the package facts of its direct imports alone, and stores each
-// fact, which drops the position of an action. A package reports only in its own files.
+// go vet gives a package the package facts of its direct imports alone. The command keeps
+// each fact in memory, with the position of an action, which go vet and the analyzer's own
+// test drop. A package reports only in its own files with both.
 func TestReportsAreInTheirPackage(t *testing.T) {
 	dir, err := filepath.Abs("../../../testdata")
 	if err != nil {
@@ -65,19 +66,13 @@ func TestReportsAreInTheirPackage(t *testing.T) {
 	}
 }
 
-// run runs the analyzer on a package of the fixtures as go vet does, after those that it
-// imports.
+// run runs the analyzer on a package of the fixtures after those that it imports.
 func run(t *testing.T, pkg *packages.Package, lists map[types.Object]*ListFact) (*Fact, Reports) {
 	t.Helper()
 	var direct []analysis.PackageFact
 	for path, imported := range pkg.Imports {
 		if strings.HasPrefix(path, "example.com/app/") {
 			fact, _ := run(t, imported, lists)
-			for i := range fact.Packages {
-				for j := range fact.Packages[i].Used {
-					fact.Packages[i].Used[j].at = nil
-				}
-			}
 			direct = append(direct, analysis.PackageFact{Package: imported.Types, Fact: fact})
 		}
 	}

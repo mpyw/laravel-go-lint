@@ -29,6 +29,7 @@ import (
 	"go.laravel.com/slack"
 
 	"example.com/app/event/clicked"
+	"example.com/app/event/clicked/above"
 	"example.com/app/event/clicked/actions"
 	"example.com/app/event/clicked/billing"
 	"example.com/app/event/clicked/empty"
@@ -54,6 +55,7 @@ func TestAClickOnAnUnlistedActionDoesNothing(t *testing.T) {
 		{"clicked", clicked.Options, clicked.Elements(), []any{clicked.Options, clicked.Elements}},
 		{"routed", routed.Options, billing.Elements, []any{routed.Options}},
 		{"empty", empty.Options, empty.Elements(), []any{empty.Elements}},
+		{"above", above.Options, above.Elements(), []any{above.Elements}},
 	} {
 		unlisted := map[string]bool{}
 		for _, fn := range app.wants {

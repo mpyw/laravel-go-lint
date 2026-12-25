@@ -709,6 +709,8 @@ A button or a menu of a Slack message carries an action. Slack sends the action'
 
 The button is mostly in another package than the options. The report is then at the list, or at the `laravel.Options` when it has `Routes` and no list, and names the file and the line of the button. The package of the options has to import that of the button, at any depth, as it does when its routes or its jobs send the message.
 
+A button of a package that imports that of the options has the report without the fix, since the options may not be able to import its action.
+
 An action is found by its name, which is that of its type, or what its `ActionName` method returns. So a button with the type of an old name has no report when a listed action has that name.
 
 ## When it stays silent
