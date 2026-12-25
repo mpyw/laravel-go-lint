@@ -11,6 +11,8 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+
+	"example.com/app/validation/custom/shared"
 )
 
 // A Case validates a form with a form's own rules on one field.
@@ -185,6 +187,11 @@ var Unseen = []Case{
 		f := made()
 		return validation.Validate(r.Context(), &f,
 			rule.Field(&f.Terms, strict{on: true})) // want `Implicit method of custom\.strict`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, shared.Accepted{})) // want `Implicit method of shared\.Accepted, since it has a pointer receiver`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()

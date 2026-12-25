@@ -3911,7 +3911,6 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | an Implicit that the package calls is a mistake |
 | an Implicit that returns false is missed |
 | an Implicit of another signature that returns false is missed |
-| an Implicit that may return false always does |
 | an Implicit that sets no result may return true |
 | an Implicit that returns true returns false |
 | an error that is a constant is a bool |

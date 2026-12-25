@@ -2890,9 +2890,6 @@ control "an Implicit that returns false is missed" internal/validation/argument/
 control "an Implicit of another signature that returns false is missed" internal/validation/argument/custom.go \
     's/ \|\| customRefuses\(pass, found\)//' \
     go test -count=1 ./validationrule
-control "an Implicit that may return false always does" internal/validation/argument/custom.go \
-    's/ \|\| len\(decl\.Body\.List\) != 1//' \
-    go test -count=1 ./validationrule
 control "an Implicit that sets no result may return true" internal/validation/argument/custom.go \
     's/(result\.Results\) == 0 \{\n\t\t)return true/$1return false/' \
     go test -count=1 ./validationrule

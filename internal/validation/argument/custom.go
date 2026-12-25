@@ -74,12 +74,13 @@ func customWords(pass *analysis.Pass, t types.Type) string {
 }
 
 // customRefuses reports whether method, which this package declares, does nothing but
-// return false first. The rule is skipped on a blank field with it too.
+// return false. The rule is skipped on a blank field with it too.
 func customRefuses(pass *analysis.Pass, method *types.Func) bool {
 	decl := optional.Declared(pass, method.Origin())
-	if decl == nil || len(decl.Body.List) != 1 {
+	if decl == nil {
 		return false
 	}
+	// The method has a result, so its body has a statement.
 	result, ok := decl.Body.List[0].(*ast.ReturnStmt)
 	if !ok {
 		return false
