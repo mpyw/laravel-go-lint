@@ -33,7 +33,7 @@ func users(q *db.Query, ctx context.Context) *web.Response { return rows(q.Get[h
 
 // Queries give a value as an argument, or check a name.
 var Queries = []func(*web.Request) *web.Response{
-	Bound, Contained, Compared, Raw, Native, Switched, Looked, Listed, Matched, Parsed, Refused, Ruled, RuledHere, Escaped, Unescaped, Checked, CheckedForm, CheckedTwice, Emptied, Refilled, Flagged, Tested, Quoted,
+	Bound, Contained, Compared, Raw, Native, Switched, Looked, Listed, Matched, Parsed, Refused, Ruled, RuledHere, Escaped, Unescaped, Checked, CheckedForm, CheckedTwice, Emptied, Refilled, Flagged, Tested, Quoted, Counted, CountedBetween, In,
 }
 
 func Bound(r *web.Request) *web.Response {
@@ -250,6 +250,39 @@ func known(name string) bool { return name == "id" }
 
 func Quoted(r *web.Request) *web.Response {
 	return users(db.Table("users").OrderBy(r.FormValue("sort")).WhereEq("name", r.FormValue("name")), r)
+}
+
+// Counted compares a number that is no column, so SQLite needs a number as the argument too.
+func Counted(r *web.Request) *web.Response {
+	least, err := strconv.Atoi(r.FormValue("name"))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return users(db.Table("users").SelectRaw("min(id) as id, name").GroupBy("name").HavingRaw("count(*) > ?", least), r)
+}
+
+func CountedBetween(r *web.Request) *web.Response {
+	least, err := strconv.Atoi(r.FormValue("name"))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return users(db.Table("users").SelectRaw("min(id) as id, name").GroupBy("name").HavingRaw("count(*) between ? and 5", least), r)
+}
+
+// In gives a list of numbers.
+func In(r *web.Request) *web.Response {
+	var ids []int
+	for text := range strings.SplitSeq(r.FormValue("name"), ",") {
+		id, err := strconv.Atoi(text)
+		if err != nil {
+			return web.Fail(err)
+		}
+		ids = append(ids, id)
+	}
+
+	return users(db.Table("users").WhereRaw("id in (?)", db.In(ids)), r)
 }
 
 // Commands give the text to a program as an argument.

@@ -19,6 +19,7 @@ import (
 	"go.laravel.com/mailtest"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
+	"go.laravel.com/webtest"
 
 	"example.com/app/web/raw/holes"
 	"example.com/app/web/raw/safe"
@@ -39,6 +40,38 @@ var intruders = map[string][]string{
 	"Files":    {"/../../secret.txt", "../secret.txt", "../../secret.txt"},
 }
 
+// visited makes an application in the folder base with the handler, and with users of the
+// names that values lists.
+func visited(t *testing.T, base string, handler func(*web.Request) *web.Response, values string) *laraveltest.Client {
+	t.Helper()
+	settings := appConfig()
+	settings.App.BasePath = base
+	client := laraveltest.New(t, laravel.Options{
+		Config: settings, Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler),
+		Views: fstest.MapFS{"page.html": {Data: []byte("<h1>{{.Name}}</h1>")}, "users.html": {Data: []byte("{{.name}}")}},
+		Routes: laravel.Routes{API: func(route *routing.Router, _ *config.Config) {
+			route.Post("/case", handler)
+		}},
+	})
+	for _, statement := range []string{
+		"create table users (id integer primary key, name text)",
+		"insert into users (name) values " + values,
+	} {
+		if _, err := db.Exec(client.Context(), statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return client
+}
+
+// send posts the inputs called name and sort, in the query string and in the body.
+func send(client *laraveltest.Client, name, sort string) *webtest.Response {
+	input := url.Values{"name": {name}, "sort": {sort}}
+
+	return client.PostBody("/api/case?"+input.Encode(), "application/x-www-form-urlencoded", []byte(input.Encode()))
+}
+
 // intrudes sends each text to a handler, by every way that a request has, and reports
 // whether one gets out of its place.
 func intrudes(t *testing.T, kind string, handler func(*web.Request) *web.Response) bool {
@@ -54,30 +87,11 @@ func intrudes(t *testing.T, kind string, handler func(*web.Request) *web.Respons
 	}
 	found := false
 	for _, text := range intruders[kind] {
-		settings := appConfig()
-		settings.App.BasePath = base
-		client := laraveltest.New(t, laravel.Options{
-			Config: settings, Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler),
-			Views: fstest.MapFS{"page.html": {Data: []byte("<h1>{{.Name}}</h1>")}, "users.html": {Data: []byte("{{.name}}")}},
-			Routes: laravel.Routes{API: func(route *routing.Router, _ *config.Config) {
-				route.Post("/case", handler)
-			}},
-		})
+		client := visited(t, base, handler, "('a'), ('b')")
 		emails := mailtest.New(client)
-		ctx := client.Context()
-		for _, statement := range []string{
-			"create table users (id integer primary key, name text)",
-			"insert into users (name) values ('a'), ('b')",
-		} {
-			if _, err := db.Exec(ctx, statement); err != nil {
-				t.Fatal(err)
-			}
-		}
 		// A form with a rule for sort takes only a name of a column there.
 		for _, sort := range []string{text, "id"} {
-			input := url.Values{"name": {text}, "sort": {sort}}
-			answer := client.WithHeader("User-Agent", text).WithHeader("Referer", text).
-				PostBody("/api/case?"+input.Encode(), "application/x-www-form-urlencoded", []byte(input.Encode()))
+			answer := send(client.WithHeader("User-Agent", text).WithHeader("Referer", text), text, sort)
 			body := answer.Body
 			switch kind {
 			case "Queries":
@@ -131,4 +145,49 @@ func TestATextOfARequestIsReadAsCode(t *testing.T) {
 			t.Error("the handler that a function makes has no report, or no hole")
 		}
 	})
+}
+
+// TestTheFixOfATextAnswersAsBefore sends an ordinary text to a case and to the one with its
+// fix. Both must give the same answer and leave the same rows. The other text must give
+// another result, so that the text matters.
+func TestTheFixOfATextAnswersAsBefore(t *testing.T) {
+	type handler = func(*web.Request) *web.Response
+	result := func(handler handler, text string) string {
+		client := visited(t, t.TempDir(), handler, "('b'), ('a'), ('b')")
+		answer := send(client, text, text)
+		if answer.Status != 200 {
+			t.Fatalf("the answer to %q is %d: %v", text, answer.Status, answer.Cause)
+		}
+		left, err := db.Select[holes.User](client.Context(), "select * from users")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return fmt.Sprint(answer.Body, left)
+	}
+	for name, c := range map[string]struct {
+		hole, fix   handler
+		text, other string
+	}{
+		"Bound":          {holes.Quoted, safe.Bound, "b", "a"},
+		"Contained":      {holes.Contained, safe.Contained, "b", "a"},
+		"Compared":       {holes.Compared, safe.Compared, "2", "1"},
+		"Raw":            {holes.Raw, safe.Raw, "1", "2"},
+		"Native":         {holes.Native, safe.Native, "b", "a"},
+		"Switched":       {holes.Sorted, safe.Switched, "name", "id"},
+		"Counted":        {holes.Counted, safe.Counted, "1", "0"},
+		"CountedBetween": {holes.CountedBetween, safe.CountedBetween, "2", "1"},
+		"In":             {holes.Unquoted, safe.In, "1,3", "2"},
+		"Run":            {holes.Echo, safe.Run, "b", "a"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			before := result(c.hole, c.text)
+			if after := result(c.fix, c.text); after != before {
+				t.Errorf("the fix answers %s, and the case %s", after, before)
+			}
+			if result(c.hole, c.other) == before {
+				t.Errorf("%q and %q give the same answer %s", c.text, c.other, before)
+			}
+		})
+	}
 }

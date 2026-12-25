@@ -7930,10 +7930,22 @@ control "a comparison says nothing of a text" internal/web/input/input.go \
     's/return f\.asksEmpty\(up, use\)/return true/' \
     go test -count=1 ./rawinput
 control "a function that a text is given to says nothing of it" internal/web/input/input.go \
-    's/return shows\(fn\)/return true/' \
+    's/return f\.shows\(up, fn\)/return true/' \
     go test -count=1 ./rawinput
 control "view.Exists says nothing of a name" internal/web/input/input.go \
-    's/ \&\& fn\.Name\(\) != "Exists"//' \
+    's/case \*types\.Basic, \*types\.Slice:/case *types.Slice:/' \
+    go test -count=1 ./rawinput
+control "a hash that a text is written to says nothing of it" internal/web/input/input.go \
+    's/ \&\& f\.standard\(call\.Args\[0\]\)//' \
+    go test -count=1 ./rawinput
+control "a hash in a field called Stdout is the output" internal/web/input/input.go \
+    's/v\.Pkg\(\) != nil \&\& v\.Pkg\(\)\.Path\(\) == "os" \&\& //' \
+    go test -count=1 ./rawinput
+control "the bytes of a text say nothing of it" internal/web/input/input.go \
+    's/strings\.HasPrefix\(fn\.Name\(\), "Print"\)/!strings.HasPrefix(fn.Name(), "S") \&\& !strings.HasPrefix(fn.Name(), "F")/' \
+    go test -count=1 ./rawinput
+control "an error that is only logged checks its text" internal/web/input/input.go \
+    's/ \|\| fn\.FullName\(\) == "fmt\.Errorf"//' \
     go test -count=1 ./rawinput
 control "a text that reaches a call only when it is empty is reported" internal/web/input/input.go \
     's/if empty != nil \&\& contains\(empty, use\) \{/if false {/' \
@@ -8028,6 +8040,21 @@ control "a ? takes the place of any text" internal/web/raw/raw.go \
 control "an arrow of JSON is a comparison" internal/web/raw/raw.go \
     's/compared = regexp\.MustCompile\(`\(\?i\)\(=\|<\|\(\^\|\[\^->\]\)>/compared = regexp.MustCompile(`(?i)(=|<|>/' \
     go test -count=1 ./rawinput
+control "a number is told to be a text of its own" internal/web/raw/raw.go \
+    's/(and give it as an argument), converted with strconv when it is a number/$1/' \
+    go test -count=1 ./rawinput
+control "a value that may be a number is told to be a text" internal/web/raw/raw.go \
+    's/(as the argument of a %s), converted with strconv when it is a number/$1/' \
+    go test -count=1 ./rawinput
+control "a list isn't told to be given to db.In" internal/web/raw/raw.go \
+    's/listing\.MatchString\(before\)/false/' \
+    go test -count=1 ./rawinput
+control "a part of a list is told to be all of it" internal/web/raw/raw.go \
+    's/ \&\& listed\.MatchString\(after\)//' \
+    go test -count=1 ./rawinput
+control "ExecContext is told to take db.In" internal/web/raw/raw.go \
+    's/ \&\& t\.binds != native//' \
+    go test -count=1 ./rawinput
 control "ExecContext takes a ? on every database" internal/web/raw/raw.go \
     's/case native:\n\t+placeholder = "[^"]*"/case native:/' \
     go test -count=1 ./rawinput
@@ -8039,6 +8066,18 @@ control "a line that needs a shell is told to use Run" internal/web/raw/raw.go \
     go test -count=1 ./rawinput
 control "a line for another shell is told to use Run" internal/web/raw/raw.go \
     's/nested\.MatchString\(line\) \|\| //' \
+    go test -count=1 ./rawinput
+control "an option that takes code is told to take a text" internal/web/raw/raw.go \
+    's/\(execute\|/(/' \
+    go test -count=1 ./rawinput
+control "an option for code behind another one is told to take a text" internal/web/raw/raw.go \
+    's/-\[a-z\]\{0,2\}\[cer\]/-[cer]/' \
+    go test -count=1 ./rawinput
+control "a program that reads code is told to take a text" internal/web/raw/raw.go \
+    's/python\[\\d\.\]\*\|//' \
+    go test -count=1 ./rawinput
+control "a line that sets a variable is told to use Run" internal/web/raw/raw.go \
+    's/\^\\\\s\*\\\\w\+=\|//' \
     go test -count=1 ./rawinput
 control "a text in the name of a program is told to be an argument" internal/web/raw/raw.go \
     's/ \|\| !strings\.Contains\(strings\.TrimLeft\(before, " "\), " "\)//' \
@@ -8079,6 +8118,9 @@ control --in-place "a hole in a query has no want" testdata/web/raw/holes/holes.
 control --in-place "the fix of a query is a hole" testdata/web/raw/safe/safe.go \
     's/WhereRaw\("name = \?", r\.FormValue\("name"\)\)/WhereRaw("name = " + r.FormValue("name"))/' \
     sh -c 'cd testdata && go test -count=1 -run TestATextOfARequestIsReadAsCode ./oracle'
+control --in-place "the fix of a number compares a text" testdata/web/raw/safe/safe.go \
+    's/"count\(\*\) > \?", least/"count(*) > ?", strconv.Itoa(least)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheFixOfATextAnswersAsBefore ./oracle'
 control --in-place "the fix of a line is a hole" testdata/web/raw/safe/safe.go \
     's/process\.Run\(r, "echo", name, "out\.png"\)/process.Shell(r, "echo "+name)/' \
     sh -c 'cd testdata && go test -count=1 -run TestATextOfARequestIsReadAsCode ./oracle'

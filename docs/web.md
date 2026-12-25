@@ -1013,6 +1013,8 @@ A few functions of Laravel take a text as it is, since it is meant to hold code:
 
 A visitor who sends `' or 1 = 1 --` as the name gets every row, and other texts read other tables. Give a value as an argument, with a `?` where it goes. The quotes around it go too, since a `?` in quotes is a question mark.
 
+Convert a number first, such as with `strconv.Atoi`. SQLite orders each text after each number when neither side is a column, so `having count(*) > ?` finds no row for the text `"5"`, and says nothing. A list needs a slice of its values: `WhereRaw("id in (?)", db.In(ids))`.
+
 A `?` can't stand for a column or an order. Choose one with a `switch`, or with `OrderBy`, which quotes the name.
 
 <table>
@@ -1042,19 +1044,27 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 <td>
 
 ```diff
- func members(r *web.Request) *web.Response {
--	users, err := db.Select[User](r, "select * from users where team_id = "+r.FormValue("team"))
-+	users, err := db.Select[User](r, "select * from users where team_id = ?", r.FormValue("team"))
+ func busy(r *web.Request) *web.Response {
++	least, err := strconv.Atoi(r.FormValue("least"))
++	if err != nil {
++		return web.Abort(400)
++	}
+ 	teams, err := db.Table("users").
+ 		Select("team_id").
+ 		GroupBy("team_id").
+-		HavingRaw("count(*) > " + r.FormValue("least")).
++		HavingRaw("count(*) > ?", least).
+ 		Get[TeamSize](r)
  	if err != nil {
  		return web.Fail(err)
  	}
 
- 	return web.JSON(users)
+ 	return web.JSON(teams)
  }
 ```
 
 </td>
-<td><code>r.FormValue("team") comes from the request, and the database reads it as SQL, since db.Select takes its text as it is: write a ? in its place, and give it as an argument</code></td>
+<td><code>r.FormValue("least") comes from the request, and the database reads it as SQL, since HavingRaw takes its text as it is: write a ? in its place, and give it as an argument, converted with strconv when it is a number</code></td>
 </tr>
 <tr>
 <td>
@@ -1077,7 +1087,7 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 ```
 
 </td>
-<td><code>sort comes from the request, and the database reads it as SQL, since OrderByRaw takes its text as it is: give a value as the argument of a ?, and choose a column or an order in a switch over the ones that you allow</code></td>
+<td><code>sort comes from the request, and the database reads it as SQL, since OrderByRaw takes its text as it is: give a value as the argument of a ?, converted with strconv when it is a number, and choose a column or an order in a switch over the ones that you allow</code></td>
 </tr>
 </tbody>
 </table>
@@ -1086,7 +1096,7 @@ A `?` can't stand for a column or an order. Choose one with a `switch`, or with 
 
 `process.Shell` gives its line to `sh`, which runs what follows a `;` as a command of its own. `process.Run` starts one program, and gives it each argument as it is. A program may still take an argument that starts with `-` for an option, so refuse such a text, or put `--` before it when the program knows it.
 
-For a line that needs the shell, such as one with a `|`, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes.
+For a line that needs the shell, such as one with a `|` or with `LANG=C` before the program, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes. There is no fix either for a program or an option that takes code, such as `node --eval`, `perl -e`, or `sed`. An argument is code there too, so choose among texts of your own.
 
 <table>
 <thead>
@@ -1194,7 +1204,7 @@ Only the body of a request is checked here. A query string may be one that the a
 </table>
 
 > [!NOTE]
-> The analyzer doesn't see what runs before the handler. So a report can be wrong when a middleware of yours, or a function of another package that calls the handler, refuses every text but some. No report doesn't mean that a text is safe either: the [silent cases](#silent-cases-of-rawinput) below have no report, and some of them are holes.
+> The analyzer doesn't see what runs before the handler. So a report can be wrong when a middleware of yours, or a function that wraps the handler, refuses every text but some. That holds for a wrapper in the same package too, such as `adminOnly(list)`. No report doesn't mean that a text is safe either: the [silent cases](#silent-cases-of-rawinput) below have no report, and some of them are holes.
 
 ## When it stays silent
 

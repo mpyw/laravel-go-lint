@@ -337,10 +337,15 @@ var (
 	opened   = regexp.MustCompile(`(?i)([=<(,]|(^|[^->])>|\|\||\b(like|and|between|then|else))\s*$`)
 	// ended matches SQL that can follow a value.
 	ended = regexp.MustCompile(`^($|[\s),;])`)
+	// listing and listed match the SQL around a text that is all of a list.
+	listing = regexp.MustCompile(`(?i)\bin\s*\(\s*$`)
+	listed  = regexp.MustCompile(`^\s*\)`)
 )
 
 // bound says how to write an input without its text in the SQL. A ? takes the place of a
-// value, and never that of a name or an order.
+// value, and never that of a name or an order. SQLite orders each text after each number when
+// neither side is a column, as in count(*) > ?, so a text without quotes that is a number has
+// to be converted. One in quotes was a text before.
 func bound(t taker, before, after string, known bool) string {
 	placeholder := "?"
 	switch t.binds {
@@ -355,18 +360,21 @@ func bound(t taker, before, after string, known bool) string {
 	case strings.Count(before, "'")%2 == 1 && opened.MatchString(before[:quote]):
 		return fmt.Sprintf(": write a %s in place of the whole text in quotes, quotes included, and give that text as its argument", placeholder)
 	case strings.Count(before, "'")%2 == 0 && compared.MatchString(before) && ended.MatchString(after):
-		return fmt.Sprintf(": write a %s in its place, and give it as an argument", placeholder)
+		return fmt.Sprintf(": write a %s in its place, and give it as an argument, converted with strconv when it is a number", placeholder)
+	case strings.Count(before, "'")%2 == 0 && t.binds != native && listing.MatchString(before) && listed.MatchString(after):
+		return ": write a ? in its place, and give db.In with a slice of the values as the argument, each converted with strconv when it is a number"
 	}
 
-	return fmt.Sprintf(": give a value as the argument of a %s, and choose a column or an order in a switch over the ones that you allow", placeholder)
+	return fmt.Sprintf(": give a value as the argument of a %s, converted with strconv when it is a number, and choose a column or an order in a switch over the ones that you allow", placeholder)
 }
 
 var (
 	// nested matches a line whose arguments may be a program, or code of one, so that an
-	// argument of its own makes no input safe there, and one of what only a shell has.
-	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|sudo|env|nohup|nice|time|timeout|watch|parallel|eval|exec|xargs|cmd|powershell|pwsh|awk|find|cd|export|source)\b|\s-(c|e|r)\b`)
-	// joined matches a line that only a shell can run.
-	joined = regexp.MustCompile("[|&;<>*?$`(){}~\\n\\[]")
+	// argument of its own makes no input safe there: a program that runs others or takes
+	// code, and an option that does.
+	nested = regexp.MustCompile(`(?i)\b(ssh|sh|bash|zsh|dash|ksh|fish|su|sudo|env|nohup|nice|time|timeout|watch|parallel|eval|exec|xargs|cmd|powershell|pwsh|awk|find|cd|export|source|sed|jq|mysql|psql|sqlite3|perl|python[\d.]*|ruby|node|deno|bun|php|lua|osascript|make|vim?|gdb)\b|\s-[a-z]{0,2}[cer]\b|\s--run\b|\s--[\w-]*(execute|command|expression|script|program|rsh|pack)\b`)
+	// joined matches a line that only a shell can run, such as one that sets a variable first.
+	joined = regexp.MustCompile("^\\s*\\w+=|[|&;<>*?$`(){}~\\n\\[]")
 )
 
 // run says how to give the input to a program as an argument, or "" when the line isn't one

@@ -5,8 +5,11 @@ package unsure
 import (
 	"cmp"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"errors"
 	"fmt"
+	"hash"
 	"net/http"
 	"net/url"
 	"os"
@@ -837,4 +840,48 @@ func Enclosed(r *web.Request) *web.Response {
 	(form.Sort) = "id"
 
 	return web.JSON(db.Table("users").OrderByRaw(form.Sort))
+}
+
+// Signature writes the text to a hash that it compares.
+func Signature(r *web.Request) *web.Response {
+	sort := r.FormValue("sort")
+	h := hmac.New(sha256.New, []byte("key"))
+	fmt.Fprint(h, sort)
+	if !hmac.Equal(h.Sum(nil), []byte(r.Header.Get("X-Signature"))) {
+		return web.NoContent()
+	}
+
+	return web.JSON(db.Table("users").OrderByRaw(sort))
+}
+
+// SignatureOfField writes the text to a hash that a struct holds.
+func SignatureOfField(r *web.Request) *web.Response {
+	sort := r.FormValue("sort")
+	signer := struct{ Stdout hash.Hash }{hmac.New(sha256.New, []byte("key"))}
+	fmt.Fprint(signer.Stdout, sort)
+	if !hmac.Equal(signer.Stdout.Sum(nil), []byte(r.Header.Get("X-Signature"))) {
+		return web.NoContent()
+	}
+
+	return web.JSON(db.Table("users").OrderByRaw(sort))
+}
+
+// Appended compares the bytes of the text.
+func Appended(r *web.Request) *web.Response {
+	sort := r.FormValue("sort")
+	if string(fmt.Append(nil, sort)) != "id" {
+		return web.NoContent()
+	}
+
+	return web.JSON(db.Table("users").OrderByRaw(sort))
+}
+
+// OfRoute asks whether the text is the name of the route.
+func OfRoute(r *web.Request) *web.Response {
+	sort := r.FormValue("sort")
+	if !r.RouteIs(sort) {
+		return web.NoContent()
+	}
+
+	return web.JSON(db.Table("users").OrderByRaw(sort))
 }

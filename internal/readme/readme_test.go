@@ -540,6 +540,7 @@ import (
 	"io"
 	"net/http"
 	"net/netip"
+	"strconv"
 	"strings"
 
 	"go.laravel.com/auth"
@@ -567,6 +568,7 @@ var (
 	_ inertia.Props
 	_ *web.Request
 	_ = strings.HasPrefix
+	_ = strconv.Atoi
 	_ *db.Query
 	_ *process.Result
 	_ = storage.From
@@ -577,6 +579,10 @@ var (
 type User struct {
 	ID   int64
 	Name string
+}
+
+type TeamSize struct {
+	TeamID int64
 }
 
 type ListUsers struct {

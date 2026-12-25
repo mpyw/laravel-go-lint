@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 
@@ -36,7 +37,7 @@ func rows[T any](value T, err error) *web.Response {
 var Queries = []func(*web.Request) *web.Response{
 	Quoted, Contained, Listed, Compared, Unquoted, Sorted, Ordered, OrderedModel, Preferred, Trimmed, Asked, AskedFirst, Formatted, Grouped, Raw,
 	Selected, SelectedInto, One, OneInto, Written, Script, Native, NativeRow, Prepared, Connected, Built, Added, Named, Queried, Agent, Referred,
-	Bound, Validated, Filtered, Filled, Defaulted, Fields, Shown, Transacted, Typed, Parenthesized, Interval, Path, Branched, Either, Posted, Member, Chosen, Declared, Numbered, Joined, Doubled, Repeated, Prefixed,
+	Bound, Validated, Filtered, Filled, Defaulted, Fields, Shown, Transacted, Typed, Parenthesized, Interval, Path, Branched, Either, Posted, Member, Chosen, Declared, Numbered, Joined, Doubled, Repeated, Prefixed, Counted, CountedBetween, Told, UnquotedFirst, NativeList,
 }
 
 func Quoted(r *web.Request) *web.Response {
@@ -52,15 +53,15 @@ func Listed(r *web.Request) *web.Response {
 }
 
 func Compared(r *web.Request) *web.Response {
-	return rows(db.Table("users").OrWhereRaw("id = " + r.FormValue("name")).Get[User](r)) // want `since OrWhereRaw takes its text as it is: write a \? in its place, and give it as an argument$`
+	return rows(db.Table("users").OrWhereRaw("id = " + r.FormValue("name")).Get[User](r)) // want `since OrWhereRaw takes its text as it is: write a \? in its place, and give it as an argument, converted with strconv when it is a number$`
 }
 
 func Unquoted(r *web.Request) *web.Response {
-	return rows(db.Table("users").WhereRaw("id in (" + r.FormValue("name") + ")").Get[User](r)) // want `since WhereRaw takes its text as it is: give a value as the argument of a \?, and choose a column or an order in a switch over the ones that you allow$`
+	return rows(db.Table("users").WhereRaw("id in (" + r.FormValue("name") + ")").Get[User](r)) // want `since WhereRaw takes its text as it is: write a \? in its place, and give db\.In with a slice of the values as the argument, each converted with strconv when it is a number$`
 }
 
 func Sorted(r *web.Request) *web.Response {
-	return rows(db.Table("users").OrderByRaw(r.FormValue("sort")).Get[User](r)) // want `^r\.FormValue\("sort"\) comes from the request, and the database reads it as SQL, since OrderByRaw takes its text as it is: give a value as the argument of a \?, and choose a column or an order in a switch over the ones that you allow$`
+	return rows(db.Table("users").OrderByRaw(r.FormValue("sort")).Get[User](r)) // want `^r\.FormValue\("sort"\) comes from the request, and the database reads it as SQL, since OrderByRaw takes its text as it is: give a value as the argument of a \?, converted with strconv when it is a number, and choose a column or an order in a switch over the ones that you allow$`
 }
 
 func Ordered(r *web.Request) *web.Response {
@@ -429,6 +430,37 @@ func Prefixed(r *web.Request) *web.Response {
 	return rows(db.Select[User](r, selected()+" where name = '"+r.FormValue("name")+"'")) // want `: give a value as the argument of a \?`
 }
 
+// UnquotedFirst has more in the list than the text.
+func UnquotedFirst(r *web.Request) *web.Response {
+	return rows(db.Table("users").WhereRaw("id in (" + r.FormValue("name") + ", 3)").Get[User](r)) // want `: give a value as the argument of a \?, converted with strconv when it is a number, and choose`
+}
+
+// NativeList is of a method that doesn't expand db.In.
+func NativeList(r *web.Request) *web.Response {
+	_, err := db.From(r).ExecContext(r, "delete from users where id in ("+r.FormValue("name")+")") // want `: give a value as the argument of a placeholder of the database, converted with strconv when it is a number, and choose`
+
+	return rows(0, err)
+}
+
+// Counted compares a number that is no column.
+func Counted(r *web.Request) *web.Response {
+	return rows(db.Table("users").SelectRaw("min(id) as id, name").GroupBy("name").HavingRaw("count(*) > " + r.FormValue("name")).Get[User](r)) // want `since HavingRaw takes its text as it is: write a \? in its place, and give it as an argument, converted with strconv when it is a number$`
+}
+
+func CountedBetween(r *web.Request) *web.Response {
+	return rows(db.Table("users").SelectRaw("min(id) as id, name").GroupBy("name").HavingRaw("count(*) between " + r.FormValue("name") + " and 5").Get[User](r)) // want `: give a value as the argument of a \?, converted with strconv when it is a number, and choose a column`
+}
+
+// Told prints the text, and has it in an error that it only logs.
+func Told(r *web.Request) *web.Response {
+	name := r.FormValue("name")
+	fmt.Fprintf((os.Stdout), "searching for %s\n", name)
+	fmt.Fprintln(os.Stderr, name)
+	slog.Info("search", "error", fmt.Errorf("no user %s", name))
+
+	return rows(db.Table("users").WhereRaw("name = '" + name + "'").Get[User](r)) // want `^name comes from the request`
+}
+
 func selected() string { return "select * from users" }
 
 // Handler makes a handler.
@@ -439,7 +471,7 @@ func Handler() web.Handler {
 }
 
 // Commands are those that a shell runs.
-var Commands = []func(*web.Request) *web.Response{Echo, EchoQuoted, Started, Runner, RunnerStarted, Program, ProgramStarted, Piped, Remote, Prepended, Local}
+var Commands = []func(*web.Request) *web.Response{Echo, EchoQuoted, Started, Runner, RunnerStarted, Program, ProgramStarted, Piped, Remote, Prepended, Local, Assigned, Evaluated, Interpreted, Clustered}
 
 func output(res *process.Result, err error) *web.Response {
 	if err != nil {
@@ -499,6 +531,26 @@ func Prepended(r *web.Request) *web.Response {
 // Local has the text in the name of the program.
 func Local(r *web.Request) *web.Response {
 	return output(process.Shell(r, "./"+r.FormValue("name")+" --all")) // want `since process\.Shell takes its text as it is$`
+}
+
+// Assigned sets a variable for the program, which only a shell does.
+func Assigned(r *web.Request) *web.Response {
+	return output(process.Shell(r, "LANG=C echo "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// Evaluated has an option that takes code, and stays code as an argument.
+func Evaluated(r *web.Request) *web.Response {
+	return output(process.Shell(r, "echo --execute="+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// Interpreted names a program that takes code.
+func Interpreted(r *web.Request) *web.Response {
+	return output(process.Shell(r, "echo python3.12 "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
+}
+
+// Clustered has the option for code after another one, as in perl -ne.
+func Clustered(r *web.Request) *web.Response {
+	return output(process.Shell(r, "echo -ne "+r.FormValue("name"))) // want `since process\.Shell takes its text as it is$`
 }
 
 // Remote gives the line to another shell, which would read an argument as code too.

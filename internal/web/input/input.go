@@ -819,11 +819,11 @@ func (f *Function) harmless(e ast.Expr, use ast.Node) bool {
 			if at := slices.IndexFunc(up.Args, func(arg ast.Expr) bool { return contains(arg, n) }); at < 0 || f.takes(up, at) {
 				return at >= 0
 			}
-			if fn.FullName() == "fmt.Sprintf" || slices.Contains(same, fn.FullName()) {
+			if fn.FullName() == "fmt.Sprintf" || fn.FullName() == "fmt.Errorf" || slices.Contains(same, fn.FullName()) {
 				break
 			}
 
-			return shows(fn)
+			return f.shows(up, fn)
 		case *ast.AssignStmt:
 			at := slices.IndexFunc(up.Rhs, func(rhs ast.Expr) bool { return contains(rhs, n) })
 
@@ -839,11 +839,32 @@ func (f *Function) harmless(e ast.Expr, use ast.Node) bool {
 	}
 }
 
-// shows reports whether fn sends, logs, or prints its arguments, and tells nothing about them.
-// view.Exists asks for a view of a name, and fmt.Sscan reads a text.
-func shows(fn *types.Func) bool {
-	return slices.Contains(shown, fn.Pkg().Path()) && fn.Name() != "Exists" ||
-		fn.Pkg().Path() == "fmt" && !strings.HasPrefix(fn.Name(), "S")
+// shows reports whether call, of fn, sends, logs, or prints its arguments, and tells nothing
+// about them. A result such as the bool of view.Exists may tell something, and so may what
+// fmt.Fprint writes to, such as a hash that a signature is compared with.
+func (f *Function) shows(call *ast.CallExpr, fn *types.Func) bool {
+	if fn.Pkg().Path() == "fmt" {
+		return strings.HasPrefix(fn.Name(), "Print") || strings.HasPrefix(fn.Name(), "Fprint") && f.standard(call.Args[0])
+	}
+	for result := range fn.Signature().Results().Variables() {
+		switch result.Type().Underlying().(type) {
+		case *types.Basic, *types.Slice:
+			return false
+		}
+	}
+
+	return slices.Contains(shown, fn.Pkg().Path())
+}
+
+// standard reports whether e is os.Stdout or os.Stderr.
+func (f *Function) standard(e ast.Expr) bool {
+	sel, ok := ast.Unparen(e).(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	v := f.pass.TypesInfo.Uses[sel.Sel]
+
+	return v.Pkg() != nil && v.Pkg().Path() == "os" && (v.Name() == "Stdout" || v.Name() == "Stderr")
 }
 
 // holds reports whether e is a variable of the function that holds the text, and each use of
