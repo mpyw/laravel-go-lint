@@ -56,7 +56,7 @@ A soundness or completeness theorem rests on two ports. Each port needs a differ
 | The analyzer's model | The Go analyzer | A `leanmodel` test in the Go package, through `proof/Main.lean` |
 | The framework's model | The framework, run on the same inputs | An oracle test that runs the framework and holds its panic, or none, to the Lean runtime. It runs the framework's code, so run it in the sandbox |
 
-Expose both in `Main.lean`. Seed a bug in `scripts/controls.sh` that each test must catch. Don't change a ported definition to make a proof easier. Prove a lemma about it instead.
+Expose both in `Main.lean`. Seed a bug in `scripts/controls.sh` that each test must catch. In CI, a change of any file in `proof/` but a `.md` runs every control of a test that asks the Lean model. Don't change a ported definition to make a proof easier. Prove a lemma about it instead.
 
 A generator must vary every input the code branches on: key types, relationship kinds, repeated and shadowed names, join rows, and types the reader can't read. Give it a floor that fails the test when a shape is never generated, as `TestReaderAgreesWithTheFramework` does. Without the floor, a branch no input reaches passes every run.
 
