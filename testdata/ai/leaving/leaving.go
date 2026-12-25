@@ -114,6 +114,66 @@ var Kept = []typed.Case{
 
 var lookup = ai.Function("lookup", "Looks up.", func(context.Context, text) (int, error) { return 0, nil })
 
+// Lookup, Tools, a Toolbox, and Shelf give tools, whose schema another package can't
+// replace by a call of a method.
+func Lookup() ai.Tool { return ai.Function("order", "Orders.", order) } // want `every answer that sets Leveled\.Level is refused`
+
+// Tools returns a list of tools.
+func Tools() []ai.Tool {
+	return []ai.Tool{ai.Function("order", "Orders.", order)} // want `every answer that sets Leveled\.Level is refused`
+}
+
+// A Toolbox gives tools.
+type Toolbox struct{}
+
+// Order returns a tool.
+func (Toolbox) Order() ai.Tool { return ai.Function("order", "Orders.", order) } // want `every answer that sets Leveled\.Level is refused`
+
+// Shelf is a tool.
+var Shelf ai.Tool = ai.Function("order", "Orders.", order) // want `every answer that sets Leveled\.Level is refused`
+
+// Typed returns a tool whose schema a method replaces.
+func Typed() ai.FunctionTool[Leveled] { return ai.Function("order", "Orders.", order) }
+
+// Asks returns a prompt whose schema a method replaces.
+func Asks() ai.Pending[Leveled] { return ai.Structured[Leveled]("q") }
+
+// Anything returns a tool as any value.
+func Anything() any { return ai.Function("order", "Orders.", order) }
+
+// Tool is a type of this package, not of ai.
+type Tool interface {
+	Spec() ai.ToolSpec
+}
+
+// Wrapped returns a tool as a type of this package.
+func Wrapped() Tool { return ai.Function("order", "Orders.", order) }
+
+// Checked returns a tool that the package asserts.
+func Checked() ai.Tool { return ai.Function("order", "Orders.", order) }
+
+var _, _ = Checked().(ai.FunctionTool[Leveled])
+
+type shelves[T any] struct{}
+
+func (shelves[T]) order() ai.Tool { return ai.Function("order", "Orders.", order) }
+
+var _, _ = shelves[int]{}.order().(ai.FunctionTool[Leveled])
+
+// Edited each edit the schema of a tool through its Spec. The answers are the arguments
+// of the call.
+var Edited = []struct {
+	Answers []string
+	Give    func(agent ai.Definition[string]) ai.Definition[string]
+}{
+	{[]string{`{"level":1}`}, func(agent ai.Definition[string]) ai.Definition[string] {
+		tool := ai.Function("order", "Orders.", order)
+		delete(tool.Spec().Schema.Raw, "properties")
+
+		return agent.Tools(tool)
+	}},
+}
+
 // shared is an agent that the package keeps.
 var shared, titled = own(1), ai.AgentOf[text]("leaving")
 
@@ -130,8 +190,6 @@ func Asked(ctx context.Context) error {
 	_, _ = titled.Prompt("q").Run(ctx)
 	_ = ai.AgentOf[Leveled]("leaving") // want `every answer that sets Leveled\.Level is refused`
 	ai.AgentOf[Leveled]("leaving")     // want `every answer that sets Leveled\.Level is refused`
-
-	_ = ai.Function("order", "Orders.", order).Spec() // want `every answer that sets Leveled\.Level is refused`
 
 	return ask(ctx, shared)
 }

@@ -411,7 +411,7 @@ var Scoring = ai.AgentOf[Score]("scores")
 ```
 
 </td>
-<td>Another package may give the agent another schema. The same goes for an agent, a prompt, or a tool that an exported function returns, or that a function of another package is given. The analyzer reports one that it can follow to its use in the package.</td>
+<td>Another package may give the agent another schema. The same goes for an agent or a prompt that an exported function returns, and for an agent, a prompt, or a tool that a function of another package is given. An <code>ai.Tool</code> or a <code>[]ai.Tool</code> that an exported name gives is reported, though another package can still edit its schema after a type assertion, or through <code>Spec</code>. The analyzer reports no tool whose <code>Spec</code> the package calls.</td>
 </tr>
 <tr>
 <td>

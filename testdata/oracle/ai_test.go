@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -244,7 +245,7 @@ func TestAnEnumThatNoAnswerPasses(t *testing.T) {
 
 // TestAnEnumOfAToolThatNoArgumentsPass has a model call each tool.
 func TestAnEnumOfAToolThatNoArgumentsPass(t *testing.T) {
-	for _, c := range typed.Tools {
+	for _, c := range slices.Concat(typed.Tools, leaving.Edited) {
 		eachAgent(t, "Tools", c.Give, func(t *testing.T, client *laraveltest.Client, reported bool) {
 			fake := aitest.New(client)
 			for _, a := range c.Answers {
@@ -259,6 +260,49 @@ func TestAnEnumOfAToolThatNoArgumentsPass(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestAToolThatAnExportedNameGivesRefusesItsArguments has a model call each tool that
+// another package gets from package leaving.
+func TestAToolThatAnExportedNameGivesRefusesItsArguments(t *testing.T) {
+	call := func(t *testing.T, tool ai.Tool, reported bool) {
+		client := laraveltest.New(t, agentOptions())
+		aitest.New(client).For("parent", aitest.Call("order", map[string]any{"level": 1}), aitest.Text("done"))
+		res, err := ai.Agent("parent").Tools(tool).Prompt("go").Run(client.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.ToolResults) != 1 || res.ToolResults[0].IsError != reported {
+			t.Errorf("the call gives %v, and an analyzer says that it is refused: %t", res.ToolResults, reported)
+		}
+	}
+	for _, c := range []struct {
+		origin any
+		tool   ai.Tool
+	}{
+		{leaving.Lookup, leaving.Lookup()},
+		{leaving.Tools, leaving.Tools()[0]},
+		{leaving.Toolbox.Order, leaving.Toolbox{}.Order()},
+	} {
+		file, line := placeOf(c.origin)
+		t.Run(fmt.Sprintf("Exported:%d", line), func(t *testing.T) {
+			call(t, c.tool, len(wantsAt(t, file, line)) > 0)
+		})
+	}
+	// A variable is no function, so its want is found by its line.
+	file, _ := placeOf(leaving.Lookup)
+	src, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, _, found := strings.Cut(string(src), "\nvar Shelf ")
+	if !found {
+		t.Fatal("no variable Shelf")
+	}
+	line := strings.Count(before, "\n") + 2
+	t.Run(fmt.Sprintf("Exported:%d", line), func(t *testing.T) {
+		call(t, leaving.Shelf, len(wantsAt(t, file, line)) > 0)
+	})
 }
 
 // TestAToolOfAnotherPackageTakesAnotherSchema has a model call a tool whose enum no

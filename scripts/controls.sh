@@ -10273,10 +10273,10 @@ control "a tag on a field of any type has a fix" internal/ai/enum/enum.go \
     's/ && types\.Identical\(f\.Type\(\), f\.Origin\(\)\.Type\(\)\)//' \
     go test -count=1 ./aischema
 control "an exported agent keeps its schema" internal/ai/kept/kept.go \
-    's/ \|\| v\.Kind\(\) == types\.PackageVar && v\.Exported\(\) \{/ {/' \
+    's/ \|\| v\.Kind\(\) == types\.PackageVar && v\.Exported\(\) && !sealed\(v\.Type\(\)\) \{/ {/' \
     go test -count=1 ./aischema
 control "an agent that an exported function returns keeps its schema" internal/ai/kept/kept.go \
-    's/if fn\.Exported\(\) \|\| /if /' \
+    's/\(fn\.Exported\(\) \|\| /(/' \
     go test -count=1 ./aischema
 control "an agent that a method returns keeps its schema" internal/ai/kept/kept.go \
     's/ \|\| fn\.Signature\(\)\.Recv\(\) != nil//' \
@@ -10289,6 +10289,27 @@ control "an agent that another package is given keeps its schema" internal/ai/ke
     go test -count=1 ./aischema
 control "an agent keeps its schema with another output" internal/ai/kept/kept.go \
     's/return !replaces\(fn\)/return true/' \
+    go test -count=1 ./aischema
+control "an exported tool variable may take another schema" internal/ai/kept/kept.go \
+    's/ && !sealed\(v\.Type\(\)\)//' \
+    go test -count=1 ./aischema
+control "a tool that an exported function returns may take another schema" internal/ai/kept/kept.go \
+    's/ && !sealed\(results\.At\(0\)\.Type\(\)\)//' \
+    go test -count=1 ./aischema
+control "a list of tools may take another schema" internal/ai/kept/kept.go \
+    's/t = list\.Elem\(\)/_ = list/' \
+    go test -count=1 ./aischema
+control "each type of ai keeps its tools" internal/ai/kept/kept.go \
+    's/ \&\& named\.Obj\(\)\.Name\(\) == "Tool"//' \
+    go test -count=1 ./aischema
+control "a type named Tool is that of ai" internal/ai/kept/kept.go \
+    's/ofAI\(named\.Obj\(\)\) \&\& named/named/' \
+    go test -count=1 ./aischema
+control "the Spec of a tool leaves its schema" internal/ai/kept/kept.go \
+    's/s\.Obj\(\)\.Name\(\) == "Spec"/false/' \
+    go test -count=1 ./aischema
+control "a method of a generic type has no use" internal/ai/kept/kept.go \
+    's/obj = fn\.Origin\(\)/_ = fn/' \
     go test -count=1 ./aischema
 control "the default provider is one without a name" internal/ai/chain/chain.go \
     's/v == nil \|\| constant\.StringVal\(v\) == ""/v == nil/' \

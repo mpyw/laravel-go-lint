@@ -39,7 +39,12 @@ func (r *Reader) Keeps(call *ast.CallExpr) bool {
 	if r.uses == nil {
 		r.uses = map[types.Object][]inspector.Cursor{}
 		for c := range r.root.Preorder((*ast.Ident)(nil)) {
-			if obj := r.pass.TypesInfo.Uses[c.Node().(*ast.Ident)]; obj != nil {
+			obj := r.pass.TypesInfo.Uses[c.Node().(*ast.Ident)]
+			// A method of a generic type is used by another object than the one declared.
+			if fn, ok := obj.(*types.Func); ok {
+				obj = fn.Origin()
+			}
+			if obj != nil {
 				r.uses[obj] = append(r.uses[obj], c)
 			}
 		}
@@ -68,7 +73,9 @@ func (w *walk) value(c inspector.Cursor) bool {
 		case edge.SelectorExpr_X:
 			sel := parent.Node().(*ast.SelectorExpr)
 			call, called := calling(parent)
-			if s := info.Selections[sel]; !called || s == nil || s.Kind() != types.MethodVal || !ofAI(s.Obj()) || replaces(s.Obj()) {
+			if s := info.Selections[sel]; !called || s == nil || s.Kind() != types.MethodVal || !ofAI(s.Obj()) || replaces(s.Obj()) ||
+				// Spec gives the map of the schema itself, which code may edit.
+				s.Obj().Name() == "Spec" {
 				return false
 			}
 			if !settable(info.TypeOf(call.Node().(*ast.CallExpr))) {
@@ -143,6 +150,17 @@ func settable(t types.Type) bool {
 	return false
 }
 
+// sealed reports whether t is ai.Tool or a list of it, whose schema another package
+// replaces only with a type assertion, or with an edit of the map of the framework.
+func sealed(t types.Type) bool {
+	if list, ok := types.Unalias(t).(*types.Slice); ok {
+		t = list.Elem()
+	}
+	named, ok := types.Unalias(t).(*types.Named)
+
+	return ok && ofAI(named.Obj()) && named.Obj().Name() == "Tool"
+}
+
 // argument reports whether a value keeps its schema as the argument i of call.
 func (w *walk) argument(call *ast.CallExpr, i int) bool {
 	fn := typeutil.StaticCallee(w.pass.TypesInfo, call)
@@ -175,7 +193,7 @@ func (w *walk) variable(obj types.Object) bool {
 	w.seen[obj] = true
 	v, ok := obj.(*types.Var)
 	// Another package may read an exported variable, and a naked return gives a result.
-	if !ok || v.Kind() == types.ResultVar || v.Kind() == types.PackageVar && v.Exported() {
+	if !ok || v.Kind() == types.ResultVar || v.Kind() == types.PackageVar && v.Exported() && !sealed(v.Type()) {
 		return false
 	}
 	for _, use := range w.uses[v] {
@@ -193,8 +211,12 @@ func (w *walk) function(fn *types.Func) bool {
 		return true
 	}
 	w.seen[fn] = true
+	results := fn.Signature().Results()
+	if results.Len() != 1 {
+		return false
+	}
 	// A method may be called through an interface, of another package too.
-	if fn.Exported() || fn.Signature().Recv() != nil || fn.Signature().Results().Len() != 1 {
+	if (fn.Exported() || fn.Signature().Recv() != nil) && !sealed(results.At(0).Type()) {
 		return false
 	}
 	for _, use := range w.uses[fn] {
