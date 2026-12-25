@@ -20,7 +20,9 @@ profile=$work/profile
 # they ship nothing and aren't measured.
 module=$(go list -m)
 packages=$(go list ./... | grep -v -x -e "$module/internal/leanmodel" -e "$module/internal/oddcode.*" -e "$module/internal/random" -e "$module/internal/generated" -e "$module/internal/program/vetted" | paste -sd, -)
-go test -count=1 -coverpkg="$packages" -coverprofile="$profile" ./... > "$work/tests" || {
+# -p 2: internal/readme and internal/oddcode take 5 to 6 GB each, and a runner of
+# CI has 16.
+go test -count=1 -p 2 -coverpkg="$packages" -coverprofile="$profile" ./... > "$work/tests" || {
 	# CI runs some packages only here, so this says which test failed.
 	cat "$work/tests"
 	exit 1

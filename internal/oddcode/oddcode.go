@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,9 +30,9 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/oddcode/rewrite"
 )
 
-// batch is how many variants the analyzers get at once. All of the fixtures' would
-// take 12 GB of memory.
-const batch = 400
+// batch is how many packages or variants the analyzers get at once. All variants of the
+// fixtures would take 12 GB of memory, and all examples of the docs 10.
+const batch = 200
 
 // Check fails for each panic of an analyzer on the packages, which were loaded with
 // packages.LoadAllSyntax, as they are and with the changes, each at every place where
@@ -52,7 +53,9 @@ func Check(t *testing.T, analyzers []*analysis.Analyzer, pkgs []*packages.Packag
 
 		return true
 	}, nil)
-	report(t, analyzers, pkgs, nil)
+	for some := range slices.Chunk(pkgs, batch) {
+		report(t, analyzers, some, nil)
+	}
 	if share == 0 {
 		return
 	}
