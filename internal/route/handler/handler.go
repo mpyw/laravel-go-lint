@@ -103,7 +103,7 @@ func Run(pass *analysis.Pass) {
 
 func check(pass *analysis.Pass) Reports {
 	// Where a program sets a parameter, a handler may read one that no route has.
-	if pass.ResultOf[pathvalue.Analyzer].(bool) || pass.Pkg.Path() == laravel || strings.HasPrefix(pass.Pkg.Path(), laravel+"/") {
+	if pass.ResultOf[pathvalue.Analyzer].(bool) || pass.Pkg.Path() == laravel || strings.HasPrefix(pass.Pkg.Path(), laravel+"/") || !pathvalue.Reaches(pass.Pkg) {
 		return nil
 	}
 	packages := map[string]Package{}

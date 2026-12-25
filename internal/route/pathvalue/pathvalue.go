@@ -51,7 +51,7 @@ func check(pass *analysis.Pass) bool {
 // outside its tests. The framework does so only for the patterns of its routes and
 // channels.
 func sets(pass *analysis.Pass) bool {
-	if pass.Pkg.Path() == laravel || strings.HasPrefix(pass.Pkg.Path(), laravel+"/") {
+	if ofFramework(pass.Pkg) {
 		return false
 	}
 	packages := Imported(pass)
@@ -88,6 +88,30 @@ func Imported(pass *analysis.Pass) (packages []*types.Package) {
 // Imports reports whether packages has one of paths.
 func Imports(packages []*types.Package, paths ...string) bool {
 	return slices.ContainsFunc(packages, func(p *types.Package) bool { return slices.Contains(paths, p.Path()) })
+}
+
+// Reaches reports whether pkg imports a package of the framework, itself or through the
+// packages that it imports. One that doesn't can't have a router or a request, not even
+// under another name, as with type Request = web.Request in a package between them. Most of
+// the packages that a program is built from don't, such as those of the standard library,
+// and reading each would take long.
+func Reaches(pkg *types.Package) bool {
+	seen := map[*types.Package]bool{}
+	var reaches func(p *types.Package) bool
+	reaches = func(p *types.Package) bool {
+		if seen[p] {
+			return false
+		}
+		seen[p] = true
+
+		return ofFramework(p) || slices.ContainsFunc(p.Imports(), reaches)
+	}
+
+	return reaches(pkg)
+}
+
+func ofFramework(p *types.Package) bool {
+	return p.Path() == laravel || strings.HasPrefix(p.Path(), laravel+"/")
 }
 
 // InTest reports whether n is in a file of tests.
