@@ -121,6 +121,8 @@ type Value struct {
 	// Taker is the full name of the function that the value is given to, or "" for one
 	// in a list.
 	Taker string
+	// Call is the call of Taker, or nil for a value in a list.
+	Call *ast.CallExpr
 	// At is the place of the value, or of the function that makes it for
 	// laravel.ListenQueued.
 	At analysis.Range
@@ -143,6 +145,15 @@ func (v Value) Fix(pass *analysis.Pass, name, source, pointer string) string {
 
 // Jobs returns the jobs of the package, in the order of its source.
 func Jobs(pass *analysis.Pass) []Value { return find(pass, takers, "Jobs") }
+
+// Groups returns the chains and the batches that the package gives where a function takes
+// jobs, in the order of its source. Jobs leaves them out: some of these functions take
+// one beside jobs.
+func Groups(pass *analysis.Pass) []Value {
+	f := finder{info: pass.TypesInfo, takers: takers, groups: true}
+
+	return f.find(pass)
+}
 
 // Callbacks returns the callbacks of the package's batches and chains, in the order
 // of its source.
@@ -173,6 +184,11 @@ func InTest(pass *analysis.Pass, pos token.Pos) bool {
 // the field of laravel.Options called list, unless that is "".
 func find(pass *analysis.Pass, takers map[string]taker, list string) []Value {
 	f := finder{info: pass.TypesInfo, takers: takers, list: list}
+
+	return f.find(pass)
+}
+
+func (f *finder) find(pass *analysis.Pass) []Value {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil), (*ast.CompositeLit)(nil)}, func(n ast.Node) {
 		switch n := n.(type) {
@@ -190,6 +206,8 @@ type finder struct {
 	info   *types.Info
 	takers map[string]taker
 	list   string
+	// groups is whether to find the chains and the batches, and no other value.
+	groups bool
 	found  []Value
 }
 
@@ -212,7 +230,7 @@ func (f *finder) call(call *ast.CallExpr) {
 	before := len(f.found)
 	defer func() {
 		for i := range f.found[before:] {
-			f.found[before+i].Taker = name
+			f.found[before+i].Taker, f.found[before+i].Call = name, call
 		}
 	}()
 	for _, arg := range args[taker.first:] {
@@ -335,9 +353,14 @@ func Elements(info *types.Info, e ast.Expr) []ast.Expr {
 // or is no job: a nil that isn't in a list, or a chain or a batch, which other
 // jobs may be beside.
 func (f *finder) add(t types.Type, how How, at ast.Expr) {
-	name := jobtype.Spell(t)
-	if types.IsInterface(t) || t == types.Typ[types.UntypedNil] && how != Listed || name == "*"+queue+"Chain" || name == "*"+queue+"PendingBatch" {
+	if types.IsInterface(t) || t == types.Typ[types.UntypedNil] && how != Listed || (IsChain(t) || IsBatch(t)) != f.groups {
 		return
 	}
 	f.found = append(f.found, Value{Type: t, How: how, At: at})
 }
+
+// IsChain reports whether t is what queue.NewChain gives.
+func IsChain(t types.Type) bool { return jobtype.Spell(t) == "*"+queue+"Chain" }
+
+// IsBatch reports whether t is what queue.NewBatch gives.
+func IsBatch(t types.Type) bool { return jobtype.Spell(t) == "*"+queue+"PendingBatch" }

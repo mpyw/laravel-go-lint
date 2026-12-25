@@ -116,8 +116,8 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `validation/rule` | 5 | 3 | 0 | 0 | 8 |
 | `routing` | 11 | 5 | 2 | 4 | 22 |
 | `middleware` | 0 | 6 | 5 | 0 | 11 |
-| `queue` | 10 | 36 | 18 | 5 | 69 |
-| `workflow` | 12 | 18 | 29 | 2 | 61 |
+| `queue` | 13 | 33 | 18 | 5 | 69 |
+| `workflow` | 13 | 17 | 29 | 2 | 61 |
 | `notification` | 3 | 14 | 1 | 0 | 18 |
 | `sms` | 0 | 12 | 1 | 0 | 13 |
 | `slack` | 0 | 14 | 11 | 2 | 27 |
@@ -157,7 +157,7 @@ A Reported row says that the analyzer gives the site's words. It doesn't say tha
 | `view` | 0 | 27 | 0 | 0 | 27 |
 | `vite` | 0 | 0 | 6 | 0 | 6 |
 | `web` | 19 | 16 | 20 | 5 | 60 |
-| total | 241 | 630 | 291 | 64 | 1226 |
+| total | 245 | 626 | 291 | 64 | 1226 |
 
 ## Sites
 
@@ -383,7 +383,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/attempt.go:176` | panic | `"queue: AddToBatch needs a job of a batch"` | Missed | MR233 |
 | `queue/attempt.go:186` | panic | `"queue: CancelBatch needs a job of a batch"` | Missed | MR233 |
 | `queue/attempt.go:294` | error | `"queue: %s has run out of its RetryFor, so it won't be retried: %w"` | Out of scope | It reports a failed job whose `RetryFor` ends before its next try, which depends on when it runs. |
-| `queue/batch.go:234` | error | `"queue: a chain in a batch can't hold another batch"` | Missed | #12 |
+| `queue/batch.go:234` | error | `"queue: a chain in a batch can't hold another batch"` | Reported | queuejob: J26 |
 | `queue/batch.go:258` | error | `"queue: the batch's %s callback %T has no %s method"` | Reported | queuejob: J22 |
 | `queue/batch.go:311` | error | `"queue: batches keep their progress in the database, but the application has none: set DATABASE_URL"` | Missed | MR231 |
 | `queue/batch.go:400` | error | `"queue: failed jobs aren't kept, so the batch's failed jobs can't be retried"` | Missed | MR231 |
@@ -391,7 +391,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/batch.go:409` | error | ``"queue: batch `%s` was cancelled, so its failed jobs can't be retried: dispatch it with `AllowFailures` to retry its failed jobs"`` | Out of scope | It reports a batch that was cancelled, which is database contents. |
 | `queue/batch_store.go:53` | error | `"queue: the batch couldn't be encoded: %w"` | Internal | The options hold callbacks that are encoded already (`queue/queue.go:643`), so they always encode. |
 | `queue/batch_store.go:173` | error | `"queue: the options of the batch %s couldn't be read: %w"` | Out of scope | It reads the options from the row of the batch, which is database contents. |
-| `queue/chain.go:146` | error | `"queue: a chain can't hold another chain: add its jobs with Then"` | Missed | #12 |
+| `queue/chain.go:146` | error | `"queue: a chain can't hold another chain: add its jobs with Then"` | Reported | queuejob: J26 |
 | `queue/driver.go:124` | error | `"%v"` | Internal | It is a call of a driver's `Fail`, which writes no words. The test takes it for `validation`'s `Field.Fail`, by its name. |
 | `queue/failed.go:142` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reads the connection from the row of a failed job, which is database contents. |
 | `queue/failed.go:158` | error | `"queue: another dispatch of %s holds its unique lock"` | Out of scope | It reports a lock that another job holds in the cache. |
@@ -435,14 +435,14 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `queue/queue.go:611` | error | `"queue: the job %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR303 |
 | `queue/queue.go:615` | error | `"queue: %w"` | Missed | #12, MR232, MR335 |
 | `queue/queue.go:643` | error | `"queue: the callback %s couldn't be encoded: %w"` | Missed | MR301, MR302, MR303 |
-| `queue/queue.go:652` | error | `"queue: %T isn't a job the application knows: add %T{} to laravel.Options.Jobs"` | Reported | queuejob: J18 |
+| `queue/queue.go:652` | error | `"queue: %T isn't a job the application knows: add %T{} to laravel.Options.Jobs"` | Reported | queuejob: J18, J26 |
 | `queue/queue.go:695` | error | `"queue: the job's connection %s isn't a queue connection anymore"` | Out of scope | It reports a stored job whose connection was removed from the configuration since it was dispatched. |
 | `queue/worker.go:74` | error | `"queue: there is no queue connection named %q"` | Missed | MR231 |
 | `queue/worker.go:156` | error | `"queue: %s has run past its RetryFor"` | Out of scope | It reports a job that ran past its `RetryFor`, which depends on when it runs. |
 | `queue/worker.go:159` | error | `"queue: %s has been attempted more than its %d Tries allow"` | Missed | MR369, MR370, MR371 |
 | `queue/worker.go:166` | error | `"queue: %s stopped its worker, and that was the last of its %d MaxErrors"` | Out of scope | It reports a job that stopped its worker too often, which depends on how it runs. |
-| `queue/worker.go:537` | error | `"queue: a batch can't hold another batch"` | Missed | #12 |
-| `queue/worker.go:544` | error | `"queue: a chain in a batch can't hold another batch"` | Missed | #12 |
+| `queue/worker.go:537` | error | `"queue: a batch can't hold another batch"` | Reported | queuejob: J26 |
+| `queue/worker.go:544` | error | `"queue: a chain in a batch can't hold another batch"` | Missed | MR500 |
 | `workflow/advance.go:92` | error | `"the workflow %s isn't one the application knows: add a value of its type to laravel.Options.Workflows"` | Out of scope | It reports a stored run whose workflow was renamed, or taken off the list, since it started. |
 | `workflow/advance.go:151` | error | `"the Handle of the workflow %s exited without returning, such as with runtime.Goexit"` | Out of scope | It reports a `Handle` that ended its goroutine, which the application's own code does when it runs. |
 | `workflow/advance.go:184` | error | `"the workflow panicked: %v"` | Out of scope | It carries the value that the application's own code panicked with. |
@@ -465,7 +465,7 @@ The packages are in the test's order: the checked ones, then the others by path.
 | `workflow/run.go:391` | error | `"the step ran longer than its timeout of %s"` | Out of scope | It reports a step that ran longer than its timeout. |
 | `workflow/run.go:395` | error | `"the step ran longer than its timeout of %s"` | Out of scope | It reports a step that ran longer than its timeout. |
 | `workflow/run.go:402` | error | `"the step returned a value that doesn't encode as JSON: %w"` | Missed | MR301, MR302, MR381 |
-| `workflow/run.go:435` | panic | `"workflow.CurrentStep needs the ctx that a step's work receives, but ctx isn't one: call it inside the work of run.Step"` | Missed | #12 |
+| `workflow/run.go:435` | panic | `"workflow.CurrentStep needs the ctx that a step's work receives, but ctx isn't one: call it inside the work of run.Step"` | Reported | workflow: J28 |
 | `workflow/run.go:507` | error | `` "the step `%s` failed: %s" `` | Out of scope | `Error` gives the error that a step of the application returned when it ran. |
 | `workflow/run.go:613` | error | `"the workflow %s sleeps without a name while a task is outstanding: name the sleep, as in run.Sleep(d, workflow.Named(\"..\")), or wait for the task first"` | Reported | workflow: J24 |
 | `workflow/run.go:661` | error | `` "the wait for `%s` of the workflow %s has no timeout, but timed out: give it the timeout it had, with run.WaitWithin" `` | Out of scope | It reports a run whose code lost the timeout of a wait after the wait began, which the store tells. |

@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 292 |
-| Test | 114 |
+| Oracle | 296 |
+| Test | 117 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 471 |
+| Total | 478 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -549,6 +549,10 @@ The queue area, `go.laravel.com/queue`. The `queuejob` analyzer reports a job th
 | J23 | There is no report on a callback that can't be one or a job, which stops the boot or isn't known, on one whose type isn't known where it is given, on one whose pointer has the method with another signature, which is two mistakes, on one that J18 reports at the same place, whose error comes first, or on words that aren't known (G4). A generic callback, and one of a function, have a report without a fix, since the type that the call names can't declare a method. | Test | `callback/unsure.go`, `uncaught/uncaught.go` (`Boxed`). Controls "a value that is no callback lacks a method", "a callback's pointer has a method of any signature", "a generic callback is told to declare a method", "a chain's callback whose words aren't known is reported", "a batch's callback whose words aren't known is reported", "a callback in the form that isn't listed has two reports". |
 | J24 | A report on a sleep or a token of a workflow is the error that a run fails with when it gets there (`workflow/run.go:613`, `:690`): `Go` has raised the count of the outstanding tasks (`:543`), and only `Wait` lowers it. The run fails also when the code drops the error, and for `NewToken`, which gives none, since `endLocked` keeps it. The task starts in a statement before the operation, in the same block or in one around it, and nothing between the two names its variable, so nothing has waited for it. A task without a variable is never waited for. The words begin with the name of the workflow, which is its type's (`workflow/workflow.go:263`), with `main` for the path of a command, or the constant that its `WorkflowName` returns. | Oracle | `queue/concurrent.Cases` runs each workflow of `concurrent/concurrent.go`. `concurrent/worker` (analysistest only). Controls "a sleep beside two tasks has two reports", "a workflow with a name of its own has that of its type", "a workflow of a command has the path of its package", "the statements of a case start no task", "the statements of a select start no task", "a task with its type argument has no run", "a run that sleeps beside a task has no want", "a run that waits for its task has a want". |
 | J25 | There is no report when something may have waited for the task: when its variable is named between the two, in a loop around the operation, or in the operation's arguments, or was there before the task, so that a function may hold it. Nor is there one on an operation in a function literal, a `go`, or a `defer`, after a label, which a `goto` may get to, or on a sleep with an option, which may name it, also one from a call that gives all the arguments. Nor is there when the run is another variable, when the name of the workflow isn't known, as for a type that another one of the package embeds, or outside `Handle`, whose helpers don't tell which workflow runs them. | Oracle | The cases of `concurrent/concurrent.go` without a want. `concurrent/unsure.go` (analysistest only). Controls "a sleep with an option has no name", "a task that was waited for is outstanding", "a loop waits for no task in the pass before", "a function that is called at once waits for no task", "a function literal sleeps where it is written", "a deferred sleep runs where it is written", "a goto starts the task that it jumps over", "the time of a sleep waits for no task", "another variable holds the same run", "a workflow has the name that only its pointer gives", "a job sleeps as a workflow does", "any method of a workflow is its Handle", "a variable from before holds no task", "a task beside another value is read", "any operation of a run starts a task", "a call that gives a sleep its arguments gives no name", "a workflow has the name of the type that it embeds". |
+| J26 | A report on a chain or a batch is the error of the queue for it, without its `queue: ` prefix: that of `links` for a chain among the steps of another (`queue/chain.go:146`), also for what a running job adds, that of `build` for a batch that is a member of another, or a step of a chain that is (`queue/batch.go:234`), that of `continueChain` for a batch that a job adds to its own (`queue/worker.go:537`), and that of `definitionOf` for either as a job (`queue/queue.go:652`), which no list can have. `Dispatch` returns it. `Attempt.add` keeps it until `Handle` has returned (`queue/attempt.go:198`, `queue/worker.go:466`), so the job fails after its work is done. | Oracle | `enclosed/enclosed.go`: each of the `Cases` runs in a job of a batch, `Merge` in a batch with its tables, and each of the `Plans` when it is due. Controls "a chain in a batch holds a chain", "a chain that a job adds is a member of a batch", "a batch in a chain is in the batch around that", "a chain that is refused has no want", "a batch that is added to a batch has other words", "a scheduled chain has no want". |
+| J27 | There is no report on a batch in a chain unless the chain is written out as a member of a batch, on a batch that a running job adds to its chain, since the job may be in no batch, on a slice, which may be empty, or on a value of an interface type. A hint to give the jobs in place of the chain or the batch is there only for a call of `NewChain` or `NewBatch` itself: one that is changed after may have a queue, a delay, or callbacks, which its jobs alone lack. | Test | `enclosed/unsure.go`. Controls "a batch that is added to a chain is in a batch", "a chain with a queue of its own is its jobs", "a slice of batches holds one", "a chain that is dispatched on a queue is told to dispatch itself". |
+| J28 | A report on `workflow.CurrentStep` is its panic (`workflow/run.go:435`): only the context that `attempt` makes for a step holds what it reads (`:338`), and a `*workflow.Run` is the context around it. The hint names the parameter of the function literal that the call is in, when that is the work of a step, and the name stands for the step's context there. | Oracle | `TestCurrentStepNeedsAStep` runs each case of `instep/instep.go`. Controls "the step of a context is a run's", "any function that gets a function runs a step", "the context of a step that is assigned is the step's", "a step that asks the run has no want". |
+| J29 | A report on a tag `queue:"model"` of a workflow's field means that the framework never reads it: `modelsOf` (`queue/models.go:92`) is its only reader, and it is given jobs and callbacks. A workflow is stored with `json.Marshal` (Y8), and read back once in each advance, never from its row. | Oracle | `TestAWorkflowStoresTheWholeModel` changes the row of a user that each workflow and a job of `wholemodel/wholemodel.go` hold. Controls "each tag called queue is a model's", "a job with a model is a workflow", "the tag of a job's model does nothing". |
 
 ## O. Background work
 
@@ -660,6 +664,9 @@ The values that the framework stores as JSON with `encoding/json/v2`, in every a
 | Y10 | A report on a value in an interface means that this call fails, or that what it stores can't be read back. The literal in the call sets the field, so the interface isn't nil. When json/v2 can't encode the type of the value (Y3), the call fails, for a field of type `any` too. When it can, and the interface has methods, the worker or the run fails, since a nil interface with methods takes no value but `null` (`arshal_default.go:1921`). A value is certain not to be written as `null` unless it is a pointer that may be nil, or has a `MarshalJSON` or a `MarshalJSONTo`. The queue fails such a job for good (`queue/job.go:433`, `queue/worker.go:484`), and logs the error of a callback (`queue/batch.go:327`). A run fails before its workflow is read, so its `Failed` isn't called (`workflow/advance.go:94`). The literal is read in the fields that are always stored, in structs, pointers to literals, slices, and arrays. A model of a `queue:"model"` field isn't stored, and isn't read. One call has one report, in the order in which the framework comes to the failures: the type can't be encoded, the value can't, the type can't be decoded, the value can't, a field is lost. | Oracle | `TestAJobThatCantBeReadBackFails` dispatches each case of `restored/restored.go` on the sync connection, which stores the job and reads it back (`queue/worker.go:594`). `TestAWorkflowThatCantBeStoredFails`. `restored/unsure.go` for the rest (analysistest only). Controls "an element is a field of what holds it", "a value in an interface has a field without a name", "a value has a name before its fields", "a pointer to a struct has no fields on the way", "the key of a job's model holds the model", "a value from a chan is a pointer to a literal", "a pointer in a job isn't read", "a literal of a type that encodes itself is read", "a literal of a type that decodes itself is read", "a slice in a job isn't read", "an array in a job isn't read", "a list with indexes is read", "a field that isn't stored is read", "a field that may be left out is read", "an interface in an interface is a value", "a nil in an interface is a value", "a pointer in an interface is never nil", "a pointer in an interface can't be encoded for what it points to", "a report names the last value that can't be encoded", "a report names the last value that can't be decoded", "an interface without methods can't be decoded", "a value that may write null can't be decoded", "a value that writes text may write null", "an element that can't be decoded is a field", "the elements of a list have one type", "a report tells to declare a type that can't be decoded", "a slice of jobs is a job", "a value that can't be encoded has the report of one that can't be decoded", "a job that can't be read back has no want", "a job that is read back has a want", "a report names another type than the worker fails on", "a job that can't be read back has the words of one that can't be encoded". |
 | Y11 | A report that a call loses a value means that the literal in it sets an unexported field, and that the job, the callback, the workflow, or the value of a resume is read back without it. json/v2 skips such a field without a word (`fields.go:427`). There is none when the value is a zero, when the field has the tag `json:"-"`, which says that it isn't stored, or when the type encodes or decodes itself. A dispatch calls `JobOptions`, `UniqueID`, and `DebounceID` on the job before it is stored (`queue/queue.go:613`, `:620`, `:627`), so there is none for a job with one of these whose receiver has a name. A start calls no method of the workflow. | Oracle | The jobs of `restored/restored.go` and the workflows of `stepped/stepped.go` that return `ErrLost` when they run without the field. Controls "a field that the dispatch reads is lost", "a method without a name for its receiver reads the job", "a method with a blank receiver reads the job", "the dispatch doesn't call JobOptions", "the dispatch doesn't call UniqueID", "the dispatch doesn't call DebounceID", "a field tagged - is lost", "a report names the last field that is lost", "a zero is lost", "an empty list is lost", "a list is a zero", "a field that can't be stored should be exported", "a field that holds an interface with methods should be exported", "a type that can't be encoded is read back", "a type that can't be decoded is read back", "a type that only decodes itself is read back", "what a pointer or a list holds is always stored", "a struct of zeros is lost", "a struct is a zero", "an array of zeros is lost", "an array is a zero", "an interface that holds a zero is nil", "a pointer in a list is a zero", "a nil is lost", "a variable is a zero", "an empty string is lost", "a false is lost", "the number zero is lost", "an embedded struct is a field that is lost", "a job with a tag that isn't read loses a field", "a job that runs with its field loses it". |
 | Y12 | A run isn't replayed with another value than it first had. `Step` and `Go` give what they decode from the journal's text the first time too (`runStep`, `workflow/run.go:234`), so a result that decodes to something else, such as one with an unexported field, is that from the start. So there is no report on a replay that differs. | Oracle | `TestAStepGivesWhatWasStored` |
+| Y13 | A report on a column of a model in a job or a workflow means that it has its zero value there. The field that holds the model has no `queue` tag, so the model is stored as JSON (`queue/job.go:409`), and json/v2 leaves out a field with the tag `json:"-"` and all that is in it. `model.Save` writes every column but the ID and `created_at` (`model/write.go:278`), so it writes the zero over the row's. The methods that are read are those that the framework calls on a value that it has decoded. | Oracle | `TestAHiddenColumnIsLost` runs each case of `hidden/hidden.go` with a user whose row has both columns, and looks at what the case reads and at the row. Controls "a model with a queue tag is stored whole", "a column in a hidden struct is stored", "a job that empties a column has no want", "a report names another column than the job empties", "a job that reads the row has a want". |
+| Y14 | There is no report on a model that other code may fill, wherever that is in the method: one whose address is given to any function but `model.Save`, `model.Delete`, and those that load relationships, one that is assigned, one that a pointer in the job shares with other code, and one with a method that has a pointer receiver. Nor on a column that the method sets, on a type that the package neither lists nor dispatches, on one that encodes itself or that Y2 to Y9 report, on a `Save` of a model with an `Updating` method, which may set the column, or on one that only leaves `deleted_at` empty. | Test | `hidden/unsure.go`. Controls "a type that the queue can't run is a job", "a model that another function fills is empty", "a copy of a job has a model of its own", "a column that the method sets is empty", "a hook that runs before a save sets nothing", "Save empties the column of a time". |
+| Y15 | The fix `queue:"model"` is named only where nothing is lost by it: not beside an embedded field, which `modelsOf` refuses (`queue/models.go:114`), not where the method reads a relationship, or gives the model to other code and it has one, since `restore` reads none (`:299`), not where the method uses `db.Connection`, since the row is read from the default database, and not for a `Save` in a method that sets no field, which may be there to store what the dispatch changed. | Test | `hidden/hidden.go`. Controls "a job that embeds a struct may have the tag", "a job that uses another connection may have the tag", "the tag stores the relationships of a model", "a function that gets the model needs no relationship", "a job that saves its model as it came may have the tag". |
 
 ## SD. Storage and decimals
 
@@ -1347,6 +1354,30 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a callback that a chain never runs has no want |
 | a callback that a chain runs has a want |
 | a batch that is refused has no want |
+| a chain is no group of jobs |
+| a batch is no group of jobs |
+| a chain in a batch holds a chain |
+| a batch that is added to a chain is in a batch |
+| a batch in a chain is in the batch around that |
+| a chain is written with one call |
+| a chain that a job adds is a member of a batch |
+| a chain with a queue of its own is its jobs |
+| a slice of batches holds one |
+| a chain that is dispatched on a queue is told to dispatch itself |
+| the step of a context is a run's |
+| a call of CurrentStep is read twice |
+| any function that gets a function runs a step |
+| the context of a step that is assigned is the step's |
+| each tag called queue is a model's |
+| a line of a struct has one field |
+| a job with a model is a workflow |
+| a chain that is refused has no want |
+| a chain that the queue takes has a want |
+| a batch that is added to a batch has other words |
+| a scheduled chain has no want |
+| a step that asks the run has no want |
+| a step that asks its context has a want |
+| the tag of a job's model does nothing |
 | the words of a chain's callback need a row in SITES.md |
 | a sleep with an option has no name |
 | a task that was waited for is outstanding |
@@ -2299,6 +2330,42 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a run whose output fails has no want |
 | a run whose output is stored has a want |
 | a step that can't be read back has no want |
+| a type that the queue can't run is a job |
+| a job that encodes itself is stored by its fields |
+| a job that can't be encoded is read back |
+| the Failed method gets the job as it was dispatched |
+| a callback isn't read back |
+| a model with a queue tag is stored whole |
+| a field that isn't stored holds a stored model |
+| a model that encodes itself is stored by its fields |
+| a column in a hidden struct is stored |
+| a job that embeds a struct may have the tag |
+| a job that uses another connection may have the tag |
+| the tag stores the relationships of a model |
+| a function that gets the model needs no relationship |
+| a model without a relationship loses one |
+| a job that saves its model as it came may have the tag |
+| a hook that runs before a save sets nothing |
+| a model that another function fills is empty |
+| a copy that another function fills is empty |
+| a copy forgets the columns that were set before it |
+| a copy of a model isn't read |
+| a method with a pointer receiver sets nothing |
+| a copy of a job has a model of its own |
+| a method of the model sets nothing |
+| a pointer that is kept sets nothing |
+| a model that is assigned is empty |
+| a call that gets a pointer sets nothing |
+| Load fills a model |
+| a column that the method sets is empty |
+| a method of a column sets nothing |
+| an index is what it indexes |
+| a column in a struct of the model isn't read |
+| a model without an ID is saved |
+| Save empties the column of a time |
+| a job that empties a column has no want |
+| a report names another column than the job empties |
+| a job that reads the row has a want |
 | an event that goes to a broadcaster only has listeners |
 | a call of a variable takes an event |
 | each call that takes an event has two arguments |
@@ -4260,3 +4327,8 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR473 | A seeder with the name of an earlier one isn't reported (Q48) in a list that `append` makes, in one that its package uses, in a list in a function, in two calls of `Registrar.Seeders`, or without keys. An application's seeder with the name of a package's replaces it on purpose (`laravel/seed.go:123`). A `CallSeeder` or an `App.Seed` of an unknown name returns an error (`laravel/seed.go:140`, `:143`), which #10 lists. |
 | MR474 | An index, a primary key, or a foreign key on a column that `Create` doesn't add isn't reported. #10 lists it. Every database refuses it, SQLite too, since the framework's driver turns off its reading of an unknown `"column"` as text (`db/sqlite/sqlite.go:66`), so a test that migrates shows it at once (`TestAnIndexOnAMissingColumnFailsOnSQLite`). |
 | MR475 | An index on a `Text`, `Binary`, or `JSON` column isn't reported. MySQL refuses it without a length, and SQLite and PostgreSQL take it, but the analyzer doesn't know the database, and nothing in the code speaks of MySQL. |
+| MR500 | A batch in a chain isn't reported when the chain is in a variable or comes from a function, or when a running job adds it with `PrependToChain` or `AppendToChain`, which fails only for a job in a batch (`queue/worker.go:544`) (J27). |
+| MR501 | `workflow.CurrentStep` isn't reported for a context that isn't the run itself, such as one that `context.WithTimeout(run, d)` gives, or the parameter of a function that `Handle` gives the run (J28). |
+| MR502 | A hidden column isn't reported in a function that the job calls, in a model in a slice or a struct of the job, in a job that no list and no dispatch of its own package shows, or where `model.Update` compares a value with the empty column and writes nothing (`model/write.go:319`) (Y13, Y14). |
+| MR503 | A model that a step returns loses its hidden columns too, since the result is stored as JSON (`workflow/run.go:400`), and isn't reported (Y13). |
+| MR504 | What a queued message holds isn't checked. A route or a message of a `notification.NewChannel` that JSON can encode and can't decode fails in the worker (`notification/channel.go:94`), and so does a `mail.TransportOption` (`mail/email.go:86`). One that can't be encoded fails in the call of `Queue`. |

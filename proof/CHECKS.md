@@ -23,6 +23,7 @@ Some analyzers use other words:
 | `builderresult` | The framework ignores the call, without a message |
 | `keyvalue` | The framework names the value `!BADKEY`, without a message |
 | `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
+| `workflow`, on tags | The framework ignores the tag, without a message |
 | `event` | The framework ignores the method or the listener, without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
@@ -70,10 +71,12 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A release that `queuejob` reports | Fail the job before it runs again |
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
 | A callback that `queuejob` says a chain never runs | Never run it, though the chain's job fails |
+| A tag that `workflow` reports | Give the run the model as it was stored, after its row has changed |
 | A listener that `event` reports | Never run it |
 | A channel that `broadcastchannel` reports in its own words | Refuse the signed-in user of the case, who may subscribe but for the mistake, or ask the callback that the report names |
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
+| A column that `jsontype` says a job lacks | Give the job an empty one, though the row has a value, or empty it in the row |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
@@ -160,6 +163,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family SD.
 | Check | What it shows |
 | --- | --- |
 | [Dispatches](../testdata/oracle/json_test.go) | The oracle dispatches each case on an application that lists the job. One with a report must fail as the queue encodes it, at the type and for the reason that the report names. Each other must be dispatched and run. |
+| [Hidden columns](../testdata/json/hidden) | The oracle runs each job and each workflow with a user whose row has a password and a token. One with a report must read an empty password, or leave the row without the columns that the report names. Each other must read and keep both. |
 | [Random types](../internal/json/encode/encode_test.go) | Types made at random, and one for each rule, are given to `encoding/json/v2` with many values. When the analyzer finds a field, each value must fail, at that type and for that reason. When it finds none, the zero value must encode. So a Go version that changes a rule fails this check. |
 | [Reading back](../testdata/oracle/json_back_test.go) | The oracle runs each job and each workflow on an application that stores it and reads it back. One with a report must fail where the report says, or run without the field that it names. Each other must run whole. |
 | [Random types, decoded](../internal/json/decode/decode_test.go) | The same as above for the types that can't be decoded: each value must encode, and then fail to decode at that type. |
@@ -192,6 +196,9 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | Optional methods, of [jobs](../testdata/queue/optional) and [workflows](../testdata/queue/uncalled) | The oracle runs each job and each workflow. The framework must call every optional method that the type or its pointer has, but for those with a report. It does the same for methods with another signature, of [jobs](../testdata/queue/jobsignature) and [workflows](../testdata/queue/flowsignature). |
 | [Callbacks of a chain](../testdata/queue/uncaught) | The oracle dispatches each chain, whose job fails. The callback must run, but for one with a report. |
 | [Callbacks of a batch](../testdata/queue/callback) | The oracle dispatches each batch. It must fail with the words of the report, whole, and be dispatched in each case without one. |
+| [Chains and batches where the queue takes none](../testdata/queue/enclosed) | The oracle runs each in a job of a batch, or when its task is due. It must fail with the words of the report, whole, and run in each case without one. |
+| [`workflow.CurrentStep`](../testdata/queue/instep) | The oracle runs each workflow. The run must fail with the words of the report, and complete in a case without one. |
+| [Tags of a workflow's model](../testdata/queue/wholemodel) | The oracle changes the row of a user that a workflow and a job hold. The workflow must read the old name, and the job the new one. |
 | [Sleeps and tokens beside a task](../testdata/queue/concurrent) | The oracle runs each workflow. The run must fail with the words of the report, whole, and not for a task in a case without one. |
 | Forms that the application doesn't know, of [jobs](../testdata/queue/unknown) and [workflows](../testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |

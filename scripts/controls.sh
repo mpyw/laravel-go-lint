@@ -5652,10 +5652,10 @@ control "nil is a job that is known" internal/queue/dispatch/dispatch.go \
     's/t == types\.Typ\[types\.UntypedNil\] && how != Listed \|\| //' \
     go test -count=1 ./queuejob
 control "a chain in a batch is a job" internal/queue/dispatch/dispatch.go \
-    's/name == "\*"\+queue\+"Chain" \|\| //' \
+    's/IsChain\(t\) \|\| IsBatch\(t\)/IsBatch(t)/' \
     go test -count=1 ./queuejob
 control "a batch in a chain is a job" internal/queue/dispatch/dispatch.go \
-    's/ \|\| name == "\*"\+queue\+"PendingBatch"//' \
+    's/IsChain\(t\) \|\| IsBatch\(t\)/IsChain(t)/' \
     go test -count=1 ./queuejob
 control "any struct with Jobs lists jobs" internal/queue/dispatch/dispatch.go \
     's/if jobtype\.Spell\(info\.TypeOf\(lit\)\) != "go\.laravel\.com\.Options" \{/if _, ok := info.TypeOf(lit).Underlying().(*types.Struct); !ok {/' \
@@ -6143,7 +6143,7 @@ control "a batch says twice that its callback has no method" internal/queue/call
     's/if strings\.HasPrefix\(why, none\) \{/if false {/' \
     go test -count=1 ./queuejob
 control "a callback isn't told where it is given" internal/queue/dispatch/dispatch.go \
-    's/f\.found\[before\+i\]\.Taker = name/_ = i/' \
+    's/f\.found\[before\+i\]\.Taker, f\.found\[before\+i\]\.Call = name, call/f.found[before+i].Call = call/' \
     go test -count=1 ./queuejob
 control --in-place "a callback that a chain never runs has no want" testdata/queue/uncaught/uncaught.go \
     's/(Catch\(Notify\{\}\)\.Dispatch\(ctx\)) \/\/ want[^\n]*/$1/' \
@@ -6154,6 +6154,78 @@ control --in-place "a callback that a chain runs has a want" testdata/queue/unca
 control --in-place "a batch that is refused has no want" testdata/queue/callback/callback.go \
     's/(Finally\(Finished\{\}\)\.Dispatch\(ctx\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control "a chain is no group of jobs" internal/queue/dispatch/dispatch.go \
+    's/return jobtype\.Spell\(t\) == "\*"\+queue\+"Chain"/return false/' \
+    go test -count=1 ./queuejob
+control "a batch is no group of jobs" internal/queue/dispatch/dispatch.go \
+    's/return jobtype\.Spell\(t\) == "\*"\+queue\+"PendingBatch"/return false/' \
+    go test -count=1 ./queuejob
+control "a chain in a batch holds a chain" internal/queue/nested/nested.go \
+    's/case "NewBatch", "Batch":\n\tcase "NewChain", "Chain", "Then":/case "NewBatch", "Batch", "NewChain", "Chain", "Then":/' \
+    go test -count=1 ./queuejob
+control "a batch that is added to a chain is in a batch" internal/queue/nested/nested.go \
+    's/if inMember\(group, groups\) \{/if inMember(group, groups) || true {/' \
+    go test -count=1 ./queuejob
+control "a batch in a chain is in the batch around that" internal/queue/nested/nested.go \
+    's/if call == batch\.Call \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a chain is written with one call" internal/queue/nested/nested.go \
+    's/call, ok = ast\.Unparen\(method\.X\)\.\(\*ast\.CallExpr\)/ok = method == nil/' \
+    go test -count=1 ./queuejob
+control "a chain that a job adds is a member of a batch" internal/queue/nested/nested.go \
+    's/method != "NewBatch" && method != "Batch"/method != "NewBatch" \&\& method != "Batch" \&\& method != "PrependToChain"/; s/, "chain"\)\)\n/, "batch"))\n/' \
+    go test -count=1 ./queuejob
+control "a chain with a queue of its own is its jobs" internal/queue/nested/nested.go \
+    's/\(fn\.FullName\(\) == "[^"]*NewChain" \|\| fn\.FullName\(\) == "[^"]*NewBatch"\)/true/' \
+    go test -count=1 ./queuejob
+control "a slice of batches holds one" internal/queue/nested/nested.go \
+    's/t := pass\.TypesInfo\.TypeOf\(group\.At\.\(ast\.Expr\)\)/t := group.Type/' \
+    go test -count=1 ./queuejob
+control "a chain that is dispatched on a queue is told to dispatch itself" internal/queue/nested/nested.go \
+    's/case "go\.laravel\.com\/queue\.Dispatch":/case "go.laravel.com\/queue.Dispatch", "(*go.laravel.com\/queue.PendingDispatch).Dispatch":/' \
+    go test -count=1 ./queuejob
+control "the step of a context is a run's" internal/queue/step/step.go \
+    's/if ctx := call\.Args\[0\]; jobtype[^{]*\{/if ctx := call.Args[0]; jobtype.Spell(pass.TypesInfo.TypeOf(ctx)) != "" {/' \
+    go test -count=1 ./workflow
+control "a call of CurrentStep is read twice" internal/queue/step/step.go \
+    's/if !push \|\| fn == nil/if fn == nil/' \
+    go test -count=1 ./workflow
+control "any function that gets a function runs a step" internal/queue/step/step.go \
+    's/case run \+ "Step", run \+ "Do", run \+ "Go":/default:/' \
+    go test -count=1 ./workflow
+control "the context of a step that is assigned is the step's" internal/queue/step/step.go \
+    's/ && variable\.Names\(pass, work\.Body, names\[0\], call\.Pos\(\)\)/ \&\& variable.Seen(pass, pass.TypesInfo.Defs[names[0]].(*types.Var), call.Pos())/; s/"go\/ast"\n/"go\/ast"\n\t"go\/types"\n/' \
+    go test -count=1 ./workflow
+control "each tag called queue is a model's" internal/queue/wholemodel/wholemodel.go \
+    's/!tagged \|\| what != "model"/!tagged || what == ""/' \
+    go test -count=1 ./workflow
+control "a line of a struct has one field" internal/queue/wholemodel/wholemodel.go \
+    's/i \+= max\(1, len\(field\.Names\)\)/i++/' \
+    go test -count=1 ./workflow
+control "a job with a model is a workflow" internal/queue/wholemodel/wholemodel.go \
+    's/if !jobtype\.IsWorkflow\(types\.NewPointer\(t\)\) \{/if jobtype.Method(types.NewPointer(t), "Handle") == nil {/' \
+    go test -count=1 ./workflow
+control --in-place "a chain that is refused has no want" testdata/queue/enclosed/enclosed.go \
+    's/(queue\.NewChain\(Import\{\}, queue\.NewChain\(Index\{\}\)\)\.Dispatch\(ctx\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a chain that the queue takes has a want" testdata/queue/enclosed/enclosed.go \
+    's/(NewChain\(Import\{\}\)\.Then\(Index\{\}\)\.Dispatch\(ctx\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+control --in-place "a batch that is added to a batch has other words" testdata/queue/enclosed/enclosed.go \
+    's/(AddToBatch\(queue\.NewBatch\(Index\{\}\)\) \/\/ want `a) batch/$1 chain/' \
+    sh -c 'cd testdata && go test -count=1 -run TestABatchAddedToItsOwnFails ./oracle'
+control --in-place "a scheduled chain has no want" testdata/queue/enclosed/enclosed.go \
+    's/(s\.Job\(queue\.NewChain\(Import\{\}, Index\{\}\)\)\.EveryMinute\(\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAScheduledChainFails ./oracle'
+control --in-place "a step that asks the run has no want" testdata/queue/instep/instep.go \
+    's/(return pay\(run, workflow\.CurrentStep\(run\)\.Key\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestCurrentStepNeedsAStep ./oracle'
+control --in-place "a step that asks its context has a want" testdata/queue/instep/instep.go \
+    's/(return pay\(ctx, workflow\.CurrentStep\(ctx\)\.Key\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestCurrentStepNeedsAStep ./oracle'
+control --in-place "the tag of a job's model does nothing" testdata/queue/wholemodel/wholemodel.go \
+    's/(return Greet\{User: u\} \}, )false/$1true/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAWorkflowStoresTheWholeModel ./oracle'
 control "the words of a chain's callback need a row in SITES.md" internal/sites/sites_test.go \
     's/\"flowsignature\", \"uncaught\", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
@@ -8910,6 +8982,114 @@ control --in-place "a run whose output is stored has a want" testdata/json/stepp
 control --in-place "a step that can't be read back has no want" testdata/json/stepped/stepped.go \
     's/(run\.Step\("rank", rank\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAWorkflowThatCantBeStoredFails ./oracle'
+control "a type that the queue can't run is a job" internal/json/hidden/hidden.go \
+    's/ \|\| !jobtype\.IsJob\(value\.Type\) && !jobtype\.IsWorkflow\(value\.Type\) && !handle\.IsCallback\(value\.Type\)/ || handle.IsCallback(value.Type) \&\& false/' \
+    go test -count=1 ./jsontype
+control "a job that encodes itself is stored by its fields" internal/json/hidden/hidden.go \
+    's/if !ok \|\| encode\.Itself\(named\) \|\| decode\.Itself\(named\) \|\|/if !ok ||/' \
+    go test -count=1 ./jsontype
+control "a job that can't be encoded is read back" internal/json/hidden/hidden.go \
+    's/ \|\| encode\.Find\(named\) != nil//' \
+    go test -count=1 ./jsontype
+control "the Failed method gets the job as it was dispatched" internal/json/hidden/hidden.go \
+    's/jobtype\.Handle, jobtype\.Failed, /jobtype.Handle, /' \
+    go test -count=1 ./jsontype
+control "a callback isn't read back" internal/json/hidden/hidden.go \
+    's/, "Finally"\}/}/' \
+    go test -count=1 ./jsontype
+control "a model with a queue tag is stored whole" internal/json/hidden/hidden.go \
+    's/if _, tagged := tag\.Lookup\("queue"\); tagged \|\| /if /' \
+    go test -count=1 ./jsontype
+control "a field that isn't stored holds a stored model" internal/json/hidden/hidden.go \
+    's/ \|\| tag\.Get\("json"\) == "-" \{/ {/' \
+    go test -count=1 ./jsontype
+control "a model that encodes itself is stored by its fields" internal/json/hidden/hidden.go \
+    's/!ok \|\| encode\.Itself\(t\) \|\| decode\.Itself\(t\) \{/!ok {/' \
+    go test -count=1 ./jsontype
+control "a column in a hidden struct is stored" internal/json/hidden/hidden.go \
+    's/if c\.tagged == "" && reflect/if len(f.Index) == 1 \&\& reflect/' \
+    go test -count=1 ./jsontype
+control "a job that embeds a struct may have the tag" internal/json/hidden/hidden.go \
+    's/fixable = fixable && !f\.Embedded\(\)/_ = f/' \
+    go test -count=1 ./jsontype
+control "a job that uses another connection may have the tag" internal/json/hidden/hidden.go \
+    's/fn\.FullName\(\) == "go\.laravel\.com\/db\.Connection"/fn == nil/' \
+    go test -count=1 ./jsontype
+control "the tag stores the relationships of a model" internal/json/hidden/hidden.go \
+    's/return found, fixable && !r\.related && /return found, fixable \&\& /' \
+    go test -count=1 ./jsontype
+control "a function that gets the model needs no relationship" internal/json/hidden/hidden.go \
+    's/ && \(!r\.whole \|\| len\(b\.model\.Relations\) == 0\)//' \
+    go test -count=1 ./jsontype
+control "a model without a relationship loses one" internal/json/hidden/hidden.go \
+    's/\(!r\.whole \|\| len\(b\.model\.Relations\) == 0\)/!r.whole/' \
+    go test -count=1 ./jsontype
+control "a job that saves its model as it came may have the tag" internal/json/hidden/hidden.go \
+    's/if found != nil && found\.saves && !r\.changed \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a hook that runs before a save sets nothing" internal/json/hidden/hidden.go \
+    's/if u\.saves && jobtype\.Method\([^{]*\{/if false {/' \
+    go test -count=1 ./jsontype
+control "a model that another function fills is empty" internal/json/hidden/hidden.go \
+    's/if r\.unsure \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a copy that another function fills is empty" internal/json/hidden/hidden.go \
+    's/if !c\.unsure \{/if true {/' \
+    go test -count=1 ./jsontype
+control "a copy forgets the columns that were set before it" internal/json/hidden/hidden.go \
+    's/, filled: slices\.Clone\(r\.filled\)\}/}/' \
+    go test -count=1 ./jsontype
+control "a copy of a model isn't read" internal/json/hidden/hidden.go \
+    's/r\.copies = append\(r\.copies, v\)/_ = v/' \
+    go test -count=1 ./jsontype
+control "a method with a pointer receiver sets nothing" internal/json/hidden/hidden.go \
+    's/(r\.unsure = r\.unsure \|\| pointed) \|\| shares\(selection\.Obj\(\)\)/$1/' \
+    go test -count=1 ./jsontype
+control "a copy of a job has a model of its own" internal/json/hidden/hidden.go \
+    's/r\.unsure = r\.unsure \|\| pointed \|\| shares/r.unsure = r.unsure || shares/' \
+    go test -count=1 ./jsontype
+control "a method of the model sets nothing" internal/json/hidden/hidden.go \
+    's/\t\tr\.unsure = r\.unsure \|\| shares\(selection\.Obj\(\)\)\n//' \
+    go test -count=1 ./jsontype
+control "a pointer that is kept sets nothing" internal/json/hidden/hidden.go \
+    's/\t\t\treturn\n\t\t\}\n\t\tr\.unsure = true\n\tcase/\t\t\treturn\n\t\t}\n\tcase/' \
+    go test -count=1 ./jsontype
+control "a model that is assigned is empty" internal/json/hidden/hidden.go \
+    's/r\.unsure \|\| pointer \|\| set\(e, parent\)/r.unsure || pointer/' \
+    go test -count=1 ./jsontype
+control "a call that gets a pointer sets nothing" internal/json/hidden/hidden.go \
+    's/r\.unsure = r\.unsure \|\| !ok \|\| !slices\.Contains\(kept, function\)/_, _ = ok, function/' \
+    go test -count=1 ./jsontype
+control "Load fills a model" internal/json/hidden/hidden.go \
+    's/kept = \[\]string\{"Load", /kept = []string{/' \
+    go test -count=1 ./jsontype
+control "a column that the method sets is empty" internal/json/hidden/hidden.go \
+    's/if r\.fills\(selector\) \{/if false {/' \
+    go test -count=1 ./jsontype
+control "a method of a column sets nothing" internal/json/hidden/hidden.go \
+    's/return !r\.isPointer\(inner\) && shares\(selection\.Obj\(\)\)/return false/' \
+    go test -count=1 ./jsontype
+control "an index is what it indexes" internal/json/hidden/hidden.go \
+    's/if parent\.X != inner \{\n\t\t\t\treturn false/if parent.X != inner {\n\t\t\t\treturn true/' \
+    go test -count=1 ./jsontype
+control "a column in a struct of the model isn't read" internal/json/hidden/hidden.go \
+    's/r\.member\(inner, encode\.Join\(path, /_ = inner; _ = (encode.Join(path, /' \
+    go test -count=1 ./jsontype
+control "a model without an ID is saved" internal/json/hidden/hidden.go \
+    's/if slices\.ContainsFunc\(columns, func\(c column\) bool \{ return last\(c\) == "ID" \}\) \{/if false {/' \
+    go test -count=1 ./jsontype
+control "Save empties the column of a time" internal/json/hidden/hidden.go \
+    's/"CreatedAt", "UpdatedAt", "DeletedAt"/"CreatedAt", "UpdatedAt"/' \
+    go test -count=1 ./jsontype
+control --in-place "a job that empties a column has no want" testdata/json/hidden/hidden.go \
+    's/(return model\.Save\(ctx, &j\.User\)) \/\/ want `\^model\\\.Save empties password and token in the row, since the queue stores the User of hidden\\\.Rename[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAHiddenColumnIsLost ./oracle'
+control --in-place "a report names another column than the job empties" testdata/json/hidden/hidden.go \
+    's/Save empties token in the row/Save empties password in the row/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAHiddenColumnIsLost ./oracle'
+control --in-place "a job that reads the row has a want" testdata/json/hidden/hidden.go \
+    's/(\tuser, err := model\.Find\[User\]\(ctx, j\.UserID\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAHiddenColumnIsLost ./oracle'
 control "an event that goes to a broadcaster only has listeners" internal/event/given/given.go \
     's/fn\.FullName\(\) != broadcaster,/true,/' \
     go test -count=1 ./event
