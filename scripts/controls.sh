@@ -4238,6 +4238,9 @@ control "a handler that a middleware gives a parameter has none" internal/route/
 control "a package that imports the framework through another has no handlers" internal/route/pathvalue/pathvalue.go \
     's/return ofFramework\(p\) \|\| slices\.ContainsFunc\(p\.Imports\(\), reaches\)/return slices.ContainsFunc(p.Imports(), ofFramework)/' \
     go test -count=1 ./routetable
+control "a package without the framework passes on no handlers" internal/route/handler/handler.go \
+    's/\tif pathvalue\.Reaches\(pass\.Pkg\) \{/\tif !pathvalue.Reaches(pass.Pkg) {\n\t\treturn nil\n\t}\n\t{/' \
+    go test -count=1 -run TestFactPassesThroughAPackageWithoutTheFramework ./internal/route/handler
 control "a package has only its own handlers" internal/route/handler/handler.go \
     's/p := packages\[path\]\n/p := packages[path]\n\t\tif path != own.Path {\n\t\t\tcontinue\n\t\t}\n/' \
     go test -count=1 -run TestFactHasTheHandlersOfIndirectImports ./internal/route/handler

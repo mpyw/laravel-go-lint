@@ -95,6 +95,11 @@ func Imports(packages []*types.Package, paths ...string) bool {
 // under another name, as with type Request = web.Request in a package between them. Most of
 // the packages that a program is built from don't, such as those of the standard library,
 // and reading each would take long.
+//
+// It is false too when only the bodies of the functions that pkg calls use the framework, and
+// go vet reads their packages from export data, whose Imports are those that its API needs.
+// Such a package has no router and no request either, but the facts that it is given may tell
+// of some, and it has to pass those on.
 func Reaches(pkg *types.Package) bool {
 	seen := map[*types.Package]bool{}
 	var reaches func(p *types.Package) bool
