@@ -35,6 +35,9 @@ FILES = {
     "lists/lists_test.go": "package lists\n\nimport \"os\"\n\nvar entries, _ = os.ReadDir(\"../testdata/orders\")\n",
     "joined/joined_test.go": "package joined\n\nimport \"path/filepath\"\n\nfunc mod(name string) string { return filepath.Join(\"..\", \"testdata\", name) }\n",
     "started/started_test.go": "package started\n\nvar name, file = \"example.com/app/\" + \"orders\", \"../testdata/orders/\" + \"orders.go\"\n",
+    "internal/generated/generated.go": "package generated\n",
+    "written/written_test.go": "package written\n\nimport _ \"example.org/lint/internal/generated\"\n\n"
+    "var path, fixture = \"example.com/app/w0\", \"example.com/app/users\"\n",
     "model/model_test.go": "package model\n\nvar bin = \"LGL_LEAN_MODEL\"\n",
     "tagged/tagged_test.go": "//go:build deep\n\npackage tagged\n\nimport _ \"example.org/lint/shared\"\n",
     "tagged/tagged.go": "package tagged\n",
@@ -94,6 +97,9 @@ class ReadsTests(unittest.TestCase):
     def test_a_path_that_ends_in_other_code_may_be_any_file_below(self):
         self.assertIn("testdata/orders/orders.go", self.reads("./started"))
         self.assertIn("testdata/users/users.go", self.reads("./started"))
+
+    def test_a_package_of_a_module_that_the_test_writes_is_no_fixture(self):
+        self.assertEqual(self.reads("./written"), {"written/written_test.go", "internal/generated/generated.go", "testdata/users/users.go"})
 
     def test_a_test_of_the_lean_model_reads_the_proofs(self):
         self.assertEqual(self.reads("./model"), {"model/model_test.go", "proof/Main.lean"})

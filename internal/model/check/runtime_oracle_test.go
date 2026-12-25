@@ -9,20 +9,18 @@ package check
 
 import (
 	"cmp"
-	"encoding/json"
 	"fmt"
 	"go/ast"
-	"math/rand/v2"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
+	"github.com/mpyw/laravel-go-lint/internal/generated"
 	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 // The runtime oracle runs generated factory calls on the framework and
@@ -35,14 +33,26 @@ import (
 // go.laravel.com in the module cache, and needs LGL_LEAN_MODEL, as the
 // leanmodel tests do. testdata/go.sum pins the version.
 
-// runtimeWorlds is the number of worlds of each seed: enough that the 3
-// seeds controls.sh runs reach every floor.
+// runtimeWorlds is the number of worlds of each batch: enough that the 3
+// batches controls.sh runs reach every floor.
 const runtimeWorlds = 30
 
 // runtimeMain runs each world's calls, each under recover, on an
 // in-memory SQLite database with a table for each of its models, and
-// prints what each did.
-const runtimeMain = `
+// prints what each did. It takes the imports of the worlds, and the worlds.
+const runtimeMain = `package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+
+%s)
+
 type outcome struct {
 	Panic string ` + "`json:\"panic\"`" + `
 	Err   string ` + "`json:\"err\"`" + `
@@ -91,6 +101,9 @@ func main() {
 	}
 	_ = json.NewEncoder(os.Stdout).Encode(out)
 }
+
+var worlds = []world{
+%s}
 `
 
 // runtimeOutcome is what the generated program saw a call do.
@@ -131,149 +144,39 @@ type leanRuntime struct {
 // the framework panics on, which TestFactoryAgreesWithLean's worlds have
 // too.
 func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
-	root, err := filepath.Abs("../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	seeds := uint64(10)
-	if n, err := strconv.ParseUint(os.Getenv("LGL_ORACLE_SEEDS"), 10, 64); err == nil {
+	seeds := 10
+	if n, err := strconv.Atoi(os.Getenv("LGL_ORACLE_SEEDS")); err == nil {
 		seeds = n
 	}
 	formats := runtimeFormats(t)
+	model := leanmodel.Start(t)
 	counts := map[string]int{}
-	for seed := range seeds {
-		r := rand.New(rand.NewPCG(seed, 15))
-		dir := t.TempDir()
-		for _, f := range []string{"go.mod", "go.sum"} {
-			b, err := os.ReadFile(filepath.Join(root, "testdata", f))
-			if err != nil {
-				t.Fatal(err)
+	random.Batch(t, seeds, runtimeWorlds, runtimeWorldOf, func(worlds []runtimeWorld, fail random.Fail) {
+		files := map[string]string{}
+		var imports, list strings.Builder
+		for i, w := range worlds {
+			files[fmt.Sprintf("w%d/w0.go", i)] = w.src + "func Calls(ctx context.Context) []func() error {\n\treturn []func() error{\n" + strings.Join(w.runs, "") + "\t}\n}\n"
+			fmt.Fprintf(&imports, "\tw%d \"example.com/app/w%d\"\n", i, i)
+			fmt.Fprintf(&list, "\t{w%d.Tables, w%d.Calls},\n", i, i)
+		}
+		files["main.go"] = fmt.Sprintf(runtimeMain, imports.String(), list.String())
+		var got [][]runtimeOutcome
+		generated.Run(t, files, &got)
+		for i, w := range worlds {
+			if len(got) != len(worlds) || len(got[i]) != len(w.runs) {
+				t.Fatalf("the program ran other calls than it was given: %v", got)
 			}
-			if err := os.WriteFile(filepath.Join(dir, f), b, 0o600); err != nil {
-				t.Fatal(err)
-			}
-		}
-		var codes []string
-		var requests []map[string]any
-		var sources strings.Builder
-		var main strings.Builder
-		main.WriteString("package main\n\nimport (\n\t\"context\"\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"os\"\n\n\t\"go.laravel.com/db\"\n\t\"go.laravel.com/db/sqlite\"\n\n")
-		var list strings.Builder
-		for i := range runtimeWorlds {
-			pkg := fmt.Sprintf("w%d", i)
-			src, models := genWorld(r, pkg, true)
-			var body strings.Builder
-			body.WriteString(src)
-			body.WriteString("func Calls(ctx context.Context) []func() error {\n\treturn []func() error{\n")
-			for n := 0; n < genCalls; {
-				code, request := genCall(r, models)
-				if request["m"] == genParam || request["r"] == genParam {
-					continue
+			for j, request := range w.requests {
+				branch, wrong := compareRuntime(t, model, formats, request, got[i][j])
+				for _, k := range branch {
+					counts[k]++
 				}
-				n++
-				request["fn"] = "factoryRuntime"
-				switch request["method"] {
-				case "AttachTo", "AttachWith":
-					// The framework makes their model calls when Create
-					// runs.
-					code += ".Create(ctx)"
-					fmt.Fprintf(&body, "\t\tfunc() error { _, err := %s; return err },\n", code)
-				default:
-					fmt.Fprintf(&body, "\t\tfunc() error { %s; return nil },\n", code)
+				if wrong != "" {
+					fail(i, "%s: %s, in\n%s", w.codes[j], wrong, w.src)
 				}
-				codes = append(codes, pkg+": "+code)
-				requests = append(requests, request)
-			}
-			body.WriteString("\t}\n}\n")
-			if err := os.MkdirAll(filepath.Join(dir, pkg), 0o700); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(filepath.Join(dir, pkg, pkg+".go"), []byte(body.String()), 0o600); err != nil {
-				t.Fatal(err)
-			}
-			sources.WriteString(body.String())
-			fmt.Fprintf(&main, "\t\"example.com/app/%s\"\n", pkg)
-			fmt.Fprintf(&list, "\t{%s.Tables, %s.Calls},\n", pkg, pkg)
-		}
-		main.WriteString(")\n")
-		main.WriteString(runtimeMain)
-		main.WriteString("\nvar worlds = []world{\n" + list.String() + "}\n")
-		if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(main.String()), 0o600); err != nil {
-			t.Fatal(err)
-		}
-
-		cmd := exec.Command("go", "run", ".")
-		cmd.Dir, cmd.Env = dir, append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off")
-		cmd.Stderr = os.Stderr
-		out, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("seed %d: the generated program failed: %v\n%s", seed, err, sources.String())
-		}
-		var worlds [][]runtimeOutcome
-		if err := json.Unmarshal(out, &worlds); err != nil {
-			t.Fatal(err)
-		}
-		var got []runtimeOutcome
-		for _, w := range worlds {
-			got = append(got, w...)
-		}
-		if len(got) != len(requests) {
-			t.Fatalf("seed %d: the program ran %d of %d calls", seed, len(got), len(requests))
-		}
-
-		for i, answer := range leanmodel.Ask(t, requests) {
-			var lean leanRuntime
-			if err := json.Unmarshal(answer, &lean); err != nil {
-				t.Fatal(err)
-			}
-			g := got[i]
-			at := fmt.Sprintf("seed %d %s", seed, codes[i])
-			switch {
-			case lean.Tailed:
-				want, wantErr, kind := tailPanic(formats, requests[i])
-				// Past joinOf, Attach writes the join table, which the
-				// worlds don't create, so its error is the database's.
-				// It must not be requireID's, which the other branch
-				// predicts.
-				if kind == "Attach return" {
-					m := requests[i]["models"].([]map[string]any)[requests[i]["m"].(int)]
-					if notErr := fmt.Sprintf(formats["requireID"], requests[i]["method"], m["name"]); g.Err != notErr {
-						wantErr = g.Err
-					}
-				}
-				if g.Panic != want || g.Err != wantErr {
-					t.Errorf("%s: the Lean model reaches the tail, where the framework's %s gives the panic %q and the error %q, but the framework %q (error %q)", at, kind, want, wantErr, g.Panic, g.Err)
-				}
-				counts["tailed"]++
-				counts["tail "+kind]++
-			case lean.Outcome == "panic":
-				if g.Panic != "model: "+lean.Message {
-					t.Errorf("%s: the Lean model panics with %q, but the framework %q (error %q)", at, lean.Message, g.Panic, g.Err)
-				}
-				counts[lean.Msg]++
-			case lean.Outcome == "other":
-				want, branch, err := otherPanic(formats, requests[i], lean.Why, lean.T)
-				switch {
-				case err != nil:
-					t.Errorf("%s: %v", at, err)
-				case g.Panic != want:
-					t.Errorf("%s: the Lean model panics at %s, in the framework's words %q, but the framework %q (error %q)", at, lean.Why, want, g.Panic, g.Err)
-				}
-				counts["other "+branch]++
-			case lean.Outcome == "ok":
-				if g.Panic != "" {
-					t.Errorf("%s: the Lean model returns, but the framework panics with %q", at, g.Panic)
-				}
-				counts["ok"]++
-			default:
-				t.Errorf("%s: the Lean model's outcome is %q, not ok, panic, or other", at, lean.Outcome)
 			}
 		}
-		if t.Failed() {
-			t.Logf("seed %d source:\n%s", seed, sources.String())
-			return
-		}
-	}
+	})
 	t.Logf("outcomes: %v", counts)
 	// A generator that drifts so that some outcome never happens, or every
 	// call reaches the tail, would pass while comparing too little. Each
@@ -302,6 +205,86 @@ func TestLeanRuntimeAgreesWithTheFramework(t *testing.T) {
 	if exact < counts["tailed"] {
 		t.Errorf("more calls reach the tail than are compared with the Lean model: %v", counts)
 	}
+}
+
+// A runtimeWorld is a world with calls on it.
+type runtimeWorld struct {
+	src string
+	// codes are the calls, and runs the functions that run them.
+	codes, runs []string
+	requests    []map[string]any
+}
+
+func runtimeWorldOf(r random.Rand) runtimeWorld {
+	src, models := genWorld(r, true)
+	w := runtimeWorld{src: src}
+	for range 40 {
+		code, request := genCall(r, models)
+		if request["m"] == genParam || request["r"] == genParam {
+			continue
+		}
+		request["fn"] = "factoryRuntime"
+		run := fmt.Sprintf("\t\tfunc() error { %s; return nil },\n", code)
+		switch request["method"] {
+		case "AttachTo", "AttachWith":
+			// The framework makes their model calls when Create runs.
+			code += ".Create(ctx)"
+			run = fmt.Sprintf("\t\tfunc() error { _, err := %s; return err },\n", code)
+		}
+		w.codes, w.runs, w.requests = append(w.codes, code), append(w.runs, run), append(w.requests, request)
+	}
+
+	return w
+}
+
+// compareRuntime holds what a call did on the framework, g, to the Lean model.
+// It gives the branches of the model that the call went through, and how the two
+// differ, or "".
+func compareRuntime(t *testing.T, model *leanmodel.Model, formats map[string]string, request map[string]any, g runtimeOutcome) (branches []string, wrong string) {
+	t.Helper()
+	var lean leanRuntime
+	model.Ask(t, request, &lean)
+	switch {
+	case lean.Tailed:
+		want, wantErr, kind := tailPanic(formats, request)
+		// Past joinOf, Attach writes the join table, which the
+		// worlds don't create, so its error is the database's.
+		// It must not be requireID's, which the other branch
+		// predicts.
+		if kind == "Attach return" {
+			m := request["models"].([]map[string]any)[request["m"].(int)]
+			if notErr := fmt.Sprintf(formats["requireID"], request["method"], m["name"]); g.Err != notErr {
+				wantErr = g.Err
+			}
+		}
+		if g.Panic != want || g.Err != wantErr {
+			wrong = fmt.Sprintf("the Lean model reaches the tail, where the framework's %s gives the panic %q and the error %q, but the framework %q (error %q)", kind, want, wantErr, g.Panic, g.Err)
+		}
+		branches = []string{"tailed", "tail " + kind}
+	case lean.Outcome == "panic":
+		if g.Panic != "model: "+lean.Message {
+			wrong = fmt.Sprintf("the Lean model panics with %q, but the framework %q (error %q)", lean.Message, g.Panic, g.Err)
+		}
+		branches = []string{lean.Msg}
+	case lean.Outcome == "other":
+		want, branch, err := otherPanic(formats, request, lean.Why, lean.T)
+		switch {
+		case err != nil:
+			wrong = err.Error()
+		case g.Panic != want:
+			wrong = fmt.Sprintf("the Lean model panics at %s, in the framework's words %q, but the framework %q (error %q)", lean.Why, want, g.Panic, g.Err)
+		}
+		branches = []string{"other " + branch}
+	case lean.Outcome == "ok":
+		if g.Panic != "" {
+			wrong = fmt.Sprintf("the Lean model returns, but the framework panics with %q", g.Panic)
+		}
+		branches = []string{"ok"}
+	default:
+		wrong = fmt.Sprintf("the Lean model's outcome is %q, not ok, panic, or other", lean.Outcome)
+	}
+
+	return branches, wrong
 }
 
 // runtimeFormats returns the framework's format of each panic that

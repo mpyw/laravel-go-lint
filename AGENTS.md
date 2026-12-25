@@ -155,7 +155,9 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/variable` | Whether code may change a variable that a check takes for the value it started with, for any area |
 | `internal/oddcode` | Writes the fixtures and the docs' examples in forms that hardly anyone uses, for the tests that no analyzer panics on. Add a change there when a panic is found that none of them shows, and its smallest code to `testdata/oddcode` |
 | `internal/framework` | Loads the framework's source, without running it, for the tests that compare the tables in `internal/model/calls`, `internal/model/schema`, `internal/model/check`, `internal/database/operator`, `internal/database/list`, `internal/database/embedding`, `internal/database/destination`, `internal/database/write`, `internal/database/rows`, `internal/database/bound`, `internal/database/cursor`, `internal/database/call`, `internal/database/defaults`, `internal/database/blueprint`, `internal/database/migrations`, `internal/event/channel`, `internal/event/given`, `internal/event/optional`, `internal/event/listener`, `internal/event/pattern`, `internal/route/table`, `internal/route/pathvalue`, `internal/route/exclusion`, and `internal/appcontext/table` with the framework |
-| `internal/leanmodel` | Runs the Lean model for the differential tests |
+| `internal/leanmodel` | Runs the Lean model for the differential tests, as one process for each test |
+| `internal/random` | Runs a test on random inputs, the same in each run, and makes the one that fails small. It is over `pgregory.net/rapid` |
+| `internal/generated` | Type-checks the Go code that a random test writes, runs an analyzer on it, and runs it as a program |
 | `internal/readme` | Checks that each report the README and the docs pages show is the analyzers' output, and that the fix of each diff leaves none |
 | `internal/sites` | Holds each panic and fixed error of the checked framework packages, the framework packages they import, and the root package `go.laravel.com` to a row of `proof/SITES.md` |
 | `testdata/model` | The model area's fixtures, in the `example.com/app` module |
@@ -229,6 +231,15 @@ sandbox-exec -f scripts/nonet.sb env GOPROXY=off go test ./modelcolumn
 These run no framework code, so they may run anywhere: `go build`, `go vet`, `go mod download`, `golangci-lint`, `declscope`, `lake build`, `./proof/verify.sh`, and the Python scripts under `scripts/` and `.github/scripts/`.
 
 Before claiming the full gate passes, run `scripts/sandboxed.sh`.
+
+## Writing a random test
+
+- Draw with rapid's own generators, or with `random.Rand`. rapid's favor small numbers and the first of a list. A `Rand` picks evenly, so use it where a share matters, and log the shares.
+- Use `random.Check` when a case takes about a millisecond. The Lean model answers that fast, and so does `generated.Imports.Check`, which type-checks a package without `go list`.
+- Use `random.Batch` when a check builds a program. It gives the program many cases at once, also while it makes a failing one small.
+- Let 0 be the plainest choice of a `Rand`, so that a small case is a plain one. `OneIn` does so for a rare shape.
+- Count the shapes and the outcomes that matter, and fail when one is rare.
+- A failure prints the `-rapid.seed` that begins with it. Runs write no files to `testdata/rapid`.
 
 ## The controls in CI
 

@@ -9,59 +9,47 @@
 package check
 
 import (
-	"encoding/json"
 	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/types"
-	"math/rand/v2"
-	"os"
-	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/analysistest"
 	"golang.org/x/tools/go/analysis/passes/inspect"
+	"pgregory.net/rapid"
 
 	"github.com/mpyw/laravel-go-lint/internal/framework"
+	"github.com/mpyw/laravel-go-lint/internal/generated"
 	"github.com/mpyw/laravel-go-lint/internal/leanmodel"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
+	"github.com/mpyw/laravel-go-lint/internal/random"
 )
 
 func TestFixableAgreesWithLean(t *testing.T) {
-	r := rand.New(rand.NewPCG(11, 12))
-	names := []string{"user", "commentable", "posts", "tags"}
-	var requests []map[string]any
-	var models []*schema.Model
-	for range 3000 {
-		m := &schema.Model{}
+	model := leanmodel.Start(t)
+	names := rapid.SampledFrom([]string{"user", "commentable", "posts", "tags"})
+	kinds := rapid.SampledFrom([]schema.Kind{schema.HasMany, schema.HasMany, schema.MorphTo})
+	relations := rapid.SliceOfN(rapid.Custom(func(t *rapid.T) *schema.Relation {
+		return &schema.Relation{Name: names.Draw(t, "name"), Kind: kinds.Draw(t, "kind")}
+	}), 0, 5)
+	random.Check(t, 3000, func(t *rapid.T) {
+		m := &schema.Model{Relations: relations.Draw(t, "relations")}
+		last := rapid.Bool().Draw(t, "last")
 		encoded := []any{}
-		for range r.IntN(6) {
-			rel := &schema.Relation{Name: names[r.IntN(len(names))], Kind: schema.HasMany}
-			if r.IntN(3) == 0 {
-				rel.Kind = schema.MorphTo
-			}
-			m.Relations = append(m.Relations, rel)
+		for _, rel := range m.Relations {
 			encoded = append(encoded, []any{rel.Name, rel.Kind == schema.MorphTo})
 		}
-		last := r.IntN(2) == 0
-		models = append(models, m)
-		requests = append(requests, map[string]any{"fn": "fixable", "relations": encoded, "last": last})
-	}
-	for i, answer := range leanmodel.Ask(t, requests) {
 		var want []string
-		if err := json.Unmarshal(answer, &want); err != nil {
-			t.Fatal(err)
+		model.Ask(t, map[string]any{"fn": "fixable", "relations": encoded, "last": last}, &want)
+		if got := fixable(m, last); !slices.Equal(got, want) {
+			t.Errorf("fixable(%v, last %v) = %q, but the Lean model gives %q", encoded, last, got, want)
 		}
-		if got := fixable(models[i], requests[i]["last"].(bool)); !slices.Equal(got, want) {
-			t.Errorf("fixable(%v, last %v) = %q, but the Lean model gives %q", requests[i]["relations"], requests[i]["last"], got, want)
-		}
-	}
+	})
 }
 
 // factoryDiff runs both categories, as modelrelation and modelcolumn do
@@ -76,80 +64,41 @@ var factoryDiff = &analysis.Analyzer{
 	},
 }
 
-// genModule writes worlds of models and factory calls on them to a module
-// in dir, each call with a want of the Lean model's report on it, and
-// returns the worlds' package paths. A hint after a report isn't the
-// model's.
-func genModule(t *testing.T, dir string, ask func([]map[string]any) []json.RawMessage) []string {
-	t.Helper()
-	r := rand.New(rand.NewPCG(13, 14))
-	for _, f := range []string{"go.mod", "go.sum"} {
-		b, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", f))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, f), b, 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	type world struct {
-		pkg, src string
-		calls    []string
-	}
-	var worlds []world
-	var requests []map[string]any
-	for i := range 150 {
-		pkg := fmt.Sprintf("w%d", i)
-		src, models := genWorld(r, pkg, false)
-		w := world{pkg: pkg, src: src}
-		for range genCalls {
-			code, request := genCall(r, models)
-			w.calls = append(w.calls, code)
-			requests = append(requests, request)
-		}
-		worlds = append(worlds, w)
-	}
-	answers := ask(requests)
-	var patterns []string
-	for i, w := range worlds {
-		var src strings.Builder
-		src.WriteString(w.src)
-		src.WriteString("func calls[P any](ps *factory.Factory[P]) {\n")
-		for j, code := range w.calls {
-			var want string
-			if err := json.Unmarshal(answers[i*genCalls+j], &want); err != nil {
-				t.Fatal(err)
-			}
-			src.WriteString("\t" + code)
-			if want != "" {
-				fmt.Fprintf(&src, " // want `^%s( \\(.*\\))?$`", regexp.QuoteMeta(want))
-			}
-			src.WriteString("\n")
-		}
-		src.WriteString("}\n")
-		if err := os.MkdirAll(filepath.Join(dir, w.pkg), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, w.pkg, w.pkg+".go"), []byte(src.String()), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		patterns = append(patterns, "example.com/app/"+w.pkg)
-	}
-
-	return patterns
-}
-
 // TestFactoryAgreesWithLean holds the analyzer's reports on generated
 // factory calls to the Lean model's, Factory.analyze, in its messages. It
-// type-checks the framework, and runs none of it.
+// type-checks the framework, and runs none of it. A hint after a report isn't
+// the model's.
 func TestFactoryAgreesWithLean(t *testing.T) {
-	dir := t.TempDir()
-	patterns := genModule(t, dir, func(requests []map[string]any) []json.RawMessage { return leanmodel.Ask(t, requests) })
-	for _, result := range analysistest.Run(t, dir, factoryDiff, patterns...) {
-		for _, err := range result.Pass.TypeErrors {
-			t.Errorf("%s: %v", result.Pass.Pkg.Path(), err)
-		}
+	type call struct {
+		src, code string
+		request   map[string]any
 	}
+	model := leanmodel.Start(t)
+	imports := generated.Load(t, "context", "database/sql/driver", "github.com/google/uuid", "go.laravel.com/db", "go.laravel.com/factory")
+	calls := rapid.Custom(func(t *rapid.T) call {
+		r := random.From(t)
+		src, models := genWorld(r, false)
+		code, request := genCall(r, models)
+		return call{src, code, request}
+	})
+	reported := map[string]int{}
+	random.Check(t, 6000, func(t *rapid.T) {
+		c := calls.Draw(t, "call")
+		var want string
+		model.Ask(t, c.request, &want)
+		pkg := imports.Check(t, "example.com/app/w0", c.src+"func calls[P any](ps *factory.Factory[P]) {\n//line call:1\n"+c.code+"\n}\n")
+		reports := generated.Reports(t, factoryDiff, pkg)
+		got := reports[1]
+		agrees := len(reports) == 0
+		if want != "" {
+			agrees = len(reports) == 1 && len(got) == 1 && (got[0] == want || strings.HasPrefix(got[0], want+" ("))
+		}
+		if !agrees {
+			t.Errorf("the analyzer reports %v on %s, but the Lean model %q, in\n%s", reports, c.code, want, c.src)
+		}
+		reported[c.request["method"].(string)+map[bool]string{true: " silent", false: " reported"}[want == ""]]++
+	})
+	t.Logf("reports: %v", reported)
 }
 
 // frameworkPasses reports whether the model package's function fn calls
@@ -348,12 +297,8 @@ func TestFactoryMessagesAreTheFrameworks(t *testing.T) {
 			t.Errorf("the framework's %s doesn't pass %q to %s", p[0], p[2], p[1])
 		}
 	}
-	var requests []map[string]any
+	lean := leanmodel.Start(t)
 	for _, c := range cases {
-		requests = append(requests, map[string]any{"fn": "factoryMessage", "models": world, "message": c.msg})
-	}
-	answers := leanmodel.Ask(t, requests)
-	for i, c := range cases {
 		panics := frameworkPanics(t, files, c.fn)
 		if c.panic >= len(panics) {
 			t.Errorf("the framework's %s has %d panics, not %d", c.fn, len(panics), c.panic+1)
@@ -368,12 +313,10 @@ func TestFactoryMessagesAreTheFrameworks(t *testing.T) {
 			}
 			args = append(args, v)
 		}
-		var lean string
-		if err := json.Unmarshal(answers[i], &lean); err != nil {
-			t.Fatal(err)
-		}
-		if want := fmt.Sprintf(format, args...); "model: "+lean != want {
-			t.Errorf("for %v, the Lean model says %q, but the framework %q", c.msg, lean, want)
+		var got string
+		lean.Ask(t, map[string]any{"fn": "factoryMessage", "models": world, "message": c.msg}, &got)
+		if want := fmt.Sprintf(format, args...); "model: "+got != want {
+			t.Errorf("for %v, the Lean model says %q, but the framework %q", c.msg, got, want)
 		}
 	}
 }
