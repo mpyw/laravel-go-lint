@@ -4,7 +4,8 @@
 // fails, and an optional method, such as JobOptions, is never called. A listed job
 // that the framework refuses stops the boot, and one that is listed as a value isn't
 // known when it is dispatched as a pointer. A job that releases itself and has a
-// single try never runs again.
+// single try never runs again. A callback without the method that its place calls, such
+// as the Catch of a chain, never runs.
 package queuejob
 
 import (
@@ -12,6 +13,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
 	"github.com/mpyw/laravel-go-lint/internal/queue/boot"
+	"github.com/mpyw/laravel-go-lint/internal/queue/callback"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/handle"
 	"github.com/mpyw/laravel-go-lint/internal/queue/known"
@@ -24,13 +26,14 @@ import (
 // never runs the job again.
 var Analyzer = &analysis.Analyzer{
 	Name:     "queuejob",
-	Doc:      "report jobs that fail each time they are dispatched, since their type has no method Handle(ctx context.Context) error, as a value whose Handle has a pointer receiver, listed jobs that stop the boot, as one whose Failed method has another signature than the framework's, jobs that are dispatched as a pointer and listed as a value, or the other way round, which the application doesn't know, optional methods of a job, such as JobOptions, that the queue never calls since they have a pointer receiver, and jobs that ask to run again with queue.Release and never do, since their options allow a single try",
+	Doc:      "report jobs that fail each time they are dispatched, since their type has no method Handle(ctx context.Context) error, as a value whose Handle has a pointer receiver, listed jobs that stop the boot, as one whose Failed method has another signature than the framework's, jobs that are dispatched as a pointer and listed as a value, or the other way round, which the application doesn't know, optional methods of a job, such as JobOptions, that the queue never calls since they have a pointer receiver or another signature than the framework's, callbacks of a chain or a batch without the method that their place calls, as a job given to a chain's Catch, which never runs, and jobs that ask to run again with queue.Release and never do, since their options allow a single try",
 	URL:      "https://mpyw.github.io/laravel-go-lint/queues/#queuejob",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, boot.Analyzer, known.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		jobs := dispatch.Jobs(pass)
 		handle.Run(pass, jobs)
 		boot.Jobs(pass, jobs)
+		callback.Run(pass, known.Apart(pass, dispatch.Callbacks(pass)))
 		release.Run(pass, append(jobs, dispatch.Variables(pass)...))
 		optional.Jobs(pass, known.Jobs(pass, jobs))
 

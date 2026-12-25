@@ -19,7 +19,7 @@ func (Renamed) Handle(*workflow.Run) error { return nil }
 func (*Renamed) WorkflowName[T any]() string { return "renamed" }
 
 // WorkflowOptions returns something else.
-func (*Renamed) WorkflowOptions() queue.Options { return queue.Options{} }
+func (*Renamed) WorkflowOptions() []string { return nil }
 
 // Failed takes no context.
 func (*Renamed) Failed(error) error { return nil }
