@@ -1466,9 +1466,15 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 	if len(pkgs) != len(es) {
 		t.Fatalf("%d examples have %d packages", len(es), len(pkgs))
 	}
-	reports, err := analyze(analyzers.All, pkgs)
-	if err != nil {
-		t.Fatal(err)
+	// No example imports another. All at once take 10 GB of memory, and a runner of CI
+	// has 16.
+	var reports []report
+	for some := range slices.Chunk(pkgs, 150) {
+		found, err := analyze(analyzers.All, some)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reports = append(reports, found...)
 	}
 	got := make([][]string, len(es))
 	for _, r := range reports {
