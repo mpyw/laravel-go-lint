@@ -42,6 +42,9 @@ var unrun = map[string][]string{
 	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
 	"it only shows where a duration goes":         {"infra/unitless.given"},
 	"it is a handler's, not a case's":             {"app/outlived.Served", "route/named/routes.Redirect"},
+	"its check is another case's, in a function with other results": {
+		"auth/unenforced.Counted", "auth/unenforced.NoFix", "auth/unenforced.Paired", "auth/unenforced.Signed", "auth/unenforced.Visited",
+	},
 	"its report is at a method or a field, or at the first of the calls that share it": {
 		"validation/distinct.Rules",
 		"validation/naming.Contact", "validation/naming.List", "validation/naming.Once", "validation/naming.Return", "validation/naming.Shipment", "validation/naming.Table",

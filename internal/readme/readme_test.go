@@ -378,6 +378,12 @@ type (
 
 type Team struct{ ID, OwnerID int64 }
 
+func UpdateTeam(team *Team) auth.Ability[Member] {
+	return func(_ context.Context, member *Member) error {
+		return auth.Allow(member.ID == team.OwnerID)
+	}
+}
+
 var (
 	ctx    context.Context
 	team   *Team

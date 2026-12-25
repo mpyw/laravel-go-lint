@@ -44,6 +44,8 @@ func (m *Model) readMethods(reader *schema.Reader, s *schema.Model) {
 		builder, found := reader.ScopeModel(m.typ, name)
 		if !found || builder != nil && builder.Usable() && !types.Identical(builder.Model, s.Model) {
 			m.problem(methodHint(name), wrong+"(q *model.Builder[%[3]s]) *model.Builder[%[3]s]", m.typ, name, s.Name)
+		} else if param := m.methodEmbedsBuilder(name); param != nil {
+			m.problem("", "a search on the database engine finds the rows that %s's %s leaves out, since the method takes a %s: declare it as func (%s) %[2]s(q *model.Builder[%[4]s]) *model.Builder[%[4]s]", m.typ, name, param, s.Name)
 		}
 	}
 	if name := "SearchEmbeddingDimensions"; !methodReturns(m.methodSignature(name), 0, types.Int) {
@@ -81,6 +83,28 @@ func (m *Model) methodSignature(name string) *types.Signature {
 	}
 
 	return nil
+}
+
+// methodEmbedsBuilder returns the parameter of the method called name, which ScopeModel
+// finds, when it is a pointer to a struct that embeds the model's builder. New takes such
+// a method (scopeOf, model/relation.go:604), and a sync calls it, but a search asks for
+// the one signature (indexedQuery, search/query.go:480), and says nothing when the method
+// has another.
+func (m *Model) methodEmbedsBuilder(name string) types.Type {
+	param := m.methodSignature(name).Params().At(0).Type()
+	// Another embedded struct may have methods of the same names.
+	var embedded []types.Type
+	for f := range param.Underlying().(*types.Pointer).Elem().Underlying().(*types.Struct).Fields() {
+		if f.Embedded() {
+			embedded = append(embedded, types.Unalias(f.Type()))
+		}
+	}
+	if len(embedded) != 1 || jobtype.Spell(embedded[0]) != "go.laravel.com/model.Builder" ||
+		!types.Identical(embedded[0].(*types.Named).TypeArgs().At(0), m.typ) {
+		return nil
+	}
+
+	return param
 }
 
 func methodStruct(t types.Type) bool {
