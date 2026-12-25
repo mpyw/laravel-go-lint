@@ -20,13 +20,18 @@ import (
 	"go.laravel.com/workflow"
 
 	"example.com/app/queue/boot"
+	"example.com/app/queue/callback"
+	"example.com/app/queue/concurrent"
+	"example.com/app/queue/flowsignature"
 	"example.com/app/queue/handle"
+	"example.com/app/queue/jobsignature"
 	"example.com/app/queue/listed"
 	"example.com/app/queue/optional"
 	"example.com/app/queue/repeated"
 	"example.com/app/queue/shared"
 	"example.com/app/queue/started"
 	"example.com/app/queue/uncalled"
+	"example.com/app/queue/uncaught"
 )
 
 // workflowArea is the cases of the workflows that an application lists, one of
@@ -80,6 +85,58 @@ var repeatedArea = func() area {
 	for i, steps := range repeated.Cases {
 		a.groups["queue/repeated.Cases"] = append(a.groups["queue/repeated.Cases"], func() { flow = repeated.Flow{Case: i} })
 		a.origins["queue/repeated.Cases"] = append(a.origins["queue/repeated.Cases"], steps)
+	}
+
+	return a
+}()
+
+// concurrentArea is the cases of the operations that a workflow reaches after it started
+// a task. concurrent's unsure.go has none: the analyzer is silent on it.
+var concurrentArea = func() area {
+	var flow any
+	a := area{
+		groups:  map[string][]func(){},
+		origins: map[string][]any{},
+		use:     func(context.Context) {},
+		outcome: func(run func()) (string, bool) {
+			run()
+			failure, err := failureOf(flow)
+			if err != nil {
+				return err.Error(), false
+			}
+
+			return failure, strings.Contains(failure, "while a task is outstanding")
+		},
+	}
+	for _, c := range concurrent.Cases {
+		a.groups["queue/concurrent.Cases"] = append(a.groups["queue/concurrent.Cases"], func() { flow = c.Flow })
+		a.origins["queue/concurrent.Cases"] = append(a.origins["queue/concurrent.Cases"], c.Handle)
+	}
+
+	return a
+}()
+
+// callbackArea is the cases of the callbacks of a batch, whose dispatch fails for one
+// that lacks the method of its place. callback.Unsure isn't here: the analyzer is silent
+// on it.
+var callbackArea = func() area {
+	var batch callback.Case
+	a := area{
+		groups:  map[string][]func(){},
+		origins: map[string][]any{},
+		use:     func(context.Context) {},
+		outcome: func(run func()) (string, bool) {
+			run()
+			if err := runQueued(batch.Known, batch.Run); err != nil {
+				return strings.CutPrefix(err.Error(), "queue: ")
+			}
+
+			return "", false
+		},
+	}
+	for _, c := range callback.Cases {
+		a.groups["queue/callback.Cases"] = append(a.groups["queue/callback.Cases"], func() { batch = c })
+		a.origins["queue/callback.Cases"] = append(a.origins["queue/callback.Cases"], c.Run)
 	}
 
 	return a
@@ -375,6 +432,69 @@ func TestAMethodWithAPointerReceiverIsNeverCalled(t *testing.T) {
 			_, err := workflow.Start(ctx, l.Workflow)
 
 			return err
+		})
+	}
+}
+
+// TestAMethodWithAnotherSignatureIsNeverCalled runs each job of package jobsignature and
+// each workflow of package flowsignature. The framework must call each optional method
+// that the type has, but for those that a want names.
+func TestAMethodWithAnotherSignatureIsNeverCalled(t *testing.T) {
+	check := func(value any, options laravel.Options, never map[string]string, run func(ctx context.Context) error) {
+		t.Run(fmt.Sprintf("%T", value), func(t *testing.T) {
+			shared.Called = nil
+			app, err := queueApp(options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = app.Close() }()
+			if err := run(app.Context(context.Background())); err != nil {
+				t.Fatal(err)
+			}
+			compareCalled(t, value, optionalMethods, shared.Called, never)
+		})
+	}
+	never := neverCalledMethods(t, jobsignature.Jobs)
+	for _, job := range jobsignature.Jobs() {
+		check(job, laravel.Options{Jobs: []any{job}}, never, func(ctx context.Context) error {
+			_, err := queue.Dispatch(ctx, job)
+
+			return err
+		})
+	}
+	never = neverCalledMethods(t, flowsignature.Workflows)
+	for _, flow := range flowsignature.Workflows() {
+		check(flow, laravel.Options{Workflows: []any{flow}}, never, func(ctx context.Context) error {
+			_, err := workflow.Start(ctx, flow)
+
+			return err
+		})
+	}
+}
+
+// TestAChainNeverRunsACallbackWithoutACatch runs each chain of package uncaught, whose
+// job fails. The chain must run the callback of a case without a want, and none of the
+// methods of one with a want. The dispatch says nothing of it: it gives the job's error.
+func TestAChainNeverRunsACallbackWithoutACatch(t *testing.T) {
+	for _, c := range uncaught.Cases {
+		file, line := placeOf(c.Run)
+		t.Run(fmt.Sprintf("Cases:%d", line), func(t *testing.T) {
+			app, err := queueApp(laravel.Options{Jobs: []any{uncaught.Charge{}, c.Callback}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = app.Close() }()
+			shared.Called = nil
+			if err := c.Run(app.Context(context.Background())); !errors.Is(err, uncaught.ErrCharge) {
+				t.Errorf("the dispatch gives %v, not the error of the job", err)
+			}
+			want := []string{"Catch"}
+			if len(wantsAt(t, file, line)) > 0 {
+				want = nil
+			}
+			if !slices.Equal(shared.Called, want) {
+				t.Errorf("the chain calls %q on the callback, not %q", shared.Called, want)
+			}
 		})
 	}
 }
