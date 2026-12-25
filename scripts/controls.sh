@@ -8382,6 +8382,24 @@ control "a package that reads tags is reported" internal/web/untagged/untagged.g
 control "a form that goes to a function has its tags reported" internal/web/untagged/untagged.go \
     's/if !vars\.Kept\(stack\) \{/if !vars.Kept(stack) \&\& false {/' \
     go test -count=1 ./webform
+control "a failed response without an earlier write is reported" internal/web/committed/committed.go \
+    's/if !slices\.ContainsFunc\(earlier, tx\.writes\) \{/if !slices.ContainsFunc(earlier, tx.writes) \&\& false {/' \
+    go test -count=1 ./webresponse
+control "a write outside the transaction counts" internal/web/committed/committed.go \
+    's/ \|\| !t\.is\(call\.Args\[0\], t\.ctx\)//' \
+    go test -count=1 ./webresponse
+control "a query on another connection counts" internal/web/committed/committed.go \
+    's/fn == nil \|\| fn\.Name\(\) == "On":/fn == nil:/' \
+    go test -count=1 ./webresponse
+control "a failure of anything is a failure of a write" internal/web/committed/committed.go \
+    's/ \|\| !t\.write\(assignment\.Rhs\[0\]\) \{/ \{/' \
+    go test -count=1 ./webresponse
+control "a branch that does more than answer is reported" internal/web/committed/committed.go \
+    's/len\(body\) == 0 \|\| len\(body\) > 2 \{/len(body) == 0 {/; s/case len\(body\) == 1 && len\(last\.Results\) == 2:/case len(last.Results) == 2:/' \
+    go test -count=1 ./webresponse
+control "a context that is assigned is the transaction's" internal/web/committed/committed.go \
+    's/ \|\| tx\.assigns\(tx\.ctx\)//' \
+    go test -count=1 ./webresponse
 control --in-place "a form that is authorized has a want" testdata/web/unasked/unasked.go \
     's/r\.Bind(\[UpdatePost\]\(\) \/\/ want)/r.Validate$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'

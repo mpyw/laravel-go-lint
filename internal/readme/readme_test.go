@@ -542,8 +542,10 @@ import (
 	"net/netip"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -561,6 +563,8 @@ var (
 	_ head.Head
 	_ inertia.Props
 	_ *web.Request
+	_ *db.Query
+	_ model.UpdatingHook
 )
 
 func save(*web.Request) error { return nil }

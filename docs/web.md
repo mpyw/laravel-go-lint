@@ -7,7 +7,7 @@ Four analyzers check a handler today. `webform` reads what a request gives it: t
 | [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), a [`Rules` method that never runs](#a-rules-method-that-never-runs), a [struct tag that nothing reads](#a-struct-tag-that-nothing-reads), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
-| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500 |
+| [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500, and a [failed response that a transaction commits](#a-failed-response-that-a-transaction-commits) |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -1088,6 +1088,55 @@ Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.Statu
 > [!NOTE]
 > Laravel gives each error to the `Errors.Render` function of an application before it reads the status, and that function may answer with a redirect of its own. The analyzer doesn't see it. So a report can be wrong in an application whose `Errors.Render` handles that error.
 
+#### A failed response that a transaction commits
+
+A transaction rolls back only when its function returns an error or panics. A function that answers a failed write with `web.Fail` and returns a nil error commits what it wrote before. The visitor sees the failure, and a half of the work stays. The report is in our words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Order struct {
+ 	ID    int64
+ 	Total int
+ }
+
+ type Line struct {
+ 	ID      int64
+ 	OrderID int64
+ }
+
+ func store(r *web.Request, order *Order, line *Line) *web.Response {
+ 	res, err := db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
+ 		if err := model.Create(ctx, order); err != nil {
+ 			return nil, err
+ 		}
+ 		if err := model.Create(ctx, line); err != nil {
+-			return web.Fail(err), nil
++			return nil, err
+ 		}
+
+ 		return web.Redirect("/orders"), nil
+ 	})
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return res
+ }
+```
+
+</td>
+<td><code>this failed response commits what the transaction wrote, since its function returns a nil error: return the error, and call web.Fail outside the transaction</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `webform`
@@ -1628,10 +1677,38 @@ func (Unstated) StatusCode() int { return 0 }
 </td>
 <td>A method may return 0 to say that it has no status.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Member struct {
+	ID    int64
+	Tries int
+}
+
+func check(pin string) error { return nil }
+
+func unlock(r *web.Request, member *Member) {
+	_, _ = db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
+		if err := model.Increment(ctx, member, "tries", 1); err != nil {
+			return nil, err
+		}
+		if err := check(r.PathValue("pin")); err != nil {
+			return web.Fail(err), nil
+		}
+
+		return web.NoContent(), nil
+	})
+}
+```
+
+</td>
+<td>The failure isn't that of a write, so the transaction may record it, as the count of a wrong PIN. A report needs a write before, and a later write with the transaction's context, whose <code>if err != nil</code> does nothing but answer</td>
+</tr>
 </tbody>
 </table>
 
-A `StatusCode` method is read only when it does nothing but return a constant, in a package that imports `go.laravel.com/web`, of a type that is an error and has no `Respond` method. A call in a test isn't reported. The cases are in [`status`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/status).
+A `StatusCode` method is read only when it does nothing but return a constant, in a package that imports `go.laravel.com/web`, of a type that is an error and has no `Respond` method. A call in a test isn't reported. The cases are in [`status`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/status) and [`committed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/committed/committed.go).
 
 ## What is still planned
 

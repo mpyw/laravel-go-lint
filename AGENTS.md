@@ -92,6 +92,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/validation/rules` | Which calls give the framework a form's rules, and `validationrule`'s reports of a field pointer that it refuses, of a `rule.Each` on a field without items, of a database rule on a field that it can't compare with a column, of a `rule.Distinct` outside `rule.Each`, of an upload rule on a list, of a date rule on a field without a date that it can read or compare, of a size rule on a field without a size, or on two that it can't compare, of a text or list rule on a field that holds neither, and of a comparison of a field with itself |
 | `internal/web/destination` | The check of the values that `BindInto` and the like refuse to bind input to |
 | `internal/web/nilfail` | The check of the calls of `web.Fail` that are certain to be given nil |
+| `internal/web/committed` | The check of the failed responses of a write that a transaction commits, since its function returns a nil error, in our words |
 | `internal/web/prop` | The check of the props that no Inertia page can render: a function that the framework doesn't call, in our words, and a prop called `head` |
 | `internal/web/title` | The check of the title templates that a handler merges right before it renders an Inertia page |
 | `internal/web/unasked` | The check that a form with an `Authorize` or a `Rules` method isn't given to a call that only reads the input, such as `r.Bind`, in our words |
