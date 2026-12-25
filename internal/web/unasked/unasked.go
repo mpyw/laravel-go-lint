@@ -62,7 +62,7 @@ func Run(pass *analysis.Pass) {
 		return
 	}
 	used, held := uses(pass.TypesInfo)
-	if held {
+	if held || validatesLater(pass.TypesInfo, in) {
 		return
 	}
 	for _, f := range found {
@@ -75,6 +75,43 @@ func Run(pass *analysis.Pass) {
 			pass.ReportRangef(f.call, "%s", words)
 		}
 	}
+}
+
+// validatesLater reports whether the package takes a method that validates a form
+// as a value, which may then run for any form.
+func validatesLater(info *types.Info, in *inspector.Inspector) bool {
+	found := false
+	in.WithStack([]ast.Node{(*ast.SelectorExpr)(nil)}, func(n ast.Node, push bool, stack []ast.Node) bool {
+		if !push {
+			return true
+		}
+		fn, ok := info.Uses[n.(*ast.SelectorExpr).Sel].(*types.Func)
+		if !ok {
+			return true
+		}
+		name := strings.TrimPrefix(fn.Origin().FullName(), request)
+		if _, takes := forms[name]; !takes || asking[name] != "" {
+			return true
+		}
+		// What calls it where it is stands around it, and around its type
+		// argument and parentheses.
+		at := len(stack) - 1
+		for {
+			switch stack[at-1].(type) {
+			case *ast.IndexExpr, *ast.ParenExpr:
+				at--
+				continue
+			}
+
+			break
+		}
+		call, called := stack[at-1].(*ast.CallExpr)
+		found = found || !called || call.Fun != stack[at]
+
+		return true
+	})
+
+	return found
 }
 
 // A finding is a call of the method called name that only reads a form.

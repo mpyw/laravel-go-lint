@@ -7186,6 +7186,9 @@ control "a method of a form that is given no request may authorize it" internal/
 control "a form in an interface is never authorized" internal/web/unasked/unasked.go \
     's/\n\tif held \{/\n\tif held \&\& false {/' \
     go test -count=1 ./webform
+control "a method that validates later validates nothing" internal/web/unasked/unasked.go \
+    's/held \|\| validatesLater\(pass\.TypesInfo, in\)/held || validatesLater == nil/' \
+    go test -count=1 ./webform
 control "a function that takes several forms authorizes none" internal/web/unasked/unasked.go \
     's/return holdsAsker\(t\.Elem\(\), depth-1\)/return false/' \
     go test -count=1 ./webform
