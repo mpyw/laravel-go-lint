@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, event.Analyzer, "example.com/app/event/method", "example.com/app/event/listener")
+	analysistest.Run(t, dir, event.Analyzer, "example.com/app/event/method", "example.com/app/event/listener", "example.com/app/event/signedin", "example.com/app/event/token/issue")
 }
