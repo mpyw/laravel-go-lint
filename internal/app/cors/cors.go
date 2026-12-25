@@ -90,17 +90,17 @@ func conditional(stack []ast.Node) bool {
 // helps reports whether the innermost function around a node is a declared one
 // that isn't given to the options of an application.
 func helps(stack []ast.Node, given map[*ast.BlockStmt]bool) bool {
-	for _, n := range slices.Backward(stack) {
+	helper := false
+	for _, n := range stack {
 		switch n := n.(type) {
 		case *ast.FuncLit:
-			return false
+			helper = false
 		case *ast.FuncDecl:
-			return !given[n.Body]
+			helper = !given[n.Body]
 		}
 	}
 
-	// A variable of the package.
-	return false
+	return helper
 }
 
 // returns reports whether a statement may leave the function that it is in.
@@ -144,8 +144,10 @@ func check(pass *analysis.Pass, literal *ast.CompositeLit) {
 
 		return
 	}
-	// With a *, the patterns are never asked.
-	if star {
+	// With a *, the patterns are never asked, and an origin that isn't written
+	// here may be one.
+	unknown := !originsKnown || slices.ContainsFunc(origins, func(e ast.Expr) bool { return pass.TypesInfo.Types[e].Value == nil })
+	if star || unknown {
 		return
 	}
 	for _, e := range patterns {

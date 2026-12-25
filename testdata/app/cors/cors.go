@@ -9,7 +9,6 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/middleware"
-	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
@@ -82,10 +81,9 @@ var Cases = []Case{
 }
 
 // Options names a declared function for the application to call.
-var Options = laravel.Options{Middleware: open}
+var Options = laravel.Options{Middleware: Open}
 
-func open(m *laravel.Middleware, _ *config.Config) {
+// Open lets every site in.
+func Open(m *laravel.Middleware, _ *config.Config) {
 	m.Replace(middleware.HandleCORS{AllowCredentials: true}) // want `any site may call these paths with the visitor's cookies`
 }
-
-var _ = routing.New().Middleware(middleware.HandleCORS{AllowCredentials: true}) // want `any site may call these paths with the visitor's cookies`

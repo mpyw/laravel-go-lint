@@ -245,6 +245,12 @@ func Method(ctx context.Context, f *form) {
 	f.Photo.StoreAs(ctx, storage.Use("public"), "avatars", f.Photo.Name)
 }
 
+func Valuedly(ctx context.Context, f form) {
+	normalize := f.Normalize
+	normalize()
+	f.Other.StoreAs(ctx, storage.Use("public"), "avatars", f.Other.Name)
+}
+
 // Arrayed gives an array of uploads to other code.
 func Arrayed(ctx context.Context, files [2]*web.Upload) {
 	use(files)

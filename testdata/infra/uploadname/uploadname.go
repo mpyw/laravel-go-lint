@@ -45,6 +45,9 @@ var Cases = []Case{
 		if at, err := photo.StoreAs(ctx, public, "avatars", photo.Name); err == nil { // want `another upload with the same name overwrites this file, since the visitor chooses the name: call Upload\.Store, which makes a random name, and keep the path that it returns`
 			return at, nil
 		}
+		if err := ctx.Err(); err != nil {
+			fmt.Println(err.Error())
+		}
 		return "", nil
 	},
 	func(ctx context.Context, photo *web.Upload) (string, error) {

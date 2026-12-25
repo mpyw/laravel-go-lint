@@ -9939,7 +9939,10 @@ control "CORS without cookies for every origin is reported" internal/app/cors/co
     's/ && truth\(pass\.TypesInfo, credentials\.Value\)//' \
     go test -count=1 ./middlewarestack
 control "a CORS pattern beside a star is reported" internal/app/cors/cors.go \
-    's/if star \{\n\t\treturn\n\t\}/_ = star/' \
+    's/if star \|\| unknown \{/if unknown {/' \
+    go test -count=1 ./middlewarestack
+control "a CORS pattern beside an origin that isn't known is reported" internal/app/cors/cors.go \
+    's/if star \|\| unknown \{/if star || unknown \&\& false {/' \
     go test -count=1 ./middlewarestack
 control "a CORS pattern with a dollar is reported" internal/app/cors/cors.go \
     's/!s\.ends && //' \
@@ -9969,7 +9972,7 @@ control "a CORS middleware in a helper is reported" internal/app/cors/cors.go \
     's/ \|\| helps\(stack, given\)//' \
     go test -count=1 ./middlewarestack
 control "a CORS middleware in a declared function of the options is missed" internal/app/cors/cors.go \
-    's/return !given\[n\.Body\]/return !given[n.Body] || true/' \
+    's/helper = !given\[n\.Body\]/helper = !given[n.Body] || true/' \
     go test -count=1 ./middlewarestack
 control "a stack that is set through a pointer stays" internal/app/removed/removed.go \
     's/return target != nil \&\& stacks\([^\n]*/return false/' \
@@ -12733,6 +12736,9 @@ control "a name that the code asks about is reported" internal/infra/upload/uplo
     go test -count=1 ./storagepath
 control "a name that other code may change is reported" internal/infra/upload/upload.go \
     's/ \|\| holds\(f\.info\.TypeOf\(arg\), false, 0\)//' \
+    go test -count=1 ./storagepath
+control "a method that is a value changes no upload" internal/infra/upload/upload.go \
+    's/case \*ast\.SelectorExpr:\n\t\t\tf\.method\(n\)\n//' \
     go test -count=1 ./storagepath
 control "a name whose disk is looked in is reported" internal/infra/upload/upload.go \
     's/f\.looked = true\n/f.looked = false\n/' \

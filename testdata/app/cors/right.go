@@ -63,6 +63,8 @@ var Right = func(s *web.Stack, m *laravel.Middleware, debug bool, credentials bo
 	}})
 	// Every origin is allowed, so that no pattern is asked.
 	s.Replace(middleware.HandleCORS{AllowedOrigins: []string{"*"}, AllowedOriginPatterns: []*regexp.Regexp{regexp.MustCompile(`https://.*\.example\.com`)}})
+	s.Replace(middleware.HandleCORS{AllowedOrigins: origins, AllowedOriginPatterns: []*regexp.Regexp{regexp.MustCompile(`https://.*\.example\.com`)}})
+	s.Replace(middleware.HandleCORS{AllowedOrigins: []string{origins[0]}, AllowedOriginPatterns: []*regexp.Regexp{regexp.MustCompile(`https://.*\.example\.com`)}})
 	// Kept in a variable, which may change.
 	cors := middleware.HandleCORS{AllowCredentials: true}
 	cors.AllowedOrigins = origins

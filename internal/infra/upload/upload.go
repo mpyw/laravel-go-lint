@@ -119,6 +119,8 @@ func read(info *types.Info, values map[*types.Var]ast.Expr, root ast.Node) *func
 		switch n := n.(type) {
 		case *ast.CallExpr:
 			f.call(n)
+		case *ast.SelectorExpr:
+			f.method(n)
 		}
 		if e, ok := n.(ast.Expr); ok && !f.defines(e) && f.named(e, 0) && !f.harmless(e, stack) {
 			f.checked = append(f.checked, e.Pos())
@@ -206,14 +208,24 @@ func (f *function) call(call *ast.CallExpr) {
 	if f.named(call, 0) {
 		return
 	}
-	given := call.Args
-	if selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok && f.info.Selections[selector] != nil {
-		given = append([]ast.Expr{selector.X}, given...)
-	}
-	for _, arg := range given {
+	for _, arg := range call.Args {
 		if f.named(arg, 0) || holds(f.info.TypeOf(arg), false, 0) {
 			f.checked = append(f.checked, call.Pos())
 		}
+	}
+}
+
+// method notes a method, called or kept as a value, that may change an upload
+// that its receiver holds.
+func (f *function) method(selector *ast.SelectorExpr) {
+	fn, ok := f.info.Uses[selector.Sel].(*types.Func)
+	// The method of an error has no package.
+	if !ok || fn.Pkg() == nil || fn.Signature().Recv() == nil || laravelPackage(fn.Pkg().Path()) {
+		return
+	}
+	_, pointer := types.Unalias(fn.Signature().Recv().Type()).(*types.Pointer)
+	if holds(f.info.TypeOf(selector.X), pointer, 0) {
+		f.checked = append(f.checked, selector.Pos())
 	}
 }
 

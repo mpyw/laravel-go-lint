@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"testing"
 
+	"go.laravel.com"
 	"go.laravel.com/middleware"
 	"go.laravel.com/web"
 
@@ -19,11 +20,24 @@ import (
 // aren't here: the analyzer is silent.
 func TestCORSLetsTheReportedOriginIn(t *testing.T) {
 	named := regexp.MustCompile(`such as (\S+),`)
+	// Each case, and the function that has its wants.
+	type given struct {
+		run cors.Case
+		at  any
+	}
+	cases := []given{{func(s *web.Stack) {
+		m := &laravel.Middleware{Global: *s}
+		cors.Options.Middleware(m, nil)
+		*s = m.Global
+	}, cors.Open}}
 	for _, c := range cors.Cases {
-		file, start, end := linesOf(t, c)
+		cases = append(cases, given{c, c})
+	}
+	for _, c := range cases {
+		file, start, end := linesOf(t, c.at)
 		t.Run(fmt.Sprintf("%d", start), func(t *testing.T) {
 			stack := web.Stack{middleware.HandleCORS{}}
-			c(&stack)
+			c.run(&stack)
 			handler := stack[0]
 			wants := 0
 			for line := start; line <= end; line++ {
