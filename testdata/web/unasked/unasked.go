@@ -114,6 +114,7 @@ var Cases = []Case{
 			log := helper.Log
 			form, err := r.Bind[UpdatePost]() // want `^Request\.Bind never runs the Authorize method of unasked\.UpdatePost, since it only reads the input: call Request\.Validate, which runs the method first, and then the form's rules$`
 			log(form, nil)
+			_, _ = r.Query[Bare]()
 			helper.Log(&form, nil)
 			return err
 		},

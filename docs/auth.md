@@ -1,11 +1,12 @@
 # Authentication and authorization
 
-Two mistakes with `go.laravel.com/auth` are checked today: a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), and a logged-in user that is read as a type that can't be one.
+Three mistakes with `go.laravel.com/auth` are checked today: a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, and a check that refuses nobody, since its result is dropped. A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
 
 | Analyzer | Reports |
 | --- | --- |
 | [`modelcolumn`](#modelcolumn) | A `Username` of `auth.ModelUsers` that names a column the user model lacks |
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
+| [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
 
 An `auth.ModelUsers` finds the user of a login by the column that its `Username` names, or by `email`. When the user model has no such column, the first login panics.
 
@@ -217,6 +218,110 @@ A type that the guard logs in needs three methods. What they return decides who 
 
 A use of such a function that isn't a call, as in `read := auth.User[Team]`, is reported too.
 
+### authresult
+
+A check of `go.laravel.com/auth` stops nothing itself. It gives its caller an error or an answer, and the caller has to stop. When the caller drops the result, the code after the check runs for everyone. Nothing says so: the program compiles, the page works for those who may see it, and only a test with a user who may not would show it.
+
+`auth.Can` and `auth.Allows` have a trap of their own. Their error is nil for a user who may not, so code that reads only the error lets everyone in.
+
+The framework gives no message, so the report is in the linter's own words. In the examples, `UpdateTeam` is a policy function that gives an `auth.Ability[Member]`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func update(r *web.Request) *web.Response {
+-	auth.Authorize(r, UpdateTeam(team))
++	err := auth.Authorize(r, UpdateTeam(team))
++	if err != nil {
++		return web.Fail(err)
++	}
+
+ 	return web.Redirect("/teams")
+ }
+```
+
+</td>
+<td><code>auth.Authorize refuses nobody here, since its error is dropped: return web.Fail(err) when its error isn't nil</code>. The same goes for <code>_ = auth.Authorize(…)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func remove(r *web.Request) *web.Response {
+-	_, err := auth.Can(r, UpdateTeam(team))
++	err := auth.Authorize(r, UpdateTeam(team))
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.Redirect("/teams")
+ }
+```
+
+</td>
+<td><code>auth.Can refuses nobody here, since its error is nil for a user who may not: call auth.Authorize, and stop when its error isn't nil</code>. The answer of <code>auth.Can</code> is its first result. Its error is for a check that fails itself, as when the database is down</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func rename(r *web.Request) *web.Response {
+ 	err := auth.Authorize(r, UpdateTeam(team))
+ 	if err != nil {
+-		web.Fail(err)
++		return web.Fail(err)
+ 	}
+
+ 	return web.Redirect("/teams")
+ }
+```
+
+</td>
+<td><code>web.Fail refuses nobody here, since it only makes a response, which is dropped: return it</code>. The error is read here, so no other linter sees the mistake</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func LeaveTeam(team *Team) auth.Ability[Member] {
+ 	return func(_ context.Context, m *Member) error {
+ 		if m.ID == team.OwnerID {
+-			auth.Deny("The owner can't leave.")
++			return auth.Deny("The owner can't leave.")
+ 		}
+
+ 		return nil
+ 	}
+ }
+```
+
+</td>
+<td><code>auth.Deny refuses nobody here, since it only makes an error, which is dropped: return it</code></td>
+</tr>
+</tbody>
+</table>
+
+These functions are read:
+
+| Functions | What the code has to do with the result |
+| --- | --- |
+| `auth.Authorize`, `auth.AuthorizeFor`, `auth.Authenticated`, `auth.Allow`, `urls.Verify`, and `Verify` of a `urls.Generator` | Return the error when it isn't nil, in a handler with `web.Fail` |
+| `auth.Can`, `auth.Allows`, and the `Allowed` method of an ability | Stop when the answer is false |
+| `auth.CheckPassword` and `r.HasValidSignature` | Stop when the answer is false |
+| `web.Fail`, `web.Abort`, `web.Abortf`, `web.Invalid`, `web.InvalidErrors`, `web.Redirect`, `web.RedirectRoute`, and `web.Back`, also with methods after them, as in `web.Back().WithInput()` | Return the response |
+| `auth.Deny`, `auth.DenyAsNotFound`, `auth.DenyWithStatus`, and `web.Errorf` | Return the error |
+
+> [!IMPORTANT]
+> `return auth.Allow(…)` ends the ability with this one answer. When other conditions follow, return only an error, as in `if err := auth.Allow(…); err != nil { return err }`. Else the ability never comes to the others.
+
+The report names no fix when a `return` at that place wouldn't stop the code that the check is for: in a function literal without a result, and after `go` and `defer`.
+
 ## When it stays silent
 
 ### Silent cases of `modelcolumn`
@@ -388,11 +493,86 @@ _ = err
 
 An ability that a template checks with `can`, or that is in another interface, isn't read either. Nor is a type whose text in the framework's messages isn't known, such as `Box[struct{ ID int64 }]`, or one declared in a generic function. `middleware.RequireFeature` reads the logged-in user as the scope of its flag, unless `For` gives another, and isn't checked yet. The cases are in [`user.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/user/user.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/user/unsure.go).
 
+### Silent cases of `authresult`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func show(r *web.Request) *web.Response {
+	ok, _ := auth.Can(r, UpdateTeam(team))
+
+	return web.JSON(ok)
+}
+```
+
+</td>
+<td>The answer is false when the check fails, so the code lets nobody in by mistake</td>
+</tr>
+<tr>
+<td>
+
+```go
+func hasGuard(r *web.Request) (has bool) {
+	defer func() { has = recover() == nil }()
+	auth.Check(r)
+
+	return
+}
+```
+
+</td>
+<td><code>auth.Check</code> panics on a route without a guard, and code calls it to find out. A dropped <code>hash.Check</code> isn't reported either, since a login may call it to take as long for an unknown user</td>
+</tr>
+<tr>
+<td>
+
+```go
+func touch(r *web.Request) error {
+	err := auth.Authorize(r, UpdateTeam(team))
+	err = r.Err()
+
+	return err
+}
+```
+
+</td>
+<td>The error has a name, and is lost later. <code>staticcheck</code> and <code>ineffassign</code> report that</td>
+</tr>
+<tr>
+<td>
+
+```go
+func log(r *web.Request) *web.Response {
+	err := auth.Authorize(r, UpdateTeam(team))
+	if err != nil {
+		println(err.Error())
+	}
+
+	return web.Redirect("/teams")
+}
+```
+
+</td>
+<td>The code reads the error and goes on, which may be what it is for</td>
+</tr>
+</tbody>
+</table>
+
+A test file isn't read, since a test may call a check only to see it panic. Nor is a check that is called through a variable or an interface. A nil check of the user in an `auth.Ability` isn't reported: such an ability never runs for a guest, so the guest is refused, and whether an `auth.GuestAbility` is right depends on who may do it. The cases are in [`unenforced.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unenforced.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unsure.go).
+
 ## How it is checked
 
 The cases of `modelcolumn` are in [`column.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/column/column.go), which the oracle runs against the framework, and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/column/unsure.go). For each provider, the oracle builds an application and checks a login in a request.
 
 The oracle runs each case of `authuser` in three requests: without a guard, as a guest, and as a logged-in user. One with a report must panic in all three, on the type that the report names. One without a report must not panic when there is a guard. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/auth/usertype/usertype_test.go) holds the list of functions that read the user to the framework's source.
+
+The oracle runs each case of `authresult` as a member whom the check refuses. The code after a reported check must run. After the change that the report names, it must run for the owner, and not for that member.
 
 The checks every area has are in [How it is checked](../README.md#how-it-is-checked).
 

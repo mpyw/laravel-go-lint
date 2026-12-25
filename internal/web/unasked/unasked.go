@@ -98,7 +98,8 @@ func formOf(info *types.Info, call *ast.CallExpr) (string, types.Type) {
 	return name, pointer.Elem()
 }
 
-// authorize is the Authorize method that the framework runs for a form of type t, or nil.
+// authorize is the Authorize method of a form of type t, or nil. The framework runs it, or
+// panics on its signature.
 func authorize(t types.Type) *types.Func {
 	if _, ok := t.Underlying().(*types.Struct); !ok {
 		return nil
@@ -107,12 +108,8 @@ func authorize(t types.Type) *types.Func {
 	if sel == nil {
 		return nil
 	}
-	method := sel.Obj().(*types.Func).Origin()
-	if !takesRequest(method) {
-		return nil
-	}
 
-	return method
+	return sel.Obj().(*types.Func).Origin()
 }
 
 // takesRequest reports whether fn has the signature func(*web.Request) error.
