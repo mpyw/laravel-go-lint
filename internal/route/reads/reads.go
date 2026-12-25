@@ -1,12 +1,19 @@
-package handler
+// Package reads finds the parameters that a function reads of the request that it is given,
+// itself or in a function that it calls, in this package or in one that it imports. It leaves
+// out a parameter that the function can do without.
+package reads
 
 import (
+	"cmp"
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/token"
 	"go/types"
+	"path/filepath"
 	"slices"
 
+	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
@@ -14,30 +21,119 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/variable"
 )
 
-const request = "*" + laravel + "/web.Request"
+const laravel = "go.laravel.com"
+
+// Request is the type of a handler's request.
+const Request = "*" + laravel + "/web.Request"
+
+// A Reader is a function that reads parameters of the request that it is given.
+type Reader struct {
+	Name string
+	// Words are how a report names it, and Package is the name of its package.
+	Words, Package string
+	Literal        bool
+	Reads          []Read
+	// Certain is whether each call of it makes all of its reads, and needs what they
+	// give. Then a handler that gives it the request makes them.
+	Certain bool
+}
+
+// A Read is a read of the parameter Name.
+type Read struct {
+	Name string
+	// Func is the name of the function that reads it, such as FromRoute.
+	Func string
+	// Place is where the read is, on any machine.
+	Place string
+	// Model is the name that FromRoute infers from the model, and ByID whether it finds
+	// one by its ID.
+	Model string
+	ByID  bool
+	// Below is whether the read is in a function that the handler calls.
+	Below bool
+}
+
+// A Finder finds the readers of a package.
+type Finder struct {
+	pass *analysis.Pass
+	// imported has the readers of the packages that it imports, by their names.
+	imported map[string]Reader
+	declared map[*types.Func]*ast.FuncDecl
+	found    map[string]Reader
+}
+
+// New returns a Finder for the functions that the package declares outside its tests.
+func New(pass *analysis.Pass, imported []Reader) *Finder {
+	f := &Finder{pass: pass, imported: map[string]Reader{}, declared: map[*types.Func]*ast.FuncDecl{}, found: map[string]Reader{}}
+	for _, reader := range imported {
+		f.imported[reader.Name] = reader
+	}
+	for _, file := range pass.Files {
+		if pathvalue.InTest(pass, file) {
+			continue
+		}
+		for _, decl := range file.Decls {
+			if decl, ok := decl.(*ast.FuncDecl); ok {
+				f.declared[pass.TypesInfo.Defs[decl.Name].(*types.Func)] = decl
+			}
+		}
+	}
+
+	return f
+}
+
+// Handler adds what a literal that is a handler reads, under a name.
+func (f *Finder) Handler(literal *ast.FuncLit, name string) {
+	reader := f.function(literal.Type, literal.Body)
+	reader.Name, reader.Words, reader.Literal = name, "the handler", true
+	f.found[name] = reader
+}
+
+// All returns the functions of the package that read a parameter, and the handlers that were
+// added.
+func (f *Finder) All() (readers []Reader) {
+	for fn := range f.declared {
+		f.reader(fn)
+	}
+	for _, reader := range f.found {
+		if len(reader.Reads) > 0 {
+			readers = append(readers, reader)
+		}
+	}
+	slices.SortFunc(readers, func(a, b Reader) int { return cmp.Compare(a.Name, b.Name) })
+
+	return readers
+}
+
+// Place is where n is, on any machine.
+func Place(pass *analysis.Pass, n ast.Node) string {
+	at := pass.Fset.Position(n.Pos())
+
+	return fmt.Sprintf("%s/%s:%d", pass.Pkg.Path(), filepath.Base(at.Filename), at.Line)
+}
 
 // requests reports whether a parameter of type t holds a request.
 func requests(t types.Type) bool {
 	name := types.TypeString(types.Unalias(t), nil)
 
-	return name == request || name == laravel+"/model.Request"
+	return name == Request || name == laravel+"/model.Request"
 }
 
 // reader returns what a function of this package, or of one that it imports, reads.
-func (r *reading) reader(fn *types.Func) Reader {
+func (f *Finder) reader(fn *types.Func) Reader {
 	name := fn.FullName()
-	if found, ok := r.found[name]; ok {
+	if found, ok := f.found[name]; ok {
 		return found
 	}
-	decl := r.declared[fn]
+	decl := f.declared[fn]
 	if decl == nil {
-		return r.imported[name]
+		return f.imported[name]
 	}
 	// A function that calls itself reads nothing more there.
-	r.found[name] = Reader{}
+	f.found[name] = Reader{}
 	reader := Reader{}
 	if decl.Body != nil {
-		reader = r.function(decl.Type, decl.Body)
+		reader = f.function(decl.Type, decl.Body)
 	}
 	reader.Name, reader.Package = name, fn.Pkg().Name()
 	reader.Words = fn.Pkg().Name() + "." + fn.Name()
@@ -48,7 +144,7 @@ func (r *reading) reader(fn *types.Func) Reader {
 		}
 		reader.Words = "the " + fn.Name() + " method of " + fn.Pkg().Name() + "." + t.(*types.Named).Obj().Name()
 	}
-	r.found[name] = reader
+	f.found[name] = reader
 
 	return reader
 }
@@ -63,18 +159,18 @@ type source struct {
 
 // function reads the body of a function. It leaves out a parameter that the function can do
 // without, as one that only some routes have.
-func (r *reading) function(fn *ast.FuncType, body *ast.BlockStmt) (reader Reader) {
-	v := r.request(fn, body)
+func (f *Finder) function(fn *ast.FuncType, body *ast.BlockStmt) (reader Reader) {
+	v := f.request(fn, body)
 	if v == nil {
 		return reader
 	}
-	w := &walk{reading: r, request: v}
+	w := &walk{Finder: f, request: v}
 	w.block(body.List, true)
 	optional := map[string]bool{}
 	reader.Certain = true
 	for _, s := range w.sources {
 		reader.Certain = reader.Certain && s.certain
-		if r.optional(body, s.call) {
+		if f.optional(body, s.call) {
 			reader.Certain = false
 			for _, read := range s.reads {
 				optional[read.Name] = true
@@ -94,13 +190,13 @@ func (r *reading) function(fn *ast.FuncType, body *ast.BlockStmt) (reader Reader
 
 // request is the parameter that holds a function's request, or nil when it has no name, or
 // may be changed.
-func (r *reading) request(fn *ast.FuncType, body *ast.BlockStmt) *types.Var {
+func (f *Finder) request(fn *ast.FuncType, body *ast.BlockStmt) *types.Var {
 	for _, field := range fn.Params.List {
-		if len(field.Names) == 0 || !requests(r.pass.TypesInfo.TypeOf(field.Type)) {
+		if len(field.Names) == 0 || !requests(f.pass.TypesInfo.TypeOf(field.Type)) {
 			continue
 		}
-		v := r.pass.TypesInfo.Defs[field.Names[0]].(*types.Var)
-		if variable.Changed(r.pass.TypesInfo, body, v) {
+		v := f.pass.TypesInfo.Defs[field.Names[0]].(*types.Var)
+		if variable.Changed(f.pass.TypesInfo, body, v) {
 			return nil
 		}
 
@@ -112,7 +208,7 @@ func (r *reading) request(fn *ast.FuncType, body *ast.BlockStmt) *types.Var {
 
 // A walk finds the sources of a function.
 type walk struct {
-	*reading
+	*Finder
 	request *types.Var
 	sources []source
 }
@@ -199,9 +295,9 @@ func (w *walk) leaves(stmt ast.Stmt) bool {
 }
 
 // present is what cond compares with nil, or nil for any other condition.
-func (r *reading) present(cond ast.Expr, op token.Token) ast.Expr {
+func (f *Finder) present(cond ast.Expr, op token.Token) ast.Expr {
 	compared, ok := ast.Unparen(cond).(*ast.BinaryExpr)
-	if !ok || compared.Op != op || !r.pass.TypesInfo.Types[compared.Y].IsNil() {
+	if !ok || compared.Op != op || !f.pass.TypesInfo.Types[compared.Y].IsNil() {
 		return nil
 	}
 
@@ -211,15 +307,15 @@ func (r *reading) present(cond ast.Expr, op token.Token) ast.Expr {
 func isError(t types.Type) bool { return types.Identical(t, types.Universe.Lookup("error").Type()) }
 
 // refused are the errors for which a body leaves.
-func (r *reading) refused(body *ast.BlockStmt) map[types.Object]bool {
+func (f *Finder) refused(body *ast.BlockStmt) map[types.Object]bool {
 	refused := map[types.Object]bool{}
 	ast.Inspect(body, func(n ast.Node) bool {
 		branch, ok := n.(*ast.IfStmt)
 		if !ok || !slices.ContainsFunc(branch.Body.List, leaving) {
 			return true
 		}
-		if id, ok := r.present(branch.Cond, token.NEQ).(*ast.Ident); ok && isError(r.pass.TypesInfo.TypeOf(id)) {
-			refused[r.pass.TypesInfo.ObjectOf(id)] = true
+		if id, ok := f.present(branch.Cond, token.NEQ).(*ast.Ident); ok && isError(f.pass.TypesInfo.TypeOf(id)) {
+			refused[f.pass.TypesInfo.ObjectOf(id)] = true
 		}
 
 		return true
@@ -239,7 +335,7 @@ func (w *walk) call(call *ast.CallExpr, certain bool) {
 	}
 	if read, ok := pathvalue.Of(info, call); ok {
 		if is(read.From) {
-			found := Read{Name: read.Name, Func: read.Func, Place: w.place(call)}
+			found := Read{Name: read.Name, Func: read.Func, Place: Place(w.pass, call)}
 			if read.Func == "FromRoute" {
 				model := pathvalue.Model(info, call)
 				key, _, _ := types.LookupFieldOrMethod(model, true, nil, "RouteKeyName")
@@ -272,10 +368,10 @@ func (w *walk) call(call *ast.CallExpr, certain bool) {
 
 // optional reports whether a function goes on when what a call reads is empty: it compares
 // a value from it with "" or 0, or goes on after its error.
-func (r *reading) optional(body *ast.BlockStmt, call *ast.CallExpr) bool {
-	info := r.pass.TypesInfo
+func (f *Finder) optional(body *ast.BlockStmt, call *ast.CallExpr) bool {
+	info := f.pass.TypesInfo
 	from := map[types.Object]bool{}
-	refused := r.refused(body)
+	refused := f.refused(body)
 	mentions := func(n ast.Node) bool {
 		found := false
 		ast.Inspect(n, func(n ast.Node) bool {
@@ -326,10 +422,10 @@ func (r *reading) optional(body *ast.BlockStmt, call *ast.CallExpr) bool {
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.BinaryExpr:
-			err := r.present(n, token.EQL)
+			err := f.present(n, token.EQL)
 			found = found || nothing(n.Y) && mentions(n.X) || nothing(n.X) && mentions(n.Y) || err != nil && isError(info.TypeOf(err)) && mentions(err)
 		case *ast.IfStmt:
-			err := r.present(n.Cond, token.NEQ)
+			err := f.present(n.Cond, token.NEQ)
 			found = found || err != nil && isError(info.TypeOf(err)) && mentions(err) && !slices.ContainsFunc(n.Body.List, leaving)
 		case *ast.CaseClause:
 			// The value of the switch is most often the read.

@@ -4057,160 +4057,160 @@ control "a report on another package's route is there" internal/route/handler/ha
 control "a route that the framework refuses has no parameters" internal/route/handler/handler.go \
     's/uri\.Paths\(m\.domain, m\.path\)\n\t\t\tif !ok \{/uri.Paths(m.domain, m.path)\n\t\t\tif !ok \&\& false {/' \
     go test -count=1 ./routetable
-control "a test gives the program its routes" internal/route/handler/package.go \
+control "a test gives the program its routes" internal/route/handler/handler.go \
     's/if pathvalue\.InTest\(r\.pass, n\) \{/if pathvalue.InTest(r.pass, n) \&\& false {/' \
     go test -count=1 ./routetable
-control "a test that uses a function hides a report" internal/route/handler/package.go \
+control "a test that uses a function hides a report" internal/route/handler/handler.go \
     's/ && !pathvalue\.InTest\(r\.pass, id\) && \(/ \&\& (/' \
     go test -count=1 ./routetable
-control "a route of a test is the program's" internal/route/handler/package.go \
+control "a route of a test is the program's" internal/route/handler/handler.go \
     's/if name == "" \|\| pathvalue\.InTest\(r\.pass, s\.Handler\) \{/if name == "" {/' \
     go test -count=1 ./routetable
-control "a router of a test is the program's" internal/route/handler/package.go \
+control "a router of a test is the program's" internal/route/handler/handler.go \
     's/if !pathvalue\.InTest\(r\.pass, m\.Name\) \{/if m.Name != nil {/' \
     go test -count=1 ./routetable
-control "the routes of an API have no prefix" internal/route/handler/package.go \
+control "the routes of an API have no prefix" internal/route/handler/handler.go \
     's/cmp\.Or\(prefix, "\/api"\)/cmp.Or(prefix, "\/")/' \
     go test -count=1 ./routetable
-control "the prefix of an API is always known" internal/route/handler/package.go \
+control "the prefix of an API is always known" internal/route/handler/handler.go \
     's/(cmp\.Or\(prefix, "\/api"\)), !ok\)/$1, !ok \&\& false)/' \
     go test -count=1 ./routetable
-control "the prefix that an application gives its API isn't read" internal/route/handler/package.go \
+control "the prefix that an application gives its API isn't read" internal/route/handler/handler.go \
     's/fields\["APIPrefix"\]; e != nil/fields["Prefix"]; e != nil/' \
     go test -count=1 ./routetable
-control "a package knows the prefix of its API" internal/route/handler/package.go \
+control "a package knows the prefix of its API" internal/route/handler/handler.go \
     's/give\(n\.Args\[0\], "", true\)/give(n.Args[0], "", false)/' \
     go test -count=1 ./routetable
-control "the routes that a package registers aren't read" internal/route/handler/package.go \
+control "the routes that a package registers aren't read" internal/route/handler/handler.go \
     's/case registrar \+ "Web", /case /' \
     go test -count=1 ./routetable
-control "the bare routes of an application aren't read" internal/route/handler/package.go \
+control "the bare routes of an application aren't read" internal/route/handler/handler.go \
     's/\[\]string\{"Web", "Bare"\}/[]string{"Web"}/' \
     go test -count=1 ./routetable
-control "a router from anywhere is the application's" internal/route/handler/package.go \
+control "a router from anywhere is the application's" internal/route/handler/handler.go \
     's/m\.Unknown = m\.From == ""/m.Unknown = false/' \
     go test -count=1 ./routetable
-control "a function's router is its first parameter" internal/route/handler/package.go \
+control "a function's router is its first parameter" internal/route/handler/handler.go \
     's/slot\(name, i\)\n\t\t\ti\+\+/slot(name, i)/' \
     go test -count=1 ./routetable
-control "a function that takes a model.Request has no request" internal/route/handler/reads.go \
-    's/name == request \|\| name == laravel\+"\/model\.Request"/name == request/' \
+control "a function that takes a model.Request has no request" internal/route/reads/reads.go \
+    's/name == Request \|\| name == laravel\+"\/model\.Request"/name == Request/' \
     go test -count=1 ./routetable
-control "a function that a handler calls isn't read" internal/route/handler/reads.go \
+control "a function that a handler calls isn't read" internal/route/reads/reads.go \
     's/w\.sources = append\(w\.sources, source\{call, reads, certain\}\)/_ = reads/' \
     go test -count=1 ./routetable
-control "a function that may read a parameter reads it" internal/route/handler/reads.go \
+control "a function that may read a parameter reads it" internal/route/reads/reads.go \
     's/if !reader\.Certain \|\| /if /' \
     go test -count=1 ./routetable
-control "a branch always runs" internal/route/handler/reads.go \
+control "a branch always runs" internal/route/reads/reads.go \
     's/w\.some\(false, n\.Body, n\.Else\)/w.some(certain, n.Body, n.Else)/' \
     go test -count=1 ./routetable
-control "a loop always runs" internal/route/handler/reads.go \
+control "a loop always runs" internal/route/reads/reads.go \
     's/w\.some\(certain, n\.X\)\n\t\t\tw\.some\(false, n\.Body\)/w.some(certain, n.X, n.Body)/' \
     go test -count=1 ./routetable
-control "a loop with a counter always runs" internal/route/handler/reads.go \
+control "a loop with a counter always runs" internal/route/reads/reads.go \
     's/w\.some\(false, n\.Post, n\.Body\)/w.some(certain, n.Post, n.Body)/' \
     go test -count=1 ./routetable
-control "a case always runs" internal/route/handler/reads.go \
+control "a case always runs" internal/route/reads/reads.go \
     's/w\.node\(e, false\)\n\t\t\t\}\n\t\t\tw\.block\(n\.Body, false\)/w.node(e, false)\n\t\t\t}\n\t\t\tw.block(n.Body, certain)/' \
     go test -count=1 ./routetable
-control "a case of a select always runs" internal/route/handler/reads.go \
+control "a case of a select always runs" internal/route/reads/reads.go \
     's/w\.some\(false, n\.Comm\)\n\t\t\tw\.block\(n\.Body, false\)/w.some(false, n.Comm)\n\t\t\tw.block(n.Body, certain)/' \
     go test -count=1 ./routetable
-control "a literal always runs" internal/route/handler/reads.go \
+control "a literal always runs" internal/route/reads/reads.go \
     's/w\.node\(n\.Body, false\)/w.node(n.Body, certain)/' \
     go test -count=1 ./routetable
-control "the right side of an operator always runs" internal/route/handler/reads.go \
+control "the right side of an operator always runs" internal/route/reads/reads.go \
     's/certain && n\.Op != token\.LAND && n\.Op != token\.LOR, n\.Y/certain, n.Y/' \
     go test -count=1 ./routetable
-control "what comes after a return always runs" internal/route/handler/reads.go \
+control "what comes after a return always runs" internal/route/reads/reads.go \
     's/certain = certain && !w\.leaves\(stmt\)/_ = w.leaves/' \
     go test -count=1 ./routetable
-control "what comes after an error's return may not run" internal/route/handler/reads.go \
+control "what comes after an error's return may not run" internal/route/reads/reads.go \
     's/value != nil && \(isError\(w\.pass\.TypesInfo\.TypeOf\(value\)\) \|\| /value != nil \&\& (/' \
     go test -count=1 ./routetable
-control "a value that is compared with nothing is needed" internal/route/handler/reads.go \
+control "a value that is compared with nothing is needed" internal/route/reads/reads.go \
     's/nothing\(n\.Y\) && mentions\(n\.X\) \|\| //' \
     go test -count=1 ./routetable
-control "nothing that is compared with a value is needed" internal/route/handler/reads.go \
+control "nothing that is compared with a value is needed" internal/route/reads/reads.go \
     's/nothing\(n\.X\) && mentions\(n\.Y\) \|\| //' \
     go test -count=1 ./routetable
-control "a value that is compared with 0 is needed" internal/route/handler/reads.go \
+control "a value that is compared with 0 is needed" internal/route/reads/reads.go \
     's/value\.ExactString\(\) == `""` \|\| constant\.Compare/value.ExactString() == `""` \&\& constant.Compare/' \
     go test -count=1 ./routetable
-control "a value without an error is needed" internal/route/handler/reads.go \
+control "a value without an error is needed" internal/route/reads/reads.go \
     's/ \|\| err != nil && isError\(info\.TypeOf\(err\)\) && mentions\(err\)\n/ || err == nil \&\& false\n/' \
     go test -count=1 ./routetable
-control "a value whose error has a default is needed" internal/route/handler/reads.go \
+control "a value whose error has a default is needed" internal/route/reads/reads.go \
     's/ && !slices\.ContainsFunc\(n\.Body\.List, leaving\)/ \&\& false/' \
     go test -count=1 ./routetable
-control "a value with a case for nothing is needed" internal/route/handler/reads.go \
+control "a value with a case for nothing is needed" internal/route/reads/reads.go \
     's/found = found \|\| slices\.ContainsFunc\(n\.List, nothing\)/_ = n/' \
     go test -count=1 ./routetable
-control "a value that cmp.Or is given is needed" internal/route/handler/reads.go \
+control "a value that cmp.Or is given is needed" internal/route/reads/reads.go \
     's/fn\.FullName\(\) == "cmp\.Or"/fn.FullName() == "cmp.Ors"/' \
     go test -count=1 ./routetable
-control "a value that a variable holds is another" internal/route/handler/reads.go \
+control "a value that a variable holds is another" internal/route/reads/reads.go \
     's/hold\(n\.Lhs, n\.Rhs\)/_ = n/' \
     go test -count=1 ./routetable
-control "a value that a declaration holds is another" internal/route/handler/reads.go \
+control "a value that a declaration holds is another" internal/route/reads/reads.go \
     's/hold\(names, n\.Values\)/_ = names/' \
     go test -count=1 ./routetable
-control "a changed request is that of the route" internal/route/handler/reads.go \
-    's/if variable\.Changed\(r\.pass\.TypesInfo, body, v\) \{/if variable.Changed(r.pass.TypesInfo, body, v) \&\& false {/' \
+control "a changed request is that of the route" internal/route/reads/reads.go \
+    's/if variable\.Changed\(f\.pass\.TypesInfo, body, v\) \{/if variable.Changed(f.pass.TypesInfo, body, v) \&\& false {/' \
     go test -count=1 ./routetable
-control "any request is that of the route" internal/route/handler/reads.go \
+control "any request is that of the route" internal/route/reads/reads.go \
     's/if is\(read\.From\) \{/if read.From != nil {/' \
     go test -count=1 ./routetable
-control "a method has no alias for a receiver" internal/route/handler/reads.go \
+control "a method has no alias for a receiver" internal/route/reads/reads.go \
     's/types\.Unalias\(p\.Elem\(\)\)/p.Elem()/' \
     go test -count=1 ./routetable
-control "a function that many handlers call is changed for one" internal/route/handler/words.go \
+control "a function that many handlers call is changed for one" internal/route/handler/handler.go \
     's/\(r\.Below \|\| r\.Func != read\.Func\)/r.Func != read.Func/' \
     go test -count=1 ./routetable
-control "a parameter that is read in two ways is changed in one" internal/route/handler/words.go \
+control "a parameter that is read in two ways is changed in one" internal/route/handler/handler.go \
     's/\(r\.Below \|\| r\.Func != read\.Func\)/r.Below/' \
     go test -count=1 ./routetable
-control "a parameter that the handler reads is meant by another read" internal/route/handler/words.go \
+control "a parameter that the handler reads is meant by another read" internal/route/handler/handler.go \
     's/if !slices\.ContainsFunc\(reader\.Reads, func\(r Read\) bool \{ return r\.Name == param \}\) && /if /' \
     go test -count=1 ./routetable
-control "a read means the parameter of the last route" internal/route/handler/words.go \
-    's/ \|\| i > 0 && fits\[0\] != name \{/ {/' \
+control "a read means the parameter of the last route" internal/route/handler/handler.go \
+    's/ \|\| i > 0 && fits\[0\] != name \{/ || i < 0 {/' \
     go test -count=1 ./routetable
-control "a segment with a field holds an ID" internal/route/handler/words.go \
+control "a segment with a field holds an ID" internal/route/handler/handler.go \
     's/case field != "":/case field != "" \&\& plain(field) == plain(read.Name):/' \
     go test -count=1 ./routetable
-control "a field of a segment isn't what a read means" internal/route/handler/words.go \
+control "a field of a segment isn't what a read means" internal/route/handler/handler.go \
     's/return plain\(field\) == plain\(read\.Name\)/return false/' \
     go test -count=1 ./routetable
-control "FromRouteBy looks for the ID" internal/route/handler/words.go \
+control "FromRouteBy looks for the ID" internal/route/handler/handler.go \
     's/case read\.Func == "FromRouteBy", /case /' \
     go test -count=1 ./routetable
-control "a model with a route key is found by its ID" internal/route/handler/words.go \
+control "a model with a route key is found by its ID" internal/route/handler/handler.go \
     's/, strings\.HasSuffix\(plain\(param\), "id"\) && finds && !read\.ByID:/:/' \
     go test -count=1 ./routetable
-control "a name without its ID is another" internal/route/handler/words.go \
+control "a name without its ID is another" internal/route/handler/handler.go \
     's/case plain\(param\) == plain\(read\.Name\)\+"id", /case /' \
     go test -count=1 ./routetable
-control "any ID is that of the model" internal/route/handler/words.go \
+control "any ID is that of the model" internal/route/handler/handler.go \
     's/return plain\(str\.Singular\(after\)\) == plain\(read\.Name\)/return after != \"\"/' \
     go test -count=1 ./routetable
-control "a handler's package doesn't tell what its ID is of" internal/route/handler/words.go \
+control "a handler's package doesn't tell what its ID is of" internal/route/handler/handler.go \
     's/return plain\(str\.Singular\(reader\.Package\)\) == plain\(param\)/return false/' \
     go test -count=1 ./routetable
-control "the model of FromRoute doesn't tell what its parameter is" internal/route/handler/words.go \
+control "the model of FromRoute doesn't tell what its parameter is" internal/route/handler/handler.go \
     's/case finds && param == read\.Model:/case false:/' \
     go test -count=1 ./routetable
-control "a response that refuses a request hides what comes after" internal/route/handler/reads.go \
+control "a response that refuses a request hides what comes after" internal/route/reads/reads.go \
     's/ \|\| types\.TypeString\(w\.pass\.TypesInfo\.TypeOf\(value\), nil\) == "\*"\+laravel\+"\/web\.Response"\)/)/' \
     go test -count=1 ./routetable
-control "a value that is found may be nothing" internal/route/handler/reads.go \
+control "a value that is found may be nothing" internal/route/reads/reads.go \
     's/ && \(!fails \|\| id == last\)//; s/fails := ok/_ = ok/' \
     go test -count=1 ./routetable
-control "a near name isn't meant" internal/route/handler/words.go \
-    's/, suggest\.Nearest\(read\.Name, s\.params\) == param:/:/' \
+control "a near name isn't meant" internal/route/handler/handler.go \
+    's/suggest\.Nearest\(read\.Name, s\.params\)/suggest.Nearest(read.Name, nil)/' \
     go test -count=1 ./routetable
-control "a read in the literal of the report has a place" internal/route/handler/words.go \
+control "a read in the literal of the report has a place" internal/route/handler/handler.go \
     's/if reader\.Literal && /if reader.Literal \&\& false \&\& /' \
     go test -count=1 ./routetable
 control --in-place "a parameter that no route of the handler has has no want" testdata/route/handled/handled.go \
@@ -4359,7 +4359,7 @@ control "the router of a group sets no other" internal/route/table/table.go \
     's/w\.skip\(on\)/_ = on/' \
     go test -count=1 ./routetable
 control "an assignment that may not run sets no router" internal/route/table/table.go \
-    's/w\.lose\(n\.Lhs\.\.\.\)/_ = n.Lhs/' \
+    's/\tw\.lose\(e\)\n/\t_ = e\n/' \
     go test -count=1 ./routetable
 control "a loop sets no router" internal/route/table/table.go \
     's/w\.lose\(n\.Key, n\.Value\)/_ = n.Key/' \
@@ -4573,7 +4573,7 @@ control "the router that a function is given has no prefix" internal/route/table
     's/if on\.whole \{/if true {/' \
     go test -count=1 ./routetable
 control "a constraint is checked before the route's redirect" internal/route/table/table.go \
-    's/(\tif added\.Redirect )/\tif on.whole {\n\t\tw.whole[call] = params\n\t}\n$1/' \
+    's/(\tif added\.Redirect )/\tif on.whole {\n\t\tw.Whole[call] = params\n\t}\n$1/' \
     go test -count=1 ./routetable
 control --in-place "a constraint's want isn't what the framework says" testdata/route/constraint/constraint.go \
     's/but the route has no such parameter/but it has no such parameter/' \
@@ -8328,7 +8328,7 @@ control "a package that sets a parameter doesn't" internal/route/pathvalue/pathv
     's/Request\)\.SetPathValue"/Request).SetPathValues"/' \
     go test -count=1 ./broadcastchannel
 control "a package without channels has some" internal/event/parameter/parameter.go \
-    's/if !imports\(imported\(pass\), laravel, /if imports(imported(pass), laravel, /' \
+    's/ \|\| !pathvalue\.Imports\(/ || pathvalue.Imports(/' \
     go test -count=1 ./broadcastchannel
 control "a package that imports one that sets a parameter doesn't" internal/route/pathvalue/pathvalue.go \
     's/if slices\.ContainsFunc\(packages, (func\(p \*types\.Package\) bool \{ return pass[^\n]*)\) \{/if slices.ContainsFunc(packages, $1) \&\& false {/' \
@@ -8370,7 +8370,7 @@ control "a method is a callback of its registrations only" internal/event/parame
     's/ \|\| fn\.Signature\(\)\.Recv\(\) != nil \{/ {/' \
     go test -count=1 ./broadcastchannel
 control "any channels are the application's" internal/event/parameter/parameter.go \
-    's/ \|\| !c\.is\(receiver\(call\), channel\) \{/ {/' \
+    's/ \|\| !c\.is\(pathvalue\.Receiver\(call\), channel\) \{/ {/' \
     go test -count=1 ./broadcastchannel
 control "a callback of a pattern that isn't constant is read" internal/event/parameter/parameter.go \
     's/!r\.Constant \|\| //' \
@@ -8382,7 +8382,7 @@ control "a changed request or channels is the one given" internal/event/paramete
     's/if variable\.Changed\(c\.info, body, v\) \{/if variable.Changed(c.info, body, v) \&\& false {/' \
     go test -count=1 ./broadcastchannel
 control "another request is the callback's" internal/event/parameter/parameter.go \
-    's/case !c\.is\(from, request\):/case !c.is(from, request) \&\& false:/' \
+    's/case !ok \|\| !c\.is\(read\.From, request\):/case !ok:/' \
     go test -count=1 ./broadcastchannel
 control "a FromRoute with two names reads the first" internal/route/pathvalue/pathvalue.go \
     's/case r\.Func == "FromRoute" && /case r.Func == "" \&\& /' \

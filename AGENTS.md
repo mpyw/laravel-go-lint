@@ -68,6 +68,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/route/uri` | The framework's parser of a route's path and domain, and its registration in a mux, copied. A test compares it with the framework's source |
 | `internal/route/builder` | The functions that return a changed copy and do nothing else, and the statements that drop one. Its `source.go.golden` is their source in the framework, which a test compares with it |
 | `internal/route/handler` | An analyzer that finds, across packages, the routes of each handler and the parameters that it reads, and reports one that no route of the handler has, at the route or where an application is given it |
+| `internal/route/reads` | The parameters that a function reads of its request, itself or in a function that it calls, but for those that it can do without |
 | `internal/route/pathvalue` | Which functions read a parameter of a request, and an analyzer that finds, across packages, those that set one, for handlers and for the callbacks of channels |
 | `internal/route/params` | The check of the parameters that `urls.Route` and the functions like it are given, and the names of those that a call gives |
 | `internal/route/named` | An analyzer that finds, across packages, the named routes that an application registers, and the calls that build their URLs, and reports a call that leaves out a parameter that its route needs, at the call or at the route |

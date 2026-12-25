@@ -23,11 +23,18 @@ import (
 	"slices"
 	"strings"
 
+	"go.laravel.com/str"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/inspector"
+	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/route/reads"
+	"github.com/mpyw/laravel-go-lint/internal/route/registration"
+	"github.com/mpyw/laravel-go-lint/internal/route/table"
 	"github.com/mpyw/laravel-go-lint/internal/route/uri"
+	"github.com/mpyw/laravel-go-lint/internal/suggest"
 )
 
 const laravel = "go.laravel.com"
@@ -49,7 +56,7 @@ type Package struct {
 	// Loose are the handlers, and the functions that take a router, that it uses in
 	// any other way.
 	Loose   []string
-	Readers []Reader
+	Readers []reads.Reader
 }
 
 // A Mount gives To a router whose routes have a domain and a path in front. To is the slot of a
@@ -70,33 +77,6 @@ type Route struct {
 	// use at.
 	Place string
 	at    ast.Expr
-}
-
-// A Reader is a function that reads parameters of the request that it is given.
-type Reader struct {
-	Name string
-	// Words are how a report names it, and Package is the name of its package.
-	Words, Package string
-	Literal        bool
-	Reads          []Read
-	// Certain is whether each call of it makes all of its reads, and needs what they
-	// give. Then a handler that gives it the request makes them.
-	Certain bool
-}
-
-// A Read is a read of the parameter Name.
-type Read struct {
-	Name string
-	// Func is the name of the function that reads it, such as FromRoute.
-	Func string
-	// Place is where the read is, on any machine.
-	Place string
-	// Model is the name that FromRoute infers from the model, and ByID whether it finds
-	// one by its ID.
-	Model string
-	ByID  bool
-	// Below is whether the read is in a function that the handler calls.
-	Below bool
 }
 
 // Reports are the reports on a package.
@@ -132,12 +112,11 @@ func check(pass *analysis.Pass) Reports {
 			packages[p.Path] = p
 		}
 	}
-	r := &reading{pass: pass, imported: map[string]Reader{}, declared: map[*types.Func]*ast.FuncDecl{}, slots: map[*types.Var]string{}, known: map[*ast.Ident]bool{}, found: map[string]Reader{}}
+	var readers []reads.Reader
 	for _, p := range packages {
-		for _, reader := range p.Readers {
-			r.imported[reader.Name] = reader
-		}
+		readers = append(readers, p.Readers...)
 	}
+	r := &reading{pass: pass, finder: reads.New(pass, readers), slots: map[*types.Var]string{}, known: map[*ast.Ident]bool{}}
 	own, places := r.read()
 	packages[own.Path] = own
 	fact := &Fact{}
@@ -152,6 +131,178 @@ func check(pass *analysis.Pass) Reports {
 	}
 
 	return fact.reports(own, places)
+}
+
+// A reading reads one package.
+type reading struct {
+	pass   *analysis.Pass
+	finder *reads.Finder
+	// slots has the slot of each parameter of a function.
+	slots map[*types.Var]string
+	// known are the names of functions where their use is known.
+	known map[*ast.Ident]bool
+}
+
+// read returns what the package says, and where its Given and then its Passed are.
+func (r *reading) read() (p Package, places []ast.Expr) {
+	p.Path = r.pass.Pkg.Path()
+	in := r.pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	give := func(e ast.Expr, path string, unknown bool) {
+		if name := r.name(e); name != "" {
+			r.know(e)
+			p.Given = append(p.Given, Mount{To: slot(name, 0), Path: path, Unknown: unknown})
+			places = append(places, e)
+		}
+	}
+	in.Preorder([]ast.Node{(*ast.FuncDecl)(nil), (*ast.FuncLit)(nil), (*ast.CompositeLit)(nil), (*ast.CallExpr)(nil)}, func(n ast.Node) {
+		if pathvalue.InTest(r.pass, n) {
+			return
+		}
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			r.parameters(n.Type, r.pass.TypesInfo.Defs[n.Name].(*types.Func).FullName())
+		case *ast.FuncLit:
+			r.parameters(n.Type, r.name(n))
+		case *ast.CompositeLit:
+			if types.TypeString(types.Unalias(r.pass.TypesInfo.TypeOf(n)), nil) == laravel+".Routes" {
+				r.routes(n, give)
+			}
+		case *ast.CallExpr:
+			fn := typeutil.StaticCallee(r.pass.TypesInfo, n)
+			if fn == nil || len(n.Args) != 1 {
+				return
+			}
+			switch fn.FullName() {
+			case registrar + "Web", registrar + "Bare":
+				give(n.Args[0], "", false)
+			case registrar + "API":
+				// The application sets the prefix.
+				give(n.Args[0], "", true)
+			}
+		}
+	})
+	places = append(places, r.registered(&p)...)
+	in.Preorder([]ast.Node{(*ast.Ident)(nil)}, func(n ast.Node) {
+		id := n.(*ast.Ident)
+		if fn, ok := r.pass.TypesInfo.Uses[id].(*types.Func); ok && !r.known[id] && !pathvalue.InTest(r.pass, id) && (handles(fn) || routes(fn)) {
+			p.Loose = append(p.Loose, fn.Origin().FullName())
+		}
+	})
+	slices.Sort(p.Loose)
+	p.Loose = slices.Compact(p.Loose)
+	p.Readers = r.finder.All()
+
+	return p, places
+}
+
+// An application gives its router to the functions that a laravel.Routes holds, and to those
+// that a package gives to the methods of its *laravel.Registrar.
+const registrar = "(*go.laravel.com.Registrar)."
+
+// routes reads a laravel.Routes. The routes of API have a prefix (router.go:29-35).
+func (r *reading) routes(literal *ast.CompositeLit, give func(e ast.Expr, path string, unknown bool)) {
+	fields := map[string]ast.Expr{}
+	for _, e := range literal.Elts {
+		if pair, ok := e.(*ast.KeyValueExpr); ok {
+			fields[pair.Key.(*ast.Ident).Name] = pair.Value
+		}
+	}
+	for _, name := range []string{"Web", "Bare"} {
+		if e := fields[name]; e != nil {
+			give(e, "", false)
+		}
+	}
+	if e := fields["API"]; e != nil {
+		prefix, ok := "", true
+		if e := fields["APIPrefix"]; e != nil {
+			prefix, ok = registration.Text(r.pass.TypesInfo, e)
+		}
+		give(e, cmp.Or(prefix, "/api"), !ok)
+	}
+}
+
+// registered reads the routes of the package, and the functions that it gives a router, and
+// returns where it names those.
+func (r *reading) registered(p *Package) (passed []ast.Expr) {
+	all := table.Of(r.pass)
+	mount := func(to string, at table.Place) Mount {
+		m := Mount{To: to, Domain: at.Domain, Path: at.Path}
+		if !at.Whole {
+			m.From = r.slots[at.Router]
+			m.Unknown = m.From == ""
+		}
+
+		return m
+	}
+	for _, m := range all.Passed {
+		if !pathvalue.InTest(r.pass, m.Name) {
+			r.know(m.Name)
+			p.Passed = append(p.Passed, mount(slot(m.Function.FullName(), m.Index), m.Place))
+			passed = append(passed, m.Name)
+		}
+	}
+	for _, s := range all.Served {
+		name := r.name(s.Handler)
+		if name == "" || pathvalue.InTest(r.pass, s.Handler) {
+			continue
+		}
+		r.know(s.Handler)
+		if literal, ok := ast.Unparen(s.Handler).(*ast.FuncLit); ok {
+			r.finder.Handler(literal, name)
+		}
+		p.Routes = append(p.Routes, Route{Mount: mount(name, s.Place), Methods: s.Methods, Package: p.Path, Place: reads.Place(r.pass, s.Handler), at: s.Handler})
+	}
+
+	return passed
+}
+
+// parameters sets the slots of a function's parameters.
+func (r *reading) parameters(fn *ast.FuncType, name string) {
+	i := 0
+	for _, field := range fn.Params.List {
+		for _, id := range field.Names {
+			r.slots[r.pass.TypesInfo.Defs[id].(*types.Var)] = slot(name, i)
+			i++
+		}
+	}
+}
+
+// name is the name of the function e, also of a literal, or "" when e isn't one.
+func (r *reading) name(e ast.Expr) string {
+	if literal, ok := ast.Unparen(e).(*ast.FuncLit); ok {
+		return fmt.Sprintf("%s:%d", reads.Place(r.pass, literal), r.pass.Fset.Position(literal.Pos()).Column)
+	}
+	fn := table.Function(r.pass.TypesInfo, e)
+	if fn == nil {
+		return ""
+	}
+
+	return fn.FullName()
+}
+
+// know marks the use of the function e as known.
+func (r *reading) know(e ast.Expr) {
+	if id := table.Named(e); id != nil {
+		r.known[id] = true
+	}
+}
+
+// handles reports whether a function has the shape of a web.Handler.
+func handles(fn *types.Func) bool {
+	in, out := fn.Signature().Params(), fn.Signature().Results()
+
+	return in.Len() == 1 && out.Len() == 1 && types.TypeString(in.At(0).Type(), nil) == reads.Request && types.TypeString(out.At(0).Type(), nil) == "*"+laravel+"/web.Response"
+}
+
+// routes reports whether a function takes a router.
+func routes(fn *types.Func) bool {
+	for v := range fn.Signature().Params().Variables() {
+		if types.TypeString(types.Unalias(v.Type()), nil) == "*"+laravel+"/routing.Router" {
+			return true
+		}
+	}
+
+	return false
 }
 
 // A cause is the package that gives a router its routes, and the place in its Given, or in its
@@ -175,13 +326,13 @@ type program struct {
 	loose   map[string]bool
 	mounts  map[string][]Mount
 	causes  map[string][]cause
-	readers map[string]Reader
+	readers map[string]reads.Reader
 	routes  map[string][]Route
 	known   map[string][]mounted
 }
 
 func (f *Fact) program() *program {
-	p := &program{loose: map[string]bool{}, mounts: map[string][]Mount{}, causes: map[string][]cause{}, readers: map[string]Reader{}, routes: map[string][]Route{}, known: map[string][]mounted{}}
+	p := &program{loose: map[string]bool{}, mounts: map[string][]Mount{}, causes: map[string][]cause{}, readers: map[string]reads.Reader{}, routes: map[string][]Route{}, known: map[string][]mounted{}}
 	for _, own := range f.Packages {
 		for _, name := range own.Loose {
 			p.loose[name] = true
@@ -313,3 +464,113 @@ func (f *Fact) reports(own Package, places []ast.Expr) (reports Reports) {
 
 // slot names the parameter at i of a function.
 func slot(function string, i int) string { return fmt.Sprintf("%s#%d", function, i) }
+
+// words is the report of the package at path on a read of a parameter that none of the routes
+// has.
+func words(path string, reader reads.Reader, read reads.Read, routes []serving) string {
+	var named []string
+	for _, s := range routes {
+		methods := "ANY"
+		if len(s.Methods) > 0 {
+			methods = strings.Join(s.Methods, "|")
+		}
+		text := methods + " " + s.domain + s.path
+		// The report is at the route when the package has it.
+		if s.Package != path {
+			text += " at " + s.Place
+		}
+		if !slices.Contains(named, text) {
+			named = append(named, text)
+		}
+	}
+	since := "its routes " + strings.Join(named, " and ") + " don't have it"
+	if len(named) == 1 {
+		has := "has no parameters"
+		if params := routes[0].params; len(params) > 0 {
+			has = "has only {" + strings.Join(params, "} and {") + "}"
+		}
+		since = "its route " + named[0] + " " + has
+	}
+	fix := ""
+	if name := meant(reader, read, routes); name != "" {
+		fix = fmt.Sprintf(": read %q", name)
+		if strings.HasPrefix(read.Func, "FromRoute") {
+			fix = fmt.Sprintf(": pass %q to %s", name, read.Func)
+		}
+	}
+
+	place := " at " + read.Place
+	if reader.Literal && !read.Below && routes[0].Package == path {
+		// The report is at the literal that holds the read.
+		place = ""
+	}
+
+	return fmt.Sprintf("%s always gets an empty %q%s, since %s%s", reader.Words, read.Name, place, since, fix)
+}
+
+// meant is the parameter that a read is certain to mean, or "". Every route has it, and the
+// handler doesn't read it.
+//
+// A read in a function that the handler calls has no such parameter: another handler may
+// call the function for a route that has the one that it reads.
+func meant(reader reads.Reader, read reads.Read, routes []serving) string {
+	if slices.ContainsFunc(reader.Reads, func(r reads.Read) bool { return r.Name == read.Name && (r.Below || r.Func != read.Func) }) {
+		return ""
+	}
+	name := ""
+	for i, s := range routes {
+		var fits []string
+		for _, param := range s.params {
+			if !slices.ContainsFunc(reader.Reads, func(r reads.Read) bool { return r.Name == param }) && fit(reader, read, s, param) {
+				fits = append(fits, param)
+			}
+		}
+		if len(fits) != 1 || i > 0 && fits[0] != name {
+			return ""
+		}
+		name = fits[0]
+	}
+
+	return name
+}
+
+// fit reports whether param, of a route's path or domain, holds what a read means. The handler may be on the
+// wrong route, so the names have to say it: a read of "user" on /teams/{id} would find the
+// user that has the ID of a team.
+func fit(reader reads.Reader, read reads.Read, s serving, param string) bool {
+	field, after := "", ""
+	parts := strings.Split(s.path, "/")
+	for i, part := range parts {
+		name, bound, _ := strings.Cut(strings.Trim(part, "{}?."), ":")
+		if strings.HasPrefix(part, "{") && name == param {
+			field, after = bound, parts[i-1]
+		}
+	}
+	finds := read.Func == "FromRoute"
+	switch {
+	case finds && param == read.Model:
+		// FromRoute finds the model by the field of the segment, when it has one.
+		return true
+	case field != "":
+		// The segment holds that column.
+		return plain(field) == plain(read.Name)
+	case plain(param) == plain(read.Name), suggest.Nearest(read.Name, s.params) == param:
+		return true
+	case read.Func == "FromRouteBy", strings.HasSuffix(plain(param), "id") && finds && !read.ByID:
+		// The segment may hold another column than the one that it is looked up in.
+		return false
+	case plain(param) == plain(read.Name)+"id", plain(param)+"id" == plain(read.Name):
+		return true
+	case param == "id":
+		return plain(str.Singular(after)) == plain(read.Name)
+	case plain(read.Name) == "id":
+		return plain(str.Singular(reader.Package)) == plain(param)
+	}
+
+	return false
+}
+
+// plain is a name without its case and its separators, as in postId and post_id.
+func plain(name string) string {
+	return strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(name))
+}

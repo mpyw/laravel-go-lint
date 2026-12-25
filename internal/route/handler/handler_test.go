@@ -13,6 +13,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/route/handler"
 	"github.com/mpyw/laravel-go-lint/internal/route/pathvalue"
+	"github.com/mpyw/laravel-go-lint/internal/route/reads"
 )
 
 // go vet gives a package the package facts of its direct imports alone, so the fact of a
@@ -34,7 +35,7 @@ func TestFactHasTheHandlersOfIndirectImports(t *testing.T) {
 	fact := factOf(t, pkgs[0])
 	fact.AFact()
 	if !slices.ContainsFunc(fact.Packages, func(p handler.Package) bool {
-		return p.Path == blog && slices.ContainsFunc(p.Readers, func(r handler.Reader) bool { return r.Name == blog+".Show" && r.Reads[0].Name == "post" })
+		return p.Path == blog && slices.ContainsFunc(p.Readers, func(r reads.Reader) bool { return r.Name == blog+".Show" && r.Reads[0].Name == "post" })
 	}) {
 		t.Errorf("the fact of package sites is %+v, without what blog.Show reads", fact)
 	}
