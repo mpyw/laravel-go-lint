@@ -188,11 +188,27 @@ jobs:
         working-directory: testdata
         run: go mod download
 
-      - name: Install elan
+      # GitHub answers some downloads with a 503, so each one is tried 5 times:
+      # the script, elan, and Lean, which the first lake in proof installs. The
+      # script goes to a file, since sh takes the empty output of a failed curl
+      # in a pipe for a script that works.
+      - name: Install elan and Lean
+        working-directory: proof
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          install() {
+            curl -sSfL -o "$RUNNER_TEMP/elan-init.sh" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh &&
+              sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none &&
+              "$HOME/.elan/bin/lake" --version
+          }
+          for pause in 10 20 40 60 0; do
+            if install; then
+              echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+              exit 0
+            fi
+            sleep "$pause"
+          done
+          echo "::error::elan or Lean can't be downloaded"
+          exit 1
 
       - name: Build the Lean model
         working-directory: proof
