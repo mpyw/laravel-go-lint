@@ -40,6 +40,7 @@ var unrun = map[string][]string{
 	"no package can import a command":             {"appcontext/program.early", "appcontext/program.main", "appcontext/program.setUp", "queue/concurrent/worker.Handle", "validation/command.form"},
 	"no package can import a test":                {"app/ignored.Aliases", "queue/jobsignature.JobOptions", "route/named.Stubs"},
 	"only a fuzz test has its argument":           {"appcontext/bare.Fuzz"},
+	"it only shows where a duration goes":         {"infra/unitless.given"},
 	"it is a handler's, not a case's":             {"app/outlived.Served", "route/named/routes.Redirect"},
 	"its report is at a method or a field, or at the first of the calls that share it": {
 		"validation/distinct.Rules",

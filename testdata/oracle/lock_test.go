@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/cache"
 
 	"example.com/app/infra/locked"
+	"example.com/app/infra/unitless"
 )
 
 // The locks aren't an area of the oracle: cachelock reports in words of ours, since the
@@ -46,7 +47,7 @@ func acquired(t *testing.T, ctx context.Context) bool {
 // TestALockWithoutAUnitKeepsNobodyOut takes the lock as each case does. Another must be
 // able to take it right after one with a want, and after no other.
 func TestALockWithoutAUnitKeepsNobodyOut(t *testing.T) {
-	eachLock(t, "Lifetimes", locked.Lifetimes, func(t *testing.T, ctx context.Context, take func(context.Context) error, reported bool) {
+	eachLock(t, "Lifetimes", unitless.Lifetimes, func(t *testing.T, ctx context.Context, take func(context.Context) error, reported bool) {
 		if err := take(ctx); err != nil {
 			t.Fatal(err)
 		}
@@ -61,7 +62,7 @@ func TestALockWithoutAUnitKeepsNobodyOut(t *testing.T) {
 // TestAWaitWithoutAUnitFails waits for a lock that is free after a tenth of a second. A
 // case with a want must fail, and any other must take the lock.
 func TestAWaitWithoutAUnitFails(t *testing.T) {
-	eachLock(t, "Waits", locked.Waits, func(t *testing.T, ctx context.Context, wait func(context.Context) error, reported bool) {
+	eachLock(t, "Waits", unitless.Waits, func(t *testing.T, ctx context.Context, wait func(context.Context) error, reported bool) {
 		other := cache.Lock(locked.Name, time.Minute)
 		if err := other.Block(ctx, time.Second); err != nil {
 			t.Fatal(err)
@@ -78,6 +79,20 @@ func TestAWaitWithoutAUnitFails(t *testing.T) {
 		}
 		if (got != nil) != reported {
 			t.Errorf("the wait gives %v, and an analyzer says that it fails: %t", got, reported)
+		}
+	})
+}
+
+// TestAValueWithoutAUnitIsGone stores a value as each case does. It must be there after
+// that, but for a case with a want.
+func TestAValueWithoutAUnitIsGone(t *testing.T) {
+	eachLock(t, "Values", unitless.Values, func(t *testing.T, ctx context.Context, store func(context.Context) error, reported bool) {
+		if err := store(ctx); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(5 * time.Millisecond)
+		if there, err := cache.Has(ctx, unitless.Name); err != nil || there == reported {
+			t.Errorf("the value is there: %t, %v, and an analyzer says that its lifetime has no unit: %t", there, err, reported)
 		}
 	})
 }

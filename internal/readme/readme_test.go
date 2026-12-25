@@ -877,7 +877,9 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/numeric"
+	"go.laravel.com/queue"
 	"go.laravel.com/storage"
+	"go.laravel.com/urls"
 	"go.laravel.com/web"
 )
 
@@ -902,6 +904,8 @@ var (
 	_      cache.Cache
 	_      db.Values
 	_      = generate
+	_      queue.Options
+	_      = urls.Route
 	_      *web.Request
 )
 `

@@ -1,0 +1,66 @@
+package unitless
+
+import (
+	"context"
+	"time"
+
+	"go.laravel.com/cache"
+	"go.laravel.com/config"
+	"go.laravel.com/cookie"
+	"go.laravel.com/httpclient"
+	"go.laravel.com/middleware"
+	"go.laravel.com/queue"
+	"go.laravel.com/urls"
+	"go.laravel.com/workflow"
+)
+
+// given gives other parts of the framework durations.
+func given(ctx context.Context, cfg *config.Config, run *workflow.Run, store cache.Store, pair func() (int, time.Duration)) []any {
+	cfg.Session.Lifetime, cfg.Session.Driver = 120, "file"                // want `^Lifetime gets a duration of 120ns`
+	link, err := urls.TemporarySignedRoute(ctx, "invoice", 3600, "id", 1) // want `^urls\.TemporarySignedRoute gets a duration of 3\.6µs`
+	_ = store.Put(ctx, Name, nil, 60)                                     // want `^Put gets a duration of 60ns`
+	_ = run.Sleep(30)                                                     // want `^Sleep gets a duration of 30ns`
+	client := httpclient.Retry(3, 100, 5*time.Second).Timeout(30)         // want `^httpclient\.Retry gets a duration of 100ns` `^Timeout gets a duration of 30ns`
+
+	return []any{
+		link, err, client,
+		cookie.New("seen", "1", 31536000), // want `^cookie\.New gets a duration of 31\.536ms`
+		queue.Options{
+			Tries:     3,
+			UniqueFor: 3600,                                       // want `^UniqueFor gets a duration of 3\.6µs`
+			Timeout:   (120),                                      // want `^Timeout gets a duration of 120ns`
+			Backoff:   []time.Duration{10, 1: 60, 2: time.Minute}, // want `^Backoff gets a duration of 10ns` `^Backoff gets a duration of 60ns`
+		},
+		cookie.New("seen", "1", 60),                                    // want `^cookie\.New gets a duration of 60ns`
+		middleware.CacheHeaders{MaxAge: 3600, SharedMaxAge: time.Hour}, // want `^MaxAge gets a duration of 3\.6µs`
+		queue.Release(10),                                              // want `^queue\.Release gets a duration of 10ns`
+		queue.Release(time.Duration(seconds)),                          // want `^queue\.Release gets a duration of 10ns`
+
+		// These have a unit, or are meant in nanoseconds.
+		queue.Release(0),
+		queue.Release(-1),
+		queue.Release(time.Nanosecond),
+		queue.Release(5_000_000),
+		queue.Release(100 * 86400 * 1000),
+		config.Database{TimePrecision: 1},
+	}
+}
+
+type options struct{ Timeout time.Duration }
+
+// unsure has mistakes that aren't seen, or that may be none.
+func unsure(ctx context.Context, wait func(time.Duration), waits ...time.Duration) []any {
+	short := 60 * time.Nanosecond
+	wait(60)
+	time.Sleep(60)
+	own := options{Timeout: 60}
+	own.Timeout = 90
+	unread := cache.Lock(Name, 1)
+	_ = unread.Owner()
+	_, _ = cache.Lock(Name, 1).IsLocked(ctx)
+	release := queue.Release
+
+	return []any{own, httpclient.Timeout(short), httpclient.Retry(3, waits...), release(60)}
+}
+
+var _, _ = given, unsure

@@ -2,7 +2,6 @@ package lock
 
 import (
 	"go/types"
-	"maps"
 	"slices"
 	"testing"
 
@@ -15,28 +14,6 @@ func cachePackage(t *testing.T) *packages.Package {
 	t.Helper()
 
 	return framework.Queue(t).Imports["go.laravel.com/cache"]
-}
-
-// Each time.Duration that a function which makes a lock, or a method of a lock, takes
-// is a lifetime or a wait.
-func TestDurationsAreTheFrameworks(t *testing.T) {
-	want := map[string]int{}
-	for fn := range framework.Declared([]*packages.Package{cachePackage(t)}) {
-		name, params := fn.FullName(), fn.Signature().Params()
-		if name != cache+"Lock" && name != "(*go.laravel.com/cache.Cache).Lock" && !ofLock(fn) || !fn.Exported() {
-			continue
-		}
-		for i := range params.Len() {
-			if types.TypeString(params.At(i).Type(), nil) == "time.Duration" {
-				want[name] = i
-			}
-		}
-	}
-	got := maps.Clone(lifetimes)
-	maps.Copy(got, waits)
-	if !maps.Equal(got, want) {
-		t.Errorf("the durations of a lock are %v, not %v", want, got)
-	}
 }
 
 // Each method of a lock takes it, or is idle.

@@ -14,23 +14,7 @@ var shared = cache.Lock(Name, time.Minute)
 
 // unsure has mistakes that aren't seen, or that may be none, so the oracle doesn't run
 // them.
-func unsure(ctx context.Context, i importer, lifetime time.Duration, arguments func() (string, time.Duration), waits func() (context.Context, time.Duration), later func(func(context.Context) (bool, error))) error {
-	// The lifetime is known only when the program runs, or one call gives it.
-	if err := cache.Lock(Name, lifetime).Block(ctx, lifetime); err != nil {
-		return err
-	}
-	if err := cache.Lock(arguments()).Block(waits()); err != nil {
-		return err
-	}
-	// A lifetime of zero or less panics, and one with a unit is as short as it says.
-	_, _ = cache.Lock(Name, 0).Acquire(ctx)
-	_, _ = cache.Lock(Name, -1).Acquire(ctx)
-	_, _ = cache.Lock(Name, 500*time.Microsecond).Acquire(ctx)
-	block := cache.Lock(Name, time.Minute).Block
-	if err := block(ctx, 5); err != nil {
-		return err
-	}
-
+func unsure(ctx context.Context, i importer, later func(func(context.Context) (bool, error))) error {
 	// Another function may have taken the lock, or read the result.
 	shared.Release(ctx)
 	i.lock.Release(ctx)
@@ -63,11 +47,6 @@ func unsure(ctx context.Context, i importer, lifetime time.Duration, arguments f
 	lock := cache.Lock(Name, time.Minute)
 	_ = lock.Block(ctx, time.Second)
 	defer lock.Release(ctx)
-
-	// A lock that nobody takes needs no lifetime.
-	_, _ = cache.Lock(Name, 1).IsLocked(ctx)
-	unused := cache.Lock(Name, 1)
-	_ = unused.Owner()
 
 	// Each of two may be the one that took it.
 	twice := cache.Lock(Name, time.Minute)
