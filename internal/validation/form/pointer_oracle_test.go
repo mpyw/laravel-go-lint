@@ -361,7 +361,6 @@ func TestLookupAgreesWithTheFramework(t *testing.T) {
 	draw := func(r random.Rand) lookupPackage { return lookupsOf(t, imports, r) }
 	random.Batch(t, seeds, genPackages, draw, func(drawn []lookupPackage, fail random.Fail) {
 		var packages []genPackage
-		sources := map[string]string{}
 		type placed struct {
 			lookup
 			pkg int
@@ -369,13 +368,12 @@ func TestLookupAgreesWithTheFramework(t *testing.T) {
 		var cases []placed
 		for i, p := range drawn {
 			packages = append(packages, p.genPackage)
-			sources[p.src] = p.source()
 			for _, c := range p.cases {
 				cases = append(cases, placed{c, i})
 			}
 		}
 		var framework []string
-		oracleRun(t, packages, func(p genPackage) string { return sources[p.src] }, lookupMain, "Lookups", &framework)
+		oracleRun(t, packages, func(i int) string { return drawn[i].source() }, lookupMain, "Lookups", &framework)
 		if len(framework) != len(cases) {
 			t.Fatalf("the program ran %d of %d cases", len(framework), len(cases))
 		}

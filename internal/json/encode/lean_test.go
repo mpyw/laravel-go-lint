@@ -144,6 +144,9 @@ func TestFindAgreesWithLean(t *testing.T) {
 		}
 	}
 	compare(t, shapes(t, imports, ""))
+	if t.Failed() {
+		return
+	}
 	packages := rapid.Custom(func(r *rapid.T) shapesPackage { return shapes(t, imports, encodeTypes(random.From(r))) })
 	random.Check(t, 10*generatedPackages, func(t *rapid.T) { compare(t, packages.Draw(t, "package")) })
 	t.Logf("outcomes: %v", counts)

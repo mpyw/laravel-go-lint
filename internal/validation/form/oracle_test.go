@@ -112,14 +112,14 @@ func oracleSeeds() int {
 
 // oracleRun runs the program src, whose places are the imports of the packages,
 // and the variable cases of each. It reads the JSON that src prints into out. A
-// package has the forms, and more, which gives them to the framework.
-func oracleRun(t *testing.T, packages []genPackage, more func(genPackage) string, src, cases string, out any) {
+// package has the forms, and more, by its place, which gives them to the framework.
+func oracleRun(t *testing.T, packages []genPackage, more func(i int) string, src, cases string, out any) {
 	t.Helper()
 	files := map[string]string{}
 	var imports, all strings.Builder
 	for i, p := range packages {
 		at := fmt.Sprintf("forms%d", i)
-		files[at+"/forms.go"], files[at+"/more.go"] = p.src, more(p)
+		files[at+"/forms.go"], files[at+"/more.go"] = p.src, more(i)
 		fmt.Fprintf(&imports, "\t%s \"example.com/app/%s\"\n", at, at)
 		fmt.Fprintf(&all, "%s.%s, ", at, cases)
 	}
@@ -178,7 +178,7 @@ func TestWalkAgreesWithTheFramework(t *testing.T) {
 			}
 		}
 		var framework []struct{ Bind, Request, Validate string }
-		oracleRun(t, packages, func(p genPackage) string { return oracleCases(p.forms) }, oracleMain, "Cases", &framework)
+		oracleRun(t, packages, func(i int) string { return oracleCases(packages[i].forms) }, oracleMain, "Cases", &framework)
 		if len(framework) != len(forms) {
 			t.Fatalf("the program ran %d of %d forms", len(framework), len(forms))
 		}

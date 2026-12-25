@@ -139,7 +139,7 @@ func TestAJobWithASingleTryIgnoresTheseOptions(t *testing.T) {
 	}
 }
 
-// TestASessionHoldsOnlyWhatJSONGives puts each value of package held in a session, and
+// TestASessionHoldsOnlyWhatJSONGives puts each value of package remembered in a session, and
 // reads it in the request that put it, and in a later one. A read with a want must not
 // hold in either, and one without must hold in both. A session must refuse each value of
 // remembered.Refused.

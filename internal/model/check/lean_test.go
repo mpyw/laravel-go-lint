@@ -88,8 +88,12 @@ func TestFactoryAgreesWithLean(t *testing.T) {
 		model.Ask(t, c.request, &want)
 		pkg := imports.Check(t, "example.com/app/w0", c.src+"func calls[P any](ps *factory.Factory[P]) {\n//line call:1\n"+c.code+"\n}\n")
 		reports := generated.Reports(t, factoryDiff, pkg)
-		got := strings.Join(reports[1], "\n")
-		if len(reports) > min(len(want), 1) || got != want && (want == "" || !strings.HasPrefix(got, want+" (")) {
+		got := reports[1]
+		agrees := len(reports) == 0
+		if want != "" {
+			agrees = len(reports) == 1 && len(got) == 1 && (got[0] == want || strings.HasPrefix(got[0], want+" ("))
+		}
+		if !agrees {
 			t.Errorf("the analyzer reports %v on %s, but the Lean model %q, in\n%s", reports, c.code, want, c.src)
 		}
 		reported[c.request["method"].(string)+map[bool]string{true: " silent", false: " reported"}[want == ""]]++

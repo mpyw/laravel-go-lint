@@ -44,14 +44,22 @@ func TestTicksAgreeWithLean(t *testing.T) {
 		var lean []*leanError
 		model.Ask(t, map[string]any{"fn": "ticksAnalyze", "ticks": l.ticks}, &lean)
 		reports := generated.Reports(t, diffAnalyzer, imports.Check(t, "example.com/app/w0", genSource(l)))
+		if len(lean) != len(l.lines) {
+			t.Fatalf("the Lean model answers for %d of %d ticks", len(lean), len(l.lines))
+		}
+		wrong := 0
 		for j, e := range lean {
 			var want []string
 			if e != nil {
+				wrong++
 				want = []string{e.message()}
 			}
 			if !slices.Equal(reports[j+1], want) {
 				t.Errorf("the analyzer reports %q on the tick %s, but the Lean model %q", reports[j+1], l.lines[j], want)
 			}
+		}
+		if len(reports) != wrong {
+			t.Errorf("the analyzer reports %v, on more lines than the %d of ticks that the Lean model refuses", reports, wrong)
 		}
 		all = append(all, lean...)
 	})
