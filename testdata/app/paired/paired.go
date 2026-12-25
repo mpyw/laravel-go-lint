@@ -77,6 +77,7 @@ var Logged = []Case{
 	{func(ctx c) c { return log.With(ctx, pairs, "a", "b") }, "[tenant acme]"},                 // want `^log\.With gives pairs the key "!BADKEY", since a key is a string, and this is \[\]any$`
 	{func(ctx c) c { return log.With(ctx, UserIDKey, Acme.ID) }, 7},                            // want `^log\.With gives UserIDKey the key "!BADKEY", since a key is a string, and this is attribute\.Key: write string\(UserIDKey\)$`
 	{func(ctx c) c { return log.With(ctx, string(UserIDKey), Acme.ID) }, nil},                  // the fix
+	{func(ctx c) c { return log.With(ctx, UserIDKey, "plan") }, "plan"},                        // want `^log\.With gives UserIDKey the key "!BADKEY", since a key is a string, and this is attribute\.Key$`
 	{func(ctx c) c { return log.With(ctx, UserIDKey, "plan", "pro") }, "user.id"},              // want `^log\.With gives UserIDKey the key "!BADKEY", since a key is a string, and this is attribute\.Key$`
 	{func(ctx c) c { return log.With(ctx, UserIDKey, slog.String("plan", "pro")) }, "user.id"}, // want `^log\.With gives UserIDKey the key "!BADKEY", since a key is a string, and this is attribute\.Key$`
 	{func(ctx c) c { return log.With(ctx, UserIDKey, UserIDKey) }, "user.id"},                  // want `^log\.With gives UserIDKey the key "!BADKEY", since a key is a string, and this is attribute\.Key$`
