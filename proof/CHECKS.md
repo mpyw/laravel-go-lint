@@ -64,6 +64,7 @@ Some analyzers use other words:
 | `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
 | `searchmodel`, on a `SearchIndexed` that a search ignores, and `searchquery`, on a limit | The framework ignores the method or the limit, without a message |
+| `searchquery`, on a filter option | The engine gets the option in the place of the conditions, without a message |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
 > [!NOTE]
@@ -128,6 +129,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
 | A limit that `searchquery` reports | Find more than the limit |
+| A filter option that `searchquery` reports | Send the option to the engine, and no condition of the search |
 | Services that `servicetype` reports | Panic when they are asked for as the type in the report |
 | A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | Raw SQL with more values than placeholders that `dbquery` reports | Run on SQLite without an error |

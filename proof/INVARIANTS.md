@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 360 |
+| Oracle | 361 |
 | Test | 134 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 559 |
+| Total | 560 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -766,6 +766,7 @@ The search area, `go.laravel.com/search`. The `searchmodel` analyzer reports wha
 | SE15 | `Paginate` and `SimplePaginate` don't read the limit (`search/query.go:285`, `:312`), so a report says that it has no effect, in our words. There is none when another method runs the search too, or may, since the builder is in a variable with another use, and none on a limit below 1, which the framework refuses. The report names no fix, since the number may be the size of a page or the most of all pages. | Oracle | `TestAPaginatorIgnoresALimit` runs each case of `limited/limited.go` on five rows. Controls "each method that runs a search ignores the limit", "SimplePaginate keeps the limit", "a limit that another method uses has no effect", "a limit that the framework refuses is ignored", "a limit that a paginator ignores has no want", "a limit that is kept has a want". |
 | SE16 | `laravel.New` and each sync take a `SearchIndexed` of a pointer to a struct that embeds the model's `Builder` (`scopeOf`, `model/relation.go:604`), and a search asks for the exact signature (`indexedQuery`, `search/query.go:480`), and says nothing. So a search on the `database` engine finds the rows that the method leaves out. The words are ours. There is no report on a struct that embeds something else too, or a pointer to the builder, on which the boot panics, or a struct that embeds the builder. | Oracle | `TestTheDatabaseEngineDoesNotCallASearchIndexedOfItsOwnBuilder` searches a table with a hidden row, with each case of `filtered/filtered.go`. `filtered/unsure.go` (analysistest only). Controls "a SearchIndexed of a struct with a builder is right", "a struct that embeds two has the methods of the builder", "a SearchIndexed that a search ignores has no want", "a SearchIndexed that a search calls has a want". |
 | SE17 | SE13 to SE15 read a search only when each method from `search.Query` to the one that runs it is known: in one chain, in a local variable that gets one value, or in the function of a `When`, as a method expression or a literal of one `return`. | Test | `TestTerminalsAreTheFrameworks` finds the methods that run a search in the framework's source. `limited/unsure.go`. Controls "a method that runs a search is not read", "a When with a constant condition is a choice", "a function that gives another search is read", "a method of a value is one of the builder", "a function of several statements gives its last", "a variable that changes holds its first value", "a variable of the package never changes". |
+| SE18 | A report on a filter option means that the request sends the option in the place of the filter built of the search's conditions: the engine copies the options over its parameters (`search/meilisearch/meilisearch.go:136`, `search/typesense/typesense.go:193-195`), so each condition that is there whenever the option is, is never sent. Meilisearch reads `filter` and Typesense `filter_by`, so the report names the engine. The options are read only from a literal with a constant key, and a constant filter that names each column has none. Turbopuffer is left out, since its server can't be replaced in a test. | Oracle | `TestAFilterOptionReplacesTheConditions` sends each case of `replaced/replaced.go` to a server that records it. Controls "a filter that names the columns replaces them", "a condition without the option is replaced", "a WhereEqIf that adds nothing is replaced", "an order is a condition". |
 
 ## AI. Agents and types
 
@@ -3361,6 +3362,10 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a limit that another method uses has no effect |
 | a limit that the framework refuses is ignored |
 | a limit that a paginator ignores has no want |
+| a filter that names the columns replaces them |
+| a condition without the option is replaced |
+| a WhereEqIf that adds nothing is replaced |
+| an order is a condition |
 | a limit that is kept has a want |
 | a SearchIndexed of a struct with a builder is right |
 | a struct that embeds two has the methods of the builder |

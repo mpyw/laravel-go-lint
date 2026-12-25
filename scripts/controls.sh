@@ -13274,6 +13274,18 @@ control "a limit that another method uses has no effect" internal/search/limit/l
 control "a limit that the framework refuses is ignored" internal/search/limit/limit.go \
     's/constant\.Sign\(n\) < 1/constant.Sign(n) < 0/' \
     go test -count=1 ./searchquery
+control "a filter that names the columns replaces them" internal/search/replaced/replaced.go \
+    's/strings\.Contains\(filter, column\) \{/strings.Contains(filter, column) \&\& false {/' \
+    go test -count=1 ./searchquery
+control "a condition without the option is replaced" internal/search/replaced/replaced.go \
+    's/!option\.With\(where\)/(!option.With(where) \&\& false)/' \
+    go test -count=1 ./searchquery
+control "a WhereEqIf that adds nothing is replaced" internal/search/replaced/replaced.go \
+    's/!constant\.BoolVal\(value\)/!constant.BoolVal(value) \&\& false/' \
+    go test -count=1 ./searchquery
+control "an order is a condition" internal/search/replaced/replaced.go \
+    's/strings\.HasPrefix\(where\.Name, "Where"\)/strings.HasPrefix(where.Name, "")/' \
+    go test -count=1 ./searchquery
 control --in-place "a limit that a paginator ignores has no want" testdata/search/limited/limited.go \
     's/(Limit\(2\)\.Paginate\([^\n]*\}\)) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAPaginatorIgnoresALimit ./oracle'

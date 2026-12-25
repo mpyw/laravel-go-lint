@@ -1,11 +1,11 @@
 # Search
 
-These mistakes with `go.laravel.com/search` are checked today: a searchable model that stops the application from booting, or whose hidden rows a search finds, and a search that fails, or that ignores its limit.
+These mistakes with `go.laravel.com/search` are checked today: a searchable model that stops the application from booting, or whose hidden rows a search finds, and a search that fails, or that ignores its limit or its conditions.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`searchmodel`](#searchmodel) | What `laravel.New` refuses in `laravel.Options.Searchable`: a model with a wrong [`search` tag](#search-tags), or with a [method](#methods-of-a-searchable-model), such as `SearchDocument`, of a wrong signature, and a [value that isn't a model](#values-that-arent-models), such as a pointer to one. Also a [`SearchIndexed` that a search doesn't call](#a-searchindexed-that-a-search-doesnt-call) |
-| [`searchquery`](#searchquery) | A search that [filters or sorts](#columns-without-a-tag) by a column that isn't tagged for it, or that the model doesn't have, one whose [options contradict each other](#options-that-contradict-each-other), one that ranks by meaning and [may have no terms](#terms-that-may-be-missing), and a [limit that a paginator ignores](#a-limit-that-a-paginator-ignores) |
+| [`searchquery`](#searchquery) | A search that [filters or sorts](#columns-without-a-tag) by a column that isn't tagged for it, or that the model doesn't have, one whose [options contradict each other](#options-that-contradict-each-other), one that ranks by meaning and [may have no terms](#terms-that-may-be-missing), a [limit that a paginator ignores](#a-limit-that-a-paginator-ignores), and an [option that replaces the conditions](#a-filter-option-that-replaces-the-conditions) |
 
 Each report is the output of `laravelgolint` on the example. In the examples, `r` is a `*web.Request`, and `terms` and `column` are strings. The searches use these models, from [`testdata/search/models`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/search/models/models.go):
 
@@ -697,6 +697,34 @@ A search that ranks by meaning fails without terms, and a text search doesn't: i
 </tbody>
 </table>
 
+#### A filter option that replaces the conditions
+
+An option has the place of the parameter of its name. Meilisearch's `filter` and Typesense's `filter_by` replace the filter that the search builds of its `Where` methods, the condition that keeps one tenant from another too. The framework says nothing, so the report is in the analyzer's own words. An engine ignores a name that isn't its own, so the report names the engine that reads it.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ search.Query[models.Post](terms).
+ 	WhereEq("user_id", 1).
+-	Options(map[string]any{"filter": "views > 100"}).
++	Options(map[string]any{"filter": "user_id = 1 AND views > 100"}).
+ 	Get(r)
+```
+
+</td>
+<td><code>the condition on user_id is never sent to Meilisearch, since the option "filter" replaces the filter built of it: write it into "filter"</code></td>
+</tr>
+</tbody>
+</table>
+
+A filter that is a constant and names the column of each condition has no report.
+
 ## When it stays silent
 
 ### Silent cases of `searchmodel`
@@ -887,6 +915,19 @@ search.Query[models.Post](terms).
 
 </td>
 <td>The search fails, since the number has to be from 0 to 1, and so does one with a weight or a limit that isn't positive. No analyzer reports them yet.</td>
+</tr>
+<tr>
+<td>
+
+```go
+search.Query[models.Post](terms).
+	WhereEq("user_id", 1).
+	Options(map[string]any{"filter": "user_id = 1 OR views > 100"}).
+	Get(r)
+```
+
+</td>
+<td>The constant filter names <code>user_id</code>.</td>
 </tr>
 </tbody>
 </table>
