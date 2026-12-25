@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"testing"
 
@@ -24,21 +25,20 @@ import (
 	"example.com/app/event/tenanted"
 )
 
-// subscriptionReported reports whether a case has a want: in its Options, in a function
-// literal in there, or in its Callback.
-func subscriptionReported(t *testing.T, c subscribed.Case) bool {
-	file, line := placeOf(c.Options)
+// subscriptionWants returns the wants of a case: those in its options, in a function
+// literal in there, and in its callback.
+func subscriptionWants(t *testing.T, options func() laravel.Options, callback string) (wants []*regexp.Regexp) {
+	file, line := placeOf(options)
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, file, nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	startOf := func(n ast.Node) int { return fset.Position(n.Pos()).Line }
-	reported := false
 	ast.Inspect(f, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncDecl:
-			if n.Name.Name != c.Callback {
+			if n.Name.Name != callback {
 				return true
 			}
 		case *ast.FuncLit:
@@ -51,7 +51,7 @@ func subscriptionReported(t *testing.T, c subscribed.Case) bool {
 		ast.Inspect(n, func(n ast.Node) bool {
 			switch n.(type) {
 			case *ast.FuncDecl, *ast.FuncLit:
-				reported = len(wantsAt(t, file, startOf(n))) > 0 || reported
+				wants = append(wants, wantsAt(t, file, startOf(n))...)
 			}
 
 			return true
@@ -60,7 +60,7 @@ func subscriptionReported(t *testing.T, c subscribed.Case) bool {
 		return false
 	})
 
-	return reported
+	return wants
 }
 
 // subscribe asks an application to authorize a signed-in user on a channel. The order and
@@ -114,7 +114,7 @@ func TestNoOneSubscribesToAReportedChannel(t *testing.T) {
 				path = c.Path
 			}
 			want := http.StatusOK
-			if subscriptionReported(t, c) {
+			if len(subscriptionWants(t, c.Options, c.Callback)) > 0 {
 				want = http.StatusForbidden
 			}
 			if res := subscribe(t, c.Options(), path, c.Subscribe); res.Status != want {

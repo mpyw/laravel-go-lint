@@ -1,7 +1,7 @@
 // Package event defines an analyzer that reports the parts of an event that
 // go.laravel.com never uses, and says nothing about: an optional method of the event,
 // such as BroadcastWith, with another signature than the framework's or with a pointer
-// receiver, and a listener for a model's event that never runs.
+// receiver, and a listener for an event of a model or of a user that never runs.
 package event
 
 import (
@@ -14,10 +14,10 @@ import (
 )
 
 // Analyzer reports the methods of events that the framework never calls, and the
-// listeners for a model's events that never run.
+// listeners for the events of a model or of a user that never run.
 var Analyzer = &analysis.Analyzer{
 	Name:     "event",
-	Doc:      "report optional methods of an event, such as BroadcastWith or AtDispatch, and the ShouldQueue method of a queued listener's job, that the framework never calls, since they have another signature or a pointer receiver, and listeners for an event of the model package that it never dispatches, such as model.Created[*models.User]",
+	Doc:      "report optional methods of an event, such as BroadcastWith or AtDispatch, and the ShouldQueue method of a queued listener's job, that the framework never calls, since they have another signature or a pointer receiver, and listeners for an event of the model or the auth package that it never dispatches, such as model.Created[*models.User]",
 	URL:      "https://mpyw.github.io/laravel-go-lint/events/#event",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
