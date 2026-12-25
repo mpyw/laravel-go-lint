@@ -96,12 +96,15 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
+| | [`queuedmessage`](docs/events.md#queuedmessage) | Emails, texts, and notifications with a delay or a queue that `Send` ignores |
+| | [`slackaction`](docs/events.md#slackaction) | Slack buttons and menus that do nothing, since their action isn't listed |
 | [Search](docs/search.md) | [`searchmodel`](docs/search.md#searchmodel) | Searchable models that stop the application from booting |
 | | [`searchquery`](docs/search.md#searchquery) | Searches by a column that the model's `search` tags don't allow |
 | [Application context](docs/app-context.md) | [`appcontext`](docs/app-context.md#appcontext) | Calls that panic, since their context has no application, such as `context.Background()` |
 | [JSON values](docs/json.md) | [`jsontype`](docs/json.md#jsontype) | Jobs and workflows that JSON can't store or read back, or that lose a field |
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number |
+| | [`cachelock`](docs/infra.md#cachelock) | Cache locks that keep nobody out, or that are never released |
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
 
@@ -125,6 +128,9 @@ Some analyzers use other words:
 | `keyvalue` | The framework names the value `!BADKEY`, without a message |
 | `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
 | `event` | The framework ignores the method or the listener, without a message |
+| `queuedmessage` | The framework ignores the delay and the queue, without a message |
+| `slackaction` | The framework logs a warning, and only when someone clicks |
+| `cachelock` | The framework takes a lifetime of a few nanoseconds, and a release by another owner, without a message |
 | `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
@@ -172,6 +178,9 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
+| A lock that `cachelock` reports | Leave the lock free for another, never release it, fail to wait, or let the work run beside the owner |
+| A message that `queuedmessage` reports | Send it, and queue none |
+| An action that `slackaction` reports | Not run it on a click, and run it once it is listed |
 | Work that `backgroundctx` reports | Fail when it runs after the response, the commit, or the handler |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | Services that `servicetype` reports | Panic when they are asked for as the type in the report |

@@ -1,14 +1,16 @@
 # Events, broadcasting and notifications
 
-A notification can compile and still have no way to reach its recipient. An event can compile and still broadcast what you meant to keep private. Three analyzers find such mistakes today. The checks of mail, SMS, and Slack messages are planned.
+A notification can compile and still have no way to reach its recipient. An event can compile and still broadcast what you meant to keep private. Five analyzers find such mistakes today. More checks of mail, SMS, and Slack messages are planned.
 
 | Analyzer | Reports |
 | --- | --- |
 | [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type |
 | [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for an event of a model or a user that never runs |
 | [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, that no one can subscribe to, or whose names an earlier one takes, and a callback that reads a parameter that its pattern doesn't have |
+| [`queuedmessage`](#queuedmessage) | An email, a text message, or a notification that is given a delay, a queue, or a connection, and is then sent at once |
+| [`slackaction`](#slackaction) | A button or a menu of a Slack message that does nothing, since the application doesn't list its action |
 
-In the examples, `User` is a model with an `Email` and a `Phone`, but without an address on any channel. `Order` is another model, with a `Slug`, `r` is a request, and `authorize`, `mayView`, and `isStaff` are callbacks of channels. `Account` is the type that `auth.Session` logs in.
+In the examples, `User` is a model with an `Email` and a `Phone`, but without an address on any channel. `Order` is another model, with a `Slug`, `r` is a request, and `authorize`, `mayView`, and `isStaff` are callbacks of channels. `Account` is the type that `auth.Session` logs in. `customer` is an address, `shipped` is an email, and `paid` is a notification. `Approve` and `Refund` are Slack actions.
 
 Each example is a diff. The code with the `-` lines has the report, and the code with the `+` lines has none.
 
@@ -614,6 +616,101 @@ Without a name, `model.FromRoute` reads the parameter that is called as the mode
 
 When the function that registers the channels is in another package than `laravel.Routes`, as in a new application, the report is at `Channels: routes.Channels`, and names the file and the line of the read.
 
+### queuedmessage
+
+`Delay`, `OnQueue`, and `OnConnection` choose how a message goes through the queue. Only `Queue` and `QueueAll` put it there. `Send` delivers it at once, in the request, and ignores all three without a word. In Laravel for PHP, `Mail::to($user)->later(...)` is one call, and a mailable with `ShouldQueue` is queued by `send` too.
+
+The report is in our words, since the framework says nothing.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ _ = mail.To(customer).
+ 	Delay(10*time.Minute).
+-	Send(r, shipped)
++	Queue(r, shipped)
+```
+
+</td>
+<td><code>Send sends the email at once, since only Queue reads what Delay sets: call Queue in place of Send</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-_ = notification.OnQueue("low").Send(r, paid, customer)
++_ = notification.OnQueue("low").Queue(r, paid, customer)
+```
+
+</td>
+<td><code>Send sends the notification at once, since only Queue reads what OnQueue sets: call Queue in place of Send</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ _ = sms.To("+15555550123").
+ 	OnConnection("redis").
+ 	Delay(time.Hour).
+-	Send(r, "How was your stay?")
++	Queue(r, "How was your stay?")
+```
+
+</td>
+<td><code>Send sends the text message at once, since only Queue reads what OnConnection and Delay set: call Queue in place of Send</code></td>
+</tr>
+</tbody>
+</table>
+
+A queued message needs a queue worker that runs. To send it at once on purpose, remove the calls before `Send`.
+
+### slackaction
+
+A button or a menu of a Slack message carries an action. Slack sends the action's name back with a click, and Laravel looks for it among `laravel.Options.SlackActions` and those of the application's packages. When it isn't there, the click does nothing: Slack shows no error, and the log has a warning. The report is in our words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func Options(routes laravel.Routes) laravel.Options {
+ 	return laravel.Options{
+ 		Routes: routes,
+ 		SlackActions: []slack.Action{
+ 			Approve{},
++			Refund{},
+ 		},
+ 	}
+ }
+
+ func button(id int64) slack.Button {
+ 	return slack.Button{
+ 		Label:  "Refund",
+ 		Action: Refund{InvoiceID: id},
+ 	}
+ }
+```
+
+</td>
+<td><code>a click on this button or menu does nothing, since no list of the application has requests.Refund: add requests.Refund{} to laravel.Options.SlackActions</code></td>
+</tr>
+</tbody>
+</table>
+
+The button is mostly in another package than the options. The report is then at the list, or at the `laravel.Options` when it has `Routes` and no list, and names the file and the line of the button. The package of the options has to import that of the button, at any depth, as it does when its routes or its jobs send the message.
+
+An action is found by its name, which is that of its type, or what its `ActionName` method returns. So a button with the type of an old name has no report when a listed action has that name.
+
 ## When it stays silent
 
 ### Silent cases of `notification`
@@ -1019,11 +1116,94 @@ func Channels(channel *routing.Channels) {
 
 The cases are in [`pattern.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/pattern.go), [`pattern/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/pattern/unsure.go), [`subscribed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/subscribed.go), [`subscribed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/subscribed/unsure.go), [`shadowed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/shadowed.go), and [`shadowed/unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/shadowed/unsure.go).
 
+### Silent cases of `queuedmessage`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+mailer := mail.To(customer).Delay(10 * time.Minute)
+_ = mailer.Send(r, shipped)
+```
+
+</td>
+<td>Only a chain of calls is read, not a variable. The email is sent at once.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = mail.To(customer).Delay(0).Send(r, shipped)
+```
+
+</td>
+<td>This is right: there is no delay to lose.</td>
+</tr>
+</tbody>
+</table>
+
+A file of a test has no report. The cases are in [`delayed.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/delayed/delayed.go).
+
+### Silent cases of `slackaction`
+
+One list that can't be read silences each report of the application: the action may be in it. A list is read when it is written in the options, in a call of `Registrar.SlackActions`, or as a variable of a package that nothing changes.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func Options(routes laravel.Routes) laravel.Options {
+	return laravel.Options{
+		Routes:       routes,
+		SlackActions: listedActions(),
+	}
+}
+
+func button(id int64) slack.Button {
+	return slack.Button{
+		Label:  "Refund",
+		Action: Refund{InvoiceID: id},
+	}
+}
+```
+
+</td>
+<td>What a function returns isn't followed. The click does nothing when <code>Refund</code> isn't in it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func button(action slack.Action) slack.Button {
+	return slack.Button{Label: "Run", Action: action}
+}
+```
+
+</td>
+<td>The type of the action is known only when the program runs.</td>
+</tr>
+</tbody>
+</table>
+
+Nor is there a report for an action whose `ActionName` returns anything but a constant, for a button in a file of a test, or for options without `Routes` and without a list, as those of a command. The cases are in [`clicked`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/event/clicked).
+
 ## How it is checked
 
 [The oracle](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_test.go) sends each notification through an application, with a fake in place of the providers. One with a report must panic in its words, and one without must be sent. [A test](https://github.com/mpyw/laravel-go-lint/blob/main/internal/event/channel/channel_test.go) holds the list of channels to the framework's source.
 
 [Another](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
+
+[The oracle of `queuedmessage`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/queued_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it.
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), family Z.
 
