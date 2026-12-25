@@ -98,6 +98,8 @@ type Plain struct {
 
 var last validation.Sometimes[string]
 
+func bag() (string, *Changes) { return "changes", &Changes{} }
+
 func current() Changes { return Changes{} }
 
 func check(Changes) error { return nil }
@@ -231,6 +233,13 @@ var Silent = []func(r *web.Request) error{
 	// The value isn't one of a form that the function holds.
 	func(r *web.Request) error {
 		if err := model.Update(r, stored(r), db.Values{"title": other.Last.Value}); err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"title": current().Title.Value})
+	},
+	// One call gives all the arguments, and another update has the value.
+	func(r *web.Request) error {
+		if err := r.ValidateIntoBag(bag()); err != nil {
 			return err
 		}
 		return model.Update(r, stored(r), db.Values{"title": current().Title.Value})

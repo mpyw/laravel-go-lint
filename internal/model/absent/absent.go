@@ -189,7 +189,12 @@ func readForms(pass *analysis.Pass, in *inspector.Inspector) map[*types.Var]bool
 			if name == "" || place < 0 {
 				return
 			}
-			if address, ok := ast.Unparen(entry.Args(info, n)[place]).(*ast.UnaryExpr); ok && address.Op == token.AND {
+			// One call may give all the arguments.
+			args := entry.Args(info, n)
+			if len(args) <= place {
+				return
+			}
+			if address, ok := ast.Unparen(args[place]).(*ast.UnaryExpr); ok && address.Op == token.AND {
 				if root, path := chain(info, address.X); len(path) == 0 && blank[root] {
 					read[root] = true
 				}
