@@ -59,6 +59,7 @@ Issue #1 sets these rules for every area:
 | Returns a fixed error | The framework's message, word for word. The oracle checks it as it checks a panic |
 | Does nothing, with no message | Our words: what the framework does instead, and the fix. Each such check needs an oracle case that shows the framework skipping the code |
 | Fails the input, with a message that doesn't tell what is wrong with the code | Our words: what always happens, and the fix where one is certain. Each such check needs an oracle case that shows the failure |
+| Opens a security hole that no request fails for, such as a password stored unhashed | Our words: what the database or the response gets, since what, and the fix. Each such check needs an oracle case that reads it. Report only code that has no ordinary right reading |
 | Runs a query outside the transaction around it, with no message | txbypass's words, since `dbtransaction` is txbypass. Change them in its repository. The oracle shows where the query ran |
 
 Our words have one shape: what fails, since what, and the fix after a colon. "Writing a report and its example" in [`AGENTS.md`](../../../AGENTS.md) gives it.

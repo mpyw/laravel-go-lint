@@ -388,10 +388,12 @@ const authPreamble = `package %s
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/hash"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
@@ -405,6 +407,20 @@ type (
 )
 
 type Team struct{ ID, OwnerID int64 }
+
+type Signup struct{ Email, Password string }
+
+type Account struct {
+	ID       int64
+	Email    string
+	Password string ` + "`json:\"-\"`" + `
+}
+
+func (a Account) AuthIdentifier() string    { return "" }
+func (a Account) AuthPassword() string      { return a.Password }
+func (a Account) AuthRememberToken() string { return "" }
+
+func prepare(*Account) {}
 
 func UpdateTeam(team *Team) auth.Ability[Member] {
 	return func(_ context.Context, member *Member) error {
@@ -424,6 +440,8 @@ var (
 	_      *routing.Channels
 	_      *web.Request
 	_      model.Model
+	_      = fmt.Sprint
+	_      = hash.Check
 )
 `
 
@@ -729,6 +747,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/log"
+	"go.laravel.com/middleware"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/tracing"
@@ -746,6 +765,8 @@ type Base struct{}
 func (Base) Name() string                                { return "drafts:prune" }
 func (Base) Description() string                         { return "Delete old drafts" }
 func (Base) Run(context.Context, *console.Console) error { return nil }
+
+func configure(*laravel.Middleware) {}
 
 var (
 	order Order
@@ -769,6 +790,7 @@ var (
 	_     os.Signal
 	_     = strings.Join
 	_     = slog.Int
+	_     middleware.TrimStrings
 	_     = log.With
 	_     tracing.Span
 	_     = semconv.UserIDKey
@@ -936,6 +958,7 @@ import (
 
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
+	"go.laravel.com/httpclient"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/numeric"
 	"go.laravel.com/queue"
@@ -957,6 +980,8 @@ var (
 	name   string
 	id     int64
 	input  string
+	url    string
+	api    *httpclient.Client
 	prices []numeric.Decimal
 	_      = fmt.Sprintf
 	_      = path.Join

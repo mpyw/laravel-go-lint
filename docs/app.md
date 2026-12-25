@@ -1,6 +1,6 @@
 # Application, config and console
 
-Work that runs later, the types of services, the prompts and the methods of a command, and the keys and values of a log are checked today. The other checks are [planned](#what-is-still-planned).
+Work that runs later, the types of services, the prompts and the methods of a command, the keys and values of a log, and the middleware added beside a default one are checked today. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
@@ -9,6 +9,7 @@ Work that runs later, the types of services, the prompts and the methods of a co
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
 | [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, and [options](#an-option-that-is-lost) that `Run` never sees |
 | [`keyvalue`](#keyvalue) | Values without a key, and keys without a value, that [`log.With` and `tracing.Start`](#a-key-without-a-value) are given |
+| [`middlewarestack`](#middlewarestack) | [A second middleware](#a-middleware-beside-the-default-one) that only loosens a default one, such as a `ValidateCSRFToken` with an `Except`, which changes nothing |
 
 [`builderresult`](routes.md#a-dropped-context) reports a `log.With`, a `db.Connection`, and the like whose result is dropped.
 
@@ -51,23 +52,23 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 
 ```diff
 -laravel.Background(r, func(context.Context) error {
--	_, err := httpclient.Post(r.Context(), url)
+-	_, err := httpclient.Get(r.Context(), url)
 +laravel.Background(r, func(ctx context.Context) error {
-+	_, err := httpclient.Post(ctx, url)
++	_, err := httpclient.Get(ctx, url)
 
  	return err
  })
 ```
 
 </td>
-<td><code>r.Context() is canceled once the response is sent, and this work may still run then, so httpclient.Post fails: name the context of this function literal, such as ctx, and use it instead</code></td>
+<td><code>r.Context() is canceled once the response is sent, and this work may still run then, so httpclient.Get fails: name the context of this function literal, such as ctx, and use it instead</code></td>
 </tr>
 <tr>
 <td>
 
 ```diff
  func orderShipped(ctx context.Context, url string) error {
- 	_, err := httpclient.Post(ctx, url)
+ 	_, err := httpclient.Get(ctx, url)
 
  	return err
  }
@@ -79,7 +80,7 @@ The framework says nothing about the mistake, so the report is in the analyzer's
 ```
 
 </td>
-<td><code>r is canceled once the response is sent, and this work may still run then, so httpclient.Post in requests.orderShipped fails: use ctx instead</code></td>
+<td><code>r is canceled once the response is sent, and this work may still run then, so httpclient.Get in requests.orderShipped fails: use ctx instead</code></td>
 </tr>
 <tr>
 <td>
@@ -258,14 +259,14 @@ The work's own `ctx` has no deadline. When the work needs one, make it in the wo
  defer cancel()
 -laravel.Background(ctx, func(context.Context) error {
 +laravel.Background(ctx, func(ctx context.Context) error {
- 	_, err := httpclient.Post(ctx, url)
+ 	_, err := httpclient.Get(ctx, url)
 
  	return err
  })
 ```
 
 </td>
-<td><code>ctx is canceled by defer cancel() once the function around this work returns, and this work may still run then, so httpclient.Post fails: name the context of this function literal, such as ctx, and use it instead</code></td>
+<td><code>ctx is canceled by defer cancel() once the function around this work returns, and this work may still run then, so httpclient.Get fails: name the context of this function literal, such as ctx, and use it instead</code></td>
 </tr>
 <tr>
 <td>
@@ -629,6 +630,39 @@ A method that binds several options has one report, at the first.
 
 Only the first argument of a call without a key has a report. The attributes of `tracing.Start` matter only when the application exports traces.
 
+### middlewarestack
+
+Laravel puts `TrimStrings` and `ConvertEmptyStrings` in every request's stack, and `EncryptCookies` and `ValidateCSRFToken` in the web group. Their settings, such as `Except`, only loosen them. A second one that `Append` or `Prepend` adds runs beside the default one, which still refuses, trims, or encrypts what the second one was to leave alone. `Replace` puts yours in its place.
+
+The framework says nothing about the mistake, so the report is in the analyzer's own words.
+
+#### A middleware beside the default one
+
+A webhook that the second `ValidateCSRFToken` excepts still gets a 403 from the first.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func bootstrap() laravel.Options {
+ 	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+-		m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
++		m.Replace(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
+ 	}}
+ }
+```
+
+</td>
+<td><code>the Except of this middleware.ValidateCSRFToken has no effect, since the default one still runs without it: give it to m.Replace instead</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `backgroundctx`
@@ -672,7 +706,7 @@ r.Background(func(ctx context.Context) error {
 ```go
 func announce(ctx context.Context, url string) {
 	laravel.Background(ctx, func(context.Context) error {
-		_, err := httpclient.Post(ctx, url)
+		_, err := httpclient.Get(ctx, url)
 
 		return err
 	})
@@ -1102,6 +1136,62 @@ ctx = log.With(ctx, pairs...)
 </table>
 
 The cases are in [`paired`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/paired).
+
+### Silent cases of `middlewarestack`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Remove(middleware.TrimStrings{})
+		m.Web.Append(middleware.TrimStrings{Except: []string{"bio"}})
+	}}
+}
+```
+
+</td>
+<td>The default one is taken out, so the one that is added runs alone.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		m.Web.Append(middleware.ValidateCSRFToken{OriginOnly: true})
+	}}
+}
+```
+
+</td>
+<td>`OriginOnly` makes the check stricter, which a second middleware does.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func bootstrap() laravel.Options {
+	return laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+		configure(m)
+		m.Web.Append(middleware.TrimStrings{Except: []string{"bio"}})
+	}}
+}
+```
+
+</td>
+<td>A function that gets `m` may take the default one out.</td>
+</tr>
+</tbody>
+</table>
+
+Only a middleware that is written out in a function that `laravel.Options.Middleware` names is read, and none of an app that sets a whole stack, or takes out what the analyzer can't tell, in this package or one that it imports. A function that a package gives by another name, such as one that another package declares, isn't followed. The cases are in [`loosened`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/loosened).
 
 ## What is still planned
 

@@ -1,10 +1,11 @@
 # Authentication and authorization
 
-Three mistakes with `go.laravel.com/auth` are checked today: a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, and a check that refuses nobody, since its result is dropped. A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
+Five mistakes with `go.laravel.com/auth` are checked today: a password that is stored as a request sent it, a response that sends a password hash or a remember token, a login that is looked up by a column that isn't there, by one of the [model analyzers](models.md), a logged-in user that is read as a type that can't be one, and a check that refuses nobody, since its result is dropped. A form whose `Authorize` method never runs is one of the [web analyzers](web.md#an-authorize-method-that-never-runs).
 
 | Analyzer | Reports |
 | --- | --- |
 | [`modelcolumn`](#modelcolumn) | A `Username` of `auth.ModelUsers` that names a column the user model lacks |
+| [`userpassword`](#userpassword) | A [password](#a-password-that-isnt-hashed) that a form gives and a model stores as it is, and a [response](#a-response-with-a-secret) that sends a password hash or a remember token |
 | [`authuser`](#authuser) | A read of the logged-in user, such as `r.User[models.Team]()`, as a type that no guard can log in |
 | [`authresult`](#authresult) | A check or a refusal, such as `auth.Authorize` or `web.Fail`, whose result is dropped, so that the code after it runs for everyone |
 
@@ -349,6 +350,76 @@ An ability that is checked only for what it does itself, such as writing an audi
 
 The report names no fix when a `return` at that place wouldn't stop the code that the check is for: in a function literal without a result, and after `go` and `defer`.
 
+### userpassword
+
+Laravel for PHP hashes a password that a model casts as `hashed`, and leaves out of JSON what a model names in `$hidden`. Laravel Go does neither: a field is stored as it is, and every exported field is in the JSON. Both mistakes are security holes that no request fails for. A user type is one with the methods of `auth.Authenticatable`, and its password and remember token are the fields that `AuthPassword` and `AuthRememberToken` return.
+
+The framework says nothing about them, so the reports are in the analyzer's own words.
+
+#### A password that isn't hashed
+
+The database gets the password that the visitor typed. Whoever reads the table reads it, and the login fails, since it compares the password with a hash.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ form, err := r.Bind[Signup]()
+ fmt.Println(err)
++password, err := hash.Make(r, form.Password)
++fmt.Println(err)
+ _ = model.Create(r, &Account{
+ 	Email:    form.Email,
+-	Password: form.Password,
++	Password: password,
+ })
+```
+
+</td>
+<td><code>requests.Account.Password is stored as the request sent it, since nothing hashes a password on a write: store what hash.Make(r, form.Password) returns</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A response with a secret
+
+A handler that answers with a user sends the password hash and the remember token too, whether with `web.JSON`, `web.Created`, or the props of an Inertia page. Tag the field `json:"-"`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Profile struct {
+ 	ID       int64
+-	Password string
++	Password string `json:"-"`
+ }
+
+ func (p Profile) AuthIdentifier() string    { return "" }
+ func (p Profile) AuthPassword() string      { return p.Password }
+ func (p Profile) AuthRememberToken() string { return "" }
+
+ func show(_ *web.Request, user *Profile) *web.Response {
+ 	return web.JSON(user)
+ }
+```
+
+</td>
+<td><code>web.JSON sends the password hash in requests.Profile.Password, since JSON keeps every exported field: tag it json:"-"</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `modelcolumn`
@@ -592,6 +663,82 @@ func log(r *web.Request) *web.Response {
 </table>
 
 A test file isn't read, since a test may call a check only to see it panic. Nor is a check that is called through a variable or an interface. A nil check of the user in an `auth.Ability` isn't reported: such an ability never runs for a guest, so the guest is refused, and whether an `auth.GuestAbility` is right depends on who may do it. The cases are in [`unenforced.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unenforced.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/auth/unenforced/unsure.go).
+
+### Silent cases of `userpassword`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+form, err := r.Bind[Signup]()
+fmt.Println(err)
+form.Password, err = hash.Make(r, form.Password)
+fmt.Println(err)
+_ = model.Create(r, &Account{Password: form.Password})
+```
+
+</td>
+<td>The form holds the hash by then.</td>
+</tr>
+<tr>
+<td>
+
+```go
+form, err := r.Bind[Signup]()
+fmt.Println(err)
+account := Account{Password: form.Password}
+prepare(&account)
+_ = model.Create(r, &account)
+```
+
+</td>
+<td>A function that gets the address of the model may hash the password.</td>
+</tr>
+<tr>
+<td>
+
+```go
+account := Account{Password: "imported"}
+_ = model.Create(r, &account)
+```
+
+</td>
+<td>The password doesn't come from a form of the function.</td>
+</tr>
+<tr>
+<td>
+
+```go
+account := Account{}
+_ = web.JSON(account.Email)
+```
+
+</td>
+<td>The response holds only the fields that it is given.</td>
+</tr>
+<tr>
+<td>
+
+```go
+accounts, err := model.Query[Account]().Select("id", "email").Get[Account](r)
+fmt.Println(err)
+_ = web.JSON(accounts)
+```
+
+</td>
+<td>The query selects its columns, so the secret may be empty.</td>
+</tr>
+</tbody>
+</table>
+
+A model with a `Creating` or an `Updating` method has no report on its writes, since the method may hash. Only `model.Create` and `model.Save` are read, and a password that `model.Update` sets isn't checked. A form is one that the same function reads, with `Validate`, `Bind`, `JSON`, `Query`, or a call like them.
+
+A response isn't checked where its type is an interface, where the type writes its own JSON, or where the function empties the field, selects the columns of a query, or gives the value to a function that can change it. A struct with an `ID` field, or with an embedded `model.Model`, is taken for a model, and its fields that are pointers, slices, or maps aren't followed, since a relationship is empty until it is loaded. So a secret that a loaded relationship holds is missed. The cases are in [`password`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/auth/password).
 
 ## What is still planned
 

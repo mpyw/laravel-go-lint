@@ -19,9 +19,11 @@ import (
 	"github.com/mpyw/laravel-go-lint/dbtransaction"
 	"github.com/mpyw/laravel-go-lint/durationunit"
 	"github.com/mpyw/laravel-go-lint/event"
+	"github.com/mpyw/laravel-go-lint/httpresult"
 	"github.com/mpyw/laravel-go-lint/inertiapage"
 	"github.com/mpyw/laravel-go-lint/jsontype"
 	"github.com/mpyw/laravel-go-lint/keyvalue"
+	"github.com/mpyw/laravel-go-lint/middlewarestack"
 	"github.com/mpyw/laravel-go-lint/modelcolumn"
 	"github.com/mpyw/laravel-go-lint/modelrelation"
 	"github.com/mpyw/laravel-go-lint/modeltag"
@@ -39,6 +41,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/sessionvalue"
 	"github.com/mpyw/laravel-go-lint/slackaction"
 	"github.com/mpyw/laravel-go-lint/storagepath"
+	"github.com/mpyw/laravel-go-lint/userpassword"
 	"github.com/mpyw/laravel-go-lint/validationform"
 	"github.com/mpyw/laravel-go-lint/validationrule"
 	"github.com/mpyw/laravel-go-lint/webform"
@@ -75,11 +78,14 @@ var All = []*analysis.Analyzer{
 	broadcastchannel.Analyzer,
 	storagepath.Analyzer,
 	numeric.Analyzer,
+	httpresult.Analyzer,
 	searchmodel.Analyzer,
 	searchquery.Analyzer,
 	consolecommand.Analyzer,
 	keyvalue.Analyzer,
+	middlewarestack.Analyzer,
 	authresult.Analyzer,
+	userpassword.Analyzer,
 	cachelock.Analyzer,
 	queuedmessage.Analyzer,
 	slackaction.Analyzer,

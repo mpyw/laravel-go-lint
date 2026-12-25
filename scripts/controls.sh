@@ -7699,6 +7699,38 @@ control "the app page shows a report the analyzer doesn't give" docs/app.md \
 control "the words of backgroundctx need a row in SITES.md" internal/sites/sites_test.go \
     's/"routes", "background", /"routes", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The passwords that are stored unhashed, and the secrets that a response sends: the
+# userpassword analyzer.
+control "a Creating hook hashes nothing" internal/auth/stored/stored.go \
+    's/"Creating", "Updating"/"Updating"/' \
+    go test -count=1 ./userpassword
+control "a function that gets a model hashes nothing" internal/auth/stored/stored.go \
+    's/return pointer\n\}/return pointer \&\& false\n}/' \
+    go test -count=1 ./userpassword
+control "a later Update keeps the password" internal/auth/stored/stored.go \
+    's/call\.Pos\(\) > write \&\& /false \&\& /' \
+    go test -count=1 ./userpassword
+control "a field of a form that is set holds the input" internal/auth/stored/stored.go \
+    's/return f\.untouched\(form, selection\.Obj\(\)\.\(\*types\.Var\), sel\)/return true/' \
+    go test -count=1 ./userpassword
+control "a relationship of a model is loaded" internal/auth/exposed/exposed.go \
+    's/model \&\& !field\.Embedded\(\)/model \&\& false/' \
+    go test -count=1 ./userpassword
+control "a query with a Select has every column" internal/auth/exposed/exposed.go \
+    's/strings\.HasPrefix\(fn\.Name\(\), "Select"\)/false/' \
+    go test -count=1 ./userpassword
+control "a type that writes its own JSON sends every field" internal/auth/exposed/exposed.go \
+    's/if marshals\(t\) \{\n\t\treturn nil\n\t\}\n\tswitch/switch/' \
+    go test -count=1 ./userpassword
+control "an emptied field holds its secret" internal/auth/exposed/exposed.go \
+    's/slices\.ContainsFunc\(n\.Lhs, isField\)/false/' \
+    go test -count=1 ./userpassword
+control --in-place "a stored password has no want" testdata/auth/password/stored/stored.go \
+    's/ \/\/ want `[^\n]*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPasswordIsStoredAsItIsGiven ./oracle'
+control --in-place "a sent secret has no want" testdata/auth/password/exposed/exposed.go \
+    's/ \/\/ want `[^\n]*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestAResponseSendsTheSecretsOfAUser ./oracle'
 # The types of services, the servicetype analyzer.
 control "BuildServices registers what its function returns" internal/app/services/services.go \
     's/fact\.register\(types\.NewPointer\(returned\)\)/fact.register(returned)/' \
@@ -8181,6 +8213,28 @@ control "a middleware on the routes page takes a handler as next" docs/routes.md
 control "the words of keyvalue need a row in SITES.md" internal/sites/sites_test.go \
     's/"bound", "paired", /"bound", /' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+# The middleware beside a default one, the middlewarestack analyzer.
+control "OriginOnly loosens a CSRF check" internal/app/stack/stack.go \
+    's/"Except", "AllowSameSite"\}/"Except", "AllowSameSite", "OriginOnly"}/' \
+    go test -count=1 ./middlewarestack
+control "a default middleware that is removed still runs" internal/app/stack/stack.go \
+    's/ \|\| slices\.Contains\(gone, kind\)//' \
+    go test -count=1 ./middlewarestack
+control "a function that gets m keeps the defaults" internal/app/stack/stack.go \
+    's/\|\| used\[n\]\)/|| used[n] || true)/' \
+    go test -count=1 ./middlewarestack
+control "an empty Except loosens" internal/app/stack/stack.go \
+    's/return !ok \|\| len\(lit\.Elts\) > 0/return !ok || len(lit.Elts) >= 0/' \
+    go test -count=1 ./middlewarestack
+control "another package removes no middleware" internal/app/removed/removed.go \
+    's/range pass\.AllPackageFacts\(\)/range pass.AllPackageFacts()[:0]/' \
+    go test -count=1 ./middlewarestack
+control "the API group checks CSRF tokens" internal/app/stack/stack.go \
+    's/(\[\]string\{"Except", "AllowSameSite"[^}]*\}, \[\]string\{"Web")/$1, "API"/' \
+    go test -count=1 ./middlewarestack
+control --in-place "a second middleware has no want" testdata/app/loosened/beside/beside.go \
+    's/ \/\/ want `[^\n]*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestAMiddlewareBesideADefaultOneLoosensNothing ./oracle'
 # The writes of models, the modelwrite analyzer.
 control "any function of three arguments is Update" internal/model/held/held.go \
     's/fn\.FullName\(\) != "go\.laravel\.com\/model\.Update" \|\| //' \
@@ -10391,6 +10445,25 @@ control "the events page shows an action's report that slackaction doesn't give"
     's/has requests\.Refund: add/has requests.Approve: add/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 # End of the locks and the messages.
+# The HTTP writes whose response is dropped, the httpresult analyzer.
+control "Retry fails no refused request" internal/infra/unread/unread.go \
+    's/"EnsureSuccessful", "Retry", /"EnsureSuccessful", /' \
+    go test -count=1 ./httpresult
+control "an error that nobody reads is missed" internal/infra/unread/unread.go \
+    's/!read\(pass, body, result, lhs\[1\]\)/!read(pass, body, result, lhs[1]) \&\& false/' \
+    go test -count=1 ./httpresult
+control "the application sets no options on its client" internal/infra/unread/unread.go \
+    's/app \&\& options \{/app \&\& options \&\& false {/' \
+    go test -count=1 ./httpresult
+control "New gives a client with the options of the application" internal/infra/unread/unread.go \
+    's/return fn\.Name\(\) != "New", true/return true, true/' \
+    go test -count=1 ./httpresult
+control "a Get writes" internal/infra/unread/unread.go \
+    's/"Post", "Put", "Patch"\}/"Post", "Put", "Patch", "Get"}/' \
+    go test -count=1 ./httpresult
+control --in-place "a refused write has no want" testdata/infra/response/dropped/dropped.go \
+    's/ \/\/ want `[^\n]*//' \
+    sh -c 'cd testdata && go test -count=1 -run TestARefusedWriteGivesNoError ./oracle'
 # The paths that a disk is given, and the texts that are read as a decimal: the
 # storagepath and numeric analyzers.
 control "a method of a disk takes no path" internal/infra/path/path.go \
