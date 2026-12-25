@@ -30,19 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-<<<<<<< HEAD
-| Oracle | 283 |
-| Test | 108 |
-| Out of scope | 2 |
-| Open | 0 |
-| Total | 456 |
-=======
-| Oracle | 281 |
+| Oracle | 284 |
 | Test | 111 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 457 |
->>>>>>> origin/main
+| Total | 460 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
