@@ -1415,7 +1415,7 @@ The analyzer reads the `Handle` method of a workflow, since the error begins wit
 
 #### A step on another goroutine
 
-A run suspends by ending the goroutine that reached a step, a sleep, or a wait, and it counts only the goroutines of `run.Go`. On a goroutine of a `go` statement or of a `sync.WaitGroup`, a step that fails and is tried later ends that goroutine alone. `Handle` goes on as if the step had succeeded. The framework says nothing, so the report is in the analyzer's own words.
+A run suspends by ending the goroutine that reached a step, a sleep, or a wait. On a goroutine of a `go` statement or of a `sync.WaitGroup`, a step that fails and is to be tried later ends that goroutine alone. `Handle` ends too when it reaches another operation of the run, and the step is then tried again. When `Handle` returns without one, the run is completed, and the step is never tried again. That is what is reported. The framework says nothing, so the report is in the analyzer's own words.
 
 <table>
 <thead>
@@ -1441,12 +1441,12 @@ A run suspends by ending the goroutine that reached a step, a sleep, or a wait, 
 ```
 
 </td>
-<td><code>the run can't suspend at this Do, since it runs on a goroutine of its own: start the step with run.Go</code></td>
+<td><code>the run can't suspend at this Do, since it runs on a goroutine of its own: start the step with run.Go, and wait for it in Handle</code></td>
 </tr>
 </tbody>
 </table>
 
-To run steps side by side, start each with `run.Go`, and collect them with `Wait`.
+To run steps side by side, start each with `run.Go`, and collect them with `Wait` in `Handle`. Without the `Wait`, the run is completed before the step is tried again.
 
 #### A step that asks the run
 
@@ -2426,6 +2426,26 @@ func (w Welcome) notify(run *workflow.Run) {
 
 </td>
 <td>The goroutine calls a method. Only what a <code>go</code> statement or a <code>WaitGroup</code> calls itself, or writes in its function literal, is read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Welcome struct{}
+
+func (Welcome) send(context.Context) error { return nil }
+
+func (w Welcome) Handle(run *workflow.Run) error {
+	var wg sync.WaitGroup
+	wg.Go(func() { _ = run.Do("send", w.send) })
+	wg.Wait()
+
+	return run.Do("notify", w.send)
+}
+```
+
+</td>
+<td>When <code>send</code> is to be tried again, <code>notify</code> ends <code>Handle</code>, and the run goes on later. A goroutine isn't reported when code after it uses the run, or when any code gives the run to a function, a variable, or a deferred call. A step that may have a single try isn't either.</td>
 </tr>
 </tbody>
 </table>

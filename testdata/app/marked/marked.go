@@ -50,6 +50,18 @@ var Cases = []func(*console.Console){
 		c.Markup("<fg=red;fg=blue>x</>") // want `Markup prints <fg=red;fg=blue> as text, since it gives one key twice`
 	},
 	func(c *console.Console) {
+		c.Markup("<error> then <error>x</error>, <info>y</info>") // want `Markup prints <error> as text`
+	},
+	func(c *console.Console) {
+		c.Markup("a <info>b <fg=red>c</> d</info>") // want `Markup prints <info> as text`
+	},
+	func(c *console.Console) {
+		c.Markup("a <fg=red>b <comment>c</> d</>") // want `Markup prints <comment> as text`
+	},
+	func(c *console.Console) {
+		c.Markup("<info>a <comment>b</> c</>") // want `Markup prints <info> as text`
+	},
+	func(c *console.Console) {
 		(*console.Console).Markup(c, "\\a <info>x</info>") // want `Markup prints <info> as text`
 	},
 }
@@ -63,6 +75,13 @@ var Silent = []func(*console.Console){
 	func(c *console.Console) { c.Markup("app greet <name>") },
 	func(c *console.Console) { c.Markup("usage: build <error>") },
 	func(c *console.Console) { c.Markup("write <fg=NAME> to color text") },
+	func(c *console.Console) { c.Markup("usage: build <error> <fg=red>required</>") },
+	func(c *console.Console) { c.Markup(`write <fg=NAME>, as in <fg=red>\<fg=red>x\</></>`) },
+	func(c *console.Console) { c.Markup("write <fg=COLOR;options=...>text</>") },
+	func(c *console.Console) { c.Markup("build <error> <name></>") },
+	func(c *console.Console) { c.Markup("</> <error>") },
+	func(c *console.Console) { c.Markup("build <info> </comment>") },
+	func(c *console.Console) { c.Markup("build <error> </comment></>") },
 	func(c *console.Console) { c.Markup(`\<info>x</info>`) },
 	func(c *console.Console) { c.Markup("<a href=x>y</a>") },
 	func(c *console.Console) { c.Markup("x < y") },

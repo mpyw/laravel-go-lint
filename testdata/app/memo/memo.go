@@ -29,12 +29,22 @@ var sharedFor = laravel.OnceFor(countFor)
 // Cases each ask for the value once.
 var Cases = []func(context.Context) error{
 	func(ctx context.Context) error {
-		_, err := laravel.Once(count)(ctx) // want `nothing shares this value, since each call of laravel.Once makes a memo of its own: keep what it returns in a package variable, and call that`
+		_, err := laravel.Once(count)(ctx) // want `nothing shares this value, since each call of laravel.Once makes a memo of its own$`
 
 		return err
 	},
 	func(ctx context.Context) error {
-		_, err := (laravel.OnceFor[string, int](countFor))(ctx, "a") // want `nothing shares this value, since each call of laravel.OnceFor makes a memo of its own: keep what it returns in a package variable, and call that`
+		_, err := (laravel.OnceFor[string, int](countFor))(ctx, "a") // want `nothing shares this value, since each call of laravel.OnceFor makes a memo of its own$`
+
+		return err
+	},
+	func(ctx context.Context) error {
+		n := 1
+		_, err := laravel.Once(func(ctx context.Context) (int, error) { // want `nothing shares this value, since each call of laravel.Once makes a memo of its own$`
+			_, err := count(ctx)
+
+			return n, err
+		})(ctx)
 
 		return err
 	},

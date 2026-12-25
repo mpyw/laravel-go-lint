@@ -637,6 +637,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"sync"
 	"time"
 
 	"go.laravel.com"
@@ -655,6 +656,7 @@ var (
 	_ context.Context
 	_ = fmt.Sprintf
 	_ = strconv.FormatInt
+	_ sync.Mutex
 	_ time.Duration
 	_ laravel.Options
 	_ queue.Options

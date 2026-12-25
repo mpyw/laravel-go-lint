@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -172,36 +173,48 @@ func TestAnUnknownTagIsPrinted(t *testing.T) {
 			}
 		})
 	}
+	for text, want := range map[string]string{
+		"usage: build <error> <fg=red>required</>":                 "usage: build <error> required\n",
+		`write <fg=NAME>, as in <fg=red>\<fg=red>x\</></>`:         "write <fg=NAME>, as in <fg=red>x</>\n",
+		"write <fg=green>Done</> for what <info>Done</info> is in": "write Done for what <info>Done</info> is in\n",
+	} {
+		if out := printed(func(c *console.Console) { c.Markup(text) }); out != want {
+			t.Errorf("Markup prints %q for %q, not %q", out, text, want)
+		}
+	}
 }
 
-// TestAnOperationOfAGoStatementDoesNotSuspend starts each workflow of package abandoned. One
-// of Cases gets past its go statement, though the operation there hasn't succeeded, and
-// one of Silent stops at the operation.
-func TestAnOperationOfAGoStatementDoesNotSuspend(t *testing.T) {
-	for _, cases := range []struct {
-		flows []any
-		went  bool
-	}{{abandoned.Cases, true}, {abandoned.Silent, false}} {
-		for _, flow := range cases.flows {
-			t.Run(reflect.TypeOf(flow).Name(), func(t *testing.T) {
-				handle := reflect.TypeOf(flow).Method(0).Func.Interface()
-				file, line := placeOf(handle)
-				if wants := wantsWithin(t, file, line); (len(wants) > 0) != cases.went {
-					t.Fatalf("the case has the wants %v", wants)
-				}
-				app, err := queueApp(laravel.Options{Workflows: []any{flow}})
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer func() { _ = app.Close() }()
-				abandoned.Went = false
-				if _, err := workflow.Start(app.Context(context.Background()), flow); err != nil {
-					t.Fatal(err)
-				}
-				if abandoned.Went != cases.went {
-					t.Errorf("Handle gets past the operation: %t, not %t", abandoned.Went, cases.went)
-				}
-			})
-		}
+// TestAnOperationOfAGoStatementIsNotTriedAgain runs each workflow of package abandoned. One
+// of Cases is completed with an operation that is still to be tried or to end, and none of
+// Silent is.
+func TestAnOperationOfAGoStatementIsNotTriedAgain(t *testing.T) {
+	for _, flow := range slices.Concat(abandoned.Cases, abandoned.Silent) {
+		typ := reflect.TypeOf(flow)
+		t.Run(typ.String(), func(t *testing.T) {
+			file, line := placeOf(typ.Method(0).Func.Interface())
+			wants := wantsWithin(t, file, line)
+			app, err := queueApp(laravel.Options{Workflows: []any{flow}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = app.Close() }()
+			ctx := app.Context(context.Background())
+			abandoned.Tried, abandoned.Notified = 0, 0
+			id, err := workflow.Start(ctx, flow)
+			if err != nil {
+				t.Fatal(err)
+			}
+			run, _, err := workflow.Find(ctx, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			pending := slices.ContainsFunc(run.Steps, func(s workflow.StepInfo) bool { return s.Status == workflow.Pending })
+			if lost := run.Status == workflow.Completed && pending; lost != (len(wants) > 0) {
+				t.Errorf("the run is %s with the steps %+v, and has the wants %v", run.Status, run.Steps, wants)
+			}
+			if tried := abandoned.Tried; tried > 0 && (run.Status != workflow.Completed || tried != 2 || abandoned.Notified != 1) {
+				t.Errorf("the run is %s, tried its step %d times, and notified %d times", run.Status, tried, abandoned.Notified)
+			}
+		})
 	}
 }

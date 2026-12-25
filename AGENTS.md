@@ -101,7 +101,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/queue/unread` | The check of the options, such as a `Backoff`, that do nothing for a job with a single try |
 | `internal/queue/repeat` | The check that a run of a workflow doesn't reach one name twice |
 | `internal/queue/outstanding` | The check that a workflow doesn't sleep without a name, or generate a token, while a task of `run.Go` is outstanding |
-| `internal/queue/bare` | The check of the operations of a run on a goroutine of a `go` statement or a `WaitGroup`, where the run can't suspend |
+| `internal/queue/bare` | The check of the operations that a workflow's `Handle` leaves to a goroutine of a `go` statement or a `WaitGroup`, and then does nothing more with the run, so that it is completed without them |
 | `internal/queue/callback` | The check that a callback of a chain or a batch has the method that its place calls |
 | `internal/queue/nested` | The check of the chains and the batches that are given where the queue takes none, or as a job |
 | `internal/queue/step` | The check that `workflow.CurrentStep` isn't given the run |

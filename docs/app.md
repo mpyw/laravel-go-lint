@@ -638,6 +638,8 @@ Only the first argument of a call without a key has a report. The attributes of 
 
 `laravel.Once` and `laravel.OnceFor` give a function that computes its value once in each request, job, or command. Each call of `Once` makes a memo of its own. A function that is called where it is made computes the value every time. The framework says nothing, so the report is in the analyzer's own words.
 
+Keep the function in a package variable when its value is the same for the whole request, job, or command, as below. The report doesn't say so, since that isn't always right. Every later call gets the value of the first, whatever its context holds, such as another user of `auth.WithUser`. When the value depends on a user, or on a variable of the function around it, keep a `laravel.OnceFor` in the package variable, and give it that value, such as the user's ID, as the key.
+
 <table>
 <thead>
 <tr><th>Code</th><th>Report</th></tr>
@@ -657,7 +659,7 @@ Only the first argument of a call without a key has a report. The attributes of 
 ```
 
 </td>
-<td><code>nothing shares this value, since each call of laravel.Once makes a memo of its own: keep what it returns in a package variable, and call that</code></td>
+<td><code>nothing shares this value, since each call of laravel.Once makes a memo of its own</code></td>
 </tr>
 </tbody>
 </table>
@@ -666,9 +668,9 @@ Only the first argument of a call without a key has a report. The attributes of 
 
 #### A write that other requests see
 
-An application has one `config.Config`, and a feature flag in a package variable is one too. A handler that writes to either changes what every request reads, and races with those that read it. The framework says nothing, so the reports are in the analyzer's own words.
+An application has one `config.Config`, and a feature flag in a package variable is one too. A handler that writes to either changes what every request reads, and may race with those that read it. The framework says nothing, so the reports are in the analyzer's own words.
 
-A write is reported in a function with a `*web.Request` parameter. To change a value for one request, change a copy.
+A write is reported in a function with a `*web.Request` parameter. To change a value for one request, change a copy. A value that comes from a variable of the function, such as the request, can't be set before the application starts, so the report then ends before the colon.
 
 <table>
 <thead>
@@ -702,7 +704,7 @@ A write is reported in a function with a `*web.Request` parameter. To change a v
 ```
 
 </td>
-<td><code>this changes search for every request, without a lock, since they all share the flag: call ForGuests where the flag is defined</code></td>
+<td><code>this changes search for every request, since they all share the flag: call ForGuests where the flag is defined</code></td>
 </tr>
 </tbody>
 </table>
@@ -1273,6 +1275,19 @@ cfg.App.Name = "Acme"
 </td>
 <td>Only a write that starts at <code>config.From</code> or <code>App.Config</code> is read.</td>
 </tr>
+<tr>
+<td>
+
+```go
+app, err := laravel.New(laravel.Options{})
+if err == nil {
+	app.Config().App.Name = "Acme"
+}
+```
+
+</td>
+<td>The handler makes this application, so no other request has its configuration. Only an application that a parameter, a field, or a package variable holds is read, and only the context of the request.</td>
+</tr>
 </tbody>
 </table>
 
@@ -1294,6 +1309,16 @@ c.Markup("usage: app greet <name>")
 
 </td>
 <td>Nothing closes the tag, so it may be meant as text.</td>
+</tr>
+<tr>
+<td>
+
+```go
+c.Markup("usage: build <error> <fg=red>required</>")
+```
+
+</td>
+<td>The <code>&lt;/&gt;</code> closes the last tag that is open, which is another one. A tag with a value for the reader to choose, such as <code>&lt;fg=COLOR&gt;</code>, isn't reported either.</td>
 </tr>
 <tr>
 <td>

@@ -1483,23 +1483,17 @@ control "a method expression of Exec without a program has one" internal/schedul
 control "any program of Exec is a command line" internal/schedule/program/program.go \
     's/ \|\| !isLine\(line\)//' \
     go test -count=1 ./schedule
-control "a program without a space is a command line" internal/schedule/program/program.go \
-    's/if !strings\.ContainsAny\(s, " \\t"\) \{/if false {/' \
-    go test -count=1 ./schedule
-control "a line without a path is a program" internal/schedule/program/program.go \
-    's/(ContainsAny\(s, `\/\\`\) \{\n\t+return )true/${1}false/' \
-    go test -count=1 ./schedule
 control "a first word with a path is a program's" internal/schedule/program/program.go \
-    's/if strings\.ContainsAny\(words\[0\], `\/\\`\) \{/if false {/' \
+    's/ \|\| strings\.ContainsAny\(words\[0\], `\/\\`\)//' \
     go test -count=1 ./schedule
 control "an interpreter is given any file" internal/schedule/program/program.go \
-    's/slices\.Contains\(extensions, path\.Ext\(words\[1\]\)\)/(len(extensions) > 0 || path.Ext(words[1]) == "")/' \
+    's/slices\.Contains\(scripts\[words\[0\]\], path\.Ext\(words\[1\]\)\)/(scripts[words[0]] != nil \&\& path.Ext(words[1]) != "")/' \
     go test -count=1 ./schedule
 control "an interpreter's script is a program's name" internal/schedule/program/program.go \
-    's/ok && slices\.Contains\(extensions/ok && !slices.Contains(extensions/' \
+    's/return slices\.Contains\(scripts\[words\[0\]\], path\.Ext\(words\[1\]\)\) \|\| /return path.Ext("") != "" || /' \
     go test -count=1 ./schedule
 control "an option after a word is part of a name" internal/schedule/program/program.go \
-    's/return slices\.ContainsFunc\(words\[1:\], isOption\)/return false/' \
+    's/ \|\| slices\.ContainsFunc\(words\[1:\], isOption\)//' \
     go test -count=1 ./schedule
 control "a number after a dash is an option" internal/schedule/program/program.go \
     's/unicode\.IsLetter\(\[\]rune\(name\)\[0\]\)/(unicode.IsLetter([]rune(name)[0]) || true)/' \
@@ -1511,22 +1505,52 @@ control "a dash alone is an option" internal/schedule/program/program.go \
     's/name != "" && //' \
     go test -count=1 ./schedule
 control "a line with a quote has a fix" internal/schedule/program/program.go \
-    's/ \|\| strings\.ContainsAny\(line, "[^\n]*\) \|\| strings\.Contains/ || strings.Contains/' \
+    's/case strings\.ContainsAny\(line, "[^\n]*~"\) \|\| /case /' \
     go test -count=1 ./schedule
 control "a variable of the environment is a program" internal/schedule/program/program.go \
-    's/ \|\| strings\.Contains\(words\[0\], "="\)//' \
-    go test -count=1 ./schedule
-control "a blank line has words" internal/schedule/program/program.go \
-    's/case len\(words\) == 0 \|\| /case /' \
+    's/isShell\(s\) \|\| variable\.MatchString\(words\[0\]\)/isShell(s)/' \
     go test -count=1 ./schedule
 control "a pipe is an argument" internal/schedule/program/program.go \
-    's/case strings\.ContainsAny\(line, "\|&;<>"\):/case false:/' \
+    's/case isShell\(line\):/case false:/' \
     go test -count=1 ./schedule
 control "a pipe with arguments is given to Shell" internal/schedule/program/program.go \
     's/if more \{\n\t+return ""\n\t+\}\n\n\t+return ": call/return ": call/' \
     go test -count=1 ./schedule
 control "the other arguments are left out of the fix" internal/schedule/program/program.go \
     's/words = append\(words, "\.\.\."\)/words = append(words)/' \
+    go test -count=1 ./schedule
+control "a program of one word is a command line" internal/schedule/program/program.go \
+    's/len\(words\) < 2 \|\| //' \
+    go test -count=1 ./schedule
+control "a tool with a command is a program's name" internal/schedule/program/program.go \
+    's/ \|\| slices\.Contains\(tools, words\[0\]\)//' \
+    go test -count=1 ./schedule
+control "a pipe is part of a name" internal/schedule/program/program.go \
+    's/isKnown\(words\) \|\| isShell\(s\) \|\| /isKnown(words) || /' \
+    go test -count=1 ./schedule
+control "an && is part of a name" internal/schedule/program/program.go \
+    's/ \|\| strings\.Contains\(s, "&&"\)//' \
+    go test -count=1 ./schedule
+control "an & makes a command line" internal/schedule/program/program.go \
+    's/strings\.Contains\(s, "&&"\)/strings.Contains(s, "\&")/' \
+    go test -count=1 ./schedule
+control "a variable before a program is an argument" internal/schedule/program/program.go \
+    's/~"\) \|\| variable\.MatchString\(words\[0\]\):/~"):/' \
+    go test -count=1 ./schedule
+control "a line with a semicolon has a fix" internal/schedule/program/program.go \
+    's/case strings\.ContainsAny\(line, "&;"\) \|\| /case /' \
+    go test -count=1 ./schedule
+control "a program whose name may hold a space has a fix" internal/schedule/program/program.go \
+    's/ \|\| !isKnown\(words\) && [^\n]*:\n/:\n/' \
+    go test -count=1 ./schedule
+control "a tool's command has no fix" internal/schedule/program/program.go \
+    's/!isKnown\(words\) && !isOption/!isOption/' \
+    go test -count=1 ./schedule
+control "a program before an option may hold a space" internal/schedule/program/program.go \
+    's/ && !isOption\(words\[1\]\)//' \
+    go test -count=1 ./schedule
+control "a program before a path may hold a space" internal/schedule/program/program.go \
+    's/ && words\[1\]\[0\] != [^:]*:/:/' \
     go test -count=1 ./schedule
 control "the functions of any package named task are read" internal/schedule/task/task.go \
     's/switch fn\.FullName\(\) \{/switch pkgPath + "." + fn.Name() {/' \
@@ -6568,22 +6592,100 @@ control "a read of an inbox with a timeout on another goroutine suspends the run
     's/\t"\(\*" \+ workflow \+ "\.Inbox\[T\]\)\.NextWithin": +\w+,\n//' \
     go test -count=1 ./workflow
 control "a wait for a task on another goroutine suspends the run" internal/queue/bare/bare.go \
-    's/\t"\(\*" \+ workflow \+ "\.Task\[T\]\)\.Wait": +\w+,\n//' \
+    's/\twait: +call,\n//' \
     go test -count=1 ./workflow
 control "a literal in a goroutine runs on it" internal/queue/bare/bare.go \
-    's/case \*ast\.FuncLit, \*ast\.GoStmt:/case *ast.GoStmt:/' \
-    go test -count=1 ./workflow
-control "a goroutine in a goroutine is read twice" internal/queue/bare/bare.go \
-    's/case \*ast\.FuncLit, \*ast\.GoStmt:/case *ast.FuncLit:/' \
+    's/if !started\(info, c\) \{/if false {/' \
     go test -count=1 ./workflow
 control "an operation that go starts itself runs in Handle" internal/queue/bare/bare.go \
-    's/check\(pass, n\.Call\)\n//' \
+    's/if c\.ParentEdgeKind\(\) == edge\.GoStmt_Call \{/if false {/' \
     go test -count=1 ./workflow
 control "a WaitGroup runs its function in Handle" internal/queue/bare/bare.go \
     's/"\(\*sync\.WaitGroup\)\.Go"/""/' \
     go test -count=1 ./workflow
-control "a call of no function is an operation" internal/queue/bare/bare.go \
-    's/if fn == nil \{\n\t+return\n\t+\}\n\t+if instead/if instead/' \
+control "a Handle that goes on with the run leaves an operation" internal/queue/bare/bare.go \
+    's/last > op\.from/last > op.from \&\& false/' \
+    go test -count=1 ./workflow
+control "a loop never comes back to what is before" internal/queue/bare/bare.go \
+    's/if from != token\.NoPos \{/if false {/' \
+    go test -count=1 ./workflow
+control "a loop of Handle runs on another goroutine" internal/queue/bare/bare.go \
+    's/if from != token\.NoPos \{/if true {/' \
+    go test -count=1 ./workflow
+control "a deferred operation is reached where it stands" internal/queue/bare/bare.go \
+    's/case \*ast\.DeferStmt:\n\t+return token\.NoPos, false\n//' \
+    go test -count=1 ./workflow
+control "a goto goes nowhere" internal/queue/bare/bare.go \
+    's/branch\.Tok == token\.GOTO/branch.Tok == token.FALLTHROUGH/' \
+    go test -count=1 ./workflow
+control "any label is a goto's" internal/queue/bare/bare.go \
+    's/branch\.Tok == token\.GOTO/branch.Tok != token.FALLTHROUGH/' \
+    go test -count=1 ./workflow
+control "a function that is given the run does nothing with it" internal/queue/bare/bare.go \
+    's/(calledOn\(c\)\n\t+if !ok \{\n\t+)return nil/${1}continue/' \
+    go test -count=1 ./workflow
+control "a type argument hides an operation" internal/queue/bare/bare.go \
+    's/c\.ParentEdgeKind\(\) == edge\.IndexExpr_X/false/' \
+    go test -count=1 ./workflow
+control "a task in a list is dropped" internal/queue/bare/bare.go \
+    's/(held\(info, made\)\n\t+)if !ok \{/${1}if !ok \&\& false {/' \
+    go test -count=1 ./workflow
+control "a task that is dropped may be anywhere" internal/queue/bare/bare.go \
+    's/case \*ast\.ExprStmt:\n\t+return nil, true\n//' \
+    go test -count=1 ./workflow
+control "an inbox beside another value is held alone" internal/queue/bare/bare.go \
+    's/ && len\(parent\.Lhs\) == 1//' \
+    go test -count=1 ./workflow
+control "an inbox in a variable of before is dropped" internal/queue/bare/bare.go \
+    's/info\.Defs\[id\] != nil && //' \
+    go test -count=1 ./workflow
+control "a dropped task has a variable" internal/queue/bare/bare.go \
+    's/if v != nil \{/if true {/' \
+    go test -count=1 ./workflow
+control "a call that gives a step its arguments has options" internal/queue/bare/bare.go \
+    's/len\(call\.Args\) < 2/false/' \
+    go test -count=1 ./workflow
+control "a list of options is a call" internal/queue/bare/bare.go \
+    's/(option\)\.\(\*ast\.CallExpr\)\n\t+)if !ok \{\n\t+return true\n\t+\}\n/${1}_ = ok\n/' \
+    go test -count=1 ./workflow
+control "an option of a variable has a name" internal/queue/bare/bare.go \
+    's/fn == nil \|\| fn\.FullName\(\) != workflow\+"\.Backoff"/fn.FullName() != workflow+".Backoff"/' \
+    go test -count=1 ./workflow
+control "a step with a backoff is tried once" internal/queue/bare/bare.go \
+    's/fn\.FullName\(\) != workflow\+"\.Backoff" && //' \
+    go test -count=1 ./workflow
+control "a step with a timeout is tried once" internal/queue/bare/bare.go \
+    's/ && fn\.FullName\(\) != workflow\+"\.Timeout"//' \
+    go test -count=1 ./workflow
+control "a step that is tried once suspends the run" internal/queue/bare/bare.go \
+    's/suspending\[name\] == step && !triedAgain\(info, call\), //' \
+    go test -count=1 ./workflow
+control "a wait for a task that is tried once suspends the run" internal/queue/bare/bare.go \
+    's/name == wait && !again:/name == wait \&\& !again \&\& false:/' \
+    go test -count=1 ./workflow
+control "a function that Handle calls runs on another goroutine" internal/queue/bare/bare.go \
+    's/return c\.Parent\(\)\.ParentEdgeKind\(\) == edge\.GoStmt_Call/return true/' \
+    go test -count=1 ./workflow
+control "any function starts a goroutine" internal/queue/bare/bare.go \
+    's/return fn != nil && fn\.FullName\(\) == "\(\*sync\.WaitGroup\)\.Go"/return fn != nil/' \
+    go test -count=1 ./workflow
+control "a function in a variable has a name" internal/queue/bare/bare.go \
+    's/return fn != nil && fn\.FullName/return fn.FullName/' \
+    go test -count=1 ./workflow
+control "a function in parentheses is no goroutine's" internal/queue/bare/bare.go \
+    's/c = c\.UnparenEnclosing\(\)\n\tswitch/switch/' \
+    go test -count=1 ./workflow
+control "a function named Handle is a method" internal/queue/bare/bare.go \
+    's/fd\.Recv == nil \|\| //' \
+    go test -count=1 ./workflow
+control "any method is a Handle" internal/queue/bare/bare.go \
+    's/fd\.Recv == nil \|\| fd\.Name\.Name != jobtype\.Handle/fd.Recv == nil/' \
+    go test -count=1 ./workflow
+control "any Handle is a workflow's" internal/queue/bare/bare.go \
+    's/!jobtype\.IsWorkflow\(handle\.Signature\(\)\.Recv\(\)\.Type\(\)\) \|\| //' \
+    go test -count=1 ./workflow
+control "a Handle that another calls ends the run" internal/queue/bare/bare.go \
+    's/ \|\| jobtype\.Called\(pass, handle\)//' \
     go test -count=1 ./workflow
 # A job or a workflow in a form that the application doesn't know, both analyzers.
 control "what a package dispatches isn't a fact" internal/queue/known/known.go \
@@ -8342,7 +8444,7 @@ control "a test's write is a request's" internal/app/shared/shared.go \
     's/ \|\| strings\.HasSuffix\(pass[^\n]*"_test\.go"\)/ || strings.HasSuffix("", "_")/' \
     go test -count=1 ./sharedwrite
 control "a function literal serves no request" internal/app/shared/shared.go \
-    's/case \*ast\.FuncLit:\n\t+sig = info\.TypeOf\(f\)\n//' \
+    's/case \*ast\.FuncLit:\n\t+t = info\.TypeOf\(f\)\n//' \
     go test -count=1 ./sharedwrite
 control "a request of net/http is web's" internal/app/shared/shared.go \
     's/ && named\.Obj\(\)\.Pkg\(\)\.Path\(\) == "go\.laravel\.com\/web"//' \
@@ -8351,19 +8453,19 @@ control "a request under an alias is none" internal/app/shared/shared.go \
     's/types\.Unalias\(p\.Elem\(\)\)\.\(/p.Elem().(/' \
     go test -count=1 ./sharedwrite
 control "a counter of the Config is its own" internal/app/shared/shared.go \
-    's/write\(pass, n\.X\)/_ = n/' \
+    's/write\(pass, stack, n\.X, nil\)/_ = n/' \
     go test -count=1 ./sharedwrite
 control "an element of the Config is a copy" internal/app/shared/shared.go \
-    's/case \*ast\.IndexExpr:\n\t+e = x\.X\n//' \
+    's/case \*ast\.IndexExpr:\n\t+e = x\.X\n\t+values = [^\n]*\n//' \
     go test -count=1 ./sharedwrite
 control "a Config behind a pointer is a copy" internal/app/shared/shared.go \
     's/case \*ast\.StarExpr:\n\t+e = x\.X\n//' \
     go test -count=1 ./sharedwrite
 control "the application's Config is a request's own" internal/app/shared/shared.go \
-    's/ \|\| name == appConfig//' \
+    's/case appConfig:/case "":/' \
     go test -count=1 ./sharedwrite
 control "the context's Config is a request's own" internal/app/shared/shared.go \
-    's/name == configFrom \|\| //' \
+    's/case configFrom:/case "":/' \
     go test -count=1 ./sharedwrite
 control "a call through a variable has a name" internal/app/shared/shared.go \
     's/if fn == nil \{\n\t+return ""\n\t+\}\n//' \
@@ -8383,35 +8485,80 @@ control "an alias of a flag's type is a variable" internal/app/shared/shared.go 
 control "any call that gives a flag gives a shared one" internal/app/shared/shared.go \
     's/if name := nameOf\(info, x\); name != before && name != guests \{\n\t+return nil\n\t+\}\n//' \
     go test -count=1 ./sharedwrite
+control "a handler's own application is every request's" internal/app/shared/shared.go \
+    's/(case appConfig:\n[^\n]*\n\t+)return lasts\([^\n]*/${1}return true/' \
+    go test -count=1 ./sharedwrite
+control "a parameter that changes is what was given" internal/app/shared/shared.go \
+    's/return !variable\.Changed\(info, n, v\)/return !variable.Changed(info, n, v) || true/' \
+    go test -count=1 ./sharedwrite
+control "the parameters around a handler are its own" internal/app/shared/shared.go \
+    's/\(outermost \|\| serves/(outermost \&\& false || serves/' \
+    go test -count=1 ./sharedwrite
+control "a request of a handler that a function gives is another" internal/app/shared/shared.go \
+    's/ \|\| serves\(info, n\)\) && /) \&\& /' \
+    go test -count=1 ./sharedwrite
+control "a parameter of any function is what a request shares" internal/app/shared/shared.go \
+    's/\(outermost \|\| serves\(info, n\)\)/(outermost || true)/' \
+    go test -count=1 ./sharedwrite
+control "a field holds an application of its own" internal/app/shared/shared.go \
+    's/if info\.Selections\[x\] != nil \{/if false {/' \
+    go test -count=1 ./sharedwrite
+control "a package variable holds an application of its own" internal/app/shared/shared.go \
+    's/if v\.Parent\(\) == v\.Pkg\(\)\.Scope\(\) \{/if false {/' \
+    go test -count=1 ./sharedwrite
+control "a type is a variable that lasts" internal/app/shared/shared.go \
+    's/if v == nil \{\n\t+return false\n\t+\}\n//' \
+    go test -count=1 ./sharedwrite
+control "the context of a request is another's" internal/app/shared/shared.go \
+    's/sel\.Sel\.Name == "Context"/false/' \
+    go test -count=1 ./sharedwrite
+control "any method of what lasts gives the request's context" internal/app/shared/shared.go \
+    's/ && sel\.Sel\.Name == "Context"//' \
+    go test -count=1 ./sharedwrite
+control "a context that is made of an argument is the request's" internal/app/shared/shared.go \
+    's/ok && len\(c\.Args\) == 0/ok/' \
+    go test -count=1 ./sharedwrite
+control "a value of a request is known before the start" internal/app/shared/shared.go \
+    's/if usesLocal\(pass\.TypesInfo, values\) \{/if false {/' \
+    go test -count=1 ./sharedwrite
+control "a key of a request is known before the start" internal/app/shared/shared.go \
+    's/\t+values = append\(slices\.Clip\(values\), x\.Index\)\n//' \
+    go test -count=1 ./sharedwrite
+control "a hook of a request is known where the flag is defined" internal/app/shared/shared.go \
+    's/if usesLocal\(pass\.TypesInfo, call\.Args\) \{/if false {/' \
+    go test -count=1 ./sharedwrite
+control "a value's own variable is the function's" internal/app/shared/shared.go \
+    's/ && \(obj\.Pos\(\) < e\.Pos\(\) \|\| e\.End\(\) <= obj\.Pos\(\)\)//' \
+    go test -count=1 ./sharedwrite
+control "a field of a package variable is the function's" internal/app/shared/shared.go \
+    's/ && obj\.Parent\(\) != nil//' \
+    go test -count=1 ./sharedwrite
+control "the name of a package is the function's" internal/app/shared/shared.go \
+    's/!ok && obj != nil/(ok || !ok) \&\& obj != nil/' \
+    go test -count=1 ./sharedwrite
 control "Markup has a style called info" internal/app/markup/markup.go \
     's/\t"info": +"<fg=green>",\n//' \
     go test -count=1 ./consolemarkup
-control "a tag that nothing closes is meant as one" internal/app/markup/markup.go \
-    's/ && \(strings\.Contains\(rest, "<\/"\+tag\+">"\) \|\| strings\.Contains\(rest, "<\/>"\)\)//' \
-    go test -count=1 ./consolemarkup
 control "a style's own closing tag closes nothing" internal/app/markup/markup.go \
-    's/strings\.Contains\(rest, "<\/"\+tag\+">"\) \|\| //' \
+    's/if t\.name == "\/"\+o\.name \{/if false {/' \
     go test -count=1 ./consolemarkup
 control "an empty closing tag closes no style" internal/app/markup/markup.go \
-    's/ \|\| strings\.Contains\(rest, "<\/>"\)\)/)/' \
+    's/closed\(open\[len\(open\)-1\]\)\n//' \
     go test -count=1 ./consolemarkup
 control "an escaped tag is read" internal/app/markup/markup.go \
     's/i\+\+\n\n\t+continue/continue/' \
     go test -count=1 ./consolemarkup
 control "a tag without an end is read" internal/app/markup/markup.go \
-    's/if end < 0 \{\n\t+return ""\n\t+\}\n//' \
+    's/if end < 0 \{\n\t+break\n\t+\}\n//' \
     go test -count=1 ./consolemarkup
 control "a tag inside a tag is read" internal/app/markup/markup.go \
     's/\t\ti \+= end\n//' \
     go test -count=1 ./consolemarkup
 control "any tag is meant as a style" internal/app/markup/markup.go \
-    's/slices\.ContainsFunc\(attributes, isStyle\) && //' \
-    go test -count=1 ./consolemarkup
-control "a style that nothing closes is meant as a tag" internal/app/markup/markup.go \
-    's/ && strings\.Contains\(rest, "<\/"\) && / && /' \
+    's/!slices\.ContainsFunc\(attributes, isStyle\) \|\| //' \
     go test -count=1 ./consolemarkup
 control "Markup takes no tag" internal/app/markup/markup.go \
-    's/ && !taken\(attributes\)//' \
+    's/ \|\| taken\(attributes\)//' \
     go test -count=1 ./consolemarkup
 control "a key may be given twice" internal/app/markup/markup.go \
     's/seen\[key\] \|\| !known/!known/' \
@@ -8451,6 +8598,33 @@ control "a color without a dash has a shade" internal/app/markup/markup.go \
     go test -count=1 ./consolemarkup
 control "Line reads markup" internal/app/markup/markup.go \
     's/fn == nil \|\| fn\.FullName\(\) != markup/fn == nil/' \
+    go test -count=1 ./consolemarkup
+control "a </> closes the first tag" internal/app/markup/markup.go \
+    's/closed\(open\[len\(open\)-1\]\)/closed(open[0])/' \
+    go test -count=1 ./consolemarkup
+control "a tag that is closed stays open" internal/app/markup/markup.go \
+    's/\t+open = open\[:len\(open\)-1\]\n//' \
+    go test -count=1 ./consolemarkup
+control "a </> alone closes a tag" internal/app/markup/markup.go \
+    's/if len\(open\) > 0 \{/if true {/' \
+    go test -count=1 ./consolemarkup
+control "a closing tag of another name opens nothing" internal/app/markup/markup.go \
+    's/\t\topen = append\(open, t\)/\t\tif !strings.HasPrefix(t.name, "\/") {\n\t\t\topen = append(open, t)\n\t\t}/' \
+    go test -count=1 ./consolemarkup
+control "any closing tag is a tag's own" internal/app/markup/markup.go \
+    's/if t\.name == "\/"\+o\.name \{/if strings.HasPrefix(t.name, "\/") {/' \
+    go test -count=1 ./consolemarkup
+control "the last tag is reported" internal/app/markup/markup.go \
+    's/t\.at < first/(t.at < first || true)/' \
+    go test -count=1 ./consolemarkup
+control "a tag that Markup knows takes a report back" internal/app/markup/markup.go \
+    's/w != "" && t\.at < first/t.at < first/' \
+    go test -count=1 ./consolemarkup
+control "a color for the reader to choose is a mistake" internal/app/markup/markup.go \
+    's/ \|\| slices\.ContainsFunc\(attributes, isPlaceholder\)//' \
+    go test -count=1 ./consolemarkup
+control "a word without a value is one to choose" internal/app/markup/markup.go \
+    's/return ok && !strings/return (ok || true) \&\& !strings/' \
     go test -count=1 ./consolemarkup
 control "the framework's options differ from the analyzer's" internal/app/markup/markup.go \
     's/"blink", "reverse"/"reverse"/' \

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -48,10 +49,26 @@ func Run(pass *analysis.Pass) {
 	})
 }
 
+// A tag is one that text opens, with where it stands.
+type tag struct {
+	at   int
+	name string
+}
+
 // printed is the report of the first tag of text that is meant as one and prints as
-// text, or "". It reads the tags as render does (console/markup.go:80-160): a backslash
-// keeps the next < or \ from being read.
+// text, or "". A tag is meant as one when text closes it, with the </> that render pairs
+// with it, or with a closing tag of its own name. One that nothing closes may be meant as
+// text, as in <name>. It reads the tags as render does (console/markup.go:80-160): a
+// backslash keeps the next < or \ from being read, a </> closes the last tag that is open,
+// and any other tag opens one, whether it is known or not, </info> too.
 func printed(text string) string {
+	first, words := len(text), ""
+	closed := func(t tag) {
+		if w := unknown(t.name); w != "" && t.at < first {
+			first, words = t.at, w
+		}
+	}
+	var open []tag
 	for i := 0; i < len(text); i++ {
 		if text[i] == '\\' && i+1 < len(text) && (text[i+1] == '\\' || text[i+1] == '<') {
 			i++
@@ -63,25 +80,53 @@ func printed(text string) string {
 		}
 		end := strings.IndexByte(text[i:], '>')
 		if end < 0 {
-			return ""
+			break
 		}
-		tag, rest := text[i+1:i+end], text[i+end+1:]
+		t := tag{i, text[i+1 : i+end]}
 		i += end
-		// A tag that nothing closes may be meant as text, as in <name>.
-		if style, ok := styles[tag]; ok && (strings.Contains(rest, "</"+tag+">") || strings.Contains(rest, "</>")) {
-			return "Markup prints <" + tag + "> as text, since it has no style of that name: write " + style + " before the text and </> after it"
-		}
-		if attributes := strings.Split(tag, ";"); slices.ContainsFunc(attributes, isStyle) && strings.Contains(rest, "</") && !taken(attributes) {
-			cause := "it gives one key twice"
-			if at := slices.IndexFunc(attributes, func(a string) bool { return !known(a) }); at >= 0 {
-				cause = "it doesn't know " + attributes[at]
+		if t.name == "/" {
+			if len(open) > 0 {
+				closed(open[len(open)-1])
+				open = open[:len(open)-1]
 			}
 
-			return "Markup prints <" + tag + "> as text, since " + cause
+			continue
 		}
+		for _, o := range open {
+			if t.name == "/"+o.name {
+				closed(o)
+			}
+		}
+		open = append(open, t)
 	}
 
-	return ""
+	return words
+}
+
+// unknown is the report of a tag that Markup doesn't know, though it is one of Laravel's
+// styles or has a key of Markup's, or "".
+func unknown(name string) string {
+	if style, ok := styles[name]; ok {
+		return "Markup prints <" + name + "> as text, since it has no style of that name: write " + style + " before the text and </> after it"
+	}
+	attributes := strings.Split(name, ";")
+	if !slices.ContainsFunc(attributes, isStyle) || slices.ContainsFunc(attributes, isPlaceholder) || taken(attributes) {
+		return ""
+	}
+	cause := "it gives one key twice"
+	if at := slices.IndexFunc(attributes, func(a string) bool { return !known(a) }); at >= 0 {
+		cause = "it doesn't know " + attributes[at]
+	}
+
+	return "Markup prints <" + name + "> as text, since " + cause
+}
+
+// isPlaceholder reports whether an attribute's value stands for one that the reader is to
+// choose, as in fg=COLOR or fg=..., so that the tag may be there to be read.
+func isPlaceholder(attribute string) bool {
+	_, value, ok := strings.Cut(attribute, "=")
+
+	return ok && !strings.ContainsFunc(value, unicode.IsLower)
 }
 
 // isStyle reports whether an attribute of a tag has a key of Markup's.

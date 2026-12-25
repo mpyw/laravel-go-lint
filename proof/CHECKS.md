@@ -36,7 +36,7 @@ Some analyzers use other words:
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
-| `workflow`, on an operation of another goroutine | `Handle` goes on, without a message |
+| `workflow`, on an operation of another goroutine | `Handle` returns, and the run is completed, without a message |
 | `oncevalue` | The value is computed again, without a message |
 | `sharedwrite` | The other requests read what was written, without a message |
 | `consolemarkup` | The framework prints the tag, without a message |
@@ -142,7 +142,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family X.
 | [Keys and values](../testdata/app/paired) | The oracle gives each case to a context and to a span, and reads their values. Each case with a report must have a `!BADKEY`, and each without one must not. |
 | [Memoized functions](../testdata/app/memo) | The oracle asks twice for each value in one unit of work. One with a report must be computed twice, and each other one once. |
 | [Writes of a request](../testdata/app/serving) | The oracle serves a request with each case with a report. The next request must see the write. |
-| [Markup](../testdata/app/marked) | The oracle prints each text with a report. The tag that the report names must be in what is printed. |
+| [Markup](../testdata/app/marked) | The oracle prints each text with a report. The tag that the report names must be in what is printed. Three texts without a report must print as they are meant to. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
@@ -233,7 +233,7 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | [`workflow.CurrentStep`](../testdata/queue/instep) | The oracle runs each workflow. The run must fail with the words of the report, and complete in a case without one. |
 | [Tags of a workflow's model](../testdata/queue/wholemodel) | The oracle changes the row of a user that a workflow and a job hold. The workflow must read the old name, and the job the new one. |
 | [Sleeps and tokens beside a task](../testdata/queue/concurrent) | The oracle runs each workflow. The run must fail with the words of the report, whole, and not for a task in a case without one. |
-| [Operations on another goroutine](../testdata/queue/abandoned) | The oracle starts each workflow. One with a report must get past the operation, and each other one must stop at it. |
+| [Operations on another goroutine](../testdata/queue/abandoned) | The oracle runs each workflow. One with a report must be completed with an operation that is still pending, and no other one may be. Where a step fails once, it must be tried twice, and the step after it must run once. |
 | Forms that the application doesn't know, of [jobs](../testdata/queue/unknown) and [workflows](../testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
 | [Options that a single try ignores](../testdata/queue/unread) | The oracle runs a worker on each job, which fails. One with a report must run once, and each other one again. |

@@ -8,6 +8,7 @@ import (
 	"go/ast"
 	"go/types"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -33,6 +34,13 @@ var scripts = map[string][]string{
 	"ruby":    {".rb"},
 	"sh":      {".sh"},
 }
+
+// tools are programs that take a command as their first argument, and whose names are no
+// words that the name of another program may start with.
+var tools = []string{"composer", "git", "npm", "npx", "php", "pnpm", "yarn"}
+
+// variable is a variable of the environment, as a shell takes it before a program.
+var variable = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
 
 // Run reports each call of Exec whose program is certain to be a command line.
 func Run(pass *analysis.Pass) {
@@ -66,25 +74,27 @@ func isMethodExpression(info *types.Info, call *ast.CallExpr) bool {
 }
 
 // isLine reports whether s is certain to be a command line, and not the name of a
-// program that holds a space: a name without a path, a first word without a path that
-// an option follows, or an interpreter that a script follows.
+// program that holds a space, such as "My Tool.exe" or "My Apps/tool". Its first word has
+// no path, and more words follow, one of which is an option, or it has what only a shell
+// reads, or it starts with a variable, an interpreter and its script, or a known tool.
 func isLine(s string) bool {
-	if !strings.ContainsAny(s, " \t") {
-		return false
-	}
-	if !strings.ContainsAny(s, `/\`) {
-		return true
-	}
-	// A first word without a path has a word after it, which holds the path.
 	words := strings.Fields(s)
-	if strings.ContainsAny(words[0], `/\`) {
+	if len(words) < 2 || strings.ContainsAny(words[0], `/\`) {
 		return false
-	}
-	if extensions, ok := scripts[words[0]]; ok && slices.Contains(extensions, path.Ext(words[1])) {
-		return true
 	}
 
-	return slices.ContainsFunc(words[1:], isOption)
+	return isKnown(words) || isShell(s) || variable.MatchString(words[0]) || slices.ContainsFunc(words[1:], isOption)
+}
+
+// isKnown reports whether words start with an interpreter and its script, or with a tool.
+func isKnown(words []string) bool {
+	return slices.Contains(scripts[words[0]], path.Ext(words[1])) || slices.Contains(tools, words[0])
+}
+
+// isShell reports whether s has what only a shell reads, and hardly any file's name holds:
+// a pipe, a redirect, a quote, a *, or an &&. A name may hold an &, a ;, or an '.
+func isShell(s string) bool {
+	return strings.ContainsAny(s, `|<>"*`) || strings.Contains(s, "&&")
 }
 
 // isOption reports whether a word is an option, such as -v or --force.
@@ -95,18 +105,21 @@ func isOption(word string) bool {
 }
 
 // fix is what follows the cause: the call to write, or nothing when none is certain, as
-// for a line with a quote or a variable, which only a shell reads.
+// for a line with a quote or a variable, which only a shell reads, and for one whose
+// program may be more than its first word, as in "My Tool.exe --all".
 func fix(line string, more bool) string {
 	words := strings.Fields(line)
 	switch {
-	case len(words) == 0 || strings.ContainsAny(line, "'\"\\$`*?~") || strings.Contains(words[0], "="):
+	case strings.ContainsAny(line, "'\"\\$`*?~") || variable.MatchString(words[0]):
 		return ""
-	case strings.ContainsAny(line, "|&;<>"):
+	case isShell(line):
 		if more {
 			return ""
 		}
 
 		return ": call Shell with it"
+	case strings.ContainsAny(line, "&;") || !isKnown(words) && !isOption(words[1]) && words[1][0] != '/':
+		return ""
 	}
 	for i, w := range words {
 		words[i] = strconv.Quote(w)

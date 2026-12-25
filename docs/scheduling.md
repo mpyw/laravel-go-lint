@@ -270,7 +270,7 @@ Two mistakes pass `Check`, so the application boots, and the task does nothing. 
 
 A day that no year has, such as February 30, is never due. `schedule:list` shows that the task has no next run, and nothing else says so. The day of the month and the month must both match, unless the day of the week is restricted too.
 
-`Exec` takes its first argument as the name of a program, and runs it without a shell. A whole command line is the name of no program, so each run fails.
+`Exec` takes its first argument as the name of a program, and runs it without a shell. A whole command line is the name of no program, so each run fails. A name may hold a space, so a line is reported only when it has what a name hardly has: an option, a script after its interpreter, a pipe or another character of a shell, a variable such as `TZ=UTC` at its start, or a tool at its start, such as `git` or `php`.
 
 <table>
 <thead>
@@ -824,7 +824,17 @@ s.Exec("/opt/My App/bin/tool")
 ```
 
 </td>
-<td>This may be the path of a program. With a path in its first word, a line is reported only for an interpreter and its script, as in <code>node scripts/report.js</code>, or when the first word has no path and an option follows.</td>
+<td>This may be the path of a program. A line whose first word has a path is never reported.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Exec("My Tool.exe", "--all")
+```
+
+</td>
+<td>A program's name may hold a space.</td>
 </tr>
 </tbody>
 </table>

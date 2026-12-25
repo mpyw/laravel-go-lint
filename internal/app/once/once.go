@@ -1,6 +1,9 @@
 // Package once reports a laravel.Once or laravel.OnceFor whose function is called where it
 // is made. Each call of Once makes a memo of its own (once.go:34-43, :53-58), so nothing
-// finds the value again. Line numbers are those of go.laravel.com v0.5.0.
+// finds the value again. The report gives no fix: a memo in a package variable can't use a
+// variable of the function around it, and it gives the first caller's value to every later
+// one of the unit of work, such as another user's that auth.WithUser put in the context
+// (auth/auth.go:198). Line numbers are those of go.laravel.com v0.5.0.
 package once
 
 import (
@@ -34,7 +37,7 @@ func Run(pass *analysis.Pass) {
 			return
 		}
 		if name := makers[fn.FullName()]; name != "" {
-			pass.ReportRangef(made, "nothing shares this value, since each call of laravel.%s makes a memo of its own: keep what it returns in a package variable, and call that", name)
+			pass.ReportRangef(made, "nothing shares this value, since each call of laravel.%s makes a memo of its own", name)
 		}
 	})
 }

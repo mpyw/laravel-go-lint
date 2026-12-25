@@ -1,8 +1,8 @@
 // Package sharedwrite defines an analyzer that reports writes, made while a request is
 // served, to what every request shares: the Config of config.From, and a feature flag
-// that a package variable holds, through Before and ForGuests. The write is a data race,
-// and it changes what the other requests see. The framework says nothing, so the reports
-// are in words of ours.
+// that a package variable holds, through Before and ForGuests. The write
+// changes what the other requests see. The framework says nothing, so the reports are in
+// words of ours.
 package sharedwrite
 
 import (
