@@ -26,6 +26,18 @@ type secret string
 
 type password = string
 
+type hidden = secret
+
+// guarded keeps itself out of the logs, which a string doesn't.
+type guarded string
+
+func (guarded) String() string { return "***" }
+
+// wiped has a method of its pointer.
+type wiped string
+
+func (w *wiped) wipe() { *w = "" }
+
 type email string
 
 type slug struct{ Text string }
@@ -64,6 +76,10 @@ type post struct {
 	Photo   *web.Upload                  `json:"photo"`
 	Words   []secret                     `json:"words"`
 	Late    validation.Sometimes[*int]   `json:"late"`
+	Hidden  hidden                       `json:"hidden"`
+	Guarded guarded                      `json:"guarded"`
+	Wiped   wiped                        `json:"wiped"`
+	Some    validation.Sometimes[secret] `json:"some"`
 }
 
 // made returns a form with a value in every field that fits its type.
@@ -76,6 +92,7 @@ func made() post {
 		Amount: numeric.MustParse("1.5"), Active: true, At: time.Now(), Due: date.Date{Year: 2026, Month: 1, Day: 2},
 		Slug: slug{"a"}, Tags: []string{"a@b.com"}, Numbers: []int{1}, Meta: map[string]string{"a": "x"},
 		Address: address{City: "x"}, Extra: "x@y.co", Late: validation.Sometimes[*int]{Value: &one, Present: true},
+		Hidden: word, Guarded: "abcdefgh", Wiped: "abcdefgh", Some: validation.Sometimes[secret]{Value: word, Present: true},
 	}
 }
 
@@ -232,12 +249,32 @@ var Passwords = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Opt, rule.Password.Min(3).Letters().Message("No."))) // want `^rule\.Password on untext\.post\.opt fails for every value, since it checks a string exactly, not untext\.secret: declare Opt as string$`
+			rule.Field(&f.Opt, rule.Password.Min(3).Letters().Message("No."))) // want `^rule\.Password on untext\.post\.opt fails for every value: it checks a string exactly, not untext\.secret$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
 			rule.Field(&f.Age, rule.Password)) // want `^rule\.Password on untext\.post\.age fails for every value: it checks text, not int$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Hidden, rule.Password)) // want `not untext\.secret: declare Hidden as string$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Guarded, rule.Password)) // want `^rule\.Password on untext\.post\.guarded fails for every value: it checks a string exactly, not untext\.guarded$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Wiped, rule.Password)) // want `every value: it checks a string exactly, not untext\.wiped$`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Some, rule.Password)) // want `every value: it checks a string exactly, not untext\.secret$`
 	},
 }
 

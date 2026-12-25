@@ -1,8 +1,8 @@
-// Package custom holds the cases of a form's own rules whose Implicit or Bail
-// method validation never calls, since it has a pointer receiver and the rule is
-// a value, or another signature. The framework says nothing, so the wants are in
-// our words. The oracle runs each case: it must fail only as its rules do
-// without the method that the want names.
+// Package custom holds the cases of a form's own rules whose Implicit method
+// validation never calls, since it has a pointer receiver and the rule is a
+// value, or another signature. The framework says nothing, so the wants are in
+// our words. The oracle runs each case: a rule whose want names its method
+// doesn't run on a blank field.
 package custom
 
 import (
@@ -46,7 +46,68 @@ type flag bool
 
 type named struct{ failing }
 
-func (named) Bail() flag { return true }
+func (named) Implicit() flag { return true }
+
+type halted struct{ failing }
+
+func (halted) Bail() error { return nil }
+
+// quit would run on a blank field as a pointer, but for its Bail, which turns it off.
+type quit struct{ failing }
+
+func (*quit) Implicit() bool { return true }
+
+func (*quit) Bail() bool { return true }
+
+type lax struct{ failing }
+
+func (*lax) Implicit() bool { return false }
+
+type idle struct{ failing }
+
+func (*idle) Implicit() (ok bool) { return }
+
+type unwritten struct{ failing }
+
+func (*unwritten) Implicit() bool { panic("not written yet") }
+
+type refusing struct{ failing }
+
+func (refusing) Implicit() (bool, error) { return false, nil }
+
+// reason is an error that a constant can be.
+type reason string
+
+func (r reason) Error() string { return string(r) }
+
+type reasoned struct{ failing }
+
+func (reasoned) Implicit() error { return reason("no") }
+
+type strict struct {
+	failing
+	on bool
+}
+
+func (s *strict) Implicit() bool {
+	if !s.on {
+		return false
+	}
+
+	return true
+}
+
+type demand bool
+
+// demanding says to the application itself, through asker, whether it is needed.
+type demanding struct{ failing }
+
+func (demanding) Implicit() demand { return true }
+
+type asker interface{ Implicit() demand }
+
+// Needed reports whether a rule asks for a value.
+func Needed(a asker) bool { return bool(a.Implicit()) }
 
 type pair struct{ failing }
 
@@ -97,24 +158,13 @@ var Unseen = []Case{
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
-		f.Terms = "x"
-		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms,
-				stop{}, // want `^validation never calls the Bail method of custom\.stop, since it has a pointer receiver and the rule is a value, so the other rules still run after a failure: give a pointer to the rule$`
-				other{}))
-	},
-	func(r *web.Request) (validation.Errors, error) {
-		f := made()
 		return validation.Validate(r.Context(), &f,
 			rule.Field(&f.Terms, wrong{})) // want `^validation never calls the Implicit method of custom\.wrong, since it has another signature, so the rule is skipped on a blank field: declare it as Implicit\(\) bool$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
-		f.Terms = "x"
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Terms,
-				named{}, // want `^validation never calls the Bail method of custom\.named, since it has another signature, so the other rules still run after a failure: declare it as Bail\(\) bool$`
-				other{}))
+			rule.Field(&f.Terms, named{})) // want `^validation never calls the Implicit method of custom\.named, since it has another signature, so the rule is skipped on a blank field: declare it as Implicit\(\) bool$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
@@ -130,6 +180,26 @@ var Unseen = []Case{
 		f := made()
 		return validation.Validate(r.Context(), &f,
 			rule.Field(&f.Terms, generic[int]{})) // want `Implicit method of custom\.generic\[int\]`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, strict{on: true})) // want `Implicit method of custom\.strict`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, unwritten{})) // want `Implicit method of custom\.unwritten`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, reasoned{})) // want `Implicit method of custom\.reasoned`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, struct{ wrong }{})) // want `validation never calls the Implicit method of struct \{ custom\.wrong \}, since it has another signature, so the rule is skipped on a blank field: declare the Implicit method of custom\.wrong as Implicit\(\) bool$`
 	},
 }
 
@@ -151,5 +221,93 @@ var Seen = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f, rule.Field(&f.Terms, wrapper{}, other{}))
+	},
+}
+
+// Checked are the rules with a Bail method that validation never calls. It never
+// runs the check of a rule whose Bail gives true, so these check the field only
+// since it doesn't find the method, and to give it the method would turn them off.
+var Checked = []Case{
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		f.Terms = "x"
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, stop{}))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		f.Terms = "x"
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, halted{}))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		f.Terms = "x"
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, quit{}))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		f.Terms = "x"
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, rule.Message(stop{}, "No.")))
+	},
+}
+
+// Off are the rules of Checked with a Bail that validation finds, and which is
+// the only rule that could fail.
+var Off = []Case{
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		f.Terms = "x"
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, &stop{}))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		f.Terms = "x"
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, &quit{}))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		f.Terms = "x"
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, bailing{}))
+	},
+}
+
+// Blank are the rules that a blank field skips, whether validation finds their
+// Implicit or not.
+var Blank = []Case{
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, quit{}))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, lax{}))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, &lax{}))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, idle{}, &idle{}))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, refusing{}))
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Terms, demanding{}))
 	},
 }

@@ -70,6 +70,17 @@ func _[T any](ctx context.Context) {
 	_, _ = validation.Validate(ctx, &f, rule.Field(&f.Name, rule.Required))
 }
 
+// Odd is a rule whose method is declared by an interface alone.
+type Odd interface {
+	validation.Rule
+	Implicit() error
+}
+
+func ruled(o Odd) {
+	var f struct{ A string }
+	validation.For(&f, rule.Field(&f.A, o))
+}
+
 // Endless is a pointer to itself.
 type Endless *Endless
 

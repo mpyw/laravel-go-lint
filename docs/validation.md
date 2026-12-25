@@ -1264,6 +1264,7 @@ The report is in the linter's own words, at the rule.
 | Question | Answer |
 | --- | --- |
 | Which types are reported | A `bool`, a struct, a slice, an array, and a map, also behind a pointer or in a `validation.Sometimes`. For the rules that read a string only, a number too |
+| When the report on `rule.Password` says to declare the field as `string` | Only when the field's type is a named type without methods. A method may have a purpose that a `string` loses, such as a `String` that keeps the password out of the logs. Such a type, a pointer, and a `validation.Sometimes` get the report without a fix |
 | What about `rule.Alpha` on a number | It isn't reported. These rules read a number as it was submitted |
 | What about `rule.UUID`, `rule.IP`, and `rule.MACAddress` | They aren't reported. They read a value's text as `MarshalText` gives it, so a `netip.Addr` may pass |
 
@@ -1306,7 +1307,7 @@ The report is in the linter's own words, at the rule. Which rule you meant depen
 
 #### A field compared with itself
 
-A comparison such as `rule.Same` takes a pointer to another field. Given the field's own, `rule.Same`, `rule.GTE`, and `rule.LTE` never fail, and `rule.Different`, `rule.GT`, `rule.LT`, `rule.After`, and `rule.Before` fail for every value. So do `rule.AfterOrEqual`, `rule.BeforeOrEqual`, and `rule.DateEquals` on a date, which never fail.
+A comparison such as `rule.Same` takes a pointer to another field. Given the field's own, `rule.Same`, `rule.GTE`, and `rule.LTE` never fail, and neither do `rule.AfterOrEqual`, `rule.BeforeOrEqual`, and `rule.DateEquals` on a date. `rule.Different`, `rule.GT`, `rule.LT`, `rule.After`, and `rule.Before` fail for every value.
 
 <table>
 <thead>
@@ -1336,6 +1337,8 @@ A comparison such as `rule.Same` takes a pointer to another field. Given the fie
 </table>
 
 The report is in the linter's own words, at the rule. Inside `rule.Each`, a pointer to the list isn't the item, so it isn't reported.
+
+"Every value" leaves out a float that is a NaN or an infinity. No request can send one, but your code can set one before it calls `validation.Validate`. A NaN isn't equal to itself, so `rule.Same` fails for it, and `rule.Different` passes. `rule.GTE` and `rule.LTE` fail for both. The rule is a mistake all the same, since it never reads the other field.
 
 #### Arguments that no value passes
 
@@ -1367,12 +1370,12 @@ Some rules can't pass any value for the constants that they are given. The user 
  var form struct{ Password string }
  validation.For(&form,
 -	rule.Field(&form.Password, rule.Password.Max(6)),
-+	rule.Field(&form.Password, rule.Password.Min(6).Max(6)),
++	rule.Field(&form.Password, rule.Password.Max(64)),
  )
 ```
 
 </td>
-<td><code>rule.Password fails for every value, since it needs at least 8 characters without Min, and Max allows at most 6: call Min with 6 or less</code></td>
+<td><code>rule.Password fails for every value, since it needs at least 8 characters without Min, and Max allows at most 6: call Max with 8 or more</code></td>
 </tr>
 </tbody>
 </table>
@@ -1386,11 +1389,11 @@ The report is in the linter's own words, at the rule.
 | `rule.Decimal`, `rule.DecimalBetween` | Fewer than zero decimal places |
 | `rule.MultipleOf` | Zero |
 | `rule.UUIDVersion` | A version below 0 or above 15 |
-| `rule.Password` | A `Max` below the `Min`, which is 8 once a method such as `Max` is called without `Min` |
+| `rule.Password` | A `Max` below the `Min`, which is 8 once a method such as `Max` is called without `Min`. The report says to raise the `Max`, since a lower `Min` would accept weaker passwords |
 
 #### A rule's method that validation never calls
 
-A rule of your own may say that it runs on a blank field, with `Implicit() bool`, or that the rules after its failure don't run, with `Bail() bool`. Validation looks for these methods on the value that the rule is given as. A value doesn't have a method with a pointer receiver, so the framework runs the rule as if it had none, without a word.
+A rule of your own may say that it runs on a blank field, with `Implicit() bool`. Validation looks for this method on the value that the rule is given as. A value doesn't have a method with a pointer receiver, so the framework skips the rule on a blank field, without a word.
 
 <table>
 <thead>
@@ -1414,7 +1417,13 @@ A rule of your own may say that it runs on a blank field, with `Implicit() bool`
 </tbody>
 </table>
 
-The report is in the linter's own words, at the rule. It comes too for a method that is called `Implicit` or `Bail` with no parameters and another result, such as `error`, and says how to declare it. A method that takes a value, or gives a rule, is one of your own.
+The report is in the linter's own words, at the rule. It comes too for an `Implicit` with no parameters and another result, such as `error`, and says how to declare it.
+
+| Question | Answer |
+| --- | --- |
+| Which `Implicit` methods aren't reported | One that takes a value or gives a rule, one with another result that your package calls itself, also through an interface, and one that does nothing but return `false` |
+| What about a `Bail` method | It isn't reported. Validation never runs the check of a rule whose `Bail() bool` gives `true`. It takes the rule as a mark that the others stop at their first failure, as `rule.Bail` is. So a rule whose `Bail` validation doesn't find still checks the field, and with the method it would check nothing. To stop after a failure, remove the method and add `rule.Bail` to the field's rules |
+| What about a rule whose `Implicit` and `Bail` both have a pointer receiver | It isn't reported. A pointer to it would turn its check off |
 
 ## When it stays silent
 
@@ -1955,6 +1964,17 @@ validation.For(&form, rule.Field(&form.Terms, agree))
 
 </td>
 <td>The rule is of an interface type, whose value the analyzer doesn't know.</td>
+</tr>
+<tr>
+<td>
+
+```go
+var form struct{ Code string }
+validation.For(&form, rule.Field(&form.Code, KnownCode{}))
+```
+
+</td>
+<td>The <code>Bail</code> of <code>KnownCode</code> has a pointer receiver, so validation doesn't find it, and checks the code. With a pointer, it would never run the check.</td>
 </tr>
 </tbody>
 </table>

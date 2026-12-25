@@ -63,7 +63,8 @@ func Bounds(info *types.Info, function string, call *ast.CallExpr) string {
 // PasswordBounds returns our words for e, a chain of method calls that starts at
 // rule.Password, when no password is long enough and short enough, or "" when it
 // isn't known to be so. Once a method such as Max is called, the rule has a
-// minimum of 8 unless Min gives another (validation/rule/password.go:122).
+// minimum of 8 unless Min gives another (validation/rule/password.go:122). The fix is a
+// longer maximum, since a shorter minimum would let weaker passwords pass.
 func PasswordBounds(info *types.Info, e ast.Expr) string {
 	limits := map[string]int64{}
 	for {
@@ -93,8 +94,8 @@ func PasswordBounds(info *types.Info, e ast.Expr) string {
 	case maximum <= 0 || maximum >= minimum:
 		return ""
 	case least:
-		return fmt.Sprintf("rule.Password fails for every value, since it needs at least %d characters and allows at most %d: swap them", minimum, maximum)
+		return fmt.Sprintf("rule.Password fails for every value, since it needs at least %d characters and allows at most %d: call Max with %d or more", minimum, maximum, minimum)
 	}
 
-	return fmt.Sprintf("rule.Password fails for every value, since it needs at least 8 characters without Min, and Max allows at most %d: call Min with %d or less", maximum, maximum)
+	return fmt.Sprintf("rule.Password fails for every value, since it needs at least 8 characters without Min, and Max allows at most %d: call Max with 8 or more", maximum)
 }

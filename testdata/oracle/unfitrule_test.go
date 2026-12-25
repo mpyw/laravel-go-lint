@@ -73,23 +73,55 @@ func TestARuleThatNoValuePasses(t *testing.T) {
 	}
 }
 
+// TestOnlyANumberThatIsntFiniteIsAnExceptionToItself runs each case of
+// selfsame.NotFinite against the framework: the rule does the opposite of what the
+// report says of every other value, as the validation page tells. A request can't
+// give the values.
+func TestOnlyANumberThatIsntFiniteIsAnExceptionToItself(t *testing.T) {
+	for _, c := range selfsame.NotFinite {
+		file, line := startOf(c)
+		want := rulePasses
+		if strings.Contains(wantsAt(t, file, line)[0].String(), "never fails") {
+			want = ruleFails
+		}
+		if got := outcome(unfitMessage, func() (validation.Errors, error) { return c(unfitRequest(t)) }); got != want {
+			t.Errorf("selfsame.NotFinite:%d: the rule %s, not %s", line, got, want)
+		}
+	}
+	for _, value := range []string{"NaN", "Inf", "-Infinity", "1e999"} {
+		for contentType, body := range map[string]string{
+			"application/json":                  `{"ratio": "` + value + `"}`,
+			"application/x-www-form-urlencoded": "ratio=" + value,
+		} {
+			r := httptest.NewRequestWithContext(context.Background(), "POST", "/", strings.NewReader(body))
+			r.Header.Set("Content-Type", contentType)
+			if err := selfsame.Bound(web.NewRequest(r)); err == nil {
+				t.Errorf("a request of %s gives a %s", contentType, value)
+			}
+		}
+	}
+}
+
 // TestARuleWhoseMethodIsUnseen runs each case of package custom against the
 // framework. Each rule of a form's own fails when it runs. One whose Implicit is
-// unseen doesn't run on a blank field, and one whose Bail is unseen lets the
-// next rule fail too. A rule without a want must fail once.
+// unseen doesn't run on a blank field, and has a want. One whose Bail is unseen runs,
+// and one whose Bail is seen never does, so neither has a want.
 //
 // custom.Unsure isn't here: the analyzer is silent on it.
 func TestARuleWhoseMethodIsUnseen(t *testing.T) {
-	for group, cases := range map[string][]custom.Case{"Unseen": custom.Unseen, "Seen": custom.Seen} {
-		for _, c := range cases {
+	for group, g := range map[string]struct {
+		cases []custom.Case
+		fails int
+		wants bool
+	}{
+		"Unseen": {custom.Unseen, 0, true}, "Seen": {custom.Seen, 1, false}, "Checked": {custom.Checked, 1, false},
+		"Off": {custom.Off, 0, false}, "Blank": {custom.Blank, 0, false},
+	} {
+		for _, c := range g.cases {
 			file, line := startOf(c)
 			t.Run(fmt.Sprintf("%s:%d", group, line), func(t *testing.T) {
-				want := 1
-				if wants := wantsAt(t, file, line); len(wants) > 0 {
-					want = 0
-					if strings.Contains(wants[0].String(), "Bail") {
-						want = 2
-					}
+				if got := len(wantsAt(t, file, line)) > 0; got != g.wants {
+					t.Errorf("the case has a want: %t", got)
 				}
 				errs, err := c(web.NewRequest(httptest.NewRequestWithContext(context.Background(), "GET", "/", nil)))
 				if err != nil {
@@ -99,8 +131,8 @@ func TestARuleWhoseMethodIsUnseen(t *testing.T) {
 				for _, e := range errs {
 					got += len(e.Messages)
 				}
-				if got != want {
-					t.Errorf("the rules fail %d times, not %d: %v", got, want, errs)
+				if got != g.fails {
+					t.Errorf("the rules fail %d times, not %d: %v", got, g.fails, errs)
 				}
 			})
 		}

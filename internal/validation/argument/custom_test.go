@@ -13,9 +13,9 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/framework"
 )
 
-// TestCustomMethodsAreTheFrameworks holds customMethods to the framework's
-// source: validation asserts a rule's value to an interface of each, and no
-// other method without parameters that gives a bool.
+// TestCustomMethodsAreTheFrameworks holds customImplicit to the framework's
+// source: validation asserts a rule's value to an interface of it and of Bail,
+// and of no other method without parameters that gives a bool.
 func TestCustomMethodsAreTheFrameworks(t *testing.T) {
 	pkg := framework.Rule(t).Imports["go.laravel.com/validation"]
 	got := map[string]bool{}
@@ -29,12 +29,9 @@ func TestCustomMethodsAreTheFrameworks(t *testing.T) {
 			got[iface.Method(0).Name()] = true
 		}
 	}
-	want := map[string]bool{}
-	for _, method := range customMethods {
-		want[method.name] = true
-	}
+	want := map[string]bool{customImplicit: true, "Bail": true}
 	if !maps.Equal(got, want) {
-		t.Errorf("validation asserts a rule to %v, but customMethods has %v", got, want)
+		t.Errorf("validation asserts a rule to %v, not %v", got, want)
 	}
 }
 

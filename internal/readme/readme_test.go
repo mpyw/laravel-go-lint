@@ -462,6 +462,13 @@ func (MustAgree) Validate(context.Context, validation.Field) error { return nil 
 
 func (*MustAgree) Implicit() bool { return true }
 
+// KnownCode is one whose Bail validation doesn't find.
+type KnownCode struct{}
+
+func (KnownCode) Validate(context.Context, validation.Field) error { return nil }
+
+func (*KnownCode) Bail() bool { return true }
+
 var (
 	pattern string
 	_       context.Context

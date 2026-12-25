@@ -7,6 +7,7 @@
 package selfsame
 
 import (
+	"math"
 	"time"
 
 	"go.laravel.com/date"
@@ -114,6 +115,44 @@ var Never = []Case{
 		return validation.Validate(r.Context(), &f,
 			rule.Field(&f.Due, rule.BeforeOrEqual(&f.Due), rule.DateEquals(&f.Due))) // want `^rule\.BeforeOrEqual on selfsame\.post\.due never fails` `^rule\.DateEquals on selfsame\.post\.due never fails`
 	},
+}
+
+type ratio struct {
+	Ratio float64 `json:"ratio"`
+}
+
+// NotFinite are comparisons on a NaN or an infinity that the application sets
+// itself. No request gives one. A NaN isn't equal to itself, and neither has a size
+// that rule.GTE reads, so each case does the opposite of what its want says of every
+// other value.
+var NotFinite = []Case{
+	func(r *web.Request) (validation.Errors, error) {
+		f := ratio{math.NaN()}
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Ratio, rule.Same(&f.Ratio))) // want `^rule\.Same on selfsame\.ratio\.ratio never fails`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := ratio{math.NaN()}
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Ratio, rule.Different(&f.Ratio))) // want `^rule\.Different on selfsame\.ratio\.ratio fails for every value`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := ratio{math.NaN()}
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Ratio, rule.GTE(&f.Ratio))) // want `^rule\.GTE on selfsame\.ratio\.ratio never fails`
+	},
+	func(r *web.Request) (validation.Errors, error) {
+		f := ratio{math.Inf(1)}
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Ratio, rule.LTE(&f.Ratio))) // want `^rule\.LTE on selfsame\.ratio\.ratio never fails`
+	},
+}
+
+// Bound binds a request to the form of NotFinite.
+func Bound(r *web.Request) error {
+	var f ratio
+
+	return r.BindInto(&f)
 }
 
 // Passing compare a field with another, or with each of its own items.

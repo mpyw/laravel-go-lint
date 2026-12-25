@@ -109,7 +109,7 @@ func (c *check) password(e ast.Expr, field *form.Field) {
 	args := []any{c.form.Type, field.Path}
 	if form.IsText(value) {
 		fix := ""
-		if c.declares(field) && !inEach(field) {
+		if c.declares(field) && !inEach(field) && isBare(field.Type) {
 			fix = "declare " + field.Var.Name() + " as string"
 		}
 		format += because("it checks a string exactly, not %s", fix)
@@ -119,6 +119,15 @@ func (c *check) password(e ast.Expr, field *form.Field) {
 	if words := schema.TypeWords(format, append(args, value)...); words != "" {
 		c.pass.ReportRangef(e, "%s", words)
 	}
+}
+
+// isBare reports whether t is a type with a name and no methods, which a field can
+// be declared without. A method may keep a password out of the logs, and a pointer or
+// a Sometimes says that the field may be left out.
+func isBare(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	return ok && form.IsText(named) && types.NewMethodSet(types.NewPointer(named)).Len() == 0
 }
 
 // collection reports e, the rule of that name, when field never holds a list or

@@ -92,12 +92,12 @@ var Never = []Case{
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Password, rule.Password.Min(12).Symbols().Max(8))) // want `^rule\.Password fails for every value, since it needs at least 12 characters and allows at most 8: swap them$`
+			rule.Field(&f.Password, rule.Password.Min(12).Symbols().Max(8))) // want `^rule\.Password fails for every value, since it needs at least 12 characters and allows at most 8: call Max with 12 or more$`
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()
 		return validation.Validate(r.Context(), &f,
-			rule.Field(&f.Password, rule.Message(rule.Password.Max(6), "No."))) // want `^rule\.Password fails for every value, since it needs at least 8 characters without Min, and Max allows at most 6: call Min with 6 or less$`
+			rule.Field(&f.Password, rule.Message(rule.Password.Max(6), "No."))) // want `^rule\.Password fails for every value, since it needs at least 8 characters without Min, and Max allows at most 6: call Max with 8 or more$`
 	},
 }
 
@@ -119,6 +119,13 @@ var Passing = []Case{
 		f := made()
 		return validation.Validate(r.Context(), &f,
 			rule.Field(&f.Password, rule.Password.Max(8), rule.Password.Min(-1).Max(10), rule.Password.Min(12).Max(0).Max(0).Min(4), rule.Password.Max(3).Max(20), rule.Password.Min(12).Min(4).Max(8)))
+	},
+	// The fixes of the reports on a password.
+	func(r *web.Request) (validation.Errors, error) {
+		f := made()
+		f.Password = "abcdefgh-ijk"
+		return validation.Validate(r.Context(), &f,
+			rule.Field(&f.Password, rule.Password.Min(12).Symbols().Max(12), rule.Message(rule.Password.Max(12), "No.")))
 	},
 	func(r *web.Request) (validation.Errors, error) {
 		f := made()

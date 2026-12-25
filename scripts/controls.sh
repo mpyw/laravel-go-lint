@@ -2710,6 +2710,15 @@ control "the fix of rule.Password is never given" internal/validation/rules/text
 control "the fix of rule.Password is given inside rule.Each" internal/validation/rules/text.go \
     's/ && !inEach\(field\) \{\n\t\t\tfix/ {\n\t\t\tfix/' \
     go test -count=1 ./validationrule
+control "a type with methods can be a string" internal/validation/rules/text.go \
+    's/ && types\.NewMethodSet\(types\.NewPointer\(named\)\)\.Len\(\) == 0//' \
+    go test -count=1 ./validationrule
+control "a method of a pointer is none of its type's" internal/validation/rules/text.go \
+    's/NewMethodSet\(types\.NewPointer\(named\)\)/NewMethodSet(named)/' \
+    go test -count=1 ./validationrule
+control "a pointer to text can be a string" internal/validation/rules/text.go \
+    's/isBare\(field\.Type\)/isBare(value)/' \
+    go test -count=1 ./validationrule
 control "a complex number is a value that input binds" internal/validation/form/text.go \
     's/types\.IsFloat\|types\.IsString\) != 0\n\t\}/types.IsFloat|types.IsString|types.IsComplex) != 0\n\t}/' \
     go test -count=1 ./validationrule
@@ -2819,19 +2828,22 @@ control "a password of the minimum is too long" internal/validation/argument/bou
 control "the first Min of a password decides" internal/validation/argument/bounds.go \
     's/; !decided \{/; !decided || name == "Min" {/' \
     go test -count=1 ./validationrule
+control "a password's Max is to be its own" internal/validation/argument/bounds.go \
+    's/call Max with %d or more", minimum, maximum, minimum\)/call Max with %d or more", minimum, maximum, maximum)/' \
+    go test -count=1 ./validationrule
 control "rule.Password needs no 8 characters without Min" internal/validation/argument/bounds.go \
     's/minimum = 8/minimum = 1/' \
     go test -count=1 ./validationrule
 
-# A rule's Implicit and Bail methods that validation never calls.
+# A rule's Implicit method that validation never calls.
 control "the methods of a rule aren't read" validationrule/validationrule.go \
     's/argument\.CustomUnseen\(pass, fn\.Name\(\), call\)/_ = call/' \
     go test -count=1 ./validationrule
 control "a pointer receiver is called" internal/validation/argument/custom.go \
-    's/jobtype\.PointerSignature\(t, name\) != "\(\) bool"/true/' \
+    's/jobtype\.PointerSignature\(t, customImplicit\) != "\(\) bool"/true/' \
     go test -count=1 ./validationrule
 control "a pointer receiver of another signature is reported as one" internal/validation/argument/custom.go \
-    's/!= "\(\) bool" \{/== "" {/' \
+    's/(PointerSignature\(t, customImplicit\)) != "\(\) bool"/$1 == ""/' \
     go test -count=1 ./validationrule
 control "a method that takes a value is meant for validation" internal/validation/argument/custom.go \
     's/if sig\.Params\(\)\.Len\(\) != 0 \{/if false {/' \
@@ -2854,18 +2866,53 @@ control "a pointer rule's signature names the pointer" internal/validation/argum
 control "rule.When's rules aren't its rules" internal/validation/argument/custom.go \
     's/"When": 1/"When": 2/' \
     go test -count=1 -run TestCustomRulesAreTheFrameworks ./internal/validation/argument
-control "validation asserts no Bail" internal/validation/argument/custom.go \
-    's/\t\{"Bail", [^\n]*\n//' \
+control "validation asserts no Implicit" internal/validation/argument/custom.go \
+    's/const customImplicit = "Implicit"/const customImplicit = "Implied"/' \
     go test -count=1 -run TestCustomMethodsAreTheFrameworks ./internal/validation/argument
-
+control "a pointer to a rule with a Bail is a fix" internal/validation/argument/custom.go \
+    's/ \|\| jobtype\.PointerSignature\(t, "Bail"\) == "\(\) bool"//' \
+    go test -count=1 ./validationrule
+control "an unseen Bail is reported" internal/validation/argument/custom.go \
+    's/const customImplicit = "Implicit"/const customImplicit = "Bail"/; s/jobtype\.PointerSignature\(t, "Bail"\)/""/' \
+    go test -count=1 ./validationrule
+control "a rule in an interface has its methods" internal/validation/argument/custom.go \
+    's/if types\.IsInterface\(t\) \{/if false {/' \
+    go test -count=1 ./validationrule
+control "a rule in an interface has its methods again" internal/validation/argument/custom.go \
+    's/if types\.IsInterface\(t\) \{/if false {/' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "an Implicit that the package calls is a mistake" internal/validation/argument/custom.go \
+    's/ \|\| jobtype\.Called\(pass, found\.Origin\(\)\)//' \
+    go test -count=1 ./validationrule
+control "an Implicit that returns false is missed" internal/validation/argument/custom.go \
+    's/if customRefuses\(pass, jobtype\.Method/if false \&\& customRefuses(pass, jobtype.Method/' \
+    go test -count=1 ./validationrule
+control "an Implicit of another signature that returns false is missed" internal/validation/argument/custom.go \
+    's/ \|\| customRefuses\(pass, found\)//' \
+    go test -count=1 ./validationrule
+control "an Implicit that may return false always does" internal/validation/argument/custom.go \
+    's/ \|\| len\(decl\.Body\.List\) != 1//' \
+    go test -count=1 ./validationrule
+control "an Implicit that sets no result may return true" internal/validation/argument/custom.go \
+    's/(result\.Results\) == 0 \{\n\t\t)return true/$1return false/' \
+    go test -count=1 ./validationrule
+control "an Implicit that returns true returns false" internal/validation/argument/custom.go \
+    's/ && !constant\.BoolVal\(value\)//' \
+    go test -count=1 ./validationrule
+control "an error that is a constant is a bool" internal/validation/argument/custom.go \
+    's/ && value\.Kind\(\) == constant\.Bool//' \
+    go test -count=1 ./validationrule
 control "a pointer receiver's rule whose text isn't known is given" internal/validation/argument/custom.go \
-    's/(rule is a value, so %s", name, t, without\)\n\t\t)if words == ""/$1if words == "-"/' \
+    's/(rule is a value, so [^\n]*, t\)\n\t\t)if words == ""/$1if words == "-"/' \
     go test -count=1 ./validationrule
 control "a signature's rule whose text isn't known is given" internal/validation/argument/custom.go \
-    's/(another signature, so %s", name, t, without\)\n\t)if words == ""/$1if words == "-"/' \
+    's/(another signature, so [^\n]*, t\)\n\t)if words == ""/$1if words == "-"/' \
     go test -count=1 ./validationrule
 
 # The page of the rules above.
+control "the validation page shows a password's fix that the analyzer doesn't give" docs/validation.md \
+    's/call Max with 8 or more/call Min with 6 or less/' \
+    go test -count=1 ./internal/readme
 control "the validation page shows a rule on itself in words the analyzer doesn't give" docs/validation.md \
     's/never fails, since it compares/never fails as it compares/' \
     go test -count=1 ./internal/readme
