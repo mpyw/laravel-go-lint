@@ -1,7 +1,7 @@
 // Package framework loads go.laravel.com/model, go.laravel.com/factory,
 // go.laravel.com/schedule, go.laravel.com/task, go.laravel.com/auth,
 // go.laravel.com/validation/rule, go.laravel.com/routing,
-// go.laravel.com/middleware, go.laravel.com/queue, go.laravel.com/workflow,
+// go.laravel.com/queue, go.laravel.com/workflow,
 // go.laravel.com/console, go.laravel.com/search, and the root package
 // go.laravel.com, at the version go.mod pins, for the tests that compare the
 // analyzers' tables with the framework's, and every package of the framework
@@ -32,20 +32,19 @@ import (
 // go.sum holds the framework's dependencies, which the root module's
 // doesn't.
 var (
-	load           = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/model") })
-	loadFactory    = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/factory") })
-	loadSchedule   = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/schedule") })
-	loadTask       = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/task") })
-	loadAuth       = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/auth") })
-	loadRule       = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/validation/rule") })
-	loadRouting    = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/routing") })
-	loadMiddleware = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/middleware") })
-	loadQueue      = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/queue") })
-	loadWorkflow   = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/workflow") })
-	loadConsole    = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/console") })
-	loadSearch     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/search") })
-	loadAll        = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/...") })
-	loadRoot       = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com") })
+	load         = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/model") })
+	loadFactory  = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/factory") })
+	loadSchedule = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/schedule") })
+	loadTask     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/task") })
+	loadAuth     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/auth") })
+	loadRule     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/validation/rule") })
+	loadRouting  = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/routing") })
+	loadQueue    = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/queue") })
+	loadWorkflow = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/workflow") })
+	loadConsole  = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/console") })
+	loadSearch   = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/search") })
+	loadAll      = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com/...") })
+	loadRoot     = sync.OnceValues(func() ([]*packages.Package, error) { return loadFrom(testdata(), "go.laravel.com") })
 )
 
 func testdata() string {
@@ -108,13 +107,6 @@ func Routing(t testing.TB) *packages.Package {
 	t.Helper()
 
 	return model(t, loadRouting)
-}
-
-// Middleware returns the middleware package, parsed and type-checked.
-func Middleware(t testing.TB) *packages.Package {
-	t.Helper()
-
-	return model(t, loadMiddleware)
 }
 
 // Queue returns the queue package, parsed and type-checked.

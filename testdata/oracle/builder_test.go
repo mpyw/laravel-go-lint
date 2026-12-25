@@ -2,6 +2,7 @@ package oracle_test
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -13,11 +14,13 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/feature"
 	"go.laravel.com/head"
+	"go.laravel.com/log"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/view"
@@ -36,7 +39,8 @@ import (
 // returns it must always do something else, so that the fix that a report
 // gives works, and so that a setting nobody would see fails its case.
 //
-// builder.Unsure isn't here: the analyzer is silent on it.
+// builder.Unsure and builder.UnsureContexts aren't here: the analyzer is silent on
+// them.
 func TestADroppedCopyHasNoEffect(t *testing.T) {
 	drops(t, "Routers", builder.Routers, newRouter, routerAnswers)
 	drops(t, "Forms", builder.Forms, newRouter, routerAnswers)
@@ -63,16 +67,16 @@ func TestADroppedCopyHasNoEffect(t *testing.T) {
 		return served(func(*web.Request) *web.Response { return res }, "/")
 	})
 
-	var log bytes.Buffer
+	var logged bytes.Buffer
 	drops(t, "LogHandlers", builder.LogHandlers, func() slog.Handler {
-		log.Reset()
+		logged.Reset()
 
-		return slog.NewTextHandler(&log, nil)
+		return slog.NewTextHandler(&logged, nil)
 	}, func(_ *testing.T, h slog.Handler) string {
 		r := web.NewRequest(httptest.NewRequest("GET", "/", nil))
 		slog.New(h).InfoContext(r, "x")
 
-		return fmt.Sprintf("logs the request's ID: %t", strings.Contains(log.String(), r.ID()))
+		return fmt.Sprintf("logs the request's ID: %t", strings.Contains(logged.String(), r.ID()))
 	})
 
 	drops(t, "Requests", builder.Requests, func() *web.Request {
@@ -80,7 +84,7 @@ func TestADroppedCopyHasNoEffect(t *testing.T) {
 	}, func(_ *testing.T, r *web.Request) string {
 		shared := view.Funcs(r)["shared"].(func(string) any)
 
-		return fmt.Sprintf("%s %s, team %v", r.Method, r.URL.Path, shared("team"))
+		return fmt.Sprintf("%s %s, team %v, log values %v", r.Method, r.URL.Path, shared("team"), log.Attrs(r))
 	})
 	drops(t, "Captures", builder.Captures, func() *http.Request {
 		builder.Into = &web.Captured{}
@@ -91,6 +95,56 @@ func TestADroppedCopyHasNoEffect(t *testing.T) {
 
 		return fmt.Sprintf("captured: %t", builder.Into.Request != nil)
 	})
+}
+
+// TestADroppedContextHasNoEffect does the same with the functions that return a
+// context. What the framework reads from one is mostly private to it, so the cases
+// compare what the context holds, by the names of its keys, and the log values, the
+// hidden value, the user, and the connection that the framework finds in it.
+func TestADroppedContextHasNoEffect(t *testing.T) {
+	cfg := appConfig()
+	cfg.Database.Connections = map[string]config.Connection{"reporting": {URL: "sqlite::memory:"}}
+	app, err := laravel.New(laravel.Options{Config: cfg, Drivers: []db.Driver{sqlite.Driver}, Logger: slog.New(slog.DiscardHandler)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = app.Close() }()
+	base := log.WithHidden(log.With(app.Context(t.Context()), "plan", "pro"), "admin", "1")
+	builder.Running, builder.Pool = app, db.From(db.Connection(base, "reporting"))
+
+	holds := func(_ *testing.T, ctx context.Context) string {
+		admin, _ := log.Hidden[string](ctx, "admin")
+		user := "none"
+		if member, ok := memberOf(ctx); ok {
+			user = member.ID
+		}
+
+		return fmt.Sprintf("%v, log values %v, admin %q, user %s, in a transaction %t, on reporting %t",
+			context.WithValue(ctx, holdsKey{}, ""), log.Attrs(ctx), admin, user, db.InTransaction(ctx), db.From(ctx).Pool() == builder.Pool.Pool())
+	}
+	drops(t, "Contexts", builder.Contexts, func() context.Context { return base }, holds)
+
+	err = db.Transaction(base, func(tx context.Context) error {
+		drops(t, "InTransaction", builder.InTransaction, func() context.Context { return tx }, holds)
+
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+type holdsKey struct{}
+
+// memberOf is the user that ctx carries. auth.User panics without a guard.
+func memberOf(ctx context.Context) (member *builder.Member, ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+
+	return auth.User[builder.Member](ctx), true
 }
 
 // drops runs the cases of values that fresh gives. does says what the

@@ -1,6 +1,6 @@
 # Application, config and console
 
-Work that runs later, the types of services, and the prompts and the methods of a command are checked today. The other checks are [planned](#what-is-still-planned).
+Work that runs later, the types of services, the prompts and the methods of a command, and the keys and values of a log are checked today. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
@@ -8,6 +8,9 @@ Work that runs later, the types of services, and the prompts and the methods of 
 | [`servicetype`](#servicetype) | [Services](#services-of-another-type) that `laravel.BuildServices` keeps as a pointer to the pointer that `laravel.ServicesOf` asks for |
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
 | [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, and [options](#an-option-that-is-lost) that `Run` never sees |
+| [`keyvalue`](#keyvalue) | Values without a key, and keys without a value, that [`log.With` and `tracing.Start`](#a-key-without-a-value) are given |
+
+[`builderresult`](routes.md#a-dropped-context) reports a `log.With`, a `db.Connection`, and the like whose result is dropped.
 
 ## What it reports
 
@@ -458,6 +461,81 @@ A `Flags` method with a value receiver gets a copy of the command. An option tha
 
 A method that binds several options has one report, at the first.
 
+### keyvalue
+
+#### A key without a value
+
+`log.With` and `tracing.Start` take keys and values in turns, as `slog.Info` does. When one is missing, `slog` gives the value the key `!BADKEY`, and nothing fails. Each log line then has `"!BADKEY":"tenant"`, and a search of the logs for the tenant finds none. `go vet` reports this for the functions of `log/slog`, and doesn't know these two.
+
+`log.With` keeps one value for each key, so a second `!BADKEY` replaces the first. An empty `[]slog.Attr` leaves nothing at all.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-ctx = log.With(ctx, "order")
++ctx = log.With(ctx, "order", order.ID)
+```
+
+</td>
+<td><code>log.With gives "order" the key "!BADKEY", since no value follows it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-ctx = log.With(ctx, order.ID)
++ctx = log.With(ctx, "order", order.ID)
+```
+
+</td>
+<td><code>log.With gives order.ID the key "!BADKEY", since a key is a string, and this is int64</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-ctx, span := tracing.Start(ctx, "Ship", semconv.UserIDKey, id)
++ctx, span := tracing.Start(ctx, "Ship", string(semconv.UserIDKey), id)
+ defer span.End()
+```
+
+</td>
+<td><code>tracing.Start gives semconv.UserIDKey the key "!BADKEY", since a key is a string, and this is attribute.Key: write string(semconv.UserIDKey)</code>. <code>semconv.UserIDKey.String(id)</code> works too</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ pairs := []any{"order", order.ID}
+-ctx = log.With(ctx, pairs)
++ctx = log.With(ctx, pairs...)
+```
+
+</td>
+<td><code>log.With gives pairs the key "!BADKEY", since a key is a string, and this is []any: write pairs... to give what it holds</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-ctx = log.With(ctx, map[string]any{"order": order.ID})
++ctx = log.With(ctx, "order", order.ID)
+```
+
+</td>
+<td><code>log.With gives map[string]any{…} the key "!BADKEY", since a key is a string, and this is map[string]any</code></td>
+</tr>
+</tbody>
+</table>
+
+Only the first argument of a call without a key has a report. The attributes of `tracing.Start` matter only when the application exports traces.
+
 ## When it stays silent
 
 ### Silent cases of `backgroundctx`
@@ -832,6 +910,51 @@ It is silent too on an option bound with `flags.Var` or `flags.TextVar`, whose v
 
 The cases are in [`ignored`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored) and [`copied`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied).
 
+### Silent cases of `keyvalue`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+ctx = log.With(ctx, slog.Int64("order", order.ID), "path", order.Path)
+```
+
+</td>
+<td>This is right. A <code>slog.Attr</code> holds its own key, and for <code>tracing.Start</code> an <code>attribute.KeyValue</code> does too.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func tag(ctx context.Context, key any) context.Context {
+	return log.With(ctx, key, "order")
+}
+```
+
+</td>
+<td><code>key</code> may hold a string, or a <code>slog.Attr</code>. After it, the analyzer can't tell the keys from the values.</td>
+</tr>
+<tr>
+<td>
+
+```go
+pairs := []any{"order"}
+ctx = log.With(ctx, pairs...)
+```
+
+</td>
+<td>The analyzer doesn't read what a slice holds.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`paired`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/paired).
+
 ## How it is checked
 
 | Check | What it shows |
@@ -842,6 +965,7 @@ The cases are in [`ignored`](https://github.com/mpyw/laravel-go-lint/tree/main/t
 | [Prompts](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/prompted) | The oracle runs each prompt. One with a report must return the error in the report's words, and one without must not return such an error. |
 | [Methods of a command](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/ignored) | The oracle runs each command, and notes the methods that Laravel calls. It must call each method without a report, and none with one. |
 | [Options](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/copied) | The oracle runs each command with an option. `Run` must see its value, unless the option has a report. |
+| [Keys and values](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/paired) | The oracle gives each case to a context and to a span, and reads their values. Each case with a report must have a `!BADKEY`, and each without one must not. |
 | [Controls](https://github.com/mpyw/laravel-go-lint/blob/main/scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](https://github.com/mpyw/laravel-go-lint/blob/main/proof/INVARIANTS.md), families O and M.
