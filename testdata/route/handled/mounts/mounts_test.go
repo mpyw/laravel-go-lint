@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"example.com/app/route/handled/blog"
+	_ "example.com/app/route/handled/faked"
 	"example.com/app/route/handled/sites"
 )
 

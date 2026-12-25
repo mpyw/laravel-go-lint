@@ -33,6 +33,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 )
 
@@ -93,7 +94,7 @@ func check(pass *analysis.Pass) (reports Reports) {
 	}
 	var fact Fact
 	seen := map[string]bool{}
-	for _, f := range pass.AllPackageFacts() {
+	for _, f := range program.Facts(pass) {
 		imported := f.Fact.(*Fact)
 		fact.Sets = fact.Sets || imported.Sets
 		fact.Application = fact.Application || imported.Application
