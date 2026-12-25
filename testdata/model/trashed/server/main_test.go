@@ -1,4 +1,4 @@
-package lost
+package main
 
 import (
 	"context"
@@ -10,7 +10,8 @@ import (
 	"example.com/app/model/trashed/models"
 )
 
-// What a test sets doesn't count, and what it deletes has no report.
+// What a test sets doesn't count, and what it deletes has no report. Only a program has
+// reports, so the test is of one.
 func trash(ctx context.Context, t *testing.T, post *models.Post) {
 	now := time.Now()
 	post.DeletedAt = &now
