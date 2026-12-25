@@ -467,7 +467,7 @@ A method that binds several options has one report, at the first.
 
 `log.With` and `tracing.Start` take keys and values in turns, as `slog.Info` does. When one is missing, `slog` gives the value the key `!BADKEY`, and nothing fails. Each log line then has `"!BADKEY":"tenant"`, and a search of the logs for the tenant finds none. `go vet` reports this for the functions of `log/slog`, and doesn't know these two.
 
-`log.With` keeps one value for each key, so a second `!BADKEY` replaces the first.
+`log.With` keeps one value for each key, so a second `!BADKEY` replaces the first. An empty `[]slog.Attr` leaves nothing at all.
 
 <table>
 <thead>
@@ -483,7 +483,7 @@ A method that binds several options has one report, at the first.
 ```
 
 </td>
-<td><code>log.With gives "order" the key "!BADKEY", since no value follows it: add its value after it</code></td>
+<td><code>log.With gives "order" the key "!BADKEY", since no value follows it</code></td>
 </tr>
 <tr>
 <td>

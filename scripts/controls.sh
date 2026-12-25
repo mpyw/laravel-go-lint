@@ -6896,20 +6896,32 @@ control --in-place "a fix leaves a !BADKEY" testdata/app/paired/paired.go \
 control "the framework's reading of pairs has changed" internal/app/pair/pair_test.go \
     's/if i\+1 == len\(args\)/if i == len(args)/' \
     go test -count=1 -run TestWalksAreTheFrameworks ./internal/app/pair
-control "a text after a text is a key" internal/app/pair/pair.go \
-    's/ && !texts//' \
-    go test -count=1 ./keyvalue
-control "a variable without a value is a key" internal/app/pair/pair.go \
-    's/if isText\(info, args\[i\]\) && !texts/if !texts/' \
-    go test -count=1 ./keyvalue
 control "a key without a value is converted" internal/app/pair/pair.go \
-    's/ == otelKey && i\+1 < len\(args\)/ == otelKey/' \
+    's/len\(after\) == 0 \|\| (info[^\n]*)\{\n\t\treturn false/len(after) == 0 {\n\t\treturn true\n\t}\n\tif $1\{\n\t\treturn false/' \
+    go test -count=1 ./keyvalue
+control "a text after a key is its value" internal/app/pair/pair.go \
+    's/len\(after\) == 0 \|\| info[^\n]* \{/len(after) == 0 || constant.String == constant.Unknown {/' \
+    go test -count=1 ./keyvalue
+control "an attribute after a key is its value" internal/app/pair/pair.go \
+    's/(case slogAttr, otelAttr, otelKey:\n\t\t)return false/$1/' \
+    go test -count=1 ./keyvalue
+control "a slice after a key is its value" internal/app/pair/pair.go \
+    's/_, ok := t\.Underlying\(\)\.\(\*types\.Slice\); ok \|\| mayBeKey\(t\)/mayBeKey(t)/' \
+    go test -count=1 ./keyvalue
+control "an any after a key is its value" internal/app/pair/pair.go \
+    's/ok \|\| mayBeKey\(t\)/ok/' \
+    go test -count=1 ./keyvalue
+control "a key is converted before a wrong pair" internal/app/pair/pair.go \
+    's/return arg == nil/return arg == nil || true/' \
+    go test -count=1 ./keyvalue
+control "a list written in the call is spread" internal/app/pair/pair.go \
+    's/ && !isLiteral\(args\[i\]\)//' \
     go test -count=1 ./keyvalue
 control "a slice beside others is spread" internal/app/pair/pair.go \
-    's/case len\(args\) == 1 && /case /' \
+    's/case len\(args\) == 1 && isAnys/case isAnys/' \
     go test -count=1 ./keyvalue
 control "any slice can be spread" internal/app/pair/pair.go \
-    's/case len\(args\) == 1 && [^\n]*:/case len(args) == 1:/' \
+    's/ && isAnys\(t\)//' \
     go test -count=1 ./keyvalue
 control "a function that takes pairs isn't read" internal/app/pair/pair.go \
     's/\n\t"go\.laravel\.com\/tracing\.Start":[^\n]*//' \
@@ -6936,7 +6948,10 @@ control "a nil has a type" internal/app/pair/pair.go \
     's/t == types\.Typ\[types\.UntypedNil\]/false/' \
     go test -count=1 ./keyvalue
 control "the app page shows a wrong pair in words the analyzer doesn't give" docs/app.md \
-    's/since no value follows it: add/since it has no value: add/' \
+    's/since no value follows it/since it has no value/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "a middleware on the routes page takes a handler as next" docs/routes.md \
+    's/(func share\(r \*web\.Request, next )web\.Next/$1web.Handler/' \
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of keyvalue need a row in SITES.md" internal/sites/sites_test.go \
     's/"bound", "paired", /"bound", /' \

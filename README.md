@@ -162,7 +162,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | With a report in the framework's words | Panic with the whole message, or return it as an error. The oracle takes off the hint, which the `// want` marks, and compares the rest whole |
 | Without a report | Not fail with a message that the analyzers report |
 | A call that `builderresult` reports | Change nothing |
-| A value that `keyvalue` reports | Keep it under `!BADKEY` |
+| A value that `keyvalue` reports | Give it the key `!BADKEY`, where a later value may replace it |
 | A dispatch or a start that `queuejob` or `workflow` reports | Fail, whether the application lists the type or not, or with the words of the report |
 | A release that `queuejob` reports | Fail the job before it runs again |
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |

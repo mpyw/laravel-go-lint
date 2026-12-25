@@ -992,6 +992,8 @@ func split(code string) (decls, stmts string) {
 	return code, ""
 }
 
+var middlewareRE = regexp.MustCompile(`(?m)^func (\w+)\(r \*web\.Request, next `)
+
 // write puts the example in a package of its own, and returns the lines
 // the example spans. Its declarations go at the top level, and its
 // statements in a function.
@@ -1024,6 +1026,10 @@ func write(t *testing.T, dir string, i int, e example) (string, int, int) {
 		src += fn + stmts + "}\n"
 	}
 	end := strings.Count(src, "\n")
+	// A function that takes next is a middleware, so the framework must take it as one.
+	for _, m := range middlewareRE.FindAllStringSubmatch(decls, -1) {
+		src += "var _ web.MiddlewareFunc = " + m[1] + "\n"
+	}
 	path := filepath.Join(dir, pkg, pkg+".go")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)

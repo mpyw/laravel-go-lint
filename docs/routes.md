@@ -348,7 +348,7 @@ To fix a report, use the value that the call returns. In the examples, `throttle
 <td>
 
 ```diff
- func share(r *web.Request, next web.Handler) *web.Response {
+ func share(r *web.Request, next web.Next) *web.Response {
 -	view.Share(r, "team", team)
 -
 -	return next(r)
@@ -387,7 +387,7 @@ A context never changes. `log.With` returns a new one with the value, and only w
 <td>
 
 ```diff
- func identify(r *web.Request, next web.Handler) *web.Response {
+ func identify(r *web.Request, next web.Next) *web.Response {
 -	log.With(r, "tenant", team)
 -
 -	return next(r)
@@ -402,7 +402,7 @@ A context never changes. `log.With` returns a new one with the value, and only w
 <td>
 
 ```diff
- func identify(r *web.Request, next web.Handler) *web.Response {
+ func identify(r *web.Request, next web.Next) *web.Response {
 -	r.WithContext(log.With(r, "tenant", team))
 -
 -	return next(r)
