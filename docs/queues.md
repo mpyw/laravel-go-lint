@@ -1413,6 +1413,41 @@ A task that no variable holds stays outstanding for the rest of the run. Name ea
 
 The analyzer reads the `Handle` method of a workflow, since the error begins with the workflow's name. That is the name of its type with its package's path, or the constant that `WorkflowName` returns. It reports an operation only when nothing between the start of the task and it names the task's variable.
 
+#### A step on another goroutine
+
+A run suspends by ending the goroutine that reached a step, a sleep, or a wait, and it counts only the goroutines of `run.Go`. On a goroutine of a `go` statement or of a `sync.WaitGroup`, a step that fails and is tried later ends that goroutine alone. `Handle` goes on as if the step had succeeded. The framework says nothing, so the report is in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Welcome struct{ UserID int64 }
+
+ func (Welcome) send(context.Context) error { return nil }
+
+ func (w Welcome) Handle(run *workflow.Run) error {
+-	go func() {
+-		_ = run.Do("send welcome email", w.send)
+-	}()
+-
+-	return nil
++	return run.Do("send welcome email", w.send)
+ }
+```
+
+</td>
+<td><code>the run can't suspend at this Do, since it runs on a goroutine of its own: start the step with run.Go</code></td>
+</tr>
+</tbody>
+</table>
+
+To run steps side by side, start each with `run.Go`, and collect them with `Wait`.
+
 #### A step that asks the run
 
 `workflow.CurrentStep` reads the step from the context that the work of a step gets. The run is a context too, and has no step, so the call panics. In a step, the panic fails the step, which is tried again.
@@ -2370,10 +2405,32 @@ func (Charge) pay(ctx context.Context) error {
 </td>
 <td>The call panics, but a context may be that of a step, and only a <code>*workflow.Run</code> never is.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Welcome struct{}
+
+func (Welcome) send(context.Context) error { return nil }
+
+func (w Welcome) Handle(run *workflow.Run) error {
+	go w.notify(run)
+
+	return nil
+}
+
+func (w Welcome) notify(run *workflow.Run) {
+	_ = run.Do("send", w.send)
+}
+```
+
+</td>
+<td>The goroutine calls a method. Only what a <code>go</code> statement or a <code>WaitGroup</code> calls itself, or writes in its function literal, is read.</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`, in [`unstarted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) for forms that the application doesn't know, in [`flowsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/flowsignature) for methods with another signature, and in [`concurrent`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/concurrent) for sleeps and tokens beside a task, in [`instep`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/instep) for `workflow.CurrentStep`, and in [`wholemodel`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/wholemodel) for tags.
+The cases are in [`listed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/listed) and [`started`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/started) for workflows that can't run, in [`repeated`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/repeated) for names that are reached twice, and in [`uncalled`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncalled) for optional methods, each with an `unsure.go`, in [`unstarted`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unstarted) for forms that the application doesn't know, in [`flowsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/flowsignature) for methods with another signature, and in [`concurrent`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/concurrent) for sleeps and tokens beside a task, in [`instep`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/instep) for `workflow.CurrentStep`, in [`wholemodel`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/wholemodel) for tags, and in [`abandoned`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/abandoned) for goroutines.
 
 ## What is still planned
 

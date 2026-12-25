@@ -727,6 +727,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/console"
 	"go.laravel.com/db"
+	"go.laravel.com/feature"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/log"
 	"go.laravel.com/model"
@@ -772,6 +773,7 @@ var (
 	_     = log.With
 	_     tracing.Span
 	_     = semconv.UserIDKey
+	_     feature.Global
 )
 `
 
@@ -1112,6 +1114,8 @@ func split(code string) (decls, stmts string) {
 			strings.HasPrefix(line, "func "),
 			strings.HasPrefix(line, "var All = "),
 			strings.HasPrefix(line, "var vat = "),
+			strings.HasPrefix(line, "var orderCount = "),
+			strings.HasPrefix(line, "var search = "),
 			strings.HasPrefix(line, ") "), // the results of a function whose parameters have lines of their own
 			strings.HasPrefix(line, "}"):
 			continue

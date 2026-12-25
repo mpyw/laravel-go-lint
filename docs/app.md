@@ -1,6 +1,6 @@
 # Application, config and console
 
-Work that runs later, the types of services, the prompts and the methods of a command, and the keys and values of a log are checked today. The other checks are [planned](#what-is-still-planned).
+Work that runs later, the types of services, the prompts, the methods, and the markup of a command, memoized functions, writes to what every request shares, and the keys and values of a log are checked today. The other checks are [planned](#what-is-still-planned).
 
 | Analyzer | Reports |
 | --- | --- |
@@ -9,6 +9,9 @@ Work that runs later, the types of services, the prompts and the methods of a co
 | [`consoleprompt`](#consoleprompt) | [Defaults and checks](#a-default-or-a-check-of-another-type) of another type than a prompt's answer, and [a default of a search](#a-default-of-a-search) |
 | [`consolecommand`](#consolecommand) | [Methods of a command](#a-method-that-is-never-called), such as `Flags`, that Laravel ignores, and [options](#an-option-that-is-lost) that `Run` never sees |
 | [`keyvalue`](#keyvalue) | Values without a key, and keys without a value, that [`log.With` and `tracing.Start`](#a-key-without-a-value) are given |
+| [`oncevalue`](#oncevalue) | [A memoized function](#a-value-that-nothing-shares) that is called where it is made |
+| [`sharedwrite`](#sharedwrite) | [Writes of a request](#a-write-that-other-requests-see) to the configuration or a feature flag |
+| [`consolemarkup`](#consolemarkup) | [Tags that `Markup` prints as text](#a-tag-that-is-printed), such as `<info>` |
 
 [`builderresult`](routes.md#a-dropped-context) reports a `log.With`, a `db.Connection`, and the like whose result is dropped.
 
@@ -629,6 +632,117 @@ A method that binds several options has one report, at the first.
 
 Only the first argument of a call without a key has a report. The attributes of `tracing.Start` matter only when the application exports traces.
 
+### oncevalue
+
+#### A value that nothing shares
+
+`laravel.Once` and `laravel.OnceFor` give a function that computes its value once in each request, job, or command. Each call of `Once` makes a memo of its own. A function that is called where it is made computes the value every time. The framework says nothing, so the report is in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func countOrders(context.Context) (int64, error) { return 1, nil }
+
++var orderCount = laravel.Once(countOrders)
++
+-n, err := laravel.Once(countOrders)(r)
++n, err := orderCount(r)
+ _, _ = n, err
+```
+
+</td>
+<td><code>nothing shares this value, since each call of laravel.Once makes a memo of its own: keep what it returns in a package variable, and call that</code></td>
+</tr>
+</tbody>
+</table>
+
+### sharedwrite
+
+#### A write that other requests see
+
+An application has one `config.Config`, and a feature flag in a package variable is one too. A handler that writes to either changes what every request reads, and races with those that read it. The framework says nothing, so the reports are in the analyzer's own words.
+
+A write is reported in a function with a `*web.Request` parameter. To change a value for one request, change a copy.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-config.From(r).App.Name = "Acme"
++app := config.From(r).App
++app.Name = "Acme"
++_ = app
+```
+
+</td>
+<td><code>this changes the configuration of every request, since they all share one Config: set it before the application starts</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func decide(context.Context, feature.Global) (bool, error) { return false, nil }
+
+-var search = feature.Define("search", decide)
++var search = feature.Define("search", decide).ForGuests()
+
+-search.ForGuests()
+ _ = search.Name()
+```
+
+</td>
+<td><code>this changes search for every request, without a lock, since they all share the flag: call ForGuests where the flag is defined</code></td>
+</tr>
+</tbody>
+</table>
+
+### consolemarkup
+
+#### A tag that is printed
+
+`Markup` styles its text with tags of `fg`, `bg`, and `options`, such as `<fg=red;options=bold>`. It prints a tag that it doesn't know as it is. The tags of Laravel's console, such as `<info>`, are among those. The report is in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-c.Markup("<info>Done</info>")
++c.Markup("<fg=green>Done</>")
+```
+
+</td>
+<td><code>Markup prints &lt;info&gt; as text, since it has no style of that name: write &lt;fg=green&gt; before the text and &lt;/&gt; after it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-c.Markup("<fg=grey>3 drafts kept</>")
++c.Markup("<fg=gray>3 drafts kept</>")
+```
+
+</td>
+<td><code>Markup prints &lt;fg=grey&gt; as text, since it doesn't know fg=grey</code></td>
+</tr>
+</tbody>
+</table>
+
 ## When it stays silent
 
 ### Silent cases of `backgroundctx`
@@ -1102,6 +1216,99 @@ ctx = log.With(ctx, pairs...)
 </table>
 
 The cases are in [`paired`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/paired).
+
+### Silent cases of `oncevalue`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func countOrders(context.Context) (int64, error) { return 1, nil }
+
+count := laravel.Once(countOrders)
+_, _ = count(r)
+_, _ = count(r)
+```
+
+</td>
+<td>The function is kept, so it may be called again. A call in a test file isn't reported either.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`memo`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/memo).
+
+### Silent cases of `sharedwrite`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func boot(ctx context.Context) {
+	config.From(ctx).App.Name = "Acme"
+}
+```
+
+</td>
+<td>Without a <code>*web.Request</code>, the function may run before the application serves a request.</td>
+</tr>
+<tr>
+<td>
+
+```go
+cfg := config.From(r)
+cfg.App.Name = "Acme"
+```
+
+</td>
+<td>Only a write that starts at <code>config.From</code> or <code>App.Config</code> is read.</td>
+</tr>
+</tbody>
+</table>
+
+A test file isn't read. The cases are in [`serving`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/serving).
+
+### Silent cases of `consolemarkup`
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+c.Markup("usage: app greet <name>")
+```
+
+</td>
+<td>Nothing closes the tag, so it may be meant as text.</td>
+</tr>
+<tr>
+<td>
+
+```go
+c.Markup("<info>" + url + "</info>")
+```
+
+</td>
+<td>Only a constant text is read.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`marked`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/marked).
 
 ## What is still planned
 

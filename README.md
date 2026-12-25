@@ -90,12 +90,15 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`modelcolumn`](docs/auth.md#modelcolumn) | A login column that the user model doesn't have |
 | [Queues and workflows](docs/queues.md) | [`queuejob`](docs/queues.md#queuejob) | Jobs that can't run or retry, or stop the boot, and options and callbacks that are ignored |
 | | [`workflow`](docs/queues.md#workflow) | Workflows that can't run, steps and sleeps that fail the run, and options that are ignored |
-| [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Scheduled tasks, ticks, and concurrent tasks that the framework rejects |
+| [Scheduling](docs/scheduling.md) | [`schedule`](docs/scheduling.md#schedule) | Tasks and ticks that are rejected or never run, and concurrent tasks that panic |
 | [Application, config and console](docs/app.md) | [`backgroundctx`](docs/app.md#backgroundctx) | Work that runs later with a request, a transaction, or a context that is over |
 | | [`servicetype`](docs/app.md#servicetype) | Services that `laravel.ServicesOf` can't find by their type |
 | | [`consoleprompt`](docs/app.md#consoleprompt) | Command prompts that fail before they ask |
 | | [`consolecommand`](docs/app.md#consolecommand) | Command methods, such as `Flags`, that are ignored, and options that are lost |
 | | [`keyvalue`](docs/app.md#keyvalue) | Log and trace values without a key, and keys without a value |
+| | [`oncevalue`](docs/app.md#oncevalue) | Memoized functions that are called once and thrown away |
+| | [`sharedwrite`](docs/app.md#sharedwrite) | Writes of a request to the config or a flag that every request shares |
+| | [`consolemarkup`](docs/app.md#consolemarkup) | Tags that `Markup` prints as text, such as `<info>` |
 | [Events, broadcasting and notifications](docs/events.md) | [`notification`](docs/events.md#notification) | Notifications that can't be delivered |
 | | [`event`](docs/events.md#event) | Event methods, such as `BroadcastWith`, that are ignored, and listeners that never run |
 | | [`broadcastchannel`](docs/events.md#broadcastchannel) | Broadcast channels that stop the boot, refuse everyone, or let another callback decide |
