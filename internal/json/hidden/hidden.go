@@ -236,20 +236,27 @@ type reader struct {
 }
 
 // first returns the first use of one of columns, which JSON leaves out, or nil.
-func (b *body) first(columns, others []column) (found *use) {
+func (b *body) first(columns, others []column) *use {
 	r, uses := b.read(b.decl, columns, others)
+	found := earliest(b.model, uses)
+	if found != nil && found.saves && !r.changed {
+		// The job may be there to save what its dispatch changed.
+		found.carries = true
+	}
+
+	return found
+}
+
+// earliest returns the first of uses in the source that needs a column, or nil.
+func earliest(model *schema.Model, uses []use) (found *use) {
 	for _, u := range uses {
-		if u.saves && jobtype.Method(types.NewPointer(b.model.Type), "Updating") != nil {
+		if u.saves && jobtype.Method(types.NewPointer(model.Type), "Updating") != nil {
 			// The hook may set the column.
 			continue
 		}
 		if found == nil || u.at.Pos() < found.at.Pos() {
 			found = &u
 		}
-	}
-	if found != nil && found.saves && !r.changed {
-		// The job may be there to save what its dispatch changed.
-		found.carries = true
 	}
 
 	return found

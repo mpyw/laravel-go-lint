@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 362 |
+| Oracle | 363 |
 | Test | 134 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 561 |
+| Total | 562 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -718,6 +718,7 @@ The values that the framework stores as JSON with `encoding/json/v2`, in every a
 | Y13 | A report on a column of a model in a job or a workflow means that it has its zero value there. The field that holds the model has no `queue` tag, so the model is stored as JSON (`queue/job.go:409`), and json/v2 leaves out a field with the tag `json:"-"` and all that is in it. `model.Save` writes every column but the ID and `created_at` (`model/write.go:278`), so it writes the zero over the row's. The methods that are read are those that the framework calls on a value that it has decoded. | Oracle | `TestAHiddenColumnIsLost` runs each case of `hidden/hidden.go` with a user whose row has both columns, and looks at what the case reads and at the row. Controls "a model with a queue tag is stored whole", "a column in a hidden struct is stored", "a job that empties a column has no want", "a report names another column than the job empties", "a job that reads the row has a want". |
 | Y14 | There is no report on a model that other code may fill, wherever that is in the method: one whose address is given to any function but `model.Save`, `model.Delete`, and those that load relationships, one that is assigned, one that a pointer in the job shares with other code, and one with a method that has a pointer receiver. Nor on a column that the method sets, on a type that the package neither lists nor dispatches, on one that encodes itself or that Y2 to Y9 report, on a `Save` of a model with an `Updating` method, which may set the column, or on one that only leaves `deleted_at` empty. Nor on a read after a `Save` of the same model, which reads each column of the row back (`update`, `model/write.go:876`), on a model that the job's middleware shares by a pointer, since that runs first, or on a method of a job that is named as a callback's. | Test | `hidden/unsure.go`. Controls "a type that the queue can't run is a job", "a model that another function fills is empty", "a copy of a job has a model of its own", "a column that the method sets is empty", "a hook that runs before a save sets nothing", "Save empties the column of a time", "a saved model is as empty as before", "a copy of a saved model is empty", "a middleware fills nothing", "a job has the methods of a callback". |
 | Y15 | The fix `queue:"model"` is named only where the code shows nothing that is lost by it: not beside an embedded field, which `modelsOf` refuses (`queue/models.go:114`), not where any method of the job reads a relationship, or gives the model to other code and it has one, since `restore` reads none (`:299`), not where one uses `db.Connection`, since the row is read from the default database, not beside another field with a model of the same type, since both may be one row at two times, and not for a `Save` in a method that sets no field, which may be there to store what the dispatch changed. A change that the dispatch made and didn't save is lost all the same, and a job whose row is gone is deleted without running (`queue/worker.go:481`). The docs page says both. | Test | `hidden/hidden.go`, `hidden/unsure.go`. Controls "a job that embeds a struct may have the tag", "a job that uses another connection may have the tag", "the tag stores the relationships of a model", "a function that gets the model needs no relationship", "a job that saves its model as it came may have the tag", "two models of one type are two rows", "only the method with the report needs the model". |
+| Y16 | A report on a column of a model from the cache means that it has its zero value on a call that finds the model there: every store holds JSON (`cache/cache.go:573`), which leaves out a field with the tag `json:"-"`, and `Get`, `Pull`, `Remember`, and `Flexible` decode it (`cache/cache.go:171`, `:382`, `:405`). Only `Remember` and `Flexible` give a value whole, on the call that makes it. The model is in a variable that the call declares, and is read as that of a job is (Y13 to Y15). A lifetime that isn't positive stores nothing. | Oracle | `TestAModelFromTheCacheLosesItsHiddenColumns` calls each case of `cached/cached.go` twice. Controls "a model from Get is read whole", "the cache holds a value that lasts no time", "a method of the cache loses no column", "a copy of a model from the cache is whole", "a model that other code fills is empty". |
 
 ## SD. Storage and decimals
 
@@ -3057,6 +3058,11 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a model without an ID is saved |
 | Save empties the column of a time |
 | a job that empties a column has no want |
+| a model from Get is read whole |
+| the cache holds a value that lasts no time |
+| a method of the cache loses no column |
+| a copy of a model from the cache is whole |
+| a model that other code fills is empty |
 | a report names another column than the job empties |
 | a job that reads the row has a want |
 | an event that goes to a broadcaster only has listeners |

@@ -115,6 +115,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
 | A column that `jsontype` says a job lacks | Give the job an empty one, though the row has a value, or empty it in the row |
+| A column that `jsontype` says a model from the cache lacks | Read it empty on the second call, or empty it in the row |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A lookup that `authlookup` reports | Answer 404 for a user who is gone |

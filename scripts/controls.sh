@@ -11253,6 +11253,21 @@ control "a model without an ID is saved" internal/json/hidden/hidden.go \
 control "Save empties the column of a time" internal/json/hidden/hidden.go \
     's/"CreatedAt", "UpdatedAt", "DeletedAt"/"CreatedAt", "UpdatedAt"/' \
     go test -count=1 ./jsontype
+control "a model from Get is read whole" internal/json/hidden/cached.go \
+    's/for _, name := range \[\]string\{"Get", /for _, name := range []string{/' \
+    go test -count=1 ./jsontype
+control "the cache holds a value that lasts no time" internal/json/hidden/cached.go \
+    's/constant\.Sign\(value\) <= 0/constant.Sign(value) < 0/' \
+    go test -count=1 ./jsontype
+control "a method of the cache loses no column" internal/json/hidden/cached.go \
+    's/\t\tcachedReads\["\(\*"\+cache\+"\.Cache\)\."\+name\] = "cache\." \+ name\n//' \
+    go test -count=1 ./jsontype
+control "a copy of a model from the cache is whole" internal/json/hidden/cached.go \
+    's/uses = append\(uses, c\.kept\(\)\.\.\.\)/uses = append(uses, c.kept()[:0]...)/' \
+    go test -count=1 ./jsontype
+control "a model that other code fills is empty" internal/json/hidden/cached.go \
+    's/if r\.unsure \{\n\t\treturn nil/if r.unsure \&\& false {\n\t\treturn nil/' \
+    go test -count=1 ./jsontype
 control --in-place "a job that empties a column has no want" testdata/json/hidden/hidden.go \
     's/(return model\.Save\(ctx, &j\.User\)) \/\/ want `\^model\\\.Save empties password and token in the row, since the queue stores the User of hidden\\\.Rename[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAHiddenColumnIsLost ./oracle'

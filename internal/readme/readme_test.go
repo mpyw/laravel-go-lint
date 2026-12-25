@@ -780,6 +780,7 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/cache"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
@@ -789,6 +790,13 @@ import (
 type Import struct{}
 
 func (Import) Handle(ctx context.Context) error { return nil }
+
+type Account struct {
+	ID       int64
+	Password string ` + "`json:\"-\"`" + `
+}
+
+var _ = cache.Forget
 
 func sendAfter(context.Context, time.Duration) error { return nil }
 
