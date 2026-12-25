@@ -42,8 +42,8 @@ var writes = map[string]bool{
 	"go.laravel.com/model.Delete": true, "go.laravel.com/model.Upsert": true,
 	"go.laravel.com/model.UpdateJoinRow": true,
 
-	"(*go.laravel.com/model.Builder).Update": true, "(*go.laravel.com/model.Builder).Delete": true,
-	"(*go.laravel.com/model.Builder).Increment": true, "(*go.laravel.com/model.Builder).Decrement": true,
+	"(*go.laravel.com/model.Builder[T]).Update": true, "(*go.laravel.com/model.Builder[T]).Delete": true,
+	"(*go.laravel.com/model.Builder[T]).Increment": true, "(*go.laravel.com/model.Builder[T]).Decrement": true,
 
 	"(*go.laravel.com/db.Query).Insert": true, "(*go.laravel.com/db.Query).InsertOrIgnore": true,
 	"(*go.laravel.com/db.Query).InsertGetID": true, "(*go.laravel.com/db.Query).Upsert": true,

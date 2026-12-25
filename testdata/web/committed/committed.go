@@ -88,6 +88,39 @@ var Cases = []func(r *web.Request) *web.Response{
 		})
 		return respond(res, err)
 	},
+	func(r *web.Request) *web.Response {
+		return respond(db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
+			if err := model.Create(ctx, order(ctx)); err != nil {
+				return nil, err
+			}
+			_, err := model.Query[Item]().Where("number", "=", "other").Update(ctx, db.Values{"number": "2"})
+			if err != nil {
+				return nil, err
+			}
+			if _, err = model.Query[Item]().Where("number", "=", "2").Update(ctx, db.Values{"number": "3"}); err != nil {
+				return nil, err
+			}
+			if err := model.Create(ctx, item(ctx)); err != nil {
+				return web.Fail(err), nil // want `^this failed response commits`
+			}
+			return web.NoContent(), nil
+		}))
+	},
+	// The write that fails is that of a builder.
+	func(r *web.Request) *web.Response {
+		return respond(db.TransactionValue(r, func(ctx context.Context) (*web.Response, error) {
+			if err := model.Create(ctx, order(ctx)); err != nil {
+				return nil, err
+			}
+			if err := model.Create(ctx, &Item{Number: "new"}); err != nil {
+				return nil, err
+			}
+			if _, err := model.Query[Item]().Where("number", "=", "new").Update(ctx, db.Values{"number": "taken"}); err != nil {
+				return web.Fail(err), nil // want `^this failed response commits`
+			}
+			return web.NoContent(), nil
+		}))
+	},
 }
 
 func attempts(pin string) error { return errors.New("the pin is wrong") }
