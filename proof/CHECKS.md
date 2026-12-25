@@ -37,6 +37,7 @@ Some analyzers use other words:
 | `slackaction` | The framework logs a warning, and only when someone clicks |
 | `dbnotfound` | The framework says nothing: the code for a missing row doesn't run |
 | `webresponse`, on a status | The framework answers with a 500, without a message |
+| `rawinput` | The framework takes the text as it is, without a message |
 | `routetable`, on a second fallback and on `routing.In` without values | The application boots, and nothing says why the route answers nothing |
 | `cachelock` | The framework takes a release by another owner without a message |
 | `redisclient` | The error of go-redis doesn't say who closed the client |
@@ -117,6 +118,7 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A lookup that `authlookup` reports | Answer 404 for a user who is gone |
 | A body that `mailbody` reports | Be left out of the email that is sent |
+| A text that `rawinput` reports | Get out of its place: the database, the shell, or the browser runs what a visitor sends, or a file outside of the folder is sent |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
 | A lock that `cachelock` reports | Never release it, or let the work run beside the owner |
 | A duration that `durationunit` reports for a lock or a value of the cache | End it at once |
@@ -368,6 +370,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
 | [Forms that are never authorized](../testdata/oracle/auth_unenforced_test.go) | The oracle gives each case of [`unasked.go`](../testdata/web/unasked/unasked.go) a request. The call that is reported must run no `Authorize` method, and the one that the report names must run it, and give its denial. |
 | [`web.Fail` of nil](../testdata/oracle/failnil_test.go) | The oracle gives each case of [`failnil.go`](../testdata/web/failnil/failnil.go) a request. The response of a case with a report must hold the framework's error, and that of one without must not. |
 | [Statuses](../testdata/oracle/status_test.go) | The oracle gives each case of [`status.go`](../testdata/web/status/status.go) a request. One with a report must answer with a 500, and each with the status that the case gives. |
+| [Texts of a request](../testdata/oracle/raw_input_test.go) | The oracle sends each handler of [`holes.go`](../testdata/web/raw/holes/holes.go) and [`safe.go`](../testdata/web/raw/safe/safe.go) texts that call a function of SQL, start a command, hold a script, or lead out of a folder. They must work in each handler with a report, and in none that has the fix of one or checks the text |
 | [Session values](../testdata/web/remembered) | The oracle puts the value of each case in a session, and reads it in the same request and in the next. A read with a report must not hold, and one without must. |
 | Lean proofs, of [fields](LaravelGoLint/Validation/Bind.lean), of [methods](LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |

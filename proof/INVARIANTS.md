@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 356 |
-| Test | 134 |
+| Oracle | 358 |
+| Test | 135 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 555 |
+| Total | 558 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -518,7 +518,7 @@ The route area, `go.laravel.com/routing`. `laravel.New` compiles the routes with
 
 ## W. Web requests
 
-The web area, `go.laravel.com/web`. The `webform` analyzer checks the forms that a call of `web.Request` binds and validates: W1 and W2 are of the value that the call binds input to, W3 to W7 of the `Authorize` methods of a form that it validates, W8 to W10 of the fields of any form that it is given, W11 to W13 of the `Authorize` methods that it runs on nil, and W19 and W20 of those that a call which only reads the form never runs. The `inertiapage` analyzer checks the Inertia pages that a handler answers with: W14 to W17 are of their props and their titles. W18 is of the hints and the fixes of both. The calls are those of K8 but for `validation.Validate`. The walk over a form's type is in `internal/validation/form`, since a call of `web.Request` makes the walks of both areas in one order, and its first panic is the report of one of the two analyzers. Fixture paths in this family are under `testdata/web/`.
+The web area, `go.laravel.com/web`. The `webform` analyzer checks the forms that a call of `web.Request` binds and validates: W1 and W2 are of the value that the call binds input to, W3 to W7 of the `Authorize` methods of a form that it validates, W8 to W10 of the fields of any form that it is given, W11 to W13 of the `Authorize` methods that it runs on nil, and W19 and W20 of those that a call which only reads the form never runs. The `inertiapage` analyzer checks the Inertia pages that a handler answers with: W14 to W17 are of their props and their titles. W18 is of the hints and the fixes of both. W25 to W27 are of the texts of a request that `rawinput` follows into code. The calls are those of K8 but for `validation.Validate`. The walk over a form's type is in `internal/validation/form`, since a call of `web.Request` makes the walks of both areas in one order, and its first panic is the report of one of the two analyzers. Fixture paths in this family are under `testdata/web/`.
 
 | id | statement | status | evidence |
 | --- | --- | --- | --- |
@@ -546,6 +546,9 @@ The web area, `go.laravel.com/web`. The `webform` analyzer checks the forms that
 | W22 | The analyzer reads `Get` and the first result of `OldInput`, in place or through a variable that starts with it, that nothing changes, and that has no other assertion and no type switch. With several, the code tries one type after another. | Test | `remembered/remembered.go`, with `unsure` (analysistest only). Controls "the old input of a session isn't read", "a function in a variable reads a session", "a type switch on a session value is an assertion", "only == compares a session value", "a session value is compared on the left alone", "each of several assertions on a session value is reported", "a variable keeps its session value", "a field that is assigned a session value is a variable", "the first of several values that are defined is read", "a session gives back no string", "a session gives back no number", "a session gives back no bool", "a session gives back no nil", "a session gives back any list", "a type parameter is no type that a session gives back", "a session gives back a map with any key", "a session gives back a map of any type", "a session value is never an interface", "Value reads the old input", "a method expression names the session", "Value gives back what only writes itself", "Value gives back a type that JSON refuses", "a read of a type that JSON refuses has no report", "a type that writes itself comes back as its fields", "Value gives back a map with any key", "Value gives back an unexported field", "Value gives back an embedded field", "Value gives back a field that JSON leaves out", "Value gives back each field", "Value gives back no type that holds itself", "a list of bytes comes back as a list", "a type is named with its own package". |
 | W23 | A report of `webresponse` means that the response of this `web.Fail` is a 500 whose error is the framework's, `web: Fail needs an error, but it was given nil` (`web/error.go:90-93`), reported without its `web: ` prefix: the argument is nil, or a comparison with nil on every way to the call has found it so. A call in a test, or one that `go` or `defer` makes, has no report. | Oracle | `failnil/failnil.go`, run by `TestFailIsGivenNilExactlyWhereItIsReported`, with `unsure` (analysistest only). Controls "web.Fail of a value that isn't found nil is reported", "a comparison on one of two ways finds nil", "the other side of a comparison finds nil", "a comparison of another value finds nil", "a comparison of two values finds nil", "web.Fail in a test is reported". |
 | W24 | A report of `webresponse` on a status means that the response is a 500: the status is a constant outside 400 to 599, which `statusSource` drops (`web/error.go:306-319`). It is the status of `web.Abort`, `web.Abortf`, or `web.Errorf`, or what a `StatusCode` method returns and does nothing before, of an error type without a `Respond` method (`web/error.go:473-480`), in a package that imports `web`. A returned 0, and a call or a method in a test, have no report. The `Errors.Render` of an application runs before the status is read (`:467`) and can answer otherwise, and the analyzer doesn't see it: the page of the docs says so. The report gives a fix for a status that is no 2xx or 3xx, and for `web.Abort` and `web.Abortf` of a 2xx or of a redirect, whose place a `*web.Response` can take. | Oracle | `status/status.go`, whose cases `TestAStatusIsA500ExactlyWhereItIsReported` runs, with `unsure.go` and `client` (analysistest only). Controls "a status of 4xx is reported", "a status of 600 is kept", "a StatusCode of 0 is reported", "an error that renders itself is reported", "a StatusCode of a type that is no error is reported", "a StatusCode of a package without web is reported", "a status in a test is reported", "a redirect isn't told to use web.Redirect", "a redirect of any status is a 302", "a status of 2xx is told to be from 400 to 599", "an error of a status of 2xx or 3xx is told what to use". |
+| W25 | A report of `rawinput` means that a visitor's text gets out of its place: the database reads it as SQL, `sh` runs a command in it, a browser gets a script in it as HTML, or `web.File` sends a file outside of the folder. The functions take the text as it is and say nothing, so the words are ours. `takers` names those of raw SQL and of the shell, and a test holds it to the framework's source by the names of their parameters. `web.Redirect`, `inertia.Location`, and the texts of a migration aren't among them. | Oracle | `raw/holes/holes.go`, run by `TestATextOfARequestIsReadAsCode`, which sends each handler a text that works only outside of its place. Controls "a folder that isn't known exists", "a text that is in a query twice has two reports", "a method expression has no receiver among its arguments", "only Shell reads a line", "a program that is no shell reads a line", "a page that the function changes is reported", "a page of another type is reported", "an email with a View sends its HTML", "a folder that has to exist leads out", "a function of raw SQL is missing", "a hole in a query has no want". |
+| W26 | There is no report when anything that the function shows may have checked or changed the text, or when the text may be meant to be code. It may have been checked by a comparison but for one with `""`, by any function that is given the text or the request but for those that only send or log it, by a rule of the form but for `rule.Required`, `rule.Max`, and the like, by a method of the form, by the caller of a function that isn't a handler, or by a constraint of the route. It may be meant when the whole query or line is the visitor's, or when the input or the handler has a name such as `sql` or `Preview`. What a middleware checks, or a function of another package that calls the handler, isn't seen, and the page of the docs says so. | Test | `raw/unsure/unsure.go` (analysistest only), and `raw/safe/safe.go`, in which no text gets out of its place. Controls "a text with a rule such as rule.In is reported", "a text whose rules aren't known is reported", "a text of a form with a method of its own is reported", "a field of a type that reads itself is reported", "a form that the function replaces is reported", "a comparison says nothing of a text", "a function that a text is given to says nothing of it", "view.Exists says nothing of a name", "a text that reaches a call only when it is empty is reported", "a text that ends the function unless it is empty is reported", "a function that the package calls is a handler", "a handler that any function is given is the framework's", "a request that a function may have checked is read", "the parameters of a checked signature are reported", "a method of a request that a variable holds reads nothing", "a query string in a variable is only read by Get", "an input whose name isn't known is another one", "a header that a proxy sets is the visitor's", "a text that isn't the only one of its variable is reported", "any condition is the one of a fallback", "a text that is added before a return is used after it", "a text of one clause of a switch is used in another", "a query that is the visitor's as a whole is reported", "a query that is explained is reported", "an input that is called sql is reported", "a handler that is called Preview is reported", "a raw text in a test is reported", "a header is a hole in a page", "the path of a signed URL is reported", "a file manager is reported". |
+| W27 | The fix that a report of `rawinput` names closes the hole. A `?` is named alone only where a value stands: for a text in quotes after a comparison, a `(`, or a `,`, whose quotes go too, or for one after a comparison that ends there. Anywhere else, and after a part that isn't known, the report names a `switch` as well. `ExecContext` and the methods beside it don't rewrite a `?`, and `Unprepared` and `PrepareContext` take no values, so they have other words, or none. A line has a fix only when it is one program that runs no other, with no part that isn't known. | Oracle | `raw/safe/safe.go`, whose handlers have the fixes, run by `TestATextOfARequestIsReadAsCode`. Controls "a part that isn't known opens no quote", "a part that isn't known starts no program", "a text in quotes is given a ? of its own", "a ? takes the place of any text", "an arrow of JSON is a comparison", "ExecContext takes a ? on every database", "Unprepared takes a value", "a line that needs a shell is told to use Run", "a line for another shell is told to use Run", "StartShell is told to use Run", "the fix of a query is a hole", "the fix of a line is a hole". |
 
 ## J. Jobs and workflows
 
@@ -5122,6 +5125,59 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a redirect of any status is a 302 |
 | a status of 2xx is told to be from 400 to 599 |
 | an error of a status of 2xx or 3xx is told what to use |
+| a text with a rule such as rule.In is reported |
+| a text whose rules aren't known is reported |
+| a text of a form with a method of its own is reported |
+| a field of a type that reads itself is reported |
+| a form that the function replaces is reported |
+| a comparison says nothing of a text |
+| a function that a text is given to says nothing of it |
+| view.Exists says nothing of a name |
+| a text that reaches a call only when it is empty is reported |
+| a text that ends the function unless it is empty is reported |
+| a function that the package calls is a handler |
+| a handler that any function is given is the framework's |
+| a request that a function may have checked is read |
+| the parameters of a checked signature are reported |
+| a method of a request that a variable holds reads nothing |
+| a query string in a variable is only read by Get |
+| an input whose name isn't known is another one |
+| a header that a proxy sets is the visitor's |
+| a text that isn't the only one of its variable is reported |
+| any condition is the one of a fallback |
+| a text that is added before a return is used after it |
+| a text of one clause of a switch is used in another |
+| a query that is the visitor's as a whole is reported |
+| a part that isn't known opens no quote |
+| a part that isn't known starts no program |
+| a folder that isn't known exists |
+| a query that is explained is reported |
+| an input that is called sql is reported |
+| a handler that is called Preview is reported |
+| a text that is in a query twice has two reports |
+| a raw text in a test is reported |
+| a method expression has no receiver among its arguments |
+| only Shell reads a line |
+| a program that is no shell reads a line |
+| a text in quotes is given a ? of its own |
+| a ? takes the place of any text |
+| an arrow of JSON is a comparison |
+| ExecContext takes a ? on every database |
+| Unprepared takes a value |
+| a line that needs a shell is told to use Run |
+| a line for another shell is told to use Run |
+| StartShell is told to use Run |
+| a header is a hole in a page |
+| a page that the function changes is reported |
+| a page of another type is reported |
+| an email with a View sends its HTML |
+| the path of a signed URL is reported |
+| a file manager is reported |
+| a folder that has to exist leads out |
+| a function of raw SQL is missing |
+| a hole in a query has no want |
+| the fix of a query is a hole |
+| the fix of a line is a hole |
 | Many on the last argument is reported |
 | a list with indexes is read in order |
 | a Many that is false is one |

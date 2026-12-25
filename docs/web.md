@@ -1,6 +1,6 @@
 # Web requests and responses
 
-Four analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error.
+Five analyzers check a handler today. `webform` reads what a request gives it: the forms that a `*web.Request` of `go.laravel.com/web` binds and validates. `inertiapage` reads the Inertia pages that it answers with: their props and their titles. A mistake in either compiles, and then every request to the handler fails. `sessionvalue` reads the types that the values of the session are taken for. A mistake there says nothing. `webresponse` reads the responses that a handler makes, and the status of an error. `rawinput` follows the text of a request into raw SQL, a shell line, HTML, or the path of a file.
 
 | Analyzer | Reports |
 | --- | --- |
@@ -8,6 +8,7 @@ Four analyzers check a handler today. `webform` reads what a request gives it: t
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
 | [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500 |
+| [`rawinput`](#rawinput) | The text of a request that becomes a part of [raw SQL](#a-requests-text-in-raw-sql), of a [shell line](#a-requests-text-in-a-shell-line), of [HTML](#a-requests-text-in-html), or of the [path of a file](#a-requests-text-in-the-path-of-a-file), so that a visitor can write a query, a command, or a script of their own |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
 
@@ -1004,6 +1005,197 @@ Laravel keeps the status of an error only from 400 to 599. `web.Abort(http.Statu
 > [!NOTE]
 > Laravel gives each error to the `Errors.Render` function of an application before it reads the status, and that function may answer with a redirect of its own. The analyzer doesn't see it. So a report can be wrong in an application whose `Errors.Render` handles that error.
 
+### rawinput
+
+A few functions of Laravel take a text as it is, since it is meant to hold code: `WhereRaw`, `process.Shell`, `web.HTML`. When a text of the request is a part of it, whoever sends the request writes a part of the code. The analyzer reports a text that comes from `r.FormValue`, `r.PostFormValue`, `r.URL.Query().Get`, a header that the visitor's own program sets, such as `User-Agent`, or a `string` field of a form, there or through a variable of the function. The reports are in our words.
+
+#### A request's text in raw SQL
+
+A visitor who sends `' or 1 = 1 --` as the name gets every row, and other texts read other tables. Give a value as an argument, with a `?` where it goes. The quotes around it go too, since a `?` in quotes is a question mark.
+
+A `?` can't stand for a column or an order. Choose one with a `switch`, or with `OrderBy`, which quotes the name.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func find(r *web.Request) *web.Response {
+-	users, err := db.Table("users").WhereRaw("lower(name) = '" + r.FormValue("name") + "'").Get[User](r)
++	users, err := db.Table("users").WhereRaw("lower(name) = ?", r.FormValue("name")).Get[User](r)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.JSON(users)
+ }
+```
+
+</td>
+<td><code>r.FormValue("name") comes from the request, and the database reads it as SQL, since WhereRaw takes its text as it is: write a ? in place of the whole text in quotes, quotes included, and give that text as its argument</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func members(r *web.Request) *web.Response {
+-	users, err := db.Select[User](r, "select * from users where team_id = "+r.FormValue("team"))
++	users, err := db.Select[User](r, "select * from users where team_id = ?", r.FormValue("team"))
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.JSON(users)
+ }
+```
+
+</td>
+<td><code>r.FormValue("team") comes from the request, and the database reads it as SQL, since db.Select takes its text as it is: write a ? in its place, and give it as an argument</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func list(r *web.Request) *web.Response {
+ 	sort := r.FormValue("sort")
++	switch sort {
++	case "name", "created_at":
++	default:
++		sort = "id"
++	}
+ 	users, err := db.Table("users").OrderByRaw(sort + " desc nulls last").Get[User](r)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.JSON(users)
+ }
+```
+
+</td>
+<td><code>sort comes from the request, and the database reads it as SQL, since OrderByRaw takes its text as it is: give a value as the argument of a ?, and choose a column or an order in a switch over the ones that you allow</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A request's text in a shell line
+
+`process.Shell` gives its line to `sh`, which runs what follows a `;` as a command of its own. `process.Run` starts one program, and gives it each argument as it is. A program may still take an argument that starts with `-` for an option, so refuse such a text, or put `--` before it when the program knows it.
+
+For a line that needs the shell, such as one with a `|`, the report gives no fix. Give the text with `process.Env("NAME", text)`, and write `"$NAME"` in the line, in double quotes.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func history(r *web.Request) *web.Response {
+ 	branch := r.FormValue("branch")
++	if strings.HasPrefix(branch, "-") {
++		return web.Abort(400)
++	}
+-	res, err := process.Shell(r, "git log "+branch)
++	res, err := process.Run(r, "git", "log", branch)
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.Text(res.Output)
+ }
+```
+
+</td>
+<td><code>branch comes from the request, and the shell runs the commands in it, since process.Shell takes its text as it is: start the program itself with process.Run, with branch in an argument of its own, and refuse a text that starts with -</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A request's text in HTML
+
+`web.HTML` sends its text as a page, so a link to it with a `<script>` in the query string runs that script as your site, for whoever follows it. A view escapes what it shows. So does an email's `View`, while its `HTML` is sent as it is.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func welcome(r *web.Request) *web.Response {
+-	return web.HTML("<h1>Hello, " + r.FormValue("name") + "</h1>")
++	return web.View("welcome", map[string]any{"Name": r.FormValue("name")})
+ }
+```
+
+</td>
+<td><code>r.FormValue("name") comes from the request, and the browser runs the scripts in it, since web.HTML sends its text as it is: render a view with web.View, which escapes it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func ask(r *web.Request) *web.Response {
+ 	err := mail.Send(r, mail.Message{
+ 		To:      []mail.Address{support},
+ 		Subject: "A question",
+-		HTML:    "<p>" + r.FormValue("question") + "</p>",
++		View:    "mail.question",
++		Data:    map[string]any{"Question": r.FormValue("question")},
+ 	})
+ 	if err != nil {
+ 		return web.Fail(err)
+ 	}
+
+ 	return web.NoContent()
+ }
+```
+
+</td>
+<td><code>r.FormValue("question") comes from the request, and its HTML becomes a part of the email, since the HTML of a mail.Message is sent as it is: set View and Data in its place, since a view escapes the text</code></td>
+</tr>
+</tbody>
+</table>
+
+#### A request's text in the path of a file
+
+`web.File` and `web.Download` open any path, so `../../../.env` leads out of the folder. A storage disk refuses such a path. The files have to be in the disk's folder then.
+
+Only the body of a request is checked here. A query string may be one that the application has signed.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func export(r *web.Request) *web.Response {
+-	return web.File("storage/app/exports/" + r.PostFormValue("name"))
++	return web.DiskFile(storage.From(r), "exports/"+r.PostFormValue("name"))
+ }
+```
+
+</td>
+<td><code>r.PostFormValue("name") comes from the request, and may lead out of the folder, since web.File follows each .. in its path: serve the file from a storage disk with web.DiskFile, which refuses such a path</code></td>
+</tr>
+</tbody>
+</table>
+
+> [!NOTE]
+> The analyzer doesn't see what runs before the handler. So a report can be wrong when a middleware of yours, or a function of another package that calls the handler, refuses every text but some. No report doesn't mean that a text is safe either: the [silent cases](#silent-cases-of-rawinput) below have no report, and some of them are holes.
+
 ## When it stays silent
 
 ### Silent cases of `webform`
@@ -1480,6 +1672,107 @@ func (Unstated) StatusCode() int { return 0 }
 </table>
 
 A `StatusCode` method is read only when it does nothing but return a constant, in a package that imports `go.laravel.com/web`, of a type that is an error and has no `Respond` method. A call in a test isn't reported. The cases are in [`status`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/status).
+
+### Silent cases of `rawinput`
+
+The analyzer is silent once anything in the function may have checked or changed the text, whether or not the check is right.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+func list(r *web.Request) *web.Response {
+	sort := r.FormValue("sort")
+	if sort != "id" && sort != "name" {
+		return web.Abort(400)
+	}
+	users, err := db.Table("users").OrderByRaw(sort + " desc").Get[User](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+```
+
+</td>
+<td>The code compares the text. The same holds for a `switch`, a map, `strconv`, and any function that is given the text. Only a comparison with `""` says nothing.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func list(r *web.Request) *web.Response {
+	form, err := r.Validate[ListUsers]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	users, err := db.Table("users").OrderByRaw(form.Sort).Get[User](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+```
+
+</td>
+<td>`ListUsers` has the rule `rule.In("id", "name")` for `Sort`. Only rules such as `rule.Required` and `rule.Max` leave any character in the text.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func search(r *web.Request) *db.Query {
+	return db.Table("users").OrderByRaw(r.FormValue("sort"))
+}
+```
+
+</td>
+<td>It isn't a handler, so the function that calls it has the request too, and may have checked it.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func console(r *web.Request) *web.Response {
+	if _, err := db.Exec(r, r.FormValue("sql")); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.NoContent()
+}
+```
+
+</td>
+<td>The whole query is the visitor's, as in a console for administrators. A text called `command` in a shell line, or `html` in a page, is taken to be meant as well.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func members(r *web.Request) *web.Response {
+	users, err := db.Table("users").WhereRaw("team_id = " + r.PathValue("team")).Get[User](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(users)
+}
+```
+
+</td>
+<td>The route may have a constraint, such as `Where("team", routing.Number)`.</td>
+</tr>
+</tbody>
+</table>
+
+A text of a header that a proxy may set, such as `X-Tenant`, isn't reported, nor is a cookie, which Laravel encrypts. `web.Redirect` and `inertia.Location` go to any address that they are given, also to one of another site. There is no report of it, since a signed link or a checked field looks the same in the handler. A call in a test isn't reported. The cases are in [`raw`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/raw).
 
 ## What is still planned
 

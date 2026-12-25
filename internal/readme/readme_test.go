@@ -540,10 +540,15 @@ import (
 	"io"
 	"net/http"
 	"net/netip"
+	"strings"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
+	"go.laravel.com/mail"
+	"go.laravel.com/process"
+	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -561,7 +566,26 @@ var (
 	_ head.Head
 	_ inertia.Props
 	_ *web.Request
+	_ = strings.HasPrefix
+	_ *db.Query
+	_ *process.Result
+	_ = storage.From
+
+	support mail.Address
 )
+
+type User struct {
+	ID   int64
+	Name string
+}
+
+type ListUsers struct {
+	Sort string
+}
+
+func (f *ListUsers) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Sort, rule.In("id", "name")))
+}
 
 func save(*web.Request) error { return nil }
 `
