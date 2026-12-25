@@ -6,6 +6,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/mpyw/laravel-go-lint/appcontext"
+	"github.com/mpyw/laravel-go-lint/authresult"
 	"github.com/mpyw/laravel-go-lint/authuser"
 	"github.com/mpyw/laravel-go-lint/backgroundctx"
 	"github.com/mpyw/laravel-go-lint/broadcastchannel"
@@ -73,5 +74,6 @@ var All = []*analysis.Analyzer{
 	searchquery.Analyzer,
 	consolecommand.Analyzer,
 	keyvalue.Analyzer,
+	authresult.Analyzer,
 	modelwrite.Analyzer,
 }

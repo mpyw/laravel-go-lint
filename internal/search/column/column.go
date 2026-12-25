@@ -4,6 +4,7 @@ package column
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
@@ -48,15 +49,16 @@ var methods = map[string]method{
 // Run reports each column that every search with it fails on. It doesn't ask whether
 // the program lists the model, since the package with the list imports this one, not
 // the other way round. A search of a model that isn't listed fails too, and fails on
-// the column once the model is listed.
-func Run(pass *analysis.Pass) {
+// the column once the model is listed. The orders at the places of removed have a report
+// that asks to remove them, so they have none here, which would ask for another column.
+func Run(pass *analysis.Pass, removed map[token.Pos]bool) {
 	reader := schema.NewReader(pass.ResultOf[tables.Analyzer].(tables.Tables).Lookup)
 	var models typeutil.Map
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	for cur := range in.Root().Preorder((*ast.CallExpr)(nil)) {
 		c := call.Of(pass.TypesInfo, cur.Node().(*ast.CallExpr))
 		method, ok := methods[c.Name]
-		if !ok || c.Owner != builder {
+		if !ok || c.Owner != builder || removed[c.Selector.Pos()] {
 			continue
 		}
 		column, at := columnOf(pass.TypesInfo, c, method)

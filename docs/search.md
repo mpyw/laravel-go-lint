@@ -1,11 +1,11 @@
 # Search
 
-Two mistakes with `go.laravel.com/search` are checked today: a searchable model that stops the application from booting, and a search that fails each time it runs, since it uses a column that the model's tags don't allow.
+These mistakes with `go.laravel.com/search` are checked today: a searchable model that stops the application from booting, or whose hidden rows a search finds, and a search that fails, or that ignores its limit.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`searchmodel`](#searchmodel) | What `laravel.New` refuses in `laravel.Options.Searchable`: a model with a wrong [`search` tag](#search-tags), or with a [method](#methods-of-a-searchable-model), such as `SearchDocument`, of a wrong signature, and a [value that isn't a model](#values-that-arent-models), such as a pointer to one |
-| [`searchquery`](#searchquery) | A search that [filters or sorts](#columns-without-a-tag) by a column that isn't tagged for it, or that the model doesn't have |
+| [`searchmodel`](#searchmodel) | What `laravel.New` refuses in `laravel.Options.Searchable`: a model with a wrong [`search` tag](#search-tags), or with a [method](#methods-of-a-searchable-model), such as `SearchDocument`, of a wrong signature, and a [value that isn't a model](#values-that-arent-models), such as a pointer to one. Also a [`SearchIndexed` that a search doesn't call](#a-searchindexed-that-a-search-doesnt-call) |
+| [`searchquery`](#searchquery) | A search that [filters or sorts](#columns-without-a-tag) by a column that isn't tagged for it, or that the model doesn't have, one whose [options contradict each other](#options-that-contradict-each-other), one that ranks by meaning and [may have no terms](#terms-that-may-be-missing), and a [limit that a paginator ignores](#a-limit-that-a-paginator-ignores) |
 
 Each report is the output of `laravelgolint` on the example. In the examples, `r` is a `*web.Request`, and `terms` and `column` are strings. The searches use these models, from [`testdata/search/models`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/search/models/models.go):
 
@@ -421,6 +421,46 @@ The framework finds these methods by their names, so a wrong signature compiles.
 </tbody>
 </table>
 
+#### A SearchIndexed that a search doesn't call
+
+`laravel.New` takes a `SearchIndexed` whose parameter is a struct that embeds the model's `Builder`, and each sync calls it. A search calls only one with the exact signature, and says nothing about another. So a search on the `database` engine, which is the default, finds the rows that the method hides, such as drafts. An engine that keeps an index holds only the rows that the syncs kept.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Post struct {
+ 	ID        int64
+ 	Title     string `search:"text"`
+ 	Published bool
+ }
+
+-type PostQuery struct{ model.Builder[Post] }
+-
+-func (Post) SearchIndexed(q *PostQuery) *PostQuery {
+-	return &PostQuery{*q.WhereEq("published", true)}
++func (Post) SearchIndexed(
++	q *model.Builder[Post],
++) *model.Builder[Post] {
++	return q.WhereEq("published", true)
+ }
+
+ laravel.New(laravel.Options{
+ 	Searchable: []any{Post{}},
+ })
+```
+
+</td>
+<td><code>a search on the database engine finds the rows that requests.Post's SearchIndexed leaves out, since the method takes a *requests.PostQuery: declare it as func (Post) SearchIndexed(q *model.Builder[Post]) *model.Builder[Post]</code></td>
+</tr>
+</tbody>
+</table>
+
 ### searchquery
 
 #### Columns without a tag
@@ -527,6 +567,132 @@ A search may filter only by the columns tagged `filterable`, and sort only by th
 
 </td>
 <td><code>`requests.ArticleDocument` has no field for `user_id`; `requests.Article`'s SearchDocument returns a `requests.ArticleDocument`, whose fields replace the model's in the index, so add the field to `requests.ArticleDocument`, tagged `search:"filterable"`</code></td>
+</tr>
+</tbody>
+</table>
+
+#### Options that contradict each other
+
+`Semantic` and `Hybrid` rank a search by meaning. `MinSimilarity` is for these two only, and `Weights` for `Hybrid` only, and neither of the two can sort by a column. The order of the calls makes no difference.
+
+An option outside a `When` whose function calls `Semantic` fails the search only when the condition is false, so it is easy to miss.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ search.Query[models.Post](terms).
+ 	When(terms != "", func(
+ 		q *search.Builder[models.Post],
+ 	) *search.Builder[models.Post] {
+-		return q.Semantic()
++		return q.Semantic().MinSimilarity(0.5)
+ 	}).
+-	MinSimilarity(0.5).
+ 	Get(r)
+```
+
+</td>
+<td><code>MinSimilarity sets the least similarity of a semantic or hybrid search, but the search of `models.Post` is a text search; call Semantic or Hybrid, or remove MinSimilarity (call MinSimilarity where Semantic is called, in the function given to When)</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ search.Query[models.Post](terms).
+-	Semantic().
++	Hybrid().
+ 	Weights(1, 2).
+ 	Get(r)
+```
+
+</td>
+<td><code>Weights weighs a hybrid search's text and semantic rankings, but the search of `models.Post` is a semantic search; call Hybrid in place of Semantic, or remove Weights</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ search.Query[models.Post](terms).
+ 	Semantic().
+-	Latest().
+ 	Get(r)
+```
+
+</td>
+<td><code>a semantic search of `models.Post` ranks its matches by similarity, so it can't also order them by `created_at`; remove OrderBy, Latest, or Oldest, or search with text alone</code></td>
+</tr>
+</tbody>
+</table>
+
+To let the user choose, sort only when the search doesn't rank by meaning, with a second `When` on the opposite condition.
+
+#### Terms that may be missing
+
+A search that ranks by meaning fails without terms, and a text search doesn't: it lists every model that its filters and `SearchIndexed` keep. So a page with an empty search box answers with an error, which its author, who types something, doesn't see. The report is on a text of the query string when no code before the method that runs the search, such as `Get`, looks at it, or at the request.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type PostSearch struct {
+ 	Q string `json:"q"`
+ }
+
+ params, err := r.Query[PostSearch]()
+ if err != nil {
+ 	return
+ }
+ search.Query[models.Post](params.Q).
+-	Semantic().
+-	MinSimilarity(0.5).
++	When(params.Q != "", func(
++		q *search.Builder[models.Post],
++	) *search.Builder[models.Post] {
++		return q.Semantic().MinSimilarity(0.5)
++	}).
+ 	Get(r)
+```
+
+</td>
+<td><code>a semantic search of `models.Post` compares the meaning of its terms, so it needs terms; run a text search when the terms are empty (a request may leave out params.Q: call Semantic and MinSimilarity only when it isn't blank)</code></td>
+</tr>
+</tbody>
+</table>
+
+`r.Query` trims the text already. Compare that of `r.URL.Query().Get("q")` after `strings.TrimSpace`. If a search without terms is a mistake of the user, give the struct a `Rules` method with `rule.Required` instead, which ends the report too. The analyzer doesn't see a middleware that refuses requests without terms, so there the report is wrong.
+
+#### A limit that a paginator ignores
+
+`Paginate` and `SimplePaginate` read a page of the size that they are given, and go on to the last match. The framework says nothing about a `Limit` before them. If the number is the size of a page, give it to `r.Page`, as here. If it is the most that a user may see, call `Get` in place of the paginator.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ search.Query[models.Post](terms).
+-	Limit(50).
+-	Paginate(r, r.Page(15))
++	Paginate(r, r.Page(50))
+```
+
+</td>
+<td><code>Limit has no effect on this search, since Paginate has a page size of its own, and its pages go on past the limit</code></td>
 </tr>
 </tbody>
 </table>
@@ -671,6 +837,57 @@ search.Query[models.Comment](terms).
 </td>
 <td>No field of the model has a tag, so it can't be listed, and the search fails on that first. A model whose tags stop the boot has no report here either.</td>
 </tr>
+<tr>
+<td>
+
+```go
+q := search.Query[models.Post](terms).Semantic()
+if column != "" {
+	q = q.OrderBy("slug")
+}
+q.Get(r)
+```
+
+</td>
+<td>The builder is in a variable that changes. The options and the limit are checked in one chain, or in a variable that is set once.</td>
+</tr>
+<tr>
+<td>
+
+```go
+search.Query[models.Post](terms).
+	Semantic().
+	Get(r)
+```
+
+</td>
+<td>Nothing says that the terms may be empty.</td>
+</tr>
+<tr>
+<td>
+
+```go
+q := search.Query[models.Post](terms).Limit(5)
+q.Paginate(r, r.Page(15))
+q.Get(r)
+```
+
+</td>
+<td>`Get` uses the limit.</td>
+</tr>
+<tr>
+<td>
+
+```go
+search.Query[models.Post](terms).
+	Semantic().
+	MinSimilarity(1.5).
+	Get(r)
+```
+
+</td>
+<td>The search fails, since the number has to be from 0 to 1, and so does one with a weight or a limit that isn't positive. No analyzer reports them yet.</td>
+</tr>
 </tbody>
 </table>
 
@@ -678,4 +895,4 @@ A search of a model that `laravel.Options.Searchable` doesn't list fails too, wi
 
 ## What is still planned
 
-[mpyw/laravel-go-lint#2](https://github.com/mpyw/laravel-go-lint/issues/2) lists the rest, such as a tag on a field that isn't a column, a model that is listed twice or not at all, and options of a semantic search that conflict.
+[mpyw/laravel-go-lint#2](https://github.com/mpyw/laravel-go-lint/issues/2) lists the rest, such as a tag on a field that isn't a column, a model that is listed twice or not at all, and numbers that a search refuses.

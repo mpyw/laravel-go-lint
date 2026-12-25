@@ -149,6 +149,30 @@ func ColumnOf(info *types.Info, e ast.Expr) (add Call, name string, ok bool) {
 	return c, name, ok
 }
 
+// Adds reports whether c, a call of a method of a blueprint, adds the column that
+// it returns.
+func (c Call) Adds() bool {
+	results := c.method.Obj().(*types.Func).Signature().Results()
+
+	return results.Len() == 1 && types.TypeString(results.At(0).Type(), nil) == "*"+DB+".Column"
+}
+
+// Start reads e, a call of a method of a blueprint and what is chained to it, such
+// as table.ForeignID("user_id").After("id").Constrained(). It gives the first call. db
+// has no method that leads from a column, an index, or a foreign key to another one.
+func Start(info *types.Info, e ast.Expr) (Call, bool) {
+	expr, ok := ast.Unparen(e).(*ast.CallExpr)
+	if !ok {
+		return Call{}, false
+	}
+	c := Of(info, expr)
+	if c.Owner == Blueprint {
+		return c, true
+	}
+
+	return Start(info, c.Receiver)
+}
+
 // Text is the constant string e.
 func Text(info *types.Info, e ast.Expr) (string, bool) {
 	value := info.Types[e].Value

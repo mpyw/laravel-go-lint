@@ -3976,6 +3976,215 @@ control "a full-text index fails in one way on every database" internal/database
 control --in-place "a blueprint's want isn't what the framework says" testdata/database/blueprint/blueprint.go \
     's/`users_team_id_foreign`/`users_team_foreign`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# What passes on SQLite and fails in production, and the seeders that never run, of the
+# dbmigrate analyzer.
+control "a column has no place in Alter" internal/database/blueprint/blueprint.go \
+    's/case d\.creating && \(c\.Name == "First"/case (c.Name == "First"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "one call gives a column and its place" internal/database/blueprint/blueprint.go \
+    's/"After" && len\(c\.Args\) == 1 && /"After" \&\& /' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column of another blueprint has a place in Create" internal/database/blueprint/blueprint.go \
+    's/c\.Receiver\); d\.owns\(add\) \{/c.Receiver); add.Name != "" {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "columns have no place in Alter" internal/database/blueprint/blueprint.go \
+    's/if d\.creating && d\.names/if d.names/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an After without columns places some" internal/database/blueprint/blueprint.go \
+    's/ && d\.adds\(c\.Args\[1\]\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an empty name is a place" internal/database/blueprint/blueprint.go \
+    's/ok && name != ""/ok \&\& name != "x"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a place in a variable is known" internal/database/blueprint/blueprint.go \
+    's/name, ok := (call\.Text\(d\.pass\.TypesInfo, e\))\n\n\treturn ok && name != ""/name, ok := $1\n\n\treturn !ok || name != ""/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function of After in parentheses adds nothing" internal/database/blueprint/blueprint.go \
+    's/(adds\(define ast\.Expr\) bool \{\n\tlit, ok := )ast\.Unparen\(define\)/$1define/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function given to After by its name is read" internal/database/blueprint/blueprint.go \
+    's/(\tif !ok)( \{\n\t\treturn false\n\t\}\n\town)/$1 \&\& false$2/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a statement of any kind adds a column" internal/database/blueprint/blueprint.go \
+    's/(if !ok)( \{\n\t\t\treturn false\n\t\t\}\n\t\tc, ok := call\.Start)/$1 \&\& false$2/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any call in After adds a column" internal/database/blueprint/blueprint.go \
+    's/return ok && c\.Adds\(\)/return (ok || true) \&\& c.Adds()/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method of a blueprint adds a column" internal/database/blueprint/blueprint.go \
+    's/ok && c\.Adds\(\) &&/ok \&\&/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column of any blueprint is added in After" internal/database/blueprint/blueprint.go \
+    's/ && own\.owns\(c\)/ \&\& own.pass != nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a method without a result adds a column" internal/database/call/call.go \
+    's/results\.Len\(\) == 1 && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what is chained to a column has no start" internal/database/call/call.go \
+    's/return Start\(info, c\.Receiver\)/return Call{}, false/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a column is told to move without its place" internal/database/blueprint/blueprint.go \
+    's/, and add the column where it belongs among the others"\)/")/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list that gets NoTransaction later is read" internal/database/online/online.go \
+    's/if set \{/if set \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function in parentheses is no migration" internal/database/online/online.go \
+    's/= ast\.Unparen\(kv\.Value\)/= kv.Value/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration with NoTransaction has a transaction" internal/database/online/online.go \
+    's/value == nil \|\| constant\.BoolVal\(value\)/value == nil || constant.BoolVal(value) \&\& false/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a NoTransaction in a variable is known" internal/database/online/online.go \
+    's/value == nil \|\| constant\.BoolVal\(value\)/value != nil \&\& constant.BoolVal(value)/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration's function that is given is declared" internal/database/online/online.go \
+    's/; decl != nil \{/; decl != nil || true {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration that leaves its context out has one" internal/database/online/online.go \
+    's/len\(names\) == 0 \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that two migrations share is read twice" internal/database/online/online.go \
+    's/r\.seen\[body\] \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that asks for the database is read" internal/database/online/online.go \
+    's/c\.Name == "Dialect" \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that asks for a transaction is read" internal/database/online/online.go \
+    's/ \|\| c\.Name == "InTransaction"//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a context that a migration replaces is its transaction's" internal/database/online/online.go \
+    's/body, tx\) \{/body, tx) \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a closure in a migration runs in its transaction" internal/database/online/online.go \
+    's/(or never\.\n\t+return) false/$1 true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "the schema builder has the migration's transaction" internal/database/online/online.go \
+    's/c\.Owner != call\.Schema \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "every function of the schema defines a table" internal/database/online/online.go \
+    's/len\(c\.Args\) != 3 \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "another connection has the migration's transaction" internal/database/online/online.go \
+    's/ \|\| !r\.is\(c\.Args\[0\], tx\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function that defines a table elsewhere is read" internal/database/online/online.go \
+    's/if !ok \{(\n\t+return true\n\t+\}\n\t+fix)/if !ok \&\& false {$1/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an index of a new table needs Online" internal/database/online/online.go \
+    's/case c\.Name == "Create":/case c.Name == "":/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration that does more loses its transaction" internal/database/online/online.go \
+    's/r\.only\(body, n\) && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a table that changes in more ways loses its transaction" internal/database/online/online.go \
+    's/ && r\.one\(define\):/:/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a result in parentheses is another one" internal/database/online/online.go \
+    's/return ast\.Unparen\(e\) == alter/return e == alter/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any if of a migration checks its table" internal/database/online/online.go \
+    's/!is\(set\.Rhs\[0\]\)/set == nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an if without a call checks a table" internal/database/online/online.go \
+    's/if !ok \|\| !is\(set/if !is(set/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what runs in an else keeps its transaction" internal/database/online/online.go \
+    's/ \|\| first\.Else != nil//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what runs after a check keeps its transaction" internal/database/online/online.go \
+    's/return ok && len\(last\.Results\) == 1 && null\(last\.Results\[0\]\)/return last == nil || len(last.Results) == 1 \&\& null(last.Results[0])/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "what runs when an index is built keeps its transaction" internal/database/online/online.go \
+    's/cond\.Op != token\.NEQ/cond.Op == token.ILLEGAL/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a migration returns nil whatever it returns" internal/database/online/online.go \
+    's/ && null\(last\.Results\[0\]\)//' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a return without a value returns nil" internal/database/online/online.go \
+    's/len\(last\.Results\) == 1 && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "two statements build one index" internal/database/online/online.go \
+    's/if len\(define\.Body\.List\) != 1 \{/if len(define.Body.List) == 0 {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a loop builds one index" internal/database/online/online.go \
+    's/(define\.Body\.List\[0\]\.\(\*ast\.ExprStmt\)\n\tif !ok \{\n\t\treturn) false/$1 true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a call that is given two indexes builds one" internal/database/online/online.go \
+    's/(call\.Start\(r\.pass\.TypesInfo, stmt\.X\)\n\n\treturn) ok/$1 ok || true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any method called Seeders registers seeders" internal/database/seeders/seeders.go \
+    's/c\.Owner != registrar \|\| //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a package registers its seeders with any method" internal/database/seeders/seeders.go \
+    's/"\(\*go\.laravel\.com\.Registrar\)"/"(*go.laravel.com.App)"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list given to Seeders is a seeder" internal/database/seeders/seeders.go \
+    's/case c\.Spread\(\):/case c.Spread() \&\& false:/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an index of a blueprint that the function replaces is built" internal/database/online/online.go \
+    's/define\.Body, blueprint\) \{/define.Body, blueprint) \&\& false {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a closure in a table's function builds an index" internal/database/online/online.go \
+    's/(\*ast\.FuncLit\); ok \{\n\t+return) false/$1 true/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any index is built online" internal/database/online/online.go \
+    's/if c\.Name != "Online" \{/if c.Name == "" {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a primary key is built online" internal/database/online/online.go \
+    's/add\.Name != "Primary" && //' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an index of another blueprint is built online" internal/database/online/online.go \
+    's/ && r\.is\(add\.Receiver, blueprint\)/ \&\& add.Name != ""/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list that the package chooses from is a list of seeders" internal/database/seeders/seeders.go \
+    's/if !used\[set\.Lhs\[0\]\] \{/if set.Lhs[0] != nil || used[nil] {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a test that reads a list uses it" internal/database/seeders/seeders.go \
+    's/if !strings\.HasSuffix\((.*?), "_test\.go"\) \{/if strings.HasSuffix($1, ".go") {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an application has no seeders" internal/database/seeders/seeders.go \
+    's/id\.Name == "Seeders"/id.Name == "Seeder"/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a list of seeders in parentheses isn't read" internal/database/seeders/seeders.go \
+    's/ast\.Unparen\(e\)\.\(\*ast\.CompositeLit\)/e.(*ast.CompositeLit)/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "any list of names is of seeders" internal/database/seeders/seeders.go \
+    's/!= "\[\]go\.laravel\.com\.Seeder"/== ""/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "an entry without a function is a seeder" internal/database/seeders/seeders.go \
+    's/if run == nil \{/if run == nil \&\& name == "" {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "two functions are one" internal/database/seeders/seeders.go \
+    's/fn != nil && fn == function\(pass, earlier\)/fn != nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "two functions without a name are one" internal/database/seeders/seeders.go \
+    's/fn != nil && fn ==/fn ==/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "one method of two values is one function" internal/database/seeders/seeders.go \
+    's/!ok \|\| fn\.Signature\(\)\.Recv\(\) != nil/!ok/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a function of another package has no name" internal/database/seeders/seeders.go \
+    's/e = sel\.Sel/e = sel.X/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a seeder's name in a variable is known" internal/database/seeders/seeders.go \
+    's/if !named \{/if !named \&\& name != "" {/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a seeder without keys has them" internal/database/seeders/seeders.go \
+    's/if !ok \{\n\t\t\treturn "", nil/if !ok \&\& len(lit.Elts) == 0 {\n\t\t\treturn "", nil/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control "a seeder is reported at its list" internal/database/seeders/seeders.go \
+    's/ReportRangef\(entry,/ReportRangef(elts[0],/' \
+    go test -count=1 -run TestAnalyzer ./dbmigrate
+control --in-place "a column's place in a new table has no want" testdata/database/placed/placed.go \
+    's/(t\.Text\("a"\)\.After\("id"\) \}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPlaceInANewTableIsInItsSQL ./oracle'
+control --in-place "an index built online in a transaction has no want" testdata/database/online/online.go \
+    's/(t\.Index\("body"\)\.Online\(\) \}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAnIndexBuiltOnlineIsInATransaction ./oracle'
+control --in-place "a seeder that never runs has no want" testdata/database/seeded/seeded.go \
+    's/(\{Name: "users", Run: teams\},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASeederWithTheNameOfAnotherNeverRuns ./oracle'
 # The queries outside their transaction, the dbtransaction analyzer.
 control "the analyzer of transactions reports nothing" dbtransaction/dbtransaction.go \
     's/Run:        bypass\.Run,/Run:        func(*analysis.Pass) (any, error) { return nil, nil },/' \
@@ -6658,6 +6867,126 @@ control "the auth page shows a read in words the analyzer doesn't give" docs/aut
     go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
 control "the words of authuser need a row in SITES.md" internal/sites/sites_test.go \
     's/"user", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a dropped check isn't reported" internal/auth/enforce/enforce.go \
+    's/case d\.whole:/case d.whole \&\& false:/' \
+    go test -count=1 ./authresult
+control "the error of auth.Can is a denial" internal/auth/enforce/enforce.go \
+    's/case c\.outcome == answers:/case false:/' \
+    go test -count=1 ./authresult
+control "a user that is nil for a wrong password may be dropped" internal/auth/enforce/enforce.go \
+    's/case c\.outcome == finds:/case false:/' \
+    go test -count=1 ./authresult
+control "the user of a reset token may be dropped" internal/auth/enforce/enforce.go \
+    's/\t"go\.laravel\.com\/auth\.ValidateResetToken"[^\n]*\n//' \
+    go test -count=1 ./authresult
+control --in-place "a case that drops the user follows its report" testdata/auth/unenforced/unenforced.go \
+    's/if member == nil \{/if member == nil \&\& false {/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
+control "a call of auth.Check is a check of the user" internal/auth/enforce/enforce.go \
+    's/\t"go\.laravel\.com\/auth\.CheckPassword"/\t"go.laravel.com\/auth.Check": {"auth.Check", holds, ""},\n$&/' \
+    go test -count=1 ./authresult
+control "a check that a test drops is reported" internal/auth/enforce/enforce.go \
+    's/"_test\.go"/"_tests.go"/' \
+    go test -count=1 ./authresult
+control "a check outside a function is reported" internal/auth/enforce/enforce.go \
+    's/if at == nowhere \{/if false {/' \
+    go test -count=1 ./authresult
+control "a method of a response takes its refusal away" internal/auth/enforce/enforce.go \
+    's/return checkOf\(info, inner\)/return check{}, inner == nil/' \
+    go test -count=1 ./authresult
+control "each method of a response gives the response" internal/auth/enforce/enforce.go \
+    's/ \|\| info\.TypeOf\(call\)\.String\(\) != response//' \
+    go test -count=1 ./authresult
+control "a check that defer runs has a fix" internal/auth/enforce/enforce.go \
+    's/case \*ast\.GoStmt, \*ast\.DeferStmt:/case *ast.GoStmt:/' \
+    go test -count=1 ./authresult
+control "a check that go runs has a fix" internal/auth/enforce/enforce.go \
+    's/case \*ast\.GoStmt, \*ast\.DeferStmt:/case *ast.DeferStmt:/' \
+    go test -count=1 ./authresult
+control "a return in a function literal stops the function around it" internal/auth/enforce/enforce.go \
+    's/\(\*types\.Signature\), inner\)/(*types.Signature), plain)/' \
+    go test -count=1 ./authresult
+control "the second result of a check is always dropped" internal/auth/enforce/enforce.go \
+    's/isBlank\(names\[1\]\)/true/' \
+    go test -count=1 ./authresult
+control "a check whose result has a name is dropped" internal/auth/enforce/enforce.go \
+    's/if !isBlank\(names\[i\]\) \{/if !isBlank(names[i]) \&\& false {/' \
+    go test -count=1 ./authresult
+control "a check in a var is kept" internal/auth/enforce/enforce.go \
+    's/values = n\.Values/values = nil/' \
+    go test -count=1 ./authresult
+control --in-place "a check that stops the user has a want" testdata/auth/unenforced/unenforced.go \
+    's/(auth\.Authorize\(r, Owner\(\)\) \/\/ want [^\n]*\n\t\t\treturn )done\(\)/$1web.Abort(403)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
+control --in-place "a case that follows a report lets everyone in" testdata/auth/unenforced/unenforced.go \
+    's/\t\t\t\treturn web\.Fail\(err\)\n/\t\t\t\t_ = err\n/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
+control "the auth page shows a check in words the analyzer doesn't give" docs/auth.md \
+    's/its error is dropped: return web/its answer is dropped: return web/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of authresult need a row in SITES.md" internal/sites/sites_test.go \
+    's/"unenforced", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a form that is only bound is authorized" internal/web/unasked/unasked.go \
+    's/case hasAuthorize\(t\):/case !hasAuthorize(t):/' \
+    go test -count=1 ./webform
+control "a form that is read as JSON is authorized" internal/web/unasked/unasked.go \
+    's/"JSON":     "Validate"/"JSON":     ""/' \
+    go test -count=1 ./webform
+control "a method that the package calls never runs" internal/web/unasked/unasked.go \
+    's/if used\[method\] \&\& /if used[nil] \&\& /' \
+    go test -count=1 ./webform
+control "the validation of another form authorizes this one" internal/web/unasked/unasked.go \
+    's/validated\.At\(f\.form\) != nil/validated.Len() > 0/' \
+    go test -count=1 ./webform
+control "a function that takes any value authorizes it" internal/web/unasked/unasked.go \
+    's/asker != nil \&\& takesRequest\(asker\.Obj\(\)\.\(\*types\.Func\)\)/asker == nil || true/' \
+    go test -count=1 ./webform
+control "a form that a middleware reads is never authorized" internal/web/unasked/unasked.go \
+    's/web\.Next"/web.Handler"/' \
+    go test -count=1 ./webform
+control "a form that Validate panics on is reported as never authorized" internal/web/unasked/unasked.go \
+    's/form\.Requested\(f\.form, false, true\) != nil/form.Requested(f.form, false, true) != nil \&\& false/' \
+    go test -count=1 ./webform
+control "a list that Validate refuses is a form" internal/web/unasked/unasked.go \
+    's/t\.Underlying\(\)\.\(\*types\.Struct\)\n/t.(*types.Named)\n/' \
+    go test -count=1 ./webform
+control "a form that a test binds is reported" internal/web/unasked/unasked.go \
+    's/"_test\.go"/"_tests.go"/' \
+    go test -count=1 ./webform
+control "a form that the package validates elsewhere is never authorized" internal/web/unasked/unasked.go \
+    's/validated\.At\(f\.form\) != nil \|\| //' \
+    go test -count=1 ./webform
+control "a method of a form that is given no request may authorize it" internal/web/unasked/unasked.go \
+    's/used\[method\] \&\& takesRequest\(method\)/used[method]/' \
+    go test -count=1 ./webform
+control "a form in an interface is never authorized" internal/web/unasked/unasked.go \
+    's/\n\tif held \{/\n\tif held \&\& false {/' \
+    go test -count=1 ./webform
+control "a function that takes several forms authorizes none" internal/web/unasked/unasked.go \
+    's/return holdsAsker\(t\.Elem\(\), depth-1\)/return false/' \
+    go test -count=1 ./webform
+control "a function takes no form that it authorizes" internal/web/unasked/unasked.go \
+    's/holdsAsker\(t\.Params\(\), depth\) \|\| //' \
+    go test -count=1 ./webform
+control "a function gives no form that it authorizes" internal/web/unasked/unasked.go \
+    's/ \|\| holdsAsker\(t\.Results\(\), depth\)//' \
+    go test -count=1 ./webform
+control "a struct holds no form that is authorized" internal/web/unasked/unasked.go \
+    's/range t\.Fields\(\)/range (\&types.Struct{}).Fields()/' \
+    go test -count=1 ./webform
+control --in-place "a link that fails its check gets a 500" testdata/auth/unenforced/unenforced.go \
+    's/(urls\.Verify\(r, r\.URL\); err != nil \{\n\t+return web)\.Abort\(403\)/$1.Fail(err)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
+control --in-place "a form that is authorized has a want" testdata/web/unasked/unasked.go \
+    's/r\.Bind(\[UpdatePost\]\(\) \/\/ want)/r.Validate$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'
+control --in-place "the call that a report names authorizes nothing" testdata/web/unasked/validated/validated.go \
+    's/r\.Validate\[unasked\.UpdatePost\]/r.Bind[unasked.UpdatePost]/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'
+control "the words of a form that is never authorized need a row in SITES.md" internal/sites/sites_test.go \
+    's/"unasked", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a function of the application isn't followed" internal/app/ended/ended.go \
     's/if decl == nil \{/if true || decl == nil {/' \
@@ -9767,6 +10096,171 @@ control "a column that isn't a constant is known" internal/search/column/column.
     go test -count=1 ./searchquery
 control "a search of a type that isn't known is read" internal/search/column/column.go \
     's/if model == nil \{/if false {/' \
+    go test -count=1 ./searchquery
+control "a MinSimilarity may be on a text search" internal/search/rank/rank.go \
+    's/if step\.Name != "MinSimilarity" && step/if step/' \
+    go test -count=1 ./searchquery
+control "Weights may be on any search" internal/search/rank/rank.go \
+    's/ && step\.Name != "Weights" \{/ {/' \
+    go test -count=1 ./searchquery
+control "Weights of a semantic search are those of a text search" internal/search/rank/rank.go \
+    's/s\.mode\(step\) == "semantic"/false/' \
+    go test -count=1 ./searchquery
+control "an option is safe with any search by meaning" internal/search/rank/rank.go \
+    's/if step\.When != nil \|\| when == nil \|\|/if when != nil || step.When != nil || when == nil ||/' \
+    go test -count=1 ./searchquery
+control "an option without its search is wrong in every When" internal/search/rank/rank.go \
+    's/if step\.When != nil \|\| when == nil/if when == nil/' \
+    go test -count=1 ./searchquery
+control "an option fails with a search that always ranks by meaning" internal/search/rank/rank.go \
+    's/step\.When != nil \|\| when == nil \|\| /step.When != nil || /' \
+    go test -count=1 ./searchquery
+control "a search by meaning on two conditions is on one" internal/search/rank/rank.go \
+    's/return r\.When != when \}/return r.When == nil }/' \
+    go test -count=1 ./searchquery
+control "the last of two ways to rank is known on a condition" internal/search/rank/rank.go \
+    's/if last\.When != nil && slices/if false \&\& slices/' \
+    go test -count=1 ./searchquery
+control "the first of two ways to rank counts" internal/search/rank/rank.go \
+    's/last := s\.ranked\[len\(s\.ranked\)-1\]\n/last := s.ranked[0]\n/' \
+    go test -count=1 ./searchquery
+control "a step goes with every other" internal/search/chain/chain.go \
+    's/return s\.When == nil \|\| s\.When == other\.When/return true || other.When == nil/' \
+    go test -count=1 ./searchquery
+control "a search that ranks by meaning can be sorted" internal/search/rank/rank.go \
+    's/if mode == "" \|\| column == nil/if true || mode == "" || column == nil/' \
+    go test -count=1 ./searchquery
+control "a search by meaning is sorted by two columns" internal/search/rank/rank.go \
+    's/ \|\| len\(step\.Args\) > 1 \{/ {/' \
+    go test -count=1 ./searchquery
+control "a ranking on a model that stops the boot is reported" internal/search/rank/rank.go \
+    's/model == nil \|\| !model\.Runs\(\)/model == nil/' \
+    go test -count=1 ./searchquery
+control "a ranking has two reports in one place" internal/search/rank/rank.go \
+    's/ && !reported\[at\.Pos\(\)\] / /' \
+    go test -count=1 ./searchquery
+control --in-place "a search with a wrong ranking has no want" testdata/search/ranked/ranked.go \
+    's/(Semantic\(\)\.Latest\(\)\.Get\(ctx\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASearchFailsOnTheRankingReported ./oracle'
+control --in-place "a search with a right ranking has a want" testdata/search/ranked/ranked.go \
+    's/(Semantic\(\)\.MinSimilarity\(0\.5\)\.Get\(ctx\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASearchFailsOnTheRankingReported ./oracle'
+control "blank terms are terms" internal/search/rank/rank.go \
+    's/strings\.TrimSpace\(constant\.StringVal\(terms\)\)/constant.StringVal(terms)/' \
+    go test -count=1 ./searchquery
+control "terms that say something are blank" internal/search/rank/rank.go \
+    's/constant\.StringVal\(terms\)\) != ""/constant.StringVal(terms)) == "-"/' \
+    go test -count=1 ./searchquery
+control "a condition on the terms does not count" internal/search/rank/rank.go \
+    's/slices\.ContainsFunc\(s\.ranked, func\(r chain\.Step\) bool \{ return r\.When != nil \}\) \|\| !s\.optional/!s.optional/' \
+    go test -count=1 ./searchquery
+control "what is done before the search does not count" internal/search/rank/rank.go \
+    's/found \|\| use\.Pos\(\) < run/found || use.Pos() < 0/' \
+    go test -count=1 ./searchquery
+control "a look at the terms in a variable does not count" internal/search/rank/rank.go \
+    's/value != nil && !s\.seen\(e, ""\) && /value != nil \&\& /' \
+    go test -count=1 ./searchquery
+control "a look at the request does not count" internal/search/rank/rank.go \
+    's/return ok && !s\.seen\(request, ""\)/return ok \&\& request != nil/' \
+    go test -count=1 ./searchquery
+control "a look at another field of the form counts" internal/search/rank/rank.go \
+    's/ok && field != "" && sel/ok \&\& field == "-" \&\& sel/' \
+    go test -count=1 ./searchquery
+control "a method of the form is another field" internal/search/rank/rank.go \
+    's/if _, ok := s\.info\.Uses\[sel\.Sel\]\.\(\*types\.Var\); ok \{/if true {/' \
+    go test -count=1 ./searchquery
+control "a form with rules may lack its terms" internal/search/rank/rank.go \
+    's/has\(v, "Rules"\)/has(v, "Rule")/' \
+    go test -count=1 ./searchquery
+control "any function gives the terms of a request" internal/search/rank/rank.go \
+    's/fn\.Origin\(\)\.FullName\(\) == name/name != ""/' \
+    go test -count=1 ./searchquery
+control "the hint leaves out the options of a search by meaning" internal/search/rank/rank.go \
+    's/\(modes\[step\.Name\] != "" \|\| step\.Name == "MinSimilarity" \|\| step\.Name == "Weights"\)/modes[step.Name] != ""/' \
+    go test -count=1 ./searchquery
+control --in-place "a search of a request without terms has no want" testdata/search/ranked/request.go \
+    's/(Get\("q"\)\)\.Semantic\(\)\.Get\(r\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASearchOfARequestWithoutTermsFails ./oracle'
+control --in-place "a search that asks for terms has a want" testdata/search/ranked/request.go \
+    's/(When\(params\.Q != "", \(\*search\.Builder\[models\.Post\]\)\.Semantic\)\.Get\(r\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestASearchOfARequestWithoutTermsFails ./oracle'
+control "each method that runs a search ignores the limit" internal/search/limit/limit.go \
+    's/if !strings\.HasSuffix\(c\.Run\.Name, "Paginate"\)/if strings.HasSuffix(c.Run.Name, "-")/' \
+    go test -count=1 ./searchquery
+control "SimplePaginate keeps the limit" internal/search/limit/limit.go \
+    's/!strings\.HasSuffix\(c\.Run\.Name, "Paginate"\)/!strings.HasPrefix(c.Run.Name, "Paginate")/' \
+    go test -count=1 ./searchquery
+control "a limit that another method uses has no effect" internal/search/limit/limit.go \
+    's/step\.Name != "Limit" \|\| step\.Shared/step.Name != "Limit"/' \
+    go test -count=1 ./searchquery
+control "a limit that the framework refuses is ignored" internal/search/limit/limit.go \
+    's/constant\.Sign\(n\) < 1/constant.Sign(n) < 0/' \
+    go test -count=1 ./searchquery
+control --in-place "a limit that a paginator ignores has no want" testdata/search/limited/limited.go \
+    's/(Limit\(2\)\.Paginate\([^\n]*\}\)) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPaginatorIgnoresALimit ./oracle'
+control --in-place "a limit that is kept has a want" testdata/search/limited/limited.go \
+    's/(Limit\(2\)\.Get\(ctx\))/$1 \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAPaginatorIgnoresALimit ./oracle'
+control "a SearchIndexed of a struct with a builder is right" internal/search/declared/method.go \
+    's/param := m\.methodEmbedsBuilder\(name\); param != nil/param := m.methodEmbedsBuilder(name); param == nil \&\& s == nil/' \
+    go test -count=1 ./searchmodel
+control "a struct that embeds two has the methods of the builder" internal/search/declared/method.go \
+    's/len\(embedded\) != 1 \|\| /len(embedded) == 0 || /' \
+    go test -count=1 ./searchmodel
+control --in-place "a SearchIndexed that a search ignores has no want" testdata/search/filtered/filtered.go \
+    's/(Hidden\{\}\}\}) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheDatabaseEngineDoesNotCallASearchIndexedOfItsOwnBuilder ./oracle'
+control --in-place "a SearchIndexed that a search calls has a want" testdata/search/filtered/filtered.go \
+    's/(Shown\{\}\}\} \}),/$1, \/\/ want `x`/' \
+    sh -c 'cd testdata && go test -count=1 -run TestTheDatabaseEngineDoesNotCallASearchIndexedOfItsOwnBuilder ./oracle'
+control "a method that runs a search is not read" internal/search/chain/chain.go \
+    's/, "SimplePaginate": true\}/}/' \
+    go test -count=1 -run TestTerminalsAreTheFrameworks ./internal/search/chain
+control "a When with a constant condition is a choice" internal/search/chain/chain.go \
+    's/r\.info\.Types\[c\.Args\[0\]\]\.Value == nil && //' \
+    go test -count=1 ./searchquery
+control "a function that gives another search is read" internal/search/chain/chain.go \
+    's/\t\treturn r\.when == nil\n/\t\treturn true\n/' \
+    go test -count=1 ./searchquery
+control "a method of a value is one of the builder" internal/search/chain/chain.go \
+    's/if method == nil \|\| method\.Kind\(\) != types\.MethodExpr \{/if method == nil {/' \
+    go test -count=1 ./searchquery
+control "a function of several statements gives its last" internal/search/chain/chain.go \
+    's/if len\(fn\.Body\.List\) != 1 \|\| len\(names\) == 0 \{/if len(names) == 0 {/; s/fn\.Body\.List\[0\]/fn.Body.List[len(fn.Body.List)-1]/' \
+    go test -count=1 ./searchquery
+control "a variable that changes holds its first value" internal/search/chain/chain.go \
+    's/ \|\| variable\.Changed\(info, file, v\) \{/ || variable.Changed(info, file.Name, v) {/' \
+    go test -count=1 ./searchquery
+control "a variable of the package never changes" internal/search/chain/chain.go \
+    's/ \|\| v\.Parent\(\) == v\.Pkg\(\)\.Scope\(\)//' \
+    go test -count=1 ./searchquery
+control "a look after search.Query comes too late" internal/search/rank/rank.go \
+    's/s\.Run\.Selector\.Pos\(\)/s.Terms.Pos()/' \
+    go test -count=1 ./searchquery
+control "a function runs where it is written" internal/search/rank/rank.go \
+    's/ \|\| around != nil && around\.End\(\) < use\.Pos\(\)//' \
+    go test -count=1 ./searchquery
+control "a function with the variable in it is around the search" internal/search/rank/rank.go \
+    's/ && \(v\.Pos\(\) < lit\.Pos\(\) \|\| lit\.End\(\) < v\.Pos\(\)\)//' \
+    go test -count=1 ./searchquery
+control "a form with an Authorize may lack its terms" internal/search/rank/rank.go \
+    's/has\(v, "Authorize"\)/has(v, "Authorized")/' \
+    go test -count=1 ./searchquery
+control "a look at the request of a form does not count" internal/search/rank/rank.go \
+    's/!s\.seen\(request, ""\) && !s\.seen\(x/request != nil \&\& !s.seen(x/' \
+    go test -count=1 ./searchquery
+control "the hint adds an option that the function has" internal/search/rank/rank.go \
+    's/other\.Name == step\.Name && other\.When == when/false/' \
+    go test -count=1 ./searchquery
+control "an order that a report removes has another for its column" internal/search/column/column.go \
+    's/ \|\| removed\[c\.Selector\.Pos\(\)\]//' \
+    go test -count=1 ./searchquery
+control "an order that may stay has no report for its column" internal/search/rank/rank.go \
+    's/return r\.With\(step\) \}/return true || r.With(step) }/' \
+    go test -count=1 ./searchquery
+control "an order that another search uses has no report for its column" internal/search/rank/rank.go \
+    's/sorts && !step\.Shared && /sorts \&\& /' \
     go test -count=1 ./searchquery
 # The SITES.md controls also fix its Counts table, so that only the check
 # of the sites can catch them.
