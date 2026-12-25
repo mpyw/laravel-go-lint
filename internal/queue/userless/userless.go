@@ -8,7 +8,9 @@ package userless
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
@@ -82,7 +84,8 @@ func Run(pass *analysis.Pass, jobs []dispatch.Value) {
 }
 
 // check reports each read in method, a Handle or Failed of the job called name, that
-// is given the method's own context, as it came.
+// is given the method's own context, as it came. It reports none when the method may
+// ask whether a read is empty, since it then knows what to do without a user.
 func check(pass *analysis.Pass, method *ast.FuncDecl, name string) {
 	params := method.Type.Params.List
 	// Both take the context first (queue/job.go:319).
@@ -91,6 +94,9 @@ func check(pass *analysis.Pass, method *ast.FuncDecl, name string) {
 	}
 	ctx, ok := pass.TypesInfo.Defs[params[0].Names[0]].(*types.Var)
 	if !ok || jobtype.Spell(ctx.Type()) != "context.Context" || variable.Changed(pass.TypesInfo, method.Body, ctx) {
+		return
+	}
+	if asks(pass.TypesInfo, method.Body) {
 		return
 	}
 	ast.Inspect(method.Body, func(n ast.Node) bool {
@@ -110,4 +116,47 @@ func check(pass *analysis.Pass, method *ast.FuncDecl, name string) {
 
 		return true
 	})
+}
+
+// asks reports whether body may ask whether what a read gives is empty: it compares a
+// text or an ai.Owner with a value that may be empty, takes the length of a text,
+// switches on one, or gives one to cmp.Or. It doesn't ask whether the text is the
+// read's, since a read may get there in more ways than the analyzer can follow.
+func asks(info *types.Info, body *ast.BlockStmt) bool {
+	found := false
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.BinaryExpr:
+			compares := n.Op == token.EQL || n.Op == token.NEQ
+			found = found || compares && given(info, n.X) && !filled(info, n.X) && !filled(info, n.Y)
+		case *ast.SwitchStmt:
+			found = found || n.Tag != nil && given(info, n.Tag)
+		case *ast.CallExpr:
+			switch fn := typeutil.Callee(info, n).(type) {
+			case *types.Builtin:
+				found = found || fn.Name() == "len" && given(info, n.Args[0])
+			case *types.Func:
+				found = found || fn.FullName() == "cmp.Or" && slices.ContainsFunc(n.Args, func(e ast.Expr) bool { return given(info, e) })
+			}
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// given reports whether e has a type that a read may give: a text, or an ai.Owner.
+func given(info *types.Info, e ast.Expr) bool {
+	t := info.TypeOf(e)
+	basic, ok := t.Underlying().(*types.Basic)
+
+	return ok && basic.Info()&types.IsString != 0 || jobtype.Spell(t) == "go.laravel.com/ai.Owner"
+}
+
+// filled reports whether e is a constant text that isn't empty.
+func filled(info *types.Info, e ast.Expr) bool {
+	value := info.Types[e].Value
+
+	return value != nil && value.ExactString() != `""`
 }

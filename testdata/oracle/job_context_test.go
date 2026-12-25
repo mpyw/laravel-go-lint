@@ -28,7 +28,7 @@ func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
 	app, err := laravel.New(laravel.Options{
 		Config:  config,
 		Drivers: []db.Driver{sqlite.Driver},
-		Jobs:    []any{debounced.Reindex{}, &debounced.Refresh{}, debounced.Publish{}, debounced.Summarize{}},
+		Jobs:    []any{debounced.Reindex{}, &debounced.Refresh{}, debounced.Publish{}, debounced.Greet{}, debounced.Render{}, debounced.Summarize{}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -59,6 +59,8 @@ func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
 		{"Reindex", debounced.Reindex.JobOptions, func(id int64) any { return debounced.Reindex{PostID: id} }},
 		{"Refresh", (*debounced.Refresh).JobOptions, func(id int64) any { return &debounced.Refresh{ID: fmt.Sprint(id)} }},
 		{"Publish", debounced.Publish.JobOptions, func(id int64) any { return debounced.Publish{Post: &debounced.Post{ID: id}} }},
+		{"Greet", debounced.Greet.JobOptions, func(id int64) any { return debounced.Greet{User: &debounced.Post{ID: id}} }},
+		{"Render", debounced.Render.JobOptions, func(id int64) any { return debounced.Render{RunwayID: id} }},
 		{"Summarize", debounced.Summarize.JobOptions, func(id int64) any { return debounced.Summarize{PostID: id} }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -110,6 +112,7 @@ func TestAJobHasNoUser(t *testing.T) {
 		{userless.Note{}, []any{userless.Note.Handle, userless.Note.Failed}, true},
 		{&userless.Draft{}, []any{(*userless.Draft).Handle}, false},
 		{userless.Audit{}, []any{userless.Audit.Handle}, false},
+		{userless.Labeled{}, []any{userless.Labeled.Handle}, false},
 	} {
 		t.Run(fmt.Sprintf("%T", c.job), func(t *testing.T) {
 			for _, read := range c.reads {

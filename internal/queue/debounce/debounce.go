@@ -6,7 +6,7 @@
 //
 // A job with more than the record may rightly run once for all, as one that rebuilds
 // a report that someone asked for, so only a job whose one stored field is the record
-// is reported.
+// is reported, and not when the field tells of the dispatch, a version, or who asked.
 package debounce
 
 import (
@@ -27,9 +27,22 @@ import (
 const report = "a dispatch of %[1]s removes the one that still waits, also one for another %[2]s, since %[1]s has no DebounceID: " +
 	"declare DebounceID() string on %[1]s that returns %[3]s"
 
-// asking starts the name of a field that says who asked for a job, not what the job
-// is about.
-var asking = []string{"Actor", "Causer", "Initiator", "Requester"}
+// passing are the words of a field's name that say that the field may tell more of the
+// dispatch than of a record: which run it belongs to, which version or point in time
+// is the latest, or who asked. A job with only such a field rightly gives way to the
+// next one, as Deploy{BuildID} does.
+var passing = []string{
+	// The dispatch.
+	"attempt", "batch", "causation", "correlation", "cursor", "dispatch", "event", "execution", "export", "import",
+	"instance", "invocation", "job", "message", "operation", "parent", "pipeline", "process", "request", "run",
+	"session", "span", "task", "trace", "transaction", "trigger", "webhook", "worker", "workflow",
+	// A version, or a point in time.
+	"build", "changeset", "checkpoint", "commit", "current", "deploy", "deployment", "generation", "last", "latest",
+	"max", "new", "newest", "release", "revision", "sequence", "since", "snapshot", "sync", "version",
+	// Who asked.
+	"account", "actor", "admin", "author", "by", "caller", "causer", "creator", "editor", "employee", "initiator",
+	"member", "operator", "requester", "requestor", "sender", "staff",
+}
 
 // Run reports the DebounceFor of each such job's options. A package that calls
 // JobOptions itself may change what it returns.
@@ -110,7 +123,7 @@ func about(pass *analysis.Pass, job *types.Named) (subject, returns string, ok b
 	name := s.Field(stored[0]).Name()
 	model := reflect.StructTag(s.Tag(stored[0])).Get("queue") == "model"
 	record, isID := strings.CutSuffix(name, "ID")
-	if !model && !isID || asked(record) {
+	if !model && !isID || passes(record, model) {
 		return "", "", false
 	}
 	if model {
@@ -120,17 +133,21 @@ func about(pass *analysis.Pass, job *types.Named) (subject, returns string, ok b
 	return name, "the " + name + " as text", true
 }
 
-// asked reports whether name, a field's without its ID, says who asked, as
-// RequestedBy, ByUser, and Actor do.
-func asked(name string) bool {
-	if slices.ContainsFunc(asking, func(word string) bool { return strings.HasPrefix(name, word) }) {
-		return true
-	}
-	for i := range name {
-		rest, by := strings.CutPrefix(name[i:], "By")
-		if by && (rest == "" || unicode.IsUpper([]rune(rest)[0])) {
+// passes reports whether name, a field's without its ID, has a word of passing. An ID
+// of a user may be of who asked too, and a user's model is what the job is about.
+func passes(name string, model bool) bool {
+	start := 0
+	runes := []rune(name)
+	for i := range runes {
+		// A word ends before the next capital, and at the last of several: HTTPRequest.
+		if i+1 < len(runes) && (!unicode.IsUpper(runes[i+1]) || unicode.IsUpper(runes[i]) && (i+2 == len(runes) || !unicode.IsLower(runes[i+2]))) {
+			continue
+		}
+		word := strings.ToLower(string(runes[start : i+1]))
+		if slices.Contains(passing, word) || word == "user" && !model {
 			return true
 		}
+		start = i + 1
 	}
 
 	return false

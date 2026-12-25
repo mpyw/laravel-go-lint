@@ -780,7 +780,7 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 ```
 
 </td>
-<td><code>OrWhereEq can match rows of other parents, since it joins with or beside the key that model.Related adds: put the conditions after model.Related in a WhereGroup</code></td>
+<td><code>OrWhereEq can match rows of other parents, since it joins with or beside the key that model.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it</code></td>
 </tr>
 <tr>
 <td>
@@ -797,10 +797,33 @@ The report is the framework's error, without its `db: ` prefix. It is at the que
 ```
 
 </td>
-<td><code>OrWhereLike can match rows of other parents, since it joins with or beside the key that model.Related adds: put the conditions after model.Related in a WhereGroup</code></td>
+<td><code>OrWhereLike can match rows of other parents, since it joins with or beside the key that model.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ model.Related[Post](&user).
+ 	WhereGt("votes", 100).
+-	WhereEq("title", "Hello").
+-	OrWhereEq("options", "Hello").
++	WhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
++		return q.WhereEq("title", "Hello").
++			OrWhereEq("options", "Hello")
++	}).
+ 	Get(ctx)
+```
+
+</td>
+<td><code>OrWhereEq can match rows of other parents, since it joins with or beside the key that model.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it</code></td>
 </tr>
 </tbody>
 </table>
+
+> [!WARNING]
+> Put only the alternatives in the group. In the last example, `WhereGt("votes", 100)` is a filter that each post must pass, so it stays outside. With the filter in the group, the query gives the user's posts called Hello with few votes too, and the analyzer says nothing. The same goes for a filter by a tenant, or for published posts.
+
+A query that is meant to reach the rows of other parents starts at `model.Query`, and names the key itself, as in `model.Query[Post]().WhereEq("user_id", user.ID).OrWhereEq("title", "Hello")`.
 
 ### dbmigrate
 
@@ -1642,6 +1665,20 @@ model.Related[Post](&user).
 <td>
 
 ```go
+model.Related[Post](&user).
+	WhereEq("title", "Hello").
+	OrWhereEq("options", "Hello").
+	WhereEq("user_id", user.ID).
+	Get(ctx)
+```
+
+</td>
+<td>The key is there again after the <code>or</code>, so each row is the user's.</td>
+</tr>
+<tr>
+<td>
+
+```go
 query := model.Related[Post](&user).WhereGt("votes", 100)
 query.OrWhereEq("title", "Hello").Get(ctx)
 ```
@@ -1652,7 +1689,17 @@ query.OrWhereEq("title", "Hello").Get(ctx)
 </tbody>
 </table>
 
-An `Or` method has no report when it names `id`, or a column that ends in `_id` or `_uuid`, or when it uses a value of a model of the parent's type, such as `user.Name`, also one that a variable holds. Neither has one whose column, relationship, or callback isn't written in the call, nor `OrWhereBelongsTo`, nor one after `WhereEqIf`, `WhereContainsIf`, or `WhereGroup` alone, which may add nothing.
+An `Or` method has no report when it, or a later condition of the chain, may be about the key:
+
+| What the condition has | Such as |
+| --- | --- |
+| A column that may be a key | `id`, or one that ends in `_id` or `_uuid` |
+| A column that may hold a user or a group | `owner`, `author`, `team`, or one that ends in `_by` or `_to`, such as `created_by` and `assigned_to` |
+| A value whose name says that it is an ID | `userID`, `auth.ID(ctx)` |
+| A value of a model of the parent's type | `user.Name`, also one that a variable holds |
+| A column, a relationship, or a callback that isn't written in the call | `Scope(published)`, `WhereBelongsTo(&user)` |
+
+Neither has one after `WhereEqIf`, `WhereContainsIf`, or `WhereGroup` alone, which may add nothing, or in a chain with a `JoinOn`, whose join may leave only the parent's rows. A chain that gives a query, such as one kept in a variable or given to a function, has none, since other code may add the key.
 
 On a model's builder, a call with a wrong column or relationship gets only the [`modelcolumn`](models.md#modelcolumn) or [`modelrelation`](models.md#modelrelation) report. The framework panics on that name before it reads the operator, the list, or the embedding. A comparison of an [embedded struct](models.md#modelcolumn) gets only `modelcolumn`'s report too, since it takes no operator but `=`.
 

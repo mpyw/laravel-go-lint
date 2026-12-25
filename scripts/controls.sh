@@ -633,7 +633,7 @@ control "a debounced job with two fields is reported" internal/queue/debounce/de
     's/if len\(stored\) != 1 \{/if len(stored) == 0 {/' \
     go test -count=1 ./queuejob
 control "a field that says who asked is the record" internal/queue/debounce/debounce.go \
-    's/asked\(record\) \{/false \&\& asked(record) {/' \
+    's/passes\(record, model\) \{/false \&\& passes(record, model) {/' \
     go test -count=1 ./queuejob
 control "a wait of zero debounces" internal/queue/debounce/debounce.go \
     's/constant\.Sign\(value\) > 0/constant.Sign(value) >= 0/' \
@@ -643,6 +643,30 @@ control "a type without Handle is a debounced job" internal/queue/debounce/debou
     go test -count=1 ./queuejob
 control "a JobOptions that the package calls is read" internal/queue/debounce/debounce.go \
     's/ \|\| jobtype\.Called\(pass, fn\) \{/ {/' \
+    go test -count=1 ./queuejob
+control "a user's ID is the record" internal/queue/debounce/debounce.go \
+    's/ \|\| word == "user" && !model \{/ {/' \
+    go test -count=1 ./queuejob
+control "a word in capitals is a part of the next" internal/queue/debounce/debounce.go \
+    's/ && \(i\+2 == len\(runes\) \|\| !unicode\.IsLower\(runes\[i\+2\]\)\)//' \
+    go test -count=1 ./queuejob
+control "a read that is compared with nothing is reported" internal/queue/userless/userless.go \
+    's/if asks\(pass\.TypesInfo, /if false \&\& asks(pass.TypesInfo, /' \
+    go test -count=1 ./queuejob
+control "a comparison with a text that isn't empty asks for an empty one" internal/queue/userless/userless.go \
+    's/ && !filled\(info, n\.X\) && !filled\(info, n\.Y\)//' \
+    go test -count=1 ./queuejob
+control "the length of a text asks nothing" internal/queue/userless/userless.go \
+    's/fn\.Name\(\) == "len"/fn.Name() == "none"/' \
+    go test -count=1 ./queuejob
+control "cmp.Or asks nothing" internal/queue/userless/userless.go \
+    's/fn\.FullName\(\) == "cmp\.Or"/fn.FullName() == "cmp.None"/' \
+    go test -count=1 ./queuejob
+control "a switch asks nothing" internal/queue/userless/userless.go \
+    's/n\.Tag != nil && given\(info, n\.Tag\)/false \&\& given(info, n.Tag)/' \
+    go test -count=1 ./queuejob
+control "an ai.Owner is no value of a read" internal/queue/userless/userless.go \
+    's/ \|\| jobtype\.Spell\(t\) == "go\.laravel\.com\/ai\.Owner"//' \
     go test -count=1 ./queuejob
 control "a job that sets its context again has no user" internal/queue/userless/userless.go \
     's/variable\.Changed\(pass\.TypesInfo, method\.Body, ctx\)/false \&\& variable.Changed(pass.TypesInfo, method.Body, ctx)/' \
@@ -654,7 +678,7 @@ control "a Handle that the package calls has no user" internal/queue/userless/us
     's/ \|\| jobtype\.Called\(pass, fn\.Origin\(\)\) \{/ {/' \
     go test -count=1 ./queuejob
 control "any context of a job has no user" internal/queue/userless/userless.go \
-    's/ && pass\.TypesInfo\.Uses\[id\] == ctx \{/ \&\& id != nil {/' \
+    's/isName && pass\.TypesInfo\.Uses\[id\] == ctx \{/isName \&\& id != nil {/' \
     go test -count=1 ./queuejob
 control "a type with JobOptions is no job" internal/queue/userless/userless.go \
     's/\t\t\t\tadd\(object\.Type\(\)\)\n/\t\t\t\t_ = object\n/' \
@@ -911,17 +935,35 @@ control "a slice of anything has numbers to convert" internal/database/embedding
 control "the words of reflect show their cause" internal/database/destination/destination.go \
     's/if formats\[needed\] == elemFormat \{/if needed == sets {/' \
     go test -count=1 ./dbquery
-control "an or with nothing before it but the key is reported" internal/database/widened/widened.go \
-    's/if conditioned && f\.widens\(c, parent\) \{/if f.widens(c, parent) {/' \
+control "a condition after an or isn't read" internal/database/widened/widened.go \
+    's/\(or != nil \|\| every\) && filters/(or == \&links[i] || every) \&\& filters/' \
     go test -count=1 ./dbquery
-control "each or of a chain has a report" internal/database/widened/widened.go \
-    's/\/\/ The chain.s has its report\.\n\t\t\t\treturn/\/\/ No end./; s/\/\/ The chain has its report\.\n\t\t\t\treturn/\/\/ No end./' \
+control "a query that other code gets is whole" internal/database/widened/widened.go \
+    's/if !ok \|\| queries\(pass\.TypesInfo\.TypeOf\(last\)\) \{/if !ok {/' \
+    go test -count=1 ./dbquery
+control "a join leaves other parents' rows" internal/database/widened/widened.go \
+    's/case strings\.HasSuffix\(link\.Name, "JoinOn"\):/case false:/' \
+    go test -count=1 ./dbquery
+control "a having before an or isn't read" internal/database/widened/widened.go \
+    's/\(or != nil \|\| every\) && filters/(or != nil || every \&\& false) \&\& filters/' \
+    go test -count=1 ./dbquery
+control "a column of a user is no key" internal/database/widened/widened.go \
+    's/ \|\| slices\.Contains\(holders, lower\)/ || lower == ""/' \
+    go test -count=1 ./dbquery
+control "a value called an ID is no key" internal/database/widened/widened.go \
+    's/found = found \|\| identifies\(n\.Name\)/_ = n/' \
+    go test -count=1 ./dbquery
+control "an or with nothing before it but the key is reported" internal/database/widened/widened.go \
+    's/if or == nil && conditioned && ors/if or == nil \&\& ors/' \
+    go test -count=1 ./dbquery
+control "the last or of a chain has the report" internal/database/widened/widened.go \
+    's/if or == nil && conditioned && ors/if conditioned \&\& ors/' \
     go test -count=1 ./dbquery
 control "a condition that may add nothing counts" internal/database/widened/widened.go \
     's/&&\n\t\t!slices\.Contains\(conditional, name\)/\&\&\n\t\t(true || slices.Contains(conditional, name))/' \
     go test -count=1 ./dbquery
 control "an or of a column that is not written is reported" internal/database/widened/widened.go \
-    's/return ors\[c\.Name\] && written\(f\.info, c\.Args\[0\]\) &&/return ors[c.Name] \&\&/' \
+    's/return !written\(f\.info, c\.Args\[0\]\) \|\| /return /' \
     go test -count=1 ./dbquery
 control "an or that names a key is reported" internal/database/widened/widened.go \
     's/found = found \|\| keyed\(constant\.StringVal\(v\)\)/_ = v/' \
@@ -939,7 +981,7 @@ control "a column that is not written in a group is reported" internal/database/
     's/ \|\| len\(c\.Args\) > 0 && !written\(f\.info, c\.Args\[0\]\)//' \
     go test -count=1 ./dbquery
 control "a group given to a function is reported" internal/database/widened/widened.go \
-    's/case builds\(f\.info\.TypeOf\(n\)\):/case false \&\& builds(f.info.TypeOf(n)):/' \
+    's/case queries\(f\.info\.TypeOf\(n\)\):/case false \&\& queries(f.info.TypeOf(n)):/' \
     go test -count=1 ./dbquery
 control "OrWhereRaw is no or" internal/database/widened/widened.go \
     's/"OrWhereRaw": true,//' \

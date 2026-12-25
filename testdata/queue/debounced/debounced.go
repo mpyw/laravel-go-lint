@@ -61,6 +61,26 @@ func (Publish) JobOptions() queue.Options {
 	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Publish removes the one that still waits, also one for another Post, since Publish has no DebounceID: declare DebounceID\(\) string on Publish that returns the ID of Post`
 }
 
+// Greet is about the user, whose model it holds.
+type Greet struct {
+	User *Post `queue:"model"`
+}
+
+func (j Greet) Handle(context.Context) error { return ran(j.User.ID) }
+
+func (Greet) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Greet removes the one that still waits, also one for another User, since Greet has no DebounceID: declare DebounceID\(\) string on Greet that returns the ID of User`
+}
+
+// Render's field has the text of a version in a longer word.
+type Render struct{ RunwayID int64 }
+
+func (j Render) Handle(context.Context) error { return ran(j.RunwayID) }
+
+func (Render) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Render removes the one that still waits, also one for another RunwayID, since Render has no DebounceID: declare DebounceID\(\) string on Render that returns the RunwayID as text`
+}
+
 // Summarize has a DebounceID, so each post has its own wait.
 type Summarize struct{ PostID int64 }
 
@@ -120,6 +140,50 @@ type RebuildForUser struct {
 func (j RebuildForUser) Handle(context.Context) error { return ran(j.By.ID) }
 
 func (RebuildForUser) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+// Deploy and the next are of the latest dispatch, or for whoever asked, so that one
+// wait for all is right.
+type Deploy struct{ BuildID int64 }
+
+func (j Deploy) Handle(context.Context) error { return ran(j.BuildID) }
+
+func (Deploy) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+type WarmCache struct{ TraceID string }
+
+func (j WarmCache) Handle(context.Context) error { return ran(j.TraceID) }
+
+func (WarmCache) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+type WarmPages struct{ HTTPRequestID string }
+
+func (j WarmPages) Handle(context.Context) error { return ran(j.HTTPRequestID) }
+
+func (WarmPages) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+type RebuildSitemap struct{ UserID int64 }
+
+func (j RebuildSitemap) Handle(context.Context) error { return ran(j.UserID) }
+
+func (RebuildSitemap) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+type DeployBuild struct {
+	Build *Post `queue:"model"`
+}
+
+func (j DeployBuild) Handle(context.Context) error { return ran(j.Build.ID) }
+
+func (DeployBuild) JobOptions() queue.Options {
 	return queue.Options{DebounceFor: time.Minute}
 }
 

@@ -1,12 +1,13 @@
 // Package widened holds the cases of the conditions joined with or that dbquery
 // checks. The oracle runs each case of Cases on the posts of two users, and each
-// with a want must reach those of the other one. Each case of Grouped must not.
+// with a want must reach those of the other one. Each case of Grouped and Filtered must not.
 package widened
 
 import (
 	"context"
 	"strings"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	. "example.com/app/model/models"
@@ -25,72 +26,72 @@ func same(user *User) *User { return user }
 // Cases are the queries whose or is beside the relationship's key.
 var Cases = []Case{
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereEq("votes", 1).OrWhere("title", "=", "Hello").Get(ctx) // want `OrWhere can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereEq("votes", 1).OrWhere("title", "=", "Hello").Get(ctx) // want `OrWhere can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereEq("votes", 1).OrWhereNe("title", "Mine").Get(ctx) // want `OrWhereNe can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereEq("votes", 1).OrWhereNe("title", "Mine").Get(ctx) // want `OrWhereNe can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereGt("votes", 100).Get(ctx) // want `OrWhereGt can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereGt("votes", 100).Get(ctx) // want `OrWhereGt can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereGe("votes", 100).Get(ctx) // want `OrWhereGe can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereGe("votes", 100).Get(ctx) // want `OrWhereGe can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereLt("votes", 1000).Get(ctx) // want `OrWhereLt can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereLt("votes", 1000).Get(ctx) // want `OrWhereLt can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereLe("votes", 1000).Get(ctx) // want `OrWhereLe can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereLe("votes", 1000).Get(ctx) // want `OrWhereLe can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	// The search of a title or a body, the usual shape of this.
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereLike("title", "%ell%", false).OrWhereLike("options", "%ell%", false).Get(ctx) // want `OrWhereLike can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereLike("title", "%ell%", false).OrWhereLike("options", "%ell%", false).Get(ctx) // want `OrWhereLike can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereNull("options").OrWhereNotLike("title", "%ine%", false).Get(ctx) // want `OrWhereNotLike can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereNull("options").OrWhereNotLike("title", "%ine%", false).Get(ctx) // want `OrWhereNotLike can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereRaw("title = ?", "Hello").Get(ctx) // want `OrWhereRaw can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereRaw("title = ?", "Hello").Get(ctx) // want `OrWhereRaw can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrHas("comments").Get(ctx) // want `OrHas can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrHas("comments").Get(ctx) // want `OrHas can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrDoesntHave("comments").Get(ctx) // want `OrDoesntHave can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrDoesntHave("comments").Get(ctx) // want `OrDoesntHave can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).Has("comments").OrHasWhere("comments", func(q *model.Builder[Comment]) *model.Builder[Comment] { // want `OrHasWhere can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).Has("comments").OrHasWhere("comments", func(q *model.Builder[Comment]) *model.Builder[Comment] { // want `OrHasWhere can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 			return q.WhereEq("body", "Hello")
 		}).Get(ctx)
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrDoesntHaveWhere("comments", func(q *model.Builder[Comment]) *model.Builder[Comment] { // want `OrDoesntHaveWhere can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrDoesntHaveWhere("comments", func(q *model.Builder[Comment]) *model.Builder[Comment] { // want `OrDoesntHaveWhere can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 			return q.WhereEq("body", "Nobody")
 		}).Get(ctx)
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereRelation("comments", "body", "=", "Hello").Get(ctx) // want `OrWhereRelation can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereRelation("comments", "body", "=", "Hello").Get(ctx) // want `OrWhereRelation can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereRelationEq("comments", "body", "Hello").Get(ctx) // want `OrWhereRelationEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereRelationEq("comments", "body", "Hello").Get(ctx) // want `OrWhereRelationEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereDoesntHaveRelation("comments", "body", "=", "Nobody").Get(ctx) // want `OrWhereDoesntHaveRelation can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereDoesntHaveRelation("comments", "body", "=", "Nobody").Get(ctx) // want `OrWhereDoesntHaveRelation can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereDoesntHaveRelationEq("comments", "body", "Nobody").Get(ctx) // want `OrWhereDoesntHaveRelationEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereDoesntHaveRelationEq("comments", "body", "Nobody").Get(ctx) // want `OrWhereDoesntHaveRelationEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { // want `OrWhereGroup can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { // want `OrWhereGroup can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 			return q.WhereEq("title", "Hello")
 		}).Get(ctx)
 	},
 	// A function that gives no query adds no condition.
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { // want `OrWhereGroup can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] { // want `OrWhereGroup can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 			return q.WhereEq("title", strings.TrimSpace("Hello "))
 		}).Get(ctx)
 	},
@@ -98,10 +99,10 @@ var Cases = []Case{
 	func(ctx context.Context, user *User) ([]Post, error) {
 		owned := holder{*user}
 
-		return model.Related[Post](&owned.user).WhereGt("votes", 100).OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](&owned.user).WhereGt("votes", 100).OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return model.Related[Post](same(user)).WhereGt("votes", 100).OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](same(user)).WhereGt("votes", 100).OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	// A value in a variable that the parent has nothing to do with.
 	func(ctx context.Context, user *User) ([]Post, error) {
@@ -109,7 +110,7 @@ var Cases = []Case{
 		term := "Hello"
 		term = term + none
 
-		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", term).Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return model.Related[Post](user).WhereGt("votes", 100).OrWhereEq("title", term).Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 	},
 	// What comes between, and after, changes nothing. The first Or has the report.
 	func(ctx context.Context, user *User) ([]Post, error) {
@@ -117,17 +118,57 @@ var Cases = []Case{
 			WhereIn("votes", []int64{1, 2}).
 			Latest("id").
 			Limit(10).
-			OrWhereEq("title", "Hello"). // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+			OrWhereEq("title", "Hello"). // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
 			OrWhereEq("title", "Other").
 			WhereNotNull("title").
 			Get(ctx)
 	},
 	func(ctx context.Context, user *User) ([]Post, error) {
-		return (*model.Builder[Post]).OrWhereEq(model.Related[Post](user).WhereGt("votes", 100), "title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put the conditions after model\.Related in a WhereGroup`
+		return (*model.Builder[Post]).OrWhereEq(model.Related[Post](user).WhereGt("votes", 100), "title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
+	},
+	// A condition that the or passes over too: a post with few votes comes back.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereGt("votes", 100).WhereEq("title", "Mine").OrWhereEq("title", "Hello").Get(ctx) // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
+	},
+	// What is chained after the or is about no key.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).
+			WhereEq("title", "Mine").
+			OrWhereEq("title", "Hello"). // want `OrWhereEq can match rows of other parents, since it joins with or beside the key that model\.Related adds: put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it`
+			Has("comments").
+			Join("users", "users.id", "=", "posts.user_id").
+			OrderBy("user_id").
+			Limit(5).
+			Get(ctx)
 	},
 }
 
-// Grouped are the fixes: the or is inside a group, beside which the key stands.
+// Filtered are the fixes of a query for the posts with more than 100 votes: the filter
+// stays outside the group.
+var Filtered = []Case{
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).
+			WhereGt("votes", 100).
+			WhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
+				return q.WhereEq("title", "Mine").OrWhereEq("title", "Hello")
+			}).
+			Get(ctx)
+	},
+}
+
+// Overgrouped is no fix: with the filter in the group, the or passes over it.
+var Overgrouped = []Case{
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).
+			WhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
+				return q.WhereGt("votes", 100).WhereEq("title", "Mine").OrWhereEq("title", "Hello")
+			}).
+			Get(ctx)
+	},
+}
+
+// Grouped are the queries that are right: the or is inside a group, beside which the key
+// stands, or the key is added again after it.
 var Grouped = []Case{
 	func(ctx context.Context, user *User) ([]Post, error) {
 		return model.Related[Post](user).WhereGroup(func(q *model.Builder[Post]) *model.Builder[Post] {
@@ -138,6 +179,36 @@ var Grouped = []Case{
 		return model.Related[Post](user).Scope(func(q *model.Builder[Post]) *model.Builder[Post] {
 			return q.WhereGt("votes", 100).OrWhereEq("title", "Hello")
 		}).Get(ctx)
+	},
+	// "key and a or b and key".
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereEq("title", "Hello").WhereEq("user_id", user.ID).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereEq("title", "Hello").WhereBelongsTo(user).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereEq("title", "Hello").Scope(func(q *model.Builder[Post]) *model.Builder[Post] {
+			return q.WhereEq("user_id", 1)
+		}).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereEq("title", "Hello").When(true, func(q *model.Builder[Post]) *model.Builder[Post] {
+			return q.WhereEq("user_id", 1)
+		}).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("title", "Mine").OrWhereEq("title", "Hello").WhereRaw("user_id = ?", 1).Get(ctx)
+	},
+	// The join leaves only the user's rows.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).
+			JoinOn("users", func(q *db.Query) *db.Query {
+				return q.WhereColumn("users.id", "=", "posts.user_id").WhereEq("users.id", user.ID)
+			}).
+			WhereEq("title", "Mine").
+			OrWhereEq("title", "Hello").
+			Get(ctx)
 	},
 }
 
@@ -243,6 +314,52 @@ var Unsure = []Case{
 		owner := parents[0]
 
 		return model.Related[Post](owner).WhereGt("votes", 100).OrWhereRaw("title = ?", user.Name).Get(ctx)
+	},
+	// A user under another name than an _id's.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("votes", 1).OrWhereEq("assigned_to", 7).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("votes", 1).OrWhereEq("created_by", 7).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("votes", 1).OrWhereEq("owner", 7).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("votes", 1).OrWhereEq("reviewerId", 7).Get(ctx)
+	},
+	// The value is an ID, whatever its column is called.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		teamIDs := []int{1, 2}
+
+		return model.Related[Post](user).WhereEq("votes", 1).OrWhereRaw("lead in (?)", db.In(teamIDs)).Get(ctx)
+	},
+	// A later condition of the chain names a key, or isn't written here.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("votes", 1).OrWhereEq("title", "Hello").OrWhereEq("team_id", 7).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("votes", 1).OrWhereEq("title", "Hello").Scope(titled).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).WhereEq("votes", 1).OrWhereEq("title", "Hello").WhereEq(column, "Hello").Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return model.Related[Post](user).GroupBy("posts.id").HavingRaw("max(user_id) = 1").WhereEq("votes", 1).OrWhereEq("title", "Hello").Get(ctx)
+	},
+	// The query is given to code that may add a condition.
+	func(ctx context.Context, user *User) ([]Post, error) {
+		q := model.Related[Post](user).WhereEq("votes", 1).OrWhereEq("title", "Hello")
+
+		return q.WhereEq("user_id", user.ID).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		return titled(model.Related[Post](user).WhereEq("votes", 1).OrWhereEq("title", "Hello")).Get(ctx)
+	},
+	func(ctx context.Context, user *User) ([]Post, error) {
+		_, err := model.Related[Post](user).WhereEq("votes", 1).OrWhereEq("title", "Hello").Select("id").WhereEq("user_id", user.ID).Count(ctx)
+
+		return nil, err
 	},
 	// What the or adds isn't written here.
 	func(ctx context.Context, user *User) ([]Post, error) {

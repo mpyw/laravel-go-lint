@@ -838,7 +838,7 @@ A job with `DebounceFor` waits, and a later dispatch with the same ID removes it
 </tbody>
 </table>
 
-The job's one stored field is what it is about: it is called `ID` or ends in `ID`, or it is tagged `queue:"model"`.
+The job's one stored field is what it is about: it is called `ID` or ends in `ID`, or it is tagged `queue:"model"`. Its name must not tell of something else, such as the dispatch (`TraceID`), a version (`BuildID`), or who asked (`UserID`).
 
 #### A job that reads the logged-in user
 
@@ -2169,7 +2169,23 @@ func (Rebuild) JobOptions() queue.Options {
 ```
 
 </td>
-<td>A job with more than the record may rightly run once for all who asked. So may one whose one field says who asked, such as <code>RequestedByID</code> or <code>ActorID</code>.</td>
+<td>A job with more than the record may rightly run once for all who asked. So may one whose one field says who asked, such as <code>RequestedByID</code>, <code>ActorID</code>, or <code>UserID</code>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type Deploy struct{ BuildID int64 }
+
+func (Deploy) Handle(ctx context.Context) error { return nil }
+
+func (Deploy) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+```
+
+</td>
+<td>Only the latest build matters, so one wait for all is right. The same goes for a field that names the dispatch, such as <code>TraceID</code>, <code>RequestID</code>, or <code>BatchID</code>.</td>
 </tr>
 <tr>
 <td>
@@ -2189,10 +2205,30 @@ func (Summarize) JobOptions() queue.Options { return queue.Options{Tries: 3} }
 </td>
 <td>A middleware of the job may give its context a user.</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Summarize struct{ UserID string }
+
+func (j Summarize) Handle(ctx context.Context) error {
+	id := auth.ID(ctx)
+	if id == "" {
+		id = j.UserID
+	}
+	return deliver(ctx, id)
+}
+
+func (Summarize) JobOptions() queue.Options { return queue.Options{Tries: 3} }
+```
+
+</td>
+<td>The method asks whether the read is empty, so it knows what to do then.</td>
+</tr>
 </tbody>
 </table>
 
-A debounced job has no report when a `DebounceFor` isn't a constant, when it embeds a struct, or when a struct of its package embeds it. A read of the user has none when the method sets its context again, when its package calls the method itself, or when it is in another function.
+A debounced job has no report when a `DebounceFor` isn't a constant, when it embeds a struct, or when a struct of its package embeds it. A read of the user has none when the method compares any text or `ai.Owner` with a value that may be empty, takes the length of a text, switches on one, or gives one to `cmp.Or`, when it sets its context again, when its package calls the method itself, or when it is in another function.
 
 The cases are in [`handle.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/handle.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/handle/unsure.go) for jobs that can't run, in [`boot`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/boot) for listed ones that stop the boot, and in [`optional.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/optional.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/queue/optional/unsure.go) for optional methods, in [`unknown`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/unknown) for forms that the application doesn't know, in [`released`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/released) for releases, in [`jobsignature`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/jobsignature) for methods with another signature, and in [`callback`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/callback) and [`uncaught`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/uncaught) for callbacks, in [`enclosed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/enclosed) for chains and batches, in [`debounced`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/debounced) for debounced jobs, and in [`userless`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/queue/userless) for reads of the user.
 

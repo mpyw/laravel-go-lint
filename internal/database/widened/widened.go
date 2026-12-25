@@ -7,7 +7,8 @@
 // v0.5.0.
 //
 // An Or method with nothing but the key before it can only mean "these or those",
-// and one that names a key or the parent may mean to widen. Both are left alone.
+// and one that names a key or the parent may mean to widen. A condition after it may
+// add the key again, which is right: "key and a or b and key". All are left alone.
 package widened
 
 import (
@@ -48,38 +49,63 @@ func conditions(name string) bool {
 		!slices.Contains(conditional, name)
 }
 
-const report = "%s can match rows of other parents, since it joins with or beside the key that model.Related adds: put the conditions after model.Related in a WhereGroup"
+// filters reports whether name, a method of model.Builder, may add a condition, as
+// Where, OrHas, Having, and Scope do.
+func filters(name string) bool {
+	name = strings.TrimPrefix(name, "Or")
+
+	return name == "Scope" || name == "When" || slices.ContainsFunc([]string{"Where", "Has", "DoesntHave", "Having"}, func(prefix string) bool {
+		return strings.HasPrefix(name, prefix)
+	})
+}
+
+const report = "%s can match rows of other parents, since it joins with or beside the key that model.Related adds: " +
+	"put only the alternatives, with every Or method, in a WhereGroup, and leave the conditions that every row must meet outside it"
 
 // Run reports the first such Or method of each chain that starts at model.Related.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	f := &flow{info: pass.TypesInfo, from: sources(pass.TypesInfo, in)}
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
-		c := call.Of(pass.TypesInfo, n.(*ast.CallExpr))
-		if c.Owner != call.Builder || !ors[c.Name] {
+		last := n.(*ast.CallExpr)
+		links, parent, ok := chain(pass.TypesInfo, last)
+		// The rest of the chain, or other code, may add a condition to a query.
+		if !ok || queries(pass.TypesInfo.TypeOf(last)) {
 			return
 		}
-		links, parent, ok := chain(pass.TypesInfo, c.Receiver)
-		if !ok {
-			return
-		}
-		conditioned := false
-		for _, link := range links {
-			if conditioned && f.widens(link, parent) {
-				// The chain has its report.
-				return
-			}
-			conditioned = conditioned || conditions(link.Name)
-		}
-		if conditioned && f.widens(c, parent) {
-			pass.ReportRangef(c.Selector, report, c.Name)
+		if or := f.widening(links, parent); or != nil {
+			pass.ReportRangef(or.Selector, report, or.Name)
 		}
 	})
 }
 
+// widening returns the first Or method of links, a whole chain, that stands beside the
+// key of parent and another condition. It returns nil when that Or, or a condition of
+// the chain after it, may be about the key.
+func (f *flow) widening(links []call.Call, parent types.Type) *call.Call {
+	var or *call.Call
+	conditioned := false
+	seen := map[types.Object]bool{}
+	for i, link := range links {
+		if or == nil && conditioned && ors[link.Name] {
+			or = &links[i]
+		}
+		conditioned = conditioned || conditions(link.Name)
+		// A join or a having is about every row, wherever it stands.
+		switch every := strings.Contains(link.Name, "Having"); {
+		case strings.HasSuffix(link.Name, "JoinOn"):
+			return nil
+		case (or != nil || every) && filters(link.Name) && f.keys(link, parent, seen):
+			return nil
+		}
+	}
+
+	return or
+}
+
 // chain reads e, a query, as the calls of model.Builder's methods on what
-// model.Related gives, in their order. It also gives the parent's model, and false
-// for any other query.
+// model.Related gives, in their order. It also gives the parent's model, and
+// false for any other query.
 func chain(info *types.Info, e ast.Expr) (links []call.Call, parent types.Type, ok bool) {
 	for {
 		expr, isCall := ast.Unparen(e).(*ast.CallExpr)
@@ -168,13 +194,11 @@ func sources(info *types.Info, in *inspector.Inspector) map[types.Object][]ast.E
 	return from
 }
 
-// widens reports whether c is an Or method that isn't known to widen on purpose:
-// what it is given first is written out, and nothing of it names a key, or comes
+// keys reports whether c, which adds a condition, may be about the relationship's key:
+// what it is given first isn't written out, or something of it names a key, or comes
 // from a model of the parent's type.
-func (f *flow) widens(c call.Call, parent types.Type) bool {
-	seen := map[types.Object]bool{}
-
-	return ors[c.Name] && written(f.info, c.Args[0]) && !slices.ContainsFunc(c.Args, func(arg ast.Expr) bool {
+func (f *flow) keys(c call.Call, parent types.Type, seen map[types.Object]bool) bool {
+	return !written(f.info, c.Args[0]) || slices.ContainsFunc(c.Args, func(arg ast.Expr) bool {
 		return f.deliberate(arg, parent, seen)
 	})
 }
@@ -186,7 +210,7 @@ func written(info *types.Info, e ast.Expr) bool {
 	return literal || info.Types[e].Value != nil
 }
 
-// deliberate reports whether code, an argument of an Or method, may add the
+// deliberate reports whether code, an argument of a condition, may add the
 // relationship's key, or one like it: it uses a value of the parent's model, or of
 // another of its type, since the parent may have any name, or names a key, or gives
 // the query of a function written there to code that isn't read.
@@ -195,6 +219,8 @@ func (f *flow) deliberate(code ast.Expr, parent types.Type, seen map[types.Objec
 	ast.Inspect(code, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.Ident:
+			// A value called userID, or given by auth.ID.
+			found = found || identifies(n.Name)
 			v := f.info.Uses[n]
 			if v == nil || seen[v] {
 				break
@@ -207,7 +233,7 @@ func (f *flow) deliberate(code ast.Expr, parent types.Type, seen map[types.Objec
 			switch c := call.Of(f.info, n); {
 			case c.Owner == call.Builder:
 				found = found || len(c.Args) > 0 && !written(f.info, c.Args[0])
-			case builds(f.info.TypeOf(n)):
+			case queries(f.info.TypeOf(n)):
 				found = true
 			}
 		}
@@ -227,25 +253,47 @@ func (f *flow) deliberate(code ast.Expr, parent types.Type, seen map[types.Objec
 	return found
 }
 
-// builds reports whether t is a *model.Builder.
-func builds(t types.Type) bool {
+// queries reports whether t is a *model.Builder or a *db.Query.
+func queries(t types.Type) bool {
 	pointer, ok := types.Unalias(t).(*types.Pointer)
 	if !ok {
 		return false
 	}
 	named, ok := types.Unalias(pointer.Elem()).(*types.Named)
+	if !ok || named.Obj().Pkg() == nil {
+		return false
+	}
+	name := named.Obj().Pkg().Path() + "." + named.Obj().Name()
 
-	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == call.Model && named.Obj().Name() == "Builder"
+	return name == call.Model+".Builder" || name == call.DB+".Query"
+}
+
+// holders are columns that hold a user or a group of users without saying so by an _id.
+var holders = []string{
+	"account", "assignee", "author", "company", "creator", "editor", "member", "organization",
+	"owner", "reviewer", "team", "tenant", "user", "workspace",
 }
 
 // keyed reports whether text, such as a column or raw SQL, names a column that may
-// be a key: id, or one that ends in _id or _uuid.
+// be a key or hold a user, such as user_id, assigned_to, created_by, and owner.
 func keyed(text string) bool {
-	words := strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
+	words := strings.FieldsFunc(text, func(r rune) bool {
 		return r != '_' && !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	})
 
 	return slices.ContainsFunc(words, func(word string) bool {
-		return word == "id" || strings.HasSuffix(word, "_id") || strings.HasSuffix(word, "_uuid")
+		lower := strings.ToLower(word)
+
+		return identifies(word) || slices.Contains(holders, lower) || slices.ContainsFunc([]string{"_id", "_uuid", "_by", "_to"}, func(suffix string) bool {
+			return strings.HasSuffix(lower, suffix)
+		})
 	})
+}
+
+// identifies reports whether name, of a column, a variable, a field, or a function,
+// says that it is an ID or a list of them, as id, userID, and teamIDs do.
+func identifies(name string) bool {
+	name = strings.TrimSuffix(name, "s")
+
+	return strings.EqualFold(name, "id") || strings.HasSuffix(name, "ID") || strings.HasSuffix(name, "Id")
 }
