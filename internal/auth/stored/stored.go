@@ -4,6 +4,7 @@ package stored
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"reflect"
@@ -17,6 +18,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
+	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
 const (
@@ -264,7 +266,7 @@ func (f *function) given(write *ast.CallExpr, arg ast.Expr, field *types.Var) (s
 		return set{}, false
 	}
 
-	return s, !f.escapes(v, write.Pos()) && !f.updated(v, write.Pos())
+	return s, !f.escapes(v, write.Pos()) && !f.updated(v, write.Pos(), field)
 }
 
 // A replacement assigns a variable as a whole. Its value is nil when the assignment doesn't
@@ -468,9 +470,33 @@ func (f *function) written(stack []ast.Node) bool {
 
 // updated reports whether a model.Update follows the write that may replace the password of
 // v: one of a model of its type, which another name of v may stand for.
-func (f *function) updated(v *types.Var, write token.Pos) bool {
+func (f *function) updated(v *types.Var, write token.Pos, field *types.Var) bool {
 	return slices.ContainsFunc(f.updates, func(call *ast.CallExpr) bool {
-		return call.Pos() > write && types.Identical(modelOf(f.pass.TypesInfo.TypeOf(call.Args[1])), modelOf(v.Type()))
+		return call.Pos() > write && types.Identical(modelOf(f.pass.TypesInfo.TypeOf(call.Args[1])), modelOf(v.Type())) &&
+			!f.leavesOut(call.Args[2], modelOf(v.Type()), field)
+	})
+}
+
+// leavesOut reports whether an update of values is certain to leave the column of field as it
+// is: they are written out there, with constant keys that don't name it.
+func (f *function) leavesOut(values ast.Expr, model types.Type, field *types.Var) bool {
+	lit, ok := ast.Unparen(values).(*ast.CompositeLit)
+	if !ok {
+		return false
+	}
+	all, _ := schema.ColumnFields(model)
+	columns := slices.DeleteFunc(all, func(c schema.ColumnField) bool { return c.Field.Origin() != field.Origin() })
+
+	return len(columns) > 0 && !slices.ContainsFunc(lit.Elts, func(element ast.Expr) bool {
+		key := f.pass.TypesInfo.Types[element.(*ast.KeyValueExpr).Key].Value
+
+		return key == nil || slices.ContainsFunc(columns, func(c schema.ColumnField) bool {
+			// The key of an embedded struct sets each column of it. A database may take a
+			// column in any case.
+			column, name := strings.ToLower(c.Column), strings.ToLower(constant.StringVal(key))
+
+			return column == name || strings.HasPrefix(column, name+"_")
+		})
 	})
 }
 

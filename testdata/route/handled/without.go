@@ -488,6 +488,18 @@ var Without = []Case{
 			})
 		}}
 	}},
+	// The struct holds the address as a pointer of the same type.
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", func(r *web.Request) *web.Response {
+				order := r.PathValue("order")
+				if err := (slot{(*string)(&order)}).fill(); err != nil {
+					return web.Fail(err)
+				}
+				return filled(order)
+			})
+		}}
+	}},
 	// The text of nothing is a dot.
 	{Get: "/orders", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {

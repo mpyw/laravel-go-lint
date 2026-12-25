@@ -261,7 +261,7 @@ func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
 	// An error that a line gives to _ by its name is dropped on purpose, which
 	// httpresult then leaves alone.
 	if assign, ok := stack[len(stack)-2].(*ast.AssignStmt); ok && len(assign.Lhs) == 1 && types.ExprString(assign.Lhs[0]) == "_" {
-		if _, ok := e.(*ast.Ident); ok {
+		if _, ok := e.(*ast.Ident); ok && types.Identical(pkg.TypesInfo.TypeOf(e), types.Universe.Lookup("error").Type()) {
 			return true
 		}
 	}

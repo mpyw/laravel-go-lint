@@ -125,7 +125,9 @@ func (t trace) follow(e ast.Expr) bool {
 		// Without a type, it is that of a switch.
 		return !err && up.Type != nil && t.follow(up)
 	case *ast.UnaryExpr:
-		_, argument := t.parents[up].(*ast.CallExpr)
+		call, argument := t.parents[up].(*ast.CallExpr)
+		// A conversion gets no address.
+		argument = argument && !t.info.Types[call.Fun].IsType()
 
 		return (up.Op != token.AND || argument || literal(up)) && t.follow(up)
 	case *ast.BinaryExpr:

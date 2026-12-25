@@ -20,7 +20,7 @@ import (
 type Case func(r *web.Request) error
 
 // Plain are the cases whose user has the password that the request sent.
-var Plain = []Case{literal, literalPointer, direct, assigned, saved, bound, into, declared, trimmed, embedded, compared, invited, edited, inline, inlineOptional, inlineOdd, based, repointed, checkedForm, fresh, elsewhere, unread}
+var Plain = []Case{literal, literalPointer, direct, assigned, saved, bound, into, declared, trimmed, embedded, compared, invited, edited, inline, inlineOptional, inlineOdd, based, repointed, checkedForm, fresh, elsewhere, unread, renamed}
 
 func literal(r *web.Request) error {
 	form, err := r.Validate[requests.Register]()
@@ -245,7 +245,7 @@ var Enclosed = []Case{transaction, outside}
 var Rehashed = []Case{hashed, formAgain, modelAgain, setByCall, hooked, updated, taken, aliased, copiedPointer, givenPointer, secondName, thirdName, namedForm, builtForm, loopedForm, parameterForm, returnedUser, loopedUser, concealed, selfRead, streamRead}
 
 // Hashed are the cases that store a hash, or that the analyzer can't decide.
-var Hashed = []Case{hashed, formAgain, modelAgain, setByCall, setByPointer, hooked, rehashed, typed, typedForm, constant, prefixed, plain, fromFunction, formMethod, formOutside, formReassigned, formGiven, updated, twice, notAForm, unwritten, addressed, helper, parenthesized, starred, ranged, addressOf, copied, replaced, constantValue, pointedAt, webFunction, otherStruct, named, tagged, rowOfAnother, importUsers, patterned, listed, built, unnamed, asked, looked, inlineUnknown, inlineSpread, inlineSize, inlinePointer, twiceRead, measured, updatedLater, updatedPointer, unboundForm, textRead}
+var Hashed = []Case{hashed, formAgain, modelAgain, setByCall, setByPointer, hooked, rehashed, typed, typedForm, constant, prefixed, plain, fromFunction, formMethod, formOutside, formReassigned, formGiven, updated, twice, notAForm, unwritten, addressed, helper, parenthesized, starred, ranged, addressOf, copied, replaced, constantValue, pointedAt, webFunction, otherStruct, named, tagged, rowOfAnother, importUsers, patterned, listed, built, unnamed, asked, looked, inlineUnknown, inlineSpread, inlineSize, inlinePointer, twiceRead, measured, updatedLater, updatedPointer, updatedKey, updatedMap, unboundForm, textRead}
 
 func hashed(r *web.Request) error {
 	form, err := r.Validate[requests.Register]()
@@ -461,6 +461,58 @@ func updated(r *web.Request) error {
 	}
 
 	return model.Update(r, &user, db.Values{"password": hashed})
+}
+
+// An Update of another column keeps the password as it was stored.
+func renamed(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	user := models.User{Password: form.Password} // want `^models\.User\.Password is stored as the request sent it, since nothing hashes a password on a write: store what hash\.Make\(r, form\.Password\) returns$`
+	if err := model.Create(r, &user); err != nil {
+		return err
+	}
+
+	return model.Update(r, &user, db.Values{"name": "Ann"})
+}
+
+// The key is one that only the run shows.
+func updatedKey(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	user := models.User{Password: form.Password}
+	if err := model.Create(r, &user); err != nil {
+		return err
+	}
+	hashed, err := hash.Make(r, r.FormValue("password"))
+	if err != nil {
+		return err
+	}
+	column := strings.ToLower("PASSWORD")
+
+	return model.Update(r, &user, db.Values{column: hashed})
+}
+
+// The values are made elsewhere.
+func updatedMap(r *web.Request) error {
+	form, err := r.Validate[requests.Register]()
+	if err != nil {
+		return err
+	}
+	user := models.User{Password: form.Password}
+	if err := model.Create(r, &user); err != nil {
+		return err
+	}
+	hashed, err := hash.Make(r, r.FormValue("password"))
+	if err != nil {
+		return err
+	}
+	values := db.Values{"password": hashed}
+
+	return model.Update(r, &user, values)
 }
 
 func twice(r *web.Request) error {

@@ -51,7 +51,7 @@ work=$(mktemp -d)
 place=0 finished=0 start=$SECONDS
 running=()
 
-# heavy <command> says whether the command takes about 4 GB of memory, since it
+# heavy <command> says whether the command takes 5 to 7 GB of memory, since it
 # loads every fixture or every example. A CI runner has 16, and dies when a step
 # needs more, so only one of them runs at a time. The others take up to 2.7, as
 # internal/model/schema and internal/search/declared do with schemaoracle, so
@@ -4828,6 +4828,9 @@ control "a function writes nothing through a pointer beside the text" internal/r
 control "a function writes through a pointer that the handler is given" internal/route/need/need.go \
     's/return ok \|\| v\.Parent\(\) == v\.Pkg\(\)\.Scope\(\)/return true/' \
     go test -count=1 ./routetable
+control "a conversion of a pointer gets its address" internal/route/need/need.go \
+    's/\.IsType\(\)\n/.IsNil()\n/' \
+    go test -count=1 ./routetable
 control "what a literal gives goes to no one" internal/route/need/need.go \
     's/return t\.follow\(call\)\n/return call != nil\n/' \
     go test -count=1 ./routetable
@@ -8648,6 +8651,15 @@ control "a pointer to a variable of the function is no alias of it" internal/aut
     go test -count=1 ./userpassword
 control "a later Update keeps the password" internal/auth/stored/stored.go \
     's/call\.Pos\(\) > write \&\& /false \&\& /' \
+    go test -count=1 ./userpassword
+control "an Update of another column replaces the password" internal/auth/stored/stored.go \
+    's/ \&\&\n\t\t\t!f\.leavesOut\([^\n]*//' \
+    go test -count=1 ./userpassword
+control "an Update with a key that isn't known leaves the password" internal/auth/stored/stored.go \
+    's/return key == nil \|\| /return key != nil \&\& /' \
+    go test -count=1 ./userpassword
+control "an Update with values from elsewhere leaves the password" internal/auth/stored/stored.go \
+    's/(\(\*ast\.CompositeLit\)\n\tif !ok \{\n\t\treturn )false\n\t\}\n\tall/$1true\n\t}\n\tall/' \
     go test -count=1 ./userpassword
 control "a condition on the password asks only whether it is empty" internal/auth/stored/stored.go \
     's/typed = typed \&\& f\.asksEmpty\(sel, stack\[:len\(stack\)-1\]\)/typed = typed \&\& (f.asksEmpty(sel, stack[:len(stack)-1]) || true)/' \
