@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 347 |
+| Oracle | 346 |
 | Test | 134 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 546 |
+| Total | 545 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -682,7 +682,6 @@ The `event` and `broadcastchannel` analyzers follow. `event` reports in our word
 | Z21 | A report of `slackaction` means that a click runs nothing. `Bot.interaction` looks the action up by the name that Slack sends back (`slack/action.go:337`), and an application has only the actions of `Options.SlackActions` and of `Registrar.SlackActions` (`laravel.go:563`). The name is what `ActionName` returns, or the path and the name of the type, without the `*` of a pointer (`slack/action.go:413`). A fact says what each package uses and lists, with all that it imports. A button of another package is reported at the list, with its file and line, and each action once. The report names no fix when the options are those of another package, which may not be able to import the action. | Oracle | `TestAClickOnAnUnlistedActionDoesNothing` posts each button and menu of `clicked` and clicks it. Then it lists the reported actions, and each must run. `TestCarriersAreTheFrameworks` finds the types with an `Action`. `TestReportsAreInTheirPackage` runs the analyzer with the facts that `go vet` gives. Controls "an unlisted action has no want", "a package without Slack isn't read for its options", "the name of another package's action isn't known", "a pointer to an action has a name of its own", "an ActionName with an argument names an action", "a package lists no actions", "a list of another package isn't found", "a nil list of actions isn't known", "a spread list of actions is one action", "a users menu has no action", "a package passes on nothing of its imports", "a button is reported in another package", "each button of an action has a report", "the fix lists a value for a pointer", "the fix lists an action in a package that can't import it", "the fix names an unexported action", "the fix writes a number as a struct". |
 | Z22 | There is no report when the action may be listed: when any list of the application isn't read, as one that a function returns, that code changes, or that has an action whose type or name isn't known. Nor is there one for an action without a known type or name, in a file of a test, or when no package has the options of an application. Options without a list count only when they have `Routes`, since those of a command answer no click. | Test | The packages under `clicked/unread` and `clicked/notifications`. Controls "a list of actions that init adds to is whole", "a list that is assigned later is whole", "an action of any type is known", "a listed action without a known name is another", "one unknown list leaves the others certain", "an action of a type without a name has a declaration", "an ActionName without a body returns a name", "a bare return of an ActionName has a value", "a number is a name of an action", "a computed name of an action is a constant", "a button of a test is posted", "the options of a command answer clicks", "a button without an application does nothing". |
 | Z23 | A report of `mailbody` means that the field's text is in no email. `bodies` sets the HTML from `View` over `HTML` when `View` isn't empty, and renders `TextView` only when `Text` is empty (`mail/mail.go:458-477`). `Render` reads no other field of the message's bodies. There is no report when the winning field may be empty, or when code may change the message before the framework gets it, as any code but a test may that builds a mailable through an interface, or reads one with a type assertion. What a function returns has a report only in a package that gives that email to the framework, which a fact on the function tells of it, since another package may wrap the mailable. | Oracle | `mailbody/mailbody.go`, `mailbody/decorated/decorated.go`, `mailbody/opened/opened.go`, `mailbody/mails/mails.go`, `mailbody/outbox/outbox.go`, `mailbody/plain/plain.go`. `TestABodyThatAnotherReplacesIsNotSent`. Controls "a View that may be empty replaces the HTML", "a Build that the package calls is read", "an email that a test builds is changed", "an email is sent as it is without a call of the framework", "an email that another package sends has no fact". |
-| Z24 | A report on a `PreferredLocale` means that `lang` never calls the method: it asks a recipient for `PreferredLocale() string` alone, of the value or of its pointer (`internal/translations/replace.go:124`), for `mail.Mailer.To` (`mail/mail.go:312`) and for the notifiables of a notification (`notification/notification.go:276`). There is none when the package that sends, or one below it, calls the method outside a test, itself, as a value, or through an interface, since a notification or an email may set the language with it. A package that calls it and that the sender doesn't import isn't seen. There is none either on a chain that calls `Locale`, or that a variable, a field, or a function of the user's starts, unless it is a local `var` without a value that nothing changes, nor on one that ends with a mailer that isn't sent, nor on an interface or a type parameter. The framework gives no message, so the words are ours. | Oracle | `TestARecipientIsAskedForItsLanguage` runs the cases of `locale/sending`, `locale/notifying`, `locale/told`, and `locale/told/loosely`. `Own`, `Chosen`, and `Generic` of `sending.go`. Controls "a method that the sender calls is reported", "a method that a package below the sender calls is reported", "a method that a package further below calls is reported", "a call through an interface isn't one", "an interface with a type parameter calls nothing", "a test that calls a method hides it", "a chain with Locale is reported", "a chain from a variable with Locale is reported", "a variable that is set later has no locale", "a variable of the package has no locale", "a struct that embeds a mailer has no locale", "a mailer that isn't sent yet is in the sender's language", "a chain after To with Locale is reported", "a pointer receiver is wrong", "a slice of SendAll is one recipient", "a type is reported at each recipient". |
 
 ## Y. JSON values
 
@@ -1955,22 +1954,6 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | the context of the work is named where it is another |
 | a dropped agent has no want |
 | the builders of ai are not read |
-| a method that the sender calls is reported |
-| a method that a package below the sender calls is reported |
-| a method that a package further below calls is reported |
-| a call through an interface isn't one |
-| an interface with a type parameter calls nothing |
-| a test that calls a method hides it |
-| a chain with Locale is reported |
-| a chain from a variable with Locale is reported |
-| a variable that is set later has no locale |
-| a variable of the package has no locale |
-| a struct that embeds a mailer has no locale |
-| a mailer that isn't sent yet is in the sender's language |
-| a chain after To with Locale is reported |
-| a pointer receiver is wrong |
-| a slice of SendAll is one recipient |
-| a type is reported at each recipient |
 | a placeholder that starts with a digit is one |
 | Choice has no count of its own |
 | a name fills only as it is written |
@@ -5285,6 +5268,7 @@ These break no report, since each is a mistake the analyzers don't report. A Mis
 | MR429 | A wrong pair after an argument whose type isn't known isn't reported, such as `log.With(ctx, key, id, "plan")` with an `any` called `key`, nor is one in a slice, as in `log.With(ctx, pairs...)` (M19). |
 | MR430 | An `Once` or an `OnceFor` that calls itself with the same key panics at its first call, with a clear text (`internal/scope/once.go:71`). No analyzer reports it. |
 | MR431 | A `Register` of a package that appends to its receiver adds everything twice when `laravel.Migrations` runs it before `laravel.New` (`laravel/laravel.go:942`, `:475`), which only `laraveltest.RefreshDatabase` does. No analyzer reports it. |
+| MR432 | A `PreferredLocale` of a recipient with another signature than `() string` isn't reported, though `lang` never calls it (`internal/translations/replace.go:124`), and the email is in the sender's language unless other code chooses one. The method may have a purpose of its own: a middleware, a notification, or an email may give it to `lang.WithLocale`, and a view may read it, as in `<html lang="{{.User.PreferredLocale}}">`. A view is an `html/template` file that `laravel.Options.Views` names (`laravel.go:137`), and calls a method with any parameters by its name. So not even package `main`, which has the calls of all Go code below it, can tell that nothing calls the method. |
 | MR480 | A lifetime that isn't positive panics at the first call (`cache/lock.go:16`, `:156`), and a restored lock that is acquired fails on every run (`:55`). Both are seen at once, so `cachelock` leaves them to #3. |
 | MR481 | A lock that is released inside a transaction, as one taken with its `tx` is, is free before the commit, so another may read the rows as they were (`docs/cache.md:378`). It isn't reported: on SQLite the lock joins the transaction (`cache/database.go:249`), and the database is configuration. |
 | MR483 | A lock in a field, one that a function gets, or one in two variables isn't followed (SD9, SD10). |

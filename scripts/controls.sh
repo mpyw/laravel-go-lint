@@ -11580,55 +11580,6 @@ control --in-place "a close that the oracle sees has no want" testdata/infra/clo
     's/(redis\.From\(ctx\)\.Close\(\) \},) +\/\/ want [^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAClosedClientFailsEveryLaterCommand ./oracle'
 
-# The PreferredLocale of a recipient, in the notification analyzer.
-control "a method that the sender calls is reported" internal/event/locale/locale.go \
-    's/\t\tcalled\[key\] = true\n\t\}\n\tfor/\t\tcalled[key] = strings.HasPrefix(pass.Pkg.Path(), "example.com\/app\/event\/locale\/noted")\n\t}\n\tfor/' \
-    go test -count=1 ./notification
-control "a method that a package below the sender calls is reported" internal/event/locale/locale.go \
-    's/range program\.Facts\(pass\)/range program.Facts(pass)[:0]/' \
-    go test -count=1 ./notification
-control "a method that a package further below calls is reported" internal/event/locale/locale.go \
-    's/for _, key := range f\.Fact/if f.Package.Name() == "deep" { continue }\n\t\t$&/' \
-    go test -count=1 ./notification
-control "a call through an interface isn't one" internal/event/locale/locale.go \
-    's/key = jobtype\.Signature\(recv, name\)/key = ""/' \
-    go test -count=1 ./notification
-control "an interface with a type parameter calls nothing" internal/event/locale/locale.go \
-    's/ \|\| called\[anySignature\]//' \
-    go test -count=1 ./notification
-control "a test that calls a method hides it" internal/event/locale/locale.go \
-    's/ \|\| strings\.HasSuffix\(pass\.Fset\.Position\(id\.Pos\(\)\)\.Filename, "_test\.go"\)//; s/for id, obj/for _, obj/' \
-    go test -count=1 ./notification
-control "a chain with Locale is reported" internal/event/locale/locale.go \
-    's/ \|\| fn\.Name\(\) == "Locale"//' \
-    go test -count=1 ./notification
-control "a chain from a variable with Locale is reported" internal/event/locale/locale.go \
-    's/if !unset\(info, stack\[0\], e\) \{/if !unset(info, stack[0], e) \&\& false {/' \
-    go test -count=1 ./notification
-control "a variable that is set later has no locale" internal/event/locale/locale.go \
-    's/ && !variable\.Changed\(info, file, v\)/ \&\& (true || variable.Changed(info, file, v))/' \
-    go test -count=1 ./notification
-control "a variable of the package has no locale" internal/event/locale/locale.go \
-    's/ \|\| v\.Parent\(\) == v\.Pkg\(\)\.Scope\(\)//; s/&& !variable\.Changed\(info, file, v\)/\&\& (v.Parent() == v.Pkg().Scope() || !variable.Changed(info, file, v))/' \
-    go test -count=1 ./notification
-control "a struct that embeds a mailer has no locale" internal/event/locale/locale.go \
-    's/of != "go\.laravel\.com\/mail\.Mailer" &&/of == "" \&\&/' \
-    go test -count=1 ./notification
-control "a chain after To with Locale is reported" internal/event/locale/locale.go \
-    's/fn != nil && fn\.Name\(\) == "Locale" \{/fn != nil \&\& fn.Name() == "Localize" {/' \
-    go test -count=1 ./notification
-control "a mailer that isn't sent yet is in the sender's language" internal/event/locale/locale.go \
-    's/return jobtype\.Spell\(info\.TypeOf\(last\)\) == [^\n]*/return last == nil/' \
-    go test -count=1 ./notification
-control "a pointer receiver is wrong" internal/event/locale/locale.go \
-    's/addressed := jobtype\.Addressed\(t\)/addressed := t/' \
-    go test -count=1 ./notification
-control "a slice of SendAll is one recipient" internal/event/locale/locale.go \
-    's/all \|\| call\.Ellipsis\.IsValid\(\)/call.Ellipsis.IsValid() \&\& !all/' \
-    go test -count=1 ./notification
-control "a type is reported at each recipient" internal/event/locale/locale.go \
-    's/if read\.At\(t\) == nil \{/if read.At(t) == nil || true {/' \
-    go test -count=1 ./notification
 # The translation analyzer.
 control "a placeholder that starts with a digit is one" internal/localization/placeholder/placeholder.go \
     's/\(first\|0x20\) < '\''a'\''/false/' \

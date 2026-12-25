@@ -4,7 +4,7 @@ A notification can compile and still have no way to reach its recipient. An even
 
 | Analyzer | Reports |
 | --- | --- |
-| [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type. A [`PreferredLocale` that is never called](#a-preferredlocale-that-is-never-called), on a recipient of an email or a notification |
+| [`notification`](#notification) | A notification that panics when it is sent: it builds a message that its notifiable can't receive or that no channel sends, or it goes to a route of the wrong type |
 | [`event`](#event) | An optional method of an event, such as `BroadcastWith`, that Laravel never calls, and a listener for an event of a model or a user that never runs |
 | [`broadcastchannel`](#broadcastchannel) | A pattern of a broadcast channel that stops the boot, that no one can subscribe to, or whose names an earlier one takes, and a callback that reads a parameter that its pattern doesn't have |
 | [`queuedmessage`](#queuedmessage) | An email, a text message, or a notification that is given a delay, a queue, or a connection, and is then sent at once |
@@ -194,35 +194,6 @@ A `notification.Routes` holds a `mail.Address` for `"mail"`, a `string` for `"sm
 
 </td>
 <td><code>the slack route in notification.Routes is a string, but the channel takes a slack.Route (put a webhook's URL in slack.Route{Webhook: ...}, or a channel in slack.Route{Channel: ...})</code></td>
-</tr>
-</tbody>
-</table>
-
-#### A PreferredLocale that is never called
-
-An email or a notification to a recipient is written in the language that its `PreferredLocale() string` method gives. A method with another signature, such as one that takes a `context.Context`, is not called, and the message is in the language of the code that sends it. A pointer receiver is fine. The report is at the first recipient of the type that the package sends to.
-
-<table>
-<thead>
-<tr><th>Code</th><th>Report</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```diff
- type Member struct{ Email, Locale string }
-
- func (m Member) MailAddress() mail.Address { return mail.Address{Email: m.Email} }
-
--func (m Member) PreferredLocale(context.Context) string { return m.Locale }
-+func (m Member) PreferredLocale() string { return m.Locale }
-
- _ = mail.To(Member{}).Queue(r, shipped)
-```
-
-</td>
-<td><code>the framework never calls the PreferredLocale method of requests.Member, since it has another signature, so an email or a notification to it is in the sender's language: declare it as PreferredLocale() string</code></td>
 </tr>
 </tbody>
 </table>
@@ -928,50 +899,7 @@ Messages returned beside an error in a variable, as in `return messages, err`, a
 
 A channel of your own that sends a `*sms.Text` or a `*slack.Message` is seen only in the package of the notification. With one in another package, the report on such a pointer is wrong. A notifier that a program makes itself, with `notification.New`, is taken to have the channels of the application.
 
-A `PreferredLocale` that only a package outside the sender's imports calls, such as one with a middleware, is reported all the same. Change that call too when you change the method.
-
 The cases are in [`channel.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/channel.go), [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/channel/unsure.go), [`ownchannel.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ownchannel/ownchannel.go), and [`ondemand.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/event/ondemand/ondemand.go).
-
-<table>
-<thead>
-<tr><th>Code</th><th>Why it isn't checked</th></tr>
-</thead>
-<tbody>
-<tr>
-<td>
-
-```go
-type Guest struct{ Email, Locale string }
-
-func (g Guest) MailAddress() mail.Address { return mail.Address{Email: g.Email} }
-
-func (g Guest) PreferredLocale(context.Context) string { return g.Locale }
-
-_ = mail.To(Guest{}).Locale(Guest{}.PreferredLocale(r)).Queue(r, shipped)
-```
-
-</td>
-<td>A <code>PreferredLocale</code> that the package calls, or any package below it, has a purpose of its own. A notification or an email may set the language with it, by <code>lang.WithLocale</code>. There is no report on a chain that chooses a language with <code>Locale</code> either.</td>
-</tr>
-<tr>
-<td>
-
-```go
-type Visitor struct{ Email, Locale string }
-
-func (v Visitor) MailAddress() mail.Address { return mail.Address{Email: v.Email} }
-
-func (v Visitor) PreferredLocale(context.Context) string { return v.Locale }
-
-mailer := mail.Locale("es")
-_ = mailer.To(Visitor{}).Queue(r, shipped)
-```
-
-</td>
-<td>A mailer or a notifier in a variable or a field, or from a function of yours, may have a language already</td>
-</tr>
-</tbody>
-</table>
 
 ### Silent cases of `event`
 

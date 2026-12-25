@@ -921,9 +921,6 @@ var fixtures = map[string]string{
 	"unheard":       "httpresult",
 	"notifier":      "httpresult",
 	"limits":        "aiagent",
-	"sending":       "notification",
-	"notifying":     "notification",
-	"told":          "notification",
 	"pages":         "translation",
 }
 
@@ -937,7 +934,7 @@ var fixtures = map[string]string{
 // of routes have a call's place after the framework's words, whose rows the wants
 // of named account for. Those of literal and serving are
 // middlewareexclusion's own.
-var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "closed", "daemon", "unitless", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "stored", "exposed", "claimed", "whole", "loosens", "kit", "inline", "stripped", "assigned", "dropped", "chosen", "unheard", "notifier", "unasked", "limited", "filtered", "held", "requested", "server", "equality", "unread", "remembered", "wholemodel", "hidden", "conflict", "migrations", "transaction", "lookup", "enrolled", "mailbody", "outbox", "literal", "serving", "writing", "bounds", "custom", "selfsame", "untext", "never", "commandline", "memo", "marked", "abandoned", "streamed", "settings", "subagent", "typed", "leaving", "limits", "sending", "notifying", "told", "pages"}
+var silent = []string{"builder", "propfunc", "handle", "optional", "started", "uncalled", "user", "database", "dated", "distinct", "upload", "size", "layout", "delimiter", "routes", "background", "registered", "encode", "restored", "stepped", "method", "listener", "reindex", "subscribed", "authorized", "released", "ignored", "copied", "bound", "paired", "jobsignature", "flowsignature", "uncaught", "shadowed", "signedin", "locked", "closed", "daemon", "unitless", "delayed", "clicked", "routed", "empty", "above", "handled", "mounts", "placed", "online", "seeded", "unenforced", "stored", "exposed", "claimed", "whole", "loosens", "kit", "inline", "stripped", "assigned", "dropped", "chosen", "unheard", "notifier", "unasked", "limited", "filtered", "held", "requested", "server", "equality", "unread", "remembered", "wholemodel", "hidden", "conflict", "migrations", "transaction", "lookup", "enrolled", "mailbody", "outbox", "literal", "serving", "writing", "bounds", "custom", "selfsame", "untext", "never", "commandline", "memo", "marked", "abandoned", "streamed", "settings", "subagent", "typed", "leaving", "limits", "pages"}
 
 // patternRE matches one pattern of a want, and wantRE a want: its
 // patterns, each a Go string, such as // want `a` "b".
