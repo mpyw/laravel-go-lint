@@ -1082,8 +1082,8 @@ func write(t *testing.T, dir string, i int, e example) (string, int, int) {
 
 // A report is what an analyzer says, and where.
 type report struct {
-	pos     token.Position
-	message string
+	pos               token.Position
+	message, analyzer string
 }
 
 // analyze runs the analyzers on the packages. An analyzer that fails is an
@@ -1102,7 +1102,7 @@ func analyze(list []*analysis.Analyzer, pkgs []*packages.Package) ([]report, err
 			continue
 		}
 		for _, d := range act.Diagnostics {
-			reports = append(reports, report{act.Package.Fset.Position(d.Pos), d.Message})
+			reports = append(reports, report{act.Package.Fset.Position(d.Pos), d.Message, act.Analyzer.Name})
 		}
 	}
 
@@ -1132,6 +1132,13 @@ const onPurpose = "// reported on purpose"
 // led to it.
 func counts(side, line string, inExample bool) bool {
 	return inExample || side == newSide && !strings.HasSuffix(line, onPurpose)
+}
+
+// dropsResults says whether an example's report is only of the result that it drops.
+// Most examples show one call, and leave out what the program does with its result, so
+// builderresult counts on the page about it alone.
+func dropsResults(page, analyzer string) bool {
+	return analyzer == "builderresult" && page != "routes.md"
 }
 
 func TestCounts(t *testing.T) {
@@ -1220,7 +1227,7 @@ func TestDocsExamplesReportWhatTheDocsSay(t *testing.T) {
 	got := make([][]string, len(es))
 	for _, r := range reports {
 		for i, s := range spans {
-			if r.pos.Filename == s.path && counts(es[i].side, lineOf(t, s.path, r.pos.Line), r.pos.Line >= s.start && r.pos.Line <= s.end) {
+			if r.pos.Filename == s.path && !dropsResults(es[i].page, r.analyzer) && counts(es[i].side, lineOf(t, s.path, r.pos.Line), r.pos.Line >= s.start && r.pos.Line <= s.end) {
 				// The pages name the example's package requests.
 				got[i] = append(got[i], strings.ReplaceAll(r.message, fmt.Sprintf("example%d.", i), "requests."))
 			}

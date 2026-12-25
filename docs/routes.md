@@ -715,9 +715,11 @@ In the examples, `r` is a `*web.Request`, `id` is an `int64`, and `post` and `co
 <td>
 
 ```diff
- web.RedirectRoute("comments.show",
--	"post", &post, &comment)
-+	"post", &post, "comment", &comment)
+ func back() *web.Response {
+ 	return web.RedirectRoute("comments.show",
+-		"post", &post, &comment)
++		"post", &post, "comment", &comment)
+ }
 ```
 
 </td>
