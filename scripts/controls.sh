@@ -8364,6 +8364,24 @@ control "a form in an interface with rules is never validated" internal/web/unas
 control "a form that the package calls the rules of is never validated" internal/web/unasked/unasked.go \
     's/used\[jobtype\.Method\(types\.NewPointer\(f\.form\), "Rules"\)\.Origin\(\)\] \|\| //' \
     go test -count=1 ./webform
+control "a validate tag beside rules of the call is reported" internal/web/untagged/untagged.go \
+    's/return !r\.given \&\& /return /' \
+    go test -count=1 ./webform
+control "a tag of a form with a Rules method is reported" internal/web/untagged/untagged.go \
+    's/ \&\& jobtype\.Method\(types\.NewPointer\(r\.form\), "Rules"\) == nil//; s/^\t"github\.com\/mpyw\/laravel-go-lint\/internal\/queue\/jobtype"\n//m' \
+    go test -count=1 ./webform
+control "a form tag of a field with a json name is reported" internal/web/untagged/untagged.go \
+    's/named != "" \{\n\t\t\tcontinue/named == "-" {\n\t\t\tcontinue/' \
+    go test -count=1 ./webform
+control "a name in a form tag is never checked" internal/web/untagged/untagged.go \
+    's/value != field\.Name\(\)/value == field.Name()/' \
+    go test -count=1 ./webform
+control "a package that reads tags is reported" internal/web/untagged/untagged.go \
+    's/"reflect",\n/"reflects",\n/' \
+    go test -count=1 ./webform
+control "a form that goes to a function has its tags reported" internal/web/untagged/untagged.go \
+    's/if !vars\.Kept\(stack\) \{/if !vars.Kept(stack) \&\& false {/' \
+    go test -count=1 ./webform
 control --in-place "a form that is authorized has a want" testdata/web/unasked/unasked.go \
     's/r\.Bind(\[UpdatePost\]\(\) \/\/ want)/r.Validate$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'

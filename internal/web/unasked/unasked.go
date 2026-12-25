@@ -22,7 +22,6 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/formvar"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
-	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
 
@@ -35,13 +34,6 @@ var asking = map[string]string{
 	"BindInto": "ValidateInto",
 	"JSON":     "Validate",
 	"JSONInto": "ValidateInto",
-}
-
-// forms are the places of the form among the arguments of the methods that take one, or -1
-// when it is the type argument. Those that asking doesn't have run its Authorize.
-var forms = map[string]int{
-	"Bind": -1, "BindInto": 0, "JSON": -1, "JSONInto": 0,
-	"Validate": -1, "ValidateInto": 0, "ValidateIn": -1, "ValidateIntoBag": 1, "Query": -1, "QueryInto": 0,
 }
 
 // Run reports each such call for a form whose Authorize method, or else Rules method, the
@@ -57,7 +49,7 @@ func Run(pass *analysis.Pass) {
 		if !push {
 			return true
 		}
-		name, t := formOf(pass.TypesInfo, n.(*ast.CallExpr))
+		name, _, t := formvar.Of(pass.TypesInfo, n.(*ast.CallExpr))
 		switch {
 		case name == "":
 		case asking[name] == "" && (t == nil || schema.HasTypeParam(t)):
@@ -162,6 +154,16 @@ func checkedForms(info *types.Info, in *inspector.Inspector) (forms *typeutil.Ma
 	return forms, any || named > calls
 }
 
+// validating reports whether name is that of a method of web.Request that validates a form.
+func validating(name string) bool {
+	switch name {
+	case "Validate", "ValidateInto", "ValidateIn", "ValidateIntoBag", "Query", "QueryInto":
+		return true
+	}
+
+	return false
+}
+
 // validatesLater reports whether the package takes a method that validates a form
 // as a value, which may then run for any form. One with a type argument, such as
 // r.Validate[Post], runs for that form, which it adds to validated.
@@ -176,12 +178,12 @@ func validatesLater(info *types.Info, in *inspector.Inspector, validated *typeut
 			return true
 		}
 		name := strings.TrimPrefix(fn.Origin().FullName(), request)
-		place, takes := forms[name]
-		if !takes || asking[name] != "" {
+		if !validating(name) {
 			return true
 		}
-		if place < 0 {
-			t := info.Instances[n.(*ast.SelectorExpr).Sel].TypeArgs.At(0)
+		// A method that has no argument of the form's type names it.
+		if instance, ok := info.Instances[n.(*ast.SelectorExpr).Sel]; ok {
+			t := instance.TypeArgs.At(0)
 			validated.Set(t, true)
 			found = found || schema.HasTypeParam(t)
 
@@ -212,35 +214,6 @@ type finding struct {
 	form   types.Type
 	method string
 	stack  []ast.Node
-}
-
-// formOf is the name of the method of web.Request that call runs, when it takes a form, and
-// the type of the form, or nil when that isn't known.
-func formOf(info *types.Info, call *ast.CallExpr) (string, types.Type) {
-	fn := typeutil.StaticCallee(info, call)
-	if fn == nil {
-		return "", nil
-	}
-	name := strings.TrimPrefix(fn.Origin().FullName(), request)
-	at, ok := forms[name]
-	if !ok {
-		return "", nil
-	}
-	if at < 0 {
-		// No argument has the type, so the call names it.
-		return name, info.TypeOf(ast.Unparen(call.Fun).(*ast.IndexExpr).Index)
-	}
-	args := entry.Args(info, call)
-	// One call may give all the arguments.
-	if len(args) <= at {
-		return name, nil
-	}
-	pointer, ok := info.TypeOf(args[at]).Underlying().(*types.Pointer)
-	if !ok {
-		return name, nil
-	}
-
-	return name, pointer.Elem()
 }
 
 // inMiddleware reports whether a function of stack is a middleware, after which the handler

@@ -4,7 +4,7 @@ Four analyzers check a handler today. `webform` reads what a request gives it: t
 
 | Analyzer | Reports |
 | --- | --- |
-| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), a [`Rules` method that never runs](#a-rules-method-that-never-runs), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
+| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), a [`Rules` method that never runs](#a-rules-method-that-never-runs), a [struct tag that nothing reads](#a-struct-tag-that-nothing-reads), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
 | [`sessionvalue`](#sessionvalue) | A session value that is [read as a type](#a-type-that-a-session-never-gives-back) that the session never gives back, such as an `int64` |
 | [`webresponse`](#webresponse) | [`web.Fail` of a nil error](#webfail-of-a-nil-error) and a [status outside 400 to 599](#a-status-that-answers-with-a-500), which answer with a 500 |
@@ -559,6 +559,56 @@ Only a call that validates a form runs its `Rules`. `Bind`, `BindInto`, `JSON`, 
 </table>
 
 A draft that may break the rules is right code. It stays silent when the package validates the same form elsewhere, as the handler that publishes it does.
+
+#### A struct tag that nothing reads
+
+Of the tags of a form, Laravel reads `json` and `transform`. A `validate` or `binding` tag, as of `go-playground/validator` and gin, checks nothing, so `Validate` of a form without a `Rules` method checks its types alone. A `form` or `query` tag names no input either: a field is filled by the name of its `json` tag, or else by its own, with the same case. Nothing says so. The reports are in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type Subscribe struct {
+-	Email string `json:"email" validate:"required,email"`
++	Email string `json:"email"`
++}
++
++func (f *Subscribe) Rules() validation.Rules {
++	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email))
+ }
+
+ form, err := r.Validate[Subscribe]()
+ _, _ = form.Email, err
+```
+
+</td>
+<td><code>the validate tag of Email checks nothing, since Request.Validate reads no validate tag: give requests.Subscribe a Rules method with a rule for Email</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type Search struct {
+-	PerPage int `form:"per_page"`
++	PerPage int `json:"per_page"`
+ }
+
+ form, err := r.Query[Search]()
+ _, _ = form.PerPage, err
+```
+
+</td>
+<td><code>input fills PerPage from "PerPage", not "per_page", since Request.Query reads no form tag: tag it json:"per_page"</code></td>
+</tr>
+</tbody>
+</table>
+
+A tag is left alone when something may read it. So is the rule of a form that has a `Rules` method, since the tags may be there for a documentation generator.
 
 #### A destination that isn't a pointer to a form
 
@@ -1303,10 +1353,29 @@ func store(r *web.Request) {
 </td>
 <td>The package validates the same form, or calls <code>validation.Validate</code> on it, so the call without rules is meant</td>
 </tr>
+<tr>
+<td>
+
+```go
+type Register struct {
+	Email string `json:"email" validate:"required,email"`
+}
+
+func check(f *Register) error { return nil }
+
+func store(r *web.Request) {
+	form, _ := r.Validate[Register]()
+	_ = check(&form)
+}
+```
+
+</td>
+<td>A form that goes anywhere but to its fields may have its tags read there. So may one in a package, or of a package, that imports <code>reflect</code> or a library that validates or binds by tags, such as gin</td>
+</tr>
 </tbody>
 </table>
 
-The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations, and in [`unrun.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/unrun/unrun.go) and [`byhand`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/unrun/byhand) for `Rules` methods.
+The cases are in [`binding.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/binding.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/binding/unsure.go) for fields, in [`authorize.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/authorize.go), [`nil.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/nil.go), [`own.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/own.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/authorize/unsure.go) for `Authorize` methods, in [`target.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/target.go) and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/target/unsure.go) for destinations, and in [`unrun.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/unrun/unrun.go) and [`byhand`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/web/unrun/byhand) for `Rules` methods, and in [`untagged.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/web/untagged/untagged.go) for struct tags.
 
 ### Silent cases of `inertiapage`
 

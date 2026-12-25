@@ -69,7 +69,10 @@ var Cases = []func(r *web.Request) error{
 	},
 	// The form is thrown away.
 	func(r *web.Request) error {
-		r.Bind[StorePost]()              // want `^Request\.Bind never runs the Rules method of unrun\.StorePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+		r.Bind[StorePost]() // want `^Request\.Bind never runs the Rules method of unrun\.StorePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
+		return nil
+	},
+	func(r *web.Request) error {
 		var _, err = r.Bind[StorePost]() // want `^Request\.Bind never runs the Rules method of unrun\.StorePost, since it only reads the input: call Request\.Validate, which reads the input and runs the method$`
 		return err
 	},

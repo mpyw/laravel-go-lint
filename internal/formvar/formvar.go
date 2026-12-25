@@ -24,16 +24,34 @@ var places = map[string]int{
 	"Validate": -1, "ValidateInto": 0, "ValidateIn": -1, "ValidateIntoBag": 1, "Query": -1, "QueryInto": 0,
 }
 
-// placeOf is the place of the form among the arguments of call, or -1 when the call makes
-// it. It reports false when call reads no form.
-func placeOf(info *types.Info, call *ast.CallExpr) (int, bool) {
+// Of is the name of the method of web.Request that call runs, when it reads a form, or ""
+// otherwise. place is that of the pointer to the form among entry.Args, or -1 when the call
+// makes the form. t is the form's type, or nil when it isn't known.
+func Of(info *types.Info, call *ast.CallExpr) (name string, place int, t types.Type) {
 	fn := typeutil.StaticCallee(info, call)
 	if fn == nil {
-		return 0, false
+		return "", 0, nil
 	}
-	place, ok := places[strings.TrimPrefix(fn.Origin().FullName(), "(*go.laravel.com/web.Request).")]
+	name = strings.TrimPrefix(fn.Origin().FullName(), "(*go.laravel.com/web.Request).")
+	place, ok := places[name]
+	if !ok {
+		return "", 0, nil
+	}
+	if place < 0 {
+		// No argument has the type, so the call names it.
+		return name, place, info.TypeOf(ast.Unparen(call.Fun).(*ast.IndexExpr).Index)
+	}
+	args := entry.Args(info, call)
+	// One call may give all the arguments.
+	if len(args) <= place {
+		return name, place, nil
+	}
+	pointer, ok := info.TypeOf(args[place]).Underlying().(*types.Pointer)
+	if !ok {
+		return name, place, nil
+	}
 
-	return place, ok
+	return name, place, pointer.Elem()
 }
 
 // Vars are the variables of a package that are used other than by their fields.
@@ -84,9 +102,9 @@ func (v Vars) reads(stack []ast.Node) bool {
 		if !ok || parent.Op != token.AND {
 			return false
 		}
-		place, ok := placeOf(v.info, call)
+		name, place, _ := Of(v.info, call)
 
-		return ok && place >= 0 && entry.Args(v.info, call)[place] == parent
+		return name != "" && place >= 0 && entry.Args(v.info, call)[place] == parent
 	}
 
 	return false
@@ -98,7 +116,7 @@ func (v Vars) reads(stack []ast.Node) bool {
 func (v Vars) Kept(stack []ast.Node) bool {
 	call := stack[len(stack)-1].(*ast.CallExpr)
 	var name ast.Expr
-	if place, _ := placeOf(v.info, call); place >= 0 {
+	if _, place, _ := Of(v.info, call); place >= 0 {
 		address, ok := ast.Unparen(entry.Args(v.info, call)[place]).(*ast.UnaryExpr)
 		if !ok || address.Op != token.AND {
 			return false

@@ -65,6 +65,7 @@ var unrun = map[string][]string{
 		"web/binding.Counted", "web/binding.Keyed", "web/binding.Once", "web/binding.Rack", "web/binding.StoreAge", "web/binding.StoreCrate",
 		"web/binding.StoreHook", "web/binding.StoreMixed", "web/binding.StorePallet", "web/binding.StorePrinted", "web/binding.StoreShelf", "web/binding.StoreStack",
 		"web/binding.StoreWire", "web/binding.Table", "web/binding.Trimmed", "web/binding.UpdateWire",
+		"web/untagged.Cases", "web/untagged.Queried", "web/untagged.Renamed", "web/untagged.SignUp",
 	},
 }
 

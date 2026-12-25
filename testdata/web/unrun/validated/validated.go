@@ -27,6 +27,9 @@ var Cases = []func(r *web.Request) error{
 	},
 	func(r *web.Request) error {
 		r.Validate[unrun.StorePost]()
+		return nil
+	},
+	func(r *web.Request) error {
 		var _, err = r.Validate[unrun.StorePost]()
 		return err
 	},
