@@ -3476,6 +3476,7 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a JobOptions of any signature returns the options |
 | a form with a type parameter has a size |
 | a model with type arguments has a name |
+| a call gives PathValue its name as its first argument |
 | a handler isn't read with its route |
 | the handlers of a Resource aren't read |
 | a Resource's parameter keeps its hyphens |

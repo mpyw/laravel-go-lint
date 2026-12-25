@@ -4256,6 +4256,9 @@ control "a JobOptions of any signature returns the options" internal/queue/optio
 control "a form with a type parameter has a size" internal/validation/form/pointer.go \
     's/ \|\| schema\.HasTypeParam\(at\.around\[0\]\)//' \
     go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
+control "a call gives PathValue its name as its first argument" internal/route/pathvalue/pathvalue.go \
+    's/if !ok \|\| len\(args\) == 0 \{/if !ok || at > len(args) {/' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
 control "a model with type arguments has a name" internal/route/pathvalue/pathvalue.go \
     's/if m == nil \|\| /if /' \
     go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
@@ -8373,7 +8376,7 @@ control "a call gives a package's channels as its first argument" internal/event
     's/; len\(args\) > 0 \{/; len(args) >= 0 {/' \
     go test -count=1 ./broadcastchannel
 control "a call gives a FromRoute its request as its first argument" internal/route/pathvalue/pathvalue.go \
-    's/if !ok \|\| at > len\(args\) \{/if !ok {/' \
+    's/if !ok \|\| len\(args\) == 0 \{/if !ok {/' \
     go test -count=1 ./broadcastchannel
 control "a function that no application is seen to get is given to one" internal/event/parameter/parameter.go \
     's/\} else if len\(own\) > 0 \{/} else if reports = append(reports, here(own)...); len(own) > 0 {/' \

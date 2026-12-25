@@ -126,8 +126,8 @@ func Of(info *types.Info, call *ast.CallExpr) (Read, bool) {
 	}
 	at, ok := readers[fn.Origin().FullName()]
 	args := entry.Args(info, call)
-	// One call may give all the arguments of a method expression.
-	if !ok || at > len(args) {
+	// One call may give all the arguments of a method expression, and then there are none.
+	if !ok || len(args) == 0 {
 		return Read{}, false
 	}
 	r := Read{Func: fn.Name()}
