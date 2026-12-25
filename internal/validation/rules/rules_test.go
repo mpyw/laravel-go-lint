@@ -44,7 +44,7 @@ func TestTargetsAreTheFrameworks(t *testing.T) {
 // is called on, and no other.
 func TestCopiesAreTheFrameworks(t *testing.T) {
 	got := map[string]bool{}
-	read := map[string]bool{"Check": true, "EachRule": true, "ExistsRule": true, "FieldRules": true, "UniqueRule": true}
+	read := map[string]bool{"Check": true, "EachRule": true, "ExistsRule": true, "FieldRules": true, "PasswordRule": true, "UniqueRule": true}
 	for fn := range framework.Declared([]*packages.Package{framework.Rule(t), framework.Model(t)}) {
 		sig := fn.Signature()
 		if sig.Recv() == nil || !fn.Exported() || sig.Results().Len() != 1 || !types.Identical(sig.Results().At(0).Type(), sig.Recv().Type()) {

@@ -8,7 +8,9 @@
 // date rule, such as rule.After, on a field without a date that it can read or
 // compare, and a size rule, such as rule.Max, on a field without a size, or on
 // two fields that are measured by different things, both of which fail for every
-// value too. Line numbers are those of go.laravel.com v0.5.0.
+// value too. It reports a rule that reads text, such as rule.Email, or a list,
+// such as rule.Contains, on a field that holds neither, a comparison of a field
+// with itself, and a rule.Password that no password passes. Line numbers are those of go.laravel.com v0.5.0.
 package rules
 
 import (
@@ -27,6 +29,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/hint"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/validation/argument"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
@@ -90,6 +93,13 @@ var copies = map[string]bool{
 	"(" + rulePath + ".ExistsRule).WhereGroup":     true,
 	"(" + rulePath + ".FieldRules).Invalid":        true,
 	"(" + rulePath + ".FieldRules).Label":          true,
+	"(" + rulePath + ".PasswordRule).Letters":      true,
+	"(" + rulePath + ".PasswordRule).Max":          true,
+	"(" + rulePath + ".PasswordRule).Message":      true,
+	"(" + rulePath + ".PasswordRule).Min":          true,
+	"(" + rulePath + ".PasswordRule).MixedCase":    true,
+	"(" + rulePath + ".PasswordRule).Numbers":      true,
+	"(" + rulePath + ".PasswordRule).Symbols":      true,
 	"(" + rulePath + ".UniqueRule).Ignore":         true,
 	"(" + rulePath + ".UniqueRule).IgnoreCase":     true,
 	"(" + rulePath + ".UniqueRule).Message":        true,
@@ -107,8 +117,9 @@ var copies = map[string]bool{
 
 // Run reports each field pointer and each rule.Each, written in a call that
 // takes a form's rules, that the framework is known to refuse, each database,
-// upload, date, or size rule there that is known to fail for every value, and each
-// rule.Distinct there that is known never to fail.
+// upload, date, size, text, or list rule there that is known to fail for every value,
+// each comparison of a field with itself, and each rule.Distinct there that is
+// known never to fail.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
@@ -237,15 +248,25 @@ func (c *check) rules(list []ast.Expr, field *form.Field) {
 			c.database("rule."+name, call, field)
 		case "model.Exists", "model.Unique":
 			c.database(name, call, field)
+		case "Password":
+			if words := argument.PasswordBounds(c.pass.TypesInfo, e); words != "" {
+				c.pass.ReportRangef(e, "%s", words)
+			}
+			c.password(e, field)
 		case "Distinct":
 			c.distinct(e, field)
 		default:
 			var other, limit *form.Field
 			if comparisons[name] {
 				other = c.pointer(call.Args[0], false)
+				if c.itself(name, e, field, other) {
+					continue
+				}
 				limit = c.dateLimit(call.Args[0], other)
 			}
 			c.date(name, e, field, limit)
+			c.text(name, e, field)
+			c.collection(name, e, field)
 			if fileRules[name] {
 				c.upload(name, e, field)
 			}
