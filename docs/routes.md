@@ -5,7 +5,7 @@ The routes that a `*routing.Router` of `go.laravel.com/routing` is given, and th
 | Analyzer | Reports |
 | --- | --- |
 | [`routetable`](#routetable) | [Paths](#paths) that the router can't read, [two routes that can't stand together](#two-routes-that-cant-stand-together), [constraints that stop the boot](#constraints-that-stop-the-boot), and [parameters that a handler reads](#parameters-that-a-handler-reads) and its route lacks |
-| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`log.With(r, "tenant", id)`](#a-dropped-context) as a statement of its own |
+| [`builderresult`](#builderresult) | Calls of functions that return a changed copy, when the copy is dropped, such as [`route.Middleware(auth.Authenticate{})`](#a-dropped-router) or [`q.Where("status", "=", "live")`](#a-dropped-query) as a statement of its own, and [answers](#an-answer-that-isnt-returned) that a handler makes and doesn't return, such as `web.Abort(403)` |
 | [`routeurl`](#routeurl) | Parameters that the URL of a named route [can't take](#names-and-values), or [lacks](#parameters-that-a-route-needs), in a call of `urls.Route`, `web.RedirectRoute`, or a function of signed URLs |
 
 ## What it reports
@@ -458,17 +458,148 @@ To fix a report, use the value that the call returns. In the examples, `throttle
 </tbody>
 </table>
 
-A result is dropped when the call is a statement of its own, is assigned to `_`, or comes after `go` or `defer`. These are all the functions and methods of `routing`, `middleware`, `web`, and `view` that return a changed copy and do nothing else:
+A result is dropped when the call is a statement of its own, is assigned to `_`, or comes after `go` or `defer`.
 
-| Of | Functions and methods |
+#### A dropped query
+
+A query never changes either, nor does a page of a paginator, a mailer, an HTTP client, a date, or a decimal. Each method returns a changed copy. In Laravel for PHP, `$query->where(...)` changes the query, so the same line in Go looks right. It does nothing: the query reads, updates, or deletes the rows that the condition should have left out.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func list(ctx context.Context, slug string) ([]Post, error) {
+ 	q := model.Query[Post]()
+ 	if slug != "" {
+-		q.Where("slug", "=", slug)
++		q = q.Where("slug", "=", slug)
+ 	}
+
+ 	return q.Get(ctx)
+ }
+```
+
+</td>
+<td><code>Where returns a new builder and leaves the old one as it was, so this call has no effect: use the builder it returns</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func popular(q *db.Query) *db.Query {
+ 	return q.WhereGroup(func(q *db.Query) *db.Query {
+-		q.Where("votes", ">", 100)
++		q = q.Where("votes", ">", 100)
+
+ 		return q
+ 	})
+ }
+```
+
+</td>
+<td><code>Where returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns</code>. A group without a condition is left out</td>
+</tr>
+<tr>
+<td>
+
+```diff
+-func onlyLive(q *db.Query) {
+-	q = q.Where("status", "=", "live")
++func onlyLive(q *db.Query) *db.Query {
++	return q.Where("status", "=", "live")
+ }
+```
+
+</td>
+<td><code>this call of Where has no effect, since nothing uses the new query that it gives q</code>. The query of the caller stays as it was</td>
+</tr>
+</tbody>
+</table>
+
+The last report is on a variable that the function only assigns: nothing reads it, returns it, or takes its address.
+
+The methods that change their receiver have no report, such as those of a `*schedule.Task`, a `*routing.Route`, a `*web.Response`, an `*inertia.Prop`, and the columns of a migration. The analyzer has a list of the others, [made from the framework's source](https://github.com/mpyw/laravel-go-lint/blob/main/internal/route/builder/table.go):
+
+| Of | Which |
 | --- | --- |
-| `*routing.Router` | `Domain`, `JSON`, `Limits`, `Middleware`, `Name`, `Precognitive`, `Prefix`, `Timeout`, `Where`, `WithHead`, `Without` |
-| `middleware.Throttle` | `Globally`, `WithBucket`, `WithKey`, `WithLimits` |
-| `middleware.FeatureRequirement` | `For`, `Otherwise` |
-| `web.Handler` | `Through`, `Within` |
-| `*web.Request` | `WithContext`, `WithHTTP` |
-| `web` | `Capture`, `LogHandler` |
-| `view` | `Share` |
+| Queries of `db`, `model`, and `search` | Every method that returns a query |
+| `pagination`, `mail`, `notification`, `sms`, `broadcast` | Every method that returns a page, a mailer, a notifier, a texter, or a broadcaster, and the functions that make one, such as `mail.To` |
+| `queue`, `workflow` | Those of a chain, a batch, a dispatch, and a start, and the functions that make one, such as `queue.OnQueue` |
+| `httpclient`, `process` | Every method that returns a client or a runner, and the functions that make one |
+| `factory`, `date`, `numeric`, `str` | Every method and function that returns a changed factory, date, decimal, or text, but for `(*factory.Faker).With` |
+| `validation/rule`, and the rules of `model` | Every method that returns a changed rule, and most functions that make one |
+| `routing`, `middleware`, `web`, `view` | The methods of a router, a throttle, a feature requirement, and a handler, and `view.Share`, `web.Capture`, `(*web.Request).WithContext`, and `WithHTTP` |
+| `laraveltest`, `webtest` | The methods of a test's client that return one, such as `ActingAs` |
+
+#### An answer that isn't returned
+
+In Laravel for PHP, `abort(403)` throws, so no code after it runs. In Go, `web.Abort` only makes a response, and `auth.Deny` only an error. Neither does anything until the function returns it.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ func secret(r *web.Request) *web.Response {
+ 	if !debug {
+-		web.Abort(http.StatusForbidden)
++		return web.Abort(http.StatusForbidden)
+ 	}
+
+ 	return web.Text("the secret")
+ }
+```
+
+</td>
+<td><code>Abort only returns a response and doesn't send it, so this call has no effect, and the code after it runs: return the response</code>. Anyone reads the secret</td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func edit(user, author int64) error {
+ 	if user != author {
+-		auth.Deny("Only the author may edit a post.")
++		return auth.Deny("Only the author may edit a post.")
+ 	}
+
+ 	return nil
+ }
+```
+
+</td>
+<td><code>Deny only returns an error, so this call has no effect, and the code after it runs: return the error</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ func (j Sync) Handle(ctx context.Context) error {
+ 	if debug {
+-		queue.Release(time.Minute)
++		return queue.Release(time.Minute)
+ 	}
+
+ 	return nil
+ }
+```
+
+</td>
+<td><code>Release only returns an error, so this call has no effect, and the code after it runs: return the error</code>. The job counts as done</td>
+</tr>
+</tbody>
+</table>
+
+It reads every function that only makes a `*web.Response`, such as `web.Redirect`, `web.Fail`, `web.Invalid`, `web.JSON`, and `inertia.Render`, and those that only make an error: `auth.Deny` and the functions like it, `queue.Release`, `queue.Delete`, `queue.Fail`, `workflow.Fatal`, `workflow.RetryAfter`, `workflow.RetryAt`, `console.Exit`, `console.Usagef`, and `web.Errorf`.
 
 #### A dropped context
 
@@ -1131,6 +1262,27 @@ _ = db.Connection(r, "reporting")
 
 </td>
 <td>The call panics when the connection isn't configured, so it may be a check. <code>db.Writer</code> is left alone in the same way.</td>
+</tr>
+<tr>
+<td>
+
+```go
+q := db.Table("posts")
+q.Scope(published)
+```
+
+</td>
+<td>The call gives the query to <code>published</code>, which may do anything. A function that is written in the call has a report when it only builds what it returns.</td>
+</tr>
+<tr>
+<td>
+
+```go
+_ = model.Query[Post]().Where("slug", "=", "first")
+```
+
+</td>
+<td>A wrong column panics, so this may be a check that the column is there. <code>_ =</code> has no report wherever the framework may refuse the value with a panic.</td>
 </tr>
 </tbody>
 </table>

@@ -522,6 +522,7 @@ const routesPreamble = `package %s
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"go.laravel.com"
 	"go.laravel.com/auth"
@@ -532,6 +533,7 @@ import (
 	"go.laravel.com/log"
 	"go.laravel.com/middleware"
 	"go.laravel.com/model"
+	"go.laravel.com/queue"
 	"go.laravel.com/routing"
 	"go.laravel.com/urls"
 	"go.laravel.com/view"
@@ -549,8 +551,14 @@ func answer(any, error) *web.Response { return nil }
 
 type SignedUp struct{ Name string }
 
+type Sync struct{}
+
+func published(q *db.Query) *db.Query { return q.Where("status", "=", "published") }
+
 var (
 	_ model.Request
+	_ = queue.Release
+	_ time.Duration
 
 	ctx      context.Context
 	id       int64

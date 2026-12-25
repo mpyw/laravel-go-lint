@@ -338,8 +338,8 @@ go.laravel.com/broadcast.From: calls (interface).Broadcast
 go.laravel.com/cache.From: calls (go.laravel.com/cache.application).Cache
 go.laravel.com/config.ReadEnv: calls github.com/joho/godotenv.Read
 go.laravel.com/config.ReadTestingEnv: calls github.com/joho/godotenv.Read
-go.laravel.com/date.Today: calls (go.laravel.com/internal/scope.clocked).Clock
-go.laravel.com/date.TodayIn: calls (go.laravel.com/internal/scope.clocked).Clock
+go.laravel.com/date.Today: calls (*sync/atomic.Pointer[T]).Load
+go.laravel.com/date.TodayIn: calls (*sync/atomic.Pointer[T]).Load
 go.laravel.com/db.ReadFromWriter: calls (*sync.Mutex).Lock
 go.laravel.com/factory.FakerOf: calls (interface).Config
 go.laravel.com/httpclient.New: calls log/slog.Default

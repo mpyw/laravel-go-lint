@@ -32,13 +32,15 @@ var Queries = []Case[*db.Query]{
 	// The function of a group only adds to the query that it returns.
 	{
 		func(q *db.Query) {
-			q.WhereGroup(func(q *db.Query) *db.Query { // want "WhereGroup returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
-				votes := int64(100)
-				votes++
-				q = q.Where("votes", ">", votes)
+			q.WhereGroup( // want "WhereGroup returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+				func(q *db.Query) *db.Query {
+					votes := int64(100)
+					votes++
+					q = q.Where("votes", ">", votes)
 
-				return q.OrWhere("pinned", "=", true)
-			})
+					return q.OrWhere("pinned", "=", true)
+				},
+			)
 		},
 		func(q *db.Query) *db.Query {
 			return q.WhereGroup(func(q *db.Query) *db.Query {
@@ -48,7 +50,8 @@ var Queries = []Case[*db.Query]{
 	},
 	{
 		func(q *db.Query) {
-			(*db.Query).WhereGroup(q, func(q *db.Query) *db.Query { return q.Where("votes", ">", 100) }) // want "WhereGroup returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+			(*db.Query).WhereGroup(q, // want "WhereGroup returns a new query and leaves the old one as it was, so this call has no effect: use the query it returns"
+				func(q *db.Query) *db.Query { return q.Where("votes", ">", 100) })
 		},
 		func(q *db.Query) *db.Query {
 			return (*db.Query).WhereGroup(q, func(q *db.Query) *db.Query { return q.Where("votes", ">", 100) })
@@ -99,9 +102,8 @@ var Models = []Case[*model.Builder[Post]]{
 	},
 	{
 		func(q *model.Builder[Post]) {
-			q.When(true, func(q *model.Builder[Post]) *model.Builder[Post] { // want "When returns a new builder and leaves the old one as it was, so this call has no effect: use the builder it returns"
-				return q.Where("votes", ">", 100)
-			})
+			q.When(true, // want "When returns a new builder and leaves the old one as it was, so this call has no effect: use the builder it returns"
+				func(q *model.Builder[Post]) *model.Builder[Post] { return q.Where("votes", ">", 100) })
 		},
 		func(q *model.Builder[Post]) *model.Builder[Post] {
 			return q.When(true, func(q *model.Builder[Post]) *model.Builder[Post] { return q.Where("votes", ">", 100) })

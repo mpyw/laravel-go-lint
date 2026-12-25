@@ -120,7 +120,11 @@ func derive(prog *ssa.Program, pkgs []*packages.Package, harmless map[string]map
 	for fn := range maps.Keys(makers) {
 		fns[fn.FullName()] = prog.FuncValue(fn)
 	}
-	read.run(slices.Collect(maps.Values(fns)))
+	var roots []*ssa.Function
+	for _, name := range slices.Sorted(maps.Keys(fns)) {
+		roots = append(roots, fns[name])
+	}
+	read.run(roots)
 
 	out := derived{builders: map[string]Builder{}, others: map[string]string{}}
 	refuses := &panics{}

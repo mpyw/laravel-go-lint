@@ -102,7 +102,7 @@ type effects struct {
 	// it calls grows, so readers are the callers of each.
 	queue   []*ssa.Function
 	queued  map[*ssa.Function]bool
-	readers map[*ssa.Function]map[*ssa.Function]bool
+	readers map[*ssa.Function][]*ssa.Function
 	// harmless are the effects that a person found to change nothing that a program
 	// can see, by the function that has them. used are those that were met.
 	harmless map[string]map[string]string
@@ -125,7 +125,7 @@ type key struct {
 }
 
 func newEffects(prog *ssa.Program, harmless map[string]map[string]string) *effects {
-	return &effects{prog: prog, of: map[*ssa.Function]*effect{}, queued: map[*ssa.Function]bool{}, readers: map[*ssa.Function]map[*ssa.Function]bool{}, harmless: harmless, used: map[string]bool{}}
+	return &effects{prog: prog, of: map[*ssa.Function]*effect{}, queued: map[*ssa.Function]bool{}, readers: map[*ssa.Function][]*ssa.Function{}, harmless: harmless, used: map[string]bool{}}
 }
 
 func (s *effects) run(roots []*ssa.Function) {
@@ -142,7 +142,7 @@ func (s *effects) run(roots []*ssa.Function) {
 			s.read()
 		}
 		if s.grew {
-			for reader := range s.readers[fn] {
+			for _, reader := range s.readers[fn] {
 				s.enqueue(reader)
 			}
 		}
@@ -160,11 +160,10 @@ func (s *effects) get(fn *ssa.Function) *effect {
 	fn = origin(fn)
 	if s.of[fn] == nil {
 		s.of[fn] = &effect{changes: memories{}, does: map[string]bool{}, calls: map[int][]parts{}, signatures: map[int]types.Type{}, gives: memories{}, holds: memories{}}
-		s.readers[fn] = map[*ssa.Function]bool{}
 		s.enqueue(fn)
 	}
-	if s.fn != nil {
-		s.readers[fn][s.fn] = true
+	if s.fn != nil && !slices.Contains(s.readers[fn], s.fn) {
+		s.readers[fn] = append(s.readers[fn], s.fn)
 	}
 
 	return s.of[fn]
@@ -358,7 +357,9 @@ func (s *effects) call(in ssa.Instruction, c *ssa.CallCommon) {
 		bindings = mc.Bindings
 	}
 	s.merge(s.get(callee), given, bindings)
-	for i, calls := range s.get(callee).calls {
+	callsOf := s.get(callee).calls
+	for _, i := range slices.Sorted(maps.Keys(callsOf)) {
+		calls := callsOf[i]
 		if i < captured && i < len(c.Args) {
 			var then []parts
 			for _, p := range calls {
@@ -417,7 +418,7 @@ func translate(from memories, given []parts) memories {
 func (s *effects) value(v ssa.Value, given []parts) {
 	literal := func(fn *ssa.Function, bindings []ssa.Value) {
 		s.merge(s.get(fn), given, bindings)
-		for i := range s.get(fn).calls {
+		for _, i := range slices.Sorted(maps.Keys(s.get(fn).calls)) {
 			if i < captured {
 				s.do("gives a function to a function that a value holds")
 			}
@@ -533,7 +534,8 @@ func (s *effects) captures(made *ssa.Call, e *effect, bindings []ssa.Value, give
 	plain := *e
 	plain.calls = nil
 	s.merge(&plain, given, nil)
-	for i, calls := range e.calls {
+	for _, i := range slices.Sorted(maps.Keys(e.calls)) {
+		calls := e.calls[i]
 		var p *ssa.Parameter
 		if i >= captured {
 			p, _ = only(bindings[i-captured]).(*ssa.Parameter)
@@ -584,7 +586,8 @@ func (s *effects) unknown(v ssa.Value, given []parts) {
 // merge adds the effect of a called function. bindings are the variables that it
 // captures, when it is a function literal of the function that is read.
 func (s *effects) merge(e *effect, given []parts, bindings []ssa.Value) {
-	for i, calls := range e.calls {
+	for _, i := range slices.Sorted(maps.Keys(e.calls)) {
+		calls := e.calls[i]
 		if i < captured {
 			continue
 		}
@@ -602,7 +605,7 @@ func (s *effects) merge(e *effect, given []parts, bindings []ssa.Value) {
 			s.do("calls a function that a variable holds")
 		}
 	}
-	for what := range e.does {
+	for _, what := range slices.Sorted(maps.Keys(e.does)) {
 		s.do(what)
 	}
 	for m := range e.changes {

@@ -4626,29 +4626,125 @@ control --in-place "a call without an effect has no want" testdata/route/builder
 control --in-place "a case whose fix changes nothing" testdata/route/builder/builder.go \
     's/return route\.Domain\("tenant\.test"\)/return route/' \
     sh -c 'cd testdata && go test -count=1 -run TestADroppedCopyHasNoEffect ./oracle'
-control "a function that returns a changed copy isn't read" internal/route/builder/builder.go \
-    's/\n\tweb \+ "LogHandler": [^\n]*//' \
+control "a function that returns a changed copy isn't read" internal/route/builder/table.go \
+    's/\n\t"\(\*go\.laravel\.com\/db\.Query\)\.Where": [^\n]*//' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
-control "a function that returns a context isn't read" internal/route/builder/builder.go \
-    's/\n\tlog \+ "With": [^\n]*//' \
+control "a method that changes its receiver is read" internal/route/builder/table.go \
+    's/var Builders = map\[string\]Builder\{\n/$&\t"(*go.laravel.com\/schedule.Task).Daily": {Returns: "task"},\n/' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
-control "ReadFromWriter is read" internal/route/builder/builder.go \
-    's/db \+ "TrackWrites": /db + "ReadFromWriter": "context",\n\t$&/' \
+control "a function that does more is said to do nothing" internal/route/builder/others.golden \
+    's/go\.laravel\.com\/db\.ReadFromWriter: [^\n]*\n//' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
-control "the source of a builder has changed" internal/route/builder/source.go.golden \
-    's/\{table: rt\.table, scope: rt\.scope\}/{scope: rt.scope}/' \
-    go test -count=1 -run TestBuildersDoNothingElse ./internal/route/builder
+control "a harmless effect that the framework doesn't have" internal/route/builder/derive_test.go \
+    's/"calls \(\*sync\.Once\)\.Do"|"calls \(\*sync\.Map\)\.Load": /"calls nothing": /' \
+    go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+control "a store changes nothing" internal/route/builder/effects_test.go \
+    's/s\.change\(s\.object\(in\.Addr\)\)/_ = in/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a map's new entry changes nothing" internal/route/builder/effects_test.go \
+    's/s\.change\(s\.refers\(in\.Map\)\)/_ = in/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a copy of a struct has maps of its own" internal/route/builder/effects_test.go \
+    's/return s\.part\(load\.X, i\), true/return nil, true/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "an append after a cut slice changes nothing" internal/route/builder/effects_test.go \
+    's/sl\.High != nil && sl\.Max == nil/false/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a change by a function that is given one is lost" internal/route/builder/effects_test.go \
+    's/s\.value\(c\.Args\[i\], then\)/_ = then/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a captured variable that changes is nobody's" internal/route/builder/effects_test.go \
+    's/s\.change\(s\.content\(bindings\[i\]\)\)/_ = i/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "one of two ways to clone a map is enough" internal/route/builder/effects_test.go \
+    's/st\.Addr == obj \|\| len\(s\.refers\(st\.Val\)\) > 0/false/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a global is the function's own" internal/route/builder/effects_test.go \
+    's/s\.do\("changes shared memory"\)/_ = m/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a goroutine has no effect" internal/route/builder/effects_test.go \
+    's/s\.do\("starts a goroutine"\)//' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a function of a library that isn't known has no effect" internal/route/builder/effects_test.go \
+    's/(case !slices\.Contains\(quietPackages[^\n]*\n\t\t)s\.do\("calls " \+ name\)/$1/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a sort of a slice changes nothing" internal/route/builder/effects_test.go \
+    's/"Insert", "Replace", "Reverse", "Sort"/"Insert", "Replace", "Reverse"/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a panic for a value is none" internal/route/builder/effects_test.go \
+    's/if !forNil\(b\) \{/if false {/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control "a panic for nil refuses a value" internal/route/builder/effects_test.go \
+    's/if !forNil\(b\) \{/if true {/' \
+    go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
+control --in-place "a dropped query has no want" testdata/route/builder/queries.go \
+    's/(func\(q \*db\.Query\) \{ q\.Where\("status", "=", "live"\) \},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedQueryHasNoEffect ./oracle'
+control --in-place "a query that is used has nothing new" testdata/route/builder/queries.go \
+    's/return q\.WhereEqIf\(true, "status", "live"\)/return q/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedQueryHasNoEffect ./oracle'
+control --in-place "a response that is dropped is sent" testdata/route/builder/queries.go \
+    's/web\.Abort\(http\.StatusForbidden\) (\/\/ want[^\n]*)\n\n\t\t\treturn web\.Text\("the secret"\)/return web.Abort(http.StatusForbidden) $1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedAnswerSendsNothing ./oracle'
+control "a check that a column is there is reported" internal/route/builder/builder.go \
+    's/assigned && b\.Refuses \|\| //' \
+    go test -count=1 ./builderresult
+control "a function that makes a value is given one" internal/route/builder/builder.go \
+    's/case b\.Makes:/case false:/' \
+    go test -count=1 ./builderresult
+control "a dropped response is only a value" internal/route/builder/builder.go \
+    's/case b\.Answers:/case false:/' \
+    go test -count=1 ./builderresult
+control "a group given by name has no effect" internal/route/builder/builder.go \
+    's/!ok \|\| !harmlessly\(pass, lit\)/ok \&\& !harmlessly(pass, lit)/' \
+    go test -count=1 ./builderresult
+control "a group whose function has an effect has none" internal/route/builder/builder.go \
+    's/!ok \|\| !harmlessly\(pass, lit\)/!ok/' \
+    go test -count=1 ./builderresult
+control "a method expression's receiver is its first argument" internal/route/builder/builder.go \
+    's/first = 1/first = 0/' \
+    go test -count=1 ./builderresult
+control "several results of a call are one argument" internal/route/builder/builder.go \
+    's/_, several := [^\n]*; several \{/several := false; several {/' \
+    go test -count=1 ./builderresult
+control "a group may assign to any variable" internal/route/builder/builder.go \
+    's/return obj == nil \|\| [^\n]*/return true || obj == nil/' \
+    go test -count=1 ./builderresult
+control "a group may count" internal/route/builder/builder.go \
+    's/case \*ast\.IncDecStmt:\n\t\t\tok = ok && own\(n\.X\)/case *ast.IncDecStmt:/' \
+    go test -count=1 ./builderresult
+control "a group may send on a channel" internal/route/builder/builder.go \
+    's/case \*ast\.SendStmt, /case /' \
+    go test -count=1 ./builderresult
+control "a group may receive from a channel" internal/route/builder/builder.go \
+    's/n\.Op != token\.ARROW/n.Op != token.NOT/' \
+    go test -count=1 ./builderresult
+control "a group may call any function" internal/route/builder/builder.go \
+    's/ok && known && quiet\(pass, n, fn, b\)/ok \&\& (!known || quiet(pass, n, fn, b))/' \
+    go test -count=1 ./builderresult
+control "a query that nothing reads isn't reported" internal/route/builder/builder.go \
+    's/\trunUnread\(pass\)\n//' \
+    go test -count=1 ./builderresult
+control "a query that is returned is unread" internal/route/builder/unread.go \
+    's/ok && !own\[id\]/false \&\& ok \&\& !own[id]/' \
+    go test -count=1 ./builderresult
+control "a named result is unread" internal/route/builder/unread.go \
+    's/if !ok \|\| v\.Kind\(\) != types\.LocalVar[^\n]*/if !ok {/' \
+    go test -count=1 ./builderresult
+control "a copy of another variable is its own" internal/route/builder/unread.go \
+    's/from != nil && pass\.TypesInfo\.Uses\[from\] == v/from != nil/' \
+    go test -count=1 ./builderresult
+control "an unread chain has to be all builders" internal/route/builder/unread.go \
+    's/if !ok \|\| b\.Makes \|\| !quiet\(pass, call, fn, b\) \{/if !ok || b.Makes {/' \
+    go test -count=1 ./builderresult
 control --in-place "a dropped context has no want" testdata/route/builder/contexts.go \
     's/(log\.Without\(ctx, "plan"\) \},) \/\/ want[^\n]*/$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestADroppedContextHasNoEffect ./oracle'
 control --in-place "a context that is used changes nothing" testdata/route/builder/contexts.go \
     's/return event\.Muted\(ctx\)/return ctx/' \
     sh -c 'cd testdata && go test -count=1 -run TestADroppedContextHasNoEffect ./oracle'
-control "a check that a connection is there is reported" internal/route/builder/builder.go \
-    's/!ok && !assigned/!ok || assigned \&\& false/' \
-    go test -count=1 ./builderresult
 control "a dropped connection isn't reported" internal/route/builder/builder.go \
-    's/!ok && !assigned/false \&\& !ok \&\& !assigned/' \
+    's/assigned && b\.Refuses/b.Refuses/' \
     go test -count=1 ./builderresult
 control "a statement of its own drops nothing" internal/route/builder/builder.go \
     's/\(\*ast\.ExprStmt\)\(nil\), //' \
@@ -4675,10 +4771,10 @@ control "a receive is a call" internal/route/builder/builder.go \
     's/(\(\*ast\.CallExpr\)\n\t+if )!ok/$1false \&\& !ok/' \
     go test -count=1 ./builderresult
 control "a builder called through a variable has a callee" internal/route/builder/builder.go \
-    's/if fn == nil/if false \&\& fn == nil/' \
+    's/if fn == nil \|\| /if /' \
     go test -count=1 ./builderresult
 control "a method of any type with a router's names is a builder" internal/route/builder/builder.go \
-    's/builders\[fn\.FullName\(\)\]/builders[router+fn.Name()]/' \
+    's/Builders\[fn\.Origin\(\)\.FullName\(\)\]/Builders["(*go.laravel.com\/routing.Router)."+fn.Name()]/; s/ \|\| !strings\.HasPrefix\(fn\.Pkg\(\)\.Path\(\), "go\.laravel\.com"\)/ || strings.HasPrefix(fn.Pkg().Path(), "none")/' \
     go test -count=1 ./builderresult
 control "the reports of builderresult need rows in SITES.md" internal/sites/sites_test.go \
     's/var silent = \[\]string\{[^}]*\}/var silent = []string{}/' \
