@@ -14,5 +14,5 @@ var _ = removes.Change
 // Options adds the only TrimStrings, and another ValidateCSRFToken.
 var Options = laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
 	m.Global.Append(middleware.TrimStrings{Except: []string{"bio"}})
-	m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}}) // want `the Except of this middleware\.ValidateCSRFToken`
+	m.Web.Append(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
 }}

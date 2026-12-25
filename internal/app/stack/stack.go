@@ -3,10 +3,13 @@
 package stack
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/token"
 	"go/types"
+	"maps"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -15,6 +18,8 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"github.com/mpyw/laravel-go-lint/internal/app/removed"
+	"github.com/mpyw/laravel-go-lint/internal/hint"
+	"github.com/mpyw/laravel-go-lint/internal/program"
 )
 
 // loosens are the settings of each default middleware that only loosen it, and the stacks
@@ -26,26 +31,245 @@ var loosens = map[string]struct{ settings, stacks []string }{
 	"ValidateCSRFToken":   {[]string{"Except", "AllowSameSite"}, []string{"Web"}},
 }
 
+// A Fact holds what a package and all those that it imports do with the middleware of an
+// application. A driver gives a package only the facts of its direct imports, so each has the
+// rest too.
+type Fact struct{ Packages []Package }
+
+// AFact marks Fact as an analysis fact.
+func (*Fact) AFact() {}
+
+// A Package is what one package does.
+type Package struct {
+	Path string
+	// Others are the middleware that it takes out or adds in code that isn't an
+	// application's function.
+	Others removed.Set
+	// Read is whether it reads laravel.Options.Middleware, whose function it may then call
+	// in another one.
+	Read bool
+	// Given counts the functions that it gives that option, and Assigned is whether it
+	// assigns one, which may take the place of another.
+	Given    int
+	Assigned bool
+	// Calls are the functions of a *laravel.Middleware that it names for anything but that
+	// option, so that another function may call them after it takes a default one out.
+	Calls []string
+	Loose []Loose
+}
+
+// A Loose is a middleware that loosens nothing, or several of a type that are added at once.
+type Loose struct {
+	// Kind is its type, Param the name of the function's parameter, and Place where the
+	// first is.
+	Kind, Param, Place string
+	Settings           []string
+	// Others counts those after the first.
+	Others int
+	// Func is the function that adds them, or "" for a literal.
+	Func string
+	at   token.Pos
+}
+
+// Analyzer records the Fact of each package, and gives its Reports. They are in the program,
+// package main, which has all the others below it: only there it is known that no package
+// takes the default middleware out.
+var Analyzer = &analysis.Analyzer{
+	Name:       "laravelstacks",
+	Doc:        "find the middleware that applications add beside a default one, and those that packages take out",
+	Requires:   []*analysis.Analyzer{inspect.Analyzer},
+	FactTypes:  []analysis.Fact{(*Fact)(nil)},
+	ResultType: reflect.TypeFor[program.Reports](),
+	Run:        func(pass *analysis.Pass) (any, error) { return check(pass), nil },
+}
+
 // Run reports each middleware of an application's function that loosens nothing.
 func Run(pass *analysis.Pass) {
-	others := pass.ResultOf[removed.Analyzer].([]*removed.Set)
-	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	for _, fn := range removed.Functions(pass, in) {
-		own := &removed.Set{}
-		own.Scan(pass, fn.Body, nil)
-		all, types := own.All, own.Types
-		for _, other := range others {
-			all, types = all || other.All, slices.Concat(types, other.Types)
-		}
-		if !all {
-			check(pass, fn, types)
-		}
+	for _, d := range pass.ResultOf[Analyzer].(program.Reports) {
+		pass.Report(d)
 	}
 }
 
-// check reports the middleware that the function adds, when it does nothing else with its
-// stacks than add to them and take out of them.
-func check(pass *analysis.Pass, fn removed.Function, gone []string) {
+func check(pass *analysis.Pass) (reports program.Reports) {
+	// The router takes middleware out of the stack of one route.
+	if program.ReadsOptions(pass.Pkg) || pass.Pkg.Path() == "go.laravel.com/routing" {
+		return nil
+	}
+	packages := map[string]Package{}
+	for _, f := range pass.AllPackageFacts() {
+		for _, p := range f.Fact.(*Fact).Packages {
+			packages[p.Path] = p
+		}
+	}
+	if own := read(pass); !reflect.DeepEqual(own, Package{Path: own.Path}) {
+		packages[own.Path] = own
+	}
+	if len(packages) == 0 {
+		return nil
+	}
+	fact := &Fact{slices.SortedFunc(maps.Values(packages), func(a, b Package) int { return strings.Compare(a.Path, b.Path) })}
+	pass.ExportPackageFact(fact)
+	main := program.Main(pass.Pkg)
+	if main == nil {
+		return nil
+	}
+	var others, calls []string
+	given, assigned := 0, false
+	for _, p := range fact.Packages {
+		if p.Read || p.Others.All {
+			return nil
+		}
+		others = append(others, p.Others.Types...)
+		calls = append(calls, p.Calls...)
+		given += p.Given
+		assigned = assigned || p.Assigned
+	}
+	if assigned && given > 1 {
+		return nil
+	}
+	for _, p := range fact.Packages {
+		for _, l := range p.Loose {
+			switch {
+			case slices.Contains(others, l.Kind), slices.Contains(calls, l.Func):
+			case p.Path == pass.Pkg.Path():
+				reports = append(reports, analysis.Diagnostic{Pos: l.at, Message: l.words("this middleware." + l.Kind)})
+			case hint.Ours(pass, types.NewPackage(p.Path, "")):
+				reports = append(reports, analysis.Diagnostic{Pos: main.Pos(), Message: l.words("the middleware." + l.Kind + " at " + l.Place)})
+			}
+		}
+	}
+
+	return reports
+}
+
+// words are the report on l, which it names by what.
+func (l Loose) words(what string) string {
+	settings, has := strings.Join(l.Settings, " and "), "has"
+	if len(l.Settings) > 1 {
+		has = "have"
+	}
+	start := fmt.Sprintf("the %s of %s %s no effect, since the default one still runs without it: ", settings, what, has)
+	if l.Others == 0 {
+		return start + "give it to " + l.Param + ".Replace instead"
+	}
+	others := "the other one"
+	if l.Others > 1 {
+		others = "the others"
+	}
+
+	// Each Replace takes the place of the one before.
+	return start + "join its settings with those of " + others + " after it in a single middleware." + l.Kind + ", and give that to " + l.Param + ".Replace instead"
+}
+
+// read reads what the package does, but for its tests.
+func read(pass *analysis.Pass) Package {
+	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	functions := removed.Functions(pass, in)
+	p := Package{Path: pass.Pkg.Path(), Others: *removed.Outside(pass, functions)}
+	// given are the names of the option where it is given a function, and values those of the
+	// functions.
+	given, values := map[*ast.Ident]bool{}, map[*ast.Ident]bool{}
+	value := func(e ast.Expr) {
+		switch e := ast.Unparen(e).(type) {
+		case *ast.Ident:
+			values[e] = true
+		case *ast.SelectorExpr:
+			values[e.Sel] = true
+		}
+	}
+	for n := range in.PreorderSeq((*ast.KeyValueExpr)(nil), (*ast.AssignStmt)(nil), (*ast.Ident)(nil)) {
+		if strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") {
+			continue
+		}
+		switch n := n.(type) {
+		case *ast.KeyValueExpr:
+			if id, ok := n.Key.(*ast.Ident); ok && option(pass, id) {
+				given[id] = true
+				value(n.Value)
+			}
+		case *ast.AssignStmt:
+			for i, lhs := range n.Lhs {
+				if sel, ok := ast.Unparen(lhs).(*ast.SelectorExpr); ok && option(pass, sel.Sel) {
+					given[sel.Sel] = true
+					p.Assigned = true
+					if len(n.Lhs) == len(n.Rhs) {
+						value(n.Rhs[i])
+					}
+				}
+			}
+		case *ast.Ident:
+			fn, isFunc := pass.TypesInfo.Uses[n].(*types.Func)
+			switch {
+			case isFunc && !values[n] && fn.Signature().Params().Len() > 0 && removed.Named(fn.Signature().Params().At(0).Type(), "go.laravel.com") == "Middleware":
+				p.Calls = append(p.Calls, fn.FullName())
+			case given[n]:
+				p.Given++
+			case option(pass, n):
+				p.Read = true
+			}
+		}
+	}
+	for _, fn := range functions {
+		p.Loose = append(p.Loose, loose(pass, fn)...)
+	}
+
+	return p
+}
+
+func option(pass *analysis.Pass, id *ast.Ident) bool {
+	return program.Option(pass.TypesInfo, id) == "Middleware"
+}
+
+// An addition is a middleware that a function adds to a stack. Kind is its type, or "" for
+// one that isn't of the framework, and settings those that it has, or nil when it does more
+// than to loosen. In is the block of the call.
+type addition struct {
+	arg         ast.Expr
+	kind, stack string
+	settings    []string
+	in          ast.Node
+}
+
+// loose gives the middleware that the function adds and that loosen nothing, when it does
+// nothing else with its stacks than to add to them and take out of them.
+func loose(pass *analysis.Pass, fn removed.Function) (all []Loose) {
+	own := removed.Inside(pass, fn)
+	added, known := additions(pass, fn)
+	if own.All || !known {
+		return nil
+	}
+	name := ""
+	if fn, ok := fn.Object.(*types.Func); ok {
+		name = fn.FullName()
+	}
+	seen := map[string]bool{}
+	for _, first := range added {
+		if first.settings == nil || seen[first.kind] || slices.Contains(own.Types, first.kind) {
+			continue
+		}
+		seen[first.kind] = true
+		l := Loose{Kind: first.kind, Func: name, Param: fn.Param.Name, Settings: first.settings, Place: program.Place(pass, first.arg.Pos()), at: first.arg.Pos()}
+		// Replace puts one middleware in the place of each of its type. So another one that
+		// is stricter, that runs under another condition, or in another stack, would go.
+		together := true
+		for _, other := range added {
+			if other.kind != first.kind || other.arg == first.arg {
+				continue
+			}
+			together = together && other.settings != nil && other.stack == first.stack && other.in == first.in
+			l.Others++
+		}
+		if together {
+			all = append(all, l)
+		}
+	}
+
+	return all
+}
+
+// additions gives what the function adds. It is unknown when the function uses its stacks in
+// another way, or adds a middleware of a type that isn't known.
+func additions(pass *analysis.Pass, fn removed.Function) (added []addition, known bool) {
 	param := pass.TypesInfo.Defs[fn.Param]
 	// used are the uses of the parameter that the check knows.
 	used := map[*ast.Ident]bool{}
@@ -54,21 +278,25 @@ func check(pass *analysis.Pass, fn removed.Function, gone []string) {
 			used[id] = true
 		}
 	}
-	var added []struct {
-		call  *ast.CallExpr
-		stack string
-	}
-	known := true
+	known = true
+	var stack []ast.Node
 	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if n == nil {
+			stack = stack[:len(stack)-1]
+
+			return true
+		}
 		switch n := n.(type) {
 		case *ast.CallExpr:
-			switch name, stack, of := removed.Method(pass, n); name {
+			switch name, on, of := removed.Method(pass, n); name {
 			case "Append", "Prepend":
 				use(of)
-				added = append(added, struct {
-					call  *ast.CallExpr
-					stack string
-				}{n, stack})
+				known = known && !n.Ellipsis.IsValid()
+				for _, arg := range n.Args {
+					known = known && !types.IsInterface(pass.TypesInfo.TypeOf(arg))
+					kind := removed.Named(pass.TypesInfo.TypeOf(arg), removed.MiddlewarePath)
+					added = append(added, addition{arg, kind, on, settings(pass, on, arg), block(stack)})
+				}
 			case "Remove", "Replace":
 				use(of)
 			}
@@ -79,56 +307,55 @@ func check(pass *analysis.Pass, fn removed.Function, gone []string) {
 		case *ast.Ident:
 			known = known && (pass.TypesInfo.Uses[n] != param || used[n])
 		}
+		stack = append(stack, n)
 
-		return known
+		return true
 	})
-	if !known {
-		return
-	}
-	for _, a := range added {
-		for _, arg := range a.call.Args {
-			report(pass, fn.Param.Name, a.stack, arg, gone)
+
+	return added, known
+}
+
+// block gives the innermost node of stack that holds statements.
+func block(stack []ast.Node) ast.Node {
+	for i := len(stack) - 1; ; i-- {
+		switch stack[i].(type) {
+		case *ast.BlockStmt, *ast.CaseClause, *ast.CommClause:
+			return stack[i]
 		}
 	}
 }
 
-// report reports arg when it is written out, and only loosens the default middleware.
-func report(pass *analysis.Pass, m, stack string, arg ast.Expr, gone []string) {
+// settings gives the settings of arg when it is written out, and only loosens the default
+// middleware of the stack.
+func settings(pass *analysis.Pass, stack string, arg ast.Expr) []string {
 	e := ast.Unparen(arg)
 	if u, ok := e.(*ast.UnaryExpr); ok && u.Op == token.AND {
 		e = ast.Unparen(u.X)
 	}
 	lit, ok := e.(*ast.CompositeLit)
 	if !ok {
-		return
+		return nil
 	}
-	kind := removed.Named(pass.TypesInfo.TypeOf(lit), removed.MiddlewarePath)
-	rule, ok := loosens[kind]
-	if !ok || !slices.Contains(rule.stacks, stack) || slices.Contains(gone, kind) {
-		return
+	rule, ok := loosens[removed.Named(pass.TypesInfo.TypeOf(lit), removed.MiddlewarePath)]
+	if !ok || !slices.Contains(rule.stacks, stack) {
+		return nil
 	}
-	var settings []string
+	var names []string
 	for _, element := range lit.Elts {
 		kv, ok := element.(*ast.KeyValueExpr)
 		if !ok {
-			return
+			return nil
 		}
 		name := kv.Key.(*ast.Ident).Name
 		if !slices.Contains(rule.settings, name) || !set(pass, kv.Value) {
-			return
+			return nil
 		}
-		settings = append(settings, name)
+		names = append(names, name)
 	}
-	if len(settings) == 0 {
-		return
-	}
-	slices.Sort(settings)
-	slices.Reverse(settings)
-	has := "has"
-	if len(settings) > 1 {
-		has = "have"
-	}
-	pass.Reportf(arg.Pos(), "the %s of this middleware.%s %s no effect, since the default one still runs without it: give it to %s.Replace instead", strings.Join(settings, " and "), kind, has, m)
+	slices.Sort(names)
+	slices.Reverse(names)
+
+	return names
 }
 
 // set reports whether value may loosen something: it isn't false, nil, or an empty list.

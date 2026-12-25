@@ -13,10 +13,12 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
 	"example.com/app/app/loosened/appended"
+	"example.com/app/app/loosened/bare"
 	loosened "example.com/app/app/loosened/beside"
 )
 
@@ -24,7 +26,7 @@ import (
 // of them, so they are in words of ours, and this test reads how an application with each
 // case answers a request.
 
-// TestAMiddlewareBesideADefaultOneLoosensNothing runs each case of package sent. With the
+// TestAMiddlewareBesideADefaultOneLoosensNothing runs each case of package beside. With the
 // options of one with a want, the application must answer as if the setting weren't
 // there. With those that follow the report, the setting must work.
 func TestAMiddlewareBesideADefaultOneLoosensNothing(t *testing.T) {
@@ -94,37 +96,78 @@ func TestAMiddlewareBesideADefaultOneLoosensNothing(t *testing.T) {
 			return strings.Contains(send(t, o, "POST", path, body, "").Body.String(), want)
 		}
 	}
+	theme := func(t *testing.T, o laravel.Options) bool {
+		cookies := send(t, o, "GET", "/theme", "", "").Result().Cookies()
+
+		return slices.ContainsFunc(cookies, func(c *http.Cookie) bool { return c.Name == "theme" && c.Value == "dark" })
+	}
 	probes := []func(t *testing.T, o laravel.Options) bool{
 		passes(""),
 		passes("same-site"),
 		passes("same-site"),
 		answers("/api/profile", `{"bio": "  hi  "}`, `bio="  hi  "`),
 		answers("/api/profile", `{"note": ""}`, `note=""`),
-		func(t *testing.T, o laravel.Options) bool {
-			cookies := send(t, o, "GET", "/theme", "", "").Result().Cookies()
-
-			return slices.ContainsFunc(cookies, func(c *http.Cookie) bool { return c.Name == "theme" && c.Value == "dark" })
-		},
+		passes(""),
 	}
-	cases := append(slices.Clone(loosened.Cases), loosened.Assigned())
-	fixed := slices.Clone(loosened.Fixed)
-	// appended.Options imports a package that takes a default middleware out, and
-	// never calls it.
-	cases, fixed, probes = append(cases, appended.Options), append(fixed, loosened.Fixed[0]), append(probes, passes(""))
-	if len(cases) != len(probes) || len(fixed) != len(probes) {
+	var starts []int
+	for _, options := range loosened.Cases {
+		_, line := startOf(options.Middleware)
+		starts = append(starts, line)
+	}
+	wants := commandWants(t, "app/loosened/loosens", starts)
+	if len(loosened.Cases) != len(probes) || len(loosened.Fixed) != len(probes) {
 		t.Fatal("a case has no probe, or no options that follow its report")
 	}
 	for i, probe := range probes {
 		t.Run(fmt.Sprint(i), func(t *testing.T) {
-			if file, line := startOf(cases[i].Middleware); len(wantsAt(t, file, line)) == 0 {
-				t.Error("no analyzer reports the case")
+			if len(wants[starts[i]]) != 1 {
+				t.Errorf("the case has the wants %v", wants[starts[i]])
 			}
-			if probe(t, cases[i]) {
+			if probe(t, loosened.Cases[i]) {
 				t.Error("an analyzer says that the setting has no effect, but it works")
 			}
-			if !probe(t, fixed[i]) {
+			if !probe(t, loosened.Fixed[i]) {
 				t.Error("the setting doesn't work as the report says to write it")
 			}
 		})
 	}
+	t.Run("a middleware that another package takes out", func(t *testing.T) {
+		// appended.Options imports a package that takes a default middleware out, and
+		// never calls it.
+		_, line := startOf(appended.Options.Middleware)
+		if len(commandWants(t, "app/loosened/stripped", []int{line})[line]) != 1 {
+			t.Error("no analyzer reports the case")
+		}
+		if passes("")(t, appended.Options) {
+			t.Error("an analyzer says that the setting has no effect, but it works")
+		}
+	})
+	t.Run("a wrapper that takes the default one out", func(t *testing.T) {
+		if passes("")(t, bare.Options()) {
+			t.Error("the setting works without the wrapper")
+		}
+		if !passes("")(t, bare.Wrap(bare.Options())) {
+			t.Error("the setting doesn't work with the wrapper, so the silence is wrong")
+		}
+	})
+	t.Run("a Replace for each of two", func(t *testing.T) {
+		options := laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Replace(middleware.ValidateCSRFToken{Except: []string{"webhooks/*"}})
+			m.Replace(middleware.ValidateCSRFToken{Except: []string{"hooks/*"}})
+		}}
+		if passes("")(t, options) {
+			t.Error("the first Replace isn't lost, so the report needn't say to join the two")
+		}
+	})
+	t.Run("a cookie", func(t *testing.T) {
+		add := laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Web.Append(middleware.EncryptCookies{Except: []string{"theme"}})
+		}}
+		replace := laravel.Options{Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Replace(middleware.EncryptCookies{Except: []string{"theme"}})
+		}}
+		if theme(t, add) || !theme(t, replace) {
+			t.Error("the setting of EncryptCookies doesn't work as the reports of the commands say")
+		}
+	})
 }

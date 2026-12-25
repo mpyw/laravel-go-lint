@@ -1,18 +1,18 @@
-// Package removed finds, across packages, the middleware that code takes out of an
-// application's stacks.
+// Package removed finds the middleware that code takes out of an application's stacks, and
+// the functions that change them.
 package removed
 
 import (
 	"go/ast"
 	"go/types"
-	"reflect"
 	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/program"
 )
 
 // The packages whose types a stack is read from.
@@ -23,60 +23,48 @@ const (
 )
 
 // A Set is the middleware that code takes out of an application's stacks, so that a
-// default one may not be there. It is the fact of a package.
+// default one may not be there, or, outside the functions of an application, adds to one.
 type Set struct {
 	Types []string
-	// All is set when the middleware that goes isn't known, or a stack is set.
+	// All is set when the middleware isn't known, or a stack is set.
 	All bool
 }
 
-// AFact marks Set as a fact.
-func (*Set) AFact() {}
-
-// Analyzer gives the sets of the package and of those that it imports. It leaves out the
-// functions that an application's options are given, whose removals are their own.
-var Analyzer = &analysis.Analyzer{
-	Name:       "removed",
-	Doc:        "find the middleware that code takes out of an application's stacks",
-	Requires:   []*analysis.Analyzer{inspect.Analyzer},
-	FactTypes:  []analysis.Fact{(*Set)(nil)},
-	ResultType: reflect.TypeFor[[]*Set](),
-	Run:        run,
-}
-
-func run(pass *analysis.Pass) (any, error) {
-	if pass.Pkg.Path() == laravelPath || strings.HasPrefix(pass.Pkg.Path(), laravelPath+"/") {
-		return []*Set(nil), nil
-	}
+// Outside gives the middleware that a package takes out or adds outside of functions, which
+// an application's options name. It reads no test.
+func Outside(pass *analysis.Pass, functions []Function) *Set {
 	var bodies []ast.Node
-	for _, fn := range Functions(pass, pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)) {
+	for _, fn := range functions {
 		bodies = append(bodies, fn.Body)
 	}
 	set := &Set{}
 	for _, file := range pass.Files {
-		set.Scan(pass, file, bodies)
-	}
-	sets := []*Set{set}
-	for _, f := range pass.AllPackageFacts() {
-		sets = append(sets, f.Fact.(*Set))
-	}
-	if set.All || len(set.Types) > 0 {
-		pass.ExportPackageFact(set)
+		if !strings.HasSuffix(pass.Fset.File(file.Pos()).Name(), "_test.go") {
+			set.scan(pass, file, bodies, "Remove", "Replace", "Append", "Prepend")
+		}
 	}
 
-	return sets, nil
+	return set
 }
 
-// Scan adds the middleware that code takes out of an application's stacks, but for the
-// functions of but.
-func (set *Set) Scan(pass *analysis.Pass, code ast.Node, but []ast.Node) {
+// Inside gives the middleware that a function takes out.
+func Inside(pass *analysis.Pass, fn Function) *Set {
+	set := &Set{}
+	set.scan(pass, fn.Body, nil, "Remove", "Replace")
+
+	return set
+}
+
+// scan adds the middleware that code gives to methods of an application's stacks, but for
+// the code of but.
+func (set *Set) scan(pass *analysis.Pass, code ast.Node, but []ast.Node, methods ...string) {
 	ast.Inspect(code, func(n ast.Node) bool {
 		if slices.Contains(but, n) {
 			return false
 		}
 		switch n := n.(type) {
 		case *ast.CallExpr:
-			if name, _, _ := Method(pass, n); name != "Remove" && name != "Replace" {
+			if name, _, _ := Method(pass, n); !slices.Contains(methods, name) {
 				break
 			}
 			for _, arg := range n.Args {
@@ -120,9 +108,8 @@ func Named(t types.Type, path string) string {
 	return n.Obj().Name()
 }
 
-// Method gives the method that call calls, when it is one that takes middleware out of an
-// application's stacks, or adds to one: with the field of the stack, or "" for every
-// stack.
+// Method gives the method that call calls, when it is one of an application's stacks: with
+// the field of the stack, or "" for every stack, or one that has another name.
 func Method(pass *analysis.Pass, call *ast.CallExpr) (name, stack string, of ast.Expr) {
 	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 	if !ok {
@@ -136,18 +123,23 @@ func Method(pass *analysis.Pass, call *ast.CallExpr) (name, stack string, of ast
 	if Named(recv, laravelPath) == "Middleware" {
 		return fn.Name(), "", sel.X
 	}
-	field, ok := ast.Unparen(sel.X).(*ast.SelectorExpr)
-	if Named(recv, webPath) != "Stack" || !ok || Named(pass.TypesInfo.TypeOf(field.X), laravelPath) != "Middleware" {
+	if Named(recv, webPath) != "Stack" {
 		return "", "", nil
+	}
+	field, ok := ast.Unparen(sel.X).(*ast.SelectorExpr)
+	if !ok || Named(pass.TypesInfo.TypeOf(field.X), laravelPath) != "Middleware" {
+		return fn.Name(), "", sel.X
 	}
 
 	return fn.Name(), field.Sel.Name, field.X
 }
 
-// A Function is one that an application's options name, with its parameter.
+// A Function is one that an application's options name, with its parameter. Object is the
+// function's own, or nil for a literal.
 type Function struct {
-	Body  *ast.BlockStmt
-	Param *ast.Ident
+	Object types.Object
+	Body   *ast.BlockStmt
+	Param  *ast.Ident
 }
 
 // Functions gives each function of the package that the Middleware option of an
@@ -164,27 +156,25 @@ func Functions(pass *analysis.Pass, in *inspector.Inspector) []Function {
 	var found []Function
 	add := func(key, value ast.Expr) {
 		id, ok := key.(*ast.Ident)
-		if !ok {
+		if !ok || program.Option(pass.TypesInfo, id) != "Middleware" {
 			return
 		}
-		field, ok := pass.TypesInfo.Uses[id].(*types.Var)
-		if !ok || !field.IsField() || field.Name() != "Middleware" || field.Pkg() == nil || field.Pkg().Path() != laravelPath {
-			return
-		}
+		var object types.Object
 		var typ *ast.FuncType
 		var body *ast.BlockStmt
 		switch value := ast.Unparen(value).(type) {
 		case *ast.FuncLit:
 			typ, body = value.Type, value.Body
 		case *ast.Ident:
-			if fn := declared[pass.TypesInfo.Uses[value]]; fn != nil {
+			object = pass.TypesInfo.Uses[value]
+			if fn := declared[object]; fn != nil {
 				typ, body = fn.Type, fn.Body
 			}
 		}
 		if body == nil || len(typ.Params.List[0].Names) == 0 || slices.ContainsFunc(found, func(f Function) bool { return f.Body == body }) {
 			return
 		}
-		found = append(found, Function{body, typ.Params.List[0].Names[0]})
+		found = append(found, Function{object, body, typ.Params.List[0].Names[0]})
 	}
 	for n := range in.PreorderSeq((*ast.KeyValueExpr)(nil), (*ast.AssignStmt)(nil)) {
 		switch n := n.(type) {

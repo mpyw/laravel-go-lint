@@ -5,9 +5,7 @@ package middlewarestack
 
 import (
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/passes/inspect"
 
-	"github.com/mpyw/laravel-go-lint/internal/app/removed"
 	"github.com/mpyw/laravel-go-lint/internal/app/stack"
 )
 
@@ -16,7 +14,7 @@ var Analyzer = &analysis.Analyzer{
 	Name:     "middlewarestack",
 	Doc:      "report a setting that only loosens a default middleware, such as middleware.ValidateCSRFToken{Except: ...}, given to m.Web.Append, which leaves the default one in the stack",
 	URL:      "https://mpyw.github.io/laravel-go-lint/app/#middlewarestack",
-	Requires: []*analysis.Analyzer{inspect.Analyzer, removed.Analyzer},
+	Requires: []*analysis.Analyzer{stack.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
 		stack.Run(pass)
 
