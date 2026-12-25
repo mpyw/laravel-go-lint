@@ -46,12 +46,15 @@ func Run(pass *analysis.Pass, chains []chain.Chain) {
 	}
 }
 
-// report reports pair when it replaces a condition of the search. A constant filter that
-// names the column of each condition keeps them.
+// report reports pair when it replaces a condition of the search. A filter that names the
+// column of each condition keeps them. A filter that the code makes, and a column that it
+// is given, may be anything.
 func report(pass *analysis.Pass, c chain.Chain, option chain.Step, pair *ast.KeyValueExpr, key, engine string) {
 	filter, constantFilter := stringOf(pass, pair.Value)
+	if !constantFilter && !pass.TypesInfo.Types[pair.Value].IsNil() {
+		return
+	}
 	var columns []string
-	dropped, unnamed := 0, ""
 	for _, where := range c.Steps {
 		// Without the option, the condition is applied.
 		if !strings.HasPrefix(where.Name, "Where") || !option.With(where) {
@@ -66,31 +69,16 @@ func report(pass *analysis.Pass, c chain.Chain, option chain.Step, pair *ast.Key
 			args = args[1:]
 		}
 		column, ok := stringOf(pass, args[0])
-		if ok && constantFilter && strings.Contains(filter, column) {
-			continue
-		}
-		dropped++
-		if !ok {
-			unnamed = where.Name
-		} else if !slices.Contains(columns, column) {
+		if ok && !strings.Contains(filter, column) && !slices.Contains(columns, column) {
 			columns = append(columns, column)
 		}
 	}
-	if dropped == 0 {
+	if len(columns) == 0 {
 		return
 	}
-	what, them := "the condition on "+strings.Join(columns, " and "), "it"
-	switch {
-	case unnamed != "" && dropped == 1:
-		what = "the condition of " + unnamed
-	case unnamed != "":
-		what, them = "the conditions of the Where methods", "them"
-	case len(columns) > 1:
-		what, them = "the conditions on "+strings.Join(columns, " and "), "them"
-	}
-	are := "is"
-	if them == "them" {
-		are = "are"
+	what, are, them := "the condition on "+columns[0], "is", "it"
+	if len(columns) > 1 {
+		what, are, them = "the conditions on "+strings.Join(columns, " and "), "are", "them"
 	}
 	pass.ReportRangef(pair.Key, "%s %s never sent to %s, since the option %s replaces the filter built of %s: write %s into %s", what, are, engine, strconv.Quote(key), them, them, strconv.Quote(key))
 }

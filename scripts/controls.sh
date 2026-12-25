@@ -13338,7 +13338,10 @@ control "a limit that the framework refuses is ignored" internal/search/limit/li
     's/constant\.Sign\(n\) < 1/constant.Sign(n) < 0/' \
     go test -count=1 ./searchquery
 control "a filter that names the columns replaces them" internal/search/replaced/replaced.go \
-    's/strings\.Contains\(filter, column\) \{/strings.Contains(filter, column) \&\& false {/' \
+    's/!strings\.Contains\(filter, column\)/(!strings.Contains(filter, column) || true)/' \
+    go test -count=1 ./searchquery
+control "a filter that the code makes names nothing" internal/search/replaced/replaced.go \
+    's/if !constantFilter \&\& !pass/if !constantFilter \&\& false \&\& !pass/' \
     go test -count=1 ./searchquery
 control "a condition without the option is replaced" internal/search/replaced/replaced.go \
     's/!option\.With\(where\)/(!option.With(where) \&\& false)/' \

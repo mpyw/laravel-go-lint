@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -60,7 +59,7 @@ func engineApp(t *testing.T, engine string, sent *[]string) *laravel.App {
 // and as an administrator. One with a want never sends a condition with its option.
 func TestAFilterOptionReplacesTheConditions(t *testing.T) {
 	defer func() { replaced.Admin = false }()
-	for _, c := range slices.Concat(replaced.Cases, replaced.Spread) {
+	for _, c := range replaced.Cases {
 		file, line := placeOf(c)
 		t.Run(fmt.Sprintf("replaced:%d", line), func(t *testing.T) {
 			wants := wantsWithin(t, file, line)

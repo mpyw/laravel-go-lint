@@ -723,7 +723,7 @@ An option has the place of the parameter of its name. Meilisearch's `filter` and
 </tbody>
 </table>
 
-A filter that is a constant and names the column of each condition has no report.
+A filter that names the column of each condition has no report. Neither has a filter that isn't a constant, or a condition whose column isn't one, since either may be anything.
 
 ## When it stays silent
 

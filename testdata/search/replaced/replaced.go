@@ -42,18 +42,18 @@ var Cases = []func(context.Context) error{
 	},
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").
-			Options(map[string]any{"filter": fmt.Sprintf("shared = %t", true)}). // want `the conditions on team_id and status are never sent to Meilisearch, since the option "filter" replaces the filter built of them: write them into "filter"`
+			Options(map[string]any{"filter": "shared = true"}). // want `the conditions on team_id and status are never sent to Meilisearch, since the option "filter" replaces the filter built of them: write them into "filter"`
 			WhereEq("team_id", team).WhereIn("status", []string{"open"}).Get(ctx)
 		return err
 	},
 	func(ctx context.Context) error {
-		q := search.Query[Document]("x").WhereNe(column, team)
-		_, err := q.Options(map[string]any{"filter_by": "shared:=true"}).Get(ctx) // want `the condition of WhereNe is never sent to Typesense, since the option "filter_by" replaces the filter built of it: write it into "filter_by"`
+		q := search.Query[Document]("x").WhereNe("team_id", team)
+		_, err := q.Options(map[string]any{"filter_by": "shared:=true"}).Get(ctx) // want `the condition on team_id is never sent to Typesense, since the option "filter_by" replaces the filter built of it: write it into "filter_by"`
 		return err
 	},
 	func(ctx context.Context) error {
 		_, err := search.Query[Document]("x").WhereNe(column, team).WhereEq("status", "open").
-			Options(map[string]any{"filter": "shared = true"}). // want `the conditions of the Where methods are never sent to Meilisearch, since the option "filter" replaces the filter built of them: write them into "filter"`
+			Options(map[string]any{"filter": "shared = true"}). // want `the condition on status is never sent to Meilisearch`
 			Get(ctx)
 		return err
 	},
@@ -74,12 +74,20 @@ var Cases = []func(context.Context) error{
 	},
 }
 
-// Spread has the arguments of a condition from one call.
-var Spread = []func(context.Context) error{
+// Unsure may lose a condition. The filter that the code makes, and the column that it is
+// given, may be anything.
+var Unsure = []func(context.Context) error{
 	func(ctx context.Context) error {
-		_, err := search.Query[Document]("x").WhereEqIf(all()).
-			Options(map[string]any{"filter": "shared = true"}). // want `the condition of WhereEqIf is never sent to Meilisearch`
-			Get(ctx)
+		_, err := search.Query[Document]("x").WhereEqIf(all()).Options(map[string]any{"filter": "shared = true"}).Get(ctx)
+		return err
+	},
+	func(ctx context.Context) error {
+		_, err := search.Query[Document]("x").WhereNe(column, team).Options(map[string]any{"filter": "team_id = 1 OR shared = true"}).Get(ctx)
+		return err
+	},
+	func(ctx context.Context) error {
+		_, err := search.Query[Document]("x").WhereEq("team_id", team).
+			Options(map[string]any{"filter": fmt.Sprintf("team_id = %d OR shared = true", team)}).Get(ctx)
 		return err
 	},
 }
