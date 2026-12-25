@@ -22,9 +22,15 @@ type (
 		Price numeric.Decimal
 	}
 	Tree struct{ Trees []Tree }
-	Lost struct{ count int }
-	Kept struct {
-		Name string `json:"-"`
+	Lost struct {
+		Name  string
+		count int
+	}
+	Hidden struct{ count int }
+	Grid   struct{ Cells map[int]string }
+	Kept   struct {
+		Name   string
+		Secret string `json:"-"`
 	}
 	Pair struct{ Cart }
 	Late struct{ Wait time.Duration }
@@ -99,20 +105,24 @@ var Reads = []Case{
 		return held
 	}},
 	// Value can't give these back as they were.
-	{Lost{1}, func(s s) bool {
+	{Lost{"a", 1}, func(s s) bool {
 		_, held := s.Get("v").(Lost) // want `gives back no Lost, but a map\[string\]any$`
 		return held
 	}},
-	{Kept{"a"}, func(s s) bool {
+	{Grid{map[int]string{1: "a"}}, func(s s) bool {
+		_, held := s.Get("v").(Grid) // want `gives back no Grid, but a map\[string\]any$`
+		return held
+	}},
+	{[]time.Duration{}, func(s s) bool {
+		_, held := s.Get("v").([]time.Duration) // want `gives back no \[\]time\.Duration, but an \[\]any$`
+		return held
+	}},
+	{Kept{"a", "b"}, func(s s) bool {
 		_, held := s.Get("v").(Kept) // want `gives back no Kept, but a map\[string\]any$`
 		return held
 	}},
 	{Pair{Cart{}}, func(s s) bool {
 		_, held := s.Get("v").(Pair) // want `gives back no Pair, but a map\[string\]any$`
-		return held
-	}},
-	{nil, func(s s) bool {
-		_, held := s.Get("v").(Late) // want `gives back no Late, but a map\[string\]any$`
 		return held
 	}},
 	{true, func(s s) bool {
@@ -180,14 +190,6 @@ var Reads = []Case{
 		return held
 	}},
 	{nil, func(s s) bool {
-		_, held := s.Get("v").(complex64) // want `gives back no complex64$`
-		return held
-	}},
-	{nil, func(s s) bool {
-		_, held := s.Get("v").(time.Duration) // want `gives back no time\.Duration$`
-		return held
-	}},
-	{nil, func(s s) bool {
 		return s.Get("v") == s // want `^this comparison is always false, .* gives back no s$`
 	}},
 
@@ -244,6 +246,38 @@ var Reads = []Case{
 	}},
 	{7, func(s s) bool { return as[float64](s) }},
 	{7, func(s s) bool { return s.Get("v") == s.Get("v") }},
+}
+
+// Refused are values that Put panics on, so a session never holds one.
+var Refused = []Case{
+	{Hidden{1}, func(s s) bool {
+		_, held := s.Get("v").(Hidden) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each Hidden$`
+		return held
+	}},
+	{Late{1}, func(s s) bool {
+		_, held := s.Get("v").(Late) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each Late$`
+		return held
+	}},
+	{complex64(1), func(s s) bool {
+		_, held := s.Get("v").(complex64) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each complex64$`
+		return held
+	}},
+	{time.Second, func(s s) bool {
+		_, held := s.Get("v").(time.Duration) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each time\.Duration$`
+		return held
+	}},
+	{make(chan int), func(s s) bool {
+		_, held := s.Get("v").(chan int) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each chan int$`
+		return held
+	}},
+	{func() {}, func(s s) bool {
+		_, held := s.Get("v").(func()) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each func\(\)$`
+		return held
+	}},
+	{(func())(nil), func(s s) bool {
+		_, held := s.Get("v").(func()) // want `^this assertion never holds, since a session keeps its values as JSON, and Put panics on each func\(\)$`
+		return held
+	}},
 }
 
 // comparable2 is an interface that any value has.

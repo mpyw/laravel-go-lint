@@ -2,6 +2,7 @@ package oracle_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"go.laravel.com/numeric"
@@ -11,6 +12,13 @@ import (
 	"example.com/app/queue/unread"
 	"example.com/app/web/held"
 )
+
+// notePanic fails a case that panics, so that the cases after it run.
+func notePanic(t *testing.T) {
+	if p := recover(); p != nil {
+		t.Errorf("the case panics: %v", p)
+	}
+}
 
 // amounts are the ways to get 12.50 from the framework, each with a number of its own.
 var amounts = map[string]func(t *testing.T) numeric.Decimal{
@@ -43,6 +51,7 @@ func TestEqualAmountsAreDifferentForGo(t *testing.T) {
 	for _, compare := range equality.Comparisons {
 		file, line := placeOf(compare)
 		t.Run(fmt.Sprintf("Comparisons:%d", line), func(t *testing.T) {
+			defer notePanic(t)
 			reported := len(wantsAt(t, file, line)) > 0
 			for one, a := range amounts {
 				for other, b := range amounts {
@@ -59,6 +68,7 @@ func TestEqualAmountsAreDifferentForGo(t *testing.T) {
 	for _, isZero := range equality.Zeros {
 		file, line := placeOf(isZero)
 		t.Run(fmt.Sprintf("Zeros:%d", line), func(t *testing.T) {
+			defer notePanic(t)
 			reported := len(wantsAt(t, file, line)) > 0
 			if !isZero(numeric.Decimal{}) || isZero(numeric.MustParse("12.50")) {
 				t.Error("the comparison doesn't tell the zero value from 12.50")
@@ -73,6 +83,7 @@ func TestEqualAmountsAreDifferentForGo(t *testing.T) {
 	for _, unset := range equality.Unset {
 		file, line := placeOf(unset)
 		t.Run(fmt.Sprintf("Unset:%d", line), func(t *testing.T) {
+			defer notePanic(t)
 			if len(wantsAt(t, file, line)) > 0 {
 				t.Error("an analyzer reports the comparison")
 			}
@@ -105,6 +116,7 @@ var failing = []struct{ job, at any }{
 func TestAJobWithASingleTryIgnoresTheseOptions(t *testing.T) {
 	for _, c := range failing {
 		t.Run(fmt.Sprintf("%T", c.job), func(t *testing.T) {
+			defer notePanic(t)
 			file, line := placeOf(c.at)
 			reported := len(wantsAt(t, file, line)) > 0
 			unread.Runs = 0
@@ -120,11 +132,26 @@ func TestAJobWithASingleTryIgnoresTheseOptions(t *testing.T) {
 
 // TestASessionHoldsOnlyWhatJSONGives puts each value of package held in a session, and
 // reads it in the request that put it, and in a later one. A read with a want must not
-// hold in either, and one without must hold in both.
+// hold in either, and one without must hold in both. A session must refuse each value of
+// held.Refused.
 func TestASessionHoldsOnlyWhatJSONGives(t *testing.T) {
+	for _, c := range held.Refused {
+		file, line := placeOf(c.Read)
+		t.Run(fmt.Sprintf("Refused:%d", line), func(t *testing.T) {
+			defer notePanic(t)
+			s := session.New("", nil)
+			if refused := panicOf(func() { s.Put("v", c.Put) }); !strings.Contains(refused, "can't be stored") {
+				t.Errorf("a session takes %#v, or panics with %q", c.Put, refused)
+			}
+			if len(wantsAt(t, file, line)) == 0 || c.Read(s) {
+				t.Error("no analyzer reports the read, or it holds")
+			}
+		})
+	}
 	for _, c := range held.Reads {
 		file, line := placeOf(c.Read)
 		t.Run(fmt.Sprintf("Reads:%d", line), func(t *testing.T) {
+			defer notePanic(t)
 			reported := len(wantsAt(t, file, line)) > 0
 			now := session.New("", nil)
 			now.Put("v", c.Put)

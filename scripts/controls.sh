@@ -9773,14 +9773,14 @@ control "a method expression names the session" internal/web/held/held.go \
 control "Value gives back what only writes itself" internal/web/held/held.go \
     's/return encode\.Itself\(t\) && decode\.Itself\(t\)/return true/' \
     go test -count=1 ./sessionvalue
-control "Value gives back a time.Duration" internal/web/held/held.go \
-    's/ && !isDuration\(t\)//' \
+control "Value gives back a type that JSON refuses" internal/web/held/held.go \
+    's/(seen\[t\] = true\n\tif )encode\.Find\(t\) != nil/$1false/' \
     go test -count=1 ./sessionvalue
-control "a session gives back a time.Duration as a number" internal/web/held/held.go \
-    's/ \|\| isDuration\(t\) \{/ {/' \
+control "a read of a type that JSON refuses has no report" internal/web/held/held.go \
+    's/r\.pass\.ReportRangef\(at, "%s", words\+"Put panics on each "\+name\)//' \
     go test -count=1 ./sessionvalue
 control "a type that writes itself comes back as its fields" internal/web/held/held.go \
-    's/if encode\.Itself\(t\) \|\| isDuration\(t\) \{/if isDuration(t) {/' \
+    's/(isn.t certain\.\nfunc form\(t types\.Type\) string \{\n\tif )encode\.Itself\(t\)/$1false/' \
     go test -count=1 ./sessionvalue
 control "Value gives back a map with any key" internal/web/held/held.go \
     's/types\.Identical\(u\.Key\(\), types\.Typ\[types\.String\]\) && returns/returns/' \

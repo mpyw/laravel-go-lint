@@ -147,7 +147,14 @@ func (r reader) check(at ast.Node, value ast.Expr, t types.Type, what string) {
 
 		return pkg.Name()
 	})
-	words := what + ", since a session keeps its values as JSON, and gives back no " + name
+	words := what + ", since a session keeps its values as JSON, and "
+	if encode.Find(t) != nil {
+		// The value can't be there, so no other way to read it helps.
+		r.pass.ReportRangef(at, "%s", words+"Put panics on each "+name)
+
+		return
+	}
+	words += "gives back no " + name
 	if as := form(t); as != "" {
 		words += ", but " + as
 	}
@@ -160,7 +167,7 @@ func (r reader) check(at ast.Node, value ast.Expr, t types.Type, what string) {
 
 // form is what a session gives back for a t, or "" when that isn't certain.
 func form(t types.Type) string {
-	if encode.Itself(t) || isDuration(t) {
+	if encode.Itself(t) {
 		return ""
 	}
 	switch u := t.Underlying().(type) {
@@ -215,12 +222,15 @@ func returns(t types.Type, seen map[types.Type]bool) bool {
 		return true
 	}
 	seen[t] = true
+	if encode.Find(t) != nil {
+		return false
+	}
 	if encode.Itself(t) || decode.Itself(t) {
 		return encode.Itself(t) && decode.Itself(t)
 	}
 	switch u := t.Underlying().(type) {
 	case *types.Basic:
-		return u.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString) != 0 && !isDuration(t)
+		return u.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat|types.IsString) != 0
 	case *types.Slice:
 		return returns(u.Elem(), seen)
 	case *types.Map:
@@ -237,7 +247,3 @@ func returns(t types.Type, seen map[types.Type]bool) bool {
 
 	return false
 }
-
-// isDuration reports whether t is a time.Duration, which json.Marshal refuses, so that
-// putting one in a session panics.
-func isDuration(t types.Type) bool { return types.TypeString(types.Unalias(t), nil) == "time.Duration" }

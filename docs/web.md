@@ -915,7 +915,7 @@ A `TitleTemplate` needs `%s` once, for the page's title. With none, or with two,
 | --- | --- |
 | Which types are right | `string`, `float64`, `bool`, `[]any`, `map[string]any`, and an interface without methods |
 | What else is read | `OldInput`. What a visitor typed in a form is a string, so convert it, as with `strconv.Atoi` |
-| When does the report name no `Value` | When JSON loses a part of the type, such as an unexported field, or has no form for it. Put another type in the session then |
+| When does the report name no `Value` | When JSON loses a part of the type, such as an unexported field. When JSON has no form for it, such as for a `time.Duration` or a func, the report says that `Put` panics on it. Put another type in the session in both cases |
 | Is `Value[int64]` always right | Not for a number above 2^53, as some generated IDs are. The session loses its last digits. Put it in as a string |
 
 ## When it stays silent
