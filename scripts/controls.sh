@@ -6868,6 +6868,126 @@ control "the auth page shows a read in words the analyzer doesn't give" docs/aut
 control "the words of authuser need a row in SITES.md" internal/sites/sites_test.go \
     's/"user", //' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a dropped check isn't reported" internal/auth/enforce/enforce.go \
+    's/case d\.whole:/case d.whole \&\& false:/' \
+    go test -count=1 ./authresult
+control "the error of auth.Can is a denial" internal/auth/enforce/enforce.go \
+    's/case c\.outcome == answers:/case false:/' \
+    go test -count=1 ./authresult
+control "a user that is nil for a wrong password may be dropped" internal/auth/enforce/enforce.go \
+    's/case c\.outcome == finds:/case false:/' \
+    go test -count=1 ./authresult
+control "the user of a reset token may be dropped" internal/auth/enforce/enforce.go \
+    's/\t"go\.laravel\.com\/auth\.ValidateResetToken"[^\n]*\n//' \
+    go test -count=1 ./authresult
+control --in-place "a case that drops the user follows its report" testdata/auth/unenforced/unenforced.go \
+    's/if member == nil \{/if member == nil \&\& false {/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
+control "a call of auth.Check is a check of the user" internal/auth/enforce/enforce.go \
+    's/\t"go\.laravel\.com\/auth\.CheckPassword"/\t"go.laravel.com\/auth.Check": {"auth.Check", holds, ""},\n$&/' \
+    go test -count=1 ./authresult
+control "a check that a test drops is reported" internal/auth/enforce/enforce.go \
+    's/"_test\.go"/"_tests.go"/' \
+    go test -count=1 ./authresult
+control "a check outside a function is reported" internal/auth/enforce/enforce.go \
+    's/if at == nowhere \{/if false {/' \
+    go test -count=1 ./authresult
+control "a method of a response takes its refusal away" internal/auth/enforce/enforce.go \
+    's/return checkOf\(info, inner\)/return check{}, inner == nil/' \
+    go test -count=1 ./authresult
+control "each method of a response gives the response" internal/auth/enforce/enforce.go \
+    's/ \|\| info\.TypeOf\(call\)\.String\(\) != response//' \
+    go test -count=1 ./authresult
+control "a check that defer runs has a fix" internal/auth/enforce/enforce.go \
+    's/case \*ast\.GoStmt, \*ast\.DeferStmt:/case *ast.GoStmt:/' \
+    go test -count=1 ./authresult
+control "a check that go runs has a fix" internal/auth/enforce/enforce.go \
+    's/case \*ast\.GoStmt, \*ast\.DeferStmt:/case *ast.DeferStmt:/' \
+    go test -count=1 ./authresult
+control "a return in a function literal stops the function around it" internal/auth/enforce/enforce.go \
+    's/\(\*types\.Signature\), inner\)/(*types.Signature), plain)/' \
+    go test -count=1 ./authresult
+control "the second result of a check is always dropped" internal/auth/enforce/enforce.go \
+    's/isBlank\(names\[1\]\)/true/' \
+    go test -count=1 ./authresult
+control "a check whose result has a name is dropped" internal/auth/enforce/enforce.go \
+    's/if !isBlank\(names\[i\]\) \{/if !isBlank(names[i]) \&\& false {/' \
+    go test -count=1 ./authresult
+control "a check in a var is kept" internal/auth/enforce/enforce.go \
+    's/values = n\.Values/values = nil/' \
+    go test -count=1 ./authresult
+control --in-place "a check that stops the user has a want" testdata/auth/unenforced/unenforced.go \
+    's/(auth\.Authorize\(r, Owner\(\)\) \/\/ want [^\n]*\n\t\t\treturn )done\(\)/$1web.Abort(403)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
+control --in-place "a case that follows a report lets everyone in" testdata/auth/unenforced/unenforced.go \
+    's/\t\t\t\treturn web\.Fail\(err\)\n/\t\t\t\t_ = err\n/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
+control "the auth page shows a check in words the analyzer doesn't give" docs/auth.md \
+    's/its error is dropped: return web/its answer is dropped: return web/' \
+    go test -count=1 -run TestDocsExamplesReportWhatTheDocsSay ./internal/readme
+control "the words of authresult need a row in SITES.md" internal/sites/sites_test.go \
+    's/"unenforced", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
+control "a form that is only bound is authorized" internal/web/unasked/unasked.go \
+    's/case hasAuthorize\(t\):/case !hasAuthorize(t):/' \
+    go test -count=1 ./webform
+control "a form that is read as JSON is authorized" internal/web/unasked/unasked.go \
+    's/"JSON":     "Validate"/"JSON":     ""/' \
+    go test -count=1 ./webform
+control "a method that the package calls never runs" internal/web/unasked/unasked.go \
+    's/if used\[method\] \&\& /if used[nil] \&\& /' \
+    go test -count=1 ./webform
+control "the validation of another form authorizes this one" internal/web/unasked/unasked.go \
+    's/validated\.At\(f\.form\) != nil/validated.Len() > 0/' \
+    go test -count=1 ./webform
+control "a function that takes any value authorizes it" internal/web/unasked/unasked.go \
+    's/asker != nil \&\& takesRequest\(asker\.Obj\(\)\.\(\*types\.Func\)\)/asker == nil || true/' \
+    go test -count=1 ./webform
+control "a form that a middleware reads is never authorized" internal/web/unasked/unasked.go \
+    's/web\.Next"/web.Handler"/' \
+    go test -count=1 ./webform
+control "a form that Validate panics on is reported as never authorized" internal/web/unasked/unasked.go \
+    's/form\.Requested\(f\.form, false, true\) != nil/form.Requested(f.form, false, true) != nil \&\& false/' \
+    go test -count=1 ./webform
+control "a list that Validate refuses is a form" internal/web/unasked/unasked.go \
+    's/t\.Underlying\(\)\.\(\*types\.Struct\)\n/t.(*types.Named)\n/' \
+    go test -count=1 ./webform
+control "a form that a test binds is reported" internal/web/unasked/unasked.go \
+    's/"_test\.go"/"_tests.go"/' \
+    go test -count=1 ./webform
+control "a form that the package validates elsewhere is never authorized" internal/web/unasked/unasked.go \
+    's/validated\.At\(f\.form\) != nil \|\| //' \
+    go test -count=1 ./webform
+control "a method of a form that is given no request may authorize it" internal/web/unasked/unasked.go \
+    's/used\[method\] \&\& takesRequest\(method\)/used[method]/' \
+    go test -count=1 ./webform
+control "a form in an interface is never authorized" internal/web/unasked/unasked.go \
+    's/\n\tif held \{/\n\tif held \&\& false {/' \
+    go test -count=1 ./webform
+control "a function that takes several forms authorizes none" internal/web/unasked/unasked.go \
+    's/return holdsAsker\(t\.Elem\(\), depth-1\)/return false/' \
+    go test -count=1 ./webform
+control "a function takes no form that it authorizes" internal/web/unasked/unasked.go \
+    's/holdsAsker\(t\.Params\(\), depth\) \|\| //' \
+    go test -count=1 ./webform
+control "a function gives no form that it authorizes" internal/web/unasked/unasked.go \
+    's/ \|\| holdsAsker\(t\.Results\(\), depth\)//' \
+    go test -count=1 ./webform
+control "a struct holds no form that is authorized" internal/web/unasked/unasked.go \
+    's/range t\.Fields\(\)/range (\&types.Struct{}).Fields()/' \
+    go test -count=1 ./webform
+control --in-place "a link that fails its check gets a 500" testdata/auth/unenforced/unenforced.go \
+    's/(urls\.Verify\(r, r\.URL\); err != nil \{\n\t+return web)\.Abort\(403\)/$1.Fail(err)/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
+control --in-place "a form that is authorized has a want" testdata/web/unasked/unasked.go \
+    's/r\.Bind(\[UpdatePost\]\(\) \/\/ want)/r.Validate$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'
+control --in-place "the call that a report names authorizes nothing" testdata/web/unasked/validated/validated.go \
+    's/r\.Validate\[unasked\.UpdatePost\]/r.Bind[unasked.UpdatePost]/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'
+control "the words of a form that is never authorized need a row in SITES.md" internal/sites/sites_test.go \
+    's/"unasked", //' \
+    go test -count=1 -run TestEverySiteHasARow ./internal/sites
 control "a function of the application isn't followed" internal/app/ended/ended.go \
     's/if decl == nil \{/if true || decl == nil {/' \
     go test -count=1 ./backgroundctx

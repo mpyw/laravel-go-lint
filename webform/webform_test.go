@@ -14,5 +14,5 @@ func TestAnalyzer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	analysistest.Run(t, dir, webform.Analyzer, "example.com/app/web/authorize", "example.com/app/web/binding", "example.com/app/web/shared", "example.com/app/web/target")
+	analysistest.Run(t, dir, webform.Analyzer, "example.com/app/web/authorize", "example.com/app/web/binding", "example.com/app/web/shared", "example.com/app/web/target", "example.com/app/web/unasked", "example.com/app/web/unasked/through/...")
 }

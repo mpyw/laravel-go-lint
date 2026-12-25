@@ -32,6 +32,7 @@ Some analyzers use other words:
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
+| `authresult`, and `webform` on a form that is only bound | The framework lets everyone in, without a message |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
@@ -76,6 +77,8 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
+| A check that `authresult` reports | Go on for a user whom the check refuses |
+| A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
 | A lock that `cachelock` reports | Leave the lock free for another, never release it, fail to wait, or let the work run beside the owner |
 | A message that `queuedmessage` reports | Send it, and queue none |
 | An action that `slackaction` reports | Not run it on a click, and run it once it is listed |
@@ -123,6 +126,8 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), families O and M.
 The cases of `modelcolumn` are in [`column.go`](../testdata/auth/column/column.go), which the oracle runs against the framework, and [`unsure.go`](../testdata/auth/column/unsure.go). For each provider, the oracle builds an application and checks a login in a request.
 
 The oracle runs each case of `authuser` in three requests: without a guard, as a guest, and as a logged-in user. One with a report must panic in all three, on the type that the report names. One without a report must not panic when there is a guard. [A test](../internal/auth/usertype/usertype_test.go) holds the list of functions that read the user to the framework's source.
+
+The oracle runs each case of `authresult`, in [`unenforced.go`](../testdata/auth/unenforced/unenforced.go), as a visitor whom the check refuses. The code after a reported check must run. After the change that the report names, it must run for the owner, and not for that visitor, who must get a refusal and no 500.
 
 ## Database
 
@@ -257,6 +262,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
 | [Fixtures](../testdata/web) | The oracle gives each case of [`binding.go`](../testdata/web/binding/binding.go), [`authorize.go`](../testdata/web/authorize/authorize.go), [`nil.go`](../testdata/web/authorize/nil.go) and [`target.go`](../testdata/web/target/target.go) to the framework. Each report must be its panic, word for word, and a case without a report must not panic in such words. |
 | [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
 | [Inertia visits](../testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](../testdata/web/propfunc/propfunc.go), [`headprop.go`](../testdata/web/headprop/headprop.go), and [`title.go`](../testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A case without a report must render. |
+| [Forms that are never authorized](../testdata/oracle/auth_unenforced_test.go) | The oracle gives each case of [`unasked.go`](../testdata/web/unasked/unasked.go) a request. The call that is reported must run no `Authorize` method, and the one that the report names must run it, and give its denial. |
 | Lean proofs, of [fields](LaravelGoLint/Validation/Bind.lean), of [methods](LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
