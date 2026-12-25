@@ -632,11 +632,13 @@ import (
 	"time"
 
 	"go.laravel.com"
+	"go.laravel.com/ai"
 	"go.laravel.com/auth"
 	"go.laravel.com/broadcast"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/event"
+	"go.laravel.com/lang"
 	"go.laravel.com/log"
 	"go.laravel.com/middleware"
 	"go.laravel.com/model"
@@ -666,6 +668,10 @@ func published(q *db.Query) *db.Query { return q.Where("status", "=", "published
 
 var (
 	_ model.Request
+	_ = lang.Get
+
+	search ai.Tool
+	ids    []string
 	_ = queue.Release
 	_ time.Duration
 

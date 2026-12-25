@@ -5423,6 +5423,12 @@ control --in-place "a case whose fix changes nothing" testdata/route/builder/bui
 control "a function that returns a changed copy isn't read" internal/route/builder/table.go \
     's/\n\t"\(\*go\.laravel\.com\/db\.Query\)\.Where": [^\n]*//' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
+control --in-place "a dropped agent has no want" testdata/route/builder/ai.go \
+    's/(a\.Tools\(Search\) \},) \/\/ want[^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestADroppedCopyOfAiOrLangHasNoEffect ./oracle'
+control "the builders of ai are not read" internal/route/builder/derive_test.go \
+    's/parts\[0\] == "aitest"/parts[0] == "aitest" || parts[0] == "ai"/' \
+    go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder
 control "a method that changes its receiver is read" internal/route/builder/table.go \
     's/var Builders = map\[string\]Builder\{\n/$&\t"(*go.laravel.com\/schedule.Task).Daily": {Returns: "task"},\n/' \
     go test -count=1 -run TestBuildersAreTheFrameworks ./internal/route/builder

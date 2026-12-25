@@ -94,6 +94,63 @@ var harmless = map[string]map[string]string{
 	"(*go.laravel.com/process.Runner).Env": {
 		"changes what it is given": "it changes a copy, whose map and slice are clones",
 	},
+	"(go.laravel.com/ai.Definition[T]).Header": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(go.laravel.com/ai.Definition[T]).Option": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(go.laravel.com/ai.Pending[T]).Header": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(go.laravel.com/ai.Pending[T]).Option": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(go.laravel.com/ai.Pending[T]).Meta": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(*go.laravel.com/ai.PendingAudio).ProviderOption": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(*go.laravel.com/ai.PendingClassification).ProviderOption": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(*go.laravel.com/ai.PendingEmbedding).ProviderOption": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(*go.laravel.com/ai.PendingEmbeddings).ProviderOption": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(*go.laravel.com/ai.PendingImage).ProviderOption": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(*go.laravel.com/ai.PendingTranscription).ProviderOption": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(*go.laravel.com/ai.PendingClassification).Header": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(*go.laravel.com/ai.PendingEmbedding).Header": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(*go.laravel.com/ai.PendingEmbeddings).Header": {
+		"changes what it is given": "it changes a copy, whose maps are clones",
+	},
+	"(*go.laravel.com/ai.PendingBoolean).IfTrue": {
+		"changes what it is given": "it changes a copy, whose questions are a copy",
+	},
+	"(*go.laravel.com/ai.PendingBoolean).IfFalse": {
+		"changes what it is given": "it changes a copy, whose questions are a copy",
+	},
+	"(*go.laravel.com/ai.PendingEmbedding).Attach": {
+		"changes what it is given": "it changes a copy, whose list of inputs is a copy",
+	},
+	"go.laravel.com/ai.PruneMessages": {
+		"changes what it is given": "it changes messages whose parts it copied",
+	},
+	"(*go.laravel.com/ai.PendingImage).Upload": {
+		"calls (*github.com/gabriel-vasile/mimetype.MIME).String": "it reads the type of the upload",
+	},
 	"go.laravel.com/validation/rule.Message": {
 		"calls (interface).UnwrapRules": "it asks a group for its rules",
 	},
@@ -249,7 +306,7 @@ func candidates(pkgs []*packages.Package) (copies, makers map[*types.Func]string
 func outside(path string) bool {
 	parts := strings.Split(strings.TrimPrefix(path, "go.laravel.com/"), "/")
 
-	return slices.Contains(parts, "internal") || slices.Contains([]string{"ai", "aitest", "lang"}, parts[0])
+	return slices.Contains(parts, "internal") || parts[0] == "aitest"
 }
 
 func isContext(t types.Type) bool { return types.TypeString(t, nil) == "context.Context" }
@@ -268,12 +325,20 @@ func named(t types.Type) *types.TypeName {
 
 // words are those for the types whose name doesn't end in one.
 var words = map[string]string{
-	"Check":        "rule",
-	"DB":           "database",
-	"Env":          "environment",
-	"FieldRules":   "rule",
-	"PendingStart": "workflow start",
-	"T":            "value",
+	"[]Message":          "message list",
+	"Decisions":          "decision list",
+	"PendingEmbeddings":  "embedding list",
+	"Check":              "rule",
+	"DB":                 "database",
+	"Env":                "environment",
+	"FieldRules":         "rule",
+	"Pending":            "prompt",
+	"PendingBoolean":     "question",
+	"PendingChoice":      "question",
+	"PendingScore":       "question",
+	"PendingSliceChoice": "question",
+	"PendingStart":       "workflow start",
+	"T":                  "value",
 }
 
 // word is what a report calls a value of a type: the last word of its name.
