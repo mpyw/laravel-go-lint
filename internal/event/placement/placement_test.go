@@ -15,7 +15,7 @@ import (
 func TestOnlyTheQueueReadsThePlacement(t *testing.T) {
 	notification := framework.Root(t).Imports["go.laravel.com/notification"]
 	for _, pkg := range []*packages.Package{notification, notification.Imports["go.laravel.com/mail"], framework.Root(t).Imports["go.laravel.com/sms"]} {
-		sender := "*" + senders[pkg.PkgPath].name + "."
+		sender := map[string]string{"go.laravel.com/mail": "*Mailer.", "go.laravel.com/notification": "*Notifier.", "go.laravel.com/sms": "*Texter."}[pkg.PkgPath]
 		sources := framework.Sources(pkg)
 		var touch []string
 		for name, source := range sources {

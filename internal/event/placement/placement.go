@@ -18,15 +18,15 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 )
 
-// senders are the types that send a message, with what they send, by their package.
-var senders = map[string]struct{ name, sends string }{
-	"go.laravel.com/mail":         {"Mailer", "the email"},
-	"go.laravel.com/notification": {"Notifier", "the notification"},
-	"go.laravel.com/sms":          {"Texter", "the text message"},
+// senders are the packages that send a message, with what they send.
+var senders = map[string]string{
+	"go.laravel.com/mail":         "the email",
+	"go.laravel.com/notification": "the notification",
+	"go.laravel.com/sms":          "the text message",
 }
 
-// setters are the methods of a sender that place a message on the queue. Mail has only
-// the methods, and notification has functions of these names too.
+// setters are the methods that place a message on the queue. Package notification has
+// functions of these names too.
 // TestOnlyTheQueueReadsThePlacement finds them in the framework's source.
 var setters = []string{"Delay", "OnConnection", "OnQueue"}
 
@@ -36,7 +36,7 @@ func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
-		fn := method(pass.TypesInfo, call)
+		fn := sending(pass.TypesInfo, call)
 		if fn == nil || !strings.HasPrefix(fn.Name(), "Send") || dispatch.InTest(pass, call.Pos()) {
 			return
 		}
@@ -51,29 +51,19 @@ func Run(pass *analysis.Pass) {
 				set += "s"
 			}
 			pass.ReportRangef(selector.Sel, "%s sends %s at once, since only %s reads what %s: call %s in place of %s",
-				fn.Name(), senders[fn.Pkg().Path()].sends, queue, set, queue, fn.Name())
+				fn.Name(), senders[fn.Pkg().Path()], queue, set, queue, fn.Name())
 		}
 	})
 }
 
-// method returns the method of a sender, or the function of its package that makes one,
-// which call calls, or nil.
-func method(info *types.Info, call *ast.CallExpr) *types.Func {
+// sending returns the function of a sender's package that call calls, or nil.
+func sending(info *types.Info, call *ast.CallExpr) *types.Func {
 	fn := typeutil.StaticCallee(info, call)
-	if fn == nil || fn.Pkg() == nil {
+	if fn == nil || fn.Pkg() == nil || senders[fn.Pkg().Path()] == "" {
 		return nil
-	}
-	sender, ok := senders[fn.Pkg().Path()]
-	if !ok {
-		return nil
-	}
-	full := "*" + fn.Pkg().Path() + "." + sender.name
-	recv, results := fn.Signature().Recv(), fn.Signature().Results()
-	if recv != nil && types.TypeString(recv.Type(), nil) == full || recv == nil && results.Len() == 1 && types.TypeString(results.At(0).Type(), nil) == full {
-		return fn
 	}
 
-	return nil
+	return fn
 }
 
 // placed names the setters that the chain of calls e calls, in their order. One that is
@@ -84,11 +74,11 @@ func placed(info *types.Info, e ast.Expr) (names []string) {
 		if !ok {
 			break
 		}
-		fn := method(info, call)
+		fn := sending(info, call)
 		if fn == nil {
 			break
 		}
-		if slices.Contains(setters, fn.Name()) && !zero(info.Types[call.Args[0]].Value) && !slices.Contains(names, fn.Name()) {
+		if slices.Contains(setters, fn.Name()) && !zero(info.Types[call.Args[0]].Value) {
 			names = append(names, fn.Name())
 		}
 		selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)

@@ -116,7 +116,8 @@ var Releases = []func(ctx context.Context) error{
 		if err := lock.Block(ctx, time.Second); err != nil {
 			return err
 		}
-		_, err := cache.RestoreLock(Name, lock.Owner()).Release(ctx)
+		restored := cache.RestoreLock(Name, lock.Owner())
+		_, err := restored.Release(ctx)
 
 		return err
 	},

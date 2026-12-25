@@ -101,7 +101,7 @@ func Run(pass *analysis.Pass) {
 			if call := value(id, stack[len(stack)-2]); call != nil && c.isNew(call) {
 				c.made[v] = call
 			}
-		} else if v, ok := pass.TypesInfo.Uses[id].(*types.Var); ok && !v.IsField() && jobtype.Spell(v.Type()) == "*"+cache+"AtomicLock" {
+		} else if v, ok := pass.TypesInfo.Uses[id].(*types.Var); ok && jobtype.Spell(v.Type()) == "*"+cache+"AtomicLock" {
 			if c.uses[v] == nil {
 				read = append(read, v)
 			}
@@ -219,8 +219,7 @@ func (c checker) brief(call *ast.CallExpr, at int) {
 	}
 }
 
-// short is the argument of call at a place when it is a positive constant without a
-// unit, or 0. One that names a time.Duration has a unit, as 5*time.Second does, and one
+// short is the argument of call at a place when it is a constant without a unit, or 0. One that names a time.Duration has a unit, as 5*time.Second does, and one
 // of a millisecond or more is a number of nanoseconds on purpose.
 func (c checker) short(call *ast.CallExpr, at int) time.Duration {
 	// One call may give all the arguments.
@@ -243,7 +242,7 @@ func (c checker) short(call *ast.CallExpr, at int) time.Duration {
 		return true
 	})
 	n, _ := constant.Int64Val(constant.ToInt(value))
-	if unit || n < 0 || time.Duration(n) >= time.Millisecond {
+	if unit || time.Duration(n) >= time.Millisecond {
 		return 0
 	}
 

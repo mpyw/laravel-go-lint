@@ -201,7 +201,7 @@ func (r *reader) read() {
 
 // returned gives the constant that fd does nothing but return.
 func returned(info *types.Info, fd *ast.FuncDecl) (string, bool) {
-	if fd.Body == nil || len(fd.Body.List) != 1 {
+	if fd.Body == nil || len(fd.Body.List) == 0 {
 		return "", false
 	}
 	result, ok := fd.Body.List[0].(*ast.ReturnStmt)
@@ -274,10 +274,7 @@ func (r *reader) application(lit *ast.CompositeLit) {
 		r.own.App, r.at = true, list
 		r.add(list)
 	} else if value(lit, "Routes") != nil {
-		r.own.App = true
-		if r.at == nil {
-			r.at = lit.Type
-		}
+		r.own.App, r.at = true, lit.Type
 	}
 }
 
@@ -310,7 +307,7 @@ func (r *reader) list(e ast.Expr) (names []string, ok bool) {
 				element = entry.Value
 			}
 			t := r.pass.TypesInfo.TypeOf(element)
-			if t == nil || types.IsInterface(t) || r.name(t) == "" {
+			if types.IsInterface(t) || r.name(t) == "" {
 				return names, false
 			}
 			names = append(names, r.name(t))

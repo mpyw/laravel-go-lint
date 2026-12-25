@@ -24,6 +24,7 @@ var Elements = []slack.Element{
 	slack.Button{Label: "Chosen", Action: actions.Chosen{ID: 1}},
 	slack.Button{Label: "Hidden", Action: hidden{}},
 	slack.Button{Label: "Docs", URL: "https://example.com"},
+	slack.Button{Label: "Approve by pointer", Action: &actions.Approve{ID: 1}},
 }
 
 // Unnamed has an action whose type isn't known.

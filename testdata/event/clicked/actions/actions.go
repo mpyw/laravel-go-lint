@@ -105,6 +105,18 @@ func (Counted) ActionName() string {
 	return n
 }
 
+// Quiet and Numbered are no actions, and their methods are the application's own.
+type (
+	Quiet    struct{}
+	Numbered struct{}
+)
+
+// ActionName does nothing.
+func (Quiet) ActionName() {}
+
+// ActionName is no text.
+func (Numbered) ActionName() int { return 1 }
+
 // Chosen isn't listed, and its ActionName isn't the framework's.
 type Chosen struct{ ID int64 }
 

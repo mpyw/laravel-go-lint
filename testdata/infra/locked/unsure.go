@@ -14,7 +14,7 @@ var shared = cache.Lock(Name, time.Minute)
 
 // unsure has mistakes that aren't seen, or that may be none, so the oracle doesn't run
 // them.
-func unsure(ctx context.Context, i importer, lifetime time.Duration, arguments func() (string, time.Duration), waits func() (context.Context, time.Duration)) error {
+func unsure(ctx context.Context, i importer, lifetime time.Duration, arguments func() (string, time.Duration), waits func() (context.Context, time.Duration), later func(func(context.Context) (bool, error))) error {
 	// The lifetime is known only when the program runs, or one call gives it.
 	if err := cache.Lock(Name, lifetime).Block(ctx, lifetime); err != nil {
 		return err
@@ -22,6 +22,10 @@ func unsure(ctx context.Context, i importer, lifetime time.Duration, arguments f
 	if err := cache.Lock(arguments()).Block(waits()); err != nil {
 		return err
 	}
+	// A lifetime of zero or less panics, and one with a unit is as short as it says.
+	_, _ = cache.Lock(Name, 0).Acquire(ctx)
+	_, _ = cache.Lock(Name, -1).Acquire(ctx)
+	_, _ = cache.Lock(Name, 500*time.Microsecond).Acquire(ctx)
 	block := cache.Lock(Name, time.Minute).Block
 	if err := block(ctx, 5); err != nil {
 		return err
@@ -35,6 +39,8 @@ func unsure(ctx context.Context, i importer, lifetime time.Duration, arguments f
 	again := cache.Lock(Name, time.Minute)
 	release := again.Release
 	_, _ = release(ctx)
+	handed := cache.Lock(Name, time.Minute)
+	later(handed.Release)
 	replaced := cache.Lock(Name, time.Minute)
 	replaced = i.lock
 	replaced.Release(ctx)
@@ -64,4 +70,7 @@ func unsure(ctx context.Context, i importer, lifetime time.Duration, arguments f
 	return nil
 }
 
-var _ = unsure
+// free releases a lock that its caller took.
+func free(ctx context.Context, lock *cache.AtomicLock) { lock.Release(ctx) }
+
+var _, _ = unsure, free

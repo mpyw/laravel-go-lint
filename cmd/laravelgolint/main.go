@@ -57,6 +57,9 @@
 // go.laravel.com/routing can read the pattern of a broadcast channel, and doesn't refuse
 // each subscription to it. It checks that a channel's callback reads only parameters
 // that its pattern has.
+// It checks that a lock of go.laravel.com/cache keeps others out, and is released, that
+// an email, a text, or a notification with a delay or a queue isn't sent at once, and
+// that an application lists each action of its Slack buttons and menus.
 // It checks that the models listed for go.laravel.com/search have search tags and
 // methods that it takes, which otherwise stop the boot, and that a search filters
 // and sorts only by the columns tagged for it.
