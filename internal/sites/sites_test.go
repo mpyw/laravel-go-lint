@@ -921,6 +921,8 @@ var silent = []string{"builder", "propfunc", "handle", "optional", "started", "u
 var (
 	patternRE = regexp.MustCompile("`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\"")
 	wantRE    = regexp.MustCompile(`// want ((?:(?:` + patternRE.String() + `)[ \t]*)+)`)
+	// temporaryRE matches the name of a folder that a test makes in testdata.
+	temporaryRE = regexp.MustCompile(`^(readme|overview)[0-9]+$`)
 )
 
 // readWants gives each pattern of each analyzer's wants in testdata, but for
@@ -930,6 +932,11 @@ var (
 func readWants(root string) (map[string][]string, error) {
 	out := map[string][]string{}
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		// The tests of internal/readme, which may run at the same time, make and
+		// remove folders of these names.
+		if d != nil && d.IsDir() && temporaryRE.MatchString(d.Name()) {
+			return filepath.SkipDir
+		}
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.Contains(path, string(filepath.Separator)+"oracle"+string(filepath.Separator)) {
 			return err
 		}
