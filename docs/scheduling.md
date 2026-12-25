@@ -1,10 +1,10 @@
 # Scheduling, ticks, tasks and processes
 
-Three things are checked today, by one analyzer. Each report is in the framework's own words. Where those don't show the cause, a hint in parentheses follows them.
+Three things are checked today, by one analyzer. Each report is in the framework's own words, but for a task that [never runs or never starts](#tasks-that-never-run), where the framework says nothing. Where the framework's words don't show the cause, a hint in parentheses follows them.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`schedule`](#schedule) | [Scheduled tasks](#scheduled-tasks) of `go.laravel.com/schedule` whose cron fields, times, or options the framework rejects, [`laravel.Tick` literals](#ticks) that it rejects, and [calls of `go.laravel.com/task`](#concurrent-tasks) that panic for their arguments |
+| [`schedule`](#schedule) | [Scheduled tasks](#scheduled-tasks) of `go.laravel.com/schedule` whose cron fields, times, or options the framework rejects, [tasks that never run](#tasks-that-never-run), [`laravel.Tick` literals](#ticks) that it rejects, and [calls of `go.laravel.com/task`](#concurrent-tasks) that panic for their arguments |
 
 ## What it reports
 
@@ -263,6 +263,55 @@ The report is `Check`'s error without its `schedule: ` prefix, but for the hint.
 > Before it parses the fields, `Check` checks the task's kind and options, in this order: a function needs a name, only commands, programs, and shell scripts send output to a file, only jobs take `OnQueue` and `OnConnection`, a command can't be one of the scheduler's own, whose first word starts with `schedule:`, and a command must be one the application registers. The analyzer reports all but the last. It reports a kind check at the call that last wrote the name, the output, or the queue (else the connection), and the scheduler's command at `Command`. When a command isn't registered, `Check` fails with `the application has no command named` before it parses the fields, and the analyzer's report of a field is the problem `Check` gives once the command is registered.
 
 The cases are in [`testdata/schedule/cron`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/cron/cron.go). The oracle runs each case on the framework and holds `Check`'s error to the report.
+
+#### Tasks that never run
+
+Two mistakes pass `Check`, so the application boots, and the task does nothing. The reports are in the analyzer's own words.
+
+A day that no year has, such as February 30, is never due. `schedule:list` shows that the task has no next run, and nothing else says so. The day of the month and the month must both match, unless the day of the week is restricted too.
+
+`Exec` takes its first argument as the name of a program, and runs it without a shell. A whole command line is the name of no program, so each run fails. A name may hold a space, so a line is reported only when it has what a name hardly has: an option, a script after its interpreter, a pipe or another character of a shell, a variable such as `TZ=UTC` at its start, or a tool at its start, such as `git` or `php`.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-s.Call("report", run).YearlyOn(time.February, 30, "00:00")
++s.Call("report", run).Cron("0 0 L 2 *")
+```
+
+</td>
+<td><code>the task report never runs, since no month of the cron expression "0 0 30 2 *" has a day 30 or later</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-s.Exec("node scripts/report.js").Daily()
++s.Exec("node", "scripts/report.js").Daily()
+```
+
+</td>
+<td><code>this task never starts its program, since Exec takes all of "node scripts/report.js" as the program's name: pass each argument on its own, as in Exec("node", "scripts/report.js")</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-s.Exec("du -sh . | mail admin").Daily()
++s.Shell("du -sh . | mail admin").Daily()
+```
+
+</td>
+<td><code>this task never starts its program, since Exec takes all of "du -sh . | mail admin" as the program's name: call Shell with it</code></td>
+</tr>
+</tbody>
+</table>
 
 #### Ticks
 
@@ -567,16 +616,6 @@ s.Call("report", run).Cron("1/9223372036854775807 99 * * *")
 </td>
 <td>The minute's loop passes the largest int and panics with a runtime error, before the hour is read.</td>
 </tr>
-<tr>
-<td>
-
-```go
-s.Call("report", run).YearlyOn(time.February, 30, "00:00")
-```
-
-</td>
-<td>The fields parse; the task never runs, which is planned.</td>
-</tr>
 </tbody>
 </table>
 
@@ -750,10 +789,60 @@ A call whose arguments are one call of several results, as in `task.Map(args())`
 
 The cases are in [`task.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/task.go), [`imports.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/imports.go), and [`unsure.go`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/task/unsure.go).
 
+On a task that never runs or starts:
+
+<table>
+<thead>
+<tr><th>Code</th><th>Why it isn't checked</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```go
+s.Call("report", run).Cron("0 0 29 2 *")
+```
+
+</td>
+<td>February 29 comes each leap year.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Call("report", run).Cron("0 0 30 2 MON")
+```
+
+</td>
+<td>With a day of the week too, either day will do, so the task runs on the Mondays of February.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Exec("/opt/My App/bin/tool")
+```
+
+</td>
+<td>This may be the path of a program. A line whose first word has a path is never reported.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Exec("My Tool.exe", "--all")
+```
+
+</td>
+<td>A program's name may hold a space.</td>
+</tr>
+</tbody>
+</table>
+
+The cases are in [`never`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/never/never.go) and [`commandline`](https://github.com/mpyw/laravel-go-lint/blob/main/testdata/schedule/commandline/commandline.go).
+
 ## What is still planned
 
 - `process.Run` or `Start` given a whole command line as the program
-- A schedule whose fields never match a day, such as February 30
-- `laravel.Once` or `OnceFor` built and called in one expression
 
 The plan is in [mpyw/laravel-go-lint#13](https://github.com/mpyw/laravel-go-lint/issues/13), which lists every planned check, in order of value.

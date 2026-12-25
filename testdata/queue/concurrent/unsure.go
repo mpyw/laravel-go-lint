@@ -169,7 +169,7 @@ func (w Odd) Handle(run *workflow.Run) error {
 	{
 		run.Go("g", count)
 		defer run.Sleep(0)
-		go run.Sleep(0)
+		go run.NewToken[string]()
 	}
 	// Any other expression starts no task.
 	{

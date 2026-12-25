@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 323 |
+| Oracle | 329 |
 | Test | 128 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 516 |
+| Total | 522 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -319,6 +319,8 @@ T32 to T34 are of the functions of `go.laravel.com/task`, which panic for their 
 | T32 | A report on a call of `task.Map`, `task.Each`, or `task.First` is the panic the call makes each time it runs, whatever its other arguments are: a constant limit below 1, or no functions. The check is the first statement of each function (`task/task.go:183`, `:220`, `:241`), so an empty list of items or a nil context doesn't come before it. As I2 says, a report assumes that the run reaches the call, and it doesn't look for a `recover`. | Oracle | `task/task.go` (`Calls`, one call for each case; `unreached`, a call that never runs and one whose panic is recovered, is analysistest only). `TestMessagesAreTheFrameworks` holds that the check comes first. Controls "a limit of zero passes", "First given a function is reported", "a task call's want isn't what the framework says". |
 | T33 | The analyzer reads a call that names the function of `go.laravel.com/task`: with its type arguments or without, in parentheses, or with the package under another name or a dot import. It leaves out a function of the same name in another package named `task`, the package's other functions, and a call through a variable. It is silent on a limit that isn't a constant, on `First` given anything after its context, a slice with `...` included, and on a call whose arguments are one call of several results. | Oracle | `task/imports.go`, `task/task.go`, `task/unsure.go` (analysistest only: the framework panics). Controls "a limit it can't read is zero", "the limit of Map isn't read", "the limit of Each isn't read", "Run is read as First", "the functions of any package named task are read", "a call of several results is read as the arguments of a task call", "a task call through a variable has a callee", "a limit is reported at its call". |
 | T34 | The analyzer's words for these calls, the condition each is for, and the place of the limit among the arguments are the framework's. | Test | `TestMessagesAreTheFrameworks` parses the framework's source. Control "the analyzer's words of a limit differ from the framework's". |
+| T35 | A report that a task never runs means that `Check` accepts it and that its expression matches no minute of any year. The day of the month and the month must both match, unless both the day of the month and the day of the week are restricted, when either does (`schedule/cron.go:163-170`). Every day of every month, February 29 included, falls on each day of the week in some year, and `L` is a day of every month. So it is so exactly when the day of the week is `*` and no month that the expression names has the first day that it names. The analyzer is silent on a name, a field, or a kind check that it can't tell, on a call that may have failed, and on a parse that panics. The words are ours, since the framework says nothing until `schedule:list`. | Oracle | `TestATaskOfADayThatNoYearHasNeverRuns` lists each case of `testdata/schedule/never/never.go`. Controls "a day with a day of the week never comes", "the last day is a day that no month has", "February never has a day 29", "the first day named is the only one", "only the first month of a range is looked at", "a month's step is ignored", "a stepped month stops at its first value", "a star of months names none", "a task with a name it can't read never runs", "a task that may have failed never runs", "a task whose kind check may fail never runs", "a field it can't read names no day", "a parse that panics is a day that never comes", "a day that never comes is reported at the constructor". |
+| T36 | A report on a program of `Schedule.Exec` means that no run of the task starts it: `exec.Command` takes the whole line as the name of one program (`schedule/schedule.go:169-174`, `schedule/run.go:451`). A name may hold a space, such as `My Tool.exe`, and `exec.Command` finds it in `PATH`. So a line of several words is one only when its first word has no path separator, and it starts with an interpreter and its script, with a tool of a short list, such as `git`, or with a variable, or an option follows, or it holds a pipe, a redirect, a `"`, a `*`, or an `&&`. Any other line may be the name or the path of a program. A fix is given only for a line that no shell would read another way, and whose program is certain to be its first word. The words are ours. | Oracle | `TestAProgramThatIsACommandLineNeverStarts` runs each case of `testdata/schedule/commandline/commandline.go`. Controls "a method expression of Exec is read from its receiver", "a method expression of Exec without a program has one", "any program of Exec is a command line", "a first word with a path is a program's", "an interpreter is given any file", "an interpreter's script is a program's name", "an option after a word is part of a name", "a number after a dash is an option", "any word is an option", "a dash alone is an option", "a line with a quote has a fix", "a variable of the environment is a program", "a pipe is an argument", "a pipe with arguments is given to Shell", "the other arguments are left out of the fix", "a program of one word is a command line", "a tool with a command is a program's name", "a pipe is part of a name", "an && is part of a name", "an & makes a command line", "a variable before a program is an argument", "a line with a semicolon has a fix", "a program whose name may hold a space has a fix", "a tool's command has no fix", "a program before an option may hold a space", "a program before a path may hold a space". |
 
 ## U. Authentication
 
@@ -567,6 +569,7 @@ The queue area, `go.laravel.com/queue`. The `queuejob` analyzer reports a job th
 | J25 | There is no report when something may have waited for the task: when its variable is named between the two, in a loop around the operation, or in the operation's arguments, or was there before the task, so that a function may hold it. Nor is there one on an operation in a function literal, a `go`, or a `defer`, after a label, which a `goto` may get to, or on a sleep with an option, which may name it, also one from a call that gives all the arguments. Nor is there when the run is another variable, when the name of the workflow isn't known, as for a type that another one of the package embeds, or outside `Handle`, whose helpers don't tell which workflow runs them. | Oracle | The cases of `concurrent/concurrent.go` without a want. `concurrent/unsure.go` (analysistest only). Controls "a sleep with an option has no name", "a task that was waited for is outstanding", "a loop waits for no task in the pass before", "a function that is called at once waits for no task", "a function literal sleeps where it is written", "a deferred sleep runs where it is written", "a goto starts the task that it jumps over", "the time of a sleep waits for no task", "another variable holds the same run", "a workflow has the name that only its pointer gives", "a job sleeps as a workflow does", "any method of a workflow is its Handle", "a variable from before holds no task", "a task beside another value is read", "any operation of a run starts a task", "a call that gives a sleep its arguments gives no name", "a workflow has the name of the type that it embeds". |
 | J31 | A report on a `Backoff` or a `MaxErrors` means that the option changes nothing for a job with the options that the method returns there. They have no `Tries` above 1 and no `RetryFor`, as in J16. On the first error, `outOfRetries` (`queue/worker.go:259`) is true whatever `MaxErrors` says, and the worker reads the wait only when it isn't (`:221`). `withinRetryFor` reads it too, but only for a `RetryFor` above zero (`queue/attempt.go:283`). A release has a delay of its own. A worker reads the options once in each run, from the job, so another `return` of the method doesn't matter. A method that a report on a release (J16) says to change has none of its own, since the fix is the same. | Oracle | `TestAJobWithASingleTryIgnoresTheseOptions` runs a worker on each case of `unread/unread.go`, which fails. One with a want runs once, and one without again. Controls "options that a single try ignores have no want", "options that a job reads have a want". |
 | J32 | There is no report on a literal that isn't what a `JobOptions` method returns, on one with a `Tries` or a `RetryFor` that isn't constant, on a `Backoff` that is `nil` or empty, on a `MaxErrors` of 1, or on a method that its package calls itself, which may add the tries, as for a type that embeds the job. Nor is there in a test. | Test | `unread/unsure.go` and `unread/unread_test.go`. Controls "the options of a test's job are reported", "options that the package changes itself are reported", "a JobOptions method may have two results", "a JobOptions method may return anything", "a function called JobOptions gives the options of a job", "any method gives the options of a job", "a function in JobOptions returns the options of the job", "each return of JobOptions has a value", "options in parentheses aren't read", "options of several tries are reported", "an empty Backoff is reported", "a nil Backoff is reported", "the literal of an empty Backoff is reported", "a MaxErrors of one is reported", "the options of a job that releases itself have a report of their own", "a MaxErrors that isn't constant is read". |
+| J33 | A report on an operation of a run in a `go` statement, or in the function literal of `(*sync.WaitGroup).Go`, means that a run whose operation is to be tried or to end later is completed without it. The operation marks the run as suspended, and ends its goroutine alone (`workflow/run.go:890-898`). The next operation that `Handle` reaches ends `Handle` too (`:841-844`), and so does the `Wait` of a task that suspended (`:575-577`). The run is then taken up again, and is right. A `Handle` that returns completes the run, suspended or not (`workflow/advance.go:138-160`). So there is a report only in the `Handle` of a workflow, when every use of the run, and of its inboxes and tasks, is a call of its method, none of them deferred or in a function that anything may call, and `Handle` has none after the goroutine starts, or in a loop around it. There is none for a step that may have a single try, for a `Handle` with a `goto`, for one that its package calls, or on a method that the goroutine calls. A `Handle` that only another package calls isn't seen. The words are ours, since the framework says nothing. | Oracle | `TestAnOperationOfAGoStatementIsNotTriedAgain` runs each workflow of `testdata/queue/abandoned/abandoned.go`. Controls "a step on another goroutine suspends the run", "a step without a value on another goroutine suspends the run", "a sleep on another goroutine suspends the run", "a sleep until a time on another goroutine suspends the run", "a wait on another goroutine suspends the run", "a wait with a timeout on another goroutine suspends the run", "a read of an inbox on another goroutine suspends the run", "a read of an inbox with a timeout on another goroutine suspends the run", "a wait for a task on another goroutine suspends the run", "a literal in a goroutine runs on it", "an operation that go starts itself runs in Handle", "a WaitGroup runs its function in Handle", "a Handle that goes on with the run leaves an operation", "a loop never comes back to what is before", "a loop of Handle runs on another goroutine", "a deferred operation is reached where it stands", "a goto goes nowhere", "any label is a goto's", "a function that is given the run does nothing with it", "a type argument hides an operation", "a task in a list is dropped", "a task that is dropped may be anywhere", "an inbox beside another value is held alone", "an inbox in a variable of before is dropped", "a dropped task has a variable", "a call that gives a step its arguments has options", "a list of options is a call", "an option of a variable has a name", "a step with a backoff is tried once", "a step with a timeout is tried once", "a step that is tried once suspends the run", "a wait for a task that is tried once suspends the run", "a function that Handle calls runs on another goroutine", "any function starts a goroutine", "a function in a variable has a name", "a function in parentheses is no goroutine's", "a function named Handle is a method", "any method is a Handle", "any Handle is a workflow's", "a Handle that another calls ends the run". |
 | J26 | A report on a chain or a batch is the error of the queue for it, without its `queue: ` prefix: that of `links` for a chain among the steps of another (`queue/chain.go:146`), also for what a running job adds, that of `build` for a batch that is a member of another, or a step of a chain that is (`queue/batch.go:234`), that of `continueChain` for a batch that a job adds to its own (`queue/worker.go:537`), and that of `definitionOf` for either as a job (`queue/queue.go:652`), which no list can have. `Dispatch` returns it. `Attempt.add` keeps it until `Handle` has returned (`queue/attempt.go:198`, `queue/worker.go:466`), so the job fails after its work is done. | Oracle | `enclosed/enclosed.go`: each of the `Cases` runs in a job of a batch, `Merge` in a batch with its tables, and each of the `Plans` when it is due. Controls "a chain in a batch holds a chain", "a chain that a job adds is a member of a batch", "a batch in a chain is in the batch around that", "a chain that is refused has no want", "a batch that is added to a batch has other words", "a scheduled chain has no want". |
 | J27 | There is no report on a batch in a chain unless the chain is written out as a member of a batch, on a batch that a running job adds to its chain, since the job may be in no batch, on a slice, which may be empty, on a value of an interface type, or on one that is listed, which the boot refuses in other words (`queue/job.go:335`). A hint to give the jobs in place of the chain or the batch is there only for a call of `NewChain` or `NewBatch` itself: one that is changed after may have a queue, a delay, or callbacks, which its jobs alone lack. | Test | `enclosed/unsure.go`. Controls "a batch that is added to a chain is in a batch", "a job that adds a batch to its chain is in a batch", "a listed chain is dispatched", "a chain with settings is told to add its first job", "a chain with a queue of its own is its jobs", "a slice of batches holds one", "a chain that is dispatched on a queue is told to dispatch itself". |
 | J28 | A report on `workflow.CurrentStep` is its panic (`workflow/run.go:435`): only the context that `attempt` makes for a step holds what it reads (`:338`), and a `*workflow.Run` is the context around it. The hint names the parameter of the function literal that the call is in, when that is the work of a step, and the name stands for the step's context there. | Oracle | `TestCurrentStepNeedsAStep` runs each case of `instep/instep.go`. Controls "the step of a context is a run's", "any function that gets a function runs a step", "the context of a step that is assigned is the step's", "the work of any call has a parameter", "a step that asks the run has no want". |
@@ -617,6 +620,9 @@ The application area, `go.laravel.com`, `go.laravel.com/console`, `log`, and `tr
 | M17 | A report of `keyvalue` means that the framework gives the argument the key `!BADKEY`. `log.With` leaves the arguments to `slog.Group` (`log/log.go:42`), and `tracing.Start` reads them in the same way (`tracing/tracing.go:57-78`), but only in an application that exports traces. A `string` takes the argument after it as its value, whatever it is, and a `slog.Attr`, or for `tracing.Start` an `attribute.KeyValue`, stands alone. Any other argument in the place of a key gets `!BADKEY`, one of a type defined as a string included, and so does a `string` that is the last. In the values of `log.With`, a second `!BADKEY` replaces the first (`internal/values/values.go:85`), so that one is lost, and `slog.Group` leaves out an empty `[]slog.Attr`, so none is left. The report is on the first of a call, since the others may be the values of the keys that are missing. | Oracle | `TestAWrongPairHasNoKey` gives each case of `paired/paired.go` to a context, and reads its log values or its span's attributes. `TestWalksAreTheFrameworks` compares the source. Controls "a key without a value has one", "an attribute is no key with its value", "log.With takes an attribute of OpenTelemetry", "a wrong pair has no want", "a fix leaves a !BADKEY", "the framework's reading of pairs has changed". |
 | M18 | The report says what to write only when one reading is left. A `string` without a value has no fix: it may be a key that lacks its value, or a value that lacks its key. An `attribute.Key` is a key, and `string(...)` around it gives the key to the argument after it. So the report says that only when this argument is a value for certain, not a constant text, a key, an attribute, a slice, or an interface that may hold one, and when no argument after it is wrong. A `[]any` that is the only argument holds the pairs, unless it is written in the call, where `...` may spread values without keys. | Oracle | `paired/paired.go`, whose cases marked as the fix have no `!BADKEY`. Controls "a key without a value is converted", "a text after a key is its value", "an attribute after a key is its value", "a slice after a key is its value", "an any after a key is its value", "a key is converted before a wrong pair", "a list written in the call is spread", "a slice beside others is spread", "any slice can be spread". |
 | M19 | The functions are all those that the framework exports and that hand their last parameter, a `...any`, on to `log/slog` or to `parseAttrs`, but for `(*web.Kernel).Report` (MR428). There is no report after an argument whose value may be a string or an attribute, such as an `any`, a `fmt.Stringer`, or one of a type parameter, on a slice given as `args...`, on one call that gives several arguments, or on a call through a variable. | Test | `TestTakersAreTheFrameworks`. `paired/unsure.go`. Controls "a function that takes pairs isn't read", "an argument in an interface is no key", "an error may hold a key", "a slice that is spread is an argument", "one call that gives a trace's arguments has pairs", "a With in a variable has a callee", "the With of any type takes pairs", "a nil has a type". |
+| M20 | A report of `oncevalue` means that the value is computed by every call: `Once` and `OnceFor` make an id for each function that they return (`once.go:34-43`, `:53-58`), and the value is kept under it. One that is called where it is made is called once. The report gives no fix. A package variable can't hold a function that uses a variable of the function around it, and it gives the first value of a unit of work to every later call, whatever user `auth.WithUser` put in its context (`auth/auth.go:198`). A test file has no report. The words are ours. | Oracle | `TestAValueOfOnceCalledWhereItIsMadeIsNotShared` asks twice for the value of each case of `memo/memo.go`. Controls "a test's memo is thrown away", "any function that a call returns is a memo", "a function held in a field is a memo's maker", "OnceFor makes no memo". |
+| M21 | A report of `sharedwrite` means that a request changes what every request reads: the one `Config` of the application (`config/config.go:34-35`), or a flag of a package variable, which `Before` and `ForGuests` write (`feature/feature.go:119-132`). A function with a `*web.Request` parameter serves a request. No other code is reported, since it may run before the application starts. The `Config` is that of `config.From` of the request, or of an `App` that a parameter, a field, or a package variable holds, since a handler may make an application of its own. There is no report on a copy, or through a variable that holds the pointer. There is no fix for a value, a key, or a hook that uses a variable of the function, which no code before the start has. A test file has no report. The words are ours. | Oracle | `TestAWriteOfARequestIsSeenByTheNext` serves a request with each case of `writing/writing.go`. Controls "a write before the application starts is a request's", "a test's write is a request's", "a function literal serves no request", "a request of net/http is web's", "a request under an alias is none", "a counter of the Config is its own", "an element of the Config is a copy", "a Config behind a pointer is a copy", "the application's Config is a request's own", "the context's Config is a request's own", "a call through a variable has a name", "Before of a flag writes nothing", "ForGuests of a flag writes nothing", "a local flag is shared", "an alias of a flag's type is a variable", "any call that gives a flag gives a shared one", "a handler's own application is every request's", "a parameter that changes is what was given", "the parameters around a handler are its own", "a request of a handler that a function gives is another", "a parameter of any function is what a request shares", "a field holds an application of its own", "a package variable holds an application of its own", "a type is a variable that lasts", "the context of a request is another's", "any method of what lasts gives the request's context", "a context that is made of an argument is the request's", "a value of a request is known before the start", "a key of a request is known before the start", "a hook of a request is known where the flag is defined", "a value's own variable is the function's", "a field of a package variable is the function's", "the name of a package is the function's". |
+| M22 | A report of `consolemarkup` means that `Markup` prints the tag: it takes a tag whose attributes are each `fg`, `bg`, or `options` with a value that it knows, each key once (`console/markup.go:164-197`). A report is on a tag that is meant as one: a style of Laravel's console, or a tag with a key of `Markup`'s and no value in capitals or dots alone, that is closed. A `</>` closes the last tag that is open, known or not, as `render` pairs them (`:116-135`), and a closing tag of a tag's own name, such as `</info>`, closes it too. Only a constant text is read. The words are ours. | Oracle | `TestAnUnknownTagIsPrinted` prints each text of `marked/marked.go`, and `TestTheGrammarIsTheFrameworks` compares the names that a tag may hold with the framework's source. Controls "Markup has a style called info", "a style's own closing tag closes nothing", "an empty closing tag closes no style", "an escaped tag is read", "a tag without an end is read", "a tag inside a tag is read", "any tag is meant as a style", "Markup takes no tag", "a key may be given twice", "the attribute that is named is one that Markup knows", "bg and options are no keys", "any color is one", "any option is one", "an ANSI color is none", "a short hex color is none", "a hex color of any length is one", "a hex color may hold any letter", "any family is in the palette", "any shade is in the palette", "a color without a dash has a shade", "Line reads markup", "a </> closes the first tag", "a tag that is closed stays open", "a </> alone closes a tag", "a closing tag of another name opens nothing", "any closing tag is a tag's own", "the last tag is reported", "a tag that Markup knows takes a report back", "a color for the reader to choose is a mistake", "a word without a value is one to choose", "the framework's options differ from the analyzer's". |
 
 ## X. Application context
 
@@ -4618,6 +4624,154 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a comparison of another value finds nil |
 | a comparison of two values finds nil |
 | web.Fail in a test is reported |
+| a day with a day of the week never comes |
+| the last day is a day that no month has |
+| February never has a day 29 |
+| the first day named is the only one |
+| only the first month of a range is looked at |
+| a month's step is ignored |
+| a stepped month stops at its first value |
+| a star of months names none |
+| a task with a name it can't read never runs |
+| a task that may have failed never runs |
+| a task whose kind check may fail never runs |
+| a field it can't read names no day |
+| a parse that panics is a day that never comes |
+| a day that never comes is reported at the constructor |
+| a method expression of Exec is read from its receiver |
+| a method expression of Exec without a program has one |
+| any program of Exec is a command line |
+| a first word with a path is a program's |
+| an interpreter is given any file |
+| an interpreter's script is a program's name |
+| an option after a word is part of a name |
+| a number after a dash is an option |
+| any word is an option |
+| a dash alone is an option |
+| a line with a quote has a fix |
+| a variable of the environment is a program |
+| a pipe is an argument |
+| a pipe with arguments is given to Shell |
+| the other arguments are left out of the fix |
+| a program of one word is a command line |
+| a tool with a command is a program's name |
+| a pipe is part of a name |
+| an && is part of a name |
+| an & makes a command line |
+| a variable before a program is an argument |
+| a line with a semicolon has a fix |
+| a program whose name may hold a space has a fix |
+| a tool's command has no fix |
+| a program before an option may hold a space |
+| a program before a path may hold a space |
+| a step on another goroutine suspends the run |
+| a step without a value on another goroutine suspends the run |
+| a sleep on another goroutine suspends the run |
+| a sleep until a time on another goroutine suspends the run |
+| a wait on another goroutine suspends the run |
+| a wait with a timeout on another goroutine suspends the run |
+| a read of an inbox on another goroutine suspends the run |
+| a read of an inbox with a timeout on another goroutine suspends the run |
+| a wait for a task on another goroutine suspends the run |
+| a literal in a goroutine runs on it |
+| an operation that go starts itself runs in Handle |
+| a WaitGroup runs its function in Handle |
+| a Handle that goes on with the run leaves an operation |
+| a loop never comes back to what is before |
+| a loop of Handle runs on another goroutine |
+| a deferred operation is reached where it stands |
+| a goto goes nowhere |
+| any label is a goto's |
+| a function that is given the run does nothing with it |
+| a type argument hides an operation |
+| a task in a list is dropped |
+| a task that is dropped may be anywhere |
+| an inbox beside another value is held alone |
+| an inbox in a variable of before is dropped |
+| a dropped task has a variable |
+| a call that gives a step its arguments has options |
+| a list of options is a call |
+| an option of a variable has a name |
+| a step with a backoff is tried once |
+| a step with a timeout is tried once |
+| a step that is tried once suspends the run |
+| a wait for a task that is tried once suspends the run |
+| a function that Handle calls runs on another goroutine |
+| any function starts a goroutine |
+| a function in a variable has a name |
+| a function in parentheses is no goroutine's |
+| a function named Handle is a method |
+| any method is a Handle |
+| any Handle is a workflow's |
+| a Handle that another calls ends the run |
+| a test's memo is thrown away |
+| any function that a call returns is a memo |
+| a function held in a field is a memo's maker |
+| OnceFor makes no memo |
+| a write before the application starts is a request's |
+| a test's write is a request's |
+| a function literal serves no request |
+| a request of net/http is web's |
+| a request under an alias is none |
+| a counter of the Config is its own |
+| an element of the Config is a copy |
+| a Config behind a pointer is a copy |
+| the application's Config is a request's own |
+| the context's Config is a request's own |
+| a call through a variable has a name |
+| Before of a flag writes nothing |
+| ForGuests of a flag writes nothing |
+| a local flag is shared |
+| an alias of a flag's type is a variable |
+| any call that gives a flag gives a shared one |
+| a handler's own application is every request's |
+| a parameter that changes is what was given |
+| the parameters around a handler are its own |
+| a request of a handler that a function gives is another |
+| a parameter of any function is what a request shares |
+| a field holds an application of its own |
+| a package variable holds an application of its own |
+| a type is a variable that lasts |
+| the context of a request is another's |
+| any method of what lasts gives the request's context |
+| a context that is made of an argument is the request's |
+| a value of a request is known before the start |
+| a key of a request is known before the start |
+| a hook of a request is known where the flag is defined |
+| a value's own variable is the function's |
+| a field of a package variable is the function's |
+| the name of a package is the function's |
+| Markup has a style called info |
+| a style's own closing tag closes nothing |
+| an empty closing tag closes no style |
+| an escaped tag is read |
+| a tag without an end is read |
+| a tag inside a tag is read |
+| any tag is meant as a style |
+| Markup takes no tag |
+| a key may be given twice |
+| the attribute that is named is one that Markup knows |
+| bg and options are no keys |
+| any color is one |
+| any option is one |
+| an ANSI color is none |
+| a short hex color is none |
+| a hex color of any length is one |
+| a hex color may hold any letter |
+| any family is in the palette |
+| any shade is in the palette |
+| a color without a dash has a shade |
+| Line reads markup |
+| a </> closes the first tag |
+| a tag that is closed stays open |
+| a </> alone closes a tag |
+| a closing tag of another name opens nothing |
+| any closing tag is a tag's own |
+| the last tag is reported |
+| a tag that Markup knows takes a report back |
+| a color for the reader to choose is a mistake |
+| a word without a value is one to choose |
+| the framework's options differ from the analyzer's |
 
 ## Missed reports still open
 
