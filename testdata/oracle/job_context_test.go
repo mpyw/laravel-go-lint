@@ -1,0 +1,142 @@
+package oracle_test
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"testing"
+
+	"go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/queue"
+
+	"example.com/app/queue/debounced"
+	"example.com/app/queue/userless"
+)
+
+// The cases below are queuejob's, which reports them in words of ours, since the
+// framework says nothing.
+
+// TestADebouncedJobWithoutItsIDRemovesAnother dispatches each job of package debounced
+// for two records, and runs the queue. When its JobOptions has a want, only the second
+// record may run, and both when it has none.
+func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
+	config := appConfig()
+	config.Queue.Default = "database"
+	app, err := laravel.New(laravel.Options{
+		Config:  config,
+		Drivers: []db.Driver{sqlite.Driver},
+		Jobs:    []any{debounced.Reindex{}, &debounced.Refresh{}, debounced.Publish{}, debounced.Summarize{}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = app.Close() }()
+	ctx := app.Context(context.Background())
+	conn := db.From(ctx)
+	if err := queue.CreateTables(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range []string{
+		"create table posts (id integer primary key, title text)",
+		"insert into posts values (1, 'a'), (2, 'b')",
+	} {
+		if _, err := conn.Exec(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	worker, err := queue.From(ctx).Worker("database")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name    string
+		options any
+		job     func(id int64) any
+	}{
+		{"Reindex", debounced.Reindex.JobOptions, func(id int64) any { return debounced.Reindex{PostID: id} }},
+		{"Refresh", (*debounced.Refresh).JobOptions, func(id int64) any { return &debounced.Refresh{ID: fmt.Sprint(id)} }},
+		{"Publish", debounced.Publish.JobOptions, func(id int64) any { return debounced.Publish{Post: &debounced.Post{ID: id}} }},
+		{"Summarize", debounced.Summarize.JobOptions, func(id int64) any { return debounced.Summarize{PostID: id} }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			file, line := placeOf(c.options)
+			want := []string{"1", "2"}
+			if len(wantsWithin(t, file, line)) > 0 {
+				want = []string{"2"}
+			}
+			debounced.Ran = nil
+			for _, id := range []int64{1, 2} {
+				if _, err := queue.Dispatch(ctx, c.job(id)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			// The waits are over.
+			if _, err := conn.Exec(ctx, "update jobs set available_at = '2000-01-01 00:00:00'"); err != nil {
+				t.Fatal(err)
+			}
+			for {
+				job, err := worker.Reserve(ctx, []string{"default", "low"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if job == nil {
+					break
+				}
+				processed, err := worker.Process(ctx, job)
+				if err != nil || processed.Err != nil {
+					t.Fatal(err, processed.Err)
+				}
+			}
+			slices.Sort(debounced.Ran)
+			if !slices.Equal(debounced.Ran, want) {
+				t.Errorf("the job runs for %q, not %q", debounced.Ran, want)
+			}
+		})
+	}
+}
+
+// TestAJobHasNoUser dispatches the jobs of package userless that read the user, as one
+// who is logged in, on the sync connection and with DispatchSync. Each read with a want
+// must give none. Note fails, so that its Failed runs too.
+func TestAJobHasNoUser(t *testing.T) {
+	for _, c := range []struct {
+		job   any
+		reads []any
+		fails bool
+	}{
+		{userless.Note{}, []any{userless.Note.Handle, userless.Note.Failed}, true},
+		{&userless.Draft{}, []any{(*userless.Draft).Handle}, false},
+		{userless.Audit{}, []any{userless.Audit.Handle}, false},
+	} {
+		t.Run(fmt.Sprintf("%T", c.job), func(t *testing.T) {
+			for _, read := range c.reads {
+				file, line := placeOf(read)
+				if len(wantsWithin(t, file, line)) == 0 {
+					t.Fatal("the method has no want")
+				}
+			}
+			app, err := queueApp(laravel.Options{Jobs: []any{c.job}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = app.Close() }()
+			ctx := auth.WithUser(app.Context(context.Background()), &userless.User{ID: 7})
+			if auth.ID(ctx) != "7" {
+				t.Fatal("the dispatcher has no user")
+			}
+			userless.Seen = nil
+			_, queued := queue.Dispatch(ctx, c.job)
+			now := queue.DispatchSync(ctx, c.job)
+			if (queued != nil) != c.fails || (now != nil) != c.fails {
+				t.Fatal(queued, now)
+			}
+			// Both connections run each method that reads.
+			if !slices.Equal(userless.Seen, make([]string, 2*len(c.reads))) {
+				t.Errorf("the job reads the users %q", userless.Seen)
+			}
+		})
+	}
+}

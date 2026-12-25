@@ -1,0 +1,214 @@
+// Package debounced holds the cases of the debounced jobs that queuejob checks. The
+// oracle dispatches each job of Cases for two records, and only the second may run
+// when it has a want.
+package debounced
+
+import (
+	"context"
+	"strconv"
+	"time"
+
+	"go.laravel.com/queue"
+)
+
+// Ran are the records that the jobs have run for.
+var Ran []string
+
+func ran(record any) error {
+	switch r := record.(type) {
+	case int64:
+		Ran = append(Ran, strconv.FormatInt(r, 10))
+	case string:
+		Ran = append(Ran, r)
+	}
+
+	return nil
+}
+
+// Post is a record.
+type Post struct {
+	ID    int64
+	Title string
+}
+
+type Reindex struct{ PostID int64 }
+
+func (j Reindex) Handle(context.Context) error { return ran(j.PostID) }
+
+func (Reindex) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: 30 * time.Second} // want `a dispatch of Reindex removes the one that still waits, also one for another PostID, since Reindex has no DebounceID: declare DebounceID\(\) string on Reindex that returns the PostID as text`
+}
+
+type Refresh struct {
+	ID    string
+	trace string
+	Skip  string `json:"-"`
+}
+
+func (j *Refresh) Handle(context.Context) error { return ran(j.ID + j.trace + j.Skip) }
+
+func (*Refresh) JobOptions() queue.Options {
+	return queue.Options{Queue: "low", DebounceFor: time.Minute, MaxWait: time.Hour} // want `a dispatch of Refresh removes the one that still waits, also one for another ID, since Refresh has no DebounceID: declare DebounceID\(\) string on Refresh that returns the ID as text`
+}
+
+type Publish struct {
+	Post *Post `queue:"model"`
+}
+
+func (j Publish) Handle(context.Context) error { return ran(j.Post.ID) }
+
+func (Publish) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute} // want `a dispatch of Publish removes the one that still waits, also one for another Post, since Publish has no DebounceID: declare DebounceID\(\) string on Publish that returns the ID of Post`
+}
+
+// Summarize has a DebounceID, so each post has its own wait.
+type Summarize struct{ PostID int64 }
+
+func (j Summarize) Handle(context.Context) error { return ran(j.PostID) }
+
+func (Summarize) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+func (j Summarize) DebounceID() string { return strconv.FormatInt(j.PostID, 10) }
+
+// Rebuild runs once for all, whoever asked.
+type Rebuild struct {
+	Kind          string
+	RequestedByID int64
+}
+
+func (j Rebuild) Handle(context.Context) error { return ran(j.Kind) }
+
+func (Rebuild) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+// RebuildBy and the next are about who asked, and nothing else.
+type RebuildBy struct{ RequestedByID int64 }
+
+func (j RebuildBy) Handle(context.Context) error { return ran(j.RequestedByID) }
+
+func (RebuildBy) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+type RebuildForActor struct{ ActorID int64 }
+
+func (j RebuildForActor) Handle(context.Context) error { return ran(j.ActorID) }
+
+func (RebuildForActor) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+type RebuildForUser struct {
+	By *Post `queue:"model"`
+}
+
+func (j RebuildForUser) Handle(context.Context) error { return ran(j.By.ID) }
+
+func (RebuildForUser) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+// Purge is about no record.
+type Purge struct{ Tag string }
+
+func (j Purge) Handle(context.Context) error { return ran(j.Tag) }
+
+func (Purge) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+// Ping has nothing to tell one dispatch from another.
+type Ping struct{}
+
+func (Ping) Handle(context.Context) error { return nil }
+
+func (Ping) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+// Index doesn't wait, or waits for a time that isn't known.
+type Index struct{ PostID int64 }
+
+func (j Index) Handle(context.Context) error { return ran(j.PostID) }
+
+// window may be zero.
+var window = time.Minute
+
+func (j Index) JobOptions() queue.Options {
+	if j.PostID > 0 {
+		return queue.Options{DebounceFor: 0, Tries: 2}
+	}
+	if j.PostID < 0 {
+		return queue.Options{DebounceFor: window}
+	}
+
+	return options(queue.Options{Tries: 2})
+}
+
+func options(o queue.Options) queue.Options { return o }
+
+// Count is about no one type that has a name of its own.
+type Count int
+
+func (Count) Handle(context.Context) error { return nil }
+
+func (Count) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+// Base is embedded in Tagged, which has a DebounceID.
+type Base struct{ PostID int64 }
+
+func (j Base) Handle(context.Context) error { return ran(j.PostID) }
+
+func (Base) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+type Tagged struct{ *Base }
+
+func (t Tagged) DebounceID() string { return strconv.FormatInt(t.PostID, 10) }
+
+// Wrapped embeds a struct, whose fields it stores too.
+type Wrapped struct {
+	Post
+	OwnerID int64
+}
+
+func (j Wrapped) Handle(context.Context) error { return ran(j.OwnerID) }
+
+func (Wrapped) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+// Settings isn't a job.
+type Settings struct{ TeamID int64 }
+
+func (Settings) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+// Sync changes the options that JobOptions gives.
+type Sync struct{ TeamID int64 }
+
+func (j Sync) Handle(context.Context) error { return ran(j.TeamID) }
+
+func (Sync) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+
+// Quiet drops the wait that JobOptions gives.
+func (j Sync) Quiet() queue.Options {
+	o := j.JobOptions()
+	o.DebounceFor = 0
+
+	return o
+}
+
+var (
+	_ = Count(0)
+	_ = Rebuild{}
+)

@@ -7,7 +7,9 @@
 // single try never runs again, and never reads the Backoff of its options. A callback
 // without the method that its place calls, such as the Catch of a chain, never runs. A
 // chain or a batch in a place that takes none, such as a chain that a running job adds
-// to its batch, fails that job after its work is done.
+// to its batch, fails that job after its work is done. A debounced job about one record
+// without a DebounceID drops the dispatches for other records, and a job reads no user
+// from its context.
 package queuejob
 
 import (
@@ -16,6 +18,7 @@ import (
 
 	"github.com/mpyw/laravel-go-lint/internal/queue/boot"
 	"github.com/mpyw/laravel-go-lint/internal/queue/callback"
+	"github.com/mpyw/laravel-go-lint/internal/queue/debounce"
 	"github.com/mpyw/laravel-go-lint/internal/queue/dispatch"
 	"github.com/mpyw/laravel-go-lint/internal/queue/handle"
 	"github.com/mpyw/laravel-go-lint/internal/queue/known"
@@ -23,14 +26,16 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/queue/optional"
 	"github.com/mpyw/laravel-go-lint/internal/queue/release"
 	"github.com/mpyw/laravel-go-lint/internal/queue/unread"
+	"github.com/mpyw/laravel-go-lint/internal/queue/userless"
 )
 
 // Analyzer reports jobs that the queue can't run or doesn't know, listed jobs that stop
 // the boot, methods of a job that the queue never calls, and releases after which it
-// never runs the job again.
+// never runs the job again. It reports debounced jobs that remove each other, and
+// reads of a user that a job doesn't have.
 var Analyzer = &analysis.Analyzer{
 	Name:     "queuejob",
-	Doc:      "report jobs that fail each time they are dispatched, since their type has no method Handle(ctx context.Context) error, as a value whose Handle has a pointer receiver, listed jobs that stop the boot, as one whose Failed method has another signature than the framework's, jobs that are dispatched as a pointer and listed as a value, or the other way round, which the application doesn't know, optional methods of a job, such as JobOptions, that the queue never calls since they have a pointer receiver or another signature than the framework's, callbacks of a chain or a batch without the method that their place calls, as a job given to a chain's Catch, which never runs, chains and batches where the queue takes none, as a chain that a running job adds to its batch, which fails the job after its work is done, and jobs that ask to run again with queue.Release and never do, since their options allow a single try",
+	Doc:      "report jobs that fail each time they are dispatched, since their type has no method Handle(ctx context.Context) error, as a value whose Handle has a pointer receiver, listed jobs that stop the boot, as one whose Failed method has another signature than the framework's, jobs that are dispatched as a pointer and listed as a value, or the other way round, which the application doesn't know, optional methods of a job, such as JobOptions, that the queue never calls since they have a pointer receiver or another signature than the framework's, callbacks of a chain or a batch without the method that their place calls, as a job given to a chain's Catch, which never runs, chains and batches where the queue takes none, as a chain that a running job adds to its batch, which fails the job after its work is done, and jobs that ask to run again with queue.Release and never do, since their options allow a single try, debounced jobs about one record without a DebounceID, whose dispatches remove each other, and auth.ID and ai.OwnerFromContext of a job's own context, which has no user",
 	URL:      "https://mpyw.github.io/laravel-go-lint/queues/#queuejob",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, boot.Analyzer, known.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
@@ -41,6 +46,8 @@ var Analyzer = &analysis.Analyzer{
 		callback.Run(pass, known.Apart(pass, dispatch.Callbacks(pass)))
 		unread.Run(pass, release.Run(pass, append(jobs, dispatch.Variables(pass)...)))
 		optional.Jobs(pass, known.Jobs(pass, jobs))
+		debounce.Run(pass)
+		userless.Run(pass, append(jobs, dispatch.Variables(pass)...))
 
 		return nil, nil
 	},
