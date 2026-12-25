@@ -4489,10 +4489,10 @@ control "a model with type arguments has a name" internal/route/pathvalue/pathva
     go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
 # Code that is right has no report, however it is written.
 control "a variable that is written later keeps its start" internal/variable/variable.go \
-    's/^\treturn found$/\treturn found \&\& false/' \
+    's/\treturn found\n/\treturn found \&\& false\n/' \
     go test -count=1 -run TestNoAnalyzerReportsAnotherForm ./internal/correct
-control "a compound assignment gives a duration without a unit" internal/infra/duration/duration.go \
-    's/len\(n\.Lhs\) == len\(n\.Rhs\) && \([^)]*\)/len(n.Lhs) == len(n.Rhs)/' \
+control "a duration that isn't a constant has no unit" internal/infra/duration/duration.go \
+    's/if value == nil \{\n\t\treturn 0/if value == nil {\n\t\treturn 1/' \
     go test -count=1 -run TestNoAnalyzerReportsAnotherForm ./internal/correct
 # The paths of routes, the routetable analyzer's first check.
 control "a space in a route's path passes" internal/route/uri/uri.go \

@@ -1,0 +1,993 @@
+// Package correct_test writes the fixtures again in forms that say the same,
+// and demands that no analyzer reports more of them than of the fixtures, and
+// that none panics. A form moves an expression into a variable, a field, a map,
+// a channel, or a function, which a compound assignment or a write of its own
+// may fill, after another value of the same type. So a check that reads the
+// value that a variable starts with, or half of what reaches a call, reports
+// code that is right.
+package correct_test
+
+import (
+	"cmp"
+	"fmt"
+	"go/ast"
+	"go/constant"
+	"go/token"
+	"go/types"
+	"maps"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/analyzers"
+	"github.com/mpyw/laravel-go-lint/backgroundctx"
+	"github.com/mpyw/laravel-go-lint/dbtransaction"
+	"github.com/mpyw/laravel-go-lint/internal/oddcode"
+	"github.com/mpyw/laravel-go-lint/internal/oddcode/once"
+	"github.com/mpyw/laravel-go-lint/internal/oddcode/rewrite"
+	"github.com/mpyw/laravel-go-lint/internal/random"
+	"github.com/mpyw/laravel-go-lint/slackaction"
+)
+
+// A site is an expression of a fixture that a form can move.
+type site struct {
+	expr ast.Expr
+	// stmt is the statement of a block that holds it, which declarations can
+	// come before, or nil.
+	stmt ast.Stmt
+}
+
+// A fixture is a package with the places that the forms change, and what the
+// analyzers say of it.
+type fixture struct {
+	rewrite *rewrite.Rewrite
+	sites   []site
+	// values are the constants of the package by the kind of their type, which
+	// a variable may start with.
+	values  map[types.BasicKind][]string
+	reports map[place]int
+	words   map[place]string
+	// broken are the lines of the functions that have a report, which aren't
+	// code that is right.
+	broken map[line]bool
+	// wrong says of each site whether its line is broken.
+	wrong []bool
+}
+
+// A place is where an analyzer reports.
+type place struct {
+	analyzer, file string
+	line           int
+}
+
+// A line is one of a file.
+type line struct {
+	file   string
+	number int
+}
+
+// An edit moves one site into a form.
+type edit struct{ site, form, value int }
+
+// A variant is the fixture of a case, and its edits.
+type variant struct {
+	fixture int
+	// wrong is for the edits of the lines that have a report. They show that
+	// the forms reach what an analyzer reads, since its report goes with some.
+	// A report may move then, so only a case without them may have no new one.
+	wrong bool
+	edits []edit
+}
+
+// A form writes the value of an expression in another way. old is a value that
+// the variable holds first. It gives the statements that go before the
+// expression's, and what stands where the expression stood.
+type form struct {
+	name string
+	// stmt is for a form that needs statements before the expression's.
+	stmt bool
+	// kinds are the types that it is for: all, when 0.
+	info types.BasicInfo
+	// write gives text in which $v is a name of this site, $T the type, $e the
+	// expression, and $o the old value.
+	before, after string
+	// compound is for a form that changes a number where it is, by nothing: a
+	// field of a literal, or what an assignment assigns.
+	compound string
+}
+
+var forms = []form{
+	{name: "parentheses", after: "($e)"},
+	{name: "a generic function", after: "odd($e)"},
+	{name: "a function that is called at once", after: "func() $T { return $e }()"},
+	{name: "a map", after: "map[int]$T{0: $e}[0]"},
+	{name: "a field", after: "(struct{ F $T }{$e}).F"},
+	{name: "a conversion", after: "($T)($e)"},
+	{name: "a parameter", after: "func($vP $T) $T { return $vP }($e)"},
+	{name: "a variable", stmt: true, before: "var $v $T = $e; ", after: "$v"},
+	{name: "a later assignment", stmt: true, before: "var $v $T; $v = $e; ", after: "$v"},
+	{name: "an assignment over another value", stmt: true, before: "var $v $T = $o; $v = $e; ", after: "$v"},
+	{name: "one of several assignments", stmt: true, before: "var $v $T = $o; var $vN int; $v, $vN = $e, $vN; ", after: "$v"},
+	{name: "two values of a map", stmt: true, before: "$vM := map[int]$T{0: $e}; var $v $T = $o; var $vB bool; $v, $vB = $vM[0]; _ = $vB; ", after: "$v"},
+	{name: "two values of an assertion", stmt: true, before: "var $vA any = $e; var $v $T = $o; var $vB bool; $v, $vB = $vA.($T); _ = $vB; ", after: "$v"},
+	{name: "two values of a channel", stmt: true, before: "$vC := make(chan $T, 1); $vC <- $e; var $v $T = $o; var $vB bool; $v, $vB = <-$vC; _ = $vB; ", after: "$v"},
+	{name: "a write through a pointer", stmt: true, before: "var $v $T = $o; $vP := &$v; *$vP = $e; ", after: "$v"},
+	{name: "a write of a function", stmt: true, before: "var $v $T = $o; func() { $v = $e }(); ", after: "$v"},
+	{name: "a range", stmt: true, before: "var $v $T = $o; for _, $v = range []$T{$e} { }; ", after: "$v"},
+	{name: "a select", stmt: true, before: "$vC := make(chan $T, 1); $vC <- $e; var $v $T = $o; select { case $v = <-$vC: }; ", after: "$v"},
+	{name: "a variable of an alias", stmt: true, before: "type $vA = $T; var $v $vA = $e; ", after: "$v"},
+	{name: "a named type and back", stmt: true, info: types.IsNumeric | types.IsString | types.IsBoolean, before: "type $vN $T; var $v $vN = $vN($e); ", after: "$T($v)"},
+	{name: "a switch", stmt: true, before: "var $v $T = $o; switch { default: $v = $e }; ", after: "$v"},
+	{name: "a branch", stmt: true, before: "var $v $T = $o; if len(\"\") == 0 { $v = $e }; ", after: "$v"},
+	{name: "a field that is set later", stmt: true, before: "var $vS struct{ F $T }; $vS.F = $o; $vS.F = $e; ", after: "$vS.F"},
+	{name: "a new pointer", stmt: true, before: "$vP := new($T); *$vP = $e; ", after: "*$vP"},
+	{name: "a product with 1", stmt: true, info: types.IsNumeric, before: "var $v $T = $e; $v *= 1; ", after: "$v"},
+	{name: "a sum with 0", stmt: true, info: types.IsNumeric, before: "var $v $T = $e; $v += 0; ", after: "$v"},
+	{name: "a sum from 0", stmt: true, info: types.IsNumeric, before: "var $v $T = $o; $v = 0; $v += $e; ", after: "$v"},
+	{name: "a text put together", stmt: true, info: types.IsString, before: "var $v $T = $o; $v = \"\"; $v += $e; ", after: "$v"},
+	{name: "fields of a literal that are multiplied by 1", compound: "$v.$F *= 1; ", after: "func() $T { $v := $e; $compounds; return $v }()"},
+	{name: "what is assigned, multiplied by 1", stmt: true, compound: "; $l *= 1"},
+	{name: "what is assigned, added 0 to", stmt: true, compound: "; $l += 0"},
+	{name: "a variable of the package", after: "$vG", before: "var $vG $T = $e"},
+	{name: "a variable of the package that init sets", after: "$vG", before: "var $vG $T = $o\nfunc init() { $vG = $e }"},
+}
+
+// assigns says that a form changes what a statement assigns.
+func (f form) assigns() bool { return f.stmt && f.compound != "" }
+
+// ofPackage says that a form declares what goes at the end of the file.
+func (f form) ofPackage() bool { return !f.stmt && f.before != "" }
+
+// sitesOf finds the expressions of a package that a form can move.
+func sitesOf(pkg *packages.Package) []site {
+	var sites []site
+	// A variable that is declared without a value holds nothing until
+	// something writes it, which == takes for a question of its own.
+	unset := map[types.Object]bool{}
+	for _, file := range pkg.Syntax {
+		ast.Inspect(file, func(n ast.Node) bool {
+			if spec, ok := n.(*ast.ValueSpec); ok && len(spec.Values) == 0 {
+				for _, name := range spec.Names {
+					unset[pkg.TypesInfo.Defs[name]] = true
+				}
+			}
+
+			return true
+		})
+	}
+	for _, file := range pkg.Syntax {
+		var stack []ast.Node
+		ast.Inspect(file, func(n ast.Node) bool {
+			if n == nil {
+				stack = stack[:len(stack)-1]
+				return true
+			}
+			stack = append(stack, n)
+			e, ok := n.(ast.Expr)
+			if id, isName := e.(*ast.Ident); ok && isName && unset[pkg.TypesInfo.Uses[id]] {
+				return true
+			}
+			if !ok || !movable(pkg, e, stack) || evidence(pkg, e, stack) {
+				return true
+			}
+			sites = append(sites, site{e, statementOf(stack)})
+
+			return true
+		})
+	}
+
+	return sites
+}
+
+// evidence says whether an expression is a constant that keeps an analyzer
+// silent, so that one that hides it may report. The name in a call of the urls
+// package is: admin.home, beside a route home, shows that the router of that
+// route has a prefix of names. So is what a method such as LongRunning returns:
+// one that always says false asks for what happens without it.
+func evidence(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
+	// What says nothing, such as a Backoff without waits, is what an option is
+	// without it, and a field that is set to nothing loses no value.
+	if nothing(pkg, e) {
+		return true
+	}
+	// The lifetime of a lock that is never taken is read by nobody, so
+	// durationunit leaves it alone, and can't know that of a hidden one.
+	lockType := "*go.laravel.com/cache.AtomicLock"
+	if sel, ok := e.(*ast.SelectorExpr); pkg.TypesInfo.TypeOf(e).String() == lockType ||
+		ok && pkg.TypesInfo.Selections[sel] != nil && pkg.TypesInfo.Selections[sel].Recv().String() == lockType {
+		return true
+	}
+	// A variable that starts with a struct is a copy of it, which == compares
+	// with it on purpose.
+	switch ast.Unparen(e).(type) {
+	case *ast.Ident, *ast.StarExpr:
+		_, isStruct := pkg.TypesInfo.TypeOf(e).Underlying().(*types.Struct)
+		switch up := stack[len(stack)-2].(type) {
+		case *ast.AssignStmt:
+			if isStruct && up.Tok == token.DEFINE {
+				return true
+			}
+		case *ast.ValueSpec:
+			if isStruct {
+				return true
+			}
+		}
+	}
+	// Nor does numeric report a comparison with that copy, which it knows by
+	// the name on each side.
+	if up, ok := stack[len(stack)-2].(*ast.BinaryExpr); ok && (up.Op == token.EQL || up.Op == token.NEQ) {
+		if _, isStruct := pkg.TypesInfo.TypeOf(e).Underlying().(*types.Struct); isStruct {
+			return true
+		}
+	}
+	// A later argument of inertia.Render replaces the props of an earlier one,
+	// which the analyzer then leaves alone.
+	if up, ok := stack[len(stack)-2].(*ast.CallExpr); ok && slices.Index(up.Args, e) > 1 {
+		if callee := typeutil.StaticCallee(pkg.TypesInfo, up); callee != nil && callee.FullName() == "go.laravel.com/inertia.Render" {
+			return true
+		}
+	}
+	// Several assertions of one variable name the types that it may hold, so
+	// sessionvalue reports none of them.
+	if _, ok := stack[len(stack)-2].(*ast.TypeAssertExpr); ok {
+		if _, ok := e.(*ast.Ident); ok {
+			return true
+		}
+	}
+	// A chain whose result is dropped is left alone when an earlier call of it
+	// may panic, since that call may be why it is written. Moved out of the
+	// chain, the last one is a dropped result like any other.
+	if sel, ok := stack[len(stack)-2].(*ast.SelectorExpr); ok && sel.X == e && len(stack) > 3 {
+		if assign, ok := stack[len(stack)-4].(*ast.AssignStmt); ok && types.ExprString(assign.Lhs[0]) == "_" {
+			return true
+		}
+	}
+	// The same holds for a method value in such a chain, whose call isn't known
+	// to be one that may panic.
+	if call, ok := stack[len(stack)-2].(*ast.CallExpr); ok && call.Fun == e {
+		for _, n := range stack {
+			if assign, ok := n.(*ast.AssignStmt); ok && types.ExprString(assign.Lhs[0]) == "_" {
+				return true
+			}
+		}
+	}
+	// A search with a constant condition of When isn't read at all.
+	if up, ok := stack[len(stack)-2].(*ast.CallExpr); ok && pkg.TypesInfo.Types[e].Value != nil {
+		if sel, ok := up.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "When" {
+			return true
+		}
+	}
+	// The options of an application hold its lists.
+	if t := pkg.TypesInfo.TypeOf(e).String(); t == "go.laravel.com.Options" || t == "[]any" {
+		return true
+	}
+	// What an application lists, such as Workflows, shows which form of a type
+	// it knows, so a list that is hidden leaves only the other lists.
+	if _, ok := pkg.TypesInfo.TypeOf(e).Underlying().(*types.Slice); ok {
+		switch up := stack[len(stack)-2].(type) {
+		case *ast.KeyValueExpr:
+			return true
+		case *ast.CallExpr:
+			if callee := typeutil.StaticCallee(pkg.TypesInfo, up); callee != nil && callee.Pkg().Path() == "go.laravel.com" {
+				return true
+			}
+		}
+	}
+	// An analyzer reads these methods only when they return at once.
+	for _, n := range stack {
+		if f, ok := n.(*ast.FuncDecl); ok && f.Recv != nil && slices.Contains([]string{"LongRunning", "WithTicks", "JobOptions"}, f.Name.Name) {
+			return true
+		}
+	}
+	call, ok := stack[len(stack)-2].(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	callee := typeutil.StaticCallee(pkg.TypesInfo, call)
+
+	// So is what a route or a channel is given: a handler that reads a parameter
+	// is left alone while one of its routes has it, and a channel that is
+	// shadowed while both have the callback of one name.
+	return callee != nil && (callee.Pkg().Path() == "go.laravel.com/routing" ||
+		callee.Pkg().Path() == "go.laravel.com/urls" && pkg.TypesInfo.Types[e].Value != nil)
+}
+
+// nothing says whether an expression is written out as a zero value, or as an
+// empty one.
+func nothing(pkg *packages.Package, e ast.Expr) bool {
+	tv := pkg.TypesInfo.Types[e]
+	if v := tv.Value; v != nil {
+		return v.String() == "0" || v.String() == "false" || v.String() == `""`
+	}
+	lit, ok := ast.Unparen(e).(*ast.CompositeLit)
+	if !ok {
+		return types.ExprString(e) == "nil"
+	}
+
+	return !slices.ContainsFunc(lit.Elts, func(e ast.Expr) bool {
+		if pair, ok := e.(*ast.KeyValueExpr); ok {
+			e = pair.Value
+		}
+
+		return !nothing(pkg, e)
+	})
+}
+
+// movable says whether an expression is a value that stands where another
+// expression of its type can.
+func movable(pkg *packages.Package, e ast.Expr, stack []ast.Node) bool {
+	tv, ok := pkg.TypesInfo.Types[e]
+	if !ok || !tv.IsValue() {
+		return false
+	}
+	if basic, ok := tv.Type.(*types.Basic); ok && (basic.Kind() == types.UntypedNil || basic.Kind() == types.Invalid) {
+		return false
+	}
+	if _, ok := tv.Type.(*types.Tuple); ok {
+		return false
+	}
+	if pkg.Fset.Position(e.Pos()).Line != pkg.Fset.Position(e.End()).Line {
+		return false
+	}
+	switch up := stack[len(stack)-2].(type) {
+	case *ast.CallExpr:
+		// A method value, which is called later.
+		sel, method := e.(*ast.SelectorExpr)
+
+		return e != up.Fun || method && pkg.TypesInfo.Selections[sel] != nil && pkg.TypesInfo.Selections[sel].Kind() == types.MethodVal
+	case *ast.SelectorExpr:
+		// The receiver of a method. One with a pointer method has to stay
+		// where it is, so that the method changes it.
+		sel := pkg.TypesInfo.Selections[up]
+		if sel == nil || up.X != e {
+			return false
+		}
+		if _, pointer := tv.Type.Underlying().(*types.Pointer); pointer || types.IsInterface(tv.Type) {
+			return true
+		}
+		method, ok := sel.Obj().(*types.Func)
+		if !ok {
+			return false
+		}
+		_, pointer := method.Signature().Recv().Type().(*types.Pointer)
+
+		return !pointer
+	case *ast.CompositeLit:
+		return e != up.Type
+	case *ast.KeyValueExpr:
+		return up.Value == e
+	case *ast.AssignStmt:
+		return slices.Contains(up.Rhs, e)
+	case *ast.ReturnStmt:
+		return true
+	case *ast.ValueSpec:
+		return slices.Contains(up.Values, e)
+	case *ast.TypeAssertExpr:
+		return up.X == e
+	case *ast.BinaryExpr:
+		return true
+	case *ast.IndexExpr:
+		return up.Index == e
+	case *ast.UnaryExpr:
+		return up.Op != token.AND
+	case *ast.IfStmt:
+		return up.Cond == e
+	case *ast.SwitchStmt:
+		return up.Tag == e
+	}
+
+	return false
+}
+
+// local says whether an expression uses a name that a function declares
+// outside of it.
+func local(pkg *packages.Package, e ast.Expr) bool {
+	found := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok {
+			o := pkg.TypesInfo.Uses[id]
+			found = found || o != nil && o.Parent() != nil && o.Parent() != types.Universe && o.Parent() != pkg.Types.Scope() &&
+				(o.Pos() < e.Pos() || e.End() <= o.Pos()) && !isPackageName(o)
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+func isPackageName(o types.Object) bool {
+	_, ok := o.(*types.PkgName)
+
+	return ok
+}
+
+// statementOf gives the statement of a block that runs the last node of the
+// stack once, when declarations can come before it, or nil.
+func statementOf(stack []ast.Node) ast.Stmt {
+	for i := len(stack) - 2; i > 0; i-- {
+		// What an if declares first isn't there before it.
+		if n, ok := stack[i].(*ast.IfStmt); ok && n.Init != nil {
+			return nil
+		}
+		switch n := stack[i].(type) {
+		case *ast.FuncLit, *ast.ForStmt, *ast.RangeStmt, *ast.CaseClause, *ast.CommClause:
+			return nil
+		case *ast.BinaryExpr:
+			// What is on the right of && may not run, and may not be able to.
+			if n.Op == token.LAND || n.Op == token.LOR {
+				return nil
+			}
+		case ast.Stmt:
+			switch stack[i-1].(type) {
+			case *ast.BlockStmt, *ast.CaseClause, *ast.CommClause:
+			default:
+				continue
+			}
+			switch n.(type) {
+			case *ast.ExprStmt, *ast.AssignStmt, *ast.ReturnStmt, *ast.DeferStmt, *ast.GoStmt, *ast.IfStmt, *ast.SwitchStmt:
+				return n
+			}
+
+			return nil
+		}
+	}
+
+	return nil
+}
+
+// valuesOf gives the constants of a package by the kind of their type.
+func valuesOf(pkg *packages.Package) map[types.BasicKind][]string {
+	seen := map[types.BasicKind]map[string]bool{}
+	for _, tv := range pkg.TypesInfo.Types {
+		if tv.Value == nil {
+			continue
+		}
+		basic, ok := tv.Type.Underlying().(*types.Basic)
+		if !ok {
+			continue
+		}
+		var text string
+		switch kind := kindOf(basic); tv.Value.Kind() {
+		case constant.String:
+			text = strconv.Quote(constant.StringVal(tv.Value))
+			put(seen, kind, text)
+		case constant.Int:
+			put(seen, kind, tv.Value.ExactString())
+		case constant.Bool:
+			put(seen, kind, tv.Value.String())
+		}
+	}
+	values := map[types.BasicKind][]string{}
+	for kind, texts := range seen {
+		values[kind] = slices.Sorted(maps.Keys(texts))
+	}
+
+	return values
+}
+
+func put(seen map[types.BasicKind]map[string]bool, kind types.BasicKind, text string) {
+	if seen[kind] == nil {
+		seen[kind] = map[string]bool{}
+	}
+	seen[kind][text] = true
+}
+
+// kindOf is the kind of a typed or an untyped basic type.
+func kindOf(basic *types.Basic) types.BasicKind {
+	return types.Default(basic).(*types.Basic).Kind()
+}
+
+// oldValue gives a value of the type of a site that a variable can hold first.
+func (f *fixture) oldValue(t types.Type, spelled string, n int) string {
+	if t.String() == "context.Context" {
+		return []string{"nil", "context.Background()", "context.TODO()"}[n%3]
+	}
+	if basic, ok := t.Underlying().(*types.Basic); ok {
+		values := f.values[kindOf(basic)]
+		if n%(len(values)+1) > 0 {
+			return values[n%(len(values)+1)-1]
+		}
+	}
+
+	return "*new(" + spelled + ")"
+}
+
+// apply makes the edits of a variant, and gives it, or nil when none compiles.
+func (f *fixture) apply(edits []edit) *rewrite.Variant {
+	r := f.rewrite
+	r.Restart()
+	var done []ast.Expr
+	for _, e := range edits {
+		s, form := f.sites[e.site], forms[e.form]
+		// An edit inside another would be written twice, where its statements
+		// hold the text of the other.
+		if slices.ContainsFunc(done, func(d ast.Expr) bool { return d.Pos() < s.expr.End() && s.expr.Pos() < d.End() }) {
+			continue
+		}
+		if form.stmt && (s.stmt == nil || r.Fset.Position(s.stmt.Pos()).Line != r.Fset.Position(s.expr.Pos()).Line) {
+			continue
+		}
+		t := types.Default(r.TypesInfo.TypeOf(s.expr))
+		if basic, ok := t.Underlying().(*types.Basic); form.info != 0 && (!ok || basic.Info()&form.info == 0) {
+			continue
+		}
+		var node ast.Node = s.expr
+		if form.stmt {
+			node = s.stmt
+		}
+		spelled := r.Spell(s.expr, t)
+		// At the end of the file, a name of a function stands for what the
+		// package declares, if for anything. A call would run at another time.
+		if form.ofPackage() && (local(r.Package, s.expr) || calls(s.expr)) {
+			continue
+		}
+		// A struct written again has fields of its own, which a report on one
+		// moves to.
+		if strings.Contains(spelled, "struct{") && strings.Contains(form.before+form.after, "$T") {
+			continue
+		}
+		var target ast.Expr
+		var fields []string
+		switch {
+		case form.assigns():
+			if target = assigned(r.Package, s); target == nil {
+				continue
+			}
+		case form.compound != "":
+			if fields = numbers(r.Package, s.expr); fields == nil {
+				continue
+			}
+		}
+		done = append(done, s.expr)
+		r.Begin(node)
+		old := f.oldValue(t, spelled, e.value)
+		if strings.HasPrefix(old, "context.") {
+			old = r.Spell(s.expr, t)
+			old = strings.TrimSuffix(old, "Context") + []string{"", "Background()", "TODO()"}[e.value%3]
+		}
+		text := strings.NewReplacer("$T", spelled, "$e", r.Text(s.expr), "$o", old, "$v", fmt.Sprintf("odd%d", e.site))
+		if form.assigns() {
+			r.After(s.stmt, strings.ReplaceAll(form.compound, "$l", r.Text(target)))
+			continue
+		}
+		var compounds strings.Builder
+		for _, field := range fields {
+			compounds.WriteString(text.Replace(strings.ReplaceAll(form.compound, "$F", field)))
+		}
+		after := strings.ReplaceAll(form.after, "$compounds; ", compounds.String())
+		r.Replace(s.expr, text.Replace(after))
+		switch {
+		case form.stmt:
+			r.Before(s.stmt, text.Replace(form.before))
+		case form.ofPackage():
+			r.Declare(s.expr, text.Replace(form.before))
+		}
+	}
+
+	return r.Check("forms")
+}
+
+// assigned gives what the statement of a site assigns its value to, when that
+// is a number that a compound assignment can write where it is.
+func assigned(pkg *packages.Package, s site) ast.Expr {
+	assign, ok := s.stmt.(*ast.AssignStmt)
+	if !ok || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 || assign.Rhs[0] != s.expr || types.ExprString(assign.Lhs[0]) == "_" {
+		return nil
+	}
+	t := pkg.TypesInfo.TypeOf(assign.Lhs[0])
+	if t == nil {
+		return nil
+	}
+	if basic, ok := t.Underlying().(*types.Basic); !ok || basic.Info()&types.IsNumeric == 0 {
+		return nil
+	}
+
+	return assign.Lhs[0]
+}
+
+// numbers gives the fields that a literal of a struct, or its address, sets to a
+// number.
+func numbers(pkg *packages.Package, e ast.Expr) []string {
+	if address, ok := e.(*ast.UnaryExpr); ok && address.Op == token.AND {
+		e = address.X
+	}
+	lit, ok := e.(*ast.CompositeLit)
+	if !ok {
+		return nil
+	}
+	if _, ok := pkg.TypesInfo.TypeOf(lit).Underlying().(*types.Struct); !ok {
+		return nil
+	}
+	var fields []string
+	for _, element := range lit.Elts {
+		pair, ok := element.(*ast.KeyValueExpr)
+		if !ok {
+			return nil
+		}
+		if basic, ok := pkg.TypesInfo.TypeOf(pair.Value).Underlying().(*types.Basic); ok && basic.Info()&types.IsNumeric != 0 {
+			fields = append(fields, types.ExprString(pair.Key))
+		}
+	}
+
+	return fields
+}
+
+// calls reports whether e calls anything, outside the functions that it holds.
+func calls(e ast.Expr) bool {
+	found := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		switch n.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.CallExpr:
+			found = true
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// load gives the fixtures, with what the analyzers say of each.
+func load(t *testing.T) []*fixture {
+	t.Helper()
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: "../../testdata"}, "./...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkgs = slices.DeleteFunc(pkgs, func(p *packages.Package) bool {
+		return strings.HasSuffix(p.PkgPath, "/oracle") || strings.HasSuffix(p.PkgPath, "/oddcode")
+	})
+	if packages.PrintErrors(pkgs) > 0 || len(pkgs) < 100 {
+		t.Fatalf("found %d packages of fixtures that build", len(pkgs))
+	}
+	slices.SortFunc(pkgs, func(a, b *packages.Package) int { return cmp.Compare(a.PkgPath, b.PkgPath) })
+	known := rewrite.Importer{}
+	packages.Visit(pkgs, func(p *packages.Package) bool {
+		known[p.PkgPath] = p.Types
+
+		return true
+	}, nil)
+	fixtures := make([]*fixture, len(pkgs))
+	for i, pkg := range pkgs {
+		r, err := rewrite.New(pkg, known)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fixtures[i] = &fixture{rewrite: r, sites: sitesOf(pkg), values: valuesOf(pkg)}
+	}
+	reports, words := reportsOf(t, pkgs, func(_ int, _ string, line int) int { return line }, func(_ int, p oddcode.Panic) {
+		t.Fatalf("%s panics on %s: %s", p.Analyzer, p.Pkg.Path(), p.Words)
+	})
+	for i, reports := range reports {
+		f := fixtures[i]
+		f.reports, f.words = reports, words[i]
+		f.broken = brokenLines(f.rewrite.Package, reports)
+		f.wrong = make([]bool, len(f.sites))
+		for j, s := range f.sites {
+			at := f.rewrite.Fset.Position(s.expr.Pos())
+			f.wrong[j] = f.broken[line{at.Filename, at.Line}]
+		}
+	}
+
+	return fixtures
+}
+
+// brokenLines gives the lines of each function that a report is in, and of each
+// report outside of one. What a report hides in such a function, such as the
+// next panic of the same boot, may show once a form hides the first.
+func brokenLines(pkg *packages.Package, reports map[place]int) map[line]bool {
+	broken := map[line]bool{}
+	for at := range reports {
+		broken[line{at.file, at.line}] = true
+	}
+	for _, file := range pkg.Syntax {
+		ast.Inspect(file, func(n ast.Node) bool {
+			switch n.(type) {
+			case *ast.FuncDecl, *ast.FuncLit:
+			default:
+				return true
+			}
+			from, to := pkg.Fset.Position(n.Pos()), pkg.Fset.Position(n.End())
+			// The smallest function around a report is the one that is broken.
+			for at := range reports {
+				if at.file != from.Filename || at.line < from.Line || at.line > to.Line || functionWithin(pkg, n, at) {
+					continue
+				}
+				for l := from.Line; l <= to.Line; l++ {
+					broken[line{from.Filename, l}] = true
+				}
+			}
+
+			return true
+		})
+	}
+
+	return broken
+}
+
+// functionWithin says whether a function inside n has the line of a report.
+func functionWithin(pkg *packages.Package, n ast.Node, at place) bool {
+	found := false
+	ast.Inspect(n, func(m ast.Node) bool {
+		if lit, ok := m.(*ast.FuncLit); ok && m != n {
+			found = found || pkg.Fset.Position(lit.Pos()).Line <= at.line && at.line <= pkg.Fset.Position(lit.End()).Line
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// reportsOf runs the analyzers on the packages, and gives the reports of each,
+// with what they say.
+func reportsOf(t *testing.T, pkgs []*packages.Package, home func(pkg int, file string, line int) int, panicked func(int, oddcode.Panic)) ([]map[place]int, []map[place]string) {
+	t.Helper()
+	graph, panics, err := oddcode.Analyze(checked, pkgs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := map[*types.Package]int{}
+	reports := make([]map[place]int, len(pkgs))
+	words := make([]map[place]string, len(pkgs))
+	for i, pkg := range pkgs {
+		at[pkg.Types], reports[i], words[i] = i, map[place]int{}, map[place]string{}
+	}
+	for _, p := range panics {
+		panicked(at[p.Pkg], p)
+	}
+	for _, act := range graph.Roots {
+		i := at[act.Package.Types]
+		for _, d := range act.Diagnostics {
+			pos := act.Package.Fset.Position(d.Pos)
+			key := place{act.Analyzer.Name, pos.Filename, pos.Line}
+			key.line = home(i, pos.Filename, pos.Line)
+			reports[i][key]++
+			words[i][key] += "\n" + d.Message
+		}
+	}
+
+	return reports, words
+}
+
+// causes are the causes of the reports that words holds, one for each line.
+func causes(words string) []string {
+	var all []string
+	for _, message := range strings.Split(strings.TrimPrefix(words, "\n"), "\n") {
+		if at := strings.LastIndex(message, ": "); at >= 0 {
+			message = message[:at]
+		}
+		all = append(all, varies.ReplaceAllString(message, ""))
+	}
+
+	return all
+}
+
+// countBySaid counts the causes of the reports of a package.
+func countBySaid(words map[place]string) map[string]int {
+	count := map[string]int{}
+	for at, said := range words {
+		for _, c := range causes(said) {
+			count[at.analyzer+" "+c]++
+		}
+	}
+
+	return count
+}
+
+// varies finds what a form may change of a report: the places that it names,
+// and the hint of ours.
+var varies = regexp.MustCompile(`\.go:\d+| \([^()]*(\([^()]*\))?[^()]*\)$`)
+
+// moved finds what a form declares at the end of a file.
+var moved = regexp.MustCompile(`^(?:var|func init\(\) \{) odd(\d+)G`)
+
+// read gives the analyzers the text of the variants where they read a file of
+// one, as dbtransaction does for its comments. It gives what undoes that.
+func read(written map[*types.Package]map[string]string) (undo func()) {
+	var undone []func()
+	for _, a := range checked {
+		run := a.Run
+		a.Run = func(pass *analysis.Pass) (any, error) {
+			if files, ok := written[pass.Pkg]; ok {
+				disk := pass.ReadFile
+				pass.ReadFile = func(name string) ([]byte, error) {
+					if text, ok := files[name]; ok {
+						return []byte(text), nil
+					}
+
+					return disk(name)
+				}
+			}
+
+			return run(pass)
+		}
+		undone = append(undone, func() { a.Run = run })
+	}
+
+	return func() {
+		for _, undo := range undone {
+			undo()
+		}
+	}
+}
+
+// external is dbtransaction, which is txbypass under a name of ours. It reports
+// each use of the context around a transaction, such as one that a function
+// gives back to db.Outside, so what a form says to it is for its own tests.
+// backgroundctx leaves out what dbtransaction reports, so it isn't asked
+// either where dbtransaction has a report.
+var external = dbtransaction.Analyzer.Name
+
+// ordered are the fixtures whose silence is about other routes than the one
+// that a form changes: a route that an earlier panic of the same boot hides, or
+// a handler that another of its routes gives the parameter that it reads.
+var ordered = map[string]bool{
+	"example.com/app/route/conflict routetable": true,
+	"example.com/app/route/handled routetable":  true,
+}
+
+// checked are the analyzers that the test runs.
+var checked = analyzers.All
+
+// TestNoAnalyzerReportsAnotherForm writes the fixtures in other forms, which say
+// the same, and demands no report that the fixtures don't have, and no panic.
+//
+// -rapid.seed looks at other forms.
+func TestNoAnalyzerReportsAnotherForm(t *testing.T) {
+	if !once.Runs {
+		t.Skip("coverage.sh runs the tests of odd code, without -race and the tag leanmodel")
+	}
+	fixtures := load(t)
+	made, lost, edited := map[string]int{}, map[string]int{}, map[string]int{}
+	draw := func(r random.Rand) variant {
+		v := variant{fixture: r.IntN(len(fixtures)), wrong: r.OneIn(3)}
+		f := fixtures[v.fixture]
+		for i := range f.sites {
+			if f.wrong[i] == v.wrong && r.OneIn(3) {
+				v.edits = append(v.edits, edit{i, r.IntN(len(forms)), r.IntN(64)})
+			}
+		}
+
+		return v
+	}
+	random.Batch(t, 1, 8*len(fixtures), draw, func(cases []variant, fail random.Fail) {
+		var pkgs []*packages.Package
+		var of []int
+		var variants []*rewrite.Variant
+		for i, c := range cases {
+			v := fixtures[c.fixture].apply(c.edits)
+			if v == nil {
+				continue
+			}
+			pkgs, of, variants = append(pkgs, v.Package), append(of, i), append(variants, v)
+		}
+		if len(pkgs) == 0 {
+			return
+		}
+		failed := map[int]bool{}
+		// What a form declares at the end of a file counts on the line that it
+		// was taken from.
+		home := func(at int, file string, line int) int {
+			f := fixtures[cases[of[at]].fixture]
+			lines := strings.Split(variants[at].Files[file], "\n")
+			if m := moved.FindStringSubmatch(lines[min(line, len(lines))-1]); m != nil {
+				n, err := strconv.Atoi(m[1])
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				return f.rewrite.Fset.Position(f.sites[n].expr.Pos()).Line
+			}
+
+			return line
+		}
+		written := map[*types.Package]map[string]string{}
+		for i, v := range variants {
+			written[pkgs[i].Types] = v.Files
+		}
+		defer read(written)()
+		reports, words := reportsOf(t, pkgs, home, func(at int, p oddcode.Panic) {
+			failed[at] = true
+			fail(of[at], "%s panics on %s: %s\n%s", p.Analyzer, p.Pkg.Path(), p.Words, source(variants[at]))
+		})
+		for j, got := range reports {
+			if failed[j] {
+				continue
+			}
+			f := fixtures[cases[of[j]].fixture]
+			said, now := countBySaid(f.words), countBySaid(words[j])
+			shared := false
+			for at := range f.reports {
+				shared = shared || at.analyzer == external
+			}
+			for at, n := range got {
+				// A report that moves, as that on a type that is reported once
+				// does, says what the fixture says elsewhere.
+				if !cases[of[j]].wrong && at.analyzer != external && !ordered[f.rewrite.PkgPath+" "+at.analyzer] && (!shared || at.analyzer != backgroundctx.Analyzer.Name) && !f.broken[line{at.file, at.line}] && slices.ContainsFunc(causes(words[j][at]), func(c string) bool { return now[at.analyzer+" "+c] > said[at.analyzer+" "+c] }) {
+					fail(of[j], "%s reports %d times where it reports %d times in the fixture, with %s:%s\n%s",
+						at.analyzer, n, f.reports[at], f.named(cases[of[j]].edits), words[j][at], around(variants[j], at))
+				}
+			}
+			counted := map[string]bool{}
+			for at, n := range f.reports {
+				switch {
+				case cases[of[j]].wrong:
+					lost[at.analyzer] += max(n-got[at], 0)
+				case !counted[at.analyzer]:
+					counted[at.analyzer] = true
+					edited[at.analyzer] += len(cases[of[j]].edits)
+				}
+			}
+			for _, e := range cases[of[j]].edits {
+				made[forms[e.form].name]++
+			}
+		}
+	})
+	reached := 0
+	for _, a := range checked {
+		t.Logf("%s: %d edits of correct lines of its fixtures, %d reports of wrong lines that a form hid", a.Name, edited[a.Name], lost[a.Name])
+		if lost[a.Name] > 0 {
+			reached++
+		}
+		// The fixtures of slackaction are a few lines.
+		if !t.Failed() && a.Name != slackaction.Analyzer.Name && edited[a.Name] < 10 {
+			t.Errorf("only %d edits are of correct lines of the fixtures of %s", edited[a.Name], a.Name)
+		}
+	}
+	// A form hides a report where it reaches what the analyzer reads. Those that
+	// report a declaration, such as modeltag, have nothing for a form to move.
+	if !t.Failed() && reached < 22 {
+		t.Errorf("the forms reach what only %d analyzers read", reached)
+	}
+	for _, f := range forms {
+		if !t.Failed() && made[f.name] < 50 {
+			t.Errorf("only %d edits are of the form %q", made[f.name], f.name)
+		}
+	}
+}
+
+// named names the forms of edits.
+func (f *fixture) named(edits []edit) string {
+	names := make([]string, len(edits))
+	for i, e := range edits {
+		at := f.rewrite.Fset.Position(f.sites[e.site].expr.Pos())
+		names[i] = fmt.Sprintf("%s of %s (%s:%d)", forms[e.form].name, types.ExprString(f.sites[e.site].expr), filepath.Base(at.Filename), at.Line)
+	}
+
+	return strings.Join(names, ", ")
+}
+
+// source is the source of a variant.
+func source(v *rewrite.Variant) string {
+	var all strings.Builder
+	for _, name := range slices.Sorted(maps.Keys(v.Files)) {
+		fmt.Fprintf(&all, "// %s\n%s\n", name, v.Files[name])
+	}
+
+	return all.String()
+}
+
+// around is the code around a report in a variant.
+func around(v *rewrite.Variant, at place) string {
+	lines := strings.Split(v.Files[at.file], "\n")
+	var all strings.Builder
+	fmt.Fprintf(&all, "%s:%d:\n%s", at.file, at.line, strings.Join(lines[max(at.line-3, 0):min(at.line+2, len(lines))], "\n"))
+	for _, l := range lines {
+		if moved.MatchString(l) {
+			all.WriteString("\n" + l)
+		}
+	}
+
+	return all.String()
+}

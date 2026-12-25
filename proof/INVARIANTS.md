@@ -31,10 +31,10 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | Lean | 24 |
 | Lean + diff | 39 |
 | Oracle | 310 |
-| Test | 126 |
+| Test | 127 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 501 |
+| Total | 502 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -226,6 +226,7 @@ Each link checks one step from the framework to a report.
 | I2 | A report assumes the run reaches the check. | Out of scope | It depends on values at run time: `model.Update` returns early on a zero ID. The analyzer reads no value, only the static type of an embed's value (E14, E15). |
 | I3 | Analyzers in one pass don't share Readers. | Test | `TestReadersShareNothing` (unit test): two Readers keep their own caches and constants. Each analyzer makes its own in its run (`check.go:41`, `modeltag.go:35`), tied by reading. |
 | I4 | No analyzer panics, or loops, on code that compiles. An index into the arguments, the results, or the first statement of a function is within them: one call may give all the arguments, that of a method expression gives the receiver too, and a method that the framework never calls may return anything. Code that doesn't compile reaches none of the analyzers, since none sets `RunDespiteErrors`. A panic ends `laravelgolint`, and in golangci-lint it takes the reports of every linter that runs beside it. | Test | `TestNoAnalyzerPanicsOnTheFixtures` changes every fixture package in 74 ways, such as calls of a call with several results, method expressions, and empty bodies, and `TestDocsExamplesReportWhatTheDocsSay` each example of the docs in one or two. `TestNoAnalyzerPanicsAgain` runs `oddcode/oddcode.go`, which has the smallest code of each panic that was found. Controls "the parent of a relationship is one of the arguments", "the target of Ignore is one of the arguments", "the request that a client sends is one of the arguments", "a JobOptions of any signature returns the options", "a form with a type parameter has a size", "a model with type arguments has a name". The endless pointer there has none, since its bug never returns. |
+| I5 | A line that has no report keeps none when it is written in another form that means the same: with a value that comes through a variable, a channel, a generic function, an alias, or a method value, or that a later line assigns. A form that hides what an analyzer is silent about on purpose is left out, with the reason. | Test | `TestNoAnalyzerReportsAnotherForm` (`internal/correct`) writes the fixtures in such forms at random, runs every analyzer on them, and makes a failing case small. Controls "a variable that is written later keeps its start", "a duration that isn't a constant has no unit". |
 
 ## N. Rows from the fixes and proofs
 
@@ -4339,6 +4340,8 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a request with the outer context has no want |
 | a missed query runs inside its transaction |
 | the words of txbypass need a row in SITES.md |
+| a variable that is written later keeps its start |
+| a duration that isn't a constant has no unit |
 | the parent of a relationship is one of the arguments |
 | the target of Ignore is one of the arguments |
 | the request that a client sends is one of the arguments |
