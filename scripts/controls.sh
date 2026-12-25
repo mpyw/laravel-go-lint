@@ -4053,10 +4053,10 @@ control "a function that two migrations share is read twice" internal/database/o
     's/r\.seen\[body\] \|\| //' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a function that asks for the database is read" internal/database/online/online.go \
-    's/c\.Name == "Dialect" \|\| //' \
+    's/sel\.Sel\.Name == "Dialect" \|\| //' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a function that asks for a transaction is read" internal/database/online/online.go \
-    's/ \|\| c\.Name == "InTransaction"//' \
+    's/ \|\| sel\.Sel\.Name == "InTransaction"//' \
     go test -count=1 -run TestAnalyzer ./dbmigrate
 control "a context that a migration replaces is its transaction's" internal/database/online/online.go \
     's/body, tx\) \{/body, tx) \&\& false {/' \

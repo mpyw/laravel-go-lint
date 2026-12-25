@@ -106,7 +106,7 @@ func (r reader) migration(lit *ast.CompositeLit) {
 // migration is what a report calls the function's db.Migration.
 func (r reader) function(typ *ast.FuncType, body *ast.BlockStmt, migration string) {
 	names := typ.Params.List[0].Names
-	if len(names) == 0 || r.seen[body] || r.asks(body) {
+	if len(names) == 0 || r.seen[body] || asks(body) {
 		return
 	}
 	r.seen[body] = true
@@ -144,13 +144,13 @@ func (r reader) function(typ *ast.FuncType, body *ast.BlockStmt, migration strin
 }
 
 // asks reports whether body asks a connection for its database, or whether it is
-// in a transaction, and so may build the index only where it can.
-func (r reader) asks(body *ast.BlockStmt) bool {
+// in a transaction, in a call or with a method value, and so may build the index only where it can.
+func asks(body *ast.BlockStmt) bool {
 	found := false
 	ast.Inspect(body, func(n ast.Node) bool {
-		if expr, ok := n.(*ast.CallExpr); ok {
-			c := call.Of(r.pass.TypesInfo, expr)
-			found = found || c.Name == "Dialect" || c.Name == "InTransaction"
+		// A method, called where it is or later.
+		if sel, ok := n.(*ast.SelectorExpr); ok {
+			found = found || sel.Sel.Name == "Dialect" || sel.Sel.Name == "InTransaction"
 		}
 
 		return !found

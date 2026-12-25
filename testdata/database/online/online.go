@@ -120,6 +120,13 @@ var Migrations = []db.Migration{
 		}
 		return schema.Alter(c, "posts", func(t T) { t.Index("slug") })
 	}},
+	{Name: "asks_the_database_later", Run: func(c context.Context) error {
+		dialect := db.From(c).Dialect
+		if dialect() == db.MySQL {
+			return schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() })
+		}
+		return schema.Alter(c, "posts", func(t T) { t.Index("slug") })
+	}},
 	{Name: "asks_for_a_transaction", Run: func(c context.Context) error {
 		if !db.From(c).InTransaction() {
 			return schema.Alter(c, "posts", func(t T) { t.Index("slug").Online() })
