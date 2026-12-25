@@ -57,4 +57,11 @@ var Cases = []func(r *web.Request) error{
 		}
 		return model.Update(r, stored(r), db.Values{"title": form.Title})
 	},
+	func(r *web.Request) error {
+		form, err := r.Validate[absent.Limited]()
+		if err != nil {
+			return err
+		}
+		return model.Update(r, stored(r), db.Values{"votes": form.Votes})
+	},
 }

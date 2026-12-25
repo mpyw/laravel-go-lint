@@ -135,7 +135,7 @@ func givenTo(info *types.Info, call *ast.CallExpr, stack []ast.Node) []given {
 		// A db.Values is a map, whose literal has a key for each value.
 		entry := element.(*ast.KeyValueExpr)
 		value, ok := ast.Unparen(entry.Value).(*ast.SelectorExpr)
-		if !ok || value.Sel.Name != "Value" || !sometimes(info.TypeOf(value.X)) || isBool(info.TypeOf(value)) {
+		if !ok || value.Sel.Name != "Value" || !sometimes(info.TypeOf(value.X)) || mayBeLeftOut(info.TypeOf(value)) {
 			continue
 		}
 		if root, path := chain(info, value.X); root != nil && len(path) > 0 {
@@ -170,12 +170,19 @@ func sometimes(t types.Type) bool {
 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "go.laravel.com/validation" && named.Obj().Name() == "Sometimes"
 }
 
-// isBool reports whether t is a bool. A browser sends nothing for a checkbox that isn't
-// checked, so false may be what the request says.
-func isBool(t types.Type) bool {
-	basic, ok := t.Underlying().(*types.Basic)
+// mayBeLeftOut reports whether t is a bool or a slice, or a pointer to one. A browser sends
+// nothing for a checkbox that isn't checked, nor for a group of them without a checked one,
+// so the zero value may be what the request says.
+func mayBeLeftOut(t types.Type) bool {
+	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+	if basic, ok := t.Underlying().(*types.Basic); ok {
+		return basic.Info()&types.IsBoolean != 0
+	}
+	_, ok := t.Underlying().(*types.Slice)
 
-	return ok && basic.Info()&types.IsBoolean != 0
+	return ok
 }
 
 // chain is the variable that e, a chain of fields, starts with, and the indexes of the
@@ -261,6 +268,9 @@ type use struct {
 	path []int
 	// value is what the chain does with a Sometimes, as in x.F.Value, or nil.
 	value ast.Expr
+	// ruled is whether the chain gives the address of a Sometimes to rule.Field. An omitted
+	// one skips every rule (validation/sometimes.go).
+	ruled bool
 }
 
 // touches reports whether the use may read the field at path: it is of it, or of what holds
@@ -297,6 +307,7 @@ func usesOf(info *types.Info, in *inspector.Inspector) map[*types.Var][]use {
 				break
 			}
 			u.path = append(u.path, info.Selections[selector].Index()...)
+			u.ruled = sometimes(info.TypeOf(selector)) && ruledField(info, stack[:at+1])
 		}
 		// What calls a method of the form, or takes it whole, is for Vars to see.
 		if len(u.path) > 0 {
@@ -307,6 +318,31 @@ func usesOf(info *types.Info, in *inspector.Inspector) map[*types.Var][]use {
 	})
 
 	return uses
+}
+
+// ruledField reports whether the address of the last node of stack is the field that
+// rule.Field is given.
+func ruledField(info *types.Info, stack []ast.Node) bool {
+	// parent is the index of what holds stack[at] and its parentheses.
+	parent := func(at int) int {
+		for at--; ; at-- {
+			if _, ok := stack[at].(*ast.ParenExpr); !ok {
+				return at
+			}
+		}
+	}
+	at := parent(len(stack) - 1)
+	address, ok := stack[at].(*ast.UnaryExpr)
+	if !ok || address.Op != token.AND {
+		return false
+	}
+	call, ok := stack[parent(at)].(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	fn := typeutil.StaticCallee(info, call)
+
+	return fn != nil && fn.Origin().FullName() == "go.laravel.com/validation/rule.Field" && ast.Unparen(call.Args[0]) == address
 }
 
 // exportMethods records, for each type of the package, the fields that its methods use.
@@ -332,7 +368,11 @@ func exportMethods(pass *analysis.Pass, in *inspector.Inspector) {
 				facts[obj] = &Fact{}
 			}
 			for _, u := range uses[v] {
-				facts[obj].Paths = append(facts[obj].Paths, u.path)
+				// The Rules method asks nothing about a field that it gives rule.Field: the
+				// rules of an omitted one don't run.
+				if !u.ruled || method.Name.Name != "Rules" {
+					facts[obj].Paths = append(facts[obj].Paths, u.path)
+				}
 			}
 			if givesAway(pass.TypesInfo, method, v) {
 				facts[obj].Paths = append(facts[obj].Paths, nil)

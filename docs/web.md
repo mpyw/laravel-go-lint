@@ -560,7 +560,7 @@ Only a call that validates a form runs its `Rules`. `Bind`, `BindInto`, `JSON`, 
 
 A draft that may break the rules is right code. It stays silent when any package of the program validates the same form, as the handler that publishes it does.
 
-Another package can validate a form whose type is exported, so only the program shows that none does. The report on such a form is at the `main` function of a program that makes an application, and names the place of the call, as in `Request.Bind at example.com/app/drafts/drafts.go:19 never runs the Rules method of requests.StoreNote`. When only another program validates the form, the report is wrong.
+Another package can validate a form whose type is exported, or that an exported function or method gives, so only the program shows that none does. The report on such a form is at the `main` function of a program that makes an application, and names the place of the call, as in `Request.Bind at example.com/app/drafts/drafts.go:19 never runs the Rules method of requests.StoreNote`. When only another program validates the form, the report is wrong.
 
 #### A struct tag that nothing reads
 
@@ -1099,7 +1099,9 @@ A transaction rolls back only when its function returns an error or panics. When
 | Database | What happens |
 | --- | --- |
 | SQLite, MySQL, MariaDB | What the function wrote before stays. The visitor sees the failure, and a half of the work is done |
-| PostgreSQL | The failed statement has ended the transaction, so nothing stays. The commit fails with `commit unexpectedly resulted in rollback`, and the call returns that error in place of the response. A handler that gives it to `web.Fail` answers with a 500 |
+| PostgreSQL, by default | The failed statement has ended the transaction, so nothing stays. The commit fails with `commit unexpectedly resulted in rollback`, and the call returns that error in place of the response. A handler that gives it to `web.Fail` answers with a 500 |
+
+With `db.Config.StatementSavepoints`, a failed statement leaves a PostgreSQL transaction usable. So what the function wrote before stays there too.
 
 The report is in our words. To keep a record of the failure, write it with `db.Outside(ctx)`, or on SQLite, which has one writer at a time, after the transaction.
 

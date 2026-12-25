@@ -134,7 +134,7 @@ func check(pass *analysis.Pass) (reports program.Reports) {
 	slices.SortFunc(fact.Reads, func(a, b Read) int { return strings.Compare(a.Place, b.Place) })
 	// Two imports may know of one call.
 	fact.Reads = slices.CompactFunc(fact.Reads, func(a, b Read) bool { return a.Place == b.Place })
-	if fact.Any || fact.Application || len(fact.Validated)+len(fact.Reads) > 0 {
+	if fact.Any || fact.Application || len(fact.Inside)+len(fact.Reads) > 0 {
 		pass.ExportPackageFact(&fact)
 	}
 	main := program.Main(pass.Pkg)
@@ -178,7 +178,7 @@ func usableElsewhere(pkg *types.Package) func(key string) bool {
 	exported := map[string]bool{}
 	for _, name := range pkg.Scope().Names() {
 		if token.IsExported(name) && pkg.Name() != "main" {
-			for _, key := range inside(pkg.Scope().Lookup(name).Type()) {
+			for _, key := range inside(pkg.Scope().Lookup(name).Type(), true) {
 				exported[key] = true
 			}
 		}
@@ -202,8 +202,10 @@ func key(t *types.Named) string {
 }
 
 // inside gives the keys of the types with a Rules method that a value of type t has in it, t
-// before the others, or that a function of type t takes or gives.
-func inside(t types.Type) (keys []string) {
+// before the others, or that a function of type t takes or gives. With methods, those that
+// the exported methods of each type take or give count too: code that has a value can call
+// them.
+func inside(t types.Type, methods bool) (keys []string) {
 	seen := map[string]bool{}
 	var walk func(t types.Type)
 	walk = func(t types.Type) {
@@ -222,6 +224,13 @@ func inside(t types.Type) (keys []string) {
 				keys = append(keys, name)
 			}
 			walk(t.Underlying())
+			if methods {
+				for _, sel := range typeutil.IntuitiveMethodSet(t, nil) {
+					if sel.Obj().Exported() {
+						walk(sel.Type())
+					}
+				}
+			}
 		case *types.Struct:
 			for f := range t.Fields() {
 				walk(f.Type())
@@ -292,7 +301,7 @@ func readPackage(pass *analysis.Pass, fact *Fact) (result findings) {
 		if named, ok := types.Unalias(t).(*types.Named); ok {
 			fact.Validated = append(fact.Validated, key(named))
 		}
-		fact.Inside = append(fact.Inside, inside(t)...)
+		fact.Inside = append(fact.Inside, inside(t, false)...)
 	}
 	// Few packages come here, and only they need a look at each name.
 	if len(found) == 0 {
@@ -313,7 +322,7 @@ func readPackage(pass *analysis.Pass, fact *Fact) (result findings) {
 			}
 			// A form that goes somewhere else may be validated there.
 		} else if vars.Kept(f.stack) {
-			result.unruled = append(result.unruled, Read{pass.Pkg.Path(), program.Place(pass, f.call.Pos()), f.name, words, inside(f.form), f.call})
+			result.unruled = append(result.unruled, Read{pass.Pkg.Path(), program.Place(pass, f.call.Pos()), f.name, words, inside(f.form, false), f.call})
 		}
 	}
 

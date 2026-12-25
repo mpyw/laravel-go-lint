@@ -43,8 +43,9 @@ func TestWholePrograms(t *testing.T) {
 		"requests": source("requests", "type StorePost struct{ Title string }\n\nfunc (*StorePost) Rules() validation.Rules { return validation.Rules{} }", validation),
 		"drafts": source("drafts", "func Store(r *web.Request) error {\n\t_, err := r.Bind[requests.StorePost]()\n\treturn err\n}",
 			web, requests),
-		"posts": source("posts", "func Store(r *web.Request) error { _, err := r.Validate[requests.StorePost](); return err }", web, requests),
-		"held":  source("held", "type One[T any] struct{ In T }\n\ntype Pair struct {\n\tID    One[int]\n\tPosts [1]map[string]One[requests.StorePost]\n}\n\nfunc Store(r *web.Request) error { _, err := r.Validate[Pair](); return err }", web, requests),
+		"posts":   source("posts", "func Store(r *web.Request) error { _, err := r.Validate[requests.StorePost](); return err }", web, requests),
+		"held":    source("held", "type One[T any] struct{ In T }\n\ntype Pair struct {\n\tID    One[int]\n\tPosts [1]map[string]One[requests.StorePost]\n}\n\nfunc Store(r *web.Request) error { _, err := r.Validate[Pair](); return err }", web, requests),
+		"unnamed": source("unnamed", "func Store(r *web.Request) error {\n\t_, err := r.Validate[struct {\n\t\trequests.StorePost\n\t\tAt string\n\t}]()\n\treturn err\n}", web, requests),
 		"parts": source("parts", `type Page struct{ requests.StorePost }
 
 func Store(r *web.Request) error {
@@ -73,12 +74,22 @@ func (*post) Rules() validation.Rules { return validation.Rules{} }
 func (*note) Rules() validation.Rules { return validation.Rules{} }
 func (*reply) Rules() validation.Rules { return validation.Rules{} }
 
+// Posts gives a form by a method alone.
+type Posts struct{}
+
+type edit struct{ Title string }
+
+func (*edit) Rules() validation.Rules { return validation.Rules{} }
+
+func (Posts) Form() *edit { return nil }
+
 func New(error) (*note, error) { return nil, nil }
 
 func draft(r *web.Request) {
 	r.Bind[post]()
 	r.Bind[note]()
 	r.Bind[reply]()
+	r.Bind[edit]()
 }
 
 var _ = draft`, web, validation),
@@ -87,6 +98,7 @@ var _ = draft`, web, validation),
 	validation.Validate(r, form)
 	r.Validate[leaked.Post]()
 	r.Validate[leaked.Thread]()
+	validation.Validate(r, leaked.Posts{}.Form())
 }`, web, validation, leaked),
 
 		"lost":      source("main", program, laravel, "_routes"),
@@ -101,6 +113,7 @@ var _ = draft`, web, validation),
 		"checked":   source("main", program, laravel, "_checks"),
 		"tool":      source("main", "func main() { _ = laravel.Options{} }", laravel, "_routes"),
 		"quiet":     source("main", program, laravel, "_posts"),
+		"anonymous": source("main", program, laravel, "_routes", "_unnamed"),
 	}
 	run := func(module string) map[string][]string {
 		in := map[string]string{}

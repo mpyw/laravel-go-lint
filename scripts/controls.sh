@@ -8382,6 +8382,12 @@ control "a package that validates any form counts only for itself" internal/web/
 control "a type that an exported name leads to is for its package alone" internal/web/unasked/unasked.go \
     's/return exported\[key\] \|\| /return /' \
     go test -count=1 ./internal/web/unasked
+control "a form that a method gives is for its package alone" internal/web/unasked/unasked.go \
+    's/if methods \{/if methods \&\& false {/' \
+    go test -count=1 ./internal/web/unasked
+control "a package that validates an unnamed form tells nothing" internal/web/unasked/unasked.go \
+    's/len\(fact\.Inside\)\+len/len(fact.Validated)+len/' \
+    go test -count=1 ./internal/web/unasked
 control "a program without an application is reported" internal/web/unasked/unasked.go \
     's/ \|\| !fact\.Application \{/ {/' \
     go test -count=1 ./internal/web/unasked
@@ -8464,7 +8470,16 @@ control "validation.For is given the form away" internal/model/absent/absent.go 
     's/validation\.For"/validation.Fors"/' \
     go test -count=1 ./modelwrite
 control "an unchecked checkbox is an omitted value" internal/model/absent/absent.go \
-    's/ \|\| isBool\(info\.TypeOf\(value\)\) \{/ || isBool(types.Typ[types.Int]) {/' \
+    's/ \|\| mayBeLeftOut\(info\.TypeOf\(value\)\) \{/ || mayBeLeftOut(types.Typ[types.Int]) {/' \
+    go test -count=1 ./modelwrite
+control "a rule of a field asks whether it was sent" internal/model/absent/absent.go \
+    's/if !u\.ruled \|\| /if true || /' \
+    go test -count=1 ./modelwrite
+control "a rule.Field of another method asks nothing" internal/model/absent/absent.go \
+    's/ \|\| method\.Name\.Name != "Rules"//' \
+    go test -count=1 ./modelwrite
+control "unchecked checkboxes of a list are omitted values" internal/model/absent/absent.go \
+    's/Underlying\(\)\.\(\*types\.Slice\)/Underlying().(*types.Array)/' \
     go test -count=1 ./modelwrite
 control --in-place "a form that is authorized has a want" testdata/web/unasked/unasked.go \
     's/r\.Bind(\[UpdatePost\]\(\) \/\/ want)/r.Validate$1/' \
