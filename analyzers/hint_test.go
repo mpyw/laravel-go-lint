@@ -1,19 +1,19 @@
 package analyzers_test
 
 import (
-	"errors"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 
 	"golang.org/x/tools/go/analysis/checker"
 	"golang.org/x/tools/go/packages"
 
 	"github.com/mpyw/laravel-go-lint/analyzers"
+	"github.com/mpyw/laravel-go-lint/internal/oddcode/once"
 )
 
 // TestNoWantLeavesOutAHint runs every analyzer on every fixture. analysistest takes a
@@ -26,28 +26,23 @@ func TestNoWantLeavesOutAHint(t *testing.T) {
 	}
 	// The oracle has only test files.
 	pkgs = slices.DeleteFunc(pkgs, func(p *packages.Package) bool { return len(p.GoFiles) == 0 })
-	// The race detector has to see the analyzers run at once. But checker starts a
-	// goroutine for each analyzer on each package, for which the detector takes 14 GB, and
-	// a runner of CI has 16. So each half of the fixtures gets one goroutine.
-	var graphs [2]*checker.Graph
-	var errs [2]error
-	var halves sync.WaitGroup
-	for i := range graphs {
-		half := pkgs[i*len(pkgs)/2 : (i+1)*len(pkgs)/2]
-		halves.Go(func() {
-			graphs[i], errs[i] = checker.Analyze(analyzers.All, half, &checker.Options{Sequential: true})
-		})
+	if !once.Runs {
+		// checker starts a goroutine for each analyzer on each package, which the race
+		// detector is here to see. For the packages that only the fixtures import, whose
+		// facts it takes too, the detector needs 14 GB, and a runner of CI has 16.
+		// coverage.sh runs this with them, without the detector.
+		for _, p := range pkgs {
+			maps.DeleteFunc(p.Imports, func(path string, _ *packages.Package) bool {
+				return !strings.HasPrefix(path, "example.com/app/")
+			})
+		}
 	}
-	halves.Wait()
-	if err := errors.Join(errs[:]...); err != nil {
+	graph, err := checker.Analyze(analyzers.All, pkgs, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
-	var actions []*checker.Action
-	for _, graph := range graphs {
-		actions = slices.AppendSeq(actions, graph.All())
-	}
 	hints := 0
-	for _, action := range actions {
+	for action := range graph.All() {
 		if !action.IsRoot {
 			continue
 		}
