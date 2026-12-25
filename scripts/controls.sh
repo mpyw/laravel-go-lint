@@ -9181,6 +9181,12 @@ control "an Acquire on a line of its own is read" internal/infra/lock/lock.go \
 control "a named result of an Acquire is dropped" internal/infra/lock/lock.go \
     's/return ok && id\.Name == "_"/return ok \&\& id != nil/' \
     go test -count=1 ./cachelock
+control "an Acquire whose results are dropped on purpose has a report" internal/infra/lock/lock.go \
+    's/ && !blank\(assign\.Lhs\[1\]\)//' \
+    go test -count=1 ./cachelock
+control "a restored lock is taken by an Acquire" internal/infra/lock/lock.go \
+    's/ \|\| c\.restored\[v\] \{/ {/' \
+    go test -count=1 ./cachelock
 control "a Block whose error is dropped on purpose has a report" internal/infra/lock/lock.go \
     's/case took\[0\]\.method == "Block" && alone:/case took[0].method == "Block":/' \
     go test -count=1 ./cachelock
@@ -9310,6 +9316,9 @@ control "each button of an action has a report" internal/event/action/action.go 
 control "the fix lists an action in a package that can't import it" internal/event/action/action.go \
     's/if r\.at != nil \{\n\t+words/if true {\n\t\t\twords/' \
     go test -count=1 ./slackaction
+control "an action of a type without a name has a declaration" internal/event/action/action.go \
+    's/\tif !ok \{\n\t\treturn\n\t\}\n\tfix := /\t_ = ok\n\tfix := /' \
+    go test -count=1 -run TestNoAnalyzerPanicsAgain ./internal/oddcode
 control "a pointer to an action has a name of its own" internal/event/action/action.go \
     's/return strings\.TrimPrefix\(jobtype\.Name\(t\), "\*"\)/return strings.TrimPrefix(jobtype.Name(t), "")/' \
     go test -count=1 ./slackaction

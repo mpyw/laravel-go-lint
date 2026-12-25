@@ -237,7 +237,7 @@ var Guards = []func(ctx context.Context, work func()) error{
 var common = cache.Lock(Name, time.Minute)
 
 func guarded(ctx context.Context, work func()) error {
-	_, _ = common.Acquire(ctx) // want `^the code after this Acquire runs`
+	common.Acquire(ctx) // want `^the code after this Acquire runs`
 	defer common.Release(ctx)
 	work()
 

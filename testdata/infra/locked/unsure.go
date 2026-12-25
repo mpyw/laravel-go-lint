@@ -47,9 +47,19 @@ func unsure(ctx context.Context, i importer, lifetime time.Duration, arguments f
 
 	// The lock is a mark that ends by itself, so nothing depends on who holds it.
 	mark := cache.Lock("seen", time.Minute)
-	_, _ = mark.Acquire(ctx)
+	mark.Acquire(ctx)
 
-	// The error is dropped on purpose.
+	// Acquire of a restored lock always fails.
+	restored := cache.RestoreLock(Name, "")
+	if _, err := restored.Acquire(ctx); err != nil {
+		return err
+	}
+	defer restored.Release(ctx)
+
+	// The results are dropped on purpose.
+	dropped := cache.Lock(Name, time.Minute)
+	_, _ = dropped.Acquire(ctx)
+	defer dropped.Release(ctx)
 	lock := cache.Lock(Name, time.Minute)
 	_ = lock.Block(ctx, time.Second)
 	defer lock.Release(ctx)

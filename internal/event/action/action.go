@@ -240,7 +240,7 @@ func (r *reader) name(t types.Type) string {
 	return strings.TrimPrefix(jobtype.Name(t), "*")
 }
 
-// use adds the action e, when its type and its name are known.
+// use adds the action e, when its type has a name, and the name that Slack gets is known.
 func (r *reader) use(e ast.Expr) {
 	if e == nil {
 		return
@@ -253,8 +253,13 @@ func (r *reader) use(e ast.Expr) {
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		star, elem = "&", pointer.Elem()
 	}
+	// A struct without a name of its own may have the ActionName of one that it embeds.
+	named, ok := types.Unalias(elem).(*types.Named)
+	if !ok {
+		return
+	}
 	fix := "a value of that type"
-	if _, ok := elem.Underlying().(*types.Struct); ok && types.Unalias(elem).(*types.Named).Obj().Exported() {
+	if _, ok := elem.Underlying().(*types.Struct); ok && named.Obj().Exported() {
 		fix = star + jobtype.Text(elem) + "{}"
 	}
 	place := r.pass.Fset.Position(e.Pos())

@@ -668,7 +668,13 @@ The report is in our words, since the framework says nothing.
 </tbody>
 </table>
 
-A queued message needs a queue worker that runs. To send it at once on purpose, remove the calls before `Send`.
+`Queue` isn't `Send` with a delay in all else:
+
+- It needs a queue worker that runs.
+- It returns before the provider answers. When the provider refuses the message, the job fails, and `Queue` has returned no error. Code that shows that error to the user has to find it elsewhere.
+- An email with an attachment of `mail.AttachFS` can't be queued, and `Queue` returns an error for it. Attach the file with `mail.AttachDisk`, `mail.AttachFile`, or `mail.AttachData`.
+
+To send the message at once on purpose, remove the calls before `Send`.
 
 ### slackaction
 
@@ -710,6 +716,14 @@ A button or a menu of a Slack message carries an action. Slack sends the action'
 The button is mostly in another package than the options. The report is then at the list, or at the `laravel.Options` when it has `Routes` and no list, and names the file and the line of the button. The package of the options has to import that of the button, at any depth, as it does when its routes or its jobs send the message.
 
 A button of a package that imports that of the options has the report without the fix, since the options may not be able to import its action.
+
+> [!WARNING]
+> Two programs can get a wrong report:
+>
+> - One whose `main` appends to the `SlackActions` of what `bootstrap.Options()` returns. The report is in `bootstrap`, which can't see `main`.
+> - One with a second application that imports the package of the buttons only for a plain message. The buttons are never posted there, and its options need no action.
+>
+> List the action there too, or silence the line. With golangci-lint, a `//nolint:laravelgolint` on it works.
 
 An action is found by its name, which is that of its type, or what its `ActionName` method returns. So a button with the type of an old name has no report when a listed action has that name.
 

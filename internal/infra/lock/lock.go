@@ -75,12 +75,15 @@ type checker struct {
 	// made has the call of cache.Lock that each variable of a function starts with.
 	made map[*types.Var]*ast.CallExpr
 	uses map[*types.Var][]use
+	// restored has the variables that start with a call of cache.RestoreLock. An Acquire
+	// of such a lock always fails (cache/lock.go:55), so no other result says anything.
+	restored map[*types.Var]bool
 }
 
 // Run reports the locks of a package. A test may take a lock wrongly on purpose, so
 // it has no report.
 func Run(pass *analysis.Pass) {
-	c := checker{pass, map[*types.Var]*ast.CallExpr{}, map[*types.Var][]use{}}
+	c := checker{pass, map[*types.Var]*ast.CallExpr{}, map[*types.Var][]use{}, map[*types.Var]bool{}}
 	var locks []lock
 	var read []*types.Var
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
@@ -100,6 +103,9 @@ func Run(pass *analysis.Pass) {
 		if v, ok := pass.TypesInfo.Defs[id].(*types.Var); ok {
 			if call := value(id, stack[len(stack)-2]); call != nil && c.isNew(call) {
 				c.made[v] = call
+			} else if call != nil {
+				fn := c.callee(call)
+				c.restored[v] = fn != nil && fn.Pkg() != nil && fn.Pkg().Path()+"." == cache && fn.Name() == "RestoreLock"
 			}
 		} else if v, ok := pass.TypesInfo.Uses[id].(*types.Var); ok && jobtype.Spell(v.Type()) == "*"+cache+"AtomicLock" {
 			if c.uses[v] == nil {
@@ -267,7 +273,7 @@ func (c checker) check(v *types.Var, uses []use) {
 			c.report(u.call, unowned)
 		}
 	}
-	if len(took) != 1 || len(released) == 0 {
+	if len(took) != 1 || len(released) == 0 || c.restored[v] {
 		return
 	}
 	switch _, alone := took[0].around.(*ast.ExprStmt); {
@@ -279,13 +285,17 @@ func (c checker) check(v *types.Var, uses []use) {
 }
 
 // dropsFirst reports whether n assigns the first of the two results of an Acquire to
-// nothing.
+// nothing, and keeps the second. Code that drops both says that it goes on.
 func dropsFirst(n ast.Node) bool {
 	assign, ok := n.(*ast.AssignStmt)
 	if !ok {
 		return false
 	}
-	id, ok := assign.Lhs[0].(*ast.Ident)
+	blank := func(e ast.Expr) bool {
+		id, ok := e.(*ast.Ident)
 
-	return ok && id.Name == "_"
+		return ok && id.Name == "_"
+	}
+
+	return blank(assign.Lhs[0]) && !blank(assign.Lhs[1])
 }

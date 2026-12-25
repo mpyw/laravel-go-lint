@@ -27,5 +27,8 @@ var Elements = []slack.Element{
 	slack.Button{Label: "Approve by pointer", Action: &actions.Approve{ID: 1}},
 }
 
+// Embedded has an action whose type has no name. It has that of Snooze.
+var Embedded = slack.Button{Label: "Snooze", Action: struct{ actions.Snooze }{}}
+
 // Unnamed has an action whose type isn't known.
 func Unnamed(action slack.Action) slack.Button { return slack.Button{Label: "Any", Action: action} }

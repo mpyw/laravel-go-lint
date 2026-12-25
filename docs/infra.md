@@ -265,7 +265,7 @@ A `time.Duration` counts nanoseconds. `Cache::lock('reports', 10)` of Laravel fo
 ```
 
 </td>
-<td><code>this lifetime of 10ns is over as soon as the lock is taken, so the lock keeps nobody out, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>The <code>redis</code> store keeps the lock for a millisecond, its shortest time.</td>
+<td><code>this lifetime of 10ns is over as soon as the lock is taken, so the lock keeps nobody out, since a number without a unit is in nanoseconds: multiply it by its unit, such as time.Second</code><br>Two stores round the time up, <code>redis</code> to a millisecond, and <code>database</code> to the precision of its connection, a microsecond unless <code>TimePrecision</code> says more.</td>
 </tr>
 <tr>
 <td>
@@ -495,7 +495,7 @@ _ = generate(r)
 ```
 
 </td>
-<td>The code drops the error in so many words, so it may mean to go on. The work runs without the lock after a second.</td>
+<td>The code drops the error in so many words, so it may mean to go on. <code>_, _ = lock.Acquire(r)</code> has no report for the same reason. The work runs without the lock after a second.</td>
 </tr>
 <tr>
 <td>
