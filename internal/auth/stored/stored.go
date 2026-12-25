@@ -1,0 +1,478 @@
+// Package stored checks the passwords that a model stores as a form gave them.
+package stored
+
+import (
+	"go/ast"
+	"go/token"
+	"go/types"
+	"slices"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/inspector"
+	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mpyw/laravel-go-lint/internal/auth/credential"
+)
+
+const (
+	modelPath = "go.laravel.com/model"
+	webPath   = "go.laravel.com/web"
+)
+
+// decoders are the methods of web.Request that give the input. Those that take a pointer
+// have the place of it.
+var decoders = map[string]int{
+	"Validate": -1, "ValidateIn": -1, "Bind": -1, "JSON": -1, "Query": -1,
+	"ValidateInto": 0, "BindInto": 0, "JSONInto": 0, "ValidateIntoBag": 1,
+}
+
+// Run reports each password that a function reads from a form and stores as it is.
+func Run(pass *analysis.Pass, facts *credential.Facts) {
+	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	for n := range in.PreorderSeq((*ast.FuncDecl)(nil)) {
+		if body := n.(*ast.FuncDecl).Body; body != nil {
+			f := &function{pass: pass, facts: facts, body: body, forms: map[*types.Var]bool{}}
+			f.check()
+		}
+	}
+}
+
+// function is one function's body.
+type function struct {
+	pass  *analysis.Pass
+	facts *credential.Facts
+	body  *ast.BlockStmt
+	// forms are the variables that hold input, and sources the expressions that give
+	// them to the framework.
+	forms   map[*types.Var]bool
+	sources []ast.Expr
+	// writes are the calls of model.Create and model.Save, and updates those of
+	// model.Update.
+	writes, updates []*ast.CallExpr
+}
+
+func (f *function) callee(call *ast.CallExpr) *types.Func {
+	fn := typeutil.StaticCallee(f.pass.TypesInfo, call)
+	if fn == nil || fn.Pkg() == nil {
+		return nil
+	}
+
+	return fn.Origin()
+}
+
+func (f *function) variable(e ast.Expr) *types.Var {
+	if id, ok := ast.Unparen(e).(*ast.Ident); ok {
+		v, _ := f.pass.TypesInfo.ObjectOf(id).(*types.Var)
+
+		return v
+	}
+
+	return nil
+}
+
+// addressed gives the variable of x, or of &x.
+func (f *function) addressed(e ast.Expr) *types.Var {
+	if u, ok := ast.Unparen(e).(*ast.UnaryExpr); ok && u.Op == token.AND {
+		e = u.X
+	}
+
+	return f.variable(e)
+}
+
+// collect finds the forms and the writes.
+func (f *function) collect() {
+	ast.Inspect(f.body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			if len(n.Rhs) == 1 {
+				if call, ok := ast.Unparen(n.Rhs[0]).(*ast.CallExpr); ok && f.decoder(call) == -1 {
+					if v := f.variable(n.Lhs[0]); v != nil {
+						f.forms[v] = true
+						f.sources = append(f.sources, n.Lhs[0])
+					}
+				}
+			}
+		case *ast.CallExpr:
+			if at := f.decoder(n); at >= 0 {
+				if v := f.addressed(n.Args[at]); v != nil {
+					f.forms[v] = true
+					// The rules of the call take the addresses of fields.
+					f.sources = append(f.sources, n.Args...)
+				}
+			}
+			if fn := f.callee(n); fn != nil && fn.Pkg().Path() == modelPath && len(n.Args) > 1 {
+				switch fn.Name() {
+				case "Create", "Save":
+					f.writes = append(f.writes, n)
+				case "Update":
+					f.updates = append(f.updates, n)
+				}
+			}
+		}
+
+		return true
+	})
+}
+
+// decoder gives the place of the pointer that call decodes input into, -1 when it returns
+// the input, and -2 when it reads none.
+func (f *function) decoder(call *ast.CallExpr) int {
+	fn := f.callee(call)
+	if fn == nil || fn.Pkg().Path() != webPath {
+		return -2
+	}
+	recv := fn.Signature().Recv()
+	if recv == nil || recv.Type().String() != "*"+webPath+".Request" {
+		return -2
+	}
+	at, ok := decoders[fn.Name()]
+	if !ok || at >= len(call.Args) {
+		return -2
+	}
+
+	return at
+}
+
+// A set is a value that a function gives a field of a model.
+type set struct {
+	at    token.Pos
+	value ast.Expr
+}
+
+func (f *function) check() {
+	f.collect()
+	if len(f.forms) == 0 {
+		return
+	}
+	reported := map[ast.Expr]bool{}
+	for _, write := range f.writes {
+		arg := ast.Unparen(write.Args[1])
+		model, ok := f.pass.TypesInfo.TypeOf(arg).Underlying().(*types.Pointer)
+		if !ok || !credential.Authenticatable(model.Elem()) || hooked(model.Elem()) {
+			continue
+		}
+		field, ok := f.facts.Field(model.Elem(), credential.Password)
+		if !ok {
+			continue
+		}
+		s, ok := f.given(write, arg, field.Var())
+		if !ok || reported[s.value] {
+			continue
+		}
+		reported[s.value] = true
+		f.report(write, model.Elem(), field.Var(), s.value)
+	}
+}
+
+// hooked reports whether *t has a hook, which may hash before the write.
+func hooked(t types.Type) bool {
+	methods := types.NewMethodSet(types.NewPointer(t))
+
+	return slices.ContainsFunc([]string{"Creating", "Updating"}, func(name string) bool {
+		return methods.Lookup(nil, name) != nil
+	})
+}
+
+// literal gives the value that e, a literal of a struct, gives the field.
+func (f *function) literal(e ast.Expr, field *types.Var) (ast.Expr, bool) {
+	e = ast.Unparen(e)
+	if u, ok := e.(*ast.UnaryExpr); ok && u.Op == token.AND {
+		e = ast.Unparen(u.X)
+	}
+	lit, ok := e.(*ast.CompositeLit)
+	if !ok {
+		return nil, false
+	}
+	for _, element := range lit.Elts {
+		if kv, ok := element.(*ast.KeyValueExpr); ok {
+			if key, ok := kv.Key.(*ast.Ident); ok && f.pass.TypesInfo.Uses[key] == field {
+				return kv.Value, true
+			}
+		}
+	}
+
+	return nil, true
+}
+
+// given gives the set of the password that write stores, when it is certain to be the
+// input that a form holds.
+func (f *function) given(write *ast.CallExpr, arg ast.Expr, field *types.Var) (set, bool) {
+	v := f.addressed(arg)
+	if v == nil {
+		value, _ := f.literal(arg, field)
+
+		return set{value: value}, value != nil && f.input(value)
+	}
+	sets, replaced := f.sets(v, field)
+	if len(sets) != 1 {
+		return set{}, false
+	}
+	s := sets[0]
+	if s.at > write.Pos() || !f.input(s.value) {
+		return set{}, false
+	}
+	// The whole variable may be assigned before the password is set, but not after.
+	if slices.ContainsFunc(replaced, func(at token.Pos) bool { return at > s.at }) {
+		return set{}, false
+	}
+
+	return s, !f.escapes(v, s.at, write.Pos()) && !f.updated(v, write.Pos())
+}
+
+// sets gives each value that the function gives the field of v, and each place that
+// assigns v as a whole.
+func (f *function) sets(v *types.Var, field *types.Var) (sets []set, replaced []token.Pos) {
+	assign := func(at token.Pos, lhs, rhs ast.Expr) {
+		if f.variable(lhs) == v {
+			if rhs != nil {
+				if value, ok := f.literal(rhs, field); ok {
+					if value != nil {
+						sets = append(sets, set{at, value})
+					}
+					// A later literal replaces what was set.
+					replaced = append(replaced, at)
+
+					return
+				}
+			}
+			replaced = append(replaced, at)
+
+			return
+		}
+		target := ast.Unparen(lhs)
+		if star, ok := target.(*ast.StarExpr); ok {
+			target = ast.Unparen(star.X)
+		}
+		if sel, ok := target.(*ast.SelectorExpr); ok && f.variable(sel.X) == v && f.pass.TypesInfo.Uses[sel.Sel] == field {
+			value := rhs
+			if target != ast.Unparen(lhs) {
+				value = nil
+			}
+			sets = append(sets, set{at, value})
+		}
+	}
+	ast.Inspect(f.body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			for i, lhs := range n.Lhs {
+				var rhs ast.Expr
+				if len(n.Lhs) == len(n.Rhs) && (n.Tok == token.ASSIGN || n.Tok == token.DEFINE) {
+					rhs = n.Rhs[i]
+				}
+				assign(n.Pos(), lhs, rhs)
+			}
+		case *ast.ValueSpec:
+			for i, name := range n.Names {
+				if i < len(n.Values) && len(n.Names) == len(n.Values) {
+					assign(n.Pos(), name, n.Values[i])
+				}
+			}
+		case *ast.UnaryExpr:
+			if sel, ok := ast.Unparen(n.X).(*ast.SelectorExpr); ok && n.Op == token.AND && f.variable(sel.X) == v && f.pass.TypesInfo.Uses[sel.Sel] == field {
+				sets = append(sets, set{at: n.Pos()})
+			}
+		}
+
+		return true
+	})
+
+	return sets, replaced
+}
+
+// uses calls use for each place where the function names v, with the nodes around it.
+func (f *function) uses(v *types.Var, use func(id *ast.Ident, stack []ast.Node)) {
+	var stack []ast.Node
+	ast.Inspect(f.body, func(n ast.Node) bool {
+		if n == nil {
+			stack = stack[:len(stack)-1]
+
+			return true
+		}
+		if id, ok := n.(*ast.Ident); ok && f.pass.TypesInfo.Uses[id] == v {
+			use(id, stack)
+		}
+		stack = append(stack, n)
+
+		return true
+	})
+}
+
+// leaves reports whether this use of v lets other code set its fields: its address, or
+// the pointer that v is, is given away, or a method with a pointer receiver is called.
+func (f *function) leaves(v *types.Var, id *ast.Ident, stack []ast.Node) bool {
+	parent, i := ast.Node(nil), len(stack)-1
+	for ; i >= 0; i-- {
+		if _, ok := stack[i].(*ast.ParenExpr); !ok {
+			parent = stack[i]
+
+			break
+		}
+	}
+	_, pointer := v.Type().Underlying().(*types.Pointer)
+	switch parent := parent.(type) {
+	case *ast.SelectorExpr:
+		selection := f.pass.TypesInfo.Selections[parent]
+		if selection == nil || selection.Kind() != types.MethodVal {
+			return false
+		}
+		_, takes := selection.Obj().(*types.Func).Signature().Recv().Type().(*types.Pointer)
+
+		return takes
+	case *ast.UnaryExpr:
+		return parent.Op == token.AND
+	case *ast.StarExpr:
+		return assigned(parent, stack[:i])
+	case *ast.BinaryExpr:
+		return false
+	}
+
+	return pointer
+}
+
+// escapes reports whether v leaves the function between after and write, to anything but
+// the writes.
+func (f *function) escapes(v *types.Var, after, write token.Pos) bool {
+	escaped := false
+	f.uses(v, func(id *ast.Ident, stack []ast.Node) {
+		if id.Pos() < after || id.Pos() > write || f.written(stack) {
+			return
+		}
+		escaped = escaped || f.leaves(v, id, stack)
+	})
+
+	return escaped
+}
+
+// written reports whether the nodes around a use are those of a write's argument.
+func (f *function) written(stack []ast.Node) bool {
+	for i := len(stack) - 1; ; i-- {
+		switch n := stack[i].(type) {
+		case *ast.ParenExpr, *ast.UnaryExpr:
+		case *ast.CallExpr:
+			return slices.Contains(f.writes, n)
+		default:
+			return false
+		}
+	}
+}
+
+// updated reports whether a model.Update of v follows the write, which may replace the
+// password.
+func (f *function) updated(v *types.Var, write token.Pos) bool {
+	return slices.ContainsFunc(f.updates, func(call *ast.CallExpr) bool {
+		return call.Pos() > write && f.addressed(call.Args[1]) == v
+	})
+}
+
+// input reports whether value is a field of a form, which holds what the request sent.
+func (f *function) input(value ast.Expr) bool {
+	value = ast.Unparen(value)
+	switch v := value.(type) {
+	case *ast.StarExpr:
+		value = ast.Unparen(v.X)
+	case *ast.UnaryExpr:
+		if v.Op == token.AND {
+			value = ast.Unparen(v.X)
+		}
+	}
+	sel, ok := value.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	form := f.variable(sel.X)
+	selection := f.pass.TypesInfo.Selections[sel]
+	if form == nil || !f.forms[form] || selection.Kind() != types.FieldVal || len(selection.Index()) != 1 {
+		return false
+	}
+
+	// The value itself may take the address of the form's field.
+	return f.untouched(form, selection.Obj().(*types.Var), sel)
+}
+
+// untouched reports whether nothing sets the field of form after the request is read into
+// it, but for the use at given.
+func (f *function) untouched(form *types.Var, field *types.Var, given ast.Expr) bool {
+	t := form.Type()
+	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+	if f.facts.MaySet(t, field.Name()) {
+		return false
+	}
+	untouched := true
+	f.uses(form, func(id *ast.Ident, stack []ast.Node) {
+		if id.Pos() >= given.Pos() && id.End() <= given.End() || slices.ContainsFunc(f.sources, func(source ast.Expr) bool {
+			return source.Pos() <= id.Pos() && id.End() <= source.End()
+		}) {
+			return
+		}
+		i := len(stack) - 1
+		for ; ; i-- {
+			if _, ok := stack[i].(*ast.ParenExpr); !ok {
+				break
+			}
+		}
+		parent := stack[i]
+		if sel, ok := parent.(*ast.SelectorExpr); ok {
+			// The facts of the form's type cover its methods.
+			if selection := f.pass.TypesInfo.Selections[sel]; selection != nil {
+				untouched = untouched && (selection.Obj() != field || !assigned(sel, stack[:i]))
+
+				return
+			}
+		}
+		if assign, ok := parent.(*ast.AssignStmt); ok && slices.Contains(assign.Lhs, ast.Expr(id)) {
+			untouched = false
+
+			return
+		}
+		untouched = untouched && !f.leaves(form, id, stack)
+	})
+
+	return untouched
+}
+
+// assigned reports whether the expression e, inside stack, is assigned, or has its address
+// taken.
+func assigned(e ast.Expr, stack []ast.Node) bool {
+	for i := len(stack) - 1; ; i-- {
+		switch parent := stack[i].(type) {
+		case *ast.ParenExpr:
+			e = parent
+		case *ast.StarExpr:
+			e = parent
+		case *ast.AssignStmt:
+			return slices.Contains(parent.Lhs, e)
+		case *ast.RangeStmt:
+			return parent.Key == e || parent.Value == e
+		case *ast.UnaryExpr:
+			return parent.Op == token.AND
+		default:
+			return false
+		}
+	}
+}
+
+// report names the field, and the call that hashes the input.
+func (f *function) report(write *ast.CallExpr, model types.Type, field *types.Var, value ast.Expr) {
+	ctx := "ctx"
+	if id, ok := ast.Unparen(write.Args[0]).(*ast.Ident); ok {
+		if _, seen := f.pass.Pkg.Scope().Innermost(value.Pos()).LookupParent(id.Name, value.Pos()); seen == f.pass.TypesInfo.Uses[id] {
+			ctx = id.Name
+		}
+	}
+	input := ast.Unparen(value)
+	if u, ok := input.(*ast.UnaryExpr); ok {
+		input = u.X
+	}
+	if star, ok := input.(*ast.StarExpr); ok {
+		input = star.X
+	}
+	text := types.ExprString(input)
+	if _, ok := f.pass.TypesInfo.TypeOf(input).Underlying().(*types.Pointer); ok {
+		text = "*" + text
+	}
+	name := types.TypeString(model, (*types.Package).Name)
+	f.pass.Reportf(value.Pos(), "%s.%s is stored as the request sent it, since nothing hashes a password on a write: store what hash.Make(%s, %s) returns", name, field.Name(), ctx, text)
+}
