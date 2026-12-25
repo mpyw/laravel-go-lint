@@ -172,6 +172,10 @@ func suspends(info *types.Info, call *ast.CallExpr, r *types.Var) string {
 		return ""
 	}
 	positive := func(i int) bool {
+		if i >= len(call.Args) {
+			// The arguments are the results of one call.
+			return false
+		}
 		value := info.Types[call.Args[i]].Value
 
 		return value != nil && constant.Sign(value) > 0

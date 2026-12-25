@@ -1,5 +1,5 @@
-// Package cached holds the values of the cache that are stored for every visitor.
-package cached
+// Package keyed holds the values of the cache that are stored for every visitor.
+package keyed
 
 import (
 	"context"

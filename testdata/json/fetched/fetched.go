@@ -1,6 +1,6 @@
-// Package cached holds the models that the cache holds, whose hidden columns JSON
+// Package fetched holds the models that the cache holds, whose hidden columns JSON
 // leaves out.
-package cached
+package fetched
 
 import (
 	"context"

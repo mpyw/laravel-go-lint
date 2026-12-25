@@ -9,10 +9,10 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
-	"example.com/app/json/cached"
+	"example.com/app/json/fetched"
 )
 
-// TestAModelFromTheCacheLosesItsHiddenColumns calls each case of package cached twice, so
+// TestAModelFromTheCacheLosesItsHiddenColumns calls each case of package fetched twice, so
 // that the second call finds the model in the cache. One with a want then reads an empty
 // password, or empties it in the row.
 func TestAModelFromTheCacheLosesItsHiddenColumns(t *testing.T) {
@@ -25,7 +25,7 @@ func TestAModelFromTheCacheLosesItsHiddenColumns(t *testing.T) {
 	if _, err := db.Exec(ctx, "create table users (id integer primary key, name text not null, password text not null)"); err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range slices.Concat(cached.Cases, cached.Right) {
+	for _, c := range slices.Concat(fetched.Cases, fetched.Right) {
 		file, line := placeOf(c)
 		t.Run(fmt.Sprintf("cached:%d", line), func(t *testing.T) {
 			for _, statement := range []string{"delete from users", "insert into users (id, name, password) values (1, 'one', 'hash')"} {
@@ -36,17 +36,17 @@ func TestAModelFromTheCacheLosesItsHiddenColumns(t *testing.T) {
 			if err := c(ctx); err != nil {
 				t.Fatal(err)
 			}
-			cached.Read = nil
+			fetched.Read = nil
 			if err := c(ctx); err != nil {
 				t.Fatal(err)
 			}
-			row, err := model.Find[cached.User](ctx, 1)
+			row, err := model.Find[fetched.User](ctx, 1)
 			if err != nil {
 				t.Fatal(err)
 			}
-			lost := row.Password == "" || slices.Contains(cached.Read, "")
+			lost := row.Password == "" || slices.Contains(fetched.Read, "")
 			if reported := len(wantsWithin(t, file, line)) > 0; reported != lost {
-				t.Errorf("an analyzer reports the case: %t, and the second call reads %q and leaves the password %q", reported, cached.Read, row.Password)
+				t.Errorf("an analyzer reports the case: %t, and the second call reads %q and leaves the password %q", reported, fetched.Read, row.Password)
 			}
 		})
 	}

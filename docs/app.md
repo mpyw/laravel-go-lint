@@ -1471,7 +1471,7 @@ mine.Remember(r, "orders", time.Hour, func(ctx context.Context) (int, error) {
 </tbody>
 </table>
 
-A test file isn't read. The cases are in [`writing`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/writing) and [`cached`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/cached).
+A test file isn't read. The cases are in [`writing`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/writing) and [`keyed`](https://github.com/mpyw/laravel-go-lint/tree/main/testdata/app/keyed).
 
 ### Silent cases of `consolemarkup`
 

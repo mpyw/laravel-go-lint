@@ -15,19 +15,19 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"example.com/app/app/cached"
+	"example.com/app/app/keyed"
 )
 
 // TestTheCacheGivesTheSecondUserTheFirstOnesValue asks for the value of each case of
 // package cached as one user, and then as another. One with a want gives the second what
 // it gave the first.
 func TestTheCacheGivesTheSecondUserTheFirstOnesValue(t *testing.T) {
-	cases := slices.Concat(cached.Cases, cached.Ranged, cached.Right[:1])
+	cases := slices.Concat(keyed.Cases, keyed.Ranged, keyed.Right[:1])
 	client := laraveltest.New(t, laravel.Options{
 		Config:  appConfig(),
 		Drivers: []db.Driver{sqlite.Driver},
 		Logger:  slog.New(slog.DiscardHandler),
-		Users:   []laravel.UserProvider{laravel.Users(auth.ModelUsers[cached.User]{})},
+		Users:   []laravel.UserProvider{laravel.Users(auth.ModelUsers[keyed.User]{})},
 		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			route.Get("/put", func(r *web.Request) *web.Response {
 				r.Session().Put("cart", auth.ID(r))
@@ -45,7 +45,7 @@ func TestTheCacheGivesTheSecondUserTheFirstOnesValue(t *testing.T) {
 			}
 		}},
 	})
-	users := []cached.User{{ID: 1, Name: "one", Owner: true}, {ID: 2, Name: "another"}}
+	users := []keyed.User{{ID: 1, Name: "one", Owner: true}, {ID: 2, Name: "another"}}
 	for i, c := range cases {
 		file, line := placeOf(c)
 		t.Run(fmt.Sprintf("cached:%d", line), func(t *testing.T) {
