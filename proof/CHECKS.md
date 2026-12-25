@@ -29,11 +29,14 @@ Some analyzers use other words:
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
 | `validationrule`, on rules that always or never fail | The framework doesn't say what is wrong with the rule |
 | `authuser` | The message depends on the route's guard |
+| `authresult`, and `webform` on a form that is only bound | The framework lets everyone in, without a message |
 | `inertiapage`, on functions, and `jsontype` | The message varies |
 | `backgroundctx`, on a request or a canceled context | The error, `context canceled`, doesn't tell what is wrong |
 | `dbquery`, on a slice for `in (?)` | The message is each driver's, and the query may run |
+| `dbmigrate`, on a column's place, on `Online`, and on seeders | The message is each database's, or the framework skips the seeder without one |
 | `servicetype` | The message doesn't say that services of nearly the type are registered |
 | `searchmodel`, on a parameter that is no struct | The framework panics, and doesn't name the method |
+| `searchmodel`, on a `SearchIndexed` that a search ignores, and `searchquery`, on a limit | The framework ignores the method or the limit, without a message |
 | `dbtransaction` | The framework says nothing. The words are txbypass's |
 
 > [!NOTE]
@@ -72,12 +75,18 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A function that `inertiapage` reports | Fail the page on a value of that type |
 | A value that `jsontype` reports | Fail to encode or decode it, at the type that the report names, or run without the field |
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
+| A check that `authresult` reports | Go on for a user whom the check refuses |
+| A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
 | Work that `backgroundctx` reports | Fail when it runs after the response, the commit, or the handler |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
+| A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
+| A limit that `searchquery` reports | Find more than the limit |
 | Services that `servicetype` reports | Panic when they are asked for as the type in the report |
 | A slice for `in (?)` that `dbquery` reports | Bind it as one value, which SQLite's driver refuses |
 | A query that `dbtransaction` reports | Run it outside its transaction, or refuse it |
 | A rule that `validationrule` reports in its own words | Fail every value that the case gives, or pass every one, as the report says |
+| A migration that `dbmigrate` says fails on MySQL or PostgreSQL | Pass on SQLite, and give that database the SQL that its manual rules out |
+| A seeder that `dbmigrate` reports | Never run it in `db:seed` |
 | A migration file that `dbmigrate` reports | Warn of it in `migrate:status`, in the same words |
 
 A call with several mistakes panics at the first. So each other mistake also has a case of its own.
@@ -115,11 +124,14 @@ The cases of `modelcolumn` are in [`column.go`](../testdata/auth/column/column.g
 
 The oracle runs each case of `authuser` in three requests: without a guard, as a guest, and as a logged-in user. One with a report must panic in all three, on the type that the report names. One without a report must not panic when there is a guard. [A test](../internal/auth/usertype/usertype_test.go) holds the list of functions that read the user to the framework's source.
 
+The oracle runs each case of `authresult`, in [`unenforced.go`](../testdata/auth/unenforced/unenforced.go), as a visitor whom the check refuses. The code after a reported check must run. After the change that the report names, it must run for the owner, and not for that visitor, who must get a refusal and no 500.
+
 ## Database
 
 | Check | What it shows |
 | --- | --- |
 | [Fixtures](../testdata/database) | The oracle builds each query of [`operator.go`](../testdata/database/operator/operator.go), [`list.go`](../testdata/database/list/list.go), [`rows.go`](../testdata/database/rows/rows.go), and [`embedding.go`](../testdata/database/embedding/embedding.go), and asks the framework for its SQL. It runs each query of [`destination.go`](../testdata/database/destination/destination.go) and each write of [`write.go`](../testdata/database/write/write.go) on an SQLite database in memory, and creates a table there with each column of [`defaults.go`](../testdata/database/defaults/defaults.go). It runs each `Create` and `Alter` of [`blueprint.go`](../testdata/database/blueprint/blueprint.go). It gives a migrator the entries of [`refused.go`](../testdata/database/migration/refused/refused.go), and runs `migrate:status` on the files of [`app`](../testdata/database/migration/app/database/migrations). Each report must be the error, the panic, or the warning, word for word. |
+| [Production databases](../testdata/oracle/production_test.go) | Each case of `placed` and `online` must pass on SQLite. The framework then writes its SQL for MySQL and MariaDB, or for PostgreSQL, to a driver that only records it: a case with a report must give a `create table` with a place, or a `create index concurrently` in a transaction, and one without must not. That the databases refuse these comes from their manuals. `db:seed` runs each list of `seeded`, and a seeder with a report must not run. |
 | [Cursors and slices](../testdata/oracle/cursor_test.go) | The framework runs each case of [`cursor`](../testdata/database/cursor) on a table with two rows: in `db.Transaction`, with `db:seed`, or as a migration. One with a report must fail in its words, and one without must pass. It runs each query of [`bound`](../testdata/database/bound) on SQLite, whose driver must refuse the slice of one with a report. What the drivers of the other databases do comes from reading them. |
 | [Transactions](../testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](../testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
 | Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
@@ -244,6 +256,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family K.
 | [Fixtures](../testdata/web) | The oracle gives each case of [`binding.go`](../testdata/web/binding/binding.go), [`authorize.go`](../testdata/web/authorize/authorize.go), [`nil.go`](../testdata/web/authorize/nil.go) and [`target.go`](../testdata/web/target/target.go) to the framework. Each report must be its panic, word for word, and a case without a report must not panic in such words. |
 | [Random forms](../internal/validation/form/oracle_test.go) | Forms made at random are given to `BindInto` and `ValidateInto`, which must panic on the field or the `Authorize` method that the analyzer finds, and on none when it finds none. |
 | [Inertia visits](../testdata/oracle/render_test.go) | The oracle renders each case of [`propfunc.go`](../testdata/web/propfunc/propfunc.go), [`headprop.go`](../testdata/web/headprop/headprop.go), and [`title.go`](../testdata/web/title/title.go). A page with a report must fail: in the words of the report, or, for a function, on a value of the type that the report names. A case without a report must render. |
+| [Forms that are never authorized](../testdata/oracle/auth_unenforced_test.go) | The oracle gives each case of [`unasked.go`](../testdata/web/unasked/unasked.go) a request. The call that is reported must run no `Authorize` method, and the one that the report names must run it, and give its denial. |
 | Lean proofs, of [fields](LaravelGoLint/Validation/Bind.lean), of [methods](LaravelGoLint/Validation/Authorize.lean), and of those that run [on nil](LaravelGoLint/Validation/Nil.lean) | A report on a field or an `Authorize` method is the framework's panic. The analyzer finds every such panic, unless it stops at a type that it doesn't know, or at a pointer that may be set. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 

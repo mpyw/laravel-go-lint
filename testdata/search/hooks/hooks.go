@@ -175,12 +175,11 @@ func (NoEvent) SearchNeedsReindex() bool { return true }
 
 // These are right.
 type (
-	Whole    struct{ Bare }
-	Pointed  struct{ Fields }
-	Aliased  struct{ Fields }
-	Typed    struct{ Fields }
-	Unknown  struct{ Fields }
-	Subclass struct{ Fields }
+	Whole   struct{ Bare }
+	Pointed struct{ Fields }
+	Aliased struct{ Fields }
+	Typed   struct{ Fields }
+	Unknown struct{ Fields }
 )
 
 type (
@@ -231,12 +230,6 @@ func (Typed) SearchIndexed[T any](q T) T { return q }
 
 // SearchIndex has no signature that the framework refuses. It ignores this one.
 func (Unknown) SearchIndex() int { return 1 }
-
-// A Query has the methods of a builder.
-type Query struct{ model.Builder[Subclass] }
-
-// SearchIndexed takes a struct that embeds the builder.
-func (Subclass) SearchIndexed(q *Query) *Query { return q }
 
 // Lists are the lists of an application.
 var Lists = []func() laravel.Options{
@@ -319,6 +312,6 @@ var Lists = []func() laravel.Options{
 		return laravel.Options{Searchable: []any{NoEvent{}}} // want `hooks.NoEvent's SearchNeedsReindex has the wrong signature: it's func \(NoEvent\) SearchNeedsReindex\(e model.Updated\[NoEvent\]\) bool(?<hint> \(declare SearchNeedsReindex with this signature, not the one it has now\))$`
 	},
 	func() laravel.Options {
-		return laravel.Options{Searchable: []any{Whole{}, Pointed{}, Aliased{}, Typed{}, Unknown{}, Subclass{}}}
+		return laravel.Options{Searchable: []any{Whole{}, Pointed{}, Aliased{}, Typed{}, Unknown{}}}
 	},
 }

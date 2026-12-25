@@ -4,7 +4,7 @@ Two analyzers check a handler today. `webform` reads what a request gives it: th
 
 | Analyzer | Reports |
 | --- | --- |
-| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, or one that it runs [on nil](#an-authorize-method-that-runs-on-nil), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
+| [`webform`](#webform) | A form's [field](#a-field-that-input-cant-bind-to) that input can't bind to, or whose [`transform` tag](#a-transform-tag-that-laravel-refuses) is wrong, an [`Authorize` method](#an-authorize-method-that-laravel-would-ignore) that Laravel would ignore, one of a [struct inside the form](#an-authorize-method-inside-the-form), one of an [embedded type](#an-embedded-type-with-an-authorize-method) that it can't run, one that it runs [on nil](#an-authorize-method-that-runs-on-nil), or one that it [never runs](#an-authorize-method-that-never-runs), and a [destination](#a-destination-that-isnt-a-pointer-to-a-form) that isn't a pointer to a form |
 | [`inertiapage`](#inertiapage) | Inertia pages that fail each time they render, for a [prop function](#a-prop-function-that-laravel-doesnt-call) that Laravel doesn't call, for a [prop called `head`](#a-prop-called-head), or for a [title template](#a-title-template-without-s) without exactly one `%s` |
 
 [`validationform`](validation.md#validationform) reports other mistakes in the same forms, such as a `Rules` method that can't be called, and [`builderresult`](routes.md#builderresult) the dropped results of `web` and `view`.
@@ -466,6 +466,64 @@ Embed a struct by value. An interface needs a value, so make the form yourself, 
 | Which pointers are reported | One to a struct that has an `Authorize` method, with either receiver, or that embeds a type with one. The form may embed the pointer itself, or a struct that does |
 | Where the report is | At the embedded pointer or interface, when the package that makes the call declares it. Otherwise at the field that embeds its struct, or else at the first call |
 
+#### An `Authorize` method that never runs
+
+Only a call that validates a form authorizes it. `Bind`, `BindInto`, `JSON`, and `JSONInto` read the same form, and run neither its `Authorize` method nor its `Rules`. So everyone may send the form, and nothing says so. The report is in the analyzer's own words.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ type RenameTeam struct {
+ 	Name string `json:"name"`
+ }
+
+ func (RenameTeam) Authorize(r *web.Request) error {
+ 	return auth.Deny("Only the owner can rename it.")
+ }
+
+-form, err := r.Bind[RenameTeam]()
++form, err := r.Validate[RenameTeam]()
+ _, _ = form, err
+```
+
+</td>
+<td><code>Request.Bind never runs the Authorize method of requests.RenameTeam, since it only reads the input: call Request.Validate, which runs the method before it reads the input</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ type DeleteTeam struct {
+ 	Reason string `json:"reason"`
+ }
+
+ func (*DeleteTeam) Authorize(r *web.Request) error {
+ 	return auth.Deny("Only the owner can delete it.")
+ }
+
+ var form DeleteTeam
+-err := r.JSONInto(&form)
++err := r.ValidateInto(&form)
+ _ = err
+```
+
+</td>
+<td><code>Request.JSONInto never runs the Authorize method of requests.DeleteTeam, since it only reads the input: call Request.ValidateInto, which runs the method before it reads the input</code></td>
+</tr>
+</tbody>
+</table>
+
+> [!IMPORTANT]
+> The call that validates runs `Authorize` before it reads the input, so each field is still empty there. A method that compares a field, as in `f.TeamID == user.TeamID`, has to read the route instead, with `model.FromRoute` or `r.PathValue`.
+>
+> It also reads JSON in another way than `r.JSON` does: only an object in a request whose `Content-Type` is JSON, field by field, without the `UnmarshalJSON` method of a field. So send such a request once after the change.
+
 #### A destination that isn't a pointer to a form
 
 `BindInto` and the like fill what they are given, so they need a pointer. The parameter's type is `any`, so a missing `&` compiles, and the call panics.
@@ -814,7 +872,30 @@ r.Bind[StorePost]()
 ```
 
 </td>
-<td>A call that only binds the form authorizes nothing, whatever the method is.</td>
+<td>A call that only binds the form calls no method, so this one doesn't make it panic. With the right signature, it would be <a href="#an-authorize-method-that-never-runs">reported as one that never runs</a>.</td>
+</tr>
+<tr>
+<td>
+
+```go
+type RenameTeam struct{ Name string }
+
+func (RenameTeam) Authorize(r *web.Request) error {
+	return nil
+}
+
+func rename(r *web.Request) error {
+	form, err := r.Bind[RenameTeam]()
+	if err != nil {
+		return err
+	}
+
+	return form.Authorize(r)
+}
+```
+
+</td>
+<td>The package calls the method itself. The same goes for another method of the form that is given the request. A form that the package validates anywhere isn't reported either, and none is in a package that names an interface with an <code>Authorize</code> method, since the form may be in it. Nor is one that a middleware reads, since the handler may validate it.</td>
 </tr>
 <tr>
 <td>
