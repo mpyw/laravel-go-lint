@@ -7,7 +7,7 @@ The `go.laravel.com/model` package is checked today, by four analyzers.
 | [`modelrelation`](#modelrelation) | Relationship names and paths that calls pass, factory methods included, the kinds of relationship a call can't take, model types that aren't the relationship's, and aggregates without their field. Also the [parents](factories.md#modelrelation) that a factory's `For` and `Recycle` can't take |
 | [`modelcolumn`](#modelcolumn) | Column names that calls pass, and types passed as models that aren't models. Also the [`Username` of `auth.ModelUsers`](auth.md#modelcolumn) |
 | [`modeltag`](#modeltag) | `model` and `db` struct tags the framework can't read, and tags that name a column or relationship the models don't have |
-| [`modelwrite`](#modelwrite) | An [update](#an-update-that-writes-nothing) of a value that the model already holds, a [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, and a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row, and an update of [the `Value` of a `Sometimes`](#a-value-that-a-request-omitted) |
+| [`modelwrite`](#modelwrite) | An [update](#an-update-that-writes-nothing) of a value that the model already holds, a [request](#a-model-that-a-request-is-read-into) that is read into a model and so chooses its ID, a [delete](#a-delete-that-isnt-soft) of a model with a `DeletedAt`, which removes the row, a [field that an `Updating` hook sets](#a-field-that-updating-sets) and no write takes, and an update of [the `Value` of a `Sometimes`](#a-value-that-a-request-omitted) |
 
 [Overview](../README.md#overview) shows a program and the reports on it.
 

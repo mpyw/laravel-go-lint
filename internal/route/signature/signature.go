@@ -30,6 +30,7 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/program"
 	"github.com/mpyw/laravel-go-lint/internal/route/guard"
 	"github.com/mpyw/laravel-go-lint/internal/route/registration"
 )
@@ -140,7 +141,7 @@ func check(pass *analysis.Pass) Reports {
 		return nil
 	}
 	fact := &Fact{}
-	for _, f := range pass.AllPackageFacts() {
+	for _, f := range program.Facts(pass) {
 		imported := f.Fact.(*Fact)
 		fact.Checked = fact.Checked || imported.Checked
 		fact.Reading = append(fact.Reading, imported.Reading...)

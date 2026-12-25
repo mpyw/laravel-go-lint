@@ -6404,6 +6404,9 @@ control "a signed link to a route behind a login is reported" internal/route/sig
 control "a signed link to a route of a router behind a login is reported" internal/route/signature/signature.go \
     's/ \|\| f\.guarded\(r\.Function, map\[string\]bool\{\}\)//' \
     go test -count=1 ./internal/route/signature
+control "what only a test imports signs a link" internal/route/signature/signature.go \
+    's/program\.Facts\(pass\)/append(program.Facts(pass)[:0], pass.AllPackageFacts()...)/' \
+    go test -count=1 ./routeurl
 control "a function that a guarded one calls is open" internal/route/signature/signature.go \
     's/ \|\| f\.guarded\(g\.From, seen\)\)/)/' \
     go test -count=1 ./internal/route/signature
