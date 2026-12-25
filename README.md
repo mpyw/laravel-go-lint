@@ -74,7 +74,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`modelwrite`](docs/models.md#modelwrite) | Updates that write nothing, IDs that a client chooses, and deletes that aren't soft |
 | [Factories](docs/factories.md) | [`modelrelation`](docs/factories.md#modelrelation) | Relationships and parents that a factory can't use |
 | | [`modelcolumn`](docs/factories.md#modelcolumn) | Factories of a type that the framework can't use as a model |
-| [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the query builder, the database, or the driver refuses |
+| [Database](docs/database.md) | [`dbquery`](docs/database.md#dbquery) | Queries that the builder, database, or driver refuses, and values that SQLite drops |
 | | [`dbmigrate`](docs/database.md#dbmigrate) | Migrations that fail, also only in production, or never run, and seeders that never run |
 | | [`dbtransaction`](docs/database.md#dbtransaction) | Queries that run outside the transaction around them, found by [txbypass](https://github.com/mpyw/txbypass) |
 | [Routes](docs/routes.md) | [`routetable`](docs/routes.md#routetable) | Routes that stop the boot, and handlers that read a parameter their route lacks |
@@ -108,6 +108,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | [Storage, cache and HTTP client](docs/infra.md) | [`storagepath`](docs/infra.md#storagepath) | Storage paths that every disk refuses |
 | | [`numeric`](docs/infra.md#numeric) | Constant texts that aren't a decimal number, and decimals compared with `==` |
 | | [`cachelock`](docs/infra.md#cachelock) | Cache locks that don't guard their work, or that are never released |
+| | [`redisclient`](docs/infra.md#redisclient) | A `Close` of a Redis client that the application shares |
 | | [`durationunit`](docs/infra.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).

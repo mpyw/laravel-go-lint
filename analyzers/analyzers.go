@@ -30,6 +30,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/numeric"
 	"github.com/mpyw/laravel-go-lint/queuedmessage"
 	"github.com/mpyw/laravel-go-lint/queuejob"
+	"github.com/mpyw/laravel-go-lint/redisclient"
 	"github.com/mpyw/laravel-go-lint/routetable"
 	"github.com/mpyw/laravel-go-lint/routeurl"
 	"github.com/mpyw/laravel-go-lint/schedule"
@@ -81,6 +82,7 @@ var All = []*analysis.Analyzer{
 	keyvalue.Analyzer,
 	authresult.Analyzer,
 	cachelock.Analyzer,
+	redisclient.Analyzer,
 	queuedmessage.Analyzer,
 	slackaction.Analyzer,
 	durationunit.Analyzer,

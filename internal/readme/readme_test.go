@@ -939,6 +939,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/numeric"
 	"go.laravel.com/queue"
+	"go.laravel.com/redis"
 	"go.laravel.com/storage"
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
@@ -950,6 +951,7 @@ func generate(context.Context) error { return nil }
 type Bill struct{ Total numeric.Decimal }
 
 var (
+	_      = redis.From
 	form   Form
 	client *laraveltest.Client
 	image  []byte

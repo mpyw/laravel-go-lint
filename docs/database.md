@@ -4,7 +4,7 @@ The code that uses `go.laravel.com/db` is checked today, by three analyzers. A m
 
 | Analyzer | Reports |
 | --- | --- |
-| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take, [rows](#rows-that-dbrows-cant-write) that `db.Rows` can't write, a [slice for `in (?)`](#a-slice-bound-to-in-) without `db.In`, and [queries in the loop of a cursor](#queries-in-the-loop-of-a-cursor) |
+| [`dbquery`](#dbquery) | [Operators](#operators) that the query builder refuses, values that can't be a [list](#values-that-cant-be-a-list) or an [embedding](#values-that-cant-be-an-embedding), [destinations](#destinations-that-arent-the-pointer-a-scan-needs) that rows can't be scanned into, [updates and deletes](#updates-and-deletes-that-the-query-cant-take) that the query can't take, [rows](#rows-that-dbrows-cant-write) that `db.Rows` can't write, a [slice for `in (?)`](#a-slice-bound-to-in-) without `db.In`, [more values than placeholders](#more-values-than-placeholders), and [queries in the loop of a cursor](#queries-in-the-loop-of-a-cursor) |
 | [`dbmigrate`](#dbmigrate) | [Defaults of columns](#column-defaults) that a migration can't take, [calls of a blueprint](#calls-that-a-blueprint-refuses) that make it fail, such as an `Enum` without values, wrong [entries of `All`](#the-list-of-migrations), and the [files that `All` leaves out](#migration-files-that-arent-in-all) |
 | [`dbtransaction`](#dbtransaction) | Queries that run outside the transaction around them, such as one given the request inside the callback of `db.Transaction` |
 
@@ -23,6 +23,7 @@ Each example of a report is a diff. The code with the `-` lines has the report, 
 | An update or delete on a query with joins, groups, an order, or a limit, or on one that reads a subquery | The query builder of `db.Table` and `db.TableSub` | The method returns an error, and writes nothing |
 | The rows and the columns of `db.Rows` | Any call of it | The method that runs the query returns an error |
 | A slice for `in (?)` | Raw SQL that is a constant | The query fails, or doesn't look for the slice's items |
+| More values than placeholders | Raw SQL that is a constant | SQLite runs the query with other values than the code says, and the others refuse it |
 | A query in the loop of a cursor | A function that runs in a transaction | The query returns an error once the cursor finds a row |
 
 #### Operators
@@ -634,6 +635,45 @@ The report is in the analyzer's own words, at the slice, since what happens next
 > To compare an array column of PostgreSQL with a slice on purpose, write `tags = ?`. `tags in (?)` does the same there, and is reported.
 
 These take raw SQL: `db.Select`, `SelectOne`, `SelectInto`, `SelectOneInto`, `SelectSets`, `Exec`, `Cursor`, and `Raw`, the methods of `*db.DB` with those names, and the builders' `WhereRaw`, `OrWhereRaw`, `HavingRaw`, `OrderByRaw`, and `SelectRaw`.
+
+#### More values than placeholders
+
+SQLite's driver doesn't count the values. It drops those that no `?` takes, or gives them to a later `?` of the query, without an error. So the mistake passes on SQLite, and MySQL and PostgreSQL refuse the query.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+ db.Select[User](ctx,
+ 	"select * from users where name = ?",
+-	name, id)
++	name)
+```
+
+</td>
+<td><code>SQLite drops id, or gives it to a later ? of the query, and other databases refuse the query, since this SQL has 1 ? outside quotes for 2 values: remove id, or write a ? for it</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+ db.Table("users").
+-	WhereRaw("name like '%?%'", name)
++	WhereRaw("name like ?", "%"+name+"%")
+```
+
+</td>
+<td><code>SQLite drops name, or gives it to a later ? of the query, and other databases refuse the query, since this SQL has 0 ? outside quotes for 1 values: remove name, or write a ? for it</code></td>
+</tr>
+</tbody>
+</table>
+
+The same functions and methods take raw SQL as for [a slice for `in (?)`](#a-slice-bound-to-in-). The report is at the first value that no `?` takes, and it is in the analyzer's own words.
 
 #### Queries in the loop of a cursor
 
@@ -1533,7 +1573,7 @@ For an update or delete, `GroupBy` and `InOrderOf` count only with values writte
 
 A mistake in an earlier call of the chain comes first, such as an operator that the builder refuses. The framework returns that error, and the one about the update or delete once you fix it.
 
-Raw SQL isn't read when it isn't a constant, or when its values are a slice given with `...`. It isn't either when it has another number of placeholders than of values. A slice in a pointer, one of bytes, and one whose type has a method, such as a `driver.Valuer`, have no report. Neither has one of structs, maps, or slices that no driver can bind, since `db.In` binds each item as it is.
+Raw SQL isn't read when it isn't a constant, or when its values are a slice given with `...`. A slice for `in (?)` isn't reported either when the SQL has another number of placeholders than of values. Nor are more values than placeholders reported when the SQL has a comment, `??`, `?1`, `:`, `@`, `$`, `[`, or a backslash, or when a value is a `db.Expr`, a slice, a pointer, or of an interface type. A slice in a pointer, one of bytes, and one whose type has a method, such as a `driver.Valuer`, have no report. Neither has one of structs, maps, or slices that no driver can bind, since `db.In` binds each item as it is.
 
 In a transaction, a cursor or a query in a variable isn't read, and neither is a query with a context made from the transaction's, such as `db.Concurrent(ctx)`, which waits for the cursor forever. A query in a function literal, in a goroutine, or in a `defer` isn't read, since it may run after the loop. A goroutine in a function that the loop calls is taken for a query of that function, and is reported. When a test in the same package gives a function with such a loop to `db.Transaction`, `go vet` reports the loop in its file, as it reads the package with its tests. Queries of `schema`, of factories, and of `CallSeeder` aren't known, nor is a second loop over `LazyByID` in the first. When the loop uses its error in any way but `if err != nil`, it has no report, since the code after that may run for an error only. A pool with one connection, such as that of `sqlite::memory:`, hangs in such a loop outside a transaction too. That isn't reported, since the configuration decides it.
 

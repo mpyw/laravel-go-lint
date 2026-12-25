@@ -3419,6 +3419,49 @@ control "the analyzer's words of db.Rows differ from the framework's" internal/d
 control --in-place "a want of db.Rows isn't what the framework says" testdata/database/rows/rows.go \
     's/given int64`/given int32`/' \
     sh -c 'cd testdata && go test -count=1 -run TestFrameworkPanicsExactlyWhereTheAnalyzersReport ./oracle'
+# The values that no placeholder of raw SQL takes, dbquery's too.
+control "more values than placeholders have no report" internal/database/bound/bound.go \
+    's/len\(args\) > len\(lists\) && /false \&\& /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a comment may hold a placeholder" internal/database/bound/bound.go \
+    's/countable\(sql\) && /(true || countable(sql)) \&\& /' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a comment of two dashes is countable" internal/database/bound/bound.go \
+    's/`--\|/`/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a block comment is countable" internal/database/bound/bound.go \
+    's/\|\/\\\*\|#/|#/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a comment of # is countable" internal/database/bound/bound.go \
+    's/\|#\|/|/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "?? is countable" internal/database/bound/bound.go \
+    's/\|\\\?\\\?\|/|/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a numbered placeholder is countable" internal/database/bound/bound.go \
+    's/\|\\\?\[0-9\]//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a named parameter is countable" internal/database/bound/bound.go \
+    's/\[:@\$\\\[\\\\\]`/[\$\\[\\\\]`/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a value of any type is one to a driver" internal/database/bound/bound.go \
+    's/bindable\(pass\.TypesInfo, args\) \{/(true || bindable(pass.TypesInfo, args)) {/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a complex number is one to a driver" internal/database/bound/bound.go \
+    's/\|types\.IsString\) != 0/|types.IsString|types.IsComplex) != 0/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "bytes are no value to a driver" internal/database/bound/bound.go \
+    's/return isBytes\(t\) \|\| types\.TypeString/return types.TypeString/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a time is no value to a driver" internal/database/bound/bound.go \
+    's/"time\.Time"/"time.Month"/' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control "a Value method of any result is a Valuer's" internal/database/bound/bound.go \
+    's/ &&\n\t\ttypes\.TypeString\(signature\.Results\(\)\.At\(0\)\.Type\(\), nil\) == "database\/sql\/driver\.Value"//' \
+    go test -count=1 -run TestAnalyzer ./dbquery
+control --in-place "a query with a surplus value that fails has no want" testdata/database/bound/surplus.go \
+    's/byName, name\)\) \},/byName)) },/' \
+    sh -c 'cd testdata && go test -count=1 -run TestSQLiteRunsAQueryWithAValueWithoutAPlaceholder ./oracle'
 # The slices that raw SQL binds to in (?), dbquery's too.
 control "raw SQL whose arguments one call gives is read" internal/database/bound/bound.go \
     's/ \|\| place >= len\(c\.Args\)//' \
@@ -10121,6 +10164,46 @@ control --in-place "a listener for a pointer to a user has no want" testdata/eve
 control --in-place "a listener for a user has a want" testdata/event/signedin/signedin.go \
     's/(return laravel\.Listen\(run\[LoggedIn\]\) \},)/$1 \/\/ want `x`/' \
     sh -c 'cd testdata && go test -count=1 -run TestAListenerForAPointersUserNeverRuns ./oracle'
+# The closes of shared Redis clients, redisclient's.
+control "the close of a shared client has no report" internal/infra/redis/redis.go \
+    's/selector\.Sel\.Name == "Close"/selector.Sel.Name == "Shut"/' \
+    go test -count=1 ./redisclient
+control "a close in a test has a report" internal/infra/redis/redis.go \
+    's/ && !dispatch\.InTest\(pass, call\.Pos\(\)\)/ \&\& (true || !dispatch.InTest(pass, call.Pos()))/' \
+    go test -count=1 ./redisclient
+control "a close in main has a report" internal/infra/redis/redis.go \
+    's/!inMain\(pass, stack\) &&/(true || !inMain(pass, stack)) \&\&/' \
+    go test -count=1 ./redisclient
+control "a method called main is the program's" internal/infra/redis/redis.go \
+    's/decl\.Recv == nil && //' \
+    go test -count=1 ./redisclient
+control "redis.Connection gives no shared client" internal/infra/redis/redis.go \
+    's/, redis \+ "Connection"\}/}/' \
+    go test -count=1 ./redisclient
+control "a registry of the code's own is the application's" internal/infra/redis/redis.go \
+    's/name == lookup && c\.isRegistry\(selector\.X, seen\)/name == lookup \&\& (true || c.isRegistry(selector.X, seen))/' \
+    go test -count=1 ./redisclient
+control "a second result is a client" internal/infra/redis/redis.go \
+    's/if at != 0 \{/if false \&\& at != 0 {/' \
+    go test -count=1 ./redisclient
+control "a variable that other code sets is a shared client" internal/infra/redis/redis.go \
+    's/ \|\| c\.unknown\[v\] \{/ {/' \
+    go test -count=1 ./redisclient
+control "a parameter holds what it is given later" internal/infra/redis/redis.go \
+    's/if c\.given\[v\] == nil \{\n\t\treturn nil\n\t\}/if false {\n\t\treturn nil\n\t}/' \
+    go test -count=1 ./redisclient
+control "a variable with one shared client is one" internal/infra/redis/redis.go \
+    's/!slices\.ContainsFunc\(c\.given\[v\]/slices.ContainsFunc(c.given[v]/' \
+    go test -count=1 ./redisclient
+control "a type assertion hides the client" internal/infra/redis/redis.go \
+    's/return at == 0 && c\.holds\(e\.X, 0, seen, wanted\)/return false/' \
+    go test -count=1 ./redisclient
+control "a conversion hides the client" internal/infra/redis/redis.go \
+    's/return at == 0 && c\.holds\(e\.Args\[0\], 0, seen, wanted\)/return false/' \
+    go test -count=1 ./redisclient
+control --in-place "a close that the oracle sees has no want" testdata/infra/closed/closed.go \
+    's/(redis\.From\(ctx\)\.Close\(\) \},) +\/\/ want [^\n]*/$1/' \
+    sh -c 'cd testdata && go test -count=1 -run TestAClosedClientFailsEveryLaterCommand ./oracle'
 # The locks, the messages that are sent at once, and the Slack actions: the cachelock,
 # queuedmessage, and slackaction analyzers.
 control "a lock of a test has a report" internal/infra/lock/lock.go \
