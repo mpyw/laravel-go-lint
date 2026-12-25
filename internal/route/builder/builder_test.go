@@ -5,6 +5,7 @@ import (
 	"flag"
 	"maps"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -29,6 +30,9 @@ func TestBuildersAreTheFrameworks(t *testing.T) {
 	d := derive(prog, pkgs, harmless)
 	for _, unused := range d.unused {
 		t.Errorf("harmless has an effect that the framework doesn't have: %s", unused)
+	}
+	if !*update && !maps.EqualFunc(Builders, d.builders, func(a, b Builder) bool { return reflect.DeepEqual(a, b) }) {
+		t.Error("Builders isn't what the framework's source gives")
 	}
 	for file, want := range map[string][]byte{"table.go": d.table(), "others.golden": d.rest()} {
 		if *update {

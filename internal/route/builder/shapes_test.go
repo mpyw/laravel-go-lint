@@ -155,6 +155,14 @@ func (q *Q) Late() *Q {
 	defer func() { c.bind["a"] = 1 }()
 	return c
 }
+func (q *Q) Maybe(ok bool) *Q {
+	c := q.clone()
+	if ok {
+		c.bind = q.bind
+	}
+	c.bind["a"] = 1
+	return c
+}
 func (q *Q) Either(ok bool) *Q {
 	c := q.shallow()
 	if ok {
@@ -252,6 +260,7 @@ func TestDeriveReadsEachShape(t *testing.T) {
 		q + "Count":       "changes its receiver",
 		q + "Late":        "changes its receiver",
 		q + "Either":      "changes its receiver",
+		q + "Maybe":       "changes its receiver",
 	}
 	if !maps.Equal(d.others, others) {
 		for name := range others {

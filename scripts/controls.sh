@@ -4656,7 +4656,7 @@ control "a change by a function that is given one is lost" internal/route/builde
 control "a captured variable that changes is nobody's" internal/route/builder/effects_test.go \
     's/s\.change\(s\.content\(bindings\[i\]\)\)/_ = i/' \
     go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
-control "one of two ways to clone a map is enough" internal/route/builder/effects_test.go \
+control "a map that may be shared again is a clone" internal/route/builder/effects_test.go \
     's/st\.Addr == obj \|\| len\(s\.refers\(st\.Val\)\) > 0/false/' \
     go test -count=1 -run TestDeriveReadsEachShape ./internal/route/builder
 control "a global is the function's own" internal/route/builder/effects_test.go \
