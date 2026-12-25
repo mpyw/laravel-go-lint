@@ -24,6 +24,9 @@ Some analyzers use other words:
 | `keyvalue` | The framework names the value `!BADKEY`, without a message |
 | `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
 | `event` | The framework ignores the method or the listener, without a message |
+| `queuedmessage` | The framework ignores the delay and the queue, without a message |
+| `slackaction` | The framework logs a warning, and only when someone clicks |
+| `cachelock` | The framework takes a lifetime of a few nanoseconds, and a release by another owner, without a message |
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method, or fills a copy of the command, without a message |
 | `broadcastchannel`, on parameters, encrypted channels, and channels that come too late | The log doesn't say what is wrong with the pattern or the callback, and another callback may let the user in |
@@ -77,6 +80,9 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A read that `authuser` reports | Panic without a guard, for a guest, and for a logged-in user |
 | A check that `authresult` reports | Go on for a user whom the check refuses |
 | A form that `webform` says is never authorized | Read it, and never run its `Authorize` method |
+| A lock that `cachelock` reports | Leave the lock free for another, never release it, fail to wait, or let the work run beside the owner |
+| A message that `queuedmessage` reports | Send it, and queue none |
+| An action that `slackaction` reports | Not run it on a click, and run it once it is listed |
 | Work that `backgroundctx` reports | Fail when it runs after the response, the commit, or the handler |
 | A parameter that `searchmodel` reports in its own words | Panic at the boot |
 | A `SearchIndexed` that `searchmodel` says a search ignores | Find a row that the method leaves out |
@@ -142,6 +148,8 @@ The oracle runs each case of `authresult`, in [`unenforced.go`](../testdata/auth
 
 [Another](../testdata/oracle/event_method_test.go) dispatches each event of the fixtures and notes the methods that Laravel calls, writes a model with each listener, and registers each pattern. It also shows the fields that a `BroadcastWith` with the wrong signature leaks. [A third](../testdata/oracle/event_subscription_test.go) subscribes a signed-in user to each channel: one with a report must be refused, and one without must be granted. [A fourth](../testdata/oracle/event_shadow_test.go) notes whose callback decides for a channel that comes too late, and logs a user in and out with each listener. Tests hold the lists of methods, of listeners, and of a model's and a user's events to the framework's source.
 
+[The oracle of `queuedmessage`](../testdata/oracle/queued_message_test.go) sends each message with fakes for the providers. One with a report must be sent, and one that `Queue` is given must be queued. [That of `slackaction`](../testdata/oracle/slack_action_test.go) posts each button, and clicks it with a signed request, as Slack does. An action with a report must not run, and must run once the application lists it.
+
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
 
 ## Storage, cache and HTTP client
@@ -151,6 +159,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
 | [Paths](../testdata/infra/disk) | The oracle runs each case on an application with local disks. Each one with a report must fail with its words, and each one without must pass. |
 | [The framework's check of a path](../internal/infra/path/path_test.go) | The analyzer has a copy of it. A test compares the copy, and the list of the functions that take a path, with the framework's source. |
 | [Decimals](../testdata/infra/decimal) | The analyzer asks `numeric.Parse` itself. The oracle runs each case. |
+| [Locks](../testdata/oracle/lock_test.go) | The oracle runs each case on the `memory` store, beside another that wants the same lock. The other gets the lock, or waits in vain, or the work runs beside it, just where a report says so. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family SD.
