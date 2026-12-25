@@ -80,10 +80,11 @@ func walk(pass *analysis.Pass, statements []ast.Stmt, r *types.Var) {
 	claimed := false
 	for _, statement := range statements {
 		ast.Inspect(statement, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
+			id, ok := n.(*ast.Ident)
 			if ok {
-				fn := typeutil.StaticCallee(info, call)
-				claimed = claimed || fn != nil && fn.Origin().FullName() == run+"Inbox"
+				// The method may be called through a value of it.
+				fn, ok := info.Uses[id].(*types.Func)
+				claimed = claimed || ok && fn.Origin().FullName() == run+"Inbox"
 			}
 
 			return true

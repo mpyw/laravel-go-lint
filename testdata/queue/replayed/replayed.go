@@ -403,7 +403,8 @@ type Claiming struct{}
 
 // Handle runs the workflow.
 func (Claiming) Handle(run *workflow.Run) error {
-	inbox := run.Inbox(Approved)
+	claim := run.Inbox[bool]
+	inbox := claim(Approved)
 	_ = inbox
 	if err := mail.Send(run, welcome()); err != nil {
 		return err
