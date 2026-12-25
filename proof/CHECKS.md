@@ -25,6 +25,9 @@ Some analyzers use other words:
 | `middlewareexclusion` | The framework runs the middleware as it did, without a message |
 | `modelwrite` | The framework writes nothing, writes what the request says, or removes the row, without a message |
 | `numeric`, on decimals compared with `==` | Go compares them, without a message |
+| `dbquery`, on an `or` beside a relationship's key | The query runs, and matches other rows, without a message |
+| `queuejob`, on debounced jobs and on reads of the user | The queue removes the job, or the read gives nothing, without a message |
+| `dateformat` | Go writes the layout, without a message |
 | `queuejob`, on options that do nothing | The queue doesn't read them, without a message |
 | `sessionvalue` | The assertion gives a zero value, and the comparison is false, without a message |
 | `queuejob` on dispatches, methods, releases, and callbacks of a chain, and `workflow` on starts and methods | The framework ignores the method, the release, or the callback without a message there, or its message depends on what the application lists |
@@ -97,6 +100,10 @@ The oracle runs the cases of the tests against the framework, on SQLite. It leav
 | A release that `queuejob` reports | Fail the job before it runs again |
 | An option that `queuejob` says does nothing | Run the job once, though it fails |
 | A comparison of decimals that `numeric` reports | Take two equal amounts for different ones, and a copy for the same |
+| An `or` that `dbquery` reports | Give a row of another parent |
+| A debounced job that `queuejob` reports | Run for one record of two dispatched |
+| A read of the user that `queuejob` reports | Give no user in a job that a logged-in user dispatched |
+| A layout that `dateformat` reports | Write the layout itself |
 | A read of a session value that `sessionvalue` reports | Never hold, in the request that puts the value and in the next |
 | A method that `queuejob`, `workflow`, or `event` says is never called | Never call it |
 | A callback that `queuejob` says a chain never runs | Never run it, though the chain's job fails |
@@ -209,6 +216,7 @@ The oracle runs each case of `userpassword` on SQLite, and reads what is stored.
 | [Cursors and slices](../testdata/oracle/cursor_test.go) | The framework runs each case of [`cursor`](../testdata/database/cursor) on a table with two rows: in `db.Transaction`, with `db:seed`, or as a migration. One with a report must fail in its words, and one without must pass. It runs each query of [`bound`](../testdata/database/bound) on SQLite, whose driver must refuse the slice of one with a report. What the drivers of the other databases do comes from reading them. It runs each query of [`surplus.go`](../testdata/database/bound/surplus.go) on SQLite too, which must run also with a report ([`surplus_test.go`](../testdata/oracle/surplus_test.go)), and shows that a surplus value goes to a later `?`. That MySQL and PostgreSQL refuse such a query comes from their drivers' argument count. |
 | [Transactions](../testdata/oracle/transaction_test.go) | The framework runs each case of [`transaction`](../testdata/database/transaction) on an SQLite database. A query with a report must run outside the transaction, or be refused, and one without must run inside, but for those that are outside on purpose, or that the analyzer is known to miss. |
 | [A missing row](../testdata/oracle/missing_row_test.go) | The oracle runs each case of [`missing.go`](../testdata/database/missing/missing.go) on an empty table. Each query must fail with a `*db.NotFoundError`, and the case must take it for a missing row exactly when it has no report. |
+| [An `or` beside a relationship's key](../testdata/database/widened) | The oracle runs each case on the posts of two users. One with a report must give a post of the other user, and each fixed one must not. One with a filter outside the group must give no post that the filter leaves out either. |
 | Source tests | The operators, what counts as a list or an embedding, what each scan needs, what each method of the query builder adds to a query, the types that a default takes, the calls that make a blueprint fail, what a migration list needs, which migration files the framework warns of, what a cursor holds, what runs in a transaction, how `db` finds a placeholder, the words, and the functions that take an operator, a list, an embedding, a destination, or raw SQL are read from the framework's source. |
 
 ## Events, broadcasting and notifications
@@ -235,6 +243,7 @@ The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family Z.
 | [Durations](../testdata/oracle/lock_test.go) | The oracle stores values and takes locks without a unit. Each must be gone at once, or give up its wait. The places are found from their types, so no list of them can be out of date. |
 | [Decimals compared with `==`](../testdata/infra/equality) | The oracle gives each case two equal amounts, made in seven ways, and a copy. A case with a report must take the two for different ones, and one without must find them equal. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
+| [Layouts of dates](../testdata/infra/dates) | The oracle formats a date with each case. One with a report must give its layout. |
 | [Redis clients](../testdata/oracle/redis_client_test.go) | The oracle runs each case of [`closed`](../testdata/infra/closed) and [`replaced`](../testdata/infra/replaced) on an application with two connections, then sends a command on each. After a case with a report, one must fail with `redis: client is closed`, and after no other. |
 
 The invariants are in [`INVARIANTS.md`](INVARIANTS.md), family SD.
@@ -287,6 +296,8 @@ The analyzers also ran over the framework's own repository at `v0.5.0`. Its othe
 | Forms that the application doesn't know, of [jobs](../testdata/queue/unknown) and [workflows](../testdata/queue/unstarted) | The oracle dispatches or starts each on an application with its list. It must fail with the words of the report, whole, and run in each case without one. An application that lists both forms must not boot. |
 | [Releases](../testdata/queue/released) | The oracle runs a worker on each job. One with a report must release itself once, and then fail for its tries before it runs. Each other one must release itself again. |
 | [Options that a single try ignores](../testdata/queue/unread) | The oracle runs a worker on each job, which fails. One with a report must run once, and each other one again. |
+| [Debounced jobs](../testdata/queue/debounced) | The oracle dispatches each for two records, and runs the queue. One with a report must run for one of them, and another for both, on its own or in one run for all. |
+| [Reads of the user](../testdata/queue/userless) | The oracle dispatches each job as a user who is logged in. Each read with a report must give no user. |
 | [The functions that take jobs and workflows](../internal/queue/dispatch/dispatch_test.go) | The analyzers read every exported function of `queue`, `schedule`, `workflow`, and the root package with a parameter for jobs or workflows, but for `(*queue.Queue).Attempt`, which runs a job in a test, and `(*workflow.Workflows).Save`, which saves a run for one. They don't read the packages for tests either, such as `workflowtest.Start`, which starts a workflow. |
 | [Controls](../scripts/controls.sh) | Each check above fails when a known bug is put in. |
 

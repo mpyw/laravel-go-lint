@@ -18,6 +18,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/consolecommand"
 	"github.com/mpyw/laravel-go-lint/consolemarkup"
 	"github.com/mpyw/laravel-go-lint/consoleprompt"
+	"github.com/mpyw/laravel-go-lint/dateformat"
 	"github.com/mpyw/laravel-go-lint/dbmigrate"
 	"github.com/mpyw/laravel-go-lint/dbnotfound"
 	"github.com/mpyw/laravel-go-lint/dbquery"
@@ -96,6 +97,7 @@ var All = []*analysis.Analyzer{
 	broadcastchannel.Analyzer,
 	storagepath.Analyzer,
 	numeric.Analyzer,
+	dateformat.Analyzer,
 	httpresult.Analyzer,
 	searchmodel.Analyzer,
 	searchquery.Analyzer,

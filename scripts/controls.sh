@@ -617,6 +617,99 @@ control "a key in the related model belongs here" internal/model/fix/fix.go \
 control "an interface is the user's to change" internal/queue/jobtype/jobtype.go \
     's/ && !types\.IsInterface\(declarer\)//' \
     go test -count=1 ./queuejob
+control "a job with a DebounceID is reported" internal/queue/debounce/debounce.go \
+    's/methods\.Lookup\(nil, "DebounceID"\) != nil/false \&\& methods.Lookup(nil, "DebounceID") != nil/' \
+    go test -count=1 ./queuejob
+control "a job that another embeds is reported" internal/queue/debounce/debounce.go \
+    's/ \|\| embedded\(pass, job\)//' \
+    go test -count=1 ./queuejob
+control "a debounced job that embeds a struct is reported" internal/queue/debounce/debounce.go \
+    's/if field\.Embedded\(\) \{/if false \&\& field.Embedded() {/' \
+    go test -count=1 ./queuejob
+control "a field that JSON leaves out is one that a job stores" internal/queue/debounce/debounce.go \
+    's/ && reflect\.StructTag\(s\.Tag\(i\)\)\.Get\("json"\) != "-"//' \
+    go test -count=1 ./queuejob
+control "a debounced job with two fields is reported" internal/queue/debounce/debounce.go \
+    's/if len\(stored\) != 1 \{/if len(stored) == 0 {/' \
+    go test -count=1 ./queuejob
+control "a field that says who asked is the record" internal/queue/debounce/debounce.go \
+    's/passes\(record, model\) \|\|/false \&\& passes(record, model) ||/' \
+    go test -count=1 ./queuejob
+control "a wait of zero debounces" internal/queue/debounce/debounce.go \
+    's/constant\.Sign\(value\) > 0/constant.Sign(value) >= 0/' \
+    go test -count=1 ./queuejob
+control "a type without Handle is a debounced job" internal/queue/debounce/debounce.go \
+    's/ \|\| !jobtype\.IsJob\(types\.NewPointer\(job\)\)//' \
+    go test -count=1 ./queuejob
+control "a JobOptions that the package calls is read" internal/queue/debounce/debounce.go \
+    's/ \|\| jobtype\.Called\(pass, fn\) \{/ {/' \
+    go test -count=1 ./queuejob
+control "a user's ID is the record" internal/queue/debounce/debounce.go \
+    's/ \|\| word == "user" && !model \{/ {/' \
+    go test -count=1 ./queuejob
+control "a word in capitals is a part of the next" internal/queue/debounce/debounce.go \
+    's/ && \(i\+2 == len\(runes\) \|\| !unicode\.IsLower\(runes\[i\+2\]\)\)//' \
+    go test -count=1 ./queuejob
+control "the name of a field shows what a job works on" internal/queue/debounce/debounce.go \
+    's/ \|\| !worksOn\(pass, job, name, model\) \{/ || !worksOn(pass, job, name, model) \&\& false {/' \
+    go test -count=1 ./queuejob
+control "a job that writes nothing works on its record" internal/queue/debounce/debounce.go \
+    's/return written && !more/return written || !more/' \
+    go test -count=1 ./queuejob
+control "a Handle that calls other code works on its record alone" internal/queue/debounce/debounce.go \
+    's/case !h\.loads\(n\) && !h\.harmless\(n\):/case false:/' \
+    go test -count=1 ./queuejob
+control "a Handle that loads many rows works on one" internal/queue/debounce/debounce.go \
+    's/builder \+ "Exists"\}/builder + "Exists", builder + "Get"}/' \
+    go test -count=1 ./queuejob
+control "a write of another record is one of the field's" internal/queue/debounce/debounce.go \
+    's/ && h\.holds\(call\.Args\[1\]\)//' \
+    go test -count=1 ./queuejob
+control "a query on another column finds the record" internal/queue/debounce/debounce.go \
+    's/ && constant\.StringVal\(column\) == "id"/ \&\& constant.StringVal(column) != ""/' \
+    go test -count=1 ./queuejob
+control "a longer query finds the record" internal/queue/debounce/debounce.go \
+    's/ && h\.name\(query\) == models\+"Query"//' \
+    go test -count=1 ./queuejob
+control "a field that Handle changes is the record" internal/queue/debounce/debounce.go \
+    's/return h\.holds\(e\) \|\| h\.isField\(e\)/return h.holds(e)/' \
+    go test -count=1 ./queuejob
+control "a record that Handle replaces is the field's" internal/queue/debounce/debounce.go \
+    's/return h\.holds\(e\) \|\| h\.isField\(e\)/return h.isField(e)/' \
+    go test -count=1 ./queuejob
+control "a read that is compared with nothing is reported" internal/queue/userless/userless.go \
+    's/if asks\(pass\.TypesInfo, /if false \&\& asks(pass.TypesInfo, /' \
+    go test -count=1 ./queuejob
+control "a comparison with a text that isn't empty asks for an empty one" internal/queue/userless/userless.go \
+    's/ && !filled\(info, n\.X\) && !filled\(info, n\.Y\)//' \
+    go test -count=1 ./queuejob
+control "the length of a text asks nothing" internal/queue/userless/userless.go \
+    's/fn\.Name\(\) == "len"/fn.Name() == "none"/' \
+    go test -count=1 ./queuejob
+control "cmp.Or asks nothing" internal/queue/userless/userless.go \
+    's/fn\.FullName\(\) == "cmp\.Or"/fn.FullName() == "cmp.None"/' \
+    go test -count=1 ./queuejob
+control "a switch asks nothing" internal/queue/userless/userless.go \
+    's/n\.Tag != nil && given\(info, n\.Tag\)/false \&\& given(info, n.Tag)/' \
+    go test -count=1 ./queuejob
+control "an ai.Owner is no value of a read" internal/queue/userless/userless.go \
+    's/ \|\| jobtype\.Spell\(t\) == "go\.laravel\.com\/ai\.Owner"//' \
+    go test -count=1 ./queuejob
+control "a job that sets its context again has no user" internal/queue/userless/userless.go \
+    's/variable\.Changed\(pass\.TypesInfo, method\.Body, ctx\)/false \&\& variable.Changed(pass.TypesInfo, method.Body, ctx)/' \
+    go test -count=1 ./queuejob
+control "a middleware gives a job no user" internal/queue/userless/userless.go \
+    's/if jobtype\.Method\(every, "Middleware"\) != nil \{/if false {/' \
+    go test -count=1 ./queuejob
+control "a Handle that the package calls has no user" internal/queue/userless/userless.go \
+    's/ \|\| jobtype\.Called\(pass, fn\.Origin\(\)\) \{/ {/' \
+    go test -count=1 ./queuejob
+control "any context of a job has no user" internal/queue/userless/userless.go \
+    's/isName && pass\.TypesInfo\.Uses\[id\] == ctx \{/isName \&\& id != nil {/' \
+    go test -count=1 ./queuejob
+control "a type with JobOptions is no job" internal/queue/userless/userless.go \
+    's/\t\t\t\tadd\(object\.Type\(\)\)\n/\t\t\t\t_ = object\n/' \
+    go test -count=1 ./queuejob
 control "a callback can declare the Handle method of a job" internal/queue/jobtype/jobtype.go \
     's/ && source != ""//' \
     go test -count=1 ./queuejob
@@ -869,6 +962,57 @@ control "a slice of anything has numbers to convert" internal/database/embedding
 control "the words of reflect show their cause" internal/database/destination/destination.go \
     's/if formats\[needed\] == elemFormat \{/if needed == sets {/' \
     go test -count=1 ./dbquery
+control "a condition after an or isn't read" internal/database/widened/widened.go \
+    's/\(or != nil \|\| every\) && filters/(or == \&links[i] || every) \&\& filters/' \
+    go test -count=1 ./dbquery
+control "a query that other code gets is whole" internal/database/widened/widened.go \
+    's/if !ok \|\| queries\(pass\.TypesInfo\.TypeOf\(last\)\) \{/if !ok {/' \
+    go test -count=1 ./dbquery
+control "a join leaves other parents' rows" internal/database/widened/widened.go \
+    's/case strings\.HasSuffix\(link\.Name, "JoinOn"\):/case false:/' \
+    go test -count=1 ./dbquery
+control "a having before an or isn't read" internal/database/widened/widened.go \
+    's/\(or != nil \|\| every\) && filters/(or != nil || every \&\& false) \&\& filters/' \
+    go test -count=1 ./dbquery
+control "a column of a user is no key" internal/database/widened/widened.go \
+    's/ \|\| slices\.Contains\(holders, lower\)/ || lower == ""/' \
+    go test -count=1 ./dbquery
+control "a value called an ID is no key" internal/database/widened/widened.go \
+    's/found = found \|\| identifies\(n\.Name\)/_ = n/' \
+    go test -count=1 ./dbquery
+control "an or with nothing before it but the key is reported" internal/database/widened/widened.go \
+    's/if or == nil && conditioned && ors/if or == nil \&\& ors/' \
+    go test -count=1 ./dbquery
+control "the last or of a chain has the report" internal/database/widened/widened.go \
+    's/if or == nil && conditioned && ors/if conditioned \&\& ors/' \
+    go test -count=1 ./dbquery
+control "a condition that may add nothing counts" internal/database/widened/widened.go \
+    's/&&\n\t\t!slices\.Contains\(conditional, name\)/\&\&\n\t\t(true || slices.Contains(conditional, name))/' \
+    go test -count=1 ./dbquery
+control "an or of a column that is not written is reported" internal/database/widened/widened.go \
+    's/return !written\(f\.info, c\.Args\[0\]\) \|\| /return /' \
+    go test -count=1 ./dbquery
+control "an or that names a key is reported" internal/database/widened/widened.go \
+    's/found = found \|\| keyed\(constant\.StringVal\(v\)\)/_ = v/' \
+    go test -count=1 ./dbquery
+control "an or that uses the parent is reported" internal/database/widened/widened.go \
+    's/found = found \|\| types\.Identical\(pointed\(t\), parent\)/_ = t/' \
+    go test -count=1 ./dbquery
+control "a value from the parent in a variable is reported" internal/database/widened/widened.go \
+    's/return f\.deliberate\(value, parent, seen\)/return value == nil/' \
+    go test -count=1 ./dbquery
+control "a value sent to a channel comes from nowhere" internal/database/widened/widened.go \
+    's/add\(n\.Chan, n\.Value\)/_ = n/' \
+    go test -count=1 ./dbquery
+control "a column that is not written in a group is reported" internal/database/widened/widened.go \
+    's/ \|\| len\(c\.Args\) > 0 && !written\(f\.info, c\.Args\[0\]\)//' \
+    go test -count=1 ./dbquery
+control "a group given to a function is reported" internal/database/widened/widened.go \
+    's/case queries\(f\.info\.TypeOf\(n\)\):/case false \&\& queries(f.info.TypeOf(n)):/' \
+    go test -count=1 ./dbquery
+control "OrWhereRaw is no or" internal/database/widened/widened.go \
+    's/"OrWhereRaw": true,//' \
+    go test -count=1 ./internal/database/widened
 control "a pointer to anything is one row's" internal/database/destination/destination.go \
     's/if _, ok := p\.Elem\(\)\.Underlying\(\)\.\(\*types\.Struct\); !ok \{/if p == nil {/' \
     go test -count=1 ./dbquery
@@ -3274,7 +3418,7 @@ control "a layout isn't read" validationrule/validationrule.go \
     's/case rulePath \+ "\.DateFormat":/case rulePath + ".dateFormat":/' \
     go test -count=1 ./validationrule
 control "a layout with a part of a date is reported" internal/validation/argument/layout.go \
-    's/if layoutProbe\.Format\(layout\) != layout \{/if false \&\& layoutProbe.Format(layout) != layout {/' \
+    's/if !datelayout\.Plain\(layout\) \{/if false \&\& !datelayout.Plain(layout) {/' \
     go test -count=1 ./validationrule
 control "a layout that isn't a constant is left out" internal/validation/argument/layout.go \
     's/if value == nil \{\n\t+return ""/if value == nil {\n\t\t\tcontinue/' \
@@ -3282,9 +3426,18 @@ control "a layout that isn't a constant is left out" internal/validation/argumen
 control "a call without a layout is reported" internal/validation/argument/layout.go \
     's/if len\(call\.Args\) == 0 \{/if false {/' \
     go test -count=1 ./validationrule
-control "the probe writes a part of a layout as it is" internal/validation/argument/layout.go \
+control "the probe writes a part of a layout as it is" internal/datelayout/datelayout.go \
     's/time\.FixedZone\("XXX", 60\*60\)/time.UTC/' \
-    go test -count=1 ./internal/validation/argument
+    go test -count=1 ./internal/datelayout
+control "an empty layout is reported" dateformat/dateformat.go \
+    's/layout == "" \|\| //' \
+    go test -count=1 ./dateformat
+control "a layout with a date is reported" dateformat/dateformat.go \
+    's/!datelayout\.Plain\(layout\) \{/false \&\& !datelayout.Plain(layout) {/' \
+    go test -count=1 ./dateformat
+control "any Format with a plain layout is reported" dateformat/dateformat.go \
+    's/ \|\| fn\.FullName\(\) != "\(go\.laravel\.com\/date\.Date\)\.Format" \{/ || fn.Name() != "Format" {/' \
+    go test -count=1 ./dateformat
 control --in-place "a layout that accepts dates has a want" testdata/validation/layout/layout.go \
     's/(rule\.DateFormat\(iso\), [^\n]*)/$1 \/\/ want `accepts`/' \
     sh -c 'cd testdata && go test -count=1 -run TestALayoutWithoutADateAcceptsOnlyItself ./oracle'

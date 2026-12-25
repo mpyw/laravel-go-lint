@@ -19,6 +19,9 @@
 // than its placeholders, and a query in a loop over a cursor of the same
 // transaction. The framework returns the first and the last as an error. The
 // others are mistakes that each driver, or the database, answers in its own way.
+//
+// Last, it reports a condition joined with or, after another condition, on a query
+// that model.Related starts, which matches the rows of other parents. Nothing fails.
 package dbquery
 
 import (
@@ -33,6 +36,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/database/list"
 	"github.com/mpyw/laravel-go-lint/internal/database/operator"
 	"github.com/mpyw/laravel-go-lint/internal/database/rows"
+	"github.com/mpyw/laravel-go-lint/internal/database/widened"
 	"github.com/mpyw/laravel-go-lint/internal/database/write"
 	"github.com/mpyw/laravel-go-lint/internal/model/tables"
 )
@@ -43,7 +47,7 @@ import (
 // in (?) without db.In, values that no placeholder takes, and queries that a cursor's transaction can't run.
 var Analyzer = &analysis.Analyzer{
 	Name:     "dbquery",
-	Doc:      "report operators, such as in or ==, values that can't be a list, such as an int64 in WhereIn, and values that can't be an embedding, such as a []float64 in OrderByVectorDistance, that the query builders of go.laravel.com/db and go.laravel.com/model refuse, destinations that aren't the pointer that a scan needs, such as a slice in GetInto, and updates and deletes on a query with joins, groups, an order, or a limit, or on one that reads a subquery, a db.Rows with a column that its structs have no field for, a slice bound to in (?) without db.In, more values than the placeholders of raw SQL, and a query in a loop over a cursor of the same transaction",
+	Doc:      "report operators, such as in or ==, values that can't be a list, such as an int64 in WhereIn, and values that can't be an embedding, such as a []float64 in OrderByVectorDistance, that the query builders of go.laravel.com/db and go.laravel.com/model refuse, destinations that aren't the pointer that a scan needs, such as a slice in GetInto, and updates and deletes on a query with joins, groups, an order, or a limit, or on one that reads a subquery, a db.Rows with a column that its structs have no field for, a slice bound to in (?) without db.In, more values than the placeholders of raw SQL, a query in a loop over a cursor of the same transaction, and a condition joined with or, such as OrWhereEq, after a condition on what model.Related gives, which matches the rows of other parents",
 	URL:      "https://mpyw.github.io/laravel-go-lint/database/#dbquery",
 	Requires: []*analysis.Analyzer{inspect.Analyzer, tables.Analyzer, ended.Analyzer},
 	Run: func(pass *analysis.Pass) (any, error) {
@@ -55,6 +59,7 @@ var Analyzer = &analysis.Analyzer{
 		rows.Run(pass)
 		bound.Run(pass)
 		cursor.Run(pass)
+		widened.Run(pass)
 		return nil, nil
 	},
 }

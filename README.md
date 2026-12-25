@@ -124,6 +124,7 @@ Each area of Laravel Go has a page. The page of a checked area shows every repor
 | | [`redisclient`](docs/infra.md#redisclient) | A `Close` of a Redis client that the application shares |
 | | [`httpresult`](docs/infra.md#httpresult) | HTTP writes whose failure goes unnoticed, since the response is dropped |
 | | [`durationunit`](docs/infra.md#durationunit) | Durations without a unit, such as the 60 nanoseconds of `cache.Put(…, 60)` |
+| | [`dateformat`](docs/infra.md#dateformat) | Dates formatted by a layout of PHP, such as `Y-m-d`, which writes itself |
 
 The plan for every area is in [mpyw/laravel-go-lint#1](https://github.com/mpyw/laravel-go-lint/issues/1).
 

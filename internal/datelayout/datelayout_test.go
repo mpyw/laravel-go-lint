@@ -1,4 +1,4 @@
-package argument
+package datelayout
 
 import (
 	"strings"
@@ -17,12 +17,12 @@ var layoutElements = []string{
 	"Z0700", "Z070000", "Z07", "Z07:00", "Z07:00:00", "-0700", "-070000", "-07", "-07:00", "-07:00:00", ".0", ".000", ",000", ".9", ".999", ",999",
 }
 
-// TestTheProbeWritesNoElementAsItself holds layoutProbe to what Layouts needs:
+// TestTheProbeWritesNoElementAsItself holds probe to what Layouts needs:
 // it writes each element as a text that differs from the element at a place that
 // both have.
 func TestTheProbeWritesNoElementAsItself(t *testing.T) {
 	for _, element := range layoutElements {
-		got := layoutProbe.Format(element)
+		got := probe.Format(element)
 		if strings.HasPrefix(got, element) || strings.HasPrefix(element, got) {
 			t.Errorf("the probe writes %q as %q", element, got)
 		}
@@ -40,7 +40,7 @@ func TestALayoutWithoutAnElementReadsItselfAlone(t *testing.T) {
 	random.Check(t, 20000, func(t *rapid.T) {
 		layout := strings.Join(rapid.SliceOfN(rapid.SampledFrom(parts), 1, 4).Draw(t, "parts"), "")
 		again := other.Format(layout) == layout
-		if layoutProbe.Format(layout) != layout {
+		if probe.Format(layout) != layout {
 			read++
 			if again {
 				t.Errorf("another time gives %q as it is, but the probe doesn't", layout)
