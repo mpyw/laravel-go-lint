@@ -1236,7 +1236,13 @@ import (
 
 	"go.laravel.com/crypt"
 	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 )
+
+type Link struct{ Token string }
+
+func keyedHash(value string) string { return value }
 
 type Account struct {
 	ID        int64
@@ -1245,10 +1251,11 @@ type Account struct {
 }
 
 var (
-	ctx         context.Context
-	token, hash string
-	_           = model.Query[Account]
-	_           = []any{ctx, token, hash}
+	ctx   context.Context
+	token string
+	_     = model.Query[Account]
+	_     = []any{ctx, token, keyedHash, rule.Required}
+	_     validation.Rules
 )
 `,
 		"shops": modelsPreamble + `

@@ -73,7 +73,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/schedule/program` | The check of a program of `Schedule.Exec` that is a whole command line |
 | `internal/schedule/boot` | What the schedule area's checks share, such as reading constants |
 | `internal/database/widened` | The check of the conditions joined with `or` beside the key of `model.Related`, in our words. A test holds its list of `Or` methods to the framework's source |
-| `internal/database/iterated` | The check of the conditions on an encrypted column, the fields that a model's `Updating` hook sets and that are never written, the loops over a query that drop its error, the writes in a loop over a `Chunk` that make it skip rows, in our words |
+| `internal/database/iterated` | The check of the loops over a query that drop its error, in our words |
 | `internal/database/paged` | The check of the writes in a loop over `Chunk` that take rows out of what its query matches, in our words |
 | `internal/database/operator` | The check of the operators that the query builder refuses, in `db.Query`'s methods and `model.Builder`'s |
 | `internal/database/list` | The check of the values that `WhereIn`, `FindMany`, and `db.In` refuse as a list |

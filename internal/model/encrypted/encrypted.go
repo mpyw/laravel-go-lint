@@ -24,18 +24,25 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
 )
 
+// A hash must be keyed, since anyone who reads the table can try each phone number
+// against a plain one, and it must be the same each time, which hash.Make's is not.
+// The framework has no function for one, so the reports name HMAC, which Go has.
 const (
-	cause = " is a crypt.Encrypted, which is stored as another text each time it is encrypted: "
-	hash  = "compare a hash of the value, kept in a column of its own"
-	look  = "look the row up by a hash of the value, kept in a column of its own"
+	cause = " is a crypt.Encrypted, which is stored as another text each time it is encrypted"
+	keyed = "a keyed hash (HMAC) of the value, kept in a column of its own"
+	hash  = ": compare " + keyed
+	look  = ": look the row up by " + keyed
+	// The rules compare the field's own value, so naming the hash's column does nothing.
+	query = ": in place of this rule, query for " + keyed
 
 	equal   = "no row matches this, since %s" + cause + hash
 	differs = "every row that holds %s matches this, since it" + cause + hash
-	ordered = "this compares the stored text of %s, not its value, since it" + cause + hash
+	// No hash keeps the order of the values.
+	ordered = "this compares the stored text of %s, not its value, since it" + cause
 	found   = "%s finds no row, so it tries to create one on each call, since %s" + cause + look
-	unique  = "model.Unique lets through a value that a row already holds, since %s" + cause + hash
-	exists  = "model.Exists refuses every value, since %s" + cause + hash
-	upsert  = "model.Upsert never updates a row for a conflict of %s, since it" + cause + "name columns that are not encrypted"
+	unique  = "model.Unique lets through a value that a row already holds, since %s" + cause + query
+	exists  = "model.Exists refuses every value, since %s" + cause + query
+	upsert  = "model.Upsert never updates a row for a conflict of %s, since it" + cause + ": name columns that are not encrypted"
 )
 
 // methods are the methods of model.Builder that compare a column with a value: the

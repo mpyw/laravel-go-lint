@@ -5,10 +5,11 @@
 //	}
 //
 // The iterators of go.laravel.com/db and go.laravel.com/model give a value and an
-// error. A page that fails gives the zero value with the error, and ends the loop
-// (model/query.go:797, db/read.go:1189), so the loop runs once more with a value
-// that is no row, and then ends as if it were done. Nothing fails. Line numbers
-// are those of go.laravel.com v0.5.0.
+// error. A query that fails gives the error once, and ends the loop (db/read.go:1189),
+// so the body runs once more, and the loop then ends as if it were done. The value is
+// most often the zero value. It is a page of real models when the query for a
+// relationship of With fails (model/query.go:787). Nothing fails. Line numbers are
+// those of go.laravel.com v0.5.0.
 package iterated
 
 import (
@@ -24,7 +25,7 @@ import (
 	"github.com/mpyw/laravel-go-lint/internal/database/call"
 )
 
-const report = "a query that fails ends this loop as if it were done, after one zero value, since the loop drops the error that %s gives: " +
+const report = "a query that fails runs this loop's body once more and then ends the loop as if it were done, since the loop drops the error that %s gives: " +
 	"take the error as the second variable, and return it"
 
 // Run reports each range over a query's iterator that has no variable for the error.

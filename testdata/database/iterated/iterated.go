@@ -13,8 +13,14 @@ import (
 )
 
 type post struct {
-	ID    int64
-	Title string
+	ID       int64
+	Title    string
+	Comments []comment `model:"has_many"`
+}
+
+type comment struct {
+	ID     int64
+	PostID int64
 }
 
 type row struct{ Title string }
@@ -28,7 +34,7 @@ func table() *db.Query { return db.Table("posts").OrderBy("id") }
 // Cases drop the error of an iterator.
 var Cases = []func(context.Context, func(string)) error{
 	func(ctx context.Context, seen func(string)) error {
-		for page := range posts().Chunk(ctx, 2) { // want `a query that fails ends this loop as if it were done, after one zero value, since the loop drops the error that Chunk gives: take the error as the second variable, and return it`
+		for page := range posts().Chunk(ctx, 2) { // want `a query that fails runs this loop's body once more and then ends the loop as if it were done, since the loop drops the error that Chunk gives: take the error as the second variable, and return it`
 			seen(describe(page))
 		}
 
@@ -100,6 +106,31 @@ var Cases = []func(context.Context, func(string)) error{
 	func(ctx context.Context, seen func(string)) error {
 		for r := range db.Cursor[row](ctx, "select title from posts") { // want `error that Cursor gives`
 			seen(r.Title)
+		}
+
+		return nil
+	},
+}
+
+// Loaded give a page of real posts with the error of the query for their comments.
+var Loaded = []func(context.Context, func(string)) error{
+	func(ctx context.Context, seen func(string)) error {
+		for page := range posts().With("comments").Chunk(ctx, 2) { // want `error that Chunk gives`
+			seen(describe(page))
+		}
+
+		return nil
+	},
+	func(ctx context.Context, seen func(string)) error {
+		for page := range posts().With("comments").ChunkByID(ctx, 2) { // want `error that ChunkByID gives`
+			seen(describe(page))
+		}
+
+		return nil
+	},
+	func(ctx context.Context, seen func(string)) error {
+		for page := range posts().With("comments").ChunkByIDDesc(ctx, 2) { // want `error that ChunkByIDDesc gives`
+			seen(describe(page))
 		}
 
 		return nil

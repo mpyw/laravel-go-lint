@@ -349,7 +349,25 @@ A relationship name is the last argument of most calls, as in `model.Relate(&u, 
 
 #### A condition on an encrypted column
 
-Each encryption of a value gives another text, and a `crypt.Encrypted` column holds that text. So no row is equal to a value, and every row differs from it. Nothing fails: a lookup finds no row, `model.Unique` lets a duplicate through, and `FirstOrCreate` makes a row on each call. Keep a hash of the value in a column of its own, and compare that. The report is in the analyzer's own words.
+Each encryption of a value gives another text, and a `crypt.Encrypted` column holds that text. So no row is equal to a value, and every row differs from it. Nothing fails: a lookup finds no row, `model.Unique` lets a duplicate through, and `FirstOrCreate` makes a row on each call. The report is in the analyzer's own words.
+
+To find a row by such a value, keep a keyed hash (HMAC) of it in a column of its own, and compare that. Laravel Go has no function for one, and Go has `crypto/hmac`. The examples use this function:
+
+```go
+func keyedHash(value string) string {
+	mac := hmac.New(sha256.New, hashKey)
+	mac.Write([]byte(value))
+
+	return hex.EncodeToString(mac.Sum(nil))
+}
+```
+
+`hashKey` is a long random secret of its own, read from the environment. Don't use `APP_KEY`: when you rotate it, no stored hash matches any more.
+
+| Other hash | Why not |
+| --- | --- |
+| `hash.Make` | It gives another text each time, as the encryption does, so nothing equals it |
+| A plain SHA-256 | Someone who reads the table can hash every phone number or email address and compare. It is safe only for long random tokens |
 
 <table>
 <thead>
@@ -361,27 +379,51 @@ Each encryption of a value gives another text, and a `crypt.Encrypted` column ho
 
 ```diff
 -model.Query[Account]().WhereEq("github_token", token).First(ctx)
-+model.Query[Account]().WhereEq("token_hash", hash).First(ctx)
++model.Query[Account]().WhereEq("token_hash", keyedHash(token)).First(ctx)
 ```
 
 </td>
-<td><code>no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a hash of the value, kept in a column of its own</code></td>
+<td><code>no row matches this, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a keyed hash (HMAC) of the value, kept in a column of its own</code></td>
 </tr>
 <tr>
 <td>
 
 ```diff
--model.Unique[Account]("github_token")
-+model.Unique[Account]("token_hash")
+ func (f *Link) Rules() validation.Rules {
+ 	return validation.For(f,
+-		rule.Field(&f.Token,
+-			model.Unique[Account]("github_token"),
+-		),
++		rule.Field(&f.Token, rule.Func(unused)),
+ 	)
+ }
++
++func unused(
++	ctx context.Context,
++	field validation.Field,
++) error {
++	taken, err := model.Query[Account]().
++		WhereEq("token_hash", keyedHash(field.String())).
++		Exists(ctx)
++	if err != nil || !taken {
++		return err
++	}
++
++	return field.Fail("The :attribute has already been taken.")
++}
 ```
 
 </td>
-<td><code>model.Unique lets through a value that a row already holds, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: compare a hash of the value, kept in a column of its own</code></td>
+<td><code>model.Unique lets through a value that a row already holds, since github_token is a crypt.Encrypted, which is stored as another text each time it is encrypted: in place of this rule, query for a keyed hash (HMAC) of the value, kept in a column of its own</code></td>
 </tr>
 </tbody>
 </table>
 
+`model.Unique` and `model.Exists` compare the field's own value with the column. So they don't work with the name of the hash's column either, and a query of your own has to take their place.
+
 The column is checked in `WhereEq`, `WhereIn`, `Where` with a comparison, and their like, in the lookup of `FirstOrCreate` and `UpdateOrCreate`, in the columns of `Upsert` that conflict, and in `model.Unique` and `model.Exists`. `WhereNull` and `WhereNotNull` work, and have no report. Neither has a condition on `nil` or `""`, one whose value may be `nil`, `db.Raw`, or a subquery, or one of `db.Table`, whose model isn't known.
+
+The report on an order, such as that of `WhereLt`, names no fix, since a hash doesn't keep the order of the values. A value of type `crypt.Encrypted` that was read from the column has a report too: it is encrypted again, to another text.
 
 ### modeltag
 
@@ -649,7 +691,9 @@ Read the request into a struct that has only the fields that it may set. When th
  	values db.Values,
  ) error {
 -	a.Slug = slug(a.Title)
-+	values["slug"] = slug(a.Title)
++	if title, ok := values["title"].(string); ok {
++		values["slug"] = slug(title)
++	}
  	return nil
  }
 ```
@@ -660,7 +704,7 @@ Read the request into a struct that has only the fields that it may set. When th
 </tbody>
 </table>
 
-In `model.Update`, the model holds the fields from before the update, so `slug(a.Title)` reads the old title. Read the new one from `values["title"]`.
+Read the new title from `values["title"]`, as above. In `model.Update`, the model holds the fields from before the update, so `slug(a.Title)` gives the slug of the old title.
 
 There is no report when the field may be written, or is set for other code: when the hook names the column as a key of `values`, or reads the field, or gives the model or `values` to anything, or has a key of `values` that isn't a constant, or when the package calls the method itself. Neither has a field that is no column, the `ID`, or `UpdatedAt`, to which the framework writes its own time.
 

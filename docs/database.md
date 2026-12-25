@@ -828,7 +828,7 @@ A query that is meant to reach the rows of other parents starts at `model.Query`
 
 #### Loops that drop a query's error
 
-`Chunk`, `ChunkByID`, `LazyByID`, `Cursor`, and their like give a value and an error. When a query fails, they give the zero value with the error, and end. A loop with one variable, or with `_` for the second, runs once more with a value that is no row, and then ends as if it were done. Nothing fails.
+`Chunk`, `ChunkByID`, `LazyByID`, `Cursor`, and their like give a value and an error. When a query fails, they give the error once, and end. A loop with one variable, or with `_` for the second, runs its body once more, and then ends as if it were done. Nothing fails. The value is then the zero value, which is no row. When a relationship of `With` fails to load, `Chunk`, `ChunkByID`, and `ChunkByIDDesc` give the real page, whose models lack that relationship.
 
 <table>
 <thead>
@@ -849,7 +849,7 @@ A query that is meant to reach the rows of other parents starts at `model.Query`
 ```
 
 </td>
-<td><code>a query that fails ends this loop as if it were done, after one zero value, since the loop drops the error that Cursor gives: take the error as the second variable, and return it</code></td>
+<td><code>a query that fails runs this loop's body once more and then ends the loop as if it were done, since the loop drops the error that Cursor gives: take the error as the second variable, and return it</code></td>
 </tr>
 <tr>
 <td>
@@ -865,7 +865,7 @@ A query that is meant to reach the rows of other parents starts at `model.Query`
 ```
 
 </td>
-<td><code>a query that fails ends this loop as if it were done, after one zero value, since the loop drops the error that Chunk gives: take the error as the second variable, and return it</code></td>
+<td><code>a query that fails runs this loop's body once more and then ends the loop as if it were done, since the loop drops the error that Chunk gives: take the error as the second variable, and return it</code></td>
 </tr>
 </tbody>
 </table>
@@ -926,7 +926,16 @@ The check reads a loop over the call itself. An iterator that a variable holds, 
 
 A write has this report when it is certain to take its row out: a `Delete` of a row of the page, or an update that gives a column that a `WhereEq`, a `Where` with `=`, a `WhereNull`, or a `WhereNotNull` of the query tests a value that the condition refuses. `ChunkByID` orders the rows by their ID, so the report names it only for a query that has no other order.
 
-There is no report when the loop may stop early, with `break` or a `return` that isn't for an error, when a loop around it may read the rows again, when the query or the page isn't written in the function, or when the values aren't constants.
+The write must have the same context as `Chunk`: one variable, which the loop doesn't change. With `db.Connection(ctx, "archive")` for one of them, the rows may be in another database, and with the context of a transaction in the loop, the write may be rolled back.
+
+There is no report when:
+
+- the loop may stop early, with `break` or a `return` that isn't for an error
+- a loop around it may read the rows again
+- the query or the page isn't written in the function, or the query has a `Select`
+- the values aren't constants
+- the loop first sets a field of the row, calls a method of it with a pointer receiver, or gives its address or the page to a function. `model.Update` writes nothing when the row holds the new values already
+- a later write in the loop may put the row back
 
 ### dbmigrate
 
