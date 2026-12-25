@@ -41,7 +41,7 @@ type Case struct {
 var Cases = []Case{
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Health: "/up", Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", byModel) // want `handled\.byModel always gets an empty "order" at example\.com/app/route/handled/handlers\.go:31, since its route GET /orders/\{id\} has only \{id\}: pass "id" to FromRoute$`
+			route.Get("/orders/{id}", byModel) // want `handled\.byModel always gets an empty "order" at example\.com/app/route/handled/handlers\.go:33, since its route GET /orders/\{id\} has only \{id\}: pass "id" to FromRoute$`
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
@@ -62,13 +62,13 @@ var Cases = []Case{
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			orders := &Orders{}
-			route.Get("/orders/{order}", orders.Show) // want `the Show method of handled\.Orders always gets an empty "id" at example\.com/app/route/handled/handlers\.go:91, since its route GET /orders/\{order\} has only \{order\}: pass "order" to FromRoute$`
+			route.Get("/orders/{order}", orders.Show) // want `the Show method of handled\.Orders always gets an empty "id" at example\.com/app/route/handled/handlers\.go:100, since its route GET /orders/\{order\} has only \{order\}: pass "order" to FromRoute$`
 		}}
 	}},
 	// It reads one parameter in two ways, so no one change is enough.
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
-			route.Match([]string{"get", "post"}, "/orders/{id}", twice) // want `handled\.twice always gets an empty "order" at example\.com/app/route/handled/handlers\.go:81, since its route GET\|POST /orders/\{id\} has only \{id\}$`
+			route.Match([]string{"get", "post"}, "/orders/{id}", twice) // want `handled\.twice always gets an empty "order" at example\.com/app/route/handled/handlers\.go:90, since its route GET\|POST /orders/\{id\} has only \{id\}$`
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
@@ -79,14 +79,14 @@ var Cases = []Case{
 	{Get: "/shop/orders/1/lines", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			route.Prefix("/shop").Group(func(route *routing.Router) {
-				route.Prefix("/orders/{id}").Any("/lines", byNumber) // want `handled\.byNumber always gets an empty "order" at example\.com/app/route/handled/handlers\.go:35, since its route ANY /shop/orders/\{id\}/lines has only \{id\}: read "id"$`
+				route.Prefix("/orders/{id}").Any("/lines", byNumber) // want `handled\.byNumber always gets an empty "order" at example\.com/app/route/handled/handlers\.go:37, since its route ANY /shop/orders/\{id\}/lines has only \{id\}: read "id"$`
 			})
 		}}
 	}},
 	// The segment holds an ID, and the handler looks for a slug.
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", bySlug) // want `handled\.bySlug always gets an empty "slug" at example\.com/app/route/handled/handlers\.go:38, since its route GET /orders/\{id\} has only \{id\}$`
+			route.Get("/orders/{id}", bySlug) // want `handled\.bySlug always gets an empty "slug" at example\.com/app/route/handled/handlers\.go:40, since its route GET /orders/\{id\} has only \{id\}$`
 		}}
 	}},
 	{Get: "/orders/first", Routes: func() laravel.Routes {
@@ -113,17 +113,17 @@ var Cases = []Case{
 	// The segment holds a slug, which isn't what the handler reads.
 	{Get: "/orders/first", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{order:slug}", byKey) // want `handled\.byKey always gets an empty "id" at example\.com/app/route/handled/handlers\.go:45, since its route GET /orders/\{order:slug\} has only \{order\}$`
+			route.Get("/orders/{order:slug}", byKey) // want `handled\.byKey always gets an empty "id" at example\.com/app/route/handled/handlers\.go:47, since its route GET /orders/\{order:slug\} has only \{order\}$`
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{orderId}", byValue) // want `handled\.byValue always gets an empty "order_id" at example\.com/app/route/handled/handlers\.go:41, since its route GET /orders/\{orderId\} has only \{orderId\}: read "orderId"$`
+			route.Get("/orders/{orderId}", byValue) // want `handled\.byValue always gets an empty "order_id" at example\.com/app/route/handled/handlers\.go:43, since its route GET /orders/\{orderId\} has only \{orderId\}: read "orderId"$`
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{order}", byTypo) // want `handled\.byTypo always gets an empty "oder" at example\.com/app/route/handled/handlers\.go:43, since its route GET /orders/\{order\} has only \{order\}: read "order"$`
+			route.Get("/orders/{invoice}", byTypo) // want `handled\.byTypo always gets an empty "invocie" at example\.com/app/route/handled/handlers\.go:45, since its route GET /orders/\{invoice\} has only \{invoice\}: read "invoice"$`
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
@@ -144,18 +144,18 @@ var Cases = []Case{
 	// An article is found by its slug, and the route holds an ID.
 	{Get: "/articles/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/articles/{id}", byArticle) // want `handled\.byArticle always gets an empty "article" at example\.com/app/route/handled/handlers\.go:47, since its route GET /articles/\{id\} has only \{id\}$`
+			route.Get("/articles/{id}", byArticle) // want `handled\.byArticle always gets an empty "article" at example\.com/app/route/handled/handlers\.go:49, since its route GET /articles/\{id\} has only \{id\}$`
 		}}
 	}},
 	{Get: "/articles/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/articles/{article_id}", byArticleID) // want `handled\.byArticleID always gets an empty "article" at example\.com/app/route/handled/handlers\.go:50, since its route GET /articles/\{article_id\} has only \{article_id\}$`
+			route.Get("/articles/{article_id}", byArticleID) // want `handled\.byArticleID always gets an empty "article" at example\.com/app/route/handled/handlers\.go:52, since its route GET /articles/\{article_id\} has only \{article_id\}$`
 		}}
 	}},
 	// The handler is on the wrong route. The ID is that of an order.
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", byTeam) // want `handled\.byTeam always gets an empty "team" at example\.com/app/route/handled/handlers\.go:53, since its route GET /orders/\{id\} has only \{id\}$`
+			route.Get("/orders/{id}", byTeam) // want `handled\.byTeam always gets an empty "team" at example\.com/app/route/handled/handlers\.go:55, since its route GET /orders/\{id\} has only \{id\}$`
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
@@ -165,12 +165,12 @@ var Cases = []Case{
 	}},
 	{Get: "/orders", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders", byQuery) // want `handled\.byQuery always gets an empty "order" at example\.com/app/route/handled/handlers\.go:56, since its route GET /orders has no parameters$`
+			route.Get("/orders", byQuery) // want `handled\.byQuery always gets an empty "order" at example\.com/app/route/handled/handlers\.go:58, since its route GET /orders has no parameters$`
 		}}
 	}},
 	{Get: "/teams/1/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/teams/{team}/orders/{id}", func(r *web.Request) *web.Response { return found(model.FromRoute[Order](r)) }) // want `the handler always gets an empty "order", since its route GET /teams/\{team\}/orders/\{id\} has only \{team\} and \{id\}: pass "id" to FromRoute$`
+			route.Get("/teams/{team}/orders/{id}", func(r *web.Request) *web.Response { return found(model.FromRoute[Order](r)) }) // want `the handler always gets an empty "order", since its route GET /teams/\{team\}/orders/\{id\} has only \{team\} and \{id\}$`
 		}}
 	}},
 	{Get: "/teams/1/orders/1", Routes: func() laravel.Routes {
@@ -180,28 +180,28 @@ var Cases = []Case{
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", both) // want `handled\.both always gets an empty "order" at example\.com/app/route/handled/handlers\.go:77, since its route GET /orders/\{id\} has only \{id\}$`
+			route.Get("/orders/{id}", both) // want `handled\.both always gets an empty "order" at example\.com/app/route/handled/handlers\.go:80, since its route GET /orders/\{id\} has only \{id\}$`
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", wizard) // want `handled\.wizard always gets an empty "step" at example\.com/app/route/handled/handlers\.go:62, since its route GET /orders/\{id\} has only \{id\}$`
+			route.Get("/orders/{id}", wizard) // want `handled\.wizard always gets an empty "step" at example\.com/app/route/handled/handlers\.go:64, since its route GET /orders/\{id\} has only \{id\}$`
 		}}
 	}},
 	// Another handler may call find for a route that has the order.
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", below) // want `handled\.below always gets an empty "order" at example\.com/app/route/handled/handlers\.go:101, since its route GET /orders/\{id\} has only \{id\}$`
+			route.Get("/orders/{id}", below) // want `handled\.below always gets an empty "order" at example\.com/app/route/handled/handlers\.go:111, since its route GET /orders/\{id\} has only \{id\}$`
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", deeper) // want `handled\.deeper always gets an empty "order" at example\.com/app/route/handled/handlers\.go:101, since its route GET /orders/\{id\} has only \{id\}$`
+			route.Get("/orders/{id}", deeper) // want `handled\.deeper always gets an empty "order" at example\.com/app/route/handled/handlers\.go:111, since its route GET /orders/\{id\} has only \{id\}$`
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", zero) // want `handled\.zero always gets an empty "order" at example\.com/app/route/handled/handlers\.go:127, since its route GET /orders/\{id\} has only \{id\}: pass "id" to FromRoute$`
+			route.Get("/orders/{id}", zero) // want `handled\.zero always gets an empty "order" at example\.com/app/route/handled/handlers\.go:141, since its route GET /orders/\{id\} has only \{id\}: pass "id" to FromRoute$`
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
@@ -218,13 +218,13 @@ var Cases = []Case{
 	// Two routes, neither of which has the parameter.
 	{Get: "/latest", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/latest", ofTwo) // want `handled\.ofTwo always gets an empty "order" at example\.com/app/route/handled/handlers\.go:358, since its routes GET /latest and GET /orders/\{id\} don't have it$`
+			route.Get("/latest", ofTwo) // want `handled\.ofTwo always gets an empty "order" at example\.com/app/route/handled/handlers\.go:589, since its routes GET /latest and GET /orders/\{id\} don't have it$`
 			route.Get("/orders/{id}", ofTwo)
 		}}
 	}},
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", ofTwoIDs) // want `handled\.ofTwoIDs always gets an empty "order" at example\.com/app/route/handled/handlers\.go:360, since its routes GET /orders/\{id\} and GET /orders/\{id\}/lines don't have it: read "id"$`
+			route.Get("/orders/{id}", ofTwoIDs) // want `handled\.ofTwoIDs always gets an empty "order" at example\.com/app/route/handled/handlers\.go:591, since its routes GET /orders/\{id\} and GET /orders/\{id\}/lines don't have it: read "id"$`
 			route.Get("/orders/{id}/lines", ofTwoIDs)
 		}}
 	}},
@@ -305,7 +305,7 @@ var Cases = []Case{
 	// A domain has parameters too.
 	{Get: "http://first.example.com/orders", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Domain("{team}.example.com").Get("/orders", func(r *web.Request) *web.Response { return filled(r.PathValue("teams")) }) // want `the handler always gets an empty "teams", since its route GET \{team\}\.example\.com/orders has only \{team\}: read "team"$`
+			route.Domain("{team}.example.com").Get("/orders", func(r *web.Request) *web.Response { return filled(r.PathValue("teams")) }) // want `the handler always gets an empty "teams", since its route GET \{team\}\.example\.com/orders has only \{team\}$`
 		}}
 	}},
 	{Get: "http://first.example.com/orders", Routes: func() laravel.Routes {
@@ -358,19 +358,19 @@ var Cases = []Case{
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			orders := &Orders{}
-			route.Get("/orders/{id}", orders.Edit) // want `the Edit method of handled\.Orders always gets an empty "line" at example\.com/app/route/handled/handlers\.go:98, since its route GET /orders/\{id\} has only \{id\}$`
+			route.Get("/orders/{id}", orders.Edit) // want `the Edit method of handled\.Orders always gets an empty "line" at example\.com/app/route/handled/handlers\.go:107, since its route GET /orders/\{id\} has only \{id\}$`
 		}}
 	}},
 	// The handler reads the parameter of the route too, so it doesn't mean that one.
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", func(r *web.Request) *web.Response { return found(r.PathValue("id"), second(r.PathInt("order"))) }) // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}$`
+			route.Get("/orders/{id}", func(r *web.Request) *web.Response { _ = r.PathValue("id"); return found(r.PathInt("order")) }) // want `the handler always gets an empty "order", since its route GET /orders/\{id\} has only \{id\}$`
 		}}
 	}},
 	// Each route has another name for it.
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.Get("/orders/{id}", ofTwoNames) // want `handled\.ofTwoNames always gets an empty "order" at example\.com/app/route/handled/handlers\.go:362, since its routes GET /orders/\{id\} and GET /shop/\{orderId\} don't have it$`
+			route.Get("/orders/{id}", ofTwoNames) // want `handled\.ofTwoNames always gets an empty "order" at example\.com/app/route/handled/handlers\.go:593, since its routes GET /orders/\{id\} and GET /shop/\{orderId\} don't have it$`
 			route.Get("/shop/{orderId}", ofTwoNames)
 		}}
 	}},
@@ -395,6 +395,39 @@ var Cases = []Case{
 	{Get: "http://first.example.com/orders", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			domained(route.Domain("{order}.example.com"))
+		}}
+	}},
+	// The handler reads the team too, so only the order is left.
+	{Get: "/teams/1/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/teams/{team}/orders/{id}", inTeam) // want `handled\.inTeam always gets an empty "order" at example\.com/app/route/handled/handlers\.go:437, since its route GET /teams/\{team\}/orders/\{id\} has only \{team\} and \{id\}: pass "id" to FromRoute$`
+		}}
+	}},
+	// A near name may be another word.
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{border}", func(r *web.Request) *web.Response { return found(model.FromRoute[Order](r)) }) // want `the handler always gets an empty "order", since its route GET /orders/\{border\} has only \{border\}$`
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{post}", func(r *web.Request) *web.Response { return filled(r.PathValue("host")) }) // want `the handler always gets an empty "host", since its route GET /orders/\{post\} has only \{post\}$`
+		}}
+	}},
+	{Get: "/articles/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/articles/{articles}", func(r *web.Request) *web.Response { return found(model.FromRoute[Article](r)) }) // want `the handler always gets an empty "article", since its route GET /articles/\{articles\} has only \{articles\}$`
+		}}
+	}},
+	// The handler reads no line, so it may give the wrong thing.
+	{Get: "/orders/1/lines/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}/lines/{line}", func(r *web.Request) *web.Response { return found(model.FromRoute[Order](r)) }) // want `the handler always gets an empty "order", since its route GET /orders/\{id\}/lines/\{line\} has only \{id\} and \{line\}$`
+		}}
+	}},
+	{Get: "/orders/1", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders/{id}", zeroByValue) // want `handled\.zeroByValue always gets an empty "order" at example\.com/app/route/handled/handlers\.go:154, since its route GET /orders/\{id\} has only \{id\}: read "id"$`
 		}}
 	}},
 	// The framework calls these where it registers them, and the program elsewhere too.
@@ -438,6 +471,11 @@ var Cases = []Case{
 	{Get: "/orders", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) { route.Get("/orders", optionally) }}
 	}},
+	{Get: "/orders", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/orders", numbered)
+		}}
+	}},
 	// Their function reads the parameter for some routes only.
 	{Get: "/orders/1", Routes: func() laravel.Routes {
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) { route.Get("/orders/{id}", eitherWay) }}
@@ -464,7 +502,74 @@ var Cases = []Case{
 		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) { route.Get("/orders", ofSwitching) }}
 	}},
 	{Get: "/orders", Routes: func() laravel.Routes {
-		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) { route.Get("/orders", ofDeferring) }}
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) { route.Get("/orders", ofLiteral) }}
+	}},
+	// The function that the handler calls serves routes with the parameter and without it.
+	{Get: "/conversations", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/conversations", ofSidebar)
+		}}
+	}},
+	{Get: "/props", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/props", ofProps)
+		}}
+	}},
+	{Get: "/log", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/log", ofLog)
+		}}
+	}},
+	{Get: "/missing", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/missing", ofMissing)
+		}}
+	}},
+	{Get: "/swallowed", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/swallowed", ofSwallowed)
+		}}
+	}},
+	{Get: "/blank", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/blank", ofBlank)
+		}}
+	}},
+	{Get: "/dropped", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/dropped", dropped)
+		}}
+	}},
+	{Get: "/told", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/told", ofTold)
+		}}
+	}},
+	{Get: "/late", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/late", ofLate)
+		}}
+	}},
+	{Get: "/given", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/given", ofGiven)
+		}}
+	}},
+	{Get: "/branched", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/branched", ofBranched)
+		}}
+	}},
+	{Get: "/parsed", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/parsed", ofParsed)
+		}}
+	}},
+	{Get: "/bare", Routes: func() laravel.Routes {
+		return laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/bare", ofBare)
+			route.Get("/unread", ofUnread)
+		}}
 	}},
 	// What they read isn't certain, or isn't a parameter of the route's request.
 	{Get: "/orders", Routes: func() laravel.Routes {

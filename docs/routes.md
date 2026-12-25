@@ -359,7 +359,10 @@ A handler can read only the parameters of its route. `r.PathValue` gives `""` fo
 </tbody>
 </table>
 
-The report says what to read only when the names show it, as `{id}` after `/orders` does for an order. Otherwise the handler may be on the wrong route.
+The report says what to read only when the names show it, as `{id}` after `/orders` does for an order, and when the handler reads every other parameter of the route. Otherwise the handler may be on the wrong route, or leave out whose order it is.
+
+> [!WARNING]
+> Before this change, the handler refused every request. Now it answers, so check that the user may see what it finds. For a path such as `/teams/{team}/orders/{id}`, find the team first, and look the order up through it: `model.Related[Order](&team, "orders").FromRoute(r, "id")`.
 
 Most often the handler, the route, and the application are in three packages. Then the report is where the application is given the routes, since a function that registers routes doesn't show the prefix that its router has:
 
@@ -381,10 +384,10 @@ Routes: laravel.Routes{Web: routes.Web},
 bootstrap/app.go:2:29: orders.Show always gets an empty "order" at app/handlers/orders/orders.go:3, since its route GET /orders/{id} at app/routes/web.go:3 has only {id}: pass "id" to FromRoute
 ```
 
-The analyzer follows a router into the functions that it is given to, also those of other packages, and a request into the functions that the handler calls.
+The analyzer follows a router into the functions that it is given to, also those of other packages, and a request into the functions that the handler calls. Of those, it counts a read whose error the function gives back at once.
 
 > [!NOTE]
-> A package that calls `r.SetPathValue`, as a middleware may, gives a handler parameters that no route has. When the program has such a package, there is no report on any handler. Tests don't count.
+> A package that calls `r.SetPathValue`, as a middleware may, gives a handler parameters that no route has. When the package that gives the routes, or one that it imports, does so, there is no report on any handler. Tests don't count. The analyzer can't see any other package. So a report can be wrong when only such a package sets the parameter, or registers the handler on a route that has it.
 
 ### builderresult
 
@@ -912,7 +915,7 @@ _ = laravel.Routes{Web: Web}
 ```
 
 </td>
-<td>One route of the handler has the parameter. The same holds when the program calls the handler, or gives it to a function of its own.</td>
+<td>One route of the handler has the parameter. The same holds when the package that gives the routes, or one that it imports, calls the handler, or gives it to a function of its own.</td>
 </tr>
 <tr>
 <td>
@@ -931,7 +934,25 @@ _ = laravel.Routes{Web: Web}
 ```
 
 </td>
-<td>The handler can do without the parameter: it compares the value with <code>""</code> or 0, gives it to <code>cmp.Or</code>, or goes on after the error.</td>
+<td>The handler can do without the parameter: it compares the value with <code>""</code> or 0, gives it to <code>cmp.Or</code>, or goes on after the error. So does one that drops the error of <code>FromRoute</code> with <code>_</code>, or looks at its kind.</td>
+</tr>
+<tr>
+<td>
+
+```go
+func Web(route *routing.Router, _ *config.Config) {
+	route.Get("/orders", func(r *web.Request) *web.Response { return web.JSON(sidebar(r)) })
+}
+
+func sidebar(r *web.Request) map[string]any {
+	return map[string]any{"open": r.PathValue("order")}
+}
+
+_ = laravel.Routes{Web: Web}
+```
+
+</td>
+<td>The text is read in a function that the handler calls. Such a function may serve routes with the parameter and without it.</td>
 </tr>
 <tr>
 <td>

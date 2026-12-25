@@ -10,6 +10,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"maps"
 	"path/filepath"
 	"slices"
 
@@ -33,9 +34,6 @@ type Reader struct {
 	Words, Package string
 	Literal        bool
 	Reads          []Read
-	// Certain is whether each call of it makes all of its reads, and needs what they
-	// give. Then a handler that gives it the request makes them.
-	Certain bool
 }
 
 // A Read is a read of the parameter Name.
@@ -43,12 +41,17 @@ type Read struct {
 	Name string
 	// Func is the name of the function that reads it, such as FromRoute.
 	Func string
+	// Inferred is whether FromRoute gets the name from its model.
+	Inferred bool
 	// Place is where the read is, on any machine.
 	Place string
 	// Model is the name that FromRoute infers from the model, and ByID whether it finds
 	// one by its ID.
 	Model string
 	ByID  bool
+	// Carried is whether each call of the function makes the read, and gives its error to
+	// the caller. Any other function may serve routes with and without the parameter.
+	Carried bool
 	// Below is whether the read is in a function that the handler calls.
 	Below bool
 }
@@ -92,7 +95,8 @@ func (f *Finder) Handler(literal *ast.FuncLit, name string) {
 // All returns the functions of the package that read a parameter, and the handlers that were
 // added.
 func (f *Finder) All() (readers []Reader) {
-	for fn := range f.declared {
+	// Of two functions that call each other, the first in this order has what both read.
+	for _, fn := range slices.SortedFunc(maps.Keys(f.declared), func(a, b *types.Func) int { return cmp.Compare(a.FullName(), b.FullName()) }) {
 		f.reader(fn)
 	}
 	for _, reader := range f.found {
@@ -167,14 +171,15 @@ func (f *Finder) function(fn *ast.FuncType, body *ast.BlockStmt) (reader Reader)
 	w := &walk{Finder: f, request: v}
 	w.block(body.List, true)
 	optional := map[string]bool{}
-	reader.Certain = true
-	for _, s := range w.sources {
-		reader.Certain = reader.Certain && s.certain
-		if f.optional(body, s.call) {
-			reader.Certain = false
-			for _, read := range s.reads {
-				optional[read.Name] = true
-			}
+	for i, s := range w.sources {
+		plain := s.reads[0].Func == "PathValue"
+		needed, carried := f.fails(body, s.call)
+		if plain {
+			needed, carried = !f.optional(body, s.call), false
+		}
+		for j := range s.reads {
+			w.sources[i].reads[j].Carried = carried && s.certain
+			optional[s.reads[j].Name] = optional[s.reads[j].Name] || !needed
 		}
 	}
 	for _, s := range w.sources {
@@ -222,7 +227,8 @@ func (w *walk) block(list []ast.Stmt, certain bool) {
 	}
 }
 
-// node walks n. What is in a branch, a loop, or a literal isn't certain.
+// node walks n. What is in a branch or a loop isn't certain. In a literal, or in the right side
+// of an operator, no error is carried.
 func (w *walk) node(n ast.Node, certain bool) {
 	ast.Inspect(n, func(n ast.Node) bool {
 		switch n := n.(type) {
@@ -245,11 +251,6 @@ func (w *walk) node(n ast.Node, certain bool) {
 		case *ast.CommClause:
 			w.some(false, n.Comm)
 			w.block(n.Body, false)
-		case *ast.FuncLit:
-			w.node(n.Body, false)
-		case *ast.BinaryExpr:
-			w.some(certain, n.X)
-			w.some(certain && n.Op != token.LAND && n.Op != token.LOR, n.Y)
 		case *ast.CallExpr:
 			w.call(n, certain)
 
@@ -275,7 +276,7 @@ func (w *walk) some(certain bool, nodes ...ast.Node) {
 // response.
 func (w *walk) leaves(stmt ast.Stmt) bool {
 	if branch, ok := stmt.(*ast.IfStmt); ok && branch.Else == nil {
-		if value := w.present(branch.Cond, token.NEQ); value != nil && (isError(w.pass.TypesInfo.TypeOf(value)) || types.TypeString(w.pass.TypesInfo.TypeOf(value), nil) == "*"+laravel+"/web.Response") {
+		if value := w.present(branch.Cond, token.NEQ); value != nil && fault(w.pass.TypesInfo.TypeOf(value)) {
 			return false
 		}
 	}
@@ -335,7 +336,7 @@ func (w *walk) call(call *ast.CallExpr, certain bool) {
 	}
 	if read, ok := pathvalue.Of(info, call); ok {
 		if is(read.From) {
-			found := Read{Name: read.Name, Func: read.Func, Place: Place(w.pass, call)}
+			found := Read{Name: read.Name, Func: read.Func, Inferred: read.Inferred, Place: Place(w.pass, call)}
 			if read.Func == "FromRoute" {
 				model := pathvalue.Model(info, call)
 				key, _, _ := types.LookupFieldOrMethod(model, true, nil, "RouteKeyName")
@@ -355,19 +356,129 @@ func (w *walk) call(call *ast.CallExpr, certain bool) {
 	if at < 0 || len(call.Args) != len(params) || !is(call.Args[at]) {
 		return
 	}
-	reader := w.reader(fn.Origin())
-	if !reader.Certain || len(reader.Reads) == 0 {
-		return
-	}
-	reads := slices.Clone(reader.Reads)
+	reads := slices.DeleteFunc(slices.Clone(w.reader(fn.Origin()).Reads), func(r Read) bool { return !r.Carried })
 	for i := range reads {
 		reads[i].Below = true
 	}
-	w.sources = append(w.sources, source{call, reads, certain})
+	if len(reads) > 0 {
+		w.sources = append(w.sources, source{call, reads, certain})
+	}
 }
 
-// optional reports whether a function goes on when what a call reads is empty: it compares
-// a value from it with "" or 0, or goes on after its error.
+// fails reports whether a function fails when a call that reads parameters gives an error, or
+// a response that refuses the request: it returns what the call gives, or leaves right after
+// it. Any other use of the error may be that of a function that can do without the
+// parameter, as that of errors.As is. What it returns is carried when a caller gets the
+// error, or a response, and not only what another function makes of it.
+func (f *Finder) fails(body *ast.BlockStmt, call *ast.CallExpr) (fails, carried bool) {
+	info := f.pass.TypesInfo
+	is := func(e ast.Expr) bool { return ast.Unparen(e) == call }
+	ast.Inspect(body, func(n ast.Node) bool {
+		var list []ast.Stmt
+		switch n := n.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.BlockStmt:
+			list = n.List
+		case *ast.CaseClause:
+			list = n.Body
+		case *ast.IfStmt:
+			// The error of if v, err := call; err != nil.
+			if err := given(info, n.Init, is); err != nil && refuses(info, n, err) {
+				fails, carried = true, true
+			}
+		}
+		for i, stmt := range list {
+			if result, ok := stmt.(*ast.ReturnStmt); ok && len(result.Results) == 1 {
+				outer, ok := ast.Unparen(result.Results[0]).(*ast.CallExpr)
+				carried = carried || is(result.Results[0])
+				fails = fails || carried || ok && slices.ContainsFunc(outer.Args, is)
+			}
+			err := given(info, stmt, is)
+			if err == nil || i+1 == len(list) {
+				continue
+			}
+			switch next := list[i+1].(type) {
+			case *ast.IfStmt:
+				if next.Init == nil && refuses(info, next, err) {
+					fails, carried = true, true
+				}
+			case *ast.ReturnStmt:
+				if len(next.Results) == 0 {
+					continue
+				}
+				last := ast.Unparen(next.Results[len(next.Results)-1])
+				outer, ok := last.(*ast.CallExpr)
+				carried = named(info, last) == err
+				fails = carried || ok && slices.ContainsFunc(outer.Args, func(e ast.Expr) bool { return named(info, e) == err })
+			}
+		}
+
+		return true
+	})
+
+	return fails, carried
+}
+
+// named is the variable that e names, or nil.
+func named(info *types.Info, e ast.Expr) types.Object {
+	id, ok := ast.Unparen(e).(*ast.Ident)
+	if !ok {
+		return nil
+	}
+
+	return info.ObjectOf(id)
+}
+
+// given is the variable that a statement sets to the error, or the response, which is the last
+// result of the call that is tells, or nil.
+func given(info *types.Info, stmt ast.Stmt, is func(e ast.Expr) bool) types.Object {
+	assign, ok := stmt.(*ast.AssignStmt)
+	if !ok || len(assign.Rhs) != 1 || !is(assign.Rhs[0]) {
+		return nil
+	}
+	v := named(info, assign.Lhs[len(assign.Lhs)-1])
+	if v == nil || !fault(v.Type()) {
+		return nil
+	}
+
+	return v
+}
+
+// fault reports whether a value of type t, when it isn't nil, says that a function failed: an
+// error, or a response in place of the handler's.
+func fault(t types.Type) bool {
+	return types.Implements(t, types.Universe.Lookup("error").Type().Underlying().(*types.Interface)) || types.TypeString(t, nil) == "*"+laravel+"/web.Response"
+}
+
+// refuses reports whether a statement leaves with an error, or a response, whenever err isn't
+// nil, and does nothing else.
+func refuses(info *types.Info, branch *ast.IfStmt, err types.Object) bool {
+	var absent func(e ast.Expr) bool
+	absent = func(e ast.Expr) bool {
+		compared, ok := ast.Unparen(e).(*ast.BinaryExpr)
+
+		return ok && (compared.Op == token.LOR && (absent(compared.X) || absent(compared.Y)) ||
+			compared.Op == token.NEQ && named(info, compared.X) == err && info.Types[compared.Y].IsNil())
+	}
+	if !absent(branch.Cond) || len(branch.Body.List) == 0 {
+		return false
+	}
+	last, ok := branch.Body.List[len(branch.Body.List)-1].(*ast.ReturnStmt)
+	if !ok || len(last.Results) == 0 {
+		return false
+	}
+	for _, stmt := range branch.Body.List[:len(branch.Body.List)-1] {
+		if _, ok := stmt.(*ast.ExprStmt); !ok {
+			return false
+		}
+	}
+
+	return fault(info.TypeOf(last.Results[len(last.Results)-1]))
+}
+
+// optional reports whether a function goes on when the text that a call of PathValue reads is
+// empty: it compares a value from it with "" or 0, or goes on after the error of one.
 func (f *Finder) optional(body *ast.BlockStmt, call *ast.CallExpr) bool {
 	info := f.pass.TypesInfo
 	from := map[types.Object]bool{}

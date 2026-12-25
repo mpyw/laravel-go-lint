@@ -4100,7 +4100,7 @@ control "a function that a handler calls isn't read" internal/route/reads/reads.
     's/w\.sources = append\(w\.sources, source\{call, reads, certain\}\)/_ = reads/' \
     go test -count=1 ./routetable
 control "a function that may read a parameter reads it" internal/route/reads/reads.go \
-    's/if !reader\.Certain \|\| /if /' \
+    's/\.Carried = carried && s\.certain/.Carried = carried/' \
     go test -count=1 ./routetable
 control "a branch always runs" internal/route/reads/reads.go \
     's/w\.some\(false, n\.Body, n\.Else\)/w.some(certain, n.Body, n.Else)/' \
@@ -4117,17 +4117,11 @@ control "a case always runs" internal/route/reads/reads.go \
 control "a case of a select always runs" internal/route/reads/reads.go \
     's/w\.some\(false, n\.Comm\)\n\t\t\tw\.block\(n\.Body, false\)/w.some(false, n.Comm)\n\t\t\tw.block(n.Body, certain)/' \
     go test -count=1 ./routetable
-control "a literal always runs" internal/route/reads/reads.go \
-    's/w\.node\(n\.Body, false\)/w.node(n.Body, certain)/' \
-    go test -count=1 ./routetable
-control "the right side of an operator always runs" internal/route/reads/reads.go \
-    's/certain && n\.Op != token\.LAND && n\.Op != token\.LOR, n\.Y/certain, n.Y/' \
-    go test -count=1 ./routetable
 control "what comes after a return always runs" internal/route/reads/reads.go \
     's/certain = certain && !w\.leaves\(stmt\)/_ = w.leaves/' \
     go test -count=1 ./routetable
 control "what comes after an error's return may not run" internal/route/reads/reads.go \
-    's/value != nil && \(isError\(w\.pass\.TypesInfo\.TypeOf\(value\)\) \|\| /value != nil \&\& (/' \
+    's/value != nil && fault\(w/value != nil \&\& !fault(w/' \
     go test -count=1 ./routetable
 control "a value that is compared with nothing is needed" internal/route/reads/reads.go \
     's/nothing\(n\.Y\) && mentions\(n\.X\) \|\| //' \
@@ -4171,11 +4165,38 @@ control "a function that many handlers call is changed for one" internal/route/h
 control "a parameter that is read in two ways is changed in one" internal/route/handler/handler.go \
     's/\(r\.Below \|\| r\.Func != read\.Func\)/r.Below/' \
     go test -count=1 ./routetable
+control "a text that a function reads is one that its caller needs" internal/route/reads/reads.go \
+    's/bool \{ return !r\.Carried \}/bool { return false }/' \
+    go test -count=1 ./routetable
+control "a function that leaves with nil fails" internal/route/reads/reads.go \
+    's/return fault\(info\.TypeOf\(last\.Results\[len\(last\.Results\)-1\]\)\)/return true/' \
+    go test -count=1 ./routetable
+control "a function that looks at the kind of an error fails" internal/route/reads/reads.go \
+    's/if _, ok := stmt\.\(\*ast\.ExprStmt\); !ok \{/if _, ok := stmt.(*ast.ExprStmt); !ok \&\& false {/' \
+    go test -count=1 ./routetable
+control "an error that another function gets is the caller's" internal/route/reads/reads.go \
+    's/carried = carried \|\| is\(result\.Results\[0\]\)/carried = carried || ok || is(result.Results[0])/' \
+    go test -count=1 ./routetable
+control "what a literal returns is what the function returns" internal/route/reads/reads.go \
+    's/case \*ast\.FuncLit:\n\t\t\treturn false\n\t\tcase \*ast\.BlockStmt/case *ast.FuncLit:\n\t\t\treturn true\n\t\tcase *ast.BlockStmt/' \
+    go test -count=1 ./routetable
+control "a handler without the error of a read needs what it gives" internal/route/reads/reads.go \
+    's/needed, carried := f\.fails\(body, s\.call\)/_, carried := f.fails(body, s.call)\n\t\tneeded := true/' \
+    go test -count=1 ./routetable
+control "a short name is a typo of another one" internal/route/handler/handler.go \
+    's/const short = 6/const short = 4/' \
+    go test -count=1 ./routetable
+control "the name of a model has a typo" internal/route/handler/handler.go \
+    's/return !read\.Inferred && /return /' \
+    go test -count=1 ./routetable
+control "a parameter that no one reads doesn't matter" internal/route/handler/handler.go \
+    's/if len\(left\) != 1 \|\|/if len(left) == 0 ||/' \
+    go test -count=1 ./routetable
 control "a parameter that the handler reads is meant by another read" internal/route/handler/handler.go \
-    's/if !slices\.ContainsFunc\(reader\.Reads, func\(r reads\.Read\) bool \{ return r\.Name == param \}\) && /if /' \
+    's/return slices\.ContainsFunc\(reader\.Reads, func\(r reads\.Read\) bool \{ return r\.Name == param \}\)\n/return false\n/' \
     go test -count=1 ./routetable
 control "a read means the parameter of the last route" internal/route/handler/handler.go \
-    's/ \|\| i > 0 && fits\[0\] != name \{/ || i < 0 {/' \
+    's/ \|\| i > 0 && left\[0\] != name \|\|/ ||/; s/for i, s := range routes \{\n\t\tleft/for _, s := range routes {\n\t\tleft/' \
     go test -count=1 ./routetable
 control "a segment with a field holds an ID" internal/route/handler/handler.go \
     's/case field != "":/case field != "" \&\& plain(field) == plain(read.Name):/' \
@@ -4202,13 +4223,13 @@ control "the model of FromRoute doesn't tell what its parameter is" internal/rou
     's/case finds && param == read\.Model:/case false:/' \
     go test -count=1 ./routetable
 control "a response that refuses a request hides what comes after" internal/route/reads/reads.go \
-    's/ \|\| types\.TypeString\(w\.pass\.TypesInfo\.TypeOf\(value\), nil\) == "\*"\+laravel\+"\/web\.Response"\)/)/' \
+    's/ \|\| types\.TypeString\(t, nil\) == "\*"\+laravel\+"\/web\.Response"//' \
     go test -count=1 ./routetable
 control "a value that is found may be nothing" internal/route/reads/reads.go \
     's/ && \(!fails \|\| id == last\)//; s/fails := ok/_ = ok/' \
     go test -count=1 ./routetable
 control "a near name isn't meant" internal/route/handler/handler.go \
-    's/suggest\.Nearest\(read\.Name, s\.params\)/suggest.Nearest(read.Name, nil)/' \
+    's/, near\(read, param\):/:/' \
     go test -count=1 ./routetable
 control "a read in the literal of the report has a place" internal/route/handler/handler.go \
     's/if reader\.Literal && /if reader.Literal \&\& false \&\& /' \

@@ -509,7 +509,9 @@ func words(path string, reader reads.Reader, read reads.Read, routes []serving) 
 }
 
 // meant is the parameter that a read is certain to mean, or "". Every route has it, and the
-// handler doesn't read it.
+// handler doesn't read it. It reads all the others: one that is left out, as {team} of
+// /teams/{team}/orders/{id} may be, says whose order it is, and with the {id} alone the
+// handler would give any team's order to everyone, where it gave none.
 //
 // A read in a function that the handler calls has no such parameter: another handler may
 // call the function for a route that has the one that it reads.
@@ -519,24 +521,21 @@ func meant(reader reads.Reader, read reads.Read, routes []serving) string {
 	}
 	name := ""
 	for i, s := range routes {
-		var fits []string
-		for _, param := range s.params {
-			if !slices.ContainsFunc(reader.Reads, func(r reads.Read) bool { return r.Name == param }) && fit(reader, read, s, param) {
-				fits = append(fits, param)
-			}
-		}
-		if len(fits) != 1 || i > 0 && fits[0] != name {
+		left := slices.DeleteFunc(slices.Clone(s.params), func(param string) bool {
+			return slices.ContainsFunc(reader.Reads, func(r reads.Read) bool { return r.Name == param })
+		})
+		if len(left) != 1 || i > 0 && left[0] != name || !fit(reader, read, s, left[0]) {
 			return ""
 		}
-		name = fits[0]
+		name = left[0]
 	}
 
 	return name
 }
 
-// fit reports whether param, of a route's path or domain, holds what a read means. The handler may be on the
-// wrong route, so the names have to say it: a read of "user" on /teams/{id} would find the
-// user that has the ID of a team.
+// fit reports whether param, of a route's path or domain, holds what a read means. The
+// handler may be on the wrong route, so the names have to say it: a read of "user" on
+// /teams/{id} would find the user that has the ID of a team.
 func fit(reader reads.Reader, read reads.Read, s serving, param string) bool {
 	field, after := "", ""
 	parts := strings.Split(s.path, "/")
@@ -554,7 +553,7 @@ func fit(reader reads.Reader, read reads.Read, s serving, param string) bool {
 	case field != "":
 		// The segment holds that column.
 		return plain(field) == plain(read.Name)
-	case plain(param) == plain(read.Name), suggest.Nearest(read.Name, s.params) == param:
+	case plain(param) == plain(read.Name), near(read, param):
 		return true
 	case read.Func == "FromRouteBy", strings.HasSuffix(plain(param), "id") && finds && !read.ByID:
 		// The segment may hold another column than the one that it is looked up in.
@@ -568,6 +567,14 @@ func fit(reader reads.Reader, read reads.Read, s serving, param string) bool {
 	}
 
 	return false
+}
+
+// near reports whether a read has a typo of param. The name that FromRoute gets from a model has
+// none, and one edit makes another word of a short name, as of host and post.
+func near(read reads.Read, param string) bool {
+	const short = 6
+
+	return !read.Inferred && len(read.Name) >= short && suggest.Nearest(read.Name, []string{param}) == param
 }
 
 // plain is a name without its case and its separators, as in postId and post_id.

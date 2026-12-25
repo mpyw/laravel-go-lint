@@ -2,8 +2,12 @@ package handled
 
 import (
 	"cmp"
+	"errors"
+	"log/slog"
 	"net/http"
+	"strconv"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
@@ -16,8 +20,6 @@ func found[T any](_ T, err error) *web.Response {
 
 	return web.Text("found")
 }
-
-func second[T any](_ T, err error) error { return err }
 
 // filled answers with a 404 when a value that was read is empty.
 func filled(value string) *web.Response {
@@ -40,7 +42,7 @@ func bySlug(r *web.Request) *web.Response {
 
 func byValue(r *web.Request) *web.Response { return filled(r.PathValue("order_id")) }
 
-func byTypo(r *web.Request) *web.Response { return filled(r.PathValue("oder")) }
+func byTypo(r *web.Request) *web.Response { return filled(r.PathValue("invocie")) }
 
 func byKey(r *web.Request) *web.Response { return filled(r.PathValue("id")) }
 
@@ -74,7 +76,14 @@ func both(r *web.Request) *web.Response {
 	return byModelOf(r)
 }
 
-func byModelOf(r *web.Request) *web.Response { return found(model.FromRoute[Order](r, "order")) }
+func byModelOf(r *web.Request) *web.Response {
+	order, err := model.FromRoute[Order](r, "order")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Text(order.Slug)
+}
 
 // twice reads one parameter in two ways.
 func twice(r *web.Request) *web.Response {
@@ -98,7 +107,11 @@ type Alias = Orders
 func (*Alias) Edit(r *web.Request) *web.Response { return found(r.PathInt("line")) }
 
 // find is what more than one handler may call.
-func find(r model.Request) (Order, error) { return model.FromRoute[Order](r) }
+func find(r model.Request) (Order, error) {
+	order, err := model.FromRoute[Order](r)
+
+	return order, err
+}
 
 func below(r *web.Request) *web.Response { return found(find(r)) }
 
@@ -113,10 +126,11 @@ func checked(r *web.Request, _ string) (Order, error) {
 	if err != nil {
 		return order, err
 	}
-	value, err := r.PathInt("order")
-	order.ID = value
+	if order.ID, err = r.PathInt("order"); err != nil || order.ID < 1 {
+		return Order{}, err
+	}
 
-	return order, err
+	return order, nil
 }
 
 // deny refuses no request here.
@@ -125,6 +139,19 @@ func deny(*web.Request) *web.Response { return nil }
 // zero compares a field of the order that it found.
 func zero(r *web.Request) *web.Response {
 	order, err := model.FromRoute[Order](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if order.Slug == "" {
+		return web.Text("no slug")
+	}
+
+	return web.Text(order.Slug)
+}
+
+// zeroByValue does too, for one that it found by a text.
+func zeroByValue(r *web.Request) *web.Response {
+	order, err := model.Query[Order]().WhereEq("id", r.PathValue("order")).First(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -176,7 +203,7 @@ func switched(r *web.Request) *web.Response {
 }
 
 func defaulted(r *web.Request) *web.Response {
-	var order, err = r.PathInt("order")
+	var order, err = strconv.Atoi(r.PathValue("order"))
 	if err != nil {
 		order = 1
 	}
@@ -187,6 +214,14 @@ func defaulted(r *web.Request) *web.Response {
 func succeeded(r *web.Request) *web.Response {
 	if order, err := model.FromRoute[Order](r); err == nil {
 		return web.Text(order.Slug)
+	}
+
+	return web.Text("all")
+}
+
+func numbered(r *web.Request) *web.Response {
+	if order, err := strconv.Atoi(r.PathValue("order")); err == nil {
+		return web.Text(strconv.Itoa(order))
 	}
 
 	return web.Text("all")
@@ -231,23 +266,202 @@ func early(r *web.Request) (Order, error) {
 
 func leaving(r *web.Request) *web.Response { return found(early(r)) }
 
-// The functions below read a parameter in code that may not run.
+// The functions below may serve a route without the parameter: what they read is only a text,
+// or they do something else with the error than to fail with it.
 
-// lazy does in the right side of an operator.
-func lazy(r *web.Request) error {
-	if r.RouteIs("shop.*") && filled(r.PathValue("order")) == nil {
-		return nil
-	}
+// sidebar marks the conversation that is open, on every page of them.
+func sidebar(r *web.Request) []bool {
+	open := r.PathValue("conversation")
 
-	return nil
+	return []bool{open == "1", open == "2"}
 }
 
-func ofLazy(r *web.Request) *web.Response { return found(0, lazy(r)) }
+func ofSidebar(r *web.Request) *web.Response { return web.JSON(sidebar(r)) }
+
+func props(r *web.Request) map[string]any { return map[string]any{"team": r.PathValue("team")} }
+
+func ofProps(r *web.Request) *web.Response { return web.JSON(props(r)) }
+
+func logs(r *web.Request) { slog.Info("seen", "team", r.PathValue("team")) }
+
+func ofLog(r *web.Request) *web.Response {
+	logs(r)
+
+	return web.Text("logged")
+}
+
+// missing gives nil for a team that isn't there.
+func missing(r *web.Request) (*Team, error) {
+	team, err := model.FromRoute[Team](r)
+	var none *db.NotFoundError
+	if errors.As(err, &none) {
+		return nil, nil
+	}
+
+	return &team, err
+}
+
+func ofMissing(r *web.Request) *web.Response { return found(missing(r)) }
+
+// swallowed gives nil for each error.
+func swallowed(r *web.Request) (*Team, error) {
+	team, err := model.FromRoute[Team](r)
+	if err != nil {
+		return nil, nil
+	}
+
+	return &team, nil
+}
+
+func ofSwallowed(r *web.Request) *web.Response { return found(swallowed(r)) }
+
+func blank(r *web.Request) int64 {
+	id, _ := r.PathInt("team")
+
+	return id
+}
+
+func ofBlank(r *web.Request) *web.Response { return web.JSON(blank(r)) }
+
+// dropped is a handler that drops the error itself.
+func dropped(r *web.Request) *web.Response {
+	team, _ := model.FromRoute[Team](r)
+
+	return web.JSON(team)
+}
+
+// told tells whether the team is there.
+func told(r *web.Request) (Team, bool) {
+	team, err := model.FromRoute[Team](r)
+
+	return team, !errors.Is(err, errOther)
+}
+
+var errOther = errors.New("other")
+
+func ofTold(r *web.Request) *web.Response {
+	team, ok := told(r)
+
+	return web.JSON([]any{team, ok})
+}
+
+// late does something before it looks at the error.
+func late(r *web.Request) (Team, error) {
+	team, err := model.FromRoute[Team](r)
+	team.ID++
+	err = errors.Join(nil)
+
+	return team, err
+}
+
+func ofLate(r *web.Request) *web.Response { return found(late(r)) }
+
+// given gives the error to another function.
+func given(r *web.Request) *web.Response { return orNone(model.FromRoute[Team](r)) }
+
+func orNone(team Team, err error) *web.Response {
+	if err != nil {
+		return web.Text("none")
+	}
+
+	return web.JSON(team)
+}
+
+func ofGiven(r *web.Request) *web.Response {
+	res := given(r)
+
+	return res
+}
+
+// branched looks at the kind of the error before it leaves.
+func branched(r *web.Request) (Team, error) {
+	team, err := model.FromRoute[Team](r)
+	if err != nil {
+		if errors.As(err, new(*db.NotFoundError)) {
+			return team, nil
+		}
+
+		return team, err
+	}
+
+	return team, nil
+}
+
+func ofBranched(r *web.Request) *web.Response { return found(branched(r)) }
+
+func parsed(r *web.Request) (int, bool) {
+	id, err := strconv.Atoi(r.PathValue("team"))
+
+	return id, err == nil
+}
+
+func ofParsed(r *web.Request) *web.Response {
+	id, ok := parsed(r)
+
+	return web.JSON([]any{id, ok})
+}
+
+// bare leaves without an error, and does nothing for one that it only sees.
+func bare(r *web.Request) {
+	if _, err := r.PathInt("team"); err != nil {
+		return
+	}
+	if _, err := r.PathInt("team"); err != nil {
+	}
+	_, err := r.PathInt("team")
+	_ = err
+	_, _ = r.PathInt("team")
+}
+
+func ofBare(r *web.Request) *web.Response {
+	bare(r)
+
+	return web.Text("bare")
+}
+
+// unread leaves without saying what it has.
+func unread(r *web.Request) (id int64, err error) {
+	id, err = r.PathInt("team")
+	return
+}
+
+func ofUnread(r *web.Request) *web.Response { return found(unread(r)) }
+
+// inTeam looks for the order of a team.
+func inTeam(r *web.Request) *web.Response {
+	team, err := r.PathInt("team")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return found(model.Query[Order]().Where("id", ">=", team).FromRoute(r))
+}
+
+// The two functions below call each other.
+func ping(r *web.Request) (Order, error) {
+	if order, err := pong(r); err != nil {
+		return order, err
+	}
+
+	return find(r)
+}
+
+func pong(r *web.Request) (Order, error) {
+	if r == other {
+		return ping(r)
+	}
+
+	return find(r)
+}
+
+// The functions below read a parameter in code that may not run.
 
 // branching does in a branch.
 func branching(r *web.Request) error {
 	if r.RouteIs("shop.*") {
-		_ = r.PathValue("order")
+		if _, err := r.PathInt("order"); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -258,7 +472,9 @@ func ofBranching(r *web.Request) *web.Response { return found(0, branching(r)) }
 // ranging does in a loop.
 func ranging(r *web.Request) error {
 	for range r.Header["None"] {
-		_ = r.PathValue("order")
+		if _, err := r.PathInt("order"); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -269,7 +485,9 @@ func ofRanging(r *web.Request) *web.Response { return found(0, ranging(r)) }
 // counting does in a loop with a counter.
 func counting(r *web.Request) error {
 	for i := 0; i < 0; i++ {
-		_ = r.PathValue("order")
+		if _, err := r.PathInt("order"); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -281,7 +499,9 @@ func ofCounting(r *web.Request) *web.Response { return found(0, counting(r)) }
 func selecting(r *web.Request) error {
 	select {
 	case <-r.Done():
-		_ = r.PathValue("order")
+		if _, err := r.PathInt("order"); err != nil {
+			return err
+		}
 	default:
 	}
 
@@ -294,7 +514,9 @@ func ofSelecting(r *web.Request) *web.Response { return found(0, selecting(r)) }
 func switching(r *web.Request) error {
 	switch {
 	case r.RouteIs("shop.*"):
-		_ = r.PathValue("order")
+		if _, err := r.PathInt("order"); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -302,14 +524,25 @@ func switching(r *web.Request) error {
 
 func ofSwitching(r *web.Request) *web.Response { return found(0, switching(r)) }
 
-// deferring does in a literal.
-func deferring(r *web.Request) error {
-	_ = func() string { return r.PathValue("order") }
+// literal does in a literal.
+func literal(r *web.Request) error {
+	_ = func() (Order, error) { return model.FromRoute[Order](r) }
 
 	return nil
 }
 
-func ofDeferring(r *web.Request) *web.Response { return found(0, deferring(r)) }
+func ofLiteral(r *web.Request) *web.Response { return found(0, literal(r)) }
+
+// lazy does in the right side of an operator.
+func lazy(r *web.Request) error {
+	if r.RouteIs("shop.*") && filled(r.PathValue("order")) == nil {
+		return nil
+	}
+
+	return nil
+}
+
+func ofLazy(r *web.Request) *web.Response { return found(0, lazy(r)) }
 
 // changed reads another request.
 func changed(r *web.Request) *web.Response {
@@ -318,12 +551,10 @@ func changed(r *web.Request) *web.Response {
 		return web.Text("none")
 	}
 
-	return byKeyOf(r)
+	return filled(r.PathValue("order"))
 }
 
 var other *web.Request
-
-func byKeyOf(r *web.Request) *web.Response { return filled(r.PathValue("order")) }
 
 // another reads a request that it isn't given.
 func another(r *web.Request) *web.Response {
@@ -374,11 +605,13 @@ func called(r *web.Request) *web.Response { return byRead(r.PathValue("order")) 
 
 func calling(r *web.Request) *web.Response { return called(r) }
 
+var _ = ping
+
 // Nested registers the routes of the router that it is given.
-func Nested(_ string, route *routing.Router) { route.Get("/nested/{id}", byNested) } // want `handled\.byNested always gets an empty "order" at example\.com/app/route/handled/handlers\.go:385, since its route GET /shop/nested/\{id\} has only \{id\}$`
+func Nested(_ string, route *routing.Router) { route.Get("/nested/{id}", byNested) } // want `handled\.byNested always gets an empty "order" at example\.com/app/route/handled/handlers\.go:618, since its route GET /shop/nested/\{id\} has only \{id\}$`
 
 // Grouped does too, for Group.
-func Grouped(route *routing.Router) { route.Get("/grouped/{id}", inGroup) } // want `handled\.inGroup always gets an empty "order" at example\.com/app/route/handled/handlers\.go:383, since its route GET /grouped/\{id\} has only \{id\}$`
+func Grouped(route *routing.Router) { route.Get("/grouped/{id}", inGroup) } // want `handled\.inGroup always gets an empty "order" at example\.com/app/route/handled/handlers\.go:616, since its route GET /grouped/\{id\} has only \{id\}$`
 
 func inGroup(r *web.Request) *web.Response { return found(model.FromRoute[Order](r)) }
 
