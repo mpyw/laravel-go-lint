@@ -4263,7 +4263,7 @@ control --in-place "a file that the framework warns of has no want" testdata/dat
     's/ \/\/ want .*//' \
     sh -c 'cd testdata && go test -count=1 -run TestStatusWarnsOfTheFilesReported ./oracle'
 control "the words of migrate:status need a row in SITES.md" internal/sites/sites_test.go \
-    's/"migrations", "transaction"\}/"transaction"}/' \
+    's/(var silent = .*)"migrations", /$1/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # The calls of a blueprint, the dbmigrate analyzer's third check.
 control "an Enum with values has none" internal/database/blueprint/blueprint.go \
@@ -4618,7 +4618,7 @@ control --in-place "a missed query runs inside its transaction" testdata/databas
     's/query\(made\)/query(made.WithContext(ctx))/' \
     sh -c 'cd testdata && go test -count=1 -run TestAQueryWithAnOuterContextRunsOutside ./oracle'
 control "the words of txbypass need a row in SITES.md" internal/sites/sites_test.go \
-    's/, "transaction"\}/}/' \
+    's/(var silent = .*)"transaction", /$1/' \
     go test -count=1 -run TestEverySiteHasARow ./internal/sites
 # Handlers that read a parameter that none of their routes has.
 control "a handler isn't read with its route" internal/route/table/table.go \
