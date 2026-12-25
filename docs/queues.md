@@ -810,7 +810,7 @@ The analyzer reads a literal that a `JobOptions` method returns. A method in a `
 
 #### A debounced job without its ID
 
-A job with `DebounceFor` waits, and a later dispatch with the same ID removes it. Without a `DebounceID` method, every job of the type has one ID. So a dispatch for post 2 removes the one for post 1, which then never runs.
+A job with `DebounceFor` waits, and a later dispatch with the same ID removes it. Without a `DebounceID` method, every job of the type has one ID. So a dispatch for post 2 removes the one for post 1, whose comments are then never counted.
 
 <table>
 <thead>
@@ -821,24 +821,39 @@ A job with `DebounceFor` waits, and a later dispatch with the same ID removes it
 <td>
 
 ```diff
- type Reindex struct{ PostID int64 }
+ type CountComments struct{ PostID int64 }
 
- func (Reindex) Handle(ctx context.Context) error { return nil }
+ func (j CountComments) Handle(ctx context.Context) error {
+ 	post, err := model.Find[Post](ctx, j.PostID)
+ 	if err != nil {
+ 		return err
+ 	}
+ 	count, err := model.Query[Comment]().WhereEq("post_id", post.ID).Count(ctx)
+ 	if err != nil {
+ 		return err
+ 	}
+ 	return model.Update(ctx, &post, db.Values{"comment_count": count})
+ }
 
- func (Reindex) JobOptions() queue.Options {
+ func (CountComments) JobOptions() queue.Options {
  	return queue.Options{DebounceFor: 30 * time.Second}
  }
 +
-+func (j Reindex) DebounceID() string { return strconv.FormatInt(j.PostID, 10) }
++func (j CountComments) DebounceID() string { return strconv.FormatInt(j.PostID, 10) }
 ```
 
 </td>
-<td><code>a dispatch of Reindex removes the one that still waits, also one for another PostID, since Reindex has no DebounceID: declare DebounceID() string on Reindex that returns the PostID as text</code></td>
+<td><code>a dispatch of CountComments removes the one that still waits, also one for another PostID, since CountComments has no DebounceID: declare DebounceID() string on CountComments that returns the PostID as text</code></td>
 </tr>
 </tbody>
 </table>
 
-The job's one stored field is what it is about: it is called `ID` or ends in `ID`, or it is tagged `queue:"model"`. Its name must not tell of something else, such as the dispatch (`TraceID`), a version (`BuildID`), or who asked (`UserID`).
+A job is reported when all of these hold:
+
+- It stores one field, which is called `ID` or ends in `ID`, or is tagged `queue:"model"`.
+- The field's name doesn't tell of something else, such as the dispatch (`TraceID`), a version (`BuildID`), or who asked (`UserID`).
+- Its `Handle` writes the record of that field: with `model.Save`, `Update`, `Increment`, `Decrement`, or `Delete`, on the field's model or on what `model.Find` loads by it, or with a query on `WhereEq("id", j.PostID)`.
+- Its `Handle` does nothing else that may be about more records. It may count rows, log, and call the likes of `fmt` and `strings`.
 
 #### A job that reads the logged-in user
 
@@ -2156,12 +2171,34 @@ queue.NewBatch(files).Dispatch(r)
 <td>
 
 ```go
+type RebuildSitemap struct{ PostID int64 }
+
+func (j RebuildSitemap) Handle(ctx context.Context) error {
+	slog.InfoContext(ctx, "rebuilding all", "because of", j.PostID)
+	return rebuildAll(ctx)
+}
+
+func (RebuildSitemap) JobOptions() queue.Options {
+	return queue.Options{DebounceFor: time.Minute}
+}
+```
+
+</td>
+<td>The post is only the cause of the run, so one wait for all is right. A <code>Handle</code> that calls a function of the application may always be like this, also when it loads the post or gives it to that function.</td>
+</tr>
+<tr>
+<td>
+
+```go
 type Rebuild struct {
-	Kind          string
+	PostID        int64
 	RequestedByID int64
 }
 
-func (Rebuild) Handle(ctx context.Context) error { return nil }
+func (j Rebuild) Handle(ctx context.Context) error {
+	_, err := model.Query[Post]().WhereEq("id", j.PostID).Increment(ctx, "builds", 1)
+	return err
+}
 
 func (Rebuild) JobOptions() queue.Options {
 	return queue.Options{DebounceFor: time.Minute}
@@ -2169,7 +2206,7 @@ func (Rebuild) JobOptions() queue.Options {
 ```
 
 </td>
-<td>A job with more than the record may rightly run once for all who asked. So may one whose one field says who asked, such as <code>RequestedByID</code>, <code>ActorID</code>, or <code>UserID</code>.</td>
+<td>A job with more than the record may rightly run once for all. So may one whose one field says who asked, such as <code>RequestedByID</code>, <code>ActorID</code>, or <code>UserID</code>.</td>
 </tr>
 <tr>
 <td>
@@ -2177,7 +2214,10 @@ func (Rebuild) JobOptions() queue.Options {
 ```go
 type Deploy struct{ BuildID int64 }
 
-func (Deploy) Handle(ctx context.Context) error { return nil }
+func (j Deploy) Handle(ctx context.Context) error {
+	_, err := model.Query[Build]().WhereEq("id", j.BuildID).Update(ctx, db.Values{"live": true})
+	return err
+}
 
 func (Deploy) JobOptions() queue.Options {
 	return queue.Options{DebounceFor: time.Minute}

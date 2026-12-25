@@ -112,7 +112,7 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/queue/workflow` | The check that a started workflow is one that the framework can run, and the errors of a listed one |
 | `internal/queue/boot` | The check that a listed job or workflow doesn't stop the boot, and an analyzer that finds, across packages, the variables that hold a list, with its types and what stops the boot |
 | `internal/queue/known` | An analyzer that finds, across packages, the jobs and workflows that are listed and those that are given, and reports one that is given as a pointer and listed as a value, or the other way round, at the call or at the list |
-| `internal/queue/debounce` | The check of a debounced job about one record that has no `DebounceID` |
+| `internal/queue/debounce` | The check of a debounced job that writes one record and has no `DebounceID` |
 | `internal/queue/userless` | The check of the reads of the logged-in user from a job's own context |
 | `internal/queue/release` | The check that a job that releases itself has more than one try |
 | `internal/queue/unread` | The check of the options, such as a `Backoff`, that do nothing for a job with a single try |

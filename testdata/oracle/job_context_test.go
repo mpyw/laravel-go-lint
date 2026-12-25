@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/model"
 	"go.laravel.com/queue"
 
 	"example.com/app/queue/debounced"
@@ -21,14 +22,14 @@ import (
 
 // TestADebouncedJobWithoutItsIDRemovesAnother dispatches each job of package debounced
 // for two records, and runs the queue. When its JobOptions has a want, only the second
-// record may run, and both when it has none.
+// record may have a run, and both when it has none: each has its own, or one run is for all.
 func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
 	config := appConfig()
 	config.Queue.Default = "database"
 	app, err := laravel.New(laravel.Options{
 		Config:  config,
 		Drivers: []db.Driver{sqlite.Driver},
-		Jobs:    []any{debounced.Reindex{}, &debounced.Refresh{}, debounced.Publish{}, debounced.Greet{}, debounced.Render{}, debounced.Summarize{}},
+		Jobs:    []any{debounced.Reindex{}, &debounced.Refresh{}, debounced.Publish{}, debounced.Greet{}, debounced.Render{}, debounced.Tally{}, debounced.Stamp{}, debounced.Summarize{}, debounced.RebuildSitemap{}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -40,8 +41,8 @@ func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, statement := range []string{
-		"create table posts (id integer primary key, title text)",
-		"insert into posts values (1, 'a'), (2, 'b')",
+		"create table posts (id integer primary key, title text, runs integer not null default 0)",
+		"insert into posts (id, title) values (1, 'a'), (2, 'b')",
 	} {
 		if _, err := conn.Exec(ctx, statement); err != nil {
 			t.Fatal(err)
@@ -61,15 +62,20 @@ func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
 		{"Publish", debounced.Publish.JobOptions, func(id int64) any { return debounced.Publish{Post: &debounced.Post{ID: id}} }},
 		{"Greet", debounced.Greet.JobOptions, func(id int64) any { return debounced.Greet{User: &debounced.Post{ID: id}} }},
 		{"Render", debounced.Render.JobOptions, func(id int64) any { return debounced.Render{RunwayID: id} }},
+		{"Tally", debounced.Tally.JobOptions, func(id int64) any { return debounced.Tally{PostID: id} }},
+		{"Stamp", debounced.Stamp.JobOptions, func(id int64) any { return debounced.Stamp{PostID: id} }},
 		{"Summarize", debounced.Summarize.JobOptions, func(id int64) any { return debounced.Summarize{PostID: id} }},
+		{"RebuildSitemap", debounced.RebuildSitemap.JobOptions, func(id int64) any { return debounced.RebuildSitemap{PostID: id} }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			file, line := placeOf(c.options)
-			want := []string{"1", "2"}
+			want := []int64{1, 2}
 			if len(wantsWithin(t, file, line)) > 0 {
-				want = []string{"2"}
+				want = []int64{2}
 			}
-			debounced.Ran = nil
+			if _, err := conn.Exec(ctx, "update posts set runs = 0"); err != nil {
+				t.Fatal(err)
+			}
 			for _, id := range []int64{1, 2} {
 				if _, err := queue.Dispatch(ctx, c.job(id)); err != nil {
 					t.Fatal(err)
@@ -92,9 +98,16 @@ func TestADebouncedJobWithoutItsIDRemovesAnother(t *testing.T) {
 					t.Fatal(err, processed.Err)
 				}
 			}
-			slices.Sort(debounced.Ran)
-			if !slices.Equal(debounced.Ran, want) {
-				t.Errorf("the job runs for %q, not %q", debounced.Ran, want)
+			ran, err := model.Query[debounced.Post]().Where("runs", "=", 1).Oldest("id").Get(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var ids []int64
+			for _, post := range ran {
+				ids = append(ids, post.ID)
+			}
+			if !slices.Equal(ids, want) {
+				t.Errorf("the job runs for %d, not %d", ids, want)
 			}
 		})
 	}

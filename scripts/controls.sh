@@ -633,7 +633,7 @@ control "a debounced job with two fields is reported" internal/queue/debounce/de
     's/if len\(stored\) != 1 \{/if len(stored) == 0 {/' \
     go test -count=1 ./queuejob
 control "a field that says who asked is the record" internal/queue/debounce/debounce.go \
-    's/passes\(record, model\) \{/false \&\& passes(record, model) {/' \
+    's/passes\(record, model\) \|\|/false \&\& passes(record, model) ||/' \
     go test -count=1 ./queuejob
 control "a wait of zero debounces" internal/queue/debounce/debounce.go \
     's/constant\.Sign\(value\) > 0/constant.Sign(value) >= 0/' \
@@ -649,6 +649,33 @@ control "a user's ID is the record" internal/queue/debounce/debounce.go \
     go test -count=1 ./queuejob
 control "a word in capitals is a part of the next" internal/queue/debounce/debounce.go \
     's/ && \(i\+2 == len\(runes\) \|\| !unicode\.IsLower\(runes\[i\+2\]\)\)//' \
+    go test -count=1 ./queuejob
+control "the name of a field shows what a job works on" internal/queue/debounce/debounce.go \
+    's/ \|\| !worksOn\(pass, job, name, model\) \{/ || !worksOn(pass, job, name, model) \&\& false {/' \
+    go test -count=1 ./queuejob
+control "a job that writes nothing works on its record" internal/queue/debounce/debounce.go \
+    's/return written && !more/return written || !more/' \
+    go test -count=1 ./queuejob
+control "a Handle that calls other code works on its record alone" internal/queue/debounce/debounce.go \
+    's/case !h\.loads\(n\) && !h\.harmless\(n\):/case false:/' \
+    go test -count=1 ./queuejob
+control "a Handle that loads many rows works on one" internal/queue/debounce/debounce.go \
+    's/builder \+ "Exists"\}/builder + "Exists", builder + "Get"}/' \
+    go test -count=1 ./queuejob
+control "a write of another record is one of the field's" internal/queue/debounce/debounce.go \
+    's/ && h\.holds\(call\.Args\[1\]\)//' \
+    go test -count=1 ./queuejob
+control "a query on another column finds the record" internal/queue/debounce/debounce.go \
+    's/ && constant\.StringVal\(column\) == "id"/ \&\& constant.StringVal(column) != ""/' \
+    go test -count=1 ./queuejob
+control "a longer query finds the record" internal/queue/debounce/debounce.go \
+    's/ && h\.name\(query\) == models\+"Query"//' \
+    go test -count=1 ./queuejob
+control "a field that Handle changes is the record" internal/queue/debounce/debounce.go \
+    's/return h\.holds\(e\) \|\| h\.isField\(e\)/return h.holds(e)/' \
+    go test -count=1 ./queuejob
+control "a record that Handle replaces is the field's" internal/queue/debounce/debounce.go \
+    's/return h\.holds\(e\) \|\| h\.isField\(e\)/return h.isField(e)/' \
     go test -count=1 ./queuejob
 control "a read that is compared with nothing is reported" internal/queue/userless/userless.go \
     's/if asks\(pass\.TypesInfo, /if false \&\& asks(pass.TypesInfo, /' \
