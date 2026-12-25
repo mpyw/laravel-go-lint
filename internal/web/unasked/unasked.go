@@ -1,10 +1,17 @@
-// Package unasked reports the calls of web.Request that read a form with an Authorize
-// method and never run it, such as r.Bind[UpdatePost](), so that everyone may send the form.
+// Package unasked reports the calls of web.Request that read a form with an Authorize or a
+// Rules method and never run it, such as r.Bind[UpdatePost](), so that everyone may send
+// the form, or send anything in it.
+//
+// Bind and BindInto check the types alone, and call no method of the form
+// (web/bind.go:96-110, with validate false at web/validate.go:809). JSON and JSONInto
+// unmarshal the body and no more (web/body.go:95-125). Line numbers are those of
+// go.laravel.com v0.5.0.
 package unasked
 
 import (
 	"go/ast"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -12,7 +19,9 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mpyw/laravel-go-lint/internal/formvar"
 	"github.com/mpyw/laravel-go-lint/internal/model/schema"
+	"github.com/mpyw/laravel-go-lint/internal/queue/jobtype"
 	"github.com/mpyw/laravel-go-lint/internal/validation/entry"
 	"github.com/mpyw/laravel-go-lint/internal/validation/form"
 )
@@ -35,8 +44,9 @@ var forms = map[string]int{
 	"Validate": -1, "ValidateInto": 0, "ValidateIn": -1, "ValidateIntoBag": 1, "Query": -1, "QueryInto": 0,
 }
 
-// Run reports each such call for a form whose Authorize method the framework would run if
-// the call validated the form. It is silent when the package may run the method another way.
+// Run reports each such call for a form whose Authorize method, or else Rules method, the
+// framework would run if the call validated the form. It is silent when the package may run
+// the method another way.
 func Run(pass *analysis.Pass) {
 	in := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	var found []finding
@@ -57,7 +67,9 @@ func Run(pass *analysis.Pass) {
 		case t == nil:
 		case strings.HasSuffix(pass.Fset.File(n.Pos()).Name(), "_test.go") || inMiddleware(pass.TypesInfo, stack):
 		case hasAuthorize(t):
-			found = append(found, finding{n, name, t})
+			found = append(found, finding{n.(*ast.CallExpr), name, t, "Authorize", slices.Clone(stack)})
+		case hasRules(t):
+			found = append(found, finding{n.(*ast.CallExpr), name, t, "Rules", slices.Clone(stack)})
 		}
 
 		return true
@@ -66,20 +78,88 @@ func Run(pass *analysis.Pass) {
 	if len(found) == 0 {
 		return
 	}
-	used, held := uses(pass.TypesInfo)
-	if any || held || validatesLater(pass.TypesInfo, in, &validated) {
+	used, held := uses(pass.TypesInfo, "Authorize")
+	_, ruled := uses(pass.TypesInfo, "Rules")
+	if any || validatesLater(pass.TypesInfo, in, &validated) {
 		return
 	}
+	// checked are the types that validation.Validate is given, which runs their Rules.
+	checked, anyChecked := checkedForms(pass.TypesInfo, in)
+	vars := formvar.New(pass)
 	for _, f := range found {
-		// The call in the fix panics for a form with a problem, which an embedded pointer that
-		// may be nil counts as.
-		if validated.At(f.form) != nil || asks(f.form, used) || form.Requested(f.form, false, true) != nil {
+		if validated.At(f.form) != nil {
 			continue
 		}
-		if words := schema.TypeWords("Request."+f.name+" never runs the Authorize method of %s, since it only reads the input: call Request."+asking[f.name]+", which runs the method before it reads the input", f.form); words != "" {
+		words := "Request." + f.name + " never runs the Authorize method of %s, since it only reads the input: call Request." + asking[f.name] + ", which runs the method before it reads the input"
+		if f.method == "Authorize" {
+			if held || asks(f.form, used) {
+				continue
+			}
+		} else {
+			// A form that goes somewhere else may be validated there.
+			if ruled || anyChecked || checked.At(f.form) != nil || used[jobtype.Method(types.NewPointer(f.form), "Rules").Origin()] || !vars.Kept(f.stack) {
+				continue
+			}
+			words = "Request." + f.name + " never runs the Rules method of %s, since it only reads the input: call Request." + asking[f.name] + ", which reads the input and runs the method"
+		}
+		// The call in the fix panics for a form with a problem, which an embedded pointer that
+		// may be nil counts as.
+		if form.Requested(f.form, false, true) != nil {
+			continue
+		}
+		if words := schema.TypeWords(words, f.form); words != "" {
 			pass.ReportRangef(f.call, "%s", words)
 		}
 	}
+}
+
+// hasRules reports whether a form of type t has a Rules method. The framework runs it, or
+// panics on its signature.
+func hasRules(t types.Type) bool {
+	_, ok := t.Underlying().(*types.Struct)
+
+	return ok && jobtype.Method(types.NewPointer(t), "Rules") != nil
+}
+
+// checkedForms are the types of the forms that validation.Validate is given. It reports also
+// whether the package may validate any form: it gives that function a form of a type
+// parameter, takes it as a value, or names a validation.Validator, which takes its form in
+// an Input.
+func checkedForms(info *types.Info, in *inspector.Inspector) (forms *typeutil.Map, any bool) {
+	forms = &typeutil.Map{}
+	calls := 0
+	in.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(n ast.Node) {
+		call := n.(*ast.CallExpr)
+		fn := typeutil.StaticCallee(info, call)
+		if fn == nil || fn.Origin().FullName() != "go.laravel.com/validation.Validate" {
+			return
+		}
+		calls++
+		// One call may give all the arguments.
+		if len(call.Args) < 2 {
+			any = true
+			return
+		}
+		target, ok := info.TypeOf(call.Args[1]).Underlying().(*types.Pointer)
+		if !ok || schema.HasTypeParam(target.Elem()) {
+			any = true
+			return
+		}
+		forms.Set(target.Elem(), true)
+	})
+	named := 0
+	for _, obj := range info.Uses {
+		switch obj := obj.(type) {
+		case *types.Func:
+			if obj.Origin().FullName() == "go.laravel.com/validation.Validate" {
+				named++
+			}
+		case *types.TypeName:
+			any = any || obj.Pkg() != nil && obj.Pkg().Path() == "go.laravel.com/validation" && obj.Name() == "Validator"
+		}
+	}
+
+	return forms, any || named > calls
 }
 
 // validatesLater reports whether the package takes a method that validates a form
@@ -124,11 +204,14 @@ func validatesLater(info *types.Info, in *inspector.Inspector, validated *typeut
 	return found
 }
 
-// A finding is a call of the method called name that only reads a form.
+// A finding is a call of the method of web.Request called name that only reads a form with
+// the method called method.
 type finding struct {
-	call ast.Node
-	name string
-	form types.Type
+	call   *ast.CallExpr
+	name   string
+	form   types.Type
+	method string
+	stack  []ast.Node
 }
 
 // formOf is the name of the method of web.Request that call runs, when it takes a form, and
@@ -192,47 +275,48 @@ func hasAuthorize(t types.Type) bool {
 }
 
 // uses are the methods that the package names, called or not. It reports also whether a type
-// that the package names holds an interface with an Authorize method: a form may be in it.
-func uses(info *types.Info) (methods map[*types.Func]bool, held bool) {
+// that the package names holds an interface with a method of a form called name: a form may
+// be in it.
+func uses(info *types.Info, name string) (methods map[*types.Func]bool, held bool) {
 	methods = map[*types.Func]bool{}
 	for _, obj := range info.Uses {
 		if fn, ok := obj.(*types.Func); ok {
 			obj = fn.Origin()
 			methods[fn.Origin()] = true
 		}
-		held = held || holdsAsker(obj.Type(), 4)
+		held = held || holdsAsker(obj.Type(), name, 4)
 	}
 
 	return methods, held
 }
 
-// holdsAsker reports whether t is an interface with the Authorize method of a form, or has
+// holdsAsker reports whether t is an interface with the method of a form called name, or has
 // one within depth steps: in a function's parameters and results, a field, or an element.
-func holdsAsker(t types.Type, depth int) bool {
+func holdsAsker(t types.Type, name string, depth int) bool {
 	if t == nil || depth == 0 {
 		return false
 	}
 	switch t := t.Underlying().(type) {
 	case *types.Interface:
-		asker := types.NewMethodSet(t).Lookup(nil, "Authorize")
+		asker := types.NewMethodSet(t).Lookup(nil, name)
 
-		return asker != nil && takesRequest(asker.Obj().(*types.Func))
+		return asker != nil && (name == "Rules" || takesRequest(asker.Obj().(*types.Func)))
 	case *types.Signature:
-		return holdsAsker(t.Params(), depth) || holdsAsker(t.Results(), depth)
+		return holdsAsker(t.Params(), name, depth) || holdsAsker(t.Results(), name, depth)
 	case *types.Tuple:
 		for v := range t.Variables() {
-			if holdsAsker(v.Type(), depth-1) {
+			if holdsAsker(v.Type(), name, depth-1) {
 				return true
 			}
 		}
 	case *types.Struct:
 		for v := range t.Fields() {
-			if holdsAsker(v.Type(), depth-1) {
+			if holdsAsker(v.Type(), name, depth-1) {
 				return true
 			}
 		}
 	case interface{ Elem() types.Type }:
-		return holdsAsker(t.Elem(), depth-1)
+		return holdsAsker(t.Elem(), name, depth-1)
 	}
 
 	return false

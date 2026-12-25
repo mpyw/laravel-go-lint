@@ -94,7 +94,8 @@ The code is grouped by area of the framework. Each area has its own folder at ea
 | `internal/web/nilfail` | The check of the calls of `web.Fail` that are certain to be given nil |
 | `internal/web/prop` | The check of the props that no Inertia page can render: a function that the framework doesn't call, in our words, and a prop called `head` |
 | `internal/web/title` | The check of the title templates that a handler merges right before it renders an Inertia page |
-| `internal/web/unasked` | The check that a form with an `Authorize` method isn't given to a call that only reads the input, such as `r.Bind`, in our words |
+| `internal/web/unasked` | The check that a form with an `Authorize` or a `Rules` method isn't given to a call that only reads the input, such as `r.Bind`, in our words |
+| `internal/formvar` | The variable that a call of `web.Request` reads a form into, and whether the program does more with it than read its fields |
 | `internal/web/held` | The check of the types that a session value is asserted to, or compared with |
 | `internal/web/status` | The check of the statuses outside 400 to 599 that an error is given, which the framework answers with a 500 |
 | `internal/route/registration` | Which calls register a route, and the constant prefixes and path that each gives |

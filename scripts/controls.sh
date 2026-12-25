@@ -8287,7 +8287,7 @@ control "the validation of another form authorizes this one" internal/web/unaske
     's/validated\.At\(f\.form\) != nil/validated.Len() > 0/' \
     go test -count=1 ./webform
 control "a function that takes any value authorizes it" internal/web/unasked/unasked.go \
-    's/asker != nil \&\& takesRequest\(asker\.Obj\(\)\.\(\*types\.Func\)\)/asker == nil || true/' \
+    's/asker != nil \&\& \(name == "Rules" \|\| takesRequest\(asker\.Obj\(\)\.\(\*types\.Func\)\)\)/asker == nil || true/' \
     go test -count=1 ./webform
 control "a form that a middleware reads is never authorized" internal/web/unasked/unasked.go \
     's/web\.Next"/web.Handler"/' \
@@ -8302,13 +8302,13 @@ control "a form that a test binds is reported" internal/web/unasked/unasked.go \
     's/"_test\.go"/"_tests.go"/' \
     go test -count=1 ./webform
 control "a form that the package validates elsewhere is never authorized" internal/web/unasked/unasked.go \
-    's/validated\.At\(f\.form\) != nil \|\| //' \
+    's/if validated\.At\(f\.form\) != nil \{/if validated.At(f.form) != nil \&\& false {/' \
     go test -count=1 ./webform
 control "a method of a form that is given no request may authorize it" internal/web/unasked/unasked.go \
     's/used\[method\] \&\& takesRequest\(method\)/used[method]/' \
     go test -count=1 ./webform
 control "a form in an interface is never authorized" internal/web/unasked/unasked.go \
-    's/if any \|\| held \|\| /if any || held \&\& false || /' \
+    's/if held \|\| asks/if held \&\& false || asks/' \
     go test -count=1 ./webform
 control "a method that validates later validates nothing" internal/web/unasked/unasked.go \
     's/ \|\| validatesLater\(pass\.TypesInfo, in, &validated\)/ || validatesLater == nil/' \
@@ -8329,13 +8329,13 @@ control "a function that validates a form of any type validates one" internal/we
     's/ && \(t == nil \|\| schema\.HasTypeParam\(t\)\):/ \&\& t == nil:/' \
     go test -count=1 ./webform
 control "a function that takes several forms authorizes none" internal/web/unasked/unasked.go \
-    's/return holdsAsker\(t\.Elem\(\), depth-1\)/return false/' \
+    's/return holdsAsker\(t\.Elem\(\), name, depth-1\)/return false/' \
     go test -count=1 ./webform
 control "a function takes no form that it authorizes" internal/web/unasked/unasked.go \
-    's/holdsAsker\(t\.Params\(\), depth\) \|\| //' \
+    's/holdsAsker\(t\.Params\(\), name, depth\) \|\| //' \
     go test -count=1 ./webform
 control "a function gives no form that it authorizes" internal/web/unasked/unasked.go \
-    's/ \|\| holdsAsker\(t\.Results\(\), depth\)//' \
+    's/ \|\| holdsAsker\(t\.Results\(\), name, depth\)//' \
     go test -count=1 ./webform
 control "a struct holds no form that is authorized" internal/web/unasked/unasked.go \
     's/range t\.Fields\(\)/range (\&types.Struct{}).Fields()/' \
@@ -8343,6 +8343,27 @@ control "a struct holds no form that is authorized" internal/web/unasked/unasked
 control --in-place "a link that fails its check gets a 500" testdata/auth/unenforced/unenforced.go \
     's/(urls\.Verify\(r, r\.URL\); err != nil \{\n\t+return web)\.Abort\(403\)/$1.Fail(err)/' \
     sh -c 'cd testdata && go test -count=1 -run TestADroppedCheckRefusesNobody ./oracle'
+control "a form with rules that is only bound is validated" internal/web/unasked/unasked.go \
+    's/case hasRules\(t\):/case !hasRules(t):/' \
+    go test -count=1 ./webform
+control "a form without rules is validated" internal/web/unasked/unasked.go \
+    's/return ok \&\& jobtype\.Method\(types\.NewPointer\(t\), "Rules"\) != nil/return ok/' \
+    go test -count=1 ./webform
+control "a form that is given to a function is never validated" internal/formvar/formvar.go \
+    's/return !v\.given\[obj\] && /return /' \
+    go test -count=1 ./webform
+control "a form that the package checks by hand is never validated" internal/web/unasked/unasked.go \
+    's/checked\.At\(f\.form\) != nil/checked.Len() < 0/' \
+    go test -count=1 ./webform
+control "a validator checks no form" internal/web/unasked/unasked.go \
+    's/obj\.Name\(\) == "Validator"/obj.Name() == "Validators"/' \
+    go test -count=1 ./webform
+control "a form in an interface with rules is never validated" internal/web/unasked/unasked.go \
+    's/if ruled \|\| /if ruled \&\& false || /' \
+    go test -count=1 ./webform
+control "a form that the package calls the rules of is never validated" internal/web/unasked/unasked.go \
+    's/used\[jobtype\.Method\(types\.NewPointer\(f\.form\), "Rules"\)\.Origin\(\)\] \|\| //' \
+    go test -count=1 ./webform
 control --in-place "a form that is authorized has a want" testdata/web/unasked/unasked.go \
     's/r\.Bind(\[UpdatePost\]\(\) \/\/ want)/r.Validate$1/' \
     sh -c 'cd testdata && go test -count=1 -run TestAReadFormIsNotAuthorized ./oracle'
