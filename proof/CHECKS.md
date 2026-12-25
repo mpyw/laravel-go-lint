@@ -44,6 +44,7 @@ Some analyzers use other words:
 | `routetable`, on a parameter that a handler reads | The handler gets an empty text or a 404, without a message |
 | `consolecommand` | The framework ignores the method or the `Many`, or fills a copy of the command, without a message |
 | `schedule`, on a task that never runs and on a program of `Exec` | The framework says nothing at the boot. The task is never due, or its program is never found, which only a run shows |
+| `schedule`, on a task that is due at other times than its chain reads | The scheduler takes the chain as it is, without a message. Only a run shows when the task is due |
 | `workflow`, on an operation of another goroutine | `Handle` returns, and the run is completed, without a message |
 | `oncevalue` | The value is computed again, without a message |
 | `sharedwrite` | The other requests read what was written, without a message |

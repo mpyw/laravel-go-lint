@@ -51,6 +51,8 @@ func check(pass *analysis.Pass, s *types.Var, call *ast.CallExpr) {
 		pass.ReportRangef(selector(calls[at]).Sel, taskFormat, name, hint.Add(p.message(), p.hint()))
 	} else if at, expr, day, ok := st.never(); ok {
 		pass.ReportRangef(selector(calls[at]).Sel, "the task %s never runs, since no month of the cron expression %q has a day %d or later", st.name.v, expr, day)
+	} else if at, message, ok := dueElsewhere(pass.TypesInfo, st, calls); ok {
+		pass.ReportRangef(selector(calls[at]).Sel, "%s", message)
 	}
 }
 
@@ -504,24 +506,32 @@ func (st *state) report() (int, string, problem, bool) {
 	return st.fields[at].call, st.name.v, problem{cron: *p}, true
 }
 
-// never is a task that the analyzer knows Check accepts, and that runs on no day: the call
-// that wrote the day of the month, the expression, and the first day that it names.
-func (st *state) never() (int, string, int, bool) {
+// accepted is the five fields of a task that the analyzer knows Check accepts.
+func (st *state) accepted() ([5]string, bool) {
+	var texts [5]string
 	if !st.name.known || st.fail != noFail {
-		return 0, "", 0, false
+		return texts, false
 	}
 	for _, t := range st.kindTests() {
 		// report gives a test that fails for certain.
 		if !t.fails.known {
-			return 0, "", 0, false
+			return texts, false
 		}
 	}
-	var texts [5]string
 	// A field that isn't known is empty, which Expression gives as a problem.
 	for i, f := range st.fields {
 		texts[i] = f.text.v
 	}
-	if _, p, ok := cron.Expression(texts); !ok || p != nil {
+	_, p, ok := cron.Expression(texts)
+
+	return texts, ok && p == nil
+}
+
+// never is a task that the analyzer knows Check accepts, and that runs on no day: the call
+// that wrote the day of the month, the expression, and the first day that it names.
+func (st *state) never() (int, string, int, bool) {
+	texts, ok := st.accepted()
+	if !ok {
 		return 0, "", 0, false
 	}
 	day, ok := cron.Never(texts)

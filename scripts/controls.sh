@@ -1615,10 +1615,10 @@ control "a task whose kind check may fail never runs" internal/schedule/chain/ch
     's/if !t\.fails\.known \{/if false \&\& !t.fails.known {/' \
     go test -count=1 ./schedule
 control "a field it can't read names no day" internal/schedule/chain/chain.go \
-    's/!ok \|\| p != nil \{/!ok || p != nil \&\& !ok {/' \
+    's/ok && p == nil$/ok \&\& (p == nil || ok)/m' \
     go test -count=1 ./schedule
 control "a parse that panics is a day that never comes" internal/schedule/chain/chain.go \
-    's/!ok \|\| p != nil \{/p != nil || !ok \&\& p != nil {/' \
+    's/ok && p == nil$/p == nil \&\& (ok || true)/m' \
     go test -count=1 ./schedule
 control "a day that never comes is reported at the constructor" internal/schedule/chain/chain.go \
     's/return st\.fields\[2\]\.call,/return 0,/' \
@@ -1700,6 +1700,27 @@ control "a program before an option may hold a space" internal/schedule/program/
     go test -count=1 ./schedule
 control "a program before a path may hold a space" internal/schedule/program/program.go \
     's/ && words\[1\]\[0\] != [^:]*:/:/' \
+    go test -count=1 ./schedule
+control "a window shuts no time out" internal/schedule/chain/due.go \
+    's/return within != w\.inside/return within != w.inside \&\& false/' \
+    go test -count=1 ./schedule
+control "a window that crosses midnight is empty" internal/schedule/chain/due.go \
+    's/at >= w\.start \|\| at <= w\.end/false/' \
+    go test -count=1 ./schedule
+control "a method that takes a time replaces one" internal/schedule/chain/due.go \
+    's/!frequency \|\| was == 0/(!frequency \&\& false) || was == 0/' \
+    go test -count=1 ./schedule
+control "the same value set again is a replaced one" internal/schedule/chain/due.go \
+    's/before\.value == w\.value \|\|/(before.value == w.value \&\& false) ||/' \
+    go test -count=1 ./schedule
+control "a task of a period may pick a day of the week" internal/schedule/chain/due.go \
+    's/!slices\.Contains\(duePeriods, period\) \|\| !/!/' \
+    go test -count=1 ./schedule
+control "Weekdays alone is a task of every minute" internal/schedule/chain/due.go \
+    's/"Sundays", "Days",\n\}/"Sundays", "Days", "Weekdays",\n}/' \
+    go test -count=1 ./schedule
+control "a window says nothing of the minutes" internal/schedule/chain/due.go \
+    's/\[\]string\{"Between", "UnlessBetween", "When", "Skip"\}/[]string{}/' \
     go test -count=1 ./schedule
 control "the functions of any package named task are read" internal/schedule/task/task.go \
     's/switch fn\.FullName\(\) \{/switch pkgPath + "." + fn.Name() {/' \

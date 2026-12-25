@@ -89,7 +89,7 @@ var Cron = []func(Ctx, *Sched){
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 * * FRI-SAT,SUN-MON") },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 * * SAT,SUN") },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").Cron("0 0 * * 7,0-1") },
-	func(_ Ctx, s *Sched) { s.Command("emails:send").Days(time.Monday) },
+	func(_ Ctx, s *Sched) { s.Command("emails:send").Days(time.Monday).At("08:00") },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").DaysOfMonth(1) },
 	func(_ Ctx, s *Sched) { s.Command("emails:send # a comment").Hourly() },
 }
@@ -124,7 +124,7 @@ var Frequencies = []func(Ctx, *Sched){
 			EveryTenMinutes().EveryFifteenMinutes().EveryThirtyMinutes().Hourly().
 			EveryTwoHours().EveryThreeHours().EveryFourHours().EverySixHours().Daily().Weekly().
 			Weekdays().Weekends().Mondays().Tuesdays().Wednesdays().Thursdays().Fridays().
-			Saturdays().Sundays().Monthly().Quarterly().Yearly()
+			Saturdays().Sundays().Monthly().Quarterly().Yearly().Cron("* * * * *")
 	},
 	func(_ Ctx, s *Sched) { s.Command("emails:send").YearlyOn(time.February, 29, "00:00") },
 	func(_ Ctx, s *Sched) { s.Command("emails:send").QuarterlyOn(31, "23:00").TwiceDailyAt(0, 23, 59) },
@@ -284,7 +284,7 @@ var Chains = []func(Ctx, *Sched){
 			Days(9). // want `the task report: the cron expression "5 \* \* \* 9": the day of the week "9" isn't from 0 to 7`
 			HourlyAt(5)
 	},
-	func(_ Ctx, s *Sched) { s.Call("report", run).HourlyAt(60).Hourly() },
+	func(_ Ctx, s *Sched) { s.Call("report", run).HourlyAt(60).HourlyAt(0) },
 	func(_ Ctx, s *Sched) { s.Call("report", run).HourlyAt(60).At("10:00") },
 	func(_ Ctx, s *Sched) { s.Call("report", run).Cron("0 0 * * 8").Days(1) },
 	func(_ Ctx, s *Sched) { s.Call("report", run).Cron("0 0 * * *").DaysOfMonth() }, // want `the task report: the cron expression "0 0  \* \*" needs five fields, such as \*/5 8-17 \* \* MON-FRI(?<hint> \(give DaysOfMonth a day, such as 1\))$`

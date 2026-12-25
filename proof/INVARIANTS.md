@@ -30,11 +30,11 @@ Fixture paths are under `testdata/model/`, in family P under `testdata/factory/`
 | --- | --- |
 | Lean | 24 |
 | Lean + diff | 39 |
-| Oracle | 356 |
+| Oracle | 360 |
 | Test | 134 |
 | Out of scope | 2 |
 | Open | 0 |
-| Total | 555 |
+| Total | 559 |
 
 `scripts/check-invariants.py` recounts them from the tables, skipping the violations table, and fails when a count or the total above is wrong. It holds the Controls table to `scripts/controls.sh` too. `test_all.sh` and CI run it.
 
@@ -323,6 +323,10 @@ T32 to T34 are of the functions of `go.laravel.com/task`, which panic for their 
 | T34 | The analyzer's words for these calls, the condition each is for, and the place of the limit among the arguments are the framework's. | Test | `TestMessagesAreTheFrameworks` parses the framework's source. Control "the analyzer's words of a limit differ from the framework's". |
 | T35 | A report that a task never runs means that `Check` accepts it and that its expression matches no minute of any year. The day of the month and the month must both match, unless both the day of the month and the day of the week are restricted, when either does (`schedule/cron.go:163-170`). Every day of every month, February 29 included, falls on each day of the week in some year, and `L` is a day of every month. So it is so exactly when the day of the week is `*` and no month that the expression names has the first day that it names. The analyzer is silent on a name, a field, or a kind check that it can't tell, on a call that may have failed, and on a parse that panics. The words are ours, since the framework says nothing until `schedule:list`. | Oracle | `TestATaskOfADayThatNoYearHasNeverRuns` lists each case of `testdata/schedule/never/never.go`. Controls "a day with a day of the week never comes", "the last day is a day that no month has", "February never has a day 29", "the first day named is the only one", "only the first month of a range is looked at", "a month's step is ignored", "a stepped month stops at its first value", "a star of months names none", "a task with a name it can't read never runs", "a task that may have failed never runs", "a task whose kind check may fail never runs", "a field it can't read names no day", "a parse that panics is a day that never comes", "a day that never comes is reported at the constructor". |
 | T36 | A report on a program of `Schedule.Exec` means that no run of the task starts it: `exec.Command` takes the whole line as the name of one program (`schedule/schedule.go:169-174`, `schedule/run.go:451`). A name may hold a space, such as `My Tool.exe`, and `exec.Command` finds it in `PATH`. So a line of several words is one only when its first word has no path separator, and it starts with an interpreter and its script, with a tool of a short list, such as `git`, or with a variable, or an option follows, or it holds a pipe, a redirect, a `"`, a `*`, or an `&&`. Any other line may be the name or the path of a program. A fix is given only for a line that no shell would read another way, and whose program is certain to be its first word. The words are ours. | Oracle | `TestAProgramThatIsACommandLineNeverStarts` runs each case of `testdata/schedule/commandline/commandline.go`. Controls "a method expression of Exec is read from its receiver", "a method expression of Exec without a program has one", "any program of Exec is a command line", "a first word with a path is a program's", "an interpreter is given any file", "an interpreter's script is a program's name", "an option after a word is part of a name", "a number after a dash is an option", "any word is an option", "a dash alone is an option", "a line with a quote has a fix", "a variable of the environment is a program", "a pipe is an argument", "a pipe with arguments is given to Shell", "the other arguments are left out of the fix", "a program of one word is a command line", "a tool with a command is a program's name", "a pipe is part of a name", "an && is part of a name", "an & makes a command line", "a variable before a program is an argument", "a line with a semicolon has a fix", "a program whose name may hold a space has a fix", "a tool's command has no fix", "a program before an option may hold a space", "a program before a path may hold a space". |
+| T37 | A report that a task never runs for its windows means that no minute at which its cron fields are due passes all of them. A window is asked at the due minute only, includes its ends, and crosses midnight when it starts after it ends (`schedule/run.go:356-374`). A repeat within the minute asks nothing more. The fix, `At` of the window's start, is given only for one `Between`. | Oracle | `TestATaskIsDueWhenTheReportSays` runs each case of `testdata/schedule/due/due.go` for a week. Controls "a window shuts no time out", "a window that crosses midnight is empty". |
+| T38 | A report that a frequency method replaces a value means that a method that takes the value from its caller, or whose name it is, wrote it, and that a later `Daily`, `Weekly`, `Monthly`, `Quarterly`, `Yearly`, `Hourly`, or `Every...Hours` wrote another one, which the task has (`schedule/frequencies.go:128-229`). The same value written again, and a value that an earlier call writes over a frequency, have no report. `Cron` is no chooser and no frequency method. The fix, the two calls the other way round, isn't given for the methods of hours, which would then replace a whole time. | Oracle | `TestATaskIsDueWhenTheReportSays`. Controls "a method that takes a time replaces one", "the same value set again is a replaced one". |
+| T39 | A report that a task runs on days that two methods name means that both the day of the month and the day of the week are restricted, so that a day that matches either is taken (`schedule/cron.go:158-170`), and that the day of the month is that of a method of a period, such as `Monthly`. `Cron` and `DaysOfMonth` say what they pick, so they have no report. | Oracle | `TestATaskIsDueWhenTheReportSays`. Control "a task of a period may pick a day of the week". |
+| T40 | A report that a task runs every minute of a day means that no method wrote its minute or its hour, so both are `*` (`schedule/frequencies.go:159-189`), and that the last to write its day of the week is `Days` or names one day. `Weekdays` and `Weekends` read as a limit on a task of each minute, and have no report. A window, a `When`, or a `Skip` may pick the minutes, so a task with one has none. A task that is held and configured later isn't a statement, and isn't read (T21). | Oracle | `TestATaskIsDueWhenTheReportSays`. Controls "Weekdays alone is a task of every minute", "a window says nothing of the minutes". |
 
 ## U. Authentication
 
@@ -5000,6 +5004,13 @@ CI runs every control and fails when one isn't caught. The script names the chec
 | a tool's command has no fix |
 | a program before an option may hold a space |
 | a program before a path may hold a space |
+| a window shuts no time out |
+| a window that crosses midnight is empty |
+| a method that takes a time replaces one |
+| the same value set again is a replaced one |
+| a task of a period may pick a day of the week |
+| Weekdays alone is a task of every minute |
+| a window says nothing of the minutes |
 | a step on another goroutine suspends the run |
 | a step without a value on another goroutine suspends the run |
 | a sleep on another goroutine suspends the run |

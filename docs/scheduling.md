@@ -1,10 +1,10 @@
 # Scheduling, ticks, tasks and processes
 
-Four things are checked today, by one analyzer. Each report is in the framework's own words, but for a task that [never runs or never starts](#tasks-that-never-run), where the framework says nothing. Where the framework's words don't show the cause, a hint in parentheses follows them.
+Four things are checked today, by one analyzer. Each report is in the framework's own words, but for a task that [never runs or never starts](#tasks-that-never-run), or [is due at other times](#tasks-due-at-other-times), where the framework says nothing. Where the framework's words don't show the cause, a hint in parentheses follows them.
 
 | Analyzer | Reports |
 | --- | --- |
-| [`schedule`](#schedule) | [Scheduled tasks](#scheduled-tasks) of `go.laravel.com/schedule` whose cron fields, times, or options the framework rejects, [tasks that never run](#tasks-that-never-run), [`laravel.Tick` literals](#ticks) that it rejects, and [calls of `go.laravel.com/task`](#concurrent-tasks) that panic for their arguments |
+| [`schedule`](#schedule) | [Scheduled tasks](#scheduled-tasks) of `go.laravel.com/schedule` whose cron fields, times, or options the framework rejects, [tasks that never run](#tasks-that-never-run), [tasks due at other times than their chains read](#tasks-due-at-other-times), [`laravel.Tick` literals](#ticks) that it rejects, and [calls of `go.laravel.com/task`](#concurrent-tasks) that panic for their arguments |
 
 ## What it reports
 
@@ -141,7 +141,7 @@ It reads a task built in one statement on the schedule a schedule function recei
 ```diff
 -s.Command("emails:send").Days()
 +s.Command("emails:send").
-+	Days(time.Monday, time.Thursday)
++	Days(time.Monday, time.Thursday).At("08:00")
 ```
 
 </td>
@@ -309,6 +309,67 @@ A day that no year has, such as February 30, is never due. `schedule:list` shows
 
 </td>
 <td><code>this task never starts its program, since Exec takes all of "du -sh . | mail admin" as the program's name: call Shell with it</code></td>
+</tr>
+</tbody>
+</table>
+
+#### Tasks due at other times
+
+These chains pass `Check`, and the scheduler follows them. It runs the task at other times than the chain reads, or never, without a word. The reports are in the analyzer's own words.
+
+- A window such as `Between` is asked at the due minute only, and `Daily` is due at 00:00.
+- Each frequency method writes its fields again, so the last call wins.
+- A task that restricts both the day of the month and the day of the week runs on a day that matches either.
+- A method such as `Mondays` picks a day and no time, so the task runs every minute of that day. Call `EveryMinute` to say that you mean it.
+
+<table>
+<thead>
+<tr><th>Code</th><th>Report</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+```diff
+-s.Command("emails:send").Daily().Between("08:00", "17:00")
++s.Command("emails:send").DailyAt("08:00").Between("08:00", "17:00")
+```
+
+</td>
+<td><code>the task emails:send never runs, since it is due at 00:00 only, and Between("08:00", "17:00") doesn't let it run then: give it a time in the window, as in At("08:00")</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-s.Command("emails:send").At("08:00").Weekly()
++s.Command("emails:send").Weekly().At("08:00")
+```
+
+</td>
+<td><code>Weekly replaces the time that At gives the task emails:send, since the last call wins: call At after Weekly</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-s.Command("emails:send").Monthly().Mondays()
++s.Command("emails:send").Monthly()
+```
+
+</td>
+<td><code>the task emails:send runs on the days that Monthly names and on those that Mondays names, since cron takes a day that matches either</code></td>
+</tr>
+<tr>
+<td>
+
+```diff
+-s.Command("emails:send").Mondays()
++s.Command("emails:send").Mondays().At("08:00")
+```
+
+</td>
+<td><code>the task emails:send runs every minute of every Monday, since Mondays picks no time: give it one, as in At("08:00"), or call EveryMinute if each minute is meant</code></td>
 </tr>
 </tbody>
 </table>
@@ -615,6 +676,28 @@ s.Call("report", run).Cron("1/9223372036854775807 99 * * *")
 
 </td>
 <td>The minute's loop passes the largest int and panics with a runtime error, before the hour is read.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").Weekdays()
+```
+
+</td>
+<td><code>Weekdays</code> and <code>Weekends</code> read as a limit on a task that runs each minute.</td>
+</tr>
+<tr>
+<td>
+
+```go
+s.Command("emails:send").Mondays().When(func(context.Context) (bool, error) {
+	return time.Now().Minute() == 0, nil
+})
+```
+
+</td>
+<td>A <code>When</code>, a <code>Skip</code>, or a window may pick the minutes.</td>
 </tr>
 </tbody>
 </table>
